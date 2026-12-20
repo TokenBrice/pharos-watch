@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 81,
+      "assetId": "dgld-gold-token-sa",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "DGLD General Terms & Conditions, last updated June 2026 (each DGLD is proof of direct legal co-ownership of allocated LBMA gold under Swiss law, art. 646/924 CC; Custodian means MKS PAMP SA or another engaged vaulting provider; deposit agreements must keep gold segregated from third parties and the custodian's own inventories; title remains with tokenholders; GTSA must transfer gold to another custodian if a custodian terminates; Section 18 platform-termination delivery-or-sale election)",
+          "url": "https://dgld.ch/legal/general-terms-conditions-dgld-2"
+        },
+        {
+          "label": "DGLD Asset Mapper / bar list explorer (operator-run Gold Mapper and custody register; in this session the LBMA bar table rendered with 'No rows', so current bar-level contents could not be verified)",
+          "url": "https://explorer.dgld.ch/"
+        },
+        {
+          "label": "DGLD post-incident report: February 2026 exploit with June 30 and July 15, 2026 updates (issuer-admitted unauthorized minting of unbacked DGLD on Base on 2026-02-23, including one 100-million-token mint against ~70.8 legitimate Base tokens; detection via market price-divergence monitoring, not reserve reconciliation; bridge retired 2026-06-30 and each chain now holds its own independently allocated physical gold; legacy Base balances reset to zero 2026-07-15)",
+          "url": "https://dgld.ch/news/post-incident-report-february-2026-exploit"
+        }
+      ],
+      "notes": "Merged entry: preserves claimAndSegregation and custodyContinuity at limited and adds assuranceAndReconciliation. CLAIM AND SEGREGATION = limited (preserved). The June 2026 GT&Cs (re-read this session) make each token proof of Swiss-law co-ownership of allocated gold with title remaining with tokenholders, require segregated vault custody in GTSA's name on behalf of tokenholders, and document physical Delivery with KYC. Direct binding terms, but no trust structure, no prudential supervision (VQF membership is AML self-regulation only), and no independent claim verification; limited stands. CUSTODY CONTINUITY = limited (preserved). The GT&Cs name MKS PAMP SA as Custodian, require segregation from the custodian's own inventories, and oblige GTSA to transfer gold to another custodian if the deposit agreement terminates; MKS PAMP now owns GTSA, so custodian and issuer are the same group, no independent custodian confirmation was published, and no multi-custodian or non-rehypothecation evidence exists; limited stands. ASSURANCE AND RECONCILIATION = weak (new). The only reconciliation artifact is the operator-run Gold Mapper at explorer.dgld.ch, published by the issuer's own group (MKS PAMP acquired full ownership of Gold Token SA in 2026), so it is not independent; its bar table rendered empty ('No rows') when retrieved this session, and the GT&Cs promise only that GTSA may audit and inspect storage (a right, not a published report). No dated independent attestation or examination of the vaulted gold against DGLD supply was located. Contradicting evidence: the issuer's own post-incident report records that on 2026-02-23 unbacked DGLD (including one 100,000,000-token mint) circulated on Base for roughly 2.5 hours before containment and was detected through DEX price-divergence monitoring rather than any reserve reconciliation; the bridge was retired on 2026-06-30 in favor of per-chain independently allocated backing and legacy balances were reset to zero on 2026-07-15. A self-reported registry with a demonstrated undetected unbacked-mint failure supports weak. What was NOT established: any independent reserve-to-circulation attestation, audit cadence, or third-party confirmation of the bar registry. No existing quality was changed.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence. physicalRedemption is the one newly asked backing question and is curated only from evidence already pinned in this entry's sources; where those sources do not record redemption terms it is left uncurated (bounded), which matches the compiler fallback and projects no mechanism exit fact.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

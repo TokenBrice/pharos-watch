@@ -1,0 +1,61 @@
+{
+  "overlays": [
+    {
+      "_order": 351,
+      "assetId": "cumiu-chinaamc",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "ChinaAMC September 2026 prospectus",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/E-CleanProspectus-ChinaAMCDigitalOFC-CN(September2026)_1789336483417.pdf"
+        },
+        {
+          "label": "ChinaAMC tokenized unlisted class key facts",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-KFS-ChinaAMCUSDDigitalMMF(UnlistedClass)(April2026).pdf"
+        },
+        {
+          "label": "KPMG 2025 fund financial audit",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/chinaamc/resources/E-25AFS_DigitalOFC_Cover.pdf"
+        },
+        {
+          "label": "ChinaAMC June 2026 unaudited accounts",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/ChinaAMCDigitalOFC-InterimReport20260630Final(Clean)_cover_1787921459710.pdf"
+        },
+        {
+          "label": "ChinaAMC August 2026 factsheet",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/sys/common/static/temp/Factsheet_USDDTMMF_20260831_EN_1789617629732.pdf"
+        },
+        {
+          "label": "Verified native valuation implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x37686928ddf77be20fc4199f03f0638d90d9907e"
+        },
+        {
+          "label": "Exact-contract price",
+          "url": "https://coins.llama.fi/prices/current/ethereum:0x85d38585c3ac08268f598282a84b7c0ddfc0d04f"
+        },
+        {
+          "label": "Ethereum pinned NAV and proxy state, block 26197403 (2026-10-15T10:45:47Z)",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Issuer full holdings workbook, October 15, 2026; diagnostic only",
+          "url": "https://www.chinaamc.com.hk/jeecg-boot/mainFund/fundQuery/getHoldingsDetail?fundID=USDDMMF&curLang=EN"
+        }
+      ],
+      "notes": "Structural mechanism review dated October 3, 2026 is retained without a freshness reset or quality change. KFS/prospectus identify Class I USD fund shares, statutory sub-fund segregation with foreign-enforcement caveats, and nominee-ledger dependence. June 30 accounts and named Standard Chartered custody/administration support limited fund-claim and NAV evidence. WAM <=60 and WAL <=120 days, August WAM 50.85 days and daily dealing support limited duration/liquidity; no constant NAV or intraday secondary market is promised. The annual KPMG financial audit covers December 31, 2025 assets and liabilities, signed April 29 and listed April 30, 2026. No quarterly-or-better loss-recovery assurance or complete funded recovery waterfall is established. Supplemental October 15 pinned observation: Ethereum block 26197403, 2026-10-15T10:45:47Z, latestNAV=1047397 and NAVScalingFactor=10000, so USD104.7397; NAV remains MINTER-administered. The full October 15 issuer workbook has 67 rows totaling 100.0541% of reported NAV weights, blank Total NAV and an unnamed 0.8036% Credit Agricole instrument. Historical October 2 top-ten coverage of 72.54% is not a current portfolio census. Neither the complete row roster nor its rounding disclaimer supplies a reconciled current gross denominator; August category weights and historical financial assurance are not date-bumped.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

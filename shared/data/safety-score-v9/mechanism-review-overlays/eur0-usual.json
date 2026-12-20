@@ -1,0 +1,51 @@
+{
+  "overlays": [
+    {
+      "_order": 82,
+      "assetId": "eur0-usual",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Usual EUR0 collateral documentation",
+          "url": "https://tech.usual.money/smart-contracts/eur0-collateral"
+        },
+        {
+          "label": "Usual EUR0 token mechanics",
+          "url": "https://tech.usual.money/smart-contracts/token-contracts/eur0"
+        },
+        {
+          "label": "Usual EUR0 Classical Oracle mechanics",
+          "url": "https://tech.usual.money/smart-contracts/utility-contracts/eur0/eur0-classical-oracle"
+        },
+        {
+          "label": "EUR0 TokenMapping contract at the pinned Ethereum deployment",
+          "url": "https://etherscan.io/address/0xf20Ba8F5195fCC094d94a937F0d2719f6Da14A4a"
+        },
+        {
+          "label": "Spiko SICAV prospectus",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        }
+      ],
+      "notes": "EUR0 is a Usual protocol wrapper whose collateral treasury, rather than EUR0 holders, owns the eligible fund token. At pinned Ethereum block 25530533 the deployed TokenMapping returned exactly one eligible asset, Spiko EUTBL, and the published treasury held 192,323.85243 EUTBL against 191,181.471117208263827024 EUR0 supply, a 1.005975377 coverage ratio. This complete current single-asset pin overturns the prior mixed-wrapper uncertainty without turning EUR0 into a direct Spiko fund share. Fund claim and seniority is weak because no EUTBL share or liquidation priority passes through to EUR0 holders. NAV valuation is weak because EUR0 uses an upgradeable protocol oracle rather than an independently struck EUR0 fund NAV. The sole current collateral's binding prospectus caps eligible-instrument residual maturity at 180 days and provides daily dealing, supporting limited duration and liquidity for the fully mapped wrapper. Exact assets-and-liabilities coverage plus the enforced collateral-at-or-above-supply design supports adequate loss recovery and reconciliation without claiming a direct holder fund right.",
+      "metrics": {},
+      "analogousMetrics": {
+        "eligibleCollateralCoverageRatio": 1.005975377
+      },
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "quality": "weak"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

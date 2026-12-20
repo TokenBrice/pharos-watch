@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "_order": 2235,
+      "id": "night-20261124-kesm-mento-sfrxusd-liquidity",
+      "assetId": "kesm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:349890d64f20848d4a69f1a3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:ae53b4f004a2f1eca16c1e8d",
+        "source:79e2a8aa1d2eed488179fb28",
+        "source:2eaa0873646744e98be78a7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:09a17200a9a500e7a82546cd",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:aee2c05930ca81a2cc819f96",
+        "surface:0df441fafd03057a82046399"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the shared Mento Reserve's Celo LayerZero OFT sfrxUSD slice (mento:reserve:sfrxusd, 6.3047% in live API; 816,321.359743 sfrxUSD at Celo block 83575585). Because assetClass is protocol-position (in maturityNotApplicableClasses), no maturityDaysMax gap opens — only liquidityHorizon is open. Consistent with uw-sfrxusd-frax-a9becd93de387e60 and uw-usdaf-asymmetry-e476196236f5ce5e, Frax allocates sfrxUSD across its mixed Benchmark Yield Strategy (carry-trade, DeFi AMO, Treasury venues), disables direct canonical Ethereum ERC-4626 withdrawals in favor of Fraxtal MintRedeemer/RemoteHop, and neither Frax nor Mento publishes a guaranteed whole-position realization deadline for Celo OFT sfrxUSD."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

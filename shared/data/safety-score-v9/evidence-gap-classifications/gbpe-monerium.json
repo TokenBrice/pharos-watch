@@ -1,0 +1,272 @@
+{
+  "entries": [
+    {
+      "_order": 502,
+      "id": "uw-gbpe-monerium-c05bcd51528a3dd0",
+      "assetId": "gbpe-monerium",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:8d3c4db6c1a74b8a4eff11a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8cefe4ce299d3febd00a8b53",
+        "surface:4af3018190530c6e325e480a",
+        "surface:5ff98d3db6b79380cb768245",
+        "surface:e73ea12e4827af8a294215aa",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:b4af5aee15c9be2525860904"
+      ],
+      "rationale": "Current EURe/GBPe whole-asset reserve composition, denominator and provider allocation are not published on the issuer financial/attestation surface, whitepaper or terms. Disclosures identify permitted categories, qualitative EURe bulk-in-fund policy and annual issuer-wide totals only. The registry lists 2025 annual accounts, not a fresh currency-specific holdings schedule; no historic mixed basket refreshed."
+    },
+    {
+      "_order": 504,
+      "id": "rs-086-gbpe-monerium-exit-cost-20261029",
+      "assetId": "gbpe-monerium",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:gbpe-monerium:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:34:00Z",
+      "reviewer": "SprintRS086 research sprint 2026-10-29 (RS-086)",
+      "sourcesRefs": [
+        "source:9c04559f69d0cee0d3ba213b",
+        "source:95c791d5814baaa38b6d8912",
+        "source:3be793c29c0cc0c9a53a6342",
+        "source:695a296bf55c24e7ab42d7ba"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5ff98d3db6b79380cb768245",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:90b4f3d7c4c33a728a34f9ba",
+        "surface:2c226f35c96b7a6a84b72a45"
+      ],
+      "rationale": "The GBPe offchain-issuer redemption cost is not published. Monerium's own terms place redemption of non-EUR e-money under a separate contractual agreement and state that, absent that agreement, it will not redeem the token directly, so the public tariff for this route is not part of the general schedule. The terms delegate all pricing to a Fee Schedule that the public terms do not reproduce and publish no GBPe figure, percentage or tier, and the GBP help article states that Monerium does not currently offer GBP IBANs and has no confirmed timeline, so no GBP banking leg with a published fee exists. The financial-information page publishes entity-wide audited totals and EURe-specific safeguarding text only; it lists no fee for any currency. The earlier classification uw-gbpe-monerium-0b8bf0ccfd917f26 reached the same conclusion on 2026-10-03 but binds the previous route generation (ef133b3f-...); this entry rebinds the same finding to the captured route key with 2026-10-29 observations of the current terms (page modified 2026-10-20)."
+    },
+    {
+      "_order": 505,
+      "id": "rs-086-gbpe-monerium-exit-settlement-20261029",
+      "assetId": "gbpe-monerium",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:gbpe-monerium:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:34:00Z",
+      "reviewer": "SprintRS086 research sprint 2026-10-29 (RS-086)",
+      "sourcesRefs": [
+        "source:6a5a1b2d0ab7058e307f0661",
+        "source:e1566f551b4dc1547aeb3d37",
+        "source:ff4295837b27e59c80d62707",
+        "source:5ae4caec207e7c5381f91763"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5ff98d3db6b79380cb768245",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:90b4f3d7c4c33a728a34f9ba",
+        "surface:2c226f35c96b7a6a84b72a45"
+      ],
+      "rationale": "No maximum interval from a GBPe redemption request to proceeds credited is published. The current business terms say Monerium executes redemption as soon as possible but cannot guarantee execution time through third-party service providers, and they reserve the right to suspend issuance and redemption for an extended period, so no finite calendar bound is offered. Redemption of non-EUR e-money additionally requires a separate agreement, and the GBP help article states GBP IBANs are not offered and no timeline is confirmed, leaving no published GBP banking settlement leg to bound. No business-day count, SLA or queue deadline appears on the terms, financial-information page or token documentation. This entry rebinds the prior finding uw-gbpe-monerium-cc424002568307e4 (2026-10-03, route generation ef133b3f-...) to the captured route key with 2026-10-29 observations."
+    },
+    {
+      "_order": 2025,
+      "id": "xnd-20261106-gbpe-monerium-capacity",
+      "assetId": "gbpe-monerium",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:gbpe-monerium:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:03Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:6a91c0cf2893c682b65c49fe",
+        "source:015ed5704cfd4a0478f05d7a",
+        "source:8da36100638c7e2d020a1032"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:025676a691ad861951ac58a6",
+        "surface:f0e1c907a8aaba1dc21ffa28"
+      ],
+      "rationale": "GBPe's issuer rail is contractual non-EUR redemption subject to an additional agreement and discretionary limits. The reviewed public terms publish no executable amount, limit, funded facility or completion SLA; par entitlement and backing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2192,
+      "id": "source:9c04559f69d0cee0d3ba213b",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "4. Issuance and Redemption of E-money",
+        "excerpt": "The issuances and redemption of e-money denominated in other currencies than EUR are subject to an additional contractual agreement between us and you. Thus we won't redeem e-money issued by us that are denominated in other currencies than EUR to you directly in circumstances where no additional contractual agreement is in place between you and us.",
+        "assertion": "GBPe redemption is expressly outside the public general terms; the applicable tariff belongs to a bespoke agreement the issuer does not publish."
+      }
+    },
+    {
+      "_order": 2193,
+      "id": "source:95c791d5814baaa38b6d8912",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "4. Issuance and Redemption of E-money; 9.1 Fees",
+        "excerpt": "All applicable fees are listed in our Fee Schedule.",
+        "assertion": "The terms delegate every fee to a Fee Schedule and publish no amount, percentage, formula or tier for GBPe issuance or redemption."
+      }
+    },
+    {
+      "_order": 2194,
+      "id": "source:3be793c29c0cc0c9a53a6342",
+      "value": {
+        "url": "https://help.monerium.com/article/12-gbpe-ibans",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "GBPe IBANs",
+        "excerpt": "At the moment, we do not offer GBP IBANs to our customers. We very much want to support this feature and are actively working toward it, but unfortunately, we don't have a confirmed timeline yet.",
+        "assertion": "No GBP banking rail with a published fee is offered; the alternative the issuer names is a third-party CoW swap pool, which is not this issuer redemption route."
+      }
+    },
+    {
+      "_order": 2195,
+      "id": "source:695a296bf55c24e7ab42d7ba",
+      "value": {
+        "url": "https://monerium.com/financial-information/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Financial statements",
+        "excerpt": "The e-money issued and assets safeguarded reported in our semi-annual and annual audited statements are listed below.",
+        "assertion": "The transparency page publishes entity-wide issued/safeguarded totals through 2024 and no currency-specific fee or redemption-cost disclosure."
+      }
+    },
+    {
+      "_order": 2196,
+      "id": "source:6a5a1b2d0ab7058e307f0661",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "4. Issuance and Redemption of E-money",
+        "excerpt": "We will execute your redemption request as soon as possible but you should note that the transfer of funds is carried out by our banking partner and/or payment service provider, and we can not guarantee execution time of transactions through 3rd party service providers.",
+        "assertion": "The issuer expressly declines to bound execution time; there is no maximum interval, business-day count or SLA for crediting redemption proceeds."
+      }
+    },
+    {
+      "_order": 2197,
+      "id": "source:e1566f551b4dc1547aeb3d37",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "7. E-money Breakdown, Hosting and Blockchain Network",
+        "excerpt": "In certain circumstances, we might be forced to suspend all activities relating to the issuance and redemption of our e-money for an extended period of time",
+        "assertion": "Redemption can be suspended for an undefined extended period, so the terms impose no finite worst-case settlement horizon."
+      }
+    },
+    {
+      "_order": 2198,
+      "id": "source:ff4295837b27e59c80d62707",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2025-05-20",
+        "location": "4. Issuance and Redemption of E-money",
+        "excerpt": "The issuances and redemption of e-money denominated in other currencies than EUR are subject to an additional contractual agreement between us and you.",
+        "assertion": "GBPe settlement terms sit in an unpublished bespoke agreement; the public terms do not specify any settlement window for this route."
+      }
+    },
+    {
+      "_order": 2199,
+      "id": "source:5ae4caec207e7c5381f91763",
+      "value": {
+        "url": "https://help.monerium.com/article/12-gbpe-ibans",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "GBPe IBANs",
+        "excerpt": "At the moment, we do not offer GBP IBANs to our customers. We very much want to support this feature and are actively working toward it, but unfortunately, we don't have a confirmed timeline yet.",
+        "assertion": "With no GBP IBAN rail and no confirmed timeline, the issuer publishes no GBP payment leg whose settlement window could bound this route."
+      }
+    },
+    {
+      "_order": 2754,
+      "id": "source:6a91c0cf2893c682b65c49fe",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": "2025-05-20",
+        "location": "Effective May 20, 2025; sections 4 and 14",
+        "excerpt": "we can not guarantee execution time of transactions through 3rd party service providers.",
+        "assertion": "Non-EUR redemption needs an additional agreement; requested par redemption remains subject to discretionary limits and third-party timing. No numerical redemption limit or funded payout commitment is stated."
+      }
+    },
+    {
+      "_order": 2755,
+      "id": "source:015ed5704cfd4a0478f05d7a",
+      "value": {
+        "url": "https://monerium.com/policies/personal-terms-of-service/",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": "2025-05-20",
+        "location": "Effective May 20, 2025; sections 4 and 14",
+        "excerpt": "Redemption may be requested in whole or in part.",
+        "assertion": "Personal terms also condition non-EUR redemption on an additional contract and reserve redemption limits without stating their amounts."
+      }
+    },
+    {
+      "_order": 2756,
+      "id": "source:8da36100638c7e2d020a1032",
+      "value": {
+        "url": "https://docs.monerium.com/token-integration/",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "Token Integration, introduction",
+        "excerpt": "redeemable at any time via the Monerium API.",
+        "assertion": "The issuer explicitly includes GBPe in its e-money token list; this availability statement is not a processing amount or completion guarantee."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1478,
+      "id": "surface:90b4f3d7c4c33a728a34f9ba",
+      "value": "https://help.monerium.com/article/12-gbpe-ibans"
+    },
+    {
+      "_order": 3214,
+      "id": "surface:2c226f35c96b7a6a84b72a45",
+      "value": "https://docs.monerium.com/tokens"
+    },
+    {
+      "_order": 3514,
+      "id": "surface:f0e1c907a8aaba1dc21ffa28",
+      "value": "https://docs.monerium.com/token-integration/"
+    }
+  ]
+}

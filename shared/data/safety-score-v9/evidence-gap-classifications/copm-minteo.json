@@ -1,0 +1,300 @@
+{
+  "entries": [
+    {
+      "_order": 2116,
+      "id": "copm-minteo-20261115-bank-deposit-liquidity",
+      "assetId": "copm-minteo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2624140d2ba9664df101ddef",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-15T23:06:09Z",
+      "reviewer": "Pharos COPM reserve evidence review",
+      "sourcesRefs": [
+        "source:fac1467733cd5a7498a430bb",
+        "source:79a27f4907831f6b05701e30"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84e1ac01e59af28d6f1f60e7",
+        "surface:6aefad280823e3c5f00270c1",
+        "surface:36f9d7986cd37d2558182e28"
+      ],
+      "rationale": "The reviewed reserve policy and complete August 31 bank-deposit schedule establish the asset category and historical balances, but do not publish the bank-account withdrawal rights, availability restrictions or a completed-cash realization deadline. No immediate-liquidity horizon is inferred from the word cash or the historical bank balance."
+    },
+    {
+      "_order": 2117,
+      "id": "copm-minteo-20261115-bank-deposit-maturity",
+      "assetId": "copm-minteo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:2624140d2ba9664df101ddef",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-15T23:06:09Z",
+      "reviewer": "Pharos COPM reserve evidence review",
+      "sourcesRefs": [
+        "source:fac1467733cd5a7498a430bb",
+        "source:79a27f4907831f6b05701e30"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84e1ac01e59af28d6f1f60e7",
+        "surface:6aefad280823e3c5f00270c1",
+        "surface:36f9d7986cd37d2558182e28"
+      ],
+      "rationale": "The reviewed reserve policy and complete August 31 bank-deposit schedule publish no deposit contracts or legally binding maximum maturity covering the reserve book. The separate zero cash-equivalents/short-term-deposits category does not establish contractual tenor or withdrawal rights for the bank-account balances."
+    },
+    {
+      "_order": 2212,
+      "id": "copm-minteo-offchain-issuer-exit-cost-20261124",
+      "assetId": "copm-minteo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:copm-minteo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:61ffe2b555f3f5bb825c915e",
+        "source:25886bb947d8e84149021a2c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:010c4cad916395cf2bd91dfe",
+        "surface:c9f960f12ee345ce6ba10954",
+        "surface:6cbf7901ee6b8426c3bad5b4",
+        "surface:85d7cd69842ec0bc66633d32",
+        "surface:36f9d7986cd37d2558182e28",
+        "surface:84e1ac01e59af28d6f1f60e7",
+        "surface:9ee43e5f3f9d307eeee93fe4",
+        "surface:c31b4d8b2c11e15a4b191ce0"
+      ],
+      "rationale": "No complete numeric all-in redemption cost schedule or ceiling is publicly disclosed for COPM by Minteo. transparency.minteo.com/tokenizationAndRedemtion states that customer-specific local tax withholdings depend on business nature and location and are broken down only prior to each order, while customers also bear outgoing wallet gas and outgoing bank transaction fees; docs.minteo.com/orders/object.md confirms per-order income tax, industry-and-commerce tax, and financial-movement-levy deductions without any published fee tariff or maximum bps bound."
+    },
+    {
+      "_order": 2213,
+      "id": "copm-minteo-offchain-issuer-exit-settlement-20261124",
+      "assetId": "copm-minteo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:copm-minteo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:010492b585b9b74b5f50aef4",
+        "source:2eb6cfab3533ecf66000b642"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6cbf7901ee6b8426c3bad5b4",
+        "surface:c9f960f12ee345ce6ba10954",
+        "surface:010c4cad916395cf2bd91dfe",
+        "surface:85d7cd69842ec0bc66633d32",
+        "surface:294cbbfcd88849e9a7c48fe4",
+        "surface:9ee43e5f3f9d307eeee93fe4",
+        "surface:c31b4d8b2c11e15a4b191ce0"
+      ],
+      "rationale": "No redemption settlement timeline, banking cutoff, or maximum completed bank-credit SLA is publicly disclosed for COPM by Minteo. Neither docs.minteo.com/orders/create-order.md, docs.minteo.com/orders/object.md (which defines only lifecycle states PENDING/SUCCEEDED/SETTLED/BROADCAST/FAILED), transparency.minteo.com/tokenizationAndRedemtion, nor minteo.com publishes a promised or capped time from REDEEM order initiation to fiat settlement in the customer's bank account."
+    },
+    {
+      "_order": 2214,
+      "id": "copm-minteo-offchain-issuer-exit-capacity-20261124",
+      "assetId": "copm-minteo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:copm-minteo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:08452963f8e7b49247059e82",
+        "source:d2cc7ad63c632b2c7db13ddf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6cbf7901ee6b8426c3bad5b4",
+        "surface:84e1ac01e59af28d6f1f60e7",
+        "surface:36f9d7986cd37d2558182e28",
+        "surface:010c4cad916395cf2bd91dfe",
+        "surface:294cbbfcd88849e9a7c48fe4"
+      ],
+      "rationale": "No funded or immediately executable same-notional redemption capacity bound is publicly disclosed for the COPM by Minteo offchain-issuer route. docs.minteo.com/orders/create-order.md publishes only the 10,000 COP minimum order size with no maximum or daily redemption cap, and transparency.minteo.com/reserves and /transparency publish only monthly historical BDO reserve attestations rather than committed immediately executable payout capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3005,
+      "id": "source:fac1467733cd5a7498a430bb",
+      "value": {
+        "url": "https://transparency.minteo.com/reserves",
+        "observedAt": "2026-11-15T22:49:06Z",
+        "datumAsOf": null,
+        "location": "Reserve Allocation Strategy / Asset Security",
+        "excerpt": "Our reserve assets are securely stored in highly reputable financial institutions",
+        "assertion": "The reserve policy describes financial-institution custody but publishes no named bank, deposit contract, maturity ceiling or contractual withdrawal deadline."
+      }
+    },
+    {
+      "_order": 3006,
+      "id": "source:79a27f4907831f6b05701e30",
+      "value": {
+        "url": "https://transparency.minteo.com/assets/files/2026-08-31-BDO-Reservas-d51e41439d405b16579dac844c54a041.pdf",
+        "observedAt": "2026-11-15T22:49:48Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Annex 1, three-page report, bank-account reserve category (visually inspected)",
+        "excerpt": "Efectivo en cuentas bancarias",
+        "assertion": "The dated complete reserve schedule identifies bank-account cash without bank identities, account contracts, withdrawal terms or a legally binding maximum maturity."
+      }
+    },
+    {
+      "_order": 3140,
+      "id": "source:61ffe2b555f3f5bb825c915e",
+      "value": {
+        "url": "https://transparency.minteo.com/tokenizationAndRedemtion",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Tokenization and Redemption — Fees section",
+        "excerpt": "For both tokenization and redemption, local tax withholdings may apply; this depends on the business nature and location of the customer. A clear breakdown of these fees is provided prior to every tokenization/redemption. Customers are responsible for covering the gas fees for all outgoing transactions from their wallets, as well as any fees for their own outgoing bank transactions.",
+        "assertion": "Minteo discloses customer-specific local tax withholdings only prior to each transaction and assigns outgoing wallet gas and bank fees to the customer, publishing no numeric fee schedule or all-in cost ceiling."
+      }
+    },
+    {
+      "_order": 3141,
+      "id": "source:25886bb947d8e84149021a2c",
+      "value": {
+        "url": "https://docs.minteo.com/orders/object.md",
+        "observedAt": "2026-11-24T01:50:00Z",
+        "datumAsOf": null,
+        "location": "Order Object — public_data.financial_items",
+        "excerpt": "income_tax_withholding_amount ... industry_and_commerce_tax_withholding_amount ... financial_movement_levy_benefit_amount ... financial_movement_levy_amount ... effective_amount: The real amount that will be transferred.",
+        "assertion": "Order API schema confirms order-level deductions for income tax withholding, industry-and-commerce tax withholding, and financial movement levy without publishing fixed rates or a maximum all-in bps ceiling."
+      }
+    },
+    {
+      "_order": 3142,
+      "id": "source:010492b585b9b74b5f50aef4",
+      "value": {
+        "url": "https://docs.minteo.com/orders/create-order.md",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Create an Order — REDEEM order request specification",
+        "excerpt": "REDEEM orders convert stablecoin tokens back to fiat funds. ... Minimum amount for COPM: 10,000 COP (applies to both TOKENIZE and REDEEM orders). ... destination_source_id: ID of the destination bank account where funds will be sent.",
+        "assertion": "Create an Order API documentation specifies REDEEM order inputs and the 10,000 COP minimum but publishes no settlement timeline, banking cutoff, or maximum completed bank-credit SLA."
+      }
+    },
+    {
+      "_order": 3143,
+      "id": "source:2eb6cfab3533ecf66000b642",
+      "value": {
+        "url": "https://docs.minteo.com/orders/object.md",
+        "observedAt": "2026-11-24T01:50:00Z",
+        "datumAsOf": null,
+        "location": "Order Object — status attribute",
+        "excerpt": "Status of the order: PENDING, SUCCEEDED, SETTLED, BROADCAST, or FAILED.",
+        "assertion": "Order Object documents lifecycle status transitions without publishing any maximum elapsed time from order submission to SETTLED bank receipt."
+      }
+    },
+    {
+      "_order": 3144,
+      "id": "source:08452963f8e7b49247059e82",
+      "value": {
+        "url": "https://docs.minteo.com/orders/create-order.md",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Create an Order — amount field",
+        "excerpt": "Minimum amount for COPM: 10,000 COP (applies to both TOKENIZE and REDEEM orders).",
+        "assertion": "Order API publishes only the 10,000 COP minimum order size and discloses no maximum order limit, daily redemption capacity, or immediately executable liquidity bound."
+      }
+    },
+    {
+      "_order": 3145,
+      "id": "source:d2cc7ad63c632b2c7db13ddf",
+      "value": {
+        "url": "https://transparency.minteo.com/reserves",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "datumAsOf": null,
+        "location": "Reserve Management — 1:1 Backing & Reserve Verification",
+        "excerpt": "for every unit of COPM in circulation, we maintain an equivalent or greater amount of reserve assets in COP (Colombian Peso) or COP equivalents. ... These audits are performed by the independent and reputable third-party auditor BDO.",
+        "assertion": "Reserve Management describes 1:1 COP/COP-equivalent backing verified via monthly historical BDO attestations, not an immediately executable redemption capacity facility or liquidity bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3656,
+      "id": "surface:84e1ac01e59af28d6f1f60e7",
+      "value": "https://transparency.minteo.com/reserves"
+    },
+    {
+      "_order": 3657,
+      "id": "surface:6aefad280823e3c5f00270c1",
+      "value": "https://transparency.minteo.com/assets/files/2026-08-31-BDO-Reservas-d51e41439d405b16579dac844c54a041.pdf"
+    },
+    {
+      "_order": 3658,
+      "id": "surface:36f9d7986cd37d2558182e28",
+      "value": "https://transparency.minteo.com/transparency"
+    },
+    {
+      "_order": 3756,
+      "id": "surface:010c4cad916395cf2bd91dfe",
+      "value": "https://transparency.minteo.com/tokenizationAndRedemtion"
+    },
+    {
+      "_order": 3757,
+      "id": "surface:c9f960f12ee345ce6ba10954",
+      "value": "https://docs.minteo.com/orders/object.md"
+    },
+    {
+      "_order": 3758,
+      "id": "surface:6cbf7901ee6b8426c3bad5b4",
+      "value": "https://docs.minteo.com/orders/create-order.md"
+    },
+    {
+      "_order": 3759,
+      "id": "surface:85d7cd69842ec0bc66633d32",
+      "value": "https://docs.minteo.com/core/getting-started.md"
+    },
+    {
+      "_order": 3760,
+      "id": "surface:9ee43e5f3f9d307eeee93fe4",
+      "value": "https://transparency.minteo.com/compliance"
+    },
+    {
+      "_order": 3761,
+      "id": "surface:c31b4d8b2c11e15a4b191ce0",
+      "value": "https://minteo.com/"
+    },
+    {
+      "_order": 3762,
+      "id": "surface:294cbbfcd88849e9a7c48fe4",
+      "value": "https://docs.minteo.com/home/intro.md"
+    }
+  ]
+}

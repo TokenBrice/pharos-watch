@@ -1,0 +1,50 @@
+{
+  "incidents": [
+    {
+      "_order": 1,
+      "incidentId": "avalon-usda-2026-10-issuer-exploitation",
+      "assetId": "usda-avalon",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-10-03",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint",
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 1)",
+      "primarySources": [
+        {
+          "label": "Avalon Labs notice of 2026-10-03: bad actors exploiting on-chain mechanisms for unauthorized profit; USDa discontinued across all supported chains; 5% per month custodial fee on balances not redeemed by 2026-10-10",
+          "url": "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329",
+          "publishedAt": "2026-10-03"
+        }
+      ],
+      "finding": "Issuer-stated integrity failure on the asset's own issuance and redemption path. Avalon Labs' 2026-10-03 notice states that, after an internal investigation, it 'identified that bad actors have been exploiting various on-chain mechanisms to extract USDa liquidity and generate unauthorized profit', that it 'exhausted all available remediation options', and that it is discontinuing USDa 'across all supported chains'; holders were told to claim and withdraw by 2026-10-10, and balances not redeemed by that deadline are subject to a custodial fee of 5% of the remaining balance per month. Root-claim scope is used because the failure is the issuer's custody/redemption authority, not one bridge operator: the native mint control and every bridged representation are claims on the same issuer, and the issuer stopped USDa on all chains. The notice states no loss amount, no affected-lane list and no per-holder figure, so none is asserted here and no exposure share is authored. OccurredAt is the notice date, the earliest dated primary record of the failure; the underlying exploitation is not separately dated by the issuer. Unresolved at reviewedAt: redemption closed on 2026-10-10 and the issuer states no restoration plan.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-03",
+        "summary": "The issuer's notice confirms discontinuation across all supported chains, a redemption deadline of 2026-10-10 and a 5% per month custodial fee thereafter; it states that remediation options were exhausted and offers no reimbursement, restoration or reopening commitment. No later dated statement was found in the sourced material.",
+        "sources": [
+          {
+            "label": "Avalon Labs official notice: USDa discontinuation across all supported chains (2026-10-03)",
+            "url": "https://medium.com/@avalonlabs/important-notice-regarding-recent-asset-adjustments-1c2831aae329",
+            "publishedAt": "2026-10-03"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

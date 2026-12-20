@@ -1,0 +1,122 @@
+{
+  "entries": [
+    {
+      "_order": 251,
+      "id": "uw-vnxau-vnx-3e0cd4acdd66e9ad",
+      "assetId": "vnxau-vnx",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:dc60f4e1f25e21bf577ea39f",
+        "source:3d0e1ee5cf1b295aa90265d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e624e1f3ba210d0ced8dffb8",
+        "surface:73e83716cfbdefcbbe6b746b",
+        "surface:798a2d667441cd86d91b27aa",
+        "surface:11e45a5620e6054b7ed5d94d",
+        "surface:0b2876db38fa88e652dff7a0",
+        "surface:5d4340b145303abeb863bfb1"
+      ],
+      "rationale": "Current whole-VNXAU reserve composition and assurance/reconciliation for the expanded mint perimeter are not published. The issuer discloses one gram allocated gold and a December 2025 AUP covering five historical deployments; the current case study/transparency names a different four-chain set and no newer full-book report. Historical gold grams cannot be re-dated or treated as a current whole-liability reserve schedule."
+    },
+    {
+      "_order": 252,
+      "id": "uw-vnxau-vnx-4c466d398750a000",
+      "assetId": "vnxau-vnx",
+      "scope": {
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:dc60f4e1f25e21bf577ea39f",
+        "source:3d0e1ee5cf1b295aa90265d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e624e1f3ba210d0ced8dffb8",
+        "surface:73e83716cfbdefcbbe6b746b",
+        "surface:798a2d667441cd86d91b27aa",
+        "surface:11e45a5620e6054b7ed5d94d",
+        "surface:0b2876db38fa88e652dff7a0",
+        "surface:5d4340b145303abeb863bfb1"
+      ],
+      "rationale": "Current whole-VNXAU reserve composition and assurance/reconciliation for the expanded mint perimeter are not published. The issuer discloses one gram allocated gold and a December 2025 AUP covering five historical deployments; the current case study/transparency names a different four-chain set and no newer full-book report. Historical gold grams cannot be re-dated or treated as a current whole-liability reserve schedule."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 296,
+      "id": "source:dc60f4e1f25e21bf577ea39f",
+      "value": {
+        "url": "https://vnx.li/vnxau-transparency",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": null,
+        "location": "Audit reports, 31.12.2025",
+        "excerpt": "Gold reserve report on VNXAU gold tokens — examination of management assertions",
+        "assertion": "Current archive exposes December 31, 2025 report only; current exact full-book composition/reconciliation is not provided."
+      }
+    },
+    {
+      "_order": 297,
+      "id": "source:3d0e1ee5cf1b295aa90265d5",
+      "value": {
+        "url": "https://vnx.li/uploads/2026/03/VNX_Examination_on_Management_Assertions_VNXAU_31_12_2025_signiert.pdf",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": "2025-12-31",
+        "location": "Restrictions on procedures, page 7",
+        "excerpt": "Any activity prior to or after that date or time was not considered when testing the assertions described above.",
+        "assertion": "Historical AUP cannot establish current expanded VNXAU deployment supply-to-gold reconciliation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 724,
+      "id": "surface:e624e1f3ba210d0ced8dffb8",
+      "value": "https://vnx.li/"
+    },
+    {
+      "_order": 725,
+      "id": "surface:73e83716cfbdefcbbe6b746b",
+      "value": "https://vnx.li/vnxau"
+    },
+    {
+      "_order": 726,
+      "id": "surface:798a2d667441cd86d91b27aa",
+      "value": "https://vnx.li/vnxau-transparency"
+    },
+    {
+      "_order": 727,
+      "id": "surface:11e45a5620e6054b7ed5d94d",
+      "value": "https://vnx.li/uploads/2026/03/VNX_Examination_on_Management_Assertions_VNXAU_31_12_2025_signiert.pdf"
+    },
+    {
+      "_order": 728,
+      "id": "surface:0b2876db38fa88e652dff7a0",
+      "value": "https://vnx.io/gold"
+    },
+    {
+      "_order": 729,
+      "id": "surface:5d4340b145303abeb863bfb1",
+      "value": "https://vnx.gitbook.io/vnx-global/vnx-ecosystem/vnxau.md"
+    }
+  ]
+}

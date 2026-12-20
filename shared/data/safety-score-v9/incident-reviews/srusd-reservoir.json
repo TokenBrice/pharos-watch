@@ -1,0 +1,175 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 346,
+      "reviewId": "i35wsrusdb-srusd-reservoir-d1484f7e1a6c26f4b931-20261011",
+      "assetId": "srusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x738d1115b90efa71ae468f1287fc864775e23a31",
+        "controlId": "srusd-layerzero-adapter-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1739471207,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:7ddf733d45bf6cadfe077824"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:94a48c1eeb937d76a2484c95",
+        "source:262f3a2ed5f35676702408cc",
+        "source:6ea507f9f8248c9d1f04c03b",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 396,
+      "reviewId": "j29srusd-srusd-reservoir-735fbb9ce437e6d5c39e-20261011",
+      "assetId": "srusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0x5475611dffb8ef4d697ae39df9395513b6e947d7",
+        "controlId": "srusd-layerzero-adapter-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T07:27:40Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J29SrUSD)",
+      "windowStartSec": 1739472099,
+      "windowEndSec": 1791703660,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:5aafae34f9d7d5ff14dcfef7",
+        "surface:fcb3be8e67063880824b8ee5"
+      ],
+      "sourcesRefs": [
+        "source:66924a9b2c986f9f177d0591",
+        "source:db7e4447f4dcafa4fd253731",
+        "source:5b280ee2c0399b4dcabc8ed9",
+        "source:a63daf1044825365d653985e",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1705,
+      "id": "source:94a48c1eeb937d76a2484c95",
+      "value": {
+        "label": "Exact adapter displayed event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x316cd39632cac4f4cdfc21757c4500fe12f64514/logs",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained first50 returned log rows; paginated bounded surface, not lifetime census",
+        "excerpt": "OFTReceived and OFTSent decoded labels; no emergency label in displayed rows"
+      }
+    },
+    {
+      "_order": 1706,
+      "id": "source:262f3a2ed5f35676702408cc",
+      "value": {
+        "label": "Exact SrusdOftAdapter verified source and complete ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x316cd39632cac4f4cdfc21757c4500fe12f64514",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained direct Ethereum source response inspected; adapter bound by constructor to native token0x738d; actual source ABI has no emergency getter/event",
+        "excerpt": "SrusdOftAdapter; OFTAdapter constructor token0x738d1115b90efa71ae468f1287fc864775e23a31; ownable direct adapter"
+      }
+    },
+    {
+      "_order": 1707,
+      "id": "source:6ea507f9f8248c9d1f04c03b",
+      "value": {
+        "label": "Exact bridge adapter creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xe5759b1840ab5eb23c17e1d9efb74e49ddd2aeef4690172867a9a504055c3b44",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "block21839337; created_contract0x316cd39632cac4f4cdfc21757c4500fe12f64514; resultsuccess",
+        "excerpt": "2025-02-13T18:26:47.000000Z"
+      }
+    },
+    {
+      "_order": 2037,
+      "id": "source:66924a9b2c986f9f177d0591",
+      "value": {
+        "label": "Exact pinned bounded Berachain control logs and route state",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:17:07.532Z",
+        "location": "research/J29SrUSD-berachain-logs.json observed07:16:55.173Z; research/J29SrUSD-berachain-state.json observed07:17:07.532Z; block27344000/hash0x8d9223506f9a5660fd3d4689ed61df8e267d0f6f2a5b0946ed82c37f7b258124/time2026-10-11T07:11:56Z; inclusive27294001–27344000",
+        "excerpt": "No matches for the five exact-ABI admin/configuration event topics across50000 blocks; empty-result-not-proof-of-absence retained. Same-pin peer30101=0x316cd39632cac4f4cdfc21757c4500fe12f64514; msgInspector and preCrime zero. Not bridge conservation or unrestricted liveness proof."
+      }
+    },
+    {
+      "_order": 2038,
+      "id": "source:db7e4447f4dcafa4fd253731",
+      "value": {
+        "label": "Complete returned independent tracker query",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:27:40Z",
+        "location": "Entire1299-record decoded response inspected/scanned across all fields; research/J29SrUSD-hacks-search.json contains matching-record receipt, canonical decoded-body digest and chain alias counts",
+        "excerpt": "Reservoir/srUSD/LayerZero0 matches; Kelp2; Berachain2 matches are Wasabi Perps and Berally, unrelated exact controls. Tracker non-match is not proof of absence."
+      }
+    },
+    {
+      "_order": 2039,
+      "id": "source:5b280ee2c0399b4dcabc8ed9",
+      "value": {
+        "label": "Exact Berachain srUSD independently recovered explorer ABI",
+        "url": "https://berascan.com/readContract?m=normal&a=0x5475611dffb8ef4d697ae39df9395513b6e947d7&v=0x5475611dffb8ef4d697ae39df9395513b6e947d7",
+        "observedAt": "2026-10-11T07:21:51Z",
+        "location": "Exact readContract iframe; raw embedded abi line574/contractAddress line575, retained research/J29SrUSD-berachain-abi.json; inspection timestamp, not page publication time",
+        "excerpt": "Complete ABI lists OFTSent/OFTReceived, OwnershipTransferred, PeerSet, EnforcedOptionSet, MsgInspectorSet and PreCrimeSet. No pause/freeze/emergency/rate-limit/upgrade getter/event; token/name bind Savings rUSD at exact Berachain contract."
+      }
+    },
+    {
+      "_order": 2040,
+      "id": "source:a63daf1044825365d653985e",
+      "value": {
+        "label": "Exact Berachain srUSD creation receipt",
+        "url": "https://berascan.com/tx/0x1618e824f6d0bce8825be9da4e9696fd459dac08ae301a61d61df6ab1098154c",
+        "observedAt": "2026-10-11T07:21:51Z",
+        "location": "Transaction details retrieved and inspected during J29SrUSD; contract created0x5475611dffb8ef4d697ae39df9395513b6e947d7; block1097399",
+        "excerpt": "Success; Feb-13-2025 06:41:39 PM UTC; Reservoir Deployer0x6ed13690efcc6f10217011e35cffef4516f458bb."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 874,
+      "id": "surface:7ddf733d45bf6cadfe077824",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x316cd39632cac4f4cdfc21757c4500fe12f64514/logs",
+        "finding": "Exact controlKey is the Ethereum route-control aggregate for sidecar srusd-layerzero-adapter-oft-owner, binding actual SrusdOftAdapter0x316cd39632cac4f4cdfc21757c4500fe12f64514 and its owner, NOT packet native token0x738d. Verified direct adapter source/complete ABI and returned first50 exact adapter logs inspected: OFTReceived/OFTSent displayed, bounded paginated event surface, no observed emergency event. Complete verified adapter ABI contains no pause/freeze/emergency/rate-limit getter or event; no nonexistent paused selector was called and decimalConversionRate is scaling, not a limiter. Creation window starts exact adapter block21839337 Feb13 2025, not native token launch. No exact-control compromise, stuck/lost supply or active suspension disclosed on searched surfaces. Berachain surface blocker remains separate and is not exported to this control."
+      }
+    },
+    {
+      "_order": 1006,
+      "id": "surface:5aafae34f9d7d5ff14dcfef7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full returned1299-record DefiLlama hacks JSON searched across every serialized field for Reservoir/srUSD/LayerZero/Kelp/Berachain:0/0/0/2/2 matches. Berachain records are Wasabi Perps and Berally, different exact controls. Kelp provider primary final report explicitly excludes all otherOApps/channels/transactions. Retained predecessor Rekt feed/indexed issuer/asset search found no exact srUSD report; Compound Reservoir vault is a different issuer/control. This is bounded public research, not archive completeness or lifetime safety."
+      }
+    },
+    {
+      "_order": 1007,
+      "id": "surface:fcb3be8e67063880824b8ee5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "finding": "Wave F substitute: exact Berachain srUSD OFT 0x5475611dffb8ef4d697ae39df9395513b6e947d7, not Ethereum SavingModule or a same-address adapter. Pinned eth_getLogs over 50000 inclusive blocks 27294001–27344000 (100 contiguous 500-block chunks), filtered using its independently recovered BeraScan ABI for OwnershipTransferred, PeerSet, EnforcedOptionSet, MsgInspectorSet and PreCrimeSet, returned no matching events. The helper explicitly retains empty-result-not-proof-of-absence; this is a bounded named-surface observation, not lifetime absence. Pin27344000/hash0x8d9223506f9a5660fd3d4689ed61df8e267d0f6f2a5b0946ed82c37f7b258124/time2026-10-11T07:11:56Z. Own exact ABI has no pause/freeze/emergency/rate-limit/upgrade getter or event; decimalConversionRate is scaling, not a limiter. Same-pin peers(30101) returns Ethereum adapter0x316cd39632cac4f4cdfc21757c4500fe12f64514 and msgInspector/preCrime are zero. No fictitious paused() read. Exact deployment creation receipt is block1097399/2025-02-13T18:41:39Z. Together with inherited issuer resolved precautionary-pause disposition and rail/tracker searches, no known incident on this exact control was found."
+      }
+    }
+  ]
+}

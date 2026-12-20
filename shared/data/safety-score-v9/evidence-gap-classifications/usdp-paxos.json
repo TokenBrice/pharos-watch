@@ -1,0 +1,447 @@
+{
+  "entries": [
+    {
+      "_order": 837,
+      "id": "rs036-usdp-paxos-cash-maturity-20261029",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:1b2fd4c390933bf636a4dd88",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS036 research sprint 2026-10-29 (RS-036)",
+      "rationale": "The required datum is a hard maximum maturity for the USD commercial-bank deposit slice. The KPMG-examined USDP Redemption Assets Report as of 30 September 2026 (opinion dated 23 October 2026) discloses composition by asset type and calls the uninsured balances FDIC demand deposits, while its cash table carries account type, regulator and geography only; the issuer product page states reserves are cash and cash equivalents available for 1:1 redemption; the FDIC pass-through disclosure names five depositories and two placement networks; and the transparency index states Paxos no longer proactively provides monthly reserve reports for USDP. A demand-deposit label on the uninsured subset plus an asset-type composition statement does not establish a contractual maximum term for every account in the cash book, and no exhaustive account-tenor roster is published. Replaces uw-usdp-paxos-d8371363d69347d9.",
+      "sourcesRefs": [
+        "source:eddc29649c8e6c394b77d530",
+        "source:d39382ee374988fa538460e8",
+        "source:773e16c6797503987fc4a693",
+        "source:b5c265de1d705f778025d68a",
+        "source:d4169568a9a4d29922da7c21"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:17c647110c7e16ca79bd08eb",
+        "surface:54da60b3797adb9d52e07816",
+        "surface:e07feda363f17dddab9eff72"
+      ]
+    },
+    {
+      "_order": 1360,
+      "id": "campaign-l20usn-v9g-70a17f75d07319db",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:1b2fd4c390933bf636a4dd88",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1361,
+      "id": "campaign-l20usn-v9g-5bcb57921cfeb7dc",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1b2fd4c390933bf636a4dd88",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1362,
+      "id": "campaign-l20usn-v9g-5c63928a3215c90b",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:1b2fd4c390933bf636a4dd88",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed. Exhibit B also anonymizes commercial banks and the repo counterparty as Bank 1 in United States; named bank/counterparty allocation cannot be established from that report."
+    },
+    {
+      "_order": 1363,
+      "id": "campaign-l20usn-v9g-8eaad14452f1ab68",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:1b2fd4c390933bf636a4dd88",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1364,
+      "id": "campaign-l20usn-v9g-6457e181691a4041",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:2a1664edc28717e76ff7c573",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1365,
+      "id": "campaign-l20usn-v9g-3402cf3e9ec7dd9f",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2a1664edc28717e76ff7c573",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1366,
+      "id": "campaign-l20usn-v9g-03ffc3677f460a70",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:2a1664edc28717e76ff7c573",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1367,
+      "id": "campaign-l20usn-v9g-e311b0566228e03d",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:2a1664edc28717e76ff7c573",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed. Exhibit B also anonymizes commercial banks and the repo counterparty as Bank 1 in United States; named bank/counterparty allocation cannot be established from that report."
+    },
+    {
+      "_order": 1368,
+      "id": "campaign-l20usn-v9g-0795d88c44c4ea8e",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:2a1664edc28717e76ff7c573",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L20USN)",
+      "sourcesRefs": [
+        "source:ea24a7cde054d0ea7ad7e966",
+        "source:2c918f5df119cd88772d419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:54da60b3797adb9d52e07816",
+        "surface:5d9ae3209eb5b187c5a53fc1"
+      ],
+      "rationale": "The current required datum is not disclosed in a current portfolio observation: the retrieved issuer attestation index ends at August 2026, and its latest KPMG report measures August 31, 2026. Historical structured facts remain unchanged; this research does not refresh the portfolio, extend freshness, replace unavailable values with zero, or assert that the historical asset class or liquidity changed."
+    },
+    {
+      "_order": 1704,
+      "id": "rs2008-usdp-bsc-route-control-20261030",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:5721ddbd0d1650e15435c4fe",
+        "source:58a6b7ea6c51bd6b6ad88822"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:17c647110c7e16ca79bd08eb",
+        "surface:54da60b3797adb9d52e07816"
+      ],
+      "rationale": "The BSC USDP route bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094 is identified in Pharos with an EOA authority (bsc:0xd2f93484f2d319194cba95c5171b18c1d8cfd6c4) holding bridge-mint, burn, parameter-change and upgrade, and a 1.85% material supply share. Paxos's current product page names only Ethereum and Solana, so the BSC deployment is not even listed, and no Paxos surface publishes a deployment inventory, role or admin-key identity, conservation rule, cap or economic-loss scope for it. This records issuer non-disclosure of the BSC control semantics only; it asserts no incident-free finding and no safe-authority conclusion, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1705,
+      "id": "rs2008-usdp-bsc-incident-state-20261030",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdp-paxos:f27ca089d9841990ad6b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:5721ddbd0d1650e15435c4fe",
+        "source:58a6b7ea6c51bd6b6ad88822"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:17c647110c7e16ca79bd08eb",
+        "surface:54da60b3797adb9d52e07816"
+      ],
+      "rationale": "The deployment-scoped incident state of the BSC USDP route is not published: Paxos's product, transparency and attestation surfaces contain no incident register, pause/compromise notice or post-mortem for any USDP deployment, and the page that would carry it states that proactive monthly reporting has stopped. Absence of a disclosed incident is recorded as non-disclosure of the datum, never as incident absence."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1554,
+      "id": "source:ea24a7cde054d0ea7ad7e966",
+      "value": {
+        "url": "https://www.paxos.com/usdp-transparency",
+        "observedAt": "2026-10-10T23:33:26Z",
+        "datumAsOf": null,
+        "location": "Attestations, 2026 and footnote 1",
+        "excerpt": "Jan, Feb, Mar, Apr, May, Jun, Jul, Aug; Paxos no longer proactively provides monthly reserve reports for USDP.",
+        "assertion": "The accessed primary index provides no September or October USDP portfolio report; the latest listed attestation is August 2026."
+      }
+    },
+    {
+      "_order": 1555,
+      "id": "source:2c918f5df119cd88772d419c",
+      "value": {
+        "url": "https://framerusercontent.com/assets/YXrlcnHgVxcHy66TMLVHn2fM71U.pdf",
+        "observedAt": "2026-10-10T23:33:26Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Exhibit B, pages 6-7; examination signature page 2",
+        "excerpt": "August 31, 2026: Cash $22,220,905; Repurchase agreements $6,969,000; Total $29,189,905. Bank 1 in United States; maturity 9/1/2026.",
+        "assertion": "The complete disclosed portfolio and anonymous counterparty table describe August 31 holdings, not current holdings; the examination is signed September 24, 2026."
+      }
+    },
+    {
+      "_order": 1914,
+      "id": "source:eddc29649c8e6c394b77d530",
+      "value": {
+        "url": "https://framerusercontent.com/assets/oeOuRskMln0RvSNGMfgLTDIjQys.pdf",
+        "observedAt": "2026-10-29T19:13:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Exhibit B, note 1 (Cash)",
+        "excerpt": "The Company’s cash is held at commercial banks and cash held at a specific bank may at times exceed the FDIC limit of $250,000. As of September 17, 2026 and September 30, 2026, the uninsured FDIC demand deposits at commercial banks totaled $1,485,545 and $1,585,544, respectively.",
+        "assertion": "Demand-deposit wording is attached to the uninsured subset only; the report publishes no per-account tenor and no maximum contractual deposit term."
+      }
+    },
+    {
+      "_order": 1915,
+      "id": "source:d39382ee374988fa538460e8",
+      "value": {
+        "url": "https://framerusercontent.com/assets/oeOuRskMln0RvSNGMfgLTDIjQys.pdf",
+        "observedAt": "2026-10-29T19:13:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Independent Accountants’ Examination Report, scope of examination",
+        "excerpt": "the composition of redemption assets by asset type (Exhibit B), and the comparison of the two (Exhibit C)",
+        "assertion": "The examined disclosure scope is asset-type composition and equality with redeemable tokens, not account-level deposit terms."
+      }
+    },
+    {
+      "_order": 1916,
+      "id": "source:773e16c6797503987fc4a693",
+      "value": {
+        "url": "https://www.paxos.com/usdp",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "USDP reserve statement",
+        "excerpt": "USDP reserves are held 100% in cash and cash equivalents, meaning customer funds are always available for 1:1 redemption.",
+        "assertion": "The product page characterises reserve liquidity and token redemption availability, not the maturity of the underlying bank deposits."
+      }
+    },
+    {
+      "_order": 1917,
+      "id": "source:b5c265de1d705f778025d68a",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/fdic-pass-through-insurance-disclosures",
+        "observedAt": "2026-10-29T19:04:30Z",
+        "datumAsOf": null,
+        "location": "FDIC Pass Through Insurance Disclosures, depository list",
+        "excerpt": "Paxos maintains FDIC-insured deposits for stablecoins at the following depositories:",
+        "assertion": "The disclosure names depositories and insurance mechanics only and states no account tenor or deposit maturity."
+      }
+    },
+    {
+      "_order": 1918,
+      "id": "source:d4169568a9a4d29922da7c21",
+      "value": {
+        "url": "https://www.paxos.com/usdp-transparency",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Footnote 1, Paxos Reports",
+        "excerpt": "Paxos no longer proactively provides monthly reserve reports for USDP.",
+        "assertion": "The issuer has discontinued its unaudited monthly portfolio-composition series; the remaining recurring disclosure is the KPMG attestation, which reports asset-type composition only."
+      }
+    },
+    {
+      "_order": 2385,
+      "id": "source:5721ddbd0d1650e15435c4fe",
+      "value": {
+        "url": "https://www.paxos.com/usdp",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Pax Dollar (USDP) > availability",
+        "excerpt": "USDP is available on Ethereum and Solana",
+        "assertion": "The issuer's current product page names Ethereum and Solana only. The BSC deployment Pharos tracks at bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094 is not listed, and the page publishes no deployment inventory, authority, role, incident or economic-loss semantics for any deployment."
+      }
+    },
+    {
+      "_order": 2386,
+      "id": "source:58a6b7ea6c51bd6b6ad88822",
+      "value": {
+        "url": "https://www.paxos.com/usdp-transparency",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Pax Dollar Attestations > report notes",
+        "excerpt": "Paxos no longer proactively provides monthly reserve reports for USDP.",
+        "assertion": "Reserve reporting for USDP is no longer proactively published, and the page carries no control, authority, incident or deployment-scoped materiality disclosure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2358,
+      "id": "surface:54da60b3797adb9d52e07816",
+      "value": "https://www.paxos.com/usdp-transparency"
+    },
+    {
+      "_order": 2359,
+      "id": "surface:5d9ae3209eb5b187c5a53fc1",
+      "value": "https://framerusercontent.com/assets/YXrlcnHgVxcHy66TMLVHn2fM71U.pdf"
+    },
+    {
+      "_order": 2360,
+      "id": "surface:17c647110c7e16ca79bd08eb",
+      "value": "https://www.paxos.com/usdp"
+    }
+  ]
+}

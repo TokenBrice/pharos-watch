@@ -1,0 +1,344 @@
+{
+  "entries": [
+    {
+      "_order": 357,
+      "id": "uw-eurau-allunity-189029ef8074e385",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6ee50e3568a681d294d6eb07",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:e639d5d9405b6c406c3f3f0b",
+        "source:1e1eff7cd2d043c1482570a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:5a9c1fbf8ba0294805b6db05",
+        "surface:09faedc57615dfd79a257833",
+        "surface:663fa5531041ddc99b6439a9",
+        "surface:6f3eed9b3a6f12da940a8f91"
+      ],
+      "rationale": "The maximum contractual maturity of EUR bank reserves at EU CRR credit institutions is not disclosed. Public reserve envelope, bank backing and redemption entitlement do not establish a deposit maturity maximum; no zero-day assumption is made."
+    },
+    {
+      "_order": 1454,
+      "id": "c05-eurau-reserve-liquidity-20261020",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6ee50e3568a681d294d6eb07",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:39:51Z",
+      "reviewer": "C05 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:1d7b0af224eefe8bd9c2afaa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ac85c57455d1f7f5bc4dbd10",
+        "surface:5a9c1fbf8ba0294805b6db05"
+      ],
+      "rationale": "Source-scoped correction. The complete reserve category has no disclosed account type, withdrawal condition or one-day realization bound. Generic bank reserves and a cash-or-HQLA permission do not establish the full captured position as demand deposits. Keep original composition and review dates; only unsupported one-day liquidity becomes unknown."
+    },
+    {
+      "_order": 1908,
+      "id": "rs2-033-eurau-reserve-composition-20261030",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-033 research sprint 2026-10-30 (Reserve composition)",
+      "sourcesRefs": [
+        "source:a6e4567e39f9ac766afde787"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:98b547eee0da4d9761e549c1",
+        "surface:e33426384e1ee9e479cb6d44",
+        "surface:0ad1e5b7ccf9137eba0fe549"
+      ],
+      "rationale": "Re-verified 2026-10-30 against the live trust center. AllUnity still publishes only an aggregate full-backing statement for EU CRR bank reserves and still lists the EURAU reserve audit report as 'coming soon'. No dated reserve inventory, category weights, bank identities, provider shares, balances or reserve-to-liability reconciliation is published, so the dated, allocable reserve composition the datum requires remains undisclosed; the curated envelope's single 100% bank-deposit class rests on that aggregate statement alone."
+    },
+    {
+      "_order": 1909,
+      "id": "rs2-033-eurau-mapping-bridge-base-20261030",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:eurau-allunity:9dc9433d9b00c41acd36",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:eurau-allunity:9dc9433d9b00c41acd36"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-033 research sprint 2026-10-30 (Control identity)",
+      "sourcesRefs": [
+        "source:f6b39fd9bbd075f5f53236eb",
+        "source:a6e4567e39f9ac766afde787"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ad1e5b7ccf9137eba0fe549",
+        "surface:7c296f954a4f1125613646ca",
+        "surface:98b547eee0da4d9761e549c1",
+        "surface:e33426384e1ee9e479cb6d44"
+      ],
+      "rationale": "Route base:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2. The authored control 'eurau-allunity-issuer-mapping-bridge' already records the authority model (issuer backend executing burn-and-mint over the native issuance surface) and its capabilities, so authority identity is not the open element. What no primary source publishes is the control's economic semantics for this route: no per-route mint ceiling, rate limit, delay, claim-impairment rule or economic-loss scope appears in the issuer's bridge documentation or trust center, and the reviewed route facts already record that any ceiling is issuer-operational and unpublished. The datum therefore remains undisclosed rather than unresearched."
+    },
+    {
+      "_order": 1910,
+      "id": "rs2-033-eurau-mapping-bridge-bsc-20261030",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:eurau-allunity:a4606aca81a0dcd6df90",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:eurau-allunity:a4606aca81a0dcd6df90"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-033 research sprint 2026-10-30 (Control identity)",
+      "sourcesRefs": [
+        "source:f6b39fd9bbd075f5f53236eb",
+        "source:a6e4567e39f9ac766afde787"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ad1e5b7ccf9137eba0fe549",
+        "surface:7c296f954a4f1125613646ca",
+        "surface:98b547eee0da4d9761e549c1",
+        "surface:e33426384e1ee9e479cb6d44"
+      ],
+      "rationale": "Route bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2. The authored control 'eurau-allunity-issuer-mapping-bridge' already records the authority model (issuer backend executing burn-and-mint over the native issuance surface) and its capabilities, so authority identity is not the open element. What no primary source publishes is the control's economic semantics for this route: no per-route mint ceiling, rate limit, delay, claim-impairment rule or economic-loss scope appears in the issuer's bridge documentation or trust center, and the reviewed route facts already record that any ceiling is issuer-operational and unpublished. The datum therefore remains undisclosed rather than unresearched."
+    },
+    {
+      "_order": 1911,
+      "id": "rs2-033-eurau-mapping-bridge-tempo-20261030",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:eurau-allunity:eddefad4ad99b07cdba0",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:eurau-allunity:eddefad4ad99b07cdba0"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-033 research sprint 2026-10-30 (Control identity)",
+      "sourcesRefs": [
+        "source:f6b39fd9bbd075f5f53236eb",
+        "source:a6e4567e39f9ac766afde787"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ad1e5b7ccf9137eba0fe549",
+        "surface:7c296f954a4f1125613646ca",
+        "surface:98b547eee0da4d9761e549c1",
+        "surface:e33426384e1ee9e479cb6d44"
+      ],
+      "rationale": "Route tempo:0x20c0000000000000000000009a4a4b17e0dc6651. The authored control 'eurau-allunity-issuer-mapping-bridge' already records the authority model (issuer backend executing burn-and-mint over the native issuance surface) and its capabilities, so authority identity is not the open element. What no primary source publishes is the control's economic semantics for this route: no per-route mint ceiling, rate limit, delay, claim-impairment rule or economic-loss scope appears in the issuer's bridge documentation or trust center, and the reviewed route facts already record that any ceiling is issuer-operational and unpublished. The datum therefore remains undisclosed rather than unresearched."
+    },
+    {
+      "_order": 1912,
+      "id": "rs2-033-eurau-deployment-controls-20261030",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-033 research sprint 2026-10-30 (Control identity)",
+      "sourcesRefs": [
+        "source:f6b39fd9bbd075f5f53236eb",
+        "source:a6e4567e39f9ac766afde787",
+        "source:599bf8d49e188ca31f9b4cf5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ad1e5b7ccf9137eba0fe549",
+        "surface:7c296f954a4f1125613646ca",
+        "surface:e33426384e1ee9e479cb6d44",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Umbrella check after the route-level review. Every EURAU control the inventory identifies is either fully reviewed or fails on the mapping bridge's unpublished per-route ceiling, rate limit, delay, claim-impairment and economic-loss scope; those terms are issuer non-disclosure, not an unsearched surface, and this aggregate records only that route-term residual."
+    },
+    {
+      "_order": 2007,
+      "id": "xnd-20261106-eurau-allunity-capacity",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eurau-allunity:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:04Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:3eb1f1e829aa5da233fceeba",
+        "source:b4f2d89b6b118bebf3a4b776"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5a9c1fbf8ba0294805b6db05",
+        "surface:215ad9e9f3b378685faa4b46",
+        "surface:c68cc66db9cf494b83f03ff7",
+        "surface:6f3eed9b3a6f12da940a8f91"
+      ],
+      "rationale": "The exact AllUnity EURAU issuer channel has a documented par redemption right and compliance process. The current white paper and EMT policy publish no numerical executable redemption limit, funded facility size or binding completion SLA. Potential recovery limits are unquantified; reserve backing and a processing aim are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 415,
+      "id": "source:e639d5d9405b6c406c3f3f0b",
+      "value": {
+        "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf",
+        "observedAt": "2026-10-03T22:47:40Z",
+        "datumAsOf": null,
+        "location": "I.06",
+        "excerpt": "either in the form of EUR denominated cash",
+        "assertion": "Mandate permits cash and HQLAs, but gives no maximum term for the exact EUR bank-deposit reserve slice."
+      }
+    },
+    {
+      "_order": 416,
+      "id": "source:1e1eff7cd2d043c1482570a0",
+      "value": {
+        "url": "https://allunity.com/trust-center",
+        "observedAt": "2026-10-03T22:47:40Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "fully backed by reserves",
+        "assertion": "Reserve disclosure lacks deposit tenors and maximum contractual maturity."
+      }
+    },
+    {
+      "_order": 1724,
+      "id": "source:1d7b0af224eefe8bd9c2afaa",
+      "value": {
+        "url": "https://allunity.com/trust-center/",
+        "observedAt": "2026-10-20T22:39:51Z",
+        "datumAsOf": null,
+        "location": "Trust Center Audit & security; EURAU whitepaper I.06 cash-or-HQLA envelope",
+        "excerpt": "AllUnity stablecoins are fully backed by reserves, securely held at CRR credit institutions within the European Union and entirely segregated from AllUnity’s operational funds.",
+        "assertion": "The complete reserve category has no disclosed account type, withdrawal condition or one-day realization bound. Generic bank reserves and a cash-or-HQLA permission do not establish the full captured position as demand deposits. Keep original composition and review dates; only unsupported one-day liquidity becomes unknown."
+      }
+    },
+    {
+      "_order": 2602,
+      "id": "source:a6e4567e39f9ac766afde787",
+      "value": {
+        "url": "https://allunity.com/trust-center",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Trust Center, 'Circulation & reserves' and 'Audit & security' sections",
+        "excerpt": "AllUnity stablecoins are fully backed by reserves, securely held at CRR credit institutions within the European Union and entirely segregated from AllUnity's operational funds. Reserve audit report (coming soon) [EURAU].",
+        "assertion": "The live trust center states aggregate full backing by EU CRR bank reserves and still lists the EURAU reserve audit report as 'coming soon'. It publishes no dated reserve inventory, no instrument split, no bank identities or provider shares, no balances and no reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2603,
+      "id": "source:f6b39fd9bbd075f5f53236eb",
+      "value": {
+        "url": "https://allunity.com/product-docs/issue-redeem-bridge",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "Product documentation, 'Cross-chain bridge' section",
+        "excerpt": "Transfer tokens from one blockchain to another in the same currency. AllUnity burns on the source chain and mints to your registered wallet on the target chain.",
+        "assertion": "The issuer documents the mapping bridge only as issuer-backend burn-and-mint to a registered wallet. It publishes no per-route mint ceiling, rate limit, delay, claim-impairment rule or economic-loss scope for the bridge control on any deployment."
+      }
+    },
+    {
+      "_order": 2604,
+      "id": "source:599bf8d49e188ca31f9b4cf5",
+      "value": {
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Hacks register, 1330 rows, queried for allunity/agant/gbpa/eurau/tempo",
+        "excerpt": "0 of 1330 rows matched AllUnity, Agant, GBPA, EURAU or Tempo.",
+        "assertion": "The independent DeFi incident register contains no exploit or hack entry naming AllUnity, EURAU, Agant, GBPA or Tempo at this observation."
+      }
+    },
+    {
+      "_order": 2735,
+      "id": "source:3eb1f1e829aa5da233fceeba",
+      "value": {
+        "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": null,
+        "location": "I.07 Right of redemption; D.4 Recovery plan",
+        "excerpt": "limits on the amount of EURAU that can be redeemed on any working day",
+        "assertion": "AllUnity’s EURAU white paper establishes the par redemption right and permits recovery-plan daily limits without publishing numerical values."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1034,
+      "id": "surface:5a9c1fbf8ba0294805b6db05",
+      "value": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
+    },
+    {
+      "_order": 1035,
+      "id": "surface:09faedc57615dfd79a257833",
+      "value": "https://allunity.com/eurau"
+    },
+    {
+      "_order": 2903,
+      "id": "surface:ac85c57455d1f7f5bc4dbd10",
+      "value": "https://allunity.com/trust-center/"
+    },
+    {
+      "_order": 3433,
+      "id": "surface:98b547eee0da4d9761e549c1",
+      "value": "https://allunity.com/news-and-insights"
+    },
+    {
+      "_order": 3434,
+      "id": "surface:e33426384e1ee9e479cb6d44",
+      "value": "https://allunity.com/notifications"
+    },
+    {
+      "_order": 3435,
+      "id": "surface:0ad1e5b7ccf9137eba0fe549",
+      "value": "https://allunity.com/product-docs/issue-redeem-bridge"
+    }
+  ]
+}

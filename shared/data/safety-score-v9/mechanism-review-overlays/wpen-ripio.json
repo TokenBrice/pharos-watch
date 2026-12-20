@@ -1,0 +1,39 @@
+{
+  "overlays": [
+    {
+      "_order": 176,
+      "assetId": "wpen-ripio",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ripio wFIAT product page (1:1 mint against local-currency deposits and burn-to-redeem flow covering the wFIAT token family)",
+          "url": "https://www.ripio.com/en/wfiat"
+        },
+        {
+          "label": "Ripio local stablecoins page (wFIAT attestation publications, which list no wPEN attestation)",
+          "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+        }
+      ],
+      "notes": "Ripio identifies wPEN as a member of its local-currency wFIAT family and describes 1:1 deposit/mint and burn/payout mechanics, but publishes no wPEN-specific binding legal terms or reserve certification. Under the canonical fiat evidence standard, family-level marketing cannot support a quality grade for claim and segregation; it is explicitly unavailable. The current local-stablecoins page still publishes March 2026 attestations for wBRL, wCOP, wARS, and wMXN but none for wPEN. The Peruvian reserve institution, account structure, provider continuity, and reconciliation are also undisclosed, so custody and assurance remain unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Ripio's wFIAT product page describes a family-level deposit, mint, burn, and payout flow but publishes no wPEN-specific binding redemption terms, holder reserve claim, trust, account segregation, or bankruptcy-remoteness instrument.",
+          "sourceUrl": "https://www.ripio.com/en/wfiat"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Re-checked 2026-07-30 on the Ripio wFIAT page and the local-stablecoins page: Ripio now publishes local-accountant-certified collateral attestations for wBRL, wCOP, wARS (second attestation), and wMXN as of 2026-03-31, each reconciling on-chain issuance/burn against a domestic bank balance, but no wPEN-specific attestation, certified reserve balance, or reconciliation cadence is published on either page or in the wFIAT whitepaper. Recorded as issuer-undisclosed; no weak or failed grade inferred from absence.",
+          "sourceUrl": "https://www.ripio.com/en/cryptos/local-stablecoins"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Re-checked 2026-07-30 across the Ripio wFIAT page, local-stablecoins page, wFIAT whitepaper, and Ripio legal paths (terms URL 404): the issuer does not publish the wPEN reserve custodian or Peruvian bank identity, account segregation or bankruptcy-remoteness structure, anti-rehypothecation terms, or any custodian-failure, replacement, or successor-custody mechanics. SOC 1/SOC 2 Type II claims cover Ripio infrastructure, not wPEN reserve custody. Recorded as issuer-undisclosed; no weak or failed grade inferred from absence.",
+          "sourceUrl": "https://www.ripio.com/en/wfiat"
+        }
+      }
+    }
+  ]
+}

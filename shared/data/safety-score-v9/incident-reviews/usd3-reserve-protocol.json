@@ -1,0 +1,49 @@
+{
+  "incidents": [
+    {
+      "_order": 45,
+      "incidentId": "usd3-2026-batch-auction-vulnerability-disclosure",
+      "assetId": "usd3-reserve-protocol",
+      "domain": "security-history",
+      "kind": "disclosed-remediated-vulnerability",
+      "dateBasis": "public-disclosure",
+      "resolutionDateBasis": "primary-confirmation",
+      "occurredAt": "2026-02-26",
+      "resolvedAt": "2026-03-04",
+      "status": "resolved",
+      "realization": "no-reported-exploit",
+      "scope": {
+        "kind": "integration-only",
+        "integrationKey": "reserve-usd3:easyauction-batch-auctions"
+      },
+      "posture": {
+        "treatment": "informational-only"
+      },
+      "reviewedAt": "2026-10-01",
+      "reviewer": "Safety Score V9 owner ruling D27",
+      "primarySources": [
+        {
+          "label": "Reserve disclosure and USD3 batch-auction disabling confirmation",
+          "url": "https://forum.reserve.org/t/ip-deprecating-batch-auctions-in-yield-dtfs/1458",
+          "publishedAt": "2026-02-26"
+        }
+      ],
+      "finding": "Reserve disclosed a third-party EasyAuction batch-auction vulnerability used by yield DTFs and explicitly stated that it was never exploited, the risk was mitigated, and funds were safe. The March 4 follow-up names USD3 among the integrations disabled through governance. This record is limited to that historical integration and asserts no theft, outage, canonical mint failure, or continuity to the current deployment.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-03-04",
+        "summary": "The issuer's March 4 follow-up explicitly names USD3 among passed proposals disabling the potential exploit vector. This verifies the reported integration removal, not an independently pinned remediation transaction or exact execution date.",
+        "sources": [
+          {
+            "label": "Reserve March 4 confirmation naming USD3",
+            "url": "https://forum.reserve.org/t/ip-deprecating-batch-auctions-in-yield-dtfs/1458/3",
+            "publishedAt": "2026-03-04"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

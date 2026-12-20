@@ -1,0 +1,75 @@
+{
+  "overlays": [
+    {
+      "_order": 347,
+      "assetId": "bbqusdc-steakhouse-v2",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+        },
+        {
+          "label": "Verified deployment code identity",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+        },
+        {
+          "label": "Superseded Ethereum pin 26107704, 2026-10-02; retained historical evidence",
+          "url": "https://etherscan.io/block/26107704"
+        },
+        {
+          "label": "Morpho complete current vault inventory",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 gates",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Morpho share accounting and loss realization",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Exact Morpho lending adapter",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbfe734baab130048e20a64e800c4c2ec25756284"
+        },
+        {
+          "label": "Vault holder exit and liquidity limits",
+          "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md"
+        },
+        {
+          "label": "Morpho published VaultV2 security audit index (framework scope only)",
+          "url": "https://docs.morpho.org/get-started/resources/audits/"
+        },
+        {
+          "label": "Morpho VaultV2 dated framework audit artifacts; no exact-vault financial assurance",
+          "url": "https://github.com/morpho-org/vault-v2/tree/main/audits"
+        },
+        {
+          "label": "Ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6, 2026-10-15T09:34:59Z; pinned vault roles, Safe census, gates, runtime and eight-market inventory",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Steakhouse High Yield USDC (bbqUSDC) at ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757 is the current public ERC-4626 VaultV2 share over USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. One current adapter 0xbfe734baab130048e20a64e800c4c2ec25756284 accounts for eight enumerated Morpho market IDs; former cbBTC and syrupUSDC residual shares each round to zero accounting assets. Evidence pin: Ethereum block 26197050 (hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6), 2026-10-15T09:34:59Z; totalAssets 45931780.405691 USDC and totalSupply 43613738672450057335999389 raw 18-decimal shares; convertToAssets(1e18) 1.053149 USDC. Holder claim is limited to an operational residual share, without legal priority. Conservation uses the full same-block adapter market census, matching share liabilities and reproducible USDC-denominated NAV; market oracle/LLTV identities are retained in the allocation review. Position custody is limited to the current vault/adapter/Morpho inventory, not legal continuity or ultimate collateral custodians. Allocation is limited to the documented current lending and cap rights, with borrower-level custody/bridge/hedge tails unproven. Recovery is limited to code loss recognition, residual shareholder NAV and documented liquidity-bound withdraw/redeem/forceDeallocate; no funded guarantee, legal priority or full-supply stressed recovery is established. No exact-vault independent financial attestation was located, and the parent USDC report is not child assurance. At Ethereum block 26197050 (hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6), 2026-10-15T09:34:59Z, receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were abdicated. Reviewed VaultV2 transfer/transferFrom and withdraw/redeem use these gates. sendAssetsGate was zero with its setter not abdicated; it governs deposit/mint, not direct withdrawal or transfer. Morpho's documented funded in-kind workflow supplies flash-loaned USDC directly to the underlying Morpho market before forceDeallocate and vault withdrawal. The root sendAssetsGate gates deposits into this vault, not that underlying-market supply, so it does not gate the documented direct-market-funded workflow. A path that actually deposits into the root vault remains subject to its deposit gate; no flash-loan availability or executable capacity is certified here. USDC freeze exposure is inherited from usdc-circle; this is not a direct share blacklist claim. Supplemental source review 2026-10-03: framework security-audit references corroborate code semantics only; no exact-deployment audit, independent financial assurance or legal holder priority is inferred.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

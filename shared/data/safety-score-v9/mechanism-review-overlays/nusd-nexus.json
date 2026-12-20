@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 232,
+      "assetId": "nusd-nexus",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Synapse documentation — Intermediate Tokens (nUSD deployment registry, Ethereum 0x1B84...)",
+          "url": "https://docs.synapseprotocol.com/docs/Contracts/Intermediate-Tokens"
+        },
+        {
+          "label": "Synapse documentation — Liquidity Pools (Ethereum stableswap pool 0x1116...Af2d8)",
+          "url": "https://docs.synapseprotocol.com/docs/Contracts/Liquidity-Pools"
+        },
+        {
+          "label": "Blockscout verified source of the Synapse SwapFlashLoan nexus pool (Solidity 0.6.12, redemption and pause semantics)",
+          "url": "https://eth.blockscout.com/api?module=contract&action=getsourcecode&address=0x1116898DdA4015eD8dDefb84b6e8Bc24528Af2d8"
+        },
+        {
+          "label": "Ethereum PublicNode RPC (eth_call reads at block 25572312)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Issuer identification: nUSD ('Nexus USD') is Synapse Protocol's legacy intermediate bridge/liquidity asset. Synapse's own documentation registers the canonical Ethereum nUSD token at 0x1B84765dE8B7566e4cEAF4D0fD3c5aF52D3DdE4F and the Ethereum stableswap pool at 0x1116898DdA4015eD8dDefb84b6e8Bc24528Af2d8. On-chain eth_call reads via https://ethereum-rpc.publicnode.com at block 25572312 establish the structure directly: the pool's getToken(0..2) returns exactly DAI (0x6B17...271d0F), USDC (0xA0b8...0eB48) and USDT (0xdAC1...31ec7) and reverts 'Out of range' at index 3; swapStorage().lpToken is the nUSD token itself; the nUSD token's owner() is the pool (only the pool can mint LP shares); and the pool's owner() is Safe 0x67F60b0891EBD842Ebe55E4CCcA1098d7Aac1A55 (2-of-3 per prior Pharos review). The Blockscout-verified SwapFlashLoan source states that the pool token 'represents their share of the pool', that 'Users can burn pool tokens and withdraw their share of token(s)', and that while the admin can pause deposits, swaps and single-asset withdrawals, 'Users can always withdraw their tokens via multi-asset withdraws'; the function modifiers confirm removeLiquidity carries no whenNotPaused gate (swap, addLiquidity, removeLiquidityOneToken and removeLiquidityImbalance do), and onlyOwner powers are limited to withdrawAdminFees and amplification-parameter ramps. claimAndSegregation = limited: a permissionless, pro-rata, pause-proof on-chain redemption claim on the pool-held DAI/USDC/USDT basket is documented by the issuer and verified in the deployed contract, but there are no holder terms, no trust or bankruptcy-remoteness structure, and no issuer-operated redemption — the claim exists only at contract level, so the fiat-cash segregation standard is only partially met. custodyContinuity = limited: the reserves are held by the pool contract itself on-chain (no custodian exists to fail, and the owner cannot move pool principal, only accumulated admin fees), but there is no custodian diversity or failure framework, the owner Safe retains pause and fee powers, and the pool is concentrated 56.5% in USDT, whose own issuer custody is inherited third-party risk. assuranceAndReconciliation = limited: no attestation, examination, or issuer-published reserve report exists at any cadence; the only reconciliation channel is fully public on-chain data, which this review exercised — at block 25572312 the pool held 502,779.12 DAI + 503,722.62 USDC + 1,308,804.74 USDT = $2,315,306.47 against an implied LP liability of totalSupply 2,312,315.009 nUSD x getVirtualPrice 1.001229206275296 = $2,315,157.32, a coverage ratio of 1.000064 (surplus ~$149). NOT established: any legal holder claim or segregation from an issuer estate; any attestation/examination; any custodian identities (none exist); owner-intent commitments beyond the deployed code; paused() read false at the same block.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

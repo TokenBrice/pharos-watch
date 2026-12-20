@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 147,
+      "assetId": "gtusdcp-gauntlet",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-21",
+      "sources": [
+        {
+          "label": "Gauntlet exact V2 products; retrieved 2026-10-20",
+          "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+        },
+        {
+          "label": "Exact Ethereum VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c106eedad96553e64287a5a6839c3cc78afa3d0"
+        },
+        {
+          "label": "Exact Base MetaMorpho source",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61"
+        },
+        {
+          "label": "Exact Arbitrum MetaMorphoV1_1 source",
+          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed"
+        },
+        {
+          "label": "Morpho lender-position liquidity limits",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Morpho Vaults (MetaMorpho) contract documentation: ERC-4626 deposit/mint/withdraw/redeem semantics plus owner, curator, allocator, guardian, and timelock role mechanics",
+          "url": "https://docs.morpho.org/get-started/resources/contracts/morpho-vaults/"
+        },
+        {
+          "label": "Gauntlet branded-vault disclaimer (Dec 2025): vaults are not depository or custodial products, Gauntlet acts neither as custodian nor asset manager, and withdrawal during the applicable timelock is the user's recourse",
+          "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        },
+        {
+          "label": "Morpho app Gauntlet USDC Prime vault page: live vault parameters, curator, and allocation",
+          "url": "https://app.morpho.org/ethereum/vault/0x8c106eedad96553e64287a5a6839c3cc78afa3d0/gauntlet-usdc-prime"
+        }
+      ],
+      "notes": "Content as of 2026-10-20: C04 identifies Ethereum VaultV2 0x8c106eedad96553e64287a5a6839c3cc78afa3d0 and separately catalogued Base MetaMorpho 0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61 and Arbitrum MetaMorphoV1_1 0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed. These are independent nonfungible share liabilities, not one bridged vault share. Indexed Ethereum block 26236794 reports totalAssets 108427409161658, withdrawableAssets 34724430164467 and idleAssets 0 raw USDC; it is diagnostic rather than a pinned consolidated certificate. Historical exact source/owner reviews at Ethereum 26095807, Base 52024171 and Arbitrum 510584559 on 2026-10-01 remain historical. Limited holderClaim and positionCustody identify chain-local residual ERC-4626 NAV claims on on-chain lending positions. They grant no direct claim against Circle reserves, legal segregation, whole-vault custody assurance or fungible cross-chain accounting. LiabilityConservation remains bounded because catalog/provider scope and a complete consolidated liability denominator are not reconciled. Limited defaultRecovery describes source-defined loss/withdrawal mechanics only; in-kind redemption cannot create underlying market liquidity. Legal allocation/competing-creditor/insolvency rights remain unestablished. No July fiat-cash assurance, oracle exemption, parent attestation or sample NAV supplies missing child proof.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "The three catalogued independent receipts and Ethereum-only provider identity lack a reconciled complete consolidated liability denominator. An Ethereum indexed totalAssets observation cannot prove a three-chain complete accounting certificate.",
+          "sourceUrl": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact contract claim and curator disclosures do not establish enforceable whole-holder allocation, all competing-creditor claims, legal encumbrance or insolvency priority. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

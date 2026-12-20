@@ -1,0 +1,467 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 198,
+      "reviewId": "i15syrupusdtb-syrupusdt-maple-c5a7a8151160f17643dc-20261011",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x8a76fe7fa6da27f85a626c5c53730b38d13603d7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:09:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I15SyrupUSDTb)",
+      "windowStartSec": 1771354900,
+      "windowEndSec": 1791698996,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3fae3ddf1af53486f7a4b525",
+        "surface:e8fc01e69a22390cd5f0df7e",
+        "surface:3bdcaf90d634b6a9af0a69d5",
+        "surface:4d7b06c0ee53c7143c551f83",
+        "surface:65ff449aa7e425ba9abe051f",
+        "surface:d494ac0da10355ace3bedf2b",
+        "surface:4d46761ed3b223636a109fc4"
+      ],
+      "sourcesRefs": [
+        "source:8e722f14d26b96e57972f46b",
+        "source:3f2ac244e0b75df464c2281c",
+        "source:bbd7e1d2395f375f888c991f",
+        "source:a5a3c51b24d6889f7ed8f3c7",
+        "source:9f6f644e73a26da9002ae00d",
+        "source:e767ed6d88f784547e7b447c",
+        "source:c4346efab429cc703f3f3290",
+        "source:213347f56dffbc8cbe28a91a",
+        "source:6029bdf3f7a7a3b433fb854f"
+      ]
+    },
+    {
+      "_order": 492,
+      "reviewId": "j13frax-syrupusdt-maple-012cdcf013e8c7e7a80e-20261011",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0x051665f2455116e929b9972c36d23070f5054ce0",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J13FRAX)",
+      "windowStartSec": 1764945508,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e003b9518af9ee09545358e0",
+        "surface:98e79b564edfbcc01613a85a",
+        "surface:6e0cafb603a9947f0eecfbd0",
+        "surface:30d53446c40e33e3e3aa241e",
+        "surface:510e04437dfeb77bb0115894"
+      ],
+      "sourcesRefs": [
+        "source:86517cb8cb73ce376f5016c3",
+        "source:7f350a5e2c701cc9571d8d39",
+        "source:536ff3f751be33400d690e87",
+        "source:ff02c47a0b2d4b2d930d56d1",
+        "source:b0023bc3c9f6d298c461f34f",
+        "source:09d0703187a8b7c6b58cea1f",
+        "source:c45fddea25b481edeba026fc",
+        "source:a302b8fed9248cb7d6d01ef4",
+        "source:275294872c0664daff519888",
+        "source:c679cfb41b74470ca814211e"
+      ],
+      "reviewedAt": "2026-10-11T07:40:39Z",
+      "windowEndSec": 1791704439
+    },
+    {
+      "_order": 493,
+      "reviewId": "j13frax-syrupusdt-maple-6207c4efe392ba4cd2c8-20261011",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xc4374775489cb9c56003bf2c9b12495fc64f0771",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J13FRAX)",
+      "windowStartSec": 1758021784,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e003b9518af9ee09545358e0",
+        "surface:98e79b564edfbcc01613a85a",
+        "surface:6e0cafb603a9947f0eecfbd0",
+        "surface:30d53446c40e33e3e3aa241e",
+        "surface:e156c09110d39b68f407bbb8"
+      ],
+      "sourcesRefs": [
+        "source:a0c01e3ade15cd8727e92e2e",
+        "source:7f350a5e2c701cc9571d8d39",
+        "source:536ff3f751be33400d690e87",
+        "source:ff02c47a0b2d4b2d930d56d1",
+        "source:b0023bc3c9f6d298c461f34f",
+        "source:275294872c0664daff519888",
+        "source:163a5037a897efd9cf2d8c65",
+        "source:fb6493242bf24cc63a7dc64f",
+        "source:efe1bc7a7b6bba71409bddc0",
+        "source:c679cfb41b74470ca814211e"
+      ],
+      "reviewedAt": "2026-10-11T07:40:39Z",
+      "windowEndSec": 1791704439
+    },
+    {
+      "_order": 494,
+      "reviewId": "j13frax-syrupusdt-maple-0f6f6f366d92796daf75-20261011",
+      "assetId": "syrupusdt-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x8e9d4cea39299323fe8eda678cad449718556c4e",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J13FRAX)",
+      "windowStartSec": 1765383873,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e003b9518af9ee09545358e0",
+        "surface:98e79b564edfbcc01613a85a",
+        "surface:6e0cafb603a9947f0eecfbd0",
+        "surface:30d53446c40e33e3e3aa241e",
+        "surface:961de25b596e87e6373ae8b6"
+      ],
+      "sourcesRefs": [
+        "source:62a200179a3f137a12f6e82d",
+        "source:7f350a5e2c701cc9571d8d39",
+        "source:582c7d242028d41ab35e56cd",
+        "source:536ff3f751be33400d690e87",
+        "source:ff02c47a0b2d4b2d930d56d1",
+        "source:b0023bc3c9f6d298c461f34f",
+        "source:275294872c0664daff519888",
+        "source:c679cfb41b74470ca814211e",
+        "source:ff98d6d34e5f90f090795a9d",
+        "source:5b897899a2f76bfe3cc166ff"
+      ],
+      "reviewedAt": "2026-10-11T07:40:39Z",
+      "windowEndSec": 1791704439
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 872,
+      "id": "source:8e722f14d26b96e57972f46b",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:36:46.216Z",
+        "location": "agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json (eth_call batch, block number/hash/time retained)",
+        "excerpt": "Pool 0x543164a51401a468b6fee3f7db27a30871448ff5; pinned ink block 58194107, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72, timestamp 2026-10-11T04:21:58.000Z: distinct current limiter tuples [(8849557000000, 1791692518, 1, 8849557000000, 2458000000), (9734512700000, 1791692518, 1, 9734512700000, 2703800000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 873,
+      "id": "source:a5a3c51b24d6889f7ed8f3c7",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x543164a51401a468b6fee3f7db27a30871448ff5/logs",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Ink logs show LockedOrBurned and OutboundRateLimitConsumed at block 57537113 (2026-10-03T13:52:04Z), ReleasedOrMinted and InboundRateLimitConsumed at 57535794. Current provider directory identifies this 1.6.1 pool; no separate retired Ink pool address identified in current retrieved sources. No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 874,
+      "id": "source:9f6f644e73a26da9002ae00d",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x5e15c9fcaa823bcf87adf4d9cd81fd09a1612c684fe6c667e3eff7efc8241fcc",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Exact token creation transaction establishes first activity at 2026-02-17T19:01:40Z; reviewed window starts here and ends at the actual review time. Control bridge-meta:syrupusdt-maple:c5a7a8151160f17643dc binds ink token 0x8a76fe7fa6da27f85a626c5c53730b38d13603d7 and pool 0x543164a51401a468b6fee3f7db27a30871448ff5."
+      }
+    },
+    {
+      "_order": 2629,
+      "id": "source:86517cb8cb73ce376f5016c3",
+      "value": {
+        "label": "Exact pinned recent logs and emergency state",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:24:57.883Z",
+        "location": "Numbered block 101783292 (2026-10-11T05:34:56.000Z); J13FRAX-mantle-* and retained Mantle emergency artifact",
+        "excerpt": "Exact mantle syrupUSDT token 0x051665f2455116e929b9972c36d23070f5054ce0, pool 0x0aa145a62153190b8f0d3ca00c441e451529f755, and reviewed controller were searched using pinned eth_getLogs across 101733293-101783292 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 101783292, timestamp 2026-10-11T05:34:56.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 88407598. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 101783292/0xb64e09f7d96b3cb541d9d552b51f42e45fc3538555d6f083051b9bccddf11810/2026-10-11T05:34:56.000Z."
+      }
+    },
+    {
+      "_order": 2630,
+      "id": "source:7f350a5e2c701cc9571d8d39",
+      "value": {
+        "label": "DefiLlama full-text hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:17:23.051Z",
+        "location": "All 1299 returned records; research/J13FRAX-trackers.json",
+        "excerpt": "Full serialized records searched for Maple, syrup, Chainlink, CCIP, issuer/rail and packet chain names. No Maple/syrup/CCIP/Chainlink match; chain-only incidents do not bind these controls."
+      }
+    },
+    {
+      "_order": 2631,
+      "id": "source:536ff3f751be33400d690e87",
+      "value": {
+        "label": "Chainlink current exact syrupUSDT pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDT",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "tokenAddress/tokenPoolAddress/tokenPoolVersion fields",
+        "excerpt": "Current directory binds the exact syrupUSDT BNB, Mantle and Plasma token deployments to their reviewed BurnMintTokenPool 1.5.1 addresses, also listed by Maple; no different migrated pool address for these three lanes was identified in retrieved directory fields."
+      }
+    },
+    {
+      "_order": 2632,
+      "id": "source:ff02c47a0b2d4b2d930d56d1",
+      "value": {
+        "label": "Maple current crosschain inventory",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "syrupUSDT Mainnet Addresses",
+        "excerpt": "Lists exact Mantle pool 0x0aa145a62153190b8f0d3ca00c441e451529f755, Plasma pool 0x1d952d2f6ee86ef4940fa648aa7477c8ff175f09 and BNB pool 0xeaa7e1f805747ae29d5618b568d1b044a8b37a01 for the exact token deployments. Listed token-admin timelock on Mantle/Plasma differs from pinned getCCIPAdmin() and is not used as authority proof."
+      }
+    },
+    {
+      "_order": 2633,
+      "id": "source:b0023bc3c9f6d298c461f34f",
+      "value": {
+        "label": "Chainlink CCIP security disclosure surface",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "Repository security overview; retained CCIP provider security/responsibility disclosures",
+        "excerpt": "Retrieved security overview has no published advisory identifying a Maple syrupUSDT bridge control. Provider design statements do not certify no incidents; unavailable status pages from the predecessor are not claimed searched."
+      }
+    },
+    {
+      "_order": 2634,
+      "id": "source:09d0703187a8b7c6b58cea1f",
+      "value": {
+        "label": "Exact verified deployment interfaces",
+        "url": "https://mantlescan.xyz/address/0x051665f2455116e929b9972c36d23070f5054ce0",
+        "observedAt": "2026-10-11T07:15:56.721Z",
+        "location": "Verified BurnMintERC20 ABI and displayed recent token Approve/Transfer activity",
+        "excerpt": "Retrieved exact token displays routine Approve/Transfer activity and verified BurnMintERC20 ABI without a pause/freeze getter. Pool verified BurnMintTokenPool ABI supplies the exact current-rate-limit and RMN getters; displayed transactions are bounded, not a full event census."
+      }
+    },
+    {
+      "_order": 2635,
+      "id": "source:c45fddea25b481edeba026fc",
+      "value": {
+        "label": "Exact verified pool ABI",
+        "url": "https://mantlescan.xyz/address/0x0aa145a62153190b8f0d3ca00c441e451529f755",
+        "observedAt": "2026-10-11T07:14:42.871Z",
+        "location": "BurnMintTokenPool 1.5.1 verified ABI",
+        "excerpt": "Verified exact pool ABI supplies getCurrentInboundRateLimiterState(uint64), getCurrentOutboundRateLimiterState(uint64), getRmnProxy() and administrative/rate-limit configuration events. No nonexistent token pause getter was inferred."
+      }
+    },
+    {
+      "_order": 2636,
+      "id": "source:a302b8fed9248cb7d6d01ef4",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://mantlescan.xyz/tx/0x6381ead3adfc336bc99d9f75fe132da7c0070a6576e2a2e7976f3b1f167148e9",
+        "observedAt": "2026-10-11T07:17:31.388Z",
+        "location": "Successful creation transaction, recipient, block and timestamp",
+        "excerpt": "Creates 0x051665f2455116e929b9972c36d23070f5054ce0 at block 88407598, 2025-12-05T14:38:28Z; pinned creation-block RoleGranted log carries this transaction hash."
+      }
+    },
+    {
+      "_order": 2637,
+      "id": "source:275294872c0664daff519888",
+      "value": {
+        "label": "Maple planned CCIP 2.0 migration",
+        "url": "https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0",
+        "observedAt": "2026-10-11T07:26:10.555Z",
+        "location": "September 28 2026 announcement; Timing and What you will see onchain",
+        "excerpt": "Pool replacements start September 29 and roll out chain by chain through Q4; token addresses stay fixed. Planned liquidity migration is not an exploit or unexpected suspension. Current primary inventory still lists the exact three reviewed pools."
+      }
+    },
+    {
+      "_order": 2638,
+      "id": "source:c679cfb41b74470ca814211e",
+      "value": {
+        "label": "Rekt retrieved current feed",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "Retrieved front-page feed plus retained I15SyrupUSDT targeted searches",
+        "excerpt": "No exact Maple syrupUSDT bridge incident identified on the bounded current feed and retained targeted searches. This is not a proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 2639,
+      "id": "source:a0c01e3ade15cd8727e92e2e",
+      "value": {
+        "label": "Exact pinned recent logs and emergency state",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:14.910Z",
+        "location": "Numbered block 34751671 (2026-10-11T04:29:55.000Z); J13FRAX-plasma-* and retained Mantle emergency artifact",
+        "excerpt": "Exact plasma syrupUSDT token 0xc4374775489cb9c56003bf2c9b12495fc64f0771, pool 0x1d952d2f6ee86ef4940fa648aa7477c8ff175f09, and reviewed controller were searched using pinned eth_getLogs across 34701672-34751671 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 34751671, timestamp 2026-10-11T04:29:55.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 1093512. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 34751671/0x86bab8f9ec4a2ee9b51d6f13c88d73bb4721408a612b235a87b7b36add166864/2026-10-11T04:29:55.000Z."
+      }
+    },
+    {
+      "_order": 2640,
+      "id": "source:163a5037a897efd9cf2d8c65",
+      "value": {
+        "label": "Exact verified pool ABI",
+        "url": "https://plasmascan.to/address/0x1d952d2f6ee86ef4940fa648aa7477c8ff175f09",
+        "observedAt": "2026-10-11T07:14:42.871Z",
+        "location": "BurnMintTokenPool 1.5.1 verified ABI",
+        "excerpt": "Verified exact pool ABI supplies getCurrentInboundRateLimiterState(uint64), getCurrentOutboundRateLimiterState(uint64), getRmnProxy() and administrative/rate-limit configuration events. No nonexistent token pause getter was inferred."
+      }
+    },
+    {
+      "_order": 2641,
+      "id": "source:fb6493242bf24cc63a7dc64f",
+      "value": {
+        "label": "Exact verified deployment interfaces",
+        "url": "https://plasmascan.to/address/0xc4374775489cb9c56003bf2c9b12495fc64f0771",
+        "observedAt": "2026-10-11T07:15:56.721Z",
+        "location": "Verified BurnMintERC20 ABI and displayed recent token Approve/Transfer activity",
+        "excerpt": "Retrieved exact token displays routine Approve/Transfer activity and verified BurnMintERC20 ABI without a pause/freeze getter. Pool verified BurnMintTokenPool ABI supplies the exact current-rate-limit and RMN getters; displayed transactions are bounded, not a full event census."
+      }
+    },
+    {
+      "_order": 2642,
+      "id": "source:efe1bc7a7b6bba71409bddc0",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://plasmascan.to/tx/0x7973738608e24d2dbdc661703101e6b8da4d57192cc20e2a695baba0c3da26cc",
+        "observedAt": "2026-10-11T07:17:31.388Z",
+        "location": "Successful creation transaction, recipient, block and timestamp",
+        "excerpt": "Creates 0xc4374775489cb9c56003bf2c9b12495fc64f0771 at block 1093512, 2025-09-16T11:23:04Z; pinned creation-block RoleGranted log carries this transaction hash."
+      }
+    },
+    {
+      "_order": 2643,
+      "id": "source:62a200179a3f137a12f6e82d",
+      "value": {
+        "label": "Exact pinned recent logs and emergency state",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:23.157Z",
+        "location": "Numbered block 126978674 (2026-10-11T07:20:29.000Z); J13FRAX-bsc-* and retained Mantle emergency artifact",
+        "excerpt": "Exact bsc syrupUSDT token 0x8e9d4cea39299323fe8eda678cad449718556c4e, pool 0xeaa7e1f805747ae29d5618b568d1b044a8b37a01, and reviewed controller were searched using pinned eth_getLogs across 126928675-126978674 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 126978674, timestamp 2026-10-11T07:20:29.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 71176211. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 126978674/0x3f2e98bc6f04b05d3c0d70c2bd15a26c93bb588d22726129317a824188e43d3a/2026-10-11T07:20:29.000Z."
+      }
+    },
+    {
+      "_order": 2644,
+      "id": "source:582c7d242028d41ab35e56cd",
+      "value": {
+        "label": "Pinned Alchemy token creation and controller state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:25:09.768Z",
+        "location": "Creation block71176211/hash0x3a6aa846d6726e51346c6e5014a3c8957803360df8bb19ec1763ee209f1f7414 plus current126978674",
+        "excerpt": "Exact first-code boundary at71176211 confirmed with before/after code probes; full numbered creation block has tx0xa34cb3ddce10d69b232302ddc8d9fe762b3ba7bb254e50930431250892d08e45, sender0x062f05cd6c835677b05a8658a351969476861316 nonce0x139. Canonical CREATE sender/nonce derivation equals exact token, and its nonremoved RoleGranted receipt log has that txHash at timestamp2025-12-10T16:24:33Z. Current getCCIPAdmin=0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 at126978674; Dwellir historical-state failures preserved, identical numbered Alchemy retries succeeded."
+      }
+    },
+    {
+      "_order": 2645,
+      "id": "source:ff98d6d34e5f90f090795a9d",
+      "value": {
+        "label": "Exact BSC verified token metadata",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x8e9d4cea39299323fe8eda678cad449718556c4e?fields=all",
+        "observedAt": "2026-10-11T07:18:30.557Z",
+        "location": "runtimeMatch=match; BurnMintERC20 ABI",
+        "excerpt": "Exact BSC token runtime verification match and ABI retrieved; deployment metadata null, so first activity was recovered independently from numbered Alchemy code probes, full creation block and exact creation receipt log."
+      }
+    },
+    {
+      "_order": 2646,
+      "id": "source:5b897899a2f76bfe3cc166ff",
+      "value": {
+        "label": "Exact BSC verified pool metadata",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xeaa7e1f805747ae29d5618b568d1b044a8b37a01?fields=all",
+        "observedAt": "2026-10-11T07:18:37.334Z",
+        "location": "runtimeMatch=match; ABI and deployment object",
+        "excerpt": "BurnMintTokenPool 1.5.1 verified ABI, getRmnProxy and rate limiter methods. Pool deployment transaction 0x7d71c651a36096c74f9c8ce86ac0222acf410b5210ba55cfbc95dbc8c0d7bb9e at block71176423 is distinct from token first activity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 470,
+      "id": "surface:3fae3ddf1af53486f7a4b525",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/where-maple-stands-where-defi-goes",
+        "finding": "Searched Maple issuer insight/security/crosschain surfaces for syrupUSDT + bridge/CCIP/ink. April rsETH response states bridges operational for that episode; September CCIP 2.0 announcement is a planned pool migration, not an incident. No exact-control compromise, unbacked mint, theft, stuck/lost supply, active suspension or unresolved adverse event identified in the retrieved issuer surfaces."
+      }
+    },
+    {
+      "_order": 471,
+      "id": "surface:d494ac0da10355ace3bedf2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x543164a51401a468b6fee3f7db27a30871448ff5/logs",
+        "finding": "Ink logs show LockedOrBurned and OutboundRateLimitConsumed at block 57537113 (2026-10-03T13:52:04Z), ReleasedOrMinted and InboundRateLimitConsumed at 57535794. Current provider directory identifies this 1.6.1 pool; no separate retired Ink pool address identified in current retrieved sources. No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 472,
+      "id": "surface:4d46761ed3b223636a109fc4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "finding": "Pool 0x543164a51401a468b6fee3f7db27a30871448ff5; pinned ink block 58194107, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72, timestamp 2026-10-11T04:21:58.000Z: distinct current limiter tuples [(8849557000000, 1791692518, 1, 8849557000000, 2458000000), (9734512700000, 1791692518, 1, 9734512700000, 2703800000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 1295,
+      "id": "surface:e003b9518af9ee09545358e0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/syrupusd-assets-are-upgrading-to-chainlink-ccip-2-0",
+        "finding": "Retrieved planned CCIP migration notice and retained April rsETH response/issuer security searches. No exact syrupUSDT control incident or active suspension identified; April bridges-operational statement is specific to that episode, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1296,
+      "id": "surface:98e79b564edfbcc01613a85a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized records searched for Maple, syrup, Chainlink, CCIP, issuer/rail and packet chain names. No Maple/syrup/CCIP/Chainlink match; chain-only incidents do not bind these controls."
+      }
+    },
+    {
+      "_order": 1297,
+      "id": "surface:6e0cafb603a9947f0eecfbd0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "No exact Maple syrupUSDT bridge incident identified on the bounded current feed and retained targeted searches. This is not a proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 1298,
+      "id": "surface:30d53446c40e33e3e3aa241e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved security overview has no published advisory identifying a Maple syrupUSDT bridge control. Provider design statements do not certify no incidents; unavailable status pages from the predecessor are not claimed searched."
+      }
+    },
+    {
+      "_order": 1299,
+      "id": "surface:510e04437dfeb77bb0115894",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "finding": "Exact mantle syrupUSDT token 0x051665f2455116e929b9972c36d23070f5054ce0, pool 0x0aa145a62153190b8f0d3ca00c441e451529f755, and reviewed controller were searched using pinned eth_getLogs across 101733293-101783292 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 101783292, timestamp 2026-10-11T05:34:56.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 88407598. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 101783292/0xb64e09f7d96b3cb541d9d552b51f42e45fc3538555d6f083051b9bccddf11810/2026-10-11T05:34:56.000Z."
+      }
+    },
+    {
+      "_order": 1300,
+      "id": "surface:e156c09110d39b68f407bbb8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Exact plasma syrupUSDT token 0xc4374775489cb9c56003bf2c9b12495fc64f0771, pool 0x1d952d2f6ee86ef4940fa648aa7477c8ff175f09, and reviewed controller were searched using pinned eth_getLogs across 34701672-34751671 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 34751671, timestamp 2026-10-11T04:29:55.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 1093512. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 34751671/0x86bab8f9ec4a2ee9b51d6f13c88d73bb4721408a612b235a87b7b36add166864/2026-10-11T04:29:55.000Z."
+      }
+    },
+    {
+      "_order": 1301,
+      "id": "surface:961de25b596e87e6373ae8b6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Exact bsc syrupUSDT token 0x8e9d4cea39299323fe8eda678cad449718556c4e, pool 0xeaa7e1f805747ae29d5618b568d1b044a8b37a01, and reviewed controller were searched using pinned eth_getLogs across 126928675-126978674 inclusive (50,000 blocks), filtering verified-ABI role/admin/ownership/router/chain/rate-limit configuration topics. Tuple-valued ConfigChanged/ChainConfigured/ChainAdded signatures were separately covered with canonical tuple encoding; the initial incomplete topic filter is retained. No selected event was returned in either bounded window; empty-result-not-proof-of-absence is preserved. Token ABI has no pause/freeze getter. Pool getSupportedChains() identifies Ethereum selector 5009297550715157269; rate limiter inbound/outbound enabled with positive capacity/rate/available tokens, and exact RMN proxy isCursed(bytes16 Ethereum subject)=false at block 126978674, timestamp 2026-10-11T07:20:29.000Z. Creation transaction and its exact-address RoleGranted receipt log bind window start at block 71176211. Named issuer/tracker/provider surfaces show no exact-control incident or active suspension; this is practical no-known-incident, not a lifetime absence certificate. Pinned header 126978674/0x3f2e98bc6f04b05d3c0d70c2bd15a26c93bb588d22726129317a824188e43d3a/2026-10-11T07:20:29.000Z."
+      }
+    }
+  ]
+}

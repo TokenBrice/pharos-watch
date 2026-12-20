@@ -1,0 +1,296 @@
+{
+  "entries": [
+    {
+      "_order": 701,
+      "id": "uw-eurs-stasis-ea24f3f8d4acca6b",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2da42fd87a81a8fc6097e261",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:a60df47f41f535d008e755ea"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d907c058d42b2d00cc2b0e1",
+        "surface:96c2f72d89db5b9908ab1913",
+        "surface:d302f31da7a5524ec0bde7b7",
+        "surface:7b51931c75aafe0501e8c311"
+      ],
+      "rationale": "The exact maximum contractual maturity of the captured EURS bank-deposit reserve slice is not published. Liquid safeguarded accounts, daily statements and a holder right to redeem at par do not specify a per-deposit maximum maturity."
+    },
+    {
+      "_order": 1428,
+      "id": "l65eurs-eurs-current-composition-20261010",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "reviewedAt": "2026-10-10T23:39:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L65EURS)",
+      "sourcesRefs": [
+        "source:4199e5b12eea479946d559a8",
+        "source:6d78fde58196fb2e7bd3b6f9",
+        "source:69c867976eb852e9eb515ba4"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:96c2f72d89db5b9908ab1913",
+        "surface:bfda601416ec4b652ee15c84",
+        "surface:16fcec099f92f7910bf0f3b3",
+        "surface:796f19b89097f2fbb23a64aa",
+        "surface:f519b43f8e82e802620f770a",
+        "surface:8f4feb6ed528931acf965b4e"
+      ],
+      "rationale": "The issuer-linked disclosure API publishes an undated itemized cash allocation and dated historical reports, but no current dated economically valued whole-reserve composition. The newest retrieved daily statement covers 2025-12-11 and reports a different balance from the live allocation; the newest quarterly index entry is 2024-08-02 and annual entry 2024-05-20. A generic daily-update promise cannot establish a composition date. The prior inferred September 18 date is removed, rather than refreshed or replaced by retrieval time. This C proof concerns current dated composition only, not absence of cash, custody or solvency."
+    },
+    {
+      "_order": 1614,
+      "id": "rs2-002-eurs-stasis-deployment-controls-20261030",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:21Z",
+      "reviewer": "RS2-002 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:9ddfefc14550c90e4bd84309",
+        "source:299ab801380b7fdd279876c3",
+        "source:cf80a88340e0e7ade18e7216",
+        "source:03eda4eb3dffe2b391bc932e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96c2f72d89db5b9908ab1913",
+        "surface:6cb1967ee91877f04e607b0d",
+        "surface:306024e45b69b666090e3607"
+      ],
+      "rationale": "Stasis' transparency page allocates EURS across settlement layers, identifies Polygon, Arbitrum and Gnosis Chain as third-party bridges, and expressly states that bridging occurs through third-party services with no Stasis responsibility or liability for the security of bridged tokens; the issuer's legal page is a website terms/privacy document carrying no token-control terms. No reviewed issuer surface publishes a complete deployment-control inventory or approval semantics for EURS: controller identities, signer sets, thresholds, timelocks, minter memberships, token-level caps, verification configuration, economic-loss scope and per-deployment materiality are absent for both the native deployments and the third-party representations. Existing pinned controller observations (Polygon PoS child-chain manager and proxy-admin Safe, Multichain router, Gnosis OmniBridge mediator Safe) and reviewed route tiers are preserved unchanged; this records the documentary omission only and makes no incident, execution-closure or custody-independence claim."
+    },
+    {
+      "_order": 2014,
+      "id": "xnd-20261106-eurs-stasis-capacity",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eurs-stasis:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4687157e4fc8438e8464f4f1",
+        "source:3f96bfafd4abd37a484d758a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d907c058d42b2d00cc2b0e1",
+        "surface:7b51931c75aafe0501e8c311"
+      ],
+      "rationale": "The exact STASIS EURS issuer terms establish EUR 1 par redemption after customer registration. The reviewed terms and product page publish no executable amount/limit, funded redemption facility size or committed completion SLA. Unlimited-transaction marketing and reserve assets are not guaranteed payout capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 744,
+      "id": "source:a60df47f41f535d008e755ea",
+      "value": {
+        "url": "https://stasis.net/terms",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "You may hold EURS and we may hold funds/assets corresponding to your EURS indefinitely.",
+        "assertion": "Terms disclose backing and indefinite holding, not a maximum deposit maturity."
+      }
+    },
+    {
+      "_order": 1657,
+      "id": "source:4199e5b12eea479946d559a8",
+      "value": {
+        "url": "https://api-site.stasis.net/api/bankCirculation/getAll",
+        "observedAt": "2026-10-10T23:34:41Z",
+        "datumAsOf": null,
+        "location": "Entire bank allocation array",
+        "excerpt": "{\"type\":\"lithuanianCB\",\"amount\":7147300.66}",
+        "assertion": "The issuer publishes an itemized 100% Lithuanian central-bank allocation, but the returned amounts carry no as-of timestamp."
+      }
+    },
+    {
+      "_order": 1658,
+      "id": "source:6d78fde58196fb2e7bd3b6f9",
+      "value": {
+        "url": "https://api-site.stasis.net/api/dailyStatement?offset=0&limit=5",
+        "observedAt": "2026-10-10T23:34:41Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Newest listed daily statement, id 2301",
+        "excerpt": "\"date\": \"2025-12-12T14:45:08.208Z\"",
+        "assertion": "The newest statement in the issuer-linked daily index is historical, not a current composition observation."
+      }
+    },
+    {
+      "_order": 1659,
+      "id": "source:69c867976eb852e9eb515ba4",
+      "value": {
+        "url": "https://api-site.stasis.net/api/dailyStatement/download?id=2301",
+        "observedAt": "2026-10-10T23:34:41Z",
+        "datumAsOf": "2025-12-11",
+        "location": "NexPay STSS (Malta) Limited account statement, page 1",
+        "excerpt": "Period: from 2025-12-11 to 2025-12-11; Closing balance: 7,382,350.66 EUR",
+        "assertion": "This dated account statement does not date or reconcile the live 7,147,300.66 euro allocation and supplies no current whole-book composition."
+      }
+    },
+    {
+      "_order": 2307,
+      "id": "source:9ddfefc14550c90e4bd84309",
+      "value": {
+        "url": "https://stasis.net/transparency",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "BlockChains allocation footnote",
+        "excerpt": "Users have the option to bridge EURS to these blockchains at their own discretion. Please be aware that this process occurs through third-party services, and Stasis shall not assume any responsibility or liability for the security of the bridged tokens. Users are solely responsible for any risks associated with the bridging process.",
+        "assertion": "The issuer labels the Polygon, Arbitrum and Gnosis Chain EURS allocations as third-party bridges and disclaims responsibility for bridged-token security; it publishes no bridge controller identity, signer set, threshold, cap, verification configuration or economic-loss scope for those representations."
+      }
+    },
+    {
+      "_order": 2308,
+      "id": "source:299ab801380b7fdd279876c3",
+      "value": {
+        "url": "https://stasis.net/transparency",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "BlockChains allocation",
+        "excerpt": "Arbitrum via 3rd party bridge*",
+        "assertion": "The issuer's own allocation table names no third-party bridge provider or administrator for the Arbitrum representation, only the third-party qualification."
+      }
+    },
+    {
+      "_order": 2309,
+      "id": "source:cf80a88340e0e7ade18e7216",
+      "value": {
+        "url": "https://stasis.net/legal",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "Site Content and Materials",
+        "excerpt": "The Site is believed to be reliable, but Stasis has not verified the information or materials on the Site and does not warrant its completeness or accuracy.",
+        "assertion": "The legal surface is a website terms/privacy document and publishes no token-control, controller, signer, threshold, timelock, minter, cap or economic-loss terms for EURS."
+      }
+    },
+    {
+      "_order": 2310,
+      "id": "source:03eda4eb3dffe2b391bc932e",
+      "value": {
+        "url": "https://stasis.net/",
+        "observedAt": "2026-10-30T11:04:21Z",
+        "datumAsOf": null,
+        "location": "Blockchain interoperability",
+        "excerpt": "STASIS infrastructure allows you to on-/off-ramp your fiat on 6 most popular blockchains",
+        "assertion": "The issuer markets interoperability with named blockchains but publishes no controller inventory or approval semantics for the bridged representations."
+      }
+    },
+    {
+      "_order": 2742,
+      "id": "source:4687157e4fc8438e8464f4f1",
+      "value": {
+        "url": "https://stasis.net/terms",
+        "observedAt": "2026-11-06T19:10:36Z",
+        "datumAsOf": null,
+        "location": "8.8 Redeeming EURS to you",
+        "excerpt": "For redemptions, no fees shall apply to the transaction, and each EURS token will be redeemed at its par value of EUR 1.",
+        "assertion": "STSS Malta terms document par EURS redemption; the reviewed redemption provisions specify no quantitative payout capacity or committed completion deadline."
+      }
+    },
+    {
+      "_order": 2743,
+      "id": "source:3f96bfafd4abd37a484d758a",
+      "value": {
+        "url": "https://stasis.net/eurs-info",
+        "observedAt": "2026-11-06T19:10:37Z",
+        "datumAsOf": null,
+        "location": "Institutional business",
+        "excerpt": "Transact unlimited amounts",
+        "assertion": "The issuer markets unlimited transactions, but supplies no executable redemption amount, funded payout facility or completed-payment service level on this product page."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1967,
+      "id": "surface:9d907c058d42b2d00cc2b0e1",
+      "value": "https://stasis.net/terms"
+    },
+    {
+      "_order": 1968,
+      "id": "surface:96c2f72d89db5b9908ab1913",
+      "value": "https://stasis.net/transparency"
+    },
+    {
+      "_order": 1969,
+      "id": "surface:d302f31da7a5524ec0bde7b7",
+      "value": "https://stasis.net/faq"
+    },
+    {
+      "_order": 1970,
+      "id": "surface:7b51931c75aafe0501e8c311",
+      "value": "https://stasis.net/eurs-info"
+    },
+    {
+      "_order": 2865,
+      "id": "surface:bfda601416ec4b652ee15c84",
+      "value": "https://api-site.stasis.net/api/bankCirculation/getAll"
+    },
+    {
+      "_order": 2866,
+      "id": "surface:16fcec099f92f7910bf0f3b3",
+      "value": "https://api-site.stasis.net/api/dailyStatement?offset=0&limit=5"
+    },
+    {
+      "_order": 2867,
+      "id": "surface:796f19b89097f2fbb23a64aa",
+      "value": "https://api-site.stasis.net/api/dailyStatement/download?id=2301"
+    },
+    {
+      "_order": 2868,
+      "id": "surface:f519b43f8e82e802620f770a",
+      "value": "https://api-site.stasis.net/api/weeklyStatement?offset=0&limit=2"
+    },
+    {
+      "_order": 2869,
+      "id": "surface:8f4feb6ed528931acf965b4e",
+      "value": "https://api-site.stasis.net/api/monthlyStatement?offset=0&limit=2"
+    },
+    {
+      "_order": 3264,
+      "id": "surface:6cb1967ee91877f04e607b0d",
+      "value": "https://stasis.net/legal"
+    },
+    {
+      "_order": 3265,
+      "id": "surface:306024e45b69b666090e3607",
+      "value": "https://stasis.net/"
+    }
+  ]
+}

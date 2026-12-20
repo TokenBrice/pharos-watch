@@ -1,0 +1,978 @@
+{
+  "incidents": [
+    {
+      "_order": 28,
+      "incidentId": "i13usnb-susn-noon-fdc65134eb4ae351c60d-20261011",
+      "assetId": "susn-noon",
+      "occurredAt": "2026-05-08",
+      "resolvedAt": "2026-08-10",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:susn-noon:fdc65134eb4ae351c60d"
+      },
+      "reviewedAt": "2026-10-11",
+      "reviewer": "Sol curation campaign 2026-10-11 (I13USNb)",
+      "primarySources": [
+        {
+          "label": "Exact sUSN GUID reconciliation events, block25727042",
+          "url": "https://eth.blockscout.com/api/v2/transactions/0x50f94afb2f785531b870d4f729a224e88c0173580d3602fbeeecb0153f5be4b4/logs",
+          "publishedAt": "2026-08-10"
+        },
+        {
+          "label": "Exact Ethereum sUSN source OFT send, block25050410",
+          "url": "https://eth.blockscout.com/api/v2/transactions/0x5f046cbcd9c791cbd98a4a39908b5393fa6556c8deedc3e261d8876017351702",
+          "publishedAt": "2026-05-08"
+        },
+        {
+          "label": "Noon permanent bridge reconciliation recovery log, Ethereum incident post3",
+          "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107.json",
+          "publishedAt": "2026-08-05"
+        }
+      ],
+      "finding": "Noon disclosed a permanently stuck Ethereum-origin LayerZero sUSN message: source tx0x5f046cbcd9c791cbd98a4a39908b5393fa6556c8deedc3e261d8876017351702 at Ethereum block25050410 /2026-05-08T12:41:59Z sent from exact sUSN proxy0xe24a3dc889621612422a64e6388927901608b91d. Issuer recovery log binds this message to GUID0xbcc1c00f29e792bfecbacda1ca8c96e3d13f295ee1704b516ca5a470e8bdff33 and describes escrow without corresponding live destination supply, breaking the lock-mint invariant until reconciliation. Reported affected amount42,137.1sUSN; source raw debit42137109821000000000000 and recovered42137100000000000000000 atomic units are distinct. This is scoped bridge-message supply-integrity failure, not unauthorized mint, theft or whole-root compromise. Exact original GUID reconciliation is verified; residual dust handling and downstream user repayment are not established. Scope is limited to exact packet bridge control bridge-meta:susn-noon:fdc65134eb4ae351c60d; no liability exposure share or sibling incident state is inferred.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-10-11",
+        "summary": "At Ethereum block25727042 /2026-08-10T20:39:23Z, hash0x3054e20d30e411c3f6f8929df0f7b24354381322bf432e04a963afc90dedfb1b, tx0x50f94afb2f785531b870d4f729a224e88c0173580d3602fbeeecb0153f5be4b4 succeeded and exact sUSN proxy emitted StuckMessageReconciled for GUID0xbcc1c00f29e792bfecbacda1ca8c96e3d13f295ee1704b516ca5a470e8bdff33, amount42137100000000000000000, recipientNoonSafe0x1ea169ecccf7714e7ba04900e1a3357cca77327f. Parent independently pinned this event viaDwellir eth_getLogs; research/I13USN-susn-reconciliation-pin.json retains the result. Resolved refers to this GUID-specific bridge reconciliation, not complete downstream repayment or exhaustive incident absence.",
+        "sources": [
+          {
+            "label": "Exact sUSN GUID reconciliation events, block25727042",
+            "url": "https://eth.blockscout.com/api/v2/transactions/0x50f94afb2f785531b870d4f729a224e88c0173580d3602fbeeecb0153f5be4b4/logs",
+            "publishedAt": "2026-08-10"
+          }
+        ]
+      },
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      }
+    },
+    {
+      "_order": 43,
+      "incidentId": "susn-noon-sophon-2026-04-20-stuck-message",
+      "assetId": "susn-noon",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-04-20",
+      "resolvedAt": "2026-08-10",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:susn-noon:856f6742d9b9bfbde137"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 12)",
+      "primarySources": [
+        {
+          "label": "Noon governance forum, 'Bridge Reconciliation Mechanism: Process Overview and Recovery Log': Recovery 1, Sophon, 12,728.9 sUSN, GUID 0x43396086a2773d254bf9eb85e5279ee97635ad2f8111edb38a98f132de4050b1; 48-hour timelock complete and execution recorded 2026-08-10",
+          "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107",
+          "publishedAt": "2026-08-05"
+        },
+        {
+          "label": "LayerZero Scan message record for the Sophon transfer: source transaction 0xad8312..., created 2026-04-20T06:54:15Z, destination status APPLICATION_SKIPPED",
+          "url": "https://scan.layerzero-api.com/v1/messages/tx/0xad83125597ef4bc9bcf13e64798427b9fd80c443888c9213d27ce87a90c27360",
+          "publishedAt": "2026-04-20"
+        }
+      ],
+      "finding": "Stuck supply on the Sophon Hyperlane representation: a LayerZero message carrying 12,728.9 sUSN from Sophon was created 2026-04-20T06:54:15Z, verified, and then skipped by the destination application, leaving escrowed supply with no corresponding destination supply. The issuer's reconciliation log lists this as 'Recovery 1' with the amount, GUID 0x43396086... and the recovery proposal/execution transactions; the 48-hour timelock completed and both pending reconciliations were executed on 2026-08-10. Stuck or lost supply is control-domain (Ruling 1.1), and the exact subject is the Sophon lane control key bridge-meta:susn-noon:856f6742d9b9bfbde137 (route sophon:0xb87dbe27db932bacaaa96478443b6519d52c5004). No holder loss and no exposure share is published, so none is asserted; the 12,728.9 sUSN amount is the stuck message amount, not a loss estimate. The sibling Ethereum lockbox lane already carries its own admitted resolved row (i13usnb-susn-noon-fdc65134eb4ae351c60d), which covers the 42,137.1 sUSN Ethereum message; this row covers only the Sophon lane.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-08-10",
+        "summary": "The issuer's recovery log records the 48-hour timelock completing with no objections and both reconciliations executed on 2026-08-10 under the community-approved bridge message reconciliation mechanism (proposal 0xc5454cf9..., execution 0x50f94afb...). Reconciliation restores the escrowed supply; no holder loss is claimed.",
+        "sources": [
+          {
+            "label": "Noon governance forum recovery log: Sophon reconciliation executed 2026-08-10",
+            "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107",
+            "publishedAt": "2026-08-05"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 44,
+      "incidentId": "susn-noon-zksync-2026-05-08-stuck-message",
+      "assetId": "susn-noon",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-05-08",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:susn-noon:4b1901674e5eec4188a9"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 12, unresolved companion)",
+      "primarySources": [
+        {
+          "label": "Noon governance forum recovery log, post of 2026-10-22: ETH to zkSync 50,000 USN, source transaction 0xc9bc09..., sent 2026-05-08 11:49 UTC, GUID 0xa39e0d77..., 'Recovery Tx Proposal: Awaiting; Recovery Tx Execution: Awaiting'",
+          "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107",
+          "publishedAt": "2026-10-22"
+        },
+        {
+          "label": "LayerZero Scan message record for the zkSync transfer: created 2026-05-08T11:49:38Z, destination status APPLICATION_SKIPPED, verification/sealer WAITING",
+          "url": "https://scan.layerzero-api.com/v1/messages/tx/0xc9bc092231d356bbc74ff2d3a35c406d11e2c032f9dd04b4c494f6b93ada3c76",
+          "publishedAt": "2026-05-08"
+        }
+      ],
+      "finding": "Stuck supply on the zkSync Hyperlane representation, unresolved at reviewedAt. A LayerZero message carrying 50,000 USN from Ethereum to zkSync was created 2026-05-08T11:49:38Z (GUID 0xa39e0d77...), is recorded by LayerZero Scan as APPLICATION_SKIPPED at the destination, and the issuer's log post of 2026-10-22 records both 'Recovery Tx Proposal: Awaiting' and 'Recovery Tx Execution: Awaiting'. Stuck supply is control-domain (Ruling 1.1); the exact subject is the zkSync lane control key bridge-meta:susn-noon:4b1901674e5eec4188a9 (route zksync:0xb6a09d426861c63722aa0b333a9ce5d5a9b04c4f). No holder loss and no exposure share is published, so none is asserted; the amount is the stuck message amount. Because the incident is unresolved at reviewedAt, the lane is a current suspension and cannot be covered by a no-known-incident conclusion; that lane fix belongs to the issuer-surface review's owner, not to this row.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-22",
+        "summary": "The issuer's log records the recovery proposal and execution for this message as still awaiting as of 2026-10-22. No reconciliation, reimbursement or restoration date is established.",
+        "sources": [
+          {
+            "label": "Noon governance forum recovery log: zkSync message recovery awaiting (post of 2026-10-22)",
+            "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107",
+            "publishedAt": "2026-10-22"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 155,
+      "reviewId": "i13usnb-susn-noon-e90548557db339c203a9-20261011",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:susn-noon:e90548557db339c203a9"
+      },
+      "reviewedAt": "2026-10-11T06:00:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I13USNb)",
+      "windowStartSec": 1779855939,
+      "windowEndSec": 1791698424,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4c9d085edd81e9fd2c277339",
+        "surface:8dccb28ec71ed345b627503e",
+        "surface:110beb96faef5903441869fa",
+        "surface:41c3778e3ece5b67e114491a",
+        "surface:fa1907cd5d597269dcc42ff8",
+        "surface:652df4e18c7b20396353edd7",
+        "surface:10de20237ab5905e457f93ea",
+        "surface:eae3fa78a5ed7ff0c48f769a"
+      ],
+      "sourcesRefs": [
+        "source:8ef694b743bf857367cb9d38",
+        "source:a4ea2c10de2076951d889a0b",
+        "source:98955926a6fc7b7950fda6c3",
+        "source:5537d68223fd258d5301cf8c",
+        "source:79a8a0ac973a2e86726d1b40",
+        "source:35ce154a9f3579e66357c920",
+        "source:f96b30ea9b1de30f9e6031d8",
+        "source:231a94786014de446cddd74a",
+        "source:e8b1e02823e1f3fd8745e774",
+        "source:5fb5c0b75c2201aa2e1b9fd5",
+        "source:6dac7b0f55786980c77f2180"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 156,
+      "reviewId": "i13usnb-susn-noon-dbc56c37539c35008bd6-20261011",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:susn-noon:dbc56c37539c35008bd6"
+      },
+      "reviewedAt": "2026-10-11T06:00:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I13USNb)",
+      "windowStartSec": 1775146380,
+      "windowEndSec": 1791698424,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:127812757f5766f0a0f184a9",
+        "surface:33f6e7da79d302b4f1bcf40f",
+        "surface:1924d5205f6a22ae4686408b",
+        "surface:41c3778e3ece5b67e114491a",
+        "surface:fa1907cd5d597269dcc42ff8",
+        "surface:652df4e18c7b20396353edd7",
+        "surface:10de20237ab5905e457f93ea",
+        "surface:eae3fa78a5ed7ff0c48f769a"
+      ],
+      "sourcesRefs": [
+        "source:a4ea2c10de2076951d889a0b",
+        "source:26d2b75659318a83500ae86b",
+        "source:231a94786014de446cddd74a",
+        "source:c67bad935bfd3f7862c5b993",
+        "source:e7d30afb3a1223aefee978d4",
+        "source:9eb245a464bca7625a1ed1be",
+        "source:919f9ff99c0f0284c7ef9811",
+        "source:de91ea637b32a038ff00dec0",
+        "source:e8b1e02823e1f3fd8745e774",
+        "source:5fb5c0b75c2201aa2e1b9fd5",
+        "source:4c84d08f9bbe5fa5db7e4418",
+        "source:6dac7b0f55786980c77f2180"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 582,
+      "reviewId": "h15susn-susn-noon-4b1901674e5eec4188a9-20261011",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0xb6a09d426861c63722aa0b333a9ce5d5a9b04c4f",
+        "controlId": "susn-zksync-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-10-11T10:58:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H15sUSN)",
+      "windowStartSec": 1737643968,
+      "windowEndSec": 1791716296,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f90cce52f4ab301deb724205",
+        "surface:4e9490fc678833fd49284c84",
+        "surface:b6b73375b7d9a65bf6c6aea8",
+        "surface:2fd0edfa26a280a92e9e4b3c",
+        "surface:000ba28d1732634ef4bc5028",
+        "surface:8272092d03a83050d0868772"
+      ],
+      "sourcesRefs": [
+        "source:e2fa020436b7222a7a7fb427",
+        "source:657c9a2db3b3a1f8c4617c91",
+        "source:9ae477dedc2372efdff322a7",
+        "source:f091b7dd601ffd1c1ece0da0",
+        "source:da82d253f9bcb25fd1a91cbc",
+        "source:cd99a15175f3bdb18a0bbe00",
+        "source:e73a766dcc36a3811a315c44",
+        "source:4d80c401ab033f0f8003e2cb",
+        "source:8860b936478136d05651e4e4",
+        "source:0757f842cf0eb9be70fbb6bb",
+        "source:883cb7fe5182f26f6ff97769"
+      ]
+    },
+    {
+      "_order": 716,
+      "reviewId": "inc5-susn-noon-base-20261124",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
+        "controlId": "susn-base-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1779855939,
+      "windowEndSec": 1795478608,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:229401db92066270cd5ad57f",
+        "surface:4ffcc288e4f295c33bf96f56",
+        "surface:4d519399d2f1dfa55345850c",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:27a387657e684ca1181db4f5"
+      ],
+      "sourcesRefs": [
+        "source:c0cce808bfa57d4eaf2a7da1",
+        "source:cfc85029fc7943468e844325",
+        "source:b064c71e146bd4ec178da26c",
+        "source:ffca4a3ef10f6e403affdaa6",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:7870979c70b3d813e02fc511"
+      ]
+    },
+    {
+      "_order": 717,
+      "reviewId": "inc5-susn-noon-hyperevm-20261124",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
+        "controlId": "susn-hyperevm-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1775146380,
+      "windowEndSec": 1795479439,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:229401db92066270cd5ad57f",
+        "surface:4ffcc288e4f295c33bf96f56",
+        "surface:4d519399d2f1dfa55345850c",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:f95e92354ed9cba8ebac459d"
+      ],
+      "sourcesRefs": [
+        "source:c0cce808bfa57d4eaf2a7da1",
+        "source:93519355a9f8053b70da9927",
+        "source:b064c71e146bd4ec178da26c",
+        "source:ffca4a3ef10f6e403affdaa6",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:7870979c70b3d813e02fc511"
+      ]
+    },
+    {
+      "_order": 718,
+      "reviewId": "inc5-susn-noon-citrea-20261124",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "citrea:0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+        "controlId": "susn-citrea-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1780309377,
+      "windowEndSec": 1795472550,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:229401db92066270cd5ad57f",
+        "surface:4ffcc288e4f295c33bf96f56",
+        "surface:4d519399d2f1dfa55345850c",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:cb5e8b7c2dfbe7641c53f0c3"
+      ],
+      "sourcesRefs": [
+        "source:c0cce808bfa57d4eaf2a7da1",
+        "source:420e96093940bd87ab998e91",
+        "source:b064c71e146bd4ec178da26c",
+        "source:ffca4a3ef10f6e403affdaa6",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:7870979c70b3d813e02fc511"
+      ]
+    },
+    {
+      "_order": 719,
+      "reviewId": "inc5-susn-noon-berachain-20261124",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+        "controlId": "susn-berachain-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1780457160,
+      "windowEndSec": 1795479442,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:229401db92066270cd5ad57f",
+        "surface:4ffcc288e4f295c33bf96f56",
+        "surface:4d519399d2f1dfa55345850c",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:5de1318f550a9cde81b5b98a"
+      ],
+      "sourcesRefs": [
+        "source:c0cce808bfa57d4eaf2a7da1",
+        "source:06832f41241117de6f7a56a6",
+        "source:b064c71e146bd4ec178da26c",
+        "source:ffca4a3ef10f6e403affdaa6",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:7870979c70b3d813e02fc511"
+      ]
+    },
+    {
+      "_order": 720,
+      "reviewId": "inc5-susn-noon-starknet-20261124",
+      "assetId": "susn-noon",
+      "scope": {
+        "kind": "control",
+        "routeId": "starknet:0x02411565ef1a14decfbe83d2e987cced918cd752508a3d9c55deb67148d14d17",
+        "controlId": "susn-starknet-hyperlane-representation-owner"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1758586104,
+      "windowEndSec": 1795479464,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:229401db92066270cd5ad57f",
+        "surface:4ffcc288e4f295c33bf96f56",
+        "surface:4d519399d2f1dfa55345850c",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:ad163837a99cf7322753185b"
+      ],
+      "sourcesRefs": [
+        "source:c0cce808bfa57d4eaf2a7da1",
+        "source:9e0774944d789da44520c810",
+        "source:b064c71e146bd4ec178da26c",
+        "source:ffca4a3ef10f6e403affdaa6",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:7870979c70b3d813e02fc511"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 643,
+      "id": "source:8ef694b743bf857367cb9d38",
+      "value": {
+        "label": "Pinned current emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:09.472Z",
+        "location": "base block52417928 /2026-10-10T09:40:03.000Z; artifact I13USNb-susn-base-recent-paused.json",
+        "excerpt": "paused()=false on exact proxy at block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; retained I13USNb-susn-base-recent-paused.json. I13USNb-susn-base-bridge-flags.json: block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; hyperlaneEnabled()=true and exact rateLimiter() address pinned. I13USNb-susn-base-outbound-blocked.json: block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; exact-token outboundBlocked(address)=false."
+      }
+    },
+    {
+      "_order": 644,
+      "id": "source:98955926a6fc7b7950fda6c3",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x34a2798d47b238a7cba9d87d49618dee6c4d999f/logs",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployment bounded display",
+        "excerpt": "The exact proxy explorer log display returned 50 bounded current entries including Transfer, Approval and HyperlaneTransfer; no pause/emergency event was identified in this displayed subset. This is not a lifetime log census."
+      }
+    },
+    {
+      "_order": 645,
+      "id": "source:5537d68223fd258d5301cf8c",
+      "value": {
+        "label": "Verified emergency-state ABI and implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa02ca8c6130b75320faa785034e95d4374a8942",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployed verified source/ABI",
+        "excerpt": "Emergency-state getters inspected before deriving selectors: paused(); hyperlaneEnabled(), rateLimiter(); limiter outboundBlocked(address)."
+      }
+    },
+    {
+      "_order": 646,
+      "id": "source:79a8a0ac973a2e86726d1b40",
+      "value": {
+        "label": "Exact configured bridge rate limiter",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xefff8c4260af5da5eb26194cb45407f497756db7",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Verified implementation/source",
+        "excerpt": "outboundBlocked(address) is an outbound kill switch for the exact token; inbound is not blocked by that mapping. Getter pinned false in retained exact-token read."
+      }
+    },
+    {
+      "_order": 647,
+      "id": "source:35ce154a9f3579e66357c920",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://basescan.org/tx/0x15f13e72526b43d1d04be1fbf45805eb6b1f1950003d812629a0f0979ed85ad6",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "base creation block46533296",
+        "excerpt": "Exact token 0x34a2798d47b238a7cba9d87d49618dee6c4d999f creation at 2026-05-27T04:25:39Z; windowStartSec binds this deployment rather than a sibling launch date."
+      }
+    },
+    {
+      "_order": 648,
+      "id": "source:f96b30ea9b1de30f9e6031d8",
+      "value": {
+        "label": "Issuer exact deployment registry",
+        "url": "https://docs.noon.capital/6.-resources/contract-addresses-and-oracles.md",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Contract address registry",
+        "excerpt": "Issuer contract registry binds this exact base sUSN deployment. Official announcements and permanent bridge-reconciliation log searched for asset + bridge + chain. Known stuck sUSN incidents are exact Ethereum and Sophon messages, not evidence of impairment on this control; TAC bridge-out suspension and subsequent reopening are separate TAC routes. No exact-control compromise, unbacked mint, theft or stuck/lost supply was identified for this deployment."
+      }
+    },
+    {
+      "_order": 649,
+      "id": "source:26d2b75659318a83500ae86b",
+      "value": {
+        "label": "Issuer exact deployment registry",
+        "url": "https://docs.noon.capital/6.-resources/contract-addresses-and-oracles.md",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Contract address registry",
+        "excerpt": "Issuer contract registry binds this exact hyperevm sUSN deployment. Official announcements and permanent bridge-reconciliation log searched for asset + bridge + chain. Known stuck sUSN incidents are exact Ethereum and Sophon messages, not evidence of impairment on this control; TAC bridge-out suspension and subsequent reopening are separate TAC routes. No exact-control compromise, unbacked mint, theft or stuck/lost supply was identified for this deployment."
+      }
+    },
+    {
+      "_order": 650,
+      "id": "source:c67bad935bfd3f7862c5b993",
+      "value": {
+        "label": "Verified emergency-state ABI and implementation",
+        "url": "https://hyperevmscan.io/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f#code",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployed verified source/ABI",
+        "excerpt": "Emergency-state getters inspected before deriving selectors: paused(); hyperlaneEnabled(), rateLimiter(); limiter outboundBlocked(address)."
+      }
+    },
+    {
+      "_order": 651,
+      "id": "source:e7d30afb3a1223aefee978d4",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://hyperevmscan.io/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f#events",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Exact deployment bounded display",
+        "excerpt": "Exact deployment explorer page and retained displayed event detail were inspected: successful sendTokensViaHyperlane/HyperlaneTransfer on 2026-10-08 at block47989513, and receipt includes Hyperlane Merkle insertion. Direct event-panel loader retrieval returned Invalid ABI and the browser bridge was unavailable; the actual decoded event-detail display, not that loader failure, supplies the bounded exact-token event observation. No adverse incident event was identified in the displayed detail; no lifetime census is claimed."
+      }
+    },
+    {
+      "_order": 652,
+      "id": "source:9eb245a464bca7625a1ed1be",
+      "value": {
+        "label": "Exact configured bridge rate limiter",
+        "url": "https://hyperevmscan.io/address/0x77044c9c050bcfd80d1ab42aa070bd3f65b32ef2#code",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Verified implementation/source",
+        "excerpt": "outboundBlocked(address) is an outbound kill switch for the exact token; inbound is not blocked by that mapping. Getter pinned false in retained exact-token read."
+      }
+    },
+    {
+      "_order": 653,
+      "id": "source:919f9ff99c0f0284c7ef9811",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://hyperevmscan.io/tx/0x1a0a283d01c0ff2039f0d35b5308267ae3e531232586271cc5b10d0ac056e7a8",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "hyperevm creation block31406690",
+        "excerpt": "Exact token 0x34a2798d47b238a7cba9d87d49618dee6c4d999f creation at 2026-04-02T16:13:00Z; windowStartSec binds this deployment rather than a sibling launch date."
+      }
+    },
+    {
+      "_order": 654,
+      "id": "source:de91ea637b32a038ff00dec0",
+      "value": {
+        "label": "Exact token decoded event receipt",
+        "url": "https://hyperevmscan.io/tx/0xe99a231c4ecaa6707d51e9c62bbdb8e2c1e87bc15fb0e02c82de2082bb83ce5#eventlog",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "Decoded receipt event display",
+        "excerpt": "Exact deployment explorer page and retained displayed event detail were inspected: successful sendTokensViaHyperlane/HyperlaneTransfer on 2026-10-08 at block47989513, and receipt includes Hyperlane Merkle insertion. Direct event-panel loader retrieval returned Invalid ABI and the browser bridge was unavailable; the actual decoded event-detail display, not that loader failure, supplies the bounded exact-token event observation. No adverse incident event was identified in the displayed detail; no lifetime census is claimed."
+      }
+    },
+    {
+      "_order": 655,
+      "id": "source:4c84d08f9bbe5fa5db7e4418",
+      "value": {
+        "label": "Pinned current emergency state",
+        "url": "https://rpc.hyperliquid.xyz/evm",
+        "observedAt": "2026-10-11T05:55:09.765Z",
+        "location": "hyperevm block48232109 /2026-10-11T05:54:52.000Z; artifact I13USNb-susn-hyperevm-recent-paused.json",
+        "excerpt": "paused()=false on exact proxy at block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; retained I13USNb-susn-hyperevm-recent-paused.json. I13USNb-susn-hyperevm-bridge-flags.json: block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; hyperlaneEnabled()=true and exact rateLimiter() address pinned. I13USNb-susn-hyperevm-outbound-blocked.json: block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; exact-token outboundBlocked(address)=false."
+      }
+    },
+    {
+      "_order": 3199,
+      "id": "source:e2fa020436b7222a7a7fb427",
+      "value": {
+        "label": "Full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:36:11Z",
+        "location": "1299 full serialized records; H15sUSN-tracker-search.json",
+        "excerpt": "Noon1=NoOnes (different issuer); USN0/sUSN0/LayerZero0/Hyperlane0; zkSync10 generic-chain hits. No exact-control incident identified."
+      }
+    },
+    {
+      "_order": 3200,
+      "id": "source:657c9a2db3b3a1f8c4617c91",
+      "value": {
+        "label": "Verified current zkSync implementation",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x8b9e886b6850615911c61a7cd10c9c6630d1a03d",
+        "observedAt": "2026-10-11T10:35:14Z",
+        "location": "ABI and StakedUSNOFTHyperlane source; pinned EIP19670x8b9e886b6850615911c61a7cd10c9c6630d1a03d",
+        "excerpt": "Current implementation exposes paused(), hyperlaneEnabled(), rateLimiter(); default limiter wiring and exact state correspondence verified. Initial creation implementation remains unverified."
+      }
+    },
+    {
+      "_order": 3201,
+      "id": "source:9ae477dedc2372efdff322a7",
+      "value": {
+        "label": "Verified configured zkSync limiter",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xe69d7c7147b7ed370f28feded06fbab0bd14455e",
+        "observedAt": "2026-10-11T10:35:14Z",
+        "location": "BridgeRateLimiter ABI/source",
+        "excerpt": "outboundBlocked is exact caller kill switch; getRateLimit provides limit/window/available. limit0 means unlimited, not suspension."
+      }
+    },
+    {
+      "_order": 3202,
+      "id": "source:f091b7dd601ffd1c1ece0da0",
+      "value": {
+        "label": "Exact ordinary limiter ownership transaction",
+        "url": "https://block-explorer-api.mainnet.zksync.io/transactions/0x09da2148f955775fa0f516989c2c0a6128bae09f4928134421c2efbdf61e7f84",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Verified tx72382255/hash0xd78efebb744d39328f7f3f1e23cd20cf3055cdfad79565c1ea413a58adf90818",
+        "excerpt": "Verified transaction/no error; acceptOwnership() encoded in execution through issuer-listed operations Safe0x15d91eb2c3188bb85881d2e09b5025f3fcc4a263, ownership moves to0x0948aa7e855f250173a124c4eaaf1a8f540b071d. Ordinary administration is not asserted to be an incident."
+      }
+    },
+    {
+      "_order": 3203,
+      "id": "source:da82d253f9bcb25fd1a91cbc",
+      "value": {
+        "label": "Noon exact deployment inventory",
+        "url": "https://docs.noon.capital/6.-resources/contract-addresses-and-oracles.md",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Token deployments: zkSync Era sUSN; operations wallets",
+        "excerpt": "Exact zkSync sUSN OFT0xb6a09d426861c63722aa0b333a9ce5d5a9b04c4f; operations Safe0x15d91eb2c3188bb85881d2e09b5025f3fcc4a263."
+      }
+    },
+    {
+      "_order": 3204,
+      "id": "source:cd99a15175f3bdb18a0bbe00",
+      "value": {
+        "label": "Noon latest announcement surface",
+        "url": "https://forum.noon.capital/latest.json",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Retrieved latest-topic page",
+        "excerpt": "Latest-topic listing includes bridge reconciliation log; bounded issuer zkSync bridge/pause/incident search found no exact-control additional disclosure."
+      }
+    },
+    {
+      "_order": 3205,
+      "id": "source:e73a766dcc36a3811a315c44",
+      "value": {
+        "label": "Noon public bridge recovery log",
+        "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107.json",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Recovery1/Recovery2 and August10 update",
+        "excerpt": "Two specifically disclosed stuck-message recoveries: Sophon12,728.9sUSN and Ethereum42,137.1sUSN. No zkSync source message is identified in this retrieved log."
+      }
+    },
+    {
+      "_order": 3206,
+      "id": "source:4d80c401ab033f0f8003e2cb",
+      "value": {
+        "label": "LayerZero scoped Kelp incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Published May20, Executive Summary",
+        "excerpt": "No other OApps, channels or transactions were compromised; this statement concerns Kelp rsETH attack, not Noon independent stuck messages."
+      }
+    },
+    {
+      "_order": 3207,
+      "id": "source:8860b936478136d05651e4e4",
+      "value": {
+        "label": "Pinned zkSync receipts/events/emergency state",
+        "url": "https://mainnet.era.zksync.io",
+        "observedAt": "2026-10-11T10:57:30.248Z",
+        "location": "H15sUSN-zksync-creation-receipt.json (observed10:34:22.222Z), current-implementation.json, emergency-bindings.json, limiter-emergency.json,50000-control-logs.json (observed10:35:34.669Z); NEW peer-blacklist-state.json (10:56:59.361Z), bound-blacklist-state.json (10:57:30.248Z)",
+        "excerpt": "Creation54372306/hash0x22960009850ca457d43fb4038b6c822686ca43c11b1ed006bdd28e180aedfa1c/time2025-01-23T14:52:48Z/status0x1/exact contractAddress. Current72430437/hash0x42c389f0850f9db52b0aba575493adf302b046191ec7b8cb7d20730b5b4b6833/time2026-10-11T10:31:08Z: pausedfalse; Hyperlanetrue; exact limiter outboundBlockedfalse; four sampled positive full4000000000000000000000000/window1800 buckets.50k ABI control-topic sample one ordinary ownership event, not lifetime absence. NEW exact same-pin endpoint/mailbox and Ethereum LZ30101/Hyperlane1 peer bindings read; blacklistfalse for exact token, issuer operations Safe, both messengers, sampled Ethereum peer and current limiter. No all-holder/remote blacklist claim. Actual earlier receipt/log observations retained in location; this observedAt is the real supplemental endpoint read, not a date bump of those earlier artifacts."
+      }
+    },
+    {
+      "_order": 3208,
+      "id": "source:0757f842cf0eb9be70fbb6bb",
+      "value": {
+        "label": "Rekt bounded incident search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Retrieved current index plus targeted Noon/sUSN/USN zkSync bridge query",
+        "excerpt": "Current index reports distinct assets/rails; targeted search identifies no exact Noon zkSync control incident, not exhaustive archive absence."
+      }
+    },
+    {
+      "_order": 3209,
+      "id": "source:883cb7fe5182f26f6ff97769",
+      "value": {
+        "label": "Hyperlane public disclosure index",
+        "url": "https://www.hyperlane.xyz/blog",
+        "observedAt": "2026-10-11T10:38:11Z",
+        "location": "Retrieved blog list including zkSync Expansion",
+        "excerpt": "Bounded provider index retrieved; no exact Noon zkSync adverse event identified."
+      }
+    },
+    {
+      "_order": 3988,
+      "id": "source:c0cce808bfa57d4eaf2a7da1",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Noon / sUSN (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Noon / sUSN / USN matches; Radix Engine vault-authorization exploit (2026-08-31, DefiLlama date 1788134400) was isolated to Radix vault authorization."
+      }
+    },
+    {
+      "_order": 3989,
+      "id": "source:cfc85029fc7943468e844325",
+      "value": {
+        "label": "Pinned Base sUSN Hyperlane representation creation, state, and 50k-block log scan",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Base blocks 46533296, 61441166 and logs [61391167, 61441166]",
+        "excerpt": "Base sUSN 0x34a2798d47b238a7cba9d87d49618dee6c4d999f created at block 46533296 (2026-05-27T04:25:39Z, hash 0xdb0540fe...). At finalized block 61441166 (2026-11-24T00:03:28Z, hash 0x8642bd27...): paused()=false, owner=0xf56d33ef52642ce226a566610a979dc8d954592d, totalSupply=6,236,386.2388 sUSN, active Ethereum peering, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3990,
+      "id": "source:b064c71e146bd4ec178da26c",
+      "value": {
+        "label": "Pinned Ethereum sUSN Hyperlane remoteTokens peering verification",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:04:00Z",
+        "location": "Ethereum finalized block 26481299 (hash 0x3c4c312f30e1146659b878a0b53c9b01a35265eb3341d052535fd9d6113ae09c, 2026-11-24T00:03:35Z)",
+        "excerpt": "Ethereum sUSN Hyperlane bridge 0xe24a3dc889621612422a64e6388927901608b91d confirms active remoteTokens for Base (8453), HyperEVM (999), Citrea (4114), Berachain (80094), and Starknet (0x02411565...), while TAC (239) is deprecated to 0x...dead."
+      }
+    },
+    {
+      "_order": 3991,
+      "id": "source:ffca4a3ef10f6e403affdaa6",
+      "value": {
+        "label": "Noon Governance Forum operational bridge thread (Topic 107)",
+        "url": "https://forum.noon.capital/t/107.json",
+        "observedAt": "2026-11-24T00:06:00Z",
+        "location": "Discourse topic 107 JSON (last_posted_at 2026-11-23T11:18:49Z, 6 posts)",
+        "excerpt": "Latest Noon governance bridge thread through 2026-11-23 records only historical Sophon/ETH/zkSync stuck-message support tickets and discloses zero exploits, unauthorized mints, or pauses on Base, HyperEVM, Citrea, Berachain, or Starknet sUSN lanes."
+      }
+    },
+    {
+      "_order": 3994,
+      "id": "source:7870979c70b3d813e02fc511",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Noon / sUSN (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML (333 entries)",
+        "excerpt": "Zero Noon / sUSN / USN or Hyperlane core protocol entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 3995,
+      "id": "source:93519355a9f8053b70da9927",
+      "value": {
+        "label": "Pinned HyperEVM sUSN Hyperlane representation creation, state, and provider-max 50-block log scan",
+        "url": "https://hyperliquid.drpc.org",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "HyperEVM blocks 31406690, 52076131 and logs [52076082, 52076131]",
+        "excerpt": "HyperEVM sUSN 0x34a2798d47b238a7cba9d87d49618dee6c4d999f created at block 31406690 (2026-04-02T16:13:00Z, hash 0xad93bca6...). At block 52076131 (2026-11-24T00:17:19Z, hash 0x45efe867...): paused()=false, owner=0x3d6b578afdfdcd9e74eb0cdbddcf2435502fc5b8, remoteTokens(1)=0xe24a3dc889621612422a64e6388927901608b91d, supply=125,637.5512 sUSN, 0 admin logs in provider-max 50-block span."
+      }
+    },
+    {
+      "_order": 3996,
+      "id": "source:420e96093940bd87ab998e91",
+      "value": {
+        "label": "Pinned Citrea sUSN Hyperlane representation creation, state, and 50k-block log scan",
+        "url": "https://rpc.mainnet.citrea.xyz",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Citrea blocks 8103580, 15684990 and logs [15634991, 15684990]",
+        "excerpt": "Citrea sUSN 0xda67b4284609d2d48e5d10cfac411572727dc1ed created at block 8103580 (2026-06-01T10:22:57Z, hash 0x16de7364...). At block 15684990 (2026-11-23T22:22:30Z, hash 0x38edb0b3...): paused()=false, owner=0xb2ad758ee2710527a28d906f9588938c2e5cfc80, totalSupply=0.0021 sUSN, active Ethereum peering, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3997,
+      "id": "source:06832f41241117de6f7a56a6",
+      "value": {
+        "label": "Pinned Berachain sUSN Hyperlane representation creation, state, and 50k-block log scan",
+        "url": "https://rpc.berachain.com",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Berachain blocks 21721222, 29232363 and logs [29182364, 29232363]",
+        "excerpt": "Berachain sUSN 0xda67b4284609d2d48e5d10cfac411572727dc1ed created at block 21721222 (2026-06-03T03:26:00Z, hash 0xb46e052c...). At block 29232363 (2026-11-24T00:17:22Z, hash 0x7b607472...): paused()=false, owner=0x94e9f383b085d32973634ea7c9bb2038ef9a3c58, totalSupply=1,007,004.9117 sUSN, active Ethereum peering, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3998,
+      "id": "source:9e0774944d789da44520c810",
+      "value": {
+        "label": "Pinned Starknet sUSN Hyperlane representation creation, state, and 50k-block event scan",
+        "url": "https://starknet-mainnet.g.alchemy.com/starknet/version/rpc/v0_9/",
+        "observedAt": "2026-11-24T00:17:50Z",
+        "location": "Starknet blocks 2375290, 18440305 and events [18390306, 18440305]",
+        "excerpt": "Starknet sUSN 0x02411565ef1a14decfbe83d2e987cced918cd752508a3d9c55deb67148d14d17 created at block 2375290 (2025-09-23T00:08:24Z, hash 0x774c27ab...). At pinned block 18440305 (2026-11-24T00:17:44Z, hash 0x5e46392c...): classHash=0x30e4a763..., owner=0x25beda2df6bff2e5328d8dc873dd91c0c5ed3fac4ba9f295c022ea3217c3072, mailbox=0x5520a179..., defaultIsm=0x6e66fe52..., domains=[1, 324], total_supply=440,683.6272 sUSN, 0 events in bounded 50,000-block scan."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 341,
+      "id": "surface:4c9d085edd81e9fd2c277339",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.noon.capital/6.-resources/contract-addresses-and-oracles.md",
+        "finding": "Issuer contract registry binds this exact base sUSN deployment. Official announcements and permanent bridge-reconciliation log searched for asset + bridge + chain. Known stuck sUSN incidents are exact Ethereum and Sophon messages, not evidence of impairment on this control; TAC bridge-out suspension and subsequent reopening are separate TAC routes. No exact-control compromise, unbacked mint, theft or stuck/lost supply was identified for this deployment."
+      }
+    },
+    {
+      "_order": 342,
+      "id": "surface:8dccb28ec71ed345b627503e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x34a2798d47b238a7cba9d87d49618dee6c4d999f/logs",
+        "finding": "The exact proxy explorer log display returned 50 bounded current entries including Transfer, Approval and HyperlaneTransfer; no pause/emergency event was identified in this displayed subset. This is not a lifetime log census."
+      }
+    },
+    {
+      "_order": 343,
+      "id": "surface:110beb96faef5903441869fa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "paused()=false on exact proxy at block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; retained I13USNb-susn-base-recent-paused.json. I13USNb-susn-base-bridge-flags.json: block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; hyperlaneEnabled()=true and exact rateLimiter() address pinned. I13USNb-susn-base-outbound-blocked.json: block52417928 /2026-10-10T09:40:03.000Z, hash0xf5750aed1295fee785bd88c3575fbff59d06f6c568b4e5f63f2d16477d7d6241; keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; exact-token outboundBlocked(address)=false."
+      }
+    },
+    {
+      "_order": 344,
+      "id": "surface:127812757f5766f0a0f184a9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.noon.capital/6.-resources/contract-addresses-and-oracles.md",
+        "finding": "Issuer contract registry binds this exact hyperevm sUSN deployment. Official announcements and permanent bridge-reconciliation log searched for asset + bridge + chain. Known stuck sUSN incidents are exact Ethereum and Sophon messages, not evidence of impairment on this control; TAC bridge-out suspension and subsequent reopening are separate TAC routes. No exact-control compromise, unbacked mint, theft or stuck/lost supply was identified for this deployment."
+      }
+    },
+    {
+      "_order": 345,
+      "id": "surface:33f6e7da79d302b4f1bcf40f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f#events",
+        "finding": "Exact deployment explorer page and retained displayed event detail were inspected: successful sendTokensViaHyperlane/HyperlaneTransfer on 2026-10-08 at block47989513, and receipt includes Hyperlane Merkle insertion. Direct event-panel loader retrieval returned Invalid ABI and the browser bridge was unavailable; the actual decoded event-detail display, not that loader failure, supplies the bounded exact-token event observation. No adverse incident event was identified in the displayed detail; no lifetime census is claimed."
+      }
+    },
+    {
+      "_order": 346,
+      "id": "surface:1924d5205f6a22ae4686408b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.hyperliquid.xyz/evm",
+        "finding": "paused()=false on exact proxy at block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; retained I13USNb-susn-hyperevm-recent-paused.json. I13USNb-susn-hyperevm-bridge-flags.json: block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; hyperlaneEnabled()=true and exact rateLimiter() address pinned. I13USNb-susn-hyperevm-outbound-blocked.json: block48232109 /2026-10-11T05:54:52.000Z, hash0xe97779c8fb6ea391442a3200b2457417a74afea5a66fa5214834e929ce4cb45c; keyless endpoint https://rpc.hyperliquid.xyz/evm; exact-token outboundBlocked(address)=false."
+      }
+    },
+    {
+      "_order": 1559,
+      "id": "surface:f90cce52f4ab301deb724205",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.noon.capital/t/bridge-reconciliation-mechanism-process-overview-and-recovery-log/107.json",
+        "finding": "Current issuer permanent bridge reconciliation log identifies the known Sophon and Ethereum sUSN stuck-message cases; neither is this exact zkSync control. Current issuer address registry binds zkSync sUSN. Retrieved forum latest index and bounded targeted zkSync incident/pause search identify no additional exact zkSync adverse event. This does not erase sibling incidents or certify a complete announcement archive."
+      }
+    },
+    {
+      "_order": 1560,
+      "id": "surface:4e9490fc678833fd49284c84",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row response, every serialized field searched: Noon1 is NoOnes (different issuer); USN0, sUSN0, LayerZero0, Hyperlane0, zkSync10 are generic chain leads, none identifies this exact Noon zkSync control. Not a lifetime-absence proof."
+      }
+    },
+    {
+      "_order": 1561,
+      "id": "surface:b6b73375b7d9a65bf6c6aea8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current Rekt index and bounded exact Noon/sUSN/USN zkSync bridge search. No exact-control incident identified. Generic zkSync exploits, third-party rsETH compromise and native TAC exploit are not transplanted to this control."
+      }
+    },
+    {
+      "_order": 1562,
+      "id": "surface:2fd0edfa26a280a92e9e4b3c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "May20 primary report scopes the Kelp rsETH compromise to the affected OApp and explicitly says no other OApps, channels or transactions compromised. It does not exclude Noon independent stuck-message events on Sophon/Ethereum."
+      }
+    },
+    {
+      "_order": 1563,
+      "id": "surface:000ba28d1732634ef4bc5028",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.hyperlane.xyz/blog",
+        "finding": "Retrieved provider disclosure/blog index, including zkSync expansion. No exact Noon zkSync adverse-control disclosure identified in this bounded surface; undisclosed incidents and future operation remain uncertified."
+      }
+    },
+    {
+      "_order": 1564,
+      "id": "surface:8272092d03a83050d0868772",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.era.zksync.io",
+        "finding": "Wave F3 plus H6: exact successful creation receipt at54372306 /2025-01-23T14:52:48Z, status0x1 and contractAddress0xb6a09d426861c63722aa0b333a9ce5d5a9b04c4f. Verified current token+configured limiter ABI emergency/blacklist/upgrade/role/rate/peer topics over72380438–72430437 inclusive (50,000 blocks,100 successful chunks) show one ordinary limiter OwnershipTransferred, no matching token pause/blacklist or limiter outbound-block event. Transfer tx0x09da2148f955775fa0f516989c2c0a6128bae09f4928134421c2efbdf61e7f84 is verified acceptOwnership() through issuer-listed operations Safe, not itself a realized incident. At72430437 /hash0x42c389f0850f9db52b0aba575493adf302b046191ec7b8cb7d20730b5b4b6833 /2026-10-11T10:31:08Z current implementation0x8b9e886b6850615911c61a7cd10c9c6630d1a03d verified; token paused=false, hyperlaneEnabled=true; configured limiter0xe69d7c7147b7ed370f28feded06fbab0bd14455e outboundBlocked(exact token)=false. Sampled Ethereum LZ30101/Hyperlane1 both directions limit=available=4000000000000000000000000 raw units/window1800. Supplemental pinned endpoint0xd07c30af3ff30d96bdc9c6044958230eb797ddbf, mailbox0x6bd0a2214797bc81e0b006f7b74d6221bcd8cb6e, peers(30101)=remoteTokens(1)=0xe24a3dc889621612422a64e6388927901608b91d; blacklist=false for exact token, issuer operations Safe and these bindings/current limiter. This samples bridge/issuer bindings, not every holder or every remote. Not lifetime census, exhaustive peers, supply reconciliation or future capacity."
+      }
+    },
+    {
+      "_order": 2031,
+      "id": "surface:229401db92066270cd5ad57f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.noon.capital/t/107.json",
+        "finding": "Noon Governance Forum (topic 107 updated 2026-11-23) and public disclosures reviewed on 2026-11-24 for sUSN, USN, Hyperlane, pause, exploit, or hack disclosures. Topic 107 logs only routine Sophon/ETH/zkSync stuck-message support queries and zero control compromises, unauthorized mints, or active halts on Base, HyperEVM, Citrea, Berachain, or Starknet; forum threads are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2032,
+      "id": "surface:4ffcc288e4f295c33bf96f56",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) searched for Noon, sUSN, USN, Hyperlane, and deployment addresses. Zero Noon/sUSN matches."
+      }
+    },
+    {
+      "_order": 2033,
+      "id": "surface:4d519399d2f1dfa55345850c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Noon, sUSN, USN, and Hyperlane. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2035,
+      "id": "surface:27a387657e684ca1181db4f5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f#events",
+        "finding": "Creation pinned at Base block 46533296 (2026-05-27T04:25:39Z, hash 0xdb0540fe2b3d...). Bounded 50,000-block eth_getLogs over [61391167, 61441166] via Alchemy returned 0 admin/pause/ownership/router matches (bounded empty result, not lifetime proof). Pinned block 61441166 (2026-11-24T00:03:28Z, hash 0x8642bd270cae...): paused()=false, owner=0xf56d33ef52642ce226a566610a979dc8d954592d, totalSupply=6,236,386.2388 sUSN, and bidirectional Ethereum remoteToken peering confirmed at Eth block 26481299."
+      }
+    },
+    {
+      "_order": 2036,
+      "id": "surface:f95e92354ed9cba8ebac459d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x34a2798d47b238a7cba9d87d49618dee6c4d999f",
+        "finding": "Creation pinned at HyperEVM block 31406690 (2026-04-02T16:13:00Z, hash 0xad93bca69bf3...). Bounded provider-max 50-block eth_getLogs over [52076082, 52076131] via https://hyperliquid.drpc.org (provider rejects wider spans) returned 0 admin/pause/ownership/router matches (bounded empty result, not lifetime proof). Pinned block 52076131 (2026-11-24T00:17:19Z, hash 0x45efe867f924e4c6d121074286166e62ea3c85514ed67024b8ccc01c5e750aa9): paused()=false, owner=0x3d6b578afdfdcd9e74eb0cdbddcf2435502fc5b8, remoteTokens(1)=0xe24a3dc889621612422a64e6388927901608b91d, totalSupply=125,637.5512 sUSN, bidirectional Ethereum peering confirmed at Eth block 26481299."
+      }
+    },
+    {
+      "_order": 2037,
+      "id": "surface:cb5e8b7c2dfbe7641c53f0c3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.mainnet.citrea.xyz/address/0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+        "finding": "Creation pinned at Citrea block 8103580 (2026-06-01T10:22:57Z, hash 0x16de73646fd1...). Bounded 50,000-block eth_getLogs over [15634991, 15684990] via https://rpc.mainnet.citrea.xyz returned 0 admin/pause/ownership/router matches (bounded empty result, not lifetime proof). Pinned block 15684990 (2026-11-23T22:22:30Z, hash 0x38edb0b371b0...): paused()=false, owner=0xb2ad758ee2710527a28d906f9588938c2e5cfc80, totalSupply=0.0021 sUSN, bidirectional Ethereum remoteToken peering confirmed at Eth block 26481299."
+      }
+    },
+    {
+      "_order": 2038,
+      "id": "surface:5de1318f550a9cde81b5b98a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://berascan.com/address/0xda67b4284609d2d48e5d10cfac411572727dc1ed#events",
+        "finding": "Creation pinned at Berachain block 21721222 (2026-06-03T03:26:00Z, hash 0xb46e052c72ab...). Bounded 50,000-block eth_getLogs over [29182364, 29232363] via https://rpc.berachain.com returned 0 admin/pause/ownership/router matches (bounded empty result, not lifetime proof). Pinned block 29232363 (2026-11-24T00:17:22Z, hash 0x7b6074723dc4...): paused()=false, owner=0x94e9f383b085d32973634ea7c9bb2038ef9a3c58, totalSupply=1,007,004.9117 sUSN, bidirectional Ethereum remoteToken peering confirmed at Eth block 26481299."
+      }
+    },
+    {
+      "_order": 2039,
+      "id": "surface:ad163837a99cf7322753185b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://starkscan.co/contract/0x02411565ef1a14decfbe83d2e987cced918cd752508a3d9c55deb67148d14d17",
+        "finding": "Creation pinned at Starknet block 2375290 (2025-09-23T00:08:24Z, hash 0x774c27ab789074959a2b6e88b739c45b4781b747503952025ce178bcf72d7cd). Bounded 50,000-block starknet_getEvents scan via Alchemy Starknet v0_9 RPC returned 0 admin/upgrade/ownership events (bounded empty result, not lifetime proof). Pinned block 18440305 (2026-11-24T00:17:44Z, hash 0x5e46392cc627627aec7c56b67112ca925fb99f10c6e8bd307914c223982fd50): classHash=0x30e4a76333c45038320b6dcd0e2327eec72983de6e16513152d97277290dc7d, owner=0x25beda2df6bff2e5328d8dc873dd91c0c5ed3fac4ba9f295c022ea3217c3072, mailbox=0x5520a179658bd81e19d4e41abce2bc397bab5af302dadea70d8918c3cbdcea8, defaultIsm=0x6e66fe528f954d3630228d54fb509efe2fd8a646ab0f2265003c20fbf6d5b0a, enrolled domains=[1 (Ethereum), 324 (zkSync)], total_supply=440,683.6272 sUSN, bidirectional Ethereum remoteToken peering confirmed at Eth block 26481299."
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "overlays": [
+    {
+      "_order": 143,
+      "assetId": "eurspkcc-spiko",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Spiko Cash & Carry product page, current sole Marex counterparty and twice-yearly PwC audit claim, retrieved 2026-10-20; no audit opinion or position-level reconciliation supplied",
+          "url": "https://www.spiko.io/spiko-cash-carry"
+        },
+        {
+          "label": "SPKCARRY index methodology, Compass Financial Technologies (long spot / short CME futures cash-and-carry construction, 100% single-coin-or-cash weights, monthly carry rebalancing, IMR_BTC = IMR_ETH = 35% exchange initial-margin parameter)",
+          "url": "https://www.compassft.com/wp-content/uploads/SPKCARRY_Methodology.pdf"
+        },
+        {
+          "label": "Spiko public share-class API for eurSPKCC totals (totalShares, totalAssets, NAV per share)",
+          "url": "https://public-api.spiko.io/share-classes/eurSPKCC/totals"
+        },
+        {
+          "label": "Cash & Carry governing prospectus dated 1 February 2026, retrieved 2026-10-20; proportional fund claim, CACEIS accounting, capital-loss risk and no capital guarantee",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_SPKCC_EN.pdf"
+        },
+        {
+          "label": "Compass SPKCCI methodology v2, version history dated 13 July 2026, retrieved 2026-10-20; BTC/ETH/SOL/XRP basket policy and 35% initial-margin assumptions, not actual margin balances",
+          "url": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        }
+      ],
+      "notes": "EURSPKCC is EUR-hedged share class FR0014010ON7 of the French Spiko Digital Assets Cash & Carry FPS. Correction reviewed 2026-10-20 without renewing the original 2026-07-20 overlay start: the previous hedgeCoverageRatio=1 was a strategy mandate, marginBufferPct=0 was inferred from share NAV accounting, and lossAbsorptionShare=0 was inferred from unpublished protective capital and investor loss warnings. None was an authenticated current measurement of the required quantity, so all three are unavailable. The historical analogousMetrics retain their original 2026-07-20 observation and 2026-07-16 NAV date, without current margin or loss-absorption authority. The February prospectus documents a proportional fund claim, CACEIS custody/administration and capital-loss risk, with Guarantee or protection: None; those adverse legal risks remain. The issuer now links Compass methodology v2 (version history 13 July 2026), which expands the strategy universe to BTC, ETH, SOL and XRP with capped basket weights, ramp-up and rolling/expiry sub-indices; the former single-coin BTC/ETH description is historical. The current product page names Marex as sole strategy counterparty and claims two PwC audits annually; no current financial audit opinion was recovered. Named service providers and strategy policy do not establish actual hedge notionals, venue maintenance-margin headroom, funded first-loss coverage or executable stressed unwind capacity. Existing component review starts and qualities are not renewed by this numeric-proxy correction.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The index rulebook specifies matched long-spot and short-CME construction, but neither it nor the issuer product and share-class totals publishes a current reconciled position-level hedge numerator and denominator. Policy neutrality does not measure hedge coverage.",
+          "sourceUrl": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Fund assets equal shares times NAV by definition. That accounting identity does not measure the margin posted by Marex, maintenance requirements, liquidation distance or excess-margin headroom. The methodology's 35% initial-margin assumptions do not supply those observations.",
+          "sourceUrl": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The prospectus expressly provides no capital guarantee and warns of investor-borne capital and counterparty losses. It does not quantify a dedicated funded insurance, junior tranche or loss-absorption pool relative to liabilities. Unpublished protection is not measured zero coverage.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_SPKCC_EN.pdf"
+        }
+      },
+      "analogousMetrics": {
+        "totalAssetsEur": 6810306.2,
+        "totalShares": 6832189.70071,
+        "navPerShareEur": 0.996797,
+        "navBufferPct": 4.3e-8
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

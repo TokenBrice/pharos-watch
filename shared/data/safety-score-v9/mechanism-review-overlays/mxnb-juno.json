@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 91,
+      "assetId": "mxnb-juno",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Juno MXNB whitepaper (exclusive holder entitlement and segregated SPE reserves)",
+          "url": "https://mxnb.mx/whitepaper.pdf"
+        },
+        {
+          "label": "BDO MXNB attestation report for Q1 2026",
+          "url": "https://assets-prod.mxnb.mx/commons/attestation-reports/2026/mxnb_attestation_q1_2026_en.pdf"
+        },
+        {
+          "label": "MXNB transparency disclosure",
+          "url": "https://mxnb.mx/en-US/transparency"
+        },
+        {
+          "label": "MXNB whitepaper current canonical copy (segregated SPE reserves)",
+          "url": "https://assets-prod.mxnb.mx/commons/whitepaper.pdf"
+        }
+      ],
+      "notes": "The MXNB whitepaper grants holders direct exclusive entitlement to reserves segregated in a single-purpose entity, and BDO's Q1 2026 report reconciles reserve assets and liabilities and identifies Nvio and Hey Banco for that period. This supports adequate claim and segregation. The reviewed sources do not establish current all-provider allocations, custodian failure and replacement treatment, or reserve-wide rehypothecation restrictions, so custody continuity remains uncurated. 2026-07-20 follow-up: BDO Mexico's Q1 2026 report is an IVSC consulting valuation that reconciles reserve bank accounts (MXN 26,952,974.94) against tokens in circulation (MXN 24,820,871.35) but expressly does not confirm balances with the banks and is restricted-use, supporting limited assurance and reconciliation. The report names Nvio and Hey Banco as the reserve account providers for that period and the whitepaper documents single-purpose-entity segregation, supporting limited custody continuity; per-provider shares, bank-confirmed balances, the affiliate role of Nvio, custodian failure-replacement treatment, and rehypothecation restrictions were still not established. The whitepaper's original URL now returns 404 and its current canonical copy is hosted under assets-prod.mxnb.mx.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

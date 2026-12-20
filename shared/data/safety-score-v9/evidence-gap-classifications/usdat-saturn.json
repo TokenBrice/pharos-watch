@@ -1,0 +1,360 @@
+{
+  "entries": [
+    {
+      "_order": 826,
+      "id": "uw-usdat-saturn-7912c37cf6181316",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:04Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R20)",
+      "sourcesRefs": [
+        "source:936017dfa2612c17f362c0a8",
+        "source:4531893f4a9f5dd235c6cba0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cab9b691212d4c9dde9e4baf",
+        "surface:91cb604a7a96e947bd7c414e",
+        "surface:9bd50638b97c1d0255b0994e",
+        "surface:5069c06f6d284f771db7c823",
+        "surface:3a8e7a470c85e2cb9a7e8183",
+        "surface:391f3f7290064a049f3ab84c",
+        "surface:141f544e9f8f8c94118c61f7"
+      ],
+      "rationale": "Token-specific Saturn issuer supervision remains undisclosed. Correct regulator combine filters (Saturn and exact Saturn Global Capital) now succeed and return no entity match, overcoming prior title-filter/403 blocker. SGCI interface terms and legacy BVI professional-fund custody claim supply no licence number or supervised token-issuance activity; Securitize/Ondo/Paxos oversight is not Saturn supervision. Preserve unknown enum, not none."
+    },
+    {
+      "_order": 1113,
+      "id": "campaign-lane06-v9g-2d056177ce433710",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "withdrawalTerms",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "withdrawalTerms"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:53Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane06Saturn)",
+      "sourcesRefs": [
+        "source:36dc125c1863bfb250ef8946",
+        "source:7a463f01a92bb266b1ee0a89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:802ce9830a1c27a8f2ed399e",
+        "surface:802ce9830a1c27a8f2ed399e:2"
+      ],
+      "rationale": "Current public terms describe the distinct USDC order route and lack a guaranteed maximum completion time or funded whole-holder withdrawal bound. Direct funded wrapping, whitelisted minting and USDC held inside MultiMint cannot establish throughput on the separate USDC output rail. Record the remaining unavailable bound as C, retaining unknown measuredUnwind for the producer."
+    },
+    {
+      "_order": 1117,
+      "id": "campaign-lane06-v9g-03161b06101adb04",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:53Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane06Saturn)",
+      "sourcesRefs": [
+        "source:a14294d57ff740e78c74af69",
+        "source:3b3cb9a07be302fa37c614fb",
+        "source:b94b8d019ed77c8aa16560cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9bd50638b97c1d0255b0994e",
+        "surface:802ce9830a1c27a8f2ed399e",
+        "surface:a792ea74c4ebccb84724df95",
+        "surface:10b14410ea7fb4b3596da2da"
+      ],
+      "rationale": "The issuer publishes a reserve ratio updated every minute and on-chain reserve-location/funded-accounting claims. The successful current disclosure surfaces do not provide a dated complete USDat mint/burn/all-liability reconciliation procedure and its operating scope. Preserve that distinction: dashboard update cadence exists, but is not proof of complete operational reconciliation. A point-in-time comparison of hub token balances and liabilities, including any alternative assets, cannot establish a recurring process. Keep the positive enum unknown and classify only this exact process question C."
+    },
+    {
+      "_order": 1870,
+      "id": "rs226-usdat-saturn-monad-control",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdat-saturn:c080e91a5faffb786520",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdat-saturn:c080e91a5faffb786520"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:04281fe596d32aff211f4699",
+        "source:1c9220a0ea83c59a61aaf7db",
+        "source:8f3da585a518320ad253d096"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b647d253dfc2cf4edcf79b1",
+        "surface:c7c907d322520398cddb91f7",
+        "surface:cab9b691212d4c9dde9e4baf"
+      ],
+      "rationale": "The Monad USDat route monad:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef carries three structured controls - CCIP BurnWithFromMintTokenPool 0x8ab40e2dadcd24dcff0a06a68eb59990405270f0 under a timelock, representation-token ProxyAdmin 0xcb8384df068b55228a66ea6efab4a10fcbfa42a2, and the CCIP RMN validation domain 0x411de17f12d1a34ecc7f45f49844626267c75e81 - whose authored authority and economic factors are known, while the deployment-scoped incident state remains unresolved and no independent negative-incident review covers this route. Saturns own surfaces publish backing, KYC-gated mint routes, five audit files and a terms covenant reserving non-disclosure of risk-management and security procedures; none publishes an incident register, per-lane rate limit, peer mapping, pauser/upgrader roster or deployment-scoped incident disposition. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1871,
+      "id": "rs226-usdat-saturn-monad-incident-state",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdat-saturn:c080e91a5faffb786520",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "monad:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:04281fe596d32aff211f4699",
+        "source:1c9220a0ea83c59a61aaf7db",
+        "source:8f3da585a518320ad253d096"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b647d253dfc2cf4edcf79b1",
+        "surface:c7c907d322520398cddb91f7",
+        "surface:cab9b691212d4c9dde9e4baf"
+      ],
+      "rationale": "The exact missing datum is a disposition for any current or past incident scoped to the Monad USDat deployment monad:0x0bb150dfa86ea5d7742f07fefcd8e8eda81d64ef. Saturn publishes backing, mint routes, transparency notes and audit files, and its terms expressly reserve non-disclosure of risk-management and security procedures; no incident register, pause or upgrade incident log, or deployment-scoped incident disposition is published for this route. No negative-incident review has been admitted for this control. This records issuer non-disclosure only and asserts no incident-free finding."
+    },
+    {
+      "_order": 1872,
+      "id": "rs226-usdat-saturn-ethereum-control",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdat-saturn:107dd7750ac6eb0c06e8",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdat-saturn:107dd7750ac6eb0c06e8"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:04281fe596d32aff211f4699",
+        "source:1c9220a0ea83c59a61aaf7db",
+        "source:8f3da585a518320ad253d096"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b647d253dfc2cf4edcf79b1",
+        "surface:c7c907d322520398cddb91f7",
+        "surface:cab9b691212d4c9dde9e4baf"
+      ],
+      "rationale": "The canonical Ethereum USDat route ethereum:0x23238f20b894f29041f48d88ee91131c395aaa71 carries a structured control set - CCIP LockReleaseTokenPool under timelock 0x44835bbba9d40deda9b64858095ecfb2693c9449 and the CCIP RMN validation domain 0x411de17f12d1a34ecc7f45f49844626267c75e81 - whose authored authority and economic factors are known, while the deployment-scoped incident state remains unresolved and no independent negative-incident review covers this route. Saturns own surfaces publish no incident register, lane or peer configuration, pauser/upgrader roster or deployment-scoped incident disposition, and the governing terms reserve non-disclosure of risk-management and security procedures. This records issuer non-disclosure only: no incident-free finding, no safe-authority conclusion and no economic-loss bound, and the compiled control gap stays open."
+    },
+    {
+      "_order": 1873,
+      "id": "rs226-usdat-saturn-ethereum-incident-state",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdat-saturn:107dd7750ac6eb0c06e8",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:04281fe596d32aff211f4699",
+        "source:1c9220a0ea83c59a61aaf7db",
+        "source:8f3da585a518320ad253d096"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b647d253dfc2cf4edcf79b1",
+        "surface:c7c907d322520398cddb91f7",
+        "surface:cab9b691212d4c9dde9e4baf"
+      ],
+      "rationale": "The exact missing datum is a disposition for any current or past incident scoped to the canonical Ethereum USDat deployment ethereum:0x23238f20b894f29041f48d88ee91131c395aaa71 and its CCIP Lock/Release machinery. Saturn publishes backing, mint routes, transparency notes and audit files; its terms reserve non-disclosure of risk-management and security procedures. No incident register, lane incident log or deployment-scoped incident disposition is published, and no negative-incident review has been admitted for this control. This records issuer non-disclosure only and asserts no incident-free finding."
+    },
+    {
+      "_order": 1874,
+      "id": "rs226-usdat-saturn-deployment-controls",
+      "assetId": "usdat-saturn",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:04281fe596d32aff211f4699",
+        "source:1c9220a0ea83c59a61aaf7db",
+        "source:8f3da585a518320ad253d096"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b647d253dfc2cf4edcf79b1",
+        "surface:c7c907d322520398cddb91f7",
+        "surface:cab9b691212d4c9dde9e4baf"
+      ],
+      "rationale": "Reviewed metadata identifies all three USDat deployments and their controls, but the compiled inventory still carries unresolved incident-state datums for the Ethereum and Monad routes and an unresolved material-supply-share datum for the BNB representation. Saturns own surfaces publish backing, KYC-gated mint routes, audit files and a terms covenant reserving non-disclosure of risk-management and security procedures; they publish no per-route peer mapping, lane rate limit, DVN or RMN configuration beyond the reviewed addresses, pauser/upgrader roster, material-supply attribution or deployment-scoped incident disposition. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the aggregate control gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1134,
+      "id": "source:36dc125c1863bfb250ef8946",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md",
+        "observedAt": "2026-10-09T10:41:53Z",
+        "datumAsOf": null,
+        "location": "Redeeming USDat",
+        "excerpt": "M0's OrderBook escrows the submitted USDat, and an approved solver fills the order in USDC. Orders may fill partially.",
+        "assertion": "Defines the holder process but no final-completion maximum or funded eventual throughput."
+      }
+    },
+    {
+      "_order": 1135,
+      "id": "source:7a463f01a92bb266b1ee0a89",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md",
+        "observedAt": "2026-10-09T10:41:53Z",
+        "datumAsOf": null,
+        "location": "Redeeming USDat",
+        "excerpt": "Saturn rejects quotes above the greater of $3 or 10 bps; wallet gas is not included.",
+        "assertion": "The interface quote guard excludes gas and does not establish an all-in executable unwind cost."
+      }
+    },
+    {
+      "_order": 1138,
+      "id": "source:a14294d57ff740e78c74af69",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits.md",
+        "observedAt": "2026-10-09T10:41:53Z",
+        "datumAsOf": null,
+        "location": "USDat",
+        "excerpt": "All USDat capital is held directly in the USDat smart contract, verifiable onchain at any time.",
+        "assertion": "Publishes a reserve-location and verifiability claim, without a dated recurring complete mint/burn/backing reconciliation procedure or cadence."
+      }
+    },
+    {
+      "_order": 1139,
+      "id": "source:3b3cb9a07be302fa37c614fb",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x496a4a33b6181f4536203488d9a05ac1429e702c",
+        "observedAt": "2026-10-09T10:41:53Z",
+        "datumAsOf": null,
+        "location": "USDat migration and MultiMint inheritance",
+        "excerpt": "contract USDat is IUSDat, MultiMint, ForcedTransferable",
+        "assertion": "Funded wrapper code and a one-off migration check do not establish a separately operated recurring all-supply reconciliation process."
+      }
+    },
+    {
+      "_order": 1140,
+      "id": "source:b94b8d019ed77c8aa16560cf",
+      "value": {
+        "url": "https://app.saturn.credit/insights/saturn-protocol",
+        "observedAt": "2026-10-09T10:41:53Z",
+        "datumAsOf": null,
+        "location": "Adoption / Current USDat Reserve Ratio; USDat Collateral",
+        "excerpt": "Current USDat Reserve Ratio: 100.00%. Last Updated: Every minute. PYUSDx: 100.0%.",
+        "assertion": "The issuer does publish dashboard update cadence and a reserve ratio; those displays do not disclose a dated complete mint/burn/all-liability reconciliation procedure, scope or assurance report."
+      }
+    },
+    {
+      "_order": 2551,
+      "id": "source:04281fe596d32aff211f4699",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": null,
+        "location": "USDat Overview > Backing; Access and eligibility; Minting, redemption and swaps",
+        "excerpt": "USDat is backed by PYUSDx held in the USDat contract. MoonPay Digital Assets Limited issues PYUSDx and manages its PYUSD reserves ... Direct minting with Saturn requires identity verification (KYC) and an approved wallet",
+        "assertion": "Describes backing, KYC-gated minting and app routes; publishes no CCIP pool owner, timelock or Safe authority, lane rate limits, peer mapping, incident register or deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2552,
+      "id": "source:1c9220a0ea83c59a61aaf7db",
+      "value": {
+        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Transparency and Audits > USDat; sUSDat; Audits",
+        "excerpt": "Onchain holdings can show which tokens a contract holds ... token balances alone do not establish their sufficiency or accessibility",
+        "assertion": "Explains what onchain balances can and cannot establish and links five audit files; publishes no control authority, lane or peer configuration, incident register or deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2553,
+      "id": "source:8f3da585a518320ad253d096",
+      "value": {
+        "url": "https://saturn.credit/legal/terms-conditions",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": null,
+        "location": "Terms of Service (last updated 08/31/2026) §1 The Services; §9 Changes, Suspension, and Termination",
+        "excerpt": "You acknowledge and agree that we do not control the Protocol ... You acknowledge that our decision to take certain actions ... may be based on our confidential criteria that are essential to our risk management and security protocols. You agree that we are under no obligation to disclose the details of our risk management and security procedures to you.",
+        "assertion": "Governing terms disclaim protocol control and expressly reserve non-disclosure of risk-management and security procedures; they publish no incident disposition, authority model or lane configuration for any deployment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2651,
+      "id": "surface:802ce9830a1c27a8f2ed399e",
+      "value": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md"
+    },
+    {
+      "_order": 2652,
+      "id": "surface:802ce9830a1c27a8f2ed399e:2",
+      "value": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview/mint-and-redeem.md"
+    },
+    {
+      "_order": 2653,
+      "id": "surface:a792ea74c4ebccb84724df95",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x496a4a33b6181f4536203488d9a05ac1429e702c"
+    },
+    {
+      "_order": 2654,
+      "id": "surface:10b14410ea7fb4b3596da2da",
+      "value": "https://app.saturn.credit/insights/saturn-protocol"
+    },
+    {
+      "_order": 3407,
+      "id": "surface:0b647d253dfc2cf4edcf79b1",
+      "value": "https://saturncredit.gitbook.io/saturn-docs/solution/usdat-overview"
+    },
+    {
+      "_order": 3408,
+      "id": "surface:c7c907d322520398cddb91f7",
+      "value": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/transparency-and-audits"
+    }
+  ]
+}

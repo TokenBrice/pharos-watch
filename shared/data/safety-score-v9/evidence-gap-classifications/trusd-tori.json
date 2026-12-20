@@ -1,0 +1,967 @@
+{
+  "entries": [
+    {
+      "_order": 542,
+      "id": "uw-trusd-tori-c3d2ce30d4fbc341",
+      "assetId": "trusd-tori",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6c1df6b2263f2978daadbc8e",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:051b4d0790a008037c0580b0",
+        "source:0167b676b51b2dd683b42213"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a445d79f4828a46a8ada344",
+        "surface:56543220c39a498de4820c99",
+        "surface:d27ef984a8494a1a78f804f8",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372",
+        "surface:184bd90823b3f0cf66b7080b",
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a"
+      ],
+      "rationale": "Exact per-slice maturityDaysMax is not disclosed for money-market instruments or equity-arbitrage positions. The dashboard gives only portfolio WAM; underlying private instrument rosters and futures expiries are not published. Neither short duration nor illustrative futures trades is a hard maximum."
+    },
+    {
+      "_order": 543,
+      "id": "uw-trusd-tori-af7ed452c849db63",
+      "assetId": "trusd-tori",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f9fcc8f2a9052d47c7a508b1",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:051b4d0790a008037c0580b0",
+        "source:0167b676b51b2dd683b42213"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a445d79f4828a46a8ada344",
+        "surface:56543220c39a498de4820c99",
+        "surface:d27ef984a8494a1a78f804f8",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372",
+        "surface:184bd90823b3f0cf66b7080b",
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a"
+      ],
+      "rationale": "Exact per-slice maturityDaysMax is not disclosed for money-market instruments or equity-arbitrage positions. The dashboard gives only portfolio WAM; underlying private instrument rosters and futures expiries are not published. Neither short duration nor illustrative futures trades is a hard maximum."
+    },
+    {
+      "_order": 800,
+      "id": "uw-trusd-tori-6702049863d1feb0",
+      "assetId": "trusd-tori",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:329e9c7ec50476834d5c0407",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:45:55Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R22)",
+      "sourcesRefs": [
+        "source:2dd4237628e94c1bff09e1c7",
+        "source:af75270f2dae14346a4be850"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56543220c39a498de4820c99",
+        "surface:12c0c4e6fdd12cee680eeffe",
+        "surface:4c32afec45838a4739546265",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4da1c1fa3401dc232cb6d3a4",
+        "surface:7dc2ee9809046982efd68252",
+        "surface:de34485377a8fe9ea238308f",
+        "surface:7fcef7462336a1d2735cc372",
+        "surface:184bd90823b3f0cf66b7080b",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:d3c283b64e06543dc48001b1",
+        "surface:514450dc9062844bb51f2627",
+        "surface:f4ca1c60bde878507c7ac8ef"
+      ],
+      "rationale": "No exact liquidityHorizon for either the Ethereum AUSD dust holding or Base USDC-Morpho dust holding is published. Issuer docs, legal agreements, reserve/proof APIs and published core/custodian addresses disclose symbols, values and aggregate On-chain Liquidity Same day, not exact wallet/token/vault bindings or realization guarantees for those leaves. Newly found Agora/SharpByte AUSD integration is on Monad, not the Ethereum reserve leaf. Public addresses checked do not resolve this offchain reserve-to-wallet designation. Do not infer leaf withdrawability from class turnover."
+    },
+    {
+      "_order": 801,
+      "id": "uw-trusd-tori-0c3ecd7cd0c2d9db",
+      "assetId": "trusd-tori",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:22e169046ab13d9ef0c7bec8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:45:55Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R22)",
+      "sourcesRefs": [
+        "source:2dd4237628e94c1bff09e1c7",
+        "source:af75270f2dae14346a4be850"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56543220c39a498de4820c99",
+        "surface:12c0c4e6fdd12cee680eeffe",
+        "surface:4c32afec45838a4739546265",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4da1c1fa3401dc232cb6d3a4",
+        "surface:7dc2ee9809046982efd68252",
+        "surface:de34485377a8fe9ea238308f",
+        "surface:7fcef7462336a1d2735cc372",
+        "surface:184bd90823b3f0cf66b7080b",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:d3c283b64e06543dc48001b1",
+        "surface:514450dc9062844bb51f2627",
+        "surface:f4ca1c60bde878507c7ac8ef"
+      ],
+      "rationale": "No exact liquidityHorizon for either the Ethereum AUSD dust holding or Base USDC-Morpho dust holding is published. Issuer docs, legal agreements, reserve/proof APIs and published core/custodian addresses disclose symbols, values and aggregate On-chain Liquidity Same day, not exact wallet/token/vault bindings or realization guarantees for those leaves. Newly found Agora/SharpByte AUSD integration is on Monad, not the Ethereum reserve leaf. Public addresses checked do not resolve this offchain reserve-to-wallet designation. Do not infer leaf withdrawability from class turnover."
+    },
+    {
+      "_order": 1382,
+      "id": "l37trusd-v9g-edf97f4640e4f58f-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:7d3d03a41a74832891ddef32",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:d2a456c20624bbabb617e375",
+        "source:fc6746db2b44682c6021f1cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:9ed8c5a1e697a9af11444bef",
+        "surface:4da1c1fa3401dc232cb6d3a4"
+      ],
+      "rationale": "Accountable and issuer reserve APIs itemize the Monad bucket only as AUSD, without a reserve wallet/token contract or instrument-to-obligor binding. The official deployment table covers trUSD/strUSD and CCIP pools, not held reserve AUSD. The admissible reserve-exposure identity and asset-class classification is therefore not publicly resolved for this exact reserve exposure. A symbol, a chain name and aggregate On-chain Liquidity time-to-cash do not prove this datum; no Agora identity, favorable maturity or leaf liquidity is inferred."
+    },
+    {
+      "_order": 1383,
+      "id": "l37trusd-v9g-10f1a94629681faa-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:7d3d03a41a74832891ddef32",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:d2a456c20624bbabb617e375",
+        "source:fc6746db2b44682c6021f1cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:9ed8c5a1e697a9af11444bef",
+        "surface:4da1c1fa3401dc232cb6d3a4"
+      ],
+      "rationale": "Accountable and issuer reserve APIs itemize the Monad bucket only as AUSD, without a reserve wallet/token contract or instrument-to-obligor binding. The official deployment table covers trUSD/strUSD and CCIP pools, not held reserve AUSD. The verified instrument class is therefore not publicly resolved for this exact reserve exposure. A symbol, a chain name and aggregate On-chain Liquidity time-to-cash do not prove this datum; no Agora identity, favorable maturity or leaf liquidity is inferred."
+    },
+    {
+      "_order": 1384,
+      "id": "l37trusd-v9g-b205c6715c960a03-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7d3d03a41a74832891ddef32",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:d2a456c20624bbabb617e375",
+        "source:fc6746db2b44682c6021f1cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:9ed8c5a1e697a9af11444bef",
+        "surface:4da1c1fa3401dc232cb6d3a4"
+      ],
+      "rationale": "Accountable and issuer reserve APIs itemize the Monad bucket only as AUSD, without a reserve wallet/token contract or instrument-to-obligor binding. The official deployment table covers trUSD/strUSD and CCIP pools, not held reserve AUSD. The exact realization horizon for the held instrument is therefore not publicly resolved for this exact reserve exposure. A symbol, a chain name and aggregate On-chain Liquidity time-to-cash do not prove this datum; no Agora identity, favorable maturity or leaf liquidity is inferred."
+    },
+    {
+      "_order": 1385,
+      "id": "l37trusd-v9g-b5953304aa3b44ac-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:7d3d03a41a74832891ddef32",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:d2a456c20624bbabb617e375",
+        "source:fc6746db2b44682c6021f1cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:9ed8c5a1e697a9af11444bef",
+        "surface:4da1c1fa3401dc232cb6d3a4"
+      ],
+      "rationale": "Accountable and issuer reserve APIs itemize the Monad bucket only as AUSD, without a reserve wallet/token contract or instrument-to-obligor binding. The official deployment table covers trUSD/strUSD and CCIP pools, not held reserve AUSD. The maximum contractual maturity or proved structural inapplicability is therefore not publicly resolved for this exact reserve exposure. A symbol, a chain name and aggregate On-chain Liquidity time-to-cash do not prove this datum; no Agora identity, favorable maturity or leaf liquidity is inferred."
+    },
+    {
+      "_order": 1386,
+      "id": "l37trusd-v9g-37829f7e5a3c1baf-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:7d3d03a41a74832891ddef32",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:d2a456c20624bbabb617e375",
+        "source:fc6746db2b44682c6021f1cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:9ed8c5a1e697a9af11444bef",
+        "surface:4da1c1fa3401dc232cb6d3a4"
+      ],
+      "rationale": "Accountable and issuer reserve APIs itemize the Monad bucket only as AUSD, without a reserve wallet/token contract or instrument-to-obligor binding. The official deployment table covers trUSD/strUSD and CCIP pools, not held reserve AUSD. The exact issuer or obligor identity is therefore not publicly resolved for this exact reserve exposure. A symbol, a chain name and aggregate On-chain Liquidity time-to-cash do not prove this datum; no Agora identity, favorable maturity or leaf liquidity is inferred."
+    },
+    {
+      "_order": 1387,
+      "id": "l37trusd-v9g-7f30c3862cb3566b-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:329e9c7ec50476834d5c0407",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:22bd2ae55d03ccafaf3d9a26",
+        "source:1f1e623bd1fed28386abc719"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:7365110507f572e8f9b7289a",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "The Ethereum AUSD reserve leaf is still not bound to an exact held token/wallet and contractual maturity terms. Accountable now reports Ethereum AUSD value 112063.0617421565, but supplies no token address or maturity. A current explorer balance of a token called AUSD at the disclosed MPC custodian is only a research lead: it is not a source-bound identification of this captured reserve leaf. Do not infer demand maturity or write maturityDaysMax=0 from the symbol."
+    },
+    {
+      "_order": 1388,
+      "id": "l37trusd-v9g-0575468a94ecd7b5-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:hedgeReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:hedgeReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:9291e45c058c25016c591c93",
+        "source:1140bef03a677f8b87c8cc2d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:4c32afec45838a4739546265",
+        "surface:d27ef984a8494a1a78f804f8",
+        "surface:472070635b60341074131475"
+      ],
+      "rationale": "New 2026-10-08 Accountable equity_exposure publishes long book 5917859.668557681, short futures -5924118.870186446 and net equity exposure -6259.201628765097. This narrows the prior absence claim, but is one equity strategy aggregate, not a reconciled whole-portfolio hedge ledger with venue/position identities or independent exact-component assurance. No externally anchored full hedge reconciliation is disclosed on the reviewed surfaces; do not derive a whole-book hedgeCoverageRatio or measured quality from the aggregate."
+    },
+    {
+      "_order": 1389,
+      "id": "l37trusd-v9g-006abde5c810b96a-20261010",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:marginAndLiquidation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:marginAndLiquidation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L37TrUSD)",
+      "sourcesRefs": [
+        "source:5d919d9dd7974cd1e7f439aa",
+        "source:fb2fcd79a82f026f05ca5cee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:472070635b60341074131475",
+        "surface:8b171afa955a6e0964548af1",
+        "surface:d27ef984a8494a1a78f804f8"
+      ],
+      "rationale": "New Accountable underlying_exposure lists Derivatives Margin 8046277.02 as of 2026-10-08. A margin balance is not maintenance margin, current headroom or liquidation distance. The risk/legal documents still publish no venue-specific maintenance thresholds, haircut rules, leverage or liquidation triggers. Retain bounded uncertainty for marginAndLiquidation; do not derive marginBufferPct or grade weak merely from missing data."
+    },
+    {
+      "_order": 1578,
+      "id": "rs006-trusd-tori-exit-capacity-20261029",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:trusd-tori:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:50:00Z",
+      "reviewer": "Research sprint RS-006 (2026-10-29)",
+      "sourcesRefs": [
+        "source:1c548b4bbb270a473f5234c8",
+        "source:327e437e97bc4b679823e9ce",
+        "source:409fc6af7fa1fd426330f8a3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56543220c39a498de4820c99",
+        "surface:4da1c1fa3401dc232cb6d3a4",
+        "surface:20c9ff637cd33d0d016fc192",
+        "surface:8cca77947a40f6f3b7846585",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Re-read the Tori documentation index and the institutional mint/redeem, FAQ, peg and binding trUSD terms pages on 2026-10-29. Tori publishes the KYC/AML-whitelisted direct-redemption rail, a 10 bps fee and an economic arbitrage argument, but no funded same-notional redemption capacity, request-size limit, queue depth or committed liquidity buffer. The binding terms state Tori BVI has no obligation to repurchase and that repurchase may be delayed or limited, so no capacity amount is a published datum: capacity remains unknown, never zero or full supply. This classification covers researched disclosure absence only; the runtime producer still owns any measured route observation."
+    },
+    {
+      "_order": 1579,
+      "id": "rs006-trusd-tori-exit-settlement-20261029",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:trusd-tori:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:50:00Z",
+      "reviewer": "Research sprint RS-006 (2026-10-29)",
+      "sourcesRefs": [
+        "source:1c548b4bbb270a473f5234c8",
+        "source:327e437e97bc4b679823e9ce",
+        "source:8d25f927291ee3647603a6b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56543220c39a498de4820c99",
+        "surface:4da1c1fa3401dc232cb6d3a4",
+        "surface:20c9ff637cd33d0d016fc192",
+        "surface:8cca77947a40f6f3b7846585",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Re-read the same Tori surfaces on 2026-10-29. The issuer publishes no redemption completion window, business-day timetable or SLA for direct trUSD repurchase; the only stated timing is the separate seven-day strUSD unstaking cooldown. The binding terms make repurchase discretionary and expressly permit delay, so no settlement bound is published. A documented eventual entitlement is not a same-notional settlement horizon; gas and confirmation times of the swap rail are unrelated to the reviewed redemption route."
+    },
+    {
+      "_order": 2164,
+      "id": "resv0-20261123-trusd-tori-monad-ausd-morpho-liquidity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:730ce64a8f1b673a52a4b839",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:735845b9a7dd631a5ca9ef80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "The Monad AUSD-Morpho slice (accountable:tori:monad:ausd-morpho-unverified, $5.33M) is deployed into SharpByte AUSD Tori Ecosystem VaultV2 (0x790e4f82...) and direct Morpho Blue AUSD/strUSD lending (0x58532a6e...). Morpho withdrawal depends on live unborrowed pool liquidity rather than a contractual full-position realization SLA, and Accountable data.liquidity is null with no per-slice liquidityHorizon disclosed."
+    },
+    {
+      "_order": 2165,
+      "id": "resv0-20261123-trusd-tori-eth-usdc-morpho-tori-liquidity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0ffd9db9022766f7d1c3c4aa",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:735845b9a7dd631a5ca9ef80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Pinned Ethereum block 26481106 confirms Tori DeFi Operator supplies USDC across four Morpho Blue markets against Tori-ecosystem collateral (68.8%-79.4% market utilization). Withdrawal is conditioned on unborrowed market liquidity with no contractual whole-position liquidityHorizon disclosed by Tori or Accountable."
+    },
+    {
+      "_order": 2166,
+      "id": "resv0-20261123-trusd-tori-eth-usdc-morpho-cbbtc-liquidity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4d5cd2c8bd2bca84ea0c694e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:735845b9a7dd631a5ca9ef80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Pinned Ethereum block 26481106 confirms Tori Custodian supplies 1,172,891.61 USDC to Ethereum Morpho Blue USDC/cbBTC market 0x64d65c9a... (68.22% utilization). Morpho Blue withdrawal depends on unborrowed liquidity with no contractual whole-position liquidityHorizon disclosed by Tori or Accountable."
+    },
+    {
+      "_order": 2167,
+      "id": "resv0-20261123-trusd-tori-base-usdc-morpho-cbbtc-liquidity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3156bfbf3fc0cdda3dc0c448",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:735845b9a7dd631a5ca9ef80"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Pinned Base block 61429656 confirms Tori Custodian supplies dust USDC (~$0.000001) to Base Morpho Blue USDC/cbBTC market 0x9103c3b4.... Morpho Blue lending withdrawal depends on unborrowed liquidity with no contractual whole-position liquidityHorizon disclosed."
+    },
+    {
+      "_order": 2168,
+      "id": "resv0-20261123-trusd-tori-monad-ausd-unverified-liquidity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:97f80688072d1b1db177f73f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:7b52507afe637a9f5f2200b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Accountable labels the $59.39 Monad leaf AUSD - AUSD by symbol only, and at pinned Monad block 124848867 all ten disclosed Tori policy_attestation wallets held zero Agora AUSD. Without a bound wallet, token contract or withdrawal disclosure, no liquidityHorizon is published for this leaf."
+    },
+    {
+      "_order": 2169,
+      "id": "resv0-20261123-trusd-tori-monad-ausd-unverified-maturity",
+      "assetId": "trusd-tori",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:97f80688072d1b1db177f73f",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:30:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+      "sourcesRefs": [
+        "source:d57e637cc19e52f7a354f73d",
+        "source:45624a2425328ffd53a0392a",
+        "source:7b52507afe637a9f5f2200b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d15b9a448ba8dc40bdf027c",
+        "surface:2ae63bf026ee77b648acf306",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4c32afec45838a4739546265",
+        "surface:7fcef7462336a1d2735cc372"
+      ],
+      "rationale": "Accountable labels the $59.39 Monad leaf AUSD - AUSD by symbol only and none of the ten disclosed Tori wallets hold Agora AUSD at pinned Monad block 124848867. Because the instrument contract and terms are undisclosed, assetClass remains other and no contractual maturityDaysMax or stablecoin N/A basis is published."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 592,
+      "id": "source:051b4d0790a008037c0580b0",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": "2026-10-01",
+        "location": "data.maturity",
+        "excerpt": "\"weighted_average_maturity_days\": 5.64",
+        "assertion": "Publishes portfolio WAM, not a maximum for the money-market or equity-arbitrage slice."
+      }
+    },
+    {
+      "_order": 593,
+      "id": "source:0167b676b51b2dd683b42213",
+      "value": {
+        "url": "https://docs.tori.finance/strategy/overview.md",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": null,
+        "location": "Money markets",
+        "excerpt": "Capital goes into high-quality, short-duration instruments at wholesale rates across global markets.",
+        "assertion": "No maximum contractual term or exhaustive maturity roster for either private strategy slice."
+      }
+    },
+    {
+      "_order": 879,
+      "id": "source:2dd4237628e94c1bff09e1c7",
+      "value": {
+        "url": "https://app.tori.finance/api/solvency",
+        "observedAt": "2026-10-04T23:40:18Z",
+        "datumAsOf": null,
+        "location": "assetBreakdown / On-chain Liquidity / Ethereum AUSD and Base USDC - Morpho leaves",
+        "excerpt": "\"name\":\"AUSD\",\"value\":0.99975201246",
+        "assertion": "Discloses reserve-leaf value but no holding wallet, token/vault identity or exact leaf realization bound; a symbol is not a withdrawal guarantee."
+      }
+    },
+    {
+      "_order": 880,
+      "id": "source:af75270f2dae14346a4be850",
+      "value": {
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-10-04T23:42:27Z",
+        "datumAsOf": null,
+        "location": "Ethereum core and CCIP deployment tables",
+        "excerpt": "the pools' balances are the backing of every trUSD and strUSD minted on Monad and Pharos.",
+        "assertion": "Canonical/bridge addresses are disclosed; these tables do not identify the Ethereum AUSD or Base Morpho reserve holdings."
+      }
+    },
+    {
+      "_order": 1586,
+      "id": "source:d2a456c20624bbabb617e375",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": "2026-10-08",
+        "location": "data.reserves.nested_split.Monad; data.reserves.underlying_exposure.On-chain Liquidity.Monad",
+        "excerpt": "\"Monad\": { \"AUSD\": 2297872.5 }",
+        "assertion": "Token symbol and value only; the exact reserve token/wallet, obligor, maturity and leaf realization terms are not supplied."
+      }
+    },
+    {
+      "_order": 1587,
+      "id": "source:fc6746db2b44682c6021f1cf",
+      "value": {
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": null,
+        "location": "Multi-chain architecture; Monad contracts table",
+        "excerpt": "trUSD and strUSD on Monad are Burn & Mint representations of the Ethereum tokens.",
+        "assertion": "Discloses the issued Tori tokens and pools, not the held Monad AUSD reserve instrument."
+      }
+    },
+    {
+      "_order": 1588,
+      "id": "source:22bd2ae55d03ccafaf3d9a26",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": "2026-10-08",
+        "location": "data.reserves.nested_split.Ethereum.AUSD",
+        "excerpt": "\"AUSD\": 112063.0617421565",
+        "assertion": "No contract, holding-wallet designation, maximum maturity or exact-token maturity-inapplicability proof is published."
+      }
+    },
+    {
+      "_order": 1589,
+      "id": "source:1f1e623bd1fed28386abc719",
+      "value": {
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": null,
+        "location": "Ethereum core and CCIP tables",
+        "excerpt": "The canonical trUSD and strUSD above are bridged through Lock & Release token pools.",
+        "assertion": "The published contracts identify Tori liabilities and pools, not Ethereum AUSD reserve instrument maturity."
+      }
+    },
+    {
+      "_order": 1590,
+      "id": "source:9291e45c058c25016c591c93",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": "2026-10-08",
+        "location": "data.reserves.equity_exposure",
+        "excerpt": "\"net_equity_exposure\": -6259.201628765097, \"short_futures\": -5924118.870186446, \"long_book\": 5917859.668557681, \"as_of\": \"2026-10-08\"",
+        "assertion": "Partial equity-strategy quantitative exposure is published; full portfolio/venue hedge reconciliation and an exact-component independent engagement are not."
+      }
+    },
+    {
+      "_order": 1591,
+      "id": "source:1140bef03a677f8b87c8cc2d",
+      "value": {
+        "url": "https://docs.tori.finance/solution/backing.md",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": null,
+        "location": "Transparency / Proof of reserves",
+        "excerpt": "Each attestation covers total assets under management, asset composition and allocation, the liability coverage ratio, and the status of the reserve fund.",
+        "assertion": "The stated reserve-verification scope does not establish full position-level hedge reconciliation."
+      }
+    },
+    {
+      "_order": 1592,
+      "id": "source:5d919d9dd7974cd1e7f439aa",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": "2026-10-08",
+        "location": "data.reserves.underlying_exposure.Cash & Equivalents.Derivatives Margin",
+        "excerpt": "\"Derivatives Margin\": { \"status\": \"private\", \"value\": 8046277.02 }",
+        "assertion": "Publishes an aggregate margin balance, not required/maintenance margin, headroom or liquidation triggers."
+      }
+    },
+    {
+      "_order": 1593,
+      "id": "source:fb2fcd79a82f026f05ca5cee",
+      "value": {
+        "url": "https://docs.tori.finance/legal/risk.md",
+        "observedAt": "2026-10-10T23:32:27Z",
+        "datumAsOf": "2026-08-08",
+        "location": "4.5 Leverage and Margin Risk",
+        "excerpt": "Positions may be liquidated or closed if margin requirements are not met",
+        "assertion": "No quantitative maintenance requirement or trigger is specified."
+      }
+    },
+    {
+      "_order": 2277,
+      "id": "source:327e437e97bc4b679823e9ce",
+      "value": {
+        "url": "https://docs.tori.finance/resources/institutional.md",
+        "observedAt": "2026-10-29T19:44:00Z",
+        "datumAsOf": null,
+        "location": "What you get / Fees",
+        "excerpt": "Verified participants can … Redeem trUSD: Redeem trUSD for USDC or USDT at their market rate directly from the protocol. A 10bps (0.1%) fee applies to mint and redemption operations.",
+        "assertion": "The issuer publishes the direct-redemption access gate and a 10 bps redemption fee, but no redemption request size, funded capacity or completion window."
+      }
+    },
+    {
+      "_order": 2278,
+      "id": "source:1c548b4bbb270a473f5234c8",
+      "value": {
+        "url": "https://docs.tori.finance/legal/trusd-terms.md",
+        "observedAt": "2026-10-29T19:44:00Z",
+        "datumAsOf": null,
+        "location": "Section 2 Scope of trUSD and Key Terms — Repurchase Terms",
+        "excerpt": "Tori BVI has no obligation to repurchase trUSD from any holder … Repurchase may be unavailable, delayed, limited, or subject to conditions at any time.",
+        "assertion": "The binding terms make repurchase discretionary and expressly unbounded in timing, so neither committed capacity nor a settlement horizon is a published datum."
+      }
+    },
+    {
+      "_order": 2279,
+      "id": "source:409fc6af7fa1fd426330f8a3",
+      "value": {
+        "url": "https://docs.tori.finance/solution/peg-mechanism.md",
+        "observedAt": "2026-10-29T19:44:00Z",
+        "datumAsOf": null,
+        "location": "What bounds the price",
+        "excerpt": "The bound is redemption, not market depth. Verified participants can mint or redeem trUSD with the protocol at NAV.",
+        "assertion": "The peg page describes redemption economically and publishes no capacity figure or settlement timetable."
+      }
+    },
+    {
+      "_order": 2280,
+      "id": "source:8d25f927291ee3647603a6b3",
+      "value": {
+        "url": "https://docs.tori.finance/faq/trusd.md",
+        "observedAt": "2026-10-29T19:44:00Z",
+        "datumAsOf": null,
+        "location": "Mint/Redeem comparison table; Unstaking",
+        "excerpt": "Mint/Redeem — Verified only — 0.1% (10bps). The 7-day cooldown always applies when converting strUSD back to trUSD through the protocol.",
+        "assertion": "The FAQ prices direct mint/redeem at 10 bps and gives a seven-day cooldown for the separate strUSD unstaking rail, not a trUSD repurchase settlement window."
+      }
+    },
+    {
+      "_order": 3089,
+      "id": "source:d57e637cc19e52f7a354f73d",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/tori",
+        "observedAt": "2026-11-23T23:19:30Z",
+        "datumAsOf": "2026-11-23T22:01:00Z",
+        "location": "data.reserves.nested_split and data.liquidity",
+        "excerpt": "nested_split reports Monad AUSD - Morpho (Tori token collateral) $5,331,584.03, Monad AUSD - AUSD $59.39, Ethereum USDC - Morpho (other collateral: cbBTC) $1,174,263.03, Ethereum USDC - Morpho (Tori token collateral) $126,637.99, Base USDC - Morpho (other collateral: cbBTC) $1.0012e-6; data.liquidity is null.",
+        "assertion": "The live Accountable dashboard publishes dollar balances per Morpho and Monad AUSD leaf with data.liquidity null and no contractual per-slice liquidityHorizon or maturityDaysMax."
+      }
+    },
+    {
+      "_order": 3090,
+      "id": "source:45624a2425328ffd53a0392a",
+      "value": {
+        "url": "https://app.tori.finance/api/solvency",
+        "observedAt": "2026-11-23T23:19:32Z",
+        "datumAsOf": "2026-11-23T23:01:01Z",
+        "location": "assetBreakdown.On-chain Liquidity and liquidityHeadline",
+        "excerpt": "assetBreakdown lists Monad, Ethereum and Base Morpho leaves and Monad AUSD - AUSD without per-slice withdrawal horizons or maturities; liquidityHeadline reports only portfolio WAM 6.09 days.",
+        "assertion": "Tori solvency API provides no per-slice liquidityHorizon for Morpho lending sleeves or Monad AUSD - AUSD and no maturityDaysMax for unverified Monad AUSD."
+      }
+    },
+    {
+      "_order": 3091,
+      "id": "source:735845b9a7dd631a5ca9ef80",
+      "value": {
+        "url": "https://api.morpho.org/graphql",
+        "observedAt": "2026-11-23T23:23:20Z",
+        "datumAsOf": "2026-11-23T23:23:20Z",
+        "location": "userByAddress for Tori Custodian (0x63392EaB...1CC7) and DeFi Operator (0xD07d3169...00eb) on chains 1, 8453, 143",
+        "excerpt": "Ethereum USDC/cbBTC market 0x64d65c9a... ($1,172,778.67), Ethereum Tori-collateral USDC markets ($126,484.11 across 4 markets), Base USDC/cbBTC market 0x9103c3b4... ($0.000001), Monad SharpByte VaultV2 0x790e4f82... ($3,827,958.70) and AUSD/strUSD market 0x58532a6e... ($1,504,312.22).",
+        "assertion": "Morpho Blue lending markets and VaultV2 positions permit withdrawal only up to unborrowed market liquidity (observed 68.2%-79.4% utilization on Ethereum); no contractual full-position liquidityHorizon exists."
+      }
+    },
+    {
+      "_order": 3092,
+      "id": "source:7b52507afe637a9f5f2200b6",
+      "value": {
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-11-23T23:25:51Z",
+        "datumAsOf": "2026-11-23T23:25:51Z",
+        "location": "Monad pinned block 124848867 (hash 0x540db3e53e362f1a3ada3eecc35f941001c527695bdf699ad78f2bb5db29310e), Agora AUSD balanceOf across all 10 disclosed Tori policy_attestation wallets",
+        "excerpt": "balanceOf(0x00000000efe302beaa2b3e6e1b18d08d69a9012a) returned 0 across all 10 disclosed Tori addresses including DeFi Operator and Custodian.",
+        "assertion": "The $59.39 Accountable Monad AUSD - AUSD leaf is not bound to any disclosed Tori wallet or verified token contract, so neither its liquidityHorizon nor its maturityDaysMax is disclosed."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1563,
+      "id": "surface:6a445d79f4828a46a8ada344",
+      "value": "https://tori.finance/"
+    },
+    {
+      "_order": 1564,
+      "id": "surface:56543220c39a498de4820c99",
+      "value": "https://docs.tori.finance/llms.txt"
+    },
+    {
+      "_order": 1565,
+      "id": "surface:d27ef984a8494a1a78f804f8",
+      "value": "https://docs.tori.finance/strategy/overview.md"
+    },
+    {
+      "_order": 1566,
+      "id": "surface:4c32afec45838a4739546265",
+      "value": "https://docs.tori.finance/solution/backing.md"
+    },
+    {
+      "_order": 1567,
+      "id": "surface:7fcef7462336a1d2735cc372",
+      "value": "https://docs.tori.finance/legal/trusd-terms.md"
+    },
+    {
+      "_order": 1568,
+      "id": "surface:184bd90823b3f0cf66b7080b",
+      "value": "https://docs.tori.finance/legal/trusd-protocol.md"
+    },
+    {
+      "_order": 1569,
+      "id": "surface:9d15b9a448ba8dc40bdf027c",
+      "value": "https://cache.accountable.capital/dashboard/tori"
+    },
+    {
+      "_order": 1570,
+      "id": "surface:2ae63bf026ee77b648acf306",
+      "value": "https://app.tori.finance/api/solvency"
+    },
+    {
+      "_order": 2228,
+      "id": "surface:12c0c4e6fdd12cee680eeffe",
+      "value": "https://tori.finance"
+    },
+    {
+      "_order": 2229,
+      "id": "surface:4da1c1fa3401dc232cb6d3a4",
+      "value": "https://docs.tori.finance/resources/institutional.md"
+    },
+    {
+      "_order": 2230,
+      "id": "surface:7dc2ee9809046982efd68252",
+      "value": "https://docs.tori.finance/resources/institutional-custody.md"
+    },
+    {
+      "_order": 2231,
+      "id": "surface:de34485377a8fe9ea238308f",
+      "value": "https://docs.tori.finance/security/audits.md"
+    },
+    {
+      "_order": 2232,
+      "id": "surface:d3c283b64e06543dc48001b1",
+      "value": "https://tori.accountable.capital"
+    },
+    {
+      "_order": 2233,
+      "id": "surface:514450dc9062844bb51f2627",
+      "value": "https://eth.blockscout.com/api/v2/addresses/0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E/token-balances"
+    },
+    {
+      "_order": 2234,
+      "id": "surface:f4ca1c60bde878507c7ac8ef",
+      "value": "https://base.blockscout.com/api/v2/addresses/0x39C9106E9bE3622104A1aB97F3fCC88B65874213/token-balances"
+    },
+    {
+      "_order": 2836,
+      "id": "surface:9ed8c5a1e697a9af11444bef",
+      "value": "https://docs.tori.finance/resources/integrations.md"
+    },
+    {
+      "_order": 2837,
+      "id": "surface:472070635b60341074131475",
+      "value": "https://docs.tori.finance/resources/risks.md"
+    },
+    {
+      "_order": 2838,
+      "id": "surface:8b171afa955a6e0964548af1",
+      "value": "https://docs.tori.finance/legal/risk.md"
+    },
+    {
+      "_order": 3248,
+      "id": "surface:20c9ff637cd33d0d016fc192",
+      "value": "https://docs.tori.finance/faq/trusd.md"
+    },
+    {
+      "_order": 3249,
+      "id": "surface:8cca77947a40f6f3b7846585",
+      "value": "https://docs.tori.finance/solution/peg-mechanism.md"
+    }
+  ]
+}

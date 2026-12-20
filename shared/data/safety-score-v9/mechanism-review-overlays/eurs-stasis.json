@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 193,
+      "assetId": "eurs-stasis",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "STASIS terms: EURS is a claim against STSS (Malta) Limited redeemable at any moment at par; client funds held in 'Safeguarded Accounts' separate from STSS's own accounts, protected in an EEA-authorised financial institution; redemption settles from a segregated bank account",
+          "url": "https://stasis.net/terms"
+        },
+        {
+          "label": "STASIS transparency page: 6,942,132 EURS in circulation vs EUR 7,147,300.66 reserves held 100% at the Lithuanian Central Bank via Nexpay; daily statements, quarterly BDO Malta verification, annual BDO audit described",
+          "url": "https://stasis.net/transparency"
+        },
+        {
+          "label": "STASIS EURS transparency index: report cadence history - last daily statement 2025-12-12, last BDO on-demand verification 2024-08-02, last BDO annual audit 2024-05-20",
+          "url": "https://eurs.stasis.net/transparency"
+        },
+        {
+          "label": "BDO Malta EURS Cash Reserves Report (agreed-upon procedures), period end 2024-08-01 - PDF download linked from the official transparency page",
+          "url": "https://api-site.stasis.net/api/weeklyStatement/download?id=205"
+        }
+      ],
+      "notes": "Segregation vehicle: STSS (Malta) Limited's contractual safeguarding structure - the terms define EURS as an asset providing 'a claim against us to redeem, at any moment and at par value', define 'Safeguarded Account' bank accounts separate from STSS's own office accounts, state client funds are not lent out and are protected in an EEA-authorised financial institution on STSS insolvency, and describe redemption paid from a segregated bank account; complaints run under MFSA requirements. claimAndSegregation is limited rather than adequate: segregation and the holder claim are well documented in issuer terms, but the corroborating attestation prong fails - the latest independent verification (BDO Malta AUP) is dated 2024-08-02, ~23 months stale, and the live transparency page's allocation table (100% Lithuanian Central Bank via Nexpay, EUR 7.15M vs 6.94M EURS) is self-reported. custodyContinuity is limited: the custody chain is disclosed (Lithuanian Central Bank via UAB NexPay, plus Swiss Central Bank via Klarpay at 0%), terms prohibit use of client funds, but it is a single active custody chain and no recent attestation names the custodians. assuranceAndReconciliation is limited: the latest report is an agreed-upon-procedures engagement with assets-only scope and partial liability reconciliation (manifest record; AUP narrower scope maps to limited), and cadence has stalled (no 2025/2026 BDO report on the transparency index). NOT established: statutory MiCA EMT/EMI authorization evidence (terms cite MiCA/EMD definitions but no license document was found), account titles, and any post-2024-08 independent verification.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

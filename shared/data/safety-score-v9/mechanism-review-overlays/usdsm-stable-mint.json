@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 400,
+      "assetId": "usdsm-stable-mint",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-02",
+      "sources": [
+        {
+          "label": "Stable Mint current deployment and interoperability roster",
+          "url": "https://stablemint.io/stablecoins/"
+        },
+        {
+          "label": "USDSM whitepaper, issuer administration and MPC claim",
+          "url": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html"
+        },
+        {
+          "label": "ESMA exact issuer and USD whitepaper register row",
+          "url": "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv"
+        },
+        {
+          "label": "Stable Mint current redemption terms",
+          "url": "https://stablemint.io/legal/terms-conditions/"
+        }
+      ],
+      "notes": "Evidence reopened 2026-10-02. Exact ESMA EMT row maps the USD whitepaper to Stable mint Ltd LEI 984500A64C0EA64BC554, MFSA and Electronic money institution. Whitepaper D.1/D.3 and current terms establish holder par redemption, segregated backing and separate patrimony. The regulatory filing and register support adequate claimAndSegregation, without granting financial assurance. No current bank allocation, successor custody procedure or signed dated reserve-to-liability reconciliation was retrieved. Advertised 102% reserves receive no measured ratio or surplus credit. Current issuer roster supersedes historical BNB technology prose.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The whitepaper names generic regulated credit institutions but gives no current reserve banks, account weights, custodian-failure or replacement procedure, or independently verified current whole-book custody.",
+          "sourceUrl": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer page claims 102% backing and segregated cash/HQLA but supplies no retrieved dated itemized reserve-to-liability report, named financial attestor or signed independent reconciliation.",
+          "sourceUrl": "https://stablemint.io/stablecoins/"
+        }
+      }
+    }
+  ]
+}

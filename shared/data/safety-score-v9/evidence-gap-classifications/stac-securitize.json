@@ -1,0 +1,250 @@
+{
+  "entries": [
+    {
+      "_order": 621,
+      "id": "uw-stac-securitize-1a27e870ba238e87",
+      "assetId": "stac-securitize",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:stac-securitize:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R57)",
+      "sourcesRefs": [
+        "source:dbf05339824445e3f2b885c8",
+        "source:9968240aa050c1137a77bab5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4045bab3a85c44ee39f37ccc",
+        "surface:52efaffe88a81f70ef3fd7c5",
+        "surface:608de021755fbaabcc3c0ddf",
+        "surface:02e768c50563963ca283bcfd",
+        "surface:6495cbecd566f369a529ffdf"
+      ],
+      "rationale": "The exact primary-market STAC fund redemption route has no public guaranteed end-to-end maximum settlement interval. Issuer terms explicitly disclaim the expected T+2/T+3 liquidation timing and make liquidity-pool redemption discretionary. Daily request frequency and one-day holder transfer restriction are not final USD settlement."
+    },
+    {
+      "_order": 622,
+      "id": "ir1707-stac-fund-maturity-20261120",
+      "assetId": "stac-securitize",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:266991e8408d5ccd5cf478f9",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-20T00:24:00Z",
+      "reviewer": "Pharos stac-1707 renewal 2026-11-20",
+      "sourcesRefs": [
+        "source:e73a0cac0893b1ad8f672efc",
+        "source:e5ff9c1a5c9aa5d5a918e641"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4045bab3a85c44ee39f37ccc",
+        "surface:608de021755fbaabcc3c0ddf",
+        "surface:02e768c50563963ca283bcfd",
+        "surface:af53fd1b770b8849732c7097",
+        "surface:ff7391b70f5c79a5b19d2033"
+      ],
+      "rationale": "No maximum term is publicly specified for the admitted STAC fund-NAV exposure. The November 18, 2026 Chronicle census again publishes 51 dated CLO positions whose maturities concern constituent CLOs, not the redeemable fund share; the re-read issuer offering page and SEC Form D (2026-11-20) disclose no all-in-scope fund maturity covenant. Neither the unchanged latest underlying maturity (2041-07-17) nor WAM is substituted for the fund claim. The failed portal is not the basis for C."
+    },
+    {
+      "_order": 1343,
+      "id": "w4c06-stac-offchain-redemption-cost-20261009",
+      "assetId": "stac-securitize",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:stac-securitize:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "reviewedAt": "2026-10-09T14:26:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C06Schuman)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "sourcesRefs": [
+        "source:9396bbcec42ba09b78839d87",
+        "source:852c61da9943538170639932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4045bab3a85c44ee39f37ccc",
+        "surface:52efaffe88a81f70ef3fd7c5"
+      ],
+      "rationale": "Both official surfaces were recovered in the browser after static readers and browser-UA curl returned incomplete HTML. The fund page discloses expense/performance fees, and the general brokerage schedule separately prices ATS trades, USD/USDC conversion, wires and gas; neither publishes exact same-notional STAC issuer redemption cost. Binding offering documents are account/subscription gated. Retain bounded unknown cost pending a public token-specific redemption fee schedule; this is not an outage classification."
+    },
+    {
+      "_order": 2054,
+      "id": "xnd-20261106-stac-securitize-capacity",
+      "assetId": "stac-securitize",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:stac-securitize:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:c1562d2e8ebbd0835ac47137",
+        "source:e86243396531487d777a308c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4045bab3a85c44ee39f37ccc",
+        "surface:608de021755fbaabcc3c0ddf",
+        "surface:610f00319827aee95bfa88ee"
+      ],
+      "rationale": "Securitize identifies STAC and publishes daily redemptions plus GP-discretionary liquidity-pool access. Liquidation timing is expressly not guaranteed. The reviewed product and issuer announcement disclose no executable amount, pool funding commitment or completion SLA; AUM and the planned anchor allocation are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 657,
+      "id": "source:dbf05339824445e3f2b885c8",
+      "value": {
+        "url": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund",
+        "observedAt": "2026-10-03T22:51:12Z",
+        "datumAsOf": null,
+        "location": "Rendered Redemptions footnotes 4 and 5",
+        "excerpt": "It is expected that CLO liquidations will generally be facilitated on a T+2 or T+3 timing, however, there can be no guarantee of such timing.",
+        "assertion": "Daily redemption and expected liquidation timing are explicitly not guaranteed final-settlement maxima."
+      }
+    },
+    {
+      "_order": 658,
+      "id": "source:9968240aa050c1137a77bab5",
+      "value": {
+        "url": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund",
+        "observedAt": "2026-10-03T22:51:12Z",
+        "datumAsOf": null,
+        "location": "Rendered Redemptions footnote 5",
+        "excerpt": "On-demand redemptions via a liquidity pool are available at GP discretion. Liquidity may be subject to delays due to market conditions or blockchain settlement mechanics.",
+        "assertion": "Discretionary on-demand pool availability is not a guaranteed full issuer redemption settlement bound."
+      }
+    },
+    {
+      "_order": 1522,
+      "id": "source:9396bbcec42ba09b78839d87",
+      "value": {
+        "url": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund",
+        "observedAt": "2026-10-09T14:26:03Z",
+        "datumAsOf": null,
+        "location": "Rendered offering page: Fees, Redemptions and footnotes 4-6",
+        "excerpt": "Expense Ratio: 0.40%; Total Performance Fee: 0%. On-demand redemptions via a liquidity pool are available at GP discretion.",
+        "assertion": "Fund operating expenses and performance fees are disclosed, but these are not an exact all-in redemption transaction fee or same-notional cost schedule."
+      }
+    },
+    {
+      "_order": 1523,
+      "id": "source:852c61da9943538170639932",
+      "value": {
+        "url": "https://securitize.io/fee-schedule-table",
+        "observedAt": "2026-10-09T14:26:03Z",
+        "datumAsOf": null,
+        "location": "Rendered Broker Dealer Fee Schedule 2026",
+        "excerpt": "Trade Commission 1%: Charged on secondary market transactions only (ATS). USDC/USD 0.1%. Gas Fees Varies.",
+        "assertion": "The public brokerage and conversion schedule does not identify the total fee for the STAC offchain issuer-redemption route; no zero or 100-bps issuer redemption charge is inferred."
+      }
+    },
+    {
+      "_order": 2811,
+      "id": "source:c1562d2e8ebbd0835ac47137",
+      "value": {
+        "url": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Redemptions and footnotes 4–5",
+        "excerpt": "On-demand redemptions via a liquidity pool are available at GP discretion.",
+        "assertion": "Documents daily redemption frequency with no-guarantee CLO liquidation timing and discretionary on-demand liquidity; no pool size or executable amount is stated."
+      }
+    },
+    {
+      "_order": 2812,
+      "id": "source:e86243396531487d777a308c",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2025/Securitize-Launches-Tokenized-AAA-CLO-Fund-with-Services-Provided-by-BNY-Bringing-Institutional-Structured-Credit-Onchain-10-29-2025/default.aspx",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": "2025-10-29",
+        "location": "Launch announcement, product identity",
+        "excerpt": "Securitize Tokenized AAA CLO Fund (STAC)",
+        "assertion": "Confirms the exact tokenized fund and services; the planned anchor allocation is an investment proposal, not a committed redemption facility."
+      }
+    },
+    {
+      "_order": 3015,
+      "id": "source:e73a0cac0893b1ad8f672efc",
+      "value": {
+        "url": "https://chroniclelabs.org/api/ipfs/QmPQnDVp37aJZzTt6UCaK9UAdQv2EUseEiaxjYmfmULvBf",
+        "observedAt": "2026-11-20T00:24:00Z",
+        "datumAsOf": "2026-11-18",
+        "location": "payload.output.dashboard.portfolio.positions",
+        "excerpt": "\"description\":\"CIFC FUNDING LTD 2022-1AR CLO 5.33624% 07/17/2041\"",
+        "assertion": "Underlying CLO positions have dated maturities; the proof does not establish a maximum contractual maturity of the single admitted STAC fund-NAV claim."
+      }
+    },
+    {
+      "_order": 3016,
+      "id": "source:e5ff9c1a5c9aa5d5a918e641",
+      "value": {
+        "url": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund",
+        "observedAt": "2026-11-20T00:24:00Z",
+        "datumAsOf": null,
+        "location": "Rendered Overview",
+        "excerpt": "This Fund provides digital, tokenized exposure to a diversified portfolio of U.S. dollar-denominated Collateralized Loan Obligations (CLOs), with a focus on tranches rated AAA.",
+        "assertion": "Fund exposure is disclosed, without a fund-share maximum term or governing all-in-scope maturity covenant."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1778,
+      "id": "surface:4045bab3a85c44ee39f37ccc",
+      "value": "https://securitize.io/primary-market/Securitize-BNY-CLO-Fund"
+    },
+    {
+      "_order": 1780,
+      "id": "surface:608de021755fbaabcc3c0ddf",
+      "value": "https://investors.securitize.io/news/news-details/2025/Securitize-Launches-Tokenized-AAA-CLO-Fund-with-Services-Provided-by-BNY-Bringing-Institutional-Structured-Credit-Onchain-10-29-2025/default.aspx"
+    },
+    {
+      "_order": 1781,
+      "id": "surface:02e768c50563963ca283bcfd",
+      "value": "https://www.sec.gov/Archives/edgar/data/2095325/000209532525000001/0002095325-25-000001-index.htm"
+    },
+    {
+      "_order": 1782,
+      "id": "surface:6495cbecd566f369a529ffdf",
+      "value": "https://chroniclelabs.org/api/ipfs/Qmedv33sWmMtXbho9dbZaXuFgsw7nL2c82UU6Rpt2aDY1J"
+    },
+    {
+      "_order": 1783,
+      "id": "surface:ff7391b70f5c79a5b19d2033",
+      "value": "https://www.securitize-stac.com/"
+    },
+    {
+      "_order": 3546,
+      "id": "surface:610f00319827aee95bfa88ee",
+      "value": "https://securitize.io/terms-conditions"
+    },
+    {
+      "_order": 3673,
+      "id": "surface:af53fd1b770b8849732c7097",
+      "value": "https://chroniclelabs.org/api/ipfs/QmPQnDVp37aJZzTt6UCaK9UAdQv2EUseEiaxjYmfmULvBf"
+    }
+  ]
+}

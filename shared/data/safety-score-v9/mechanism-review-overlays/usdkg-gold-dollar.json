@@ -1,0 +1,73 @@
+{
+  "overlays": [
+    {
+      "_order": 166,
+      "assetId": "usdkg-gold-dollar",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "USDKG transparency portal",
+          "url": "https://www.usdkg.com/transparency"
+        },
+        {
+          "label": "Kreston Digital Assets November 2025 USDKG agreed-upon-procedures report",
+          "url": "https://cdn.prod.website-files.com/676044643c93dc0ff69305a1/6936f69aed2ddfcd2529ef79_USDKG%20November%20%2725%20Report.pdf"
+        },
+        {
+          "label": "USDKG issuer summary of the Kreston gold procedures",
+          "url": "https://www.usdkg.com/blog/usdkgs-gold-audit-a-new-standard-for-stablecoins"
+        },
+        {
+          "label": "USDKG tokenomics and regulatory-structure disclosure",
+          "url": "https://www.usdkg.com/blog/usdkg-tokenomics-explained-dollar-pegged-gold-backed"
+        },
+        {
+          "label": "USDKG redemption and reserve-rights disclosure",
+          "url": "https://www.usdkg.com/blog/how-usdkg-builds-real-world-trust-from-gold-audits-to-transparent-reserve-verification"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. USDKG is backed by physical LBMA gold rather than a credit portfolio. The November 2025 Kreston Digital Assets ISRS 4400 report performed agreed-upon procedures, expressed no assurance opinion, inspected 30 bars held by LLC Virelint at an unnamed bank, reviewed a custody contract through 2026-12-31, and valued the gold at $50,331,256 while reporting that the Company had not put any tokens in circulation at the report date; the vault access log was withheld. weightedAverageMaturityDays is structurally not applicable to non-contractual physical gold. The issuer states a quarterly valuation/report cycle, so valuationCadenceDays remains 90, while the single stale report keeps valuationCadence limited. The inspected bars and custody contract support limited custody; nonmaturing gold plus an asserted fiat liquidity buffer and KYC-gated redemption support limited maturityAndLiquidity. No public holder priority, enforceable claim on the gold, or recovery waterfall was found, so seniority, legalEnforceability, and recovery are unavailable rather than adverse grades. Archetype note: rwa-credit-fund is materially misclassified because the reserve is a physical commodity with no borrowers or credit instruments; a commodity-reserve archetype is needed.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 90
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "not-applicable",
+          "rationale": "The Kreston report establishes that the reserve is physical LBMA gold bars, not contractual credit instruments with maturities. A portfolio weighted-average maturity is therefore structurally inapplicable; gold price and sale-liquidity risk are reviewed qualitatively instead.",
+          "sourceUrl": "https://cdn.prod.website-files.com/676044643c93dc0ff69305a1/6936f69aed2ddfcd2529ef79_USDKG%20November%20%2725%20Report.pdf"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "not-applicable",
+          "rationale": "The reserve is physical LBMA gold with no borrower, issuer, or debt-security obligor, so portfolio credit quality does not structurally apply.",
+          "sourceUrl": "https://cdn.prod.website-files.com/676044643c93dc0ff69305a1/6936f69aed2ddfcd2529ef79_USDKG%20November%20%2725%20Report.pdf"
+        },
+        "seniority": {
+          "quality": "weak"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Kreston report, https://www.usdkg.com/transparency, and https://www.usdkg.com/blog/usdkg-tokenomics-explained-dollar-pegged-gold-backed. The sources discuss issuer registration and custody contracts but publish no holder-facing token agreement, trust, pledge, statutory claim, or court-enforceable right to the reserve gold.",
+          "sourceUrl": "https://www.usdkg.com/blog/usdkg-tokenomics-explained-dollar-pegged-gold-backed"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Kreston report, https://www.usdkg.com/transparency, https://www.usdkg.com/blog/usdkg-tokenomics-explained-dollar-pegged-gold-backed, and https://www.usdkg.com/blog/how-usdkg-builds-real-world-trust-from-gold-audits-to-transparent-reserve-verification. No binding top-up threshold, insurance policy, liquidation waterfall, custodian-failure recovery procedure, or allocation of recovery proceeds to holders is published.",
+          "sourceUrl": "https://www.usdkg.com/transparency"
+        }
+      }
+    }
+  ]
+}

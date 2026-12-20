@@ -1,0 +1,92 @@
+{
+  "overlays": [
+    {
+      "_order": 288,
+      "assetId": "lisusd-lista",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Lista lisUSD CDP developer smart-contract registry (BSC Vat 0x33A34eAB3ee892D40420507B820347b1cA2201c4, Dog, Spot, Vow, Jug, per-ilk GemJoin and Clipper addresses)",
+          "url": "https://docs.bsc.lista.org/for-developer/collateral-debt-position/smart-contract.md"
+        },
+        {
+          "label": "Lista lisUSD loan-liquidation documentation (Dutch-auction liquidation, 10% liquidation penalty, top/buf, tau/tail/cusp restart, tip 5 lisUSD keeper reward, debt absorbed by Lista)",
+          "url": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd/collateral/loan-liquidation.md"
+        },
+        {
+          "label": "Lista Liquidation Zone documentation (manual, team-activated community liquidation for positions exceeding $1M or after repeated failed bot liquidations)",
+          "url": "https://docs.bsc.lista.org/introduction/lista-lending/liquidation/liquidation-zone.md"
+        },
+        {
+          "label": "Lista lisUSD PSM documentation (5M lisUSD pre-minted mint cap at 0% fee 1:1 vs USDT/USDC; 500,000 lisUSD/day redemption limit at 2% fee)",
+          "url": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd/lisusd/stable-pool-price-stability-module-psm.md"
+        },
+        {
+          "label": "Lista D3M documentation (credit-based minting of lisUSD directly into Aave/Venus without collateral, phase-1 cap 2.5M lisUSD)",
+          "url": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd/lisusd/d3m-direct-deposit-module.md"
+        },
+        {
+          "label": "Lista CDP mechanics documentation (MakerDAO-modelled Vat/GemJoin/HayJoin engine, per-collateral collateral ratio as the liquidation bar, fixed governance-set interest)",
+          "url": "https://docs.bsc.lista.org/for-developer/collateral-debt-position/mechanics.md"
+        },
+        {
+          "label": "lisUSD verified BSC token contract read page (totalSupply)",
+          "url": "https://bscscan.com/address/0x0782b6d8c4551B9760e74c0545a9bCD90bdc41E5"
+        },
+        {
+          "label": "Lista Vat verified BSC contract read page (debt, vice, per-ilk ilks accounting) used for the journaled eth_call reads at BSC block ~111154135",
+          "url": "https://bscscan.com/address/0x33A34eAB3ee892D40420507B820347b1cA2201c4"
+        },
+        {
+          "label": "BSC PublicNode RPC used for the journaled eth_call reads (Vat.debt, Vat.vice, per-ilk ilks/Spot, GemJoin balances, lisUSD.totalSupply)",
+          "url": "https://bsc-rpc.publicnode.com"
+        },
+        {
+          "label": "Fresh partial internal-credit measurement: BSC block125284292 Vat.debt and Vat.vice, October2; does not date-bump full collateralization",
+          "url": "https://api-bsc-mainnet-full.n.dwellir.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. Measured on BSC at block ~111154135 via journaled eth_call reads against the Lista Vat (0x33A34eAB3ee892D40420507B820347b1cA2201c4) plus the per-ilk GemJoin and Spot contracts from the developer registry. Vat.debt() = 24,622,565.46 lisUSD of internal credit and, critically, Vat.vice() = 2,821,803.63 lisUSD of realized, uncovered system bad debt = 11.46% of internal credit; this is a measured adverse fact and the anchor of the conservative ratings below. Enumerating the per-ilk GemJoin balances valued at each ilk's on-chain Spot*mat price gave aggregate CDP collateral 314,713,592.63 USD against enumerated ilk debt 21,796,591.81 lisUSD (aggregate collateralizationRatio 14.4387). That aggregate is high because collateral utilization is low: users deposit far more collateral than they borrow (e.g. the slisBNB ilk holds ~202M USD of collateral against only ~1.46M debt), while the dominant ceaBNBc ilk carries 89% of CDP debt at a 5.39 ratio. The risk-relevant measured fact is therefore the 11.46% realized bad debt, not the headline ratio. BSC lisUSD totalSupply was 75,097,217.50, well above Vat.debt because lisUSD is a cross-chain LayerZero OFT and because PSM pre-mint and D3M/AMO credit-minting expand supply without CDP collateral. collateralizationParameters is adequate: per-ilk liquidation ratios mat (measured 1.1-3.0) and debt ceilings line are enforced on-chain and governance-set. liquidationMechanics is limited rather than adequate: the documented Dutch auctions (10% penalty, tip/chip keeper rewards, tau/tail/cusp restart) rely on Lista-whitelisted bots and, for positions over $1M or after repeated failures, a manually team-activated community Liquidation Zone; the measured 2.82M of realized bad debt is direct evidence that liquidations did not fully protect the system. backstop is weak: there is measured uncovered bad debt in the Vat and no gov-token recapitalization mechanism is documented, while D3M/AMO credit-mint lisUSD into Aave/Venus without collateral. branchIsolation is adequate: each collateral is an isolated ilk with its own mat, line, and Clipper (measured), so risk admission is bounded per ilk, though losses mutualize in the shared Vow. shutdownAndBadDebt is limited: no emergency-shutdown or global-settlement mechanism is documented and the measured bad debt is simply carried in the Vat/Vow. structuralRedemption is limited: the PSM offers 1:1 lisUSD-to-USDT/USDC redemption but is capped at 500,000 lisUSD/day at a 2% fee (documented), and holders have no direct claim on vault collateral. liquidationCapacityRatio is structurally not applicable: liquidations are externally funded Dutch auctions and community liquidators, with no lisUSD-dedicated pool contractually committed to debt offset. NOT established: the split of each GemJoin balance between locked ink and unlocked free gem (so the aggregate collateralizationRatio is an upper bound on actively-borrowed collateralization), the PSM and D3M/AMO ilk debt outside the enumerated gemjoins, the cross-chain distribution of the OFT supply, and whether the 2.82M vice is being actively worked down. Fresh partial measurement on 2026-10-02 at BSC block125284292: Vat.debt()=5,403,862.43835555 and Vat.vice()=2,821,886.554151024 (both RAD/1e45), updating only internal-credit vice/debt to 0.522198073385775. This does not refresh the historical collateralizationRatio or establish full reserve/multi-chain liability coverage.",
+      "metrics": {
+        "collateralizationRatio": 14.4387,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "lisUSD liquidations are externally funded Dutch auctions and manually-activated community liquidators, with no lisUSD-dedicated pool contractually committed to debt offset.",
+          "sourceUrl": "https://docs.bsc.lista.org/introduction/collateral-debt-position-lisusd/collateral/loan-liquidation.md"
+        }
+      },
+      "analogousMetrics": {
+        "realizedBadDebtRatio": 0.522198073385775,
+        "dominantIlkCollateralizationRatio": 5.39,
+        "bscVatDebtToSupplyRatio": 0.3279
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 65,
+      "assetId": "ctusd-citrea",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Citrea ctUSD documentation (MoonPay issuance and reserve assertions)",
+          "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
+        },
+        {
+          "label": "Citrea ctUSD launch disclosure",
+          "url": "https://www.blog.citrea.xyz/introducing-citrea-usd-ctusd-the-native-stablecoin-for-bitcoin-issued-by-moonpay-and-powered-by-m0/"
+        }
+      ],
+      "notes": "Citrea self-reports that MoonPay-issued ctUSD reserves are segregated, bankruptcy remote, and held for ctUSD holders. These official product assertions support limited claim and segregation, but they are not MoonPay governing holder terms or a reserve trust agreement. A current independent reserve report, legal enforcement terms, named custodians and allocations, anti-rehypothecation, and failure continuity were not established, so custody continuity remains uncurated.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. assuranceAndReconciliation = unavailable: The reviewed Citrea USD disclosure surface at https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd does not publish a current dated reserve-to-liability reconciliation by a named independent attestor, or reproducible itemized issuer data corroborated by a qualifying external anchor. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. custodyContinuity = unavailable: The reviewed Citrea USD disclosure surface at https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources. It is non-score-bearing pending independent review and later curation authorization.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Citrea USD disclosure surface at https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd does not publish a current dated reserve-to-liability reconciliation by a named independent attestor, or reproducible itemized issuer data corroborated by a qualifying external anchor. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Citrea USD disclosure surface at https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
+        }
+      }
+    }
+  ]
+}

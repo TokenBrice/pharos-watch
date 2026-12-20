@@ -1,4 +1,5 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
+import { V1005ExecutionCertificatesSchema } from "@shared/types/safety-score-v9-control-scope";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
@@ -61,6 +62,15 @@ describe("OTHER promotion gate", () => {
     const { flags } = TRACKED_META_BY_ID.get("sekau-allunity")!;
     expect(getPegRuntimeSupportIssue({ status, flags: { ...flags, navToken } })).toEqual(expected);
   });
+});
+
+it("requires durable execution certificate source locations", () => {
+  const book = TRACKED_META_BY_ID.get("dai-makerdao")!.mintAuthority!.executionCertificates!;
+  const evidence = book.evidence[0]!;
+  for (const sourceLocation of ["agents/read.json", "/agents/read.json"]) {
+    const result = V1005ExecutionCertificatesSchema.safeParse({ ...book, evidence: [{ ...evidence, sourceLocation }] });
+    expect(result.error?.issues.map((issue) => issue.path)).toContainEqual(["evidence", 0, "sourceLocation"]);
+  }
 });
 
 describe("per-coin deployment identity gate", () => {
@@ -472,6 +482,8 @@ describe("removed-stablecoin redirect guard", () => {
 
   it.each([
     ["passes a clean redirect pair", redirects(), options, []],
+    ["uses source-derived hubs", redirects("/stablecoins/usd/"), { removed: [{ ...removed[0]!, cemeteryId: undefined }], pegHubs: new Set(["USD"]) }, []],
+    ["falls back without a hub", redirects("/coverage/"), { removed: [{ ...removed[0]!, cemeteryId: undefined }] }, []],
     ["permits Dinari re-admission after its retirement rules and ledger row are removed", redirects(), { ...options, trackedIds: new Set(["usd-dinari"]) }, []],
     ["flags a missing forward redirect", "/stablecoin/old-coin/* /cemetery/#old-coin 301", options, [badPair[0]]],
     ["flags a temporary redirect status", redirects("/cemetery/#old-coin", "302"), options, badPair],

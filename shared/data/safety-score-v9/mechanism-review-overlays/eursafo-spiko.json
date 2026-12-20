@@ -1,0 +1,66 @@
+{
+  "overlays": [
+    {
+      "_order": 84,
+      "assetId": "eursafo-spiko",
+      "archetype": "ucits-trs-fund",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "SAFO prospectus published 1 September 2026, exact strategy and shareholder rights",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        {
+          "label": "Exact EUR KID, share class FR0014015LD3",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSAFO_EN.pdf"
+        },
+        {
+          "label": "Dated SAFO physical, cash and signed derivative inventory, 1 October 2026",
+          "url": "https://public-api.spiko.io/fund-assets/?fundId=59c2c924-ebf8-492d-a4b0-72d72ebf61e6"
+        },
+        {
+          "label": "AMF-hosted June 2026 semiannual financial disclosure, not an audit opinion",
+          "url": "https://geco.amf-france.org/back-office/document/download/429960"
+        },
+        {
+          "label": "Exact EURSAFO native registers and share-class identity",
+          "url": "https://public-api.spiko.io/share-classes/eurSAFO"
+        },
+        {
+          "label": "Exact current EURSAFO share total and own NAV",
+          "url": "https://public-api.spiko.io/share-classes/eurSAFO/totals"
+        }
+      ],
+      "notes": "Exact EURSAFO EUR share class FR0014015LD3, fund 59c2c924-ebf8-492d-a4b0-72d72ebf61e6; Ethereum 0x0990b149e915cb08e2143a5c6f669c907eddc8b0 and the issuer eight-register roster, independently verified Solana mint at finalized slot 452397907. Limited fund claim rests on exact prospectus/KID rights plus current token/deployment corroboration. Limited portfolio hedge rests on filed portfolio-wide TRS strategy and identity-bound 1 October physical equity, signed derivative and cash inventory, externally anchored by the confirmed AMF report. Signed swap legs are retained as distinct economic concepts, never absolute reserve weights. No complete hedge/NAV assurance, collateral netting/reuse, custody continuity or funded stressed-recovery grade is asserted. The four unavailable components retain issuer-undisclosed charges; reserves and unknown exposure percentages remain unchanged. October 1 evidence is eligible only after its reviewed UTC day, never in an earlier capture.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSegregation": {
+          "quality": "limited"
+        },
+        "portfolioHedge": {
+          "quality": "limited"
+        },
+        "navAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Searched exact share-class totals/NAV APIs, current itemized SAFO holdings, prospectus and verified June semiannual assets/liabilities report. No current complete assets-to-matching-liabilities reconciliation across every share class and eight native registers, with circulation exclusions and independently reconciled valuation residuals, was recovered. Aggregate share totals and a non-audited June filing do not close current reconciliation.",
+          "sourceUrl": "https://public-api.spiko.io/fund-assets/?fundId=59c2c924-ebf8-492d-a4b0-72d72ebf61e6"
+        },
+        "counterpartyAndCollateral": {
+          "applicability": "unavailable",
+          "rationale": "Searched exact EUR KID, SAFO-specific prospectus and dated physical/signed-swap inventory. The strategy, collateral policy and counterparty risks are documented, but dated complete posted/received collateral exposures, actual reuse, enforceable netting and independently verified current allocation are not disclosed by those sources.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Searched exact EUR KID and prospectus depositary/custodian provisions. CACEIS and legal separation are documented; the complete current itemized immediate custody/subcustody locations, allocations and continuity/replacement protections for the whole physical/derivative/collateral book remain unverified.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Searched exact EUR KID default sections and SAFO prospectus risk/redemption/collateral terms. Legal separation and counterparty-default market/currency risk are documented; the exact funded stressed-recovery resources and priority for every swap/collateral/portfolio residual were not established. Ordinary redemption and daily unwind are not funded default-recovery proof.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/KID_eurSAFO_EN.pdf"
+        }
+      }
+    }
+  ]
+}

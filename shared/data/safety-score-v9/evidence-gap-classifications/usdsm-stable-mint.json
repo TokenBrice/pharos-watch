@@ -1,0 +1,426 @@
+{
+  "entries": [
+    {
+      "_order": 519,
+      "id": "uw-usdsm-stable-mint-bf866766d87cb3ce",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:4fc3f113e20d941531f8fb20",
+        "source:8b6c098edf46ffb2d012ffba"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ecd366ef47873fe0295e2ff",
+        "surface:11f38e5ac810b453f580e6d5",
+        "surface:f0769270e10de79e55aed18e",
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:29960eca35ffa86a9fd720aa",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:de7f78abadc0bb0c3b3bb77f",
+        "surface:690c019d5fdab16d36a62ea9"
+      ],
+      "rationale": "No current measured whole-book USDSM reserve denominator and itemized amounts/weights are published on the issuer, FAQ, whitepaper, legal or developer reporting surfaces. 102% backing, cash/HQLA descriptions and three-bank safeguarding do not determine actual composition; the 30% deposit floor cannot be converted into 30/70 weights. Supply feeds and account transaction reports are not reserve reports."
+    },
+    {
+      "_order": 520,
+      "id": "uw-usdsm-stable-mint-a1277a4ad5387ead",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:616b0c4bb917a5b05e3d731b",
+        "source:662ba5429d3129c5ea38bf53"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ecd366ef47873fe0295e2ff",
+        "surface:11f38e5ac810b453f580e6d5",
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:29960eca35ffa86a9fd720aa",
+        "surface:de7f78abadc0bb0c3b3bb77f",
+        "surface:690c019d5fdab16d36a62ea9",
+        "surface:db613273d18a4212646de1d6"
+      ],
+      "rationale": "The exact whole-supply-versus-reserves reconciliation cadence/mechanism is not published. Mint-after-received-deposit, unique mint request IDs, signed on-chain supply, user account statements and unspecified regular regulatory reporting do not establish daily/monthly reconciliation of all four-chain liabilities against safeguarded assets. No reconciliation tier is inferred."
+    },
+    {
+      "_order": 891,
+      "id": "uw-usdsm-stable-mint-dc6a35d343b2f8bf",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "componentKey": "control:mint-meta:usdsm-stable-mint:5951c00b5ef7965fec9f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:23aa05b4492b570133ae2349",
+        "source:09e4c6d528961452c76f57e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ecd366ef47873fe0295e2ff",
+        "surface:11f38e5ac810b453f580e6d5",
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:29960eca35ffa86a9fd720aa",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:db613273d18a4212646de1d6",
+        "surface:f2a33f1d436a756f7ece5e44"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact privileged EOA keyCustody factor. Issuer Utila MPC statements disclose no independently evidenced authorization quorum, signer identities/independence, recovery policy or exact mapping to the admin/upgrade/minter and additional minter EOAs. Prior issuer/FAQ/legal/whitepaper/contract search establishes offchain nondisclosure. Retain separate execution/reach and incident gaps U."
+    },
+    {
+      "_order": 892,
+      "id": "uw-usdsm-stable-mint-946deb2b81142e9e",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "componentKey": "control:mint-meta:usdsm-stable-mint:8ea62eea76364fb14c11",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:23aa05b4492b570133ae2349",
+        "source:09e4c6d528961452c76f57e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ecd366ef47873fe0295e2ff",
+        "surface:11f38e5ac810b453f580e6d5",
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:29960eca35ffa86a9fd720aa",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:db613273d18a4212646de1d6",
+        "surface:f2a33f1d436a756f7ece5e44"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact privileged EOA keyCustody factor. Issuer Utila MPC statements disclose no independently evidenced authorization quorum, signer identities/independence, recovery policy or exact mapping to the admin/upgrade/minter and additional minter EOAs. Prior issuer/FAQ/legal/whitepaper/contract search establishes offchain nondisclosure. Retain separate execution/reach and incident gaps U."
+    },
+    {
+      "_order": 893,
+      "id": "uw-usdsm-stable-mint-ad598f9a9a45844f",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "componentKey": "control:mint-meta:usdsm-stable-mint:bbb3136e12def53ad156",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:23aa05b4492b570133ae2349",
+        "source:09e4c6d528961452c76f57e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ecd366ef47873fe0295e2ff",
+        "surface:11f38e5ac810b453f580e6d5",
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:29960eca35ffa86a9fd720aa",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:db613273d18a4212646de1d6",
+        "surface:f2a33f1d436a756f7ece5e44"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact privileged EOA keyCustody factor. Issuer Utila MPC statements disclose no independently evidenced authorization quorum, signer identities/independence, recovery policy or exact mapping to the admin/upgrade/minter and additional minter EOAs. Prior issuer/FAQ/legal/whitepaper/contract search establishes offchain nondisclosure. Retain separate execution/reach and incident gaps U."
+    },
+    {
+      "_order": 1270,
+      "id": "campaign-lane44-usdsm-stable-mint-exit-capacity",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdsm-stable-mint:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:4ca995a391e196c29ec7a795"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:15b1bcc54a9447bd5e24a498",
+        "surface:05649301cc23575053fef1fc"
+      ],
+      "rationale": "No current same-notional immediately executable USD capacity, daily liquidity limit, funded cash inventory or request/queue depth is published on the reviewed public redemption and API surfaces. The any-amount legal par claim is eventual and screening-dependent, not measured same-notional exit capacity."
+    },
+    {
+      "_order": 1271,
+      "id": "campaign-lane44-usdsm-stable-mint-exit-cost",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdsm-stable-mint:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:554df2c1b2e3f0dce083555a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:15b1bcc54a9447bd5e24a498",
+        "surface:05649301cc23575053fef1fc"
+      ],
+      "rationale": "The issuer redemption charge is zero, but section 9.4 explicitly excludes third-party bank/intermediary charges. No complete current all-in route charge schedule or maximum cost for the requested notional is published. Issuer-zero is not all-in-zero."
+    },
+    {
+      "_order": 1272,
+      "id": "campaign-lane44-usdsm-stable-mint-exit-settlement",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdsm-stable-mint:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:32ab568b73c61cac36be90b9",
+        "source:f90bd70107c25a1e394c419c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d6c3ffaefea796d11636ac71",
+        "surface:b33fec433cc19634764a9d82",
+        "surface:15b1bcc54a9447bd5e24a498",
+        "surface:05649301cc23575053fef1fc"
+      ],
+      "rationale": "Without undue delay, private-platform indicative periods and a surviving failed-payment claim do not provide an unconditional completed-bank-receipt SLA. Public fiat payout docs likewise describe asynchronous banking-rail settlement that may fail after acceptance, without a numeric completion bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 574,
+      "id": "source:4fc3f113e20d941531f8fb20",
+      "value": {
+        "url": "https://stablemint.io/stablecoins/",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "Reserve structure / Backing",
+        "excerpt": "Every USDSM is backed 1:1 by Dollar denominated cash deposits and HQLA.",
+        "assertion": "The issuer states eligible classes but gives no dated whole-book amounts or actual allocation weights."
+      }
+    },
+    {
+      "_order": 575,
+      "id": "source:8b6c098edf46ffb2d012ffba",
+      "value": {
+        "url": "https://stablemint.io/faq/",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "Are USDSM and EURSM backed by real money?",
+        "excerpt": "Under these requirements, a minimum of 30% of reserve funds must be held in segregated deposit accounts at EU credit institutions.",
+        "assertion": "This is a legal minimum, not the issuer's measured actual deposit allocation."
+      }
+    },
+    {
+      "_order": 576,
+      "id": "source:616b0c4bb917a5b05e3d731b",
+      "value": {
+        "url": "https://docs.stablemint.io/feed/supply.md",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "Supply feed",
+        "excerpt": "Total and circulating supply, aggregated across every chain.",
+        "assertion": "A signed supply feed is disclosed, not a cadence or independent mechanism reconciling all liabilities against actual reserves."
+      }
+    },
+    {
+      "_order": 577,
+      "id": "source:662ba5429d3129c5ea38bf53",
+      "value": {
+        "url": "https://stablemint.io/faq/",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "How are the reserves safeguarded?",
+        "excerpt": "As an authorised EMI, Stable Mint is subject to regular regulatory reporting requirements and examination of its reserve management practices.",
+        "assertion": "General regulatory reporting is described without an exact whole-supply reconciliation cadence."
+      }
+    },
+    {
+      "_order": 968,
+      "id": "source:23aa05b4492b570133ae2349",
+      "value": {
+        "url": "https://stablemint.io/stablecoins/",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "Custody infrastructure",
+        "excerpt": "Utila MPC — key material distributed across multiple parties, never reconstructed in a single location",
+        "assertion": "No threshold, signer identities/independence, administrative recovery bypass or mapping of this policy to either privileged EOA is given."
+      }
+    },
+    {
+      "_order": 969,
+      "id": "source:09e4c6d528961452c76f57e3",
+      "value": {
+        "url": "https://stablemint.io/faq/",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "How is my business account secured? / Custody",
+        "excerpt": "keys are split across multiple independent parties and never reconstructed.",
+        "assertion": "The general MPC statement does not provide the exact issuer-specific independent authorization quorum for privileged mint and upgrade keys."
+      }
+    },
+    {
+      "_order": 1401,
+      "id": "source:4ca995a391e196c29ec7a795",
+      "value": {
+        "url": "https://stablemint.io/legal/terms-conditions/",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-08-14",
+        "location": "Sections 9.1–9.3, any-holder redemption process",
+        "excerpt": "No minimum amount applies to redemption.",
+        "assertion": "No current same-notional immediately executable USD capacity, daily liquidity limit, funded cash inventory or request/queue depth is published on the reviewed public redemption and API surfaces. The any-amount legal par claim is eventual and screening-dependent, not measured same-notional exit capacity."
+      }
+    },
+    {
+      "_order": 1402,
+      "id": "source:554df2c1b2e3f0dce083555a",
+      "value": {
+        "url": "https://stablemint.io/legal/terms-conditions/",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-08-14",
+        "location": "Section 9.4, redemption and third-party bank charges",
+        "excerpt": "bank charges, intermediary bank fees and similar third-party charges",
+        "assertion": "The issuer redemption charge is zero, but section 9.4 explicitly excludes third-party bank/intermediary charges. No complete current all-in route charge schedule or maximum cost for the requested notional is published. Issuer-zero is not all-in-zero."
+      }
+    },
+    {
+      "_order": 1403,
+      "id": "source:32ab568b73c61cac36be90b9",
+      "value": {
+        "url": "https://stablemint.io/legal/terms-conditions/",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-08-14",
+        "location": "Sections 9.4, 9.6 and 9.7, timing and failed remittance",
+        "excerpt": "Published processing periods are indicative operational information only",
+        "assertion": "Without undue delay, private-platform indicative periods and a surviving failed-payment claim do not provide an unconditional completed-bank-receipt SLA. Public fiat payout docs likewise describe asynchronous banking-rail settlement that may fail after acceptance, without a numeric completion bound."
+      }
+    },
+    {
+      "_order": 1404,
+      "id": "source:f90bd70107c25a1e394c419c",
+      "value": {
+        "url": "https://docs.stablemint.io/guides/payouts-fiat.md",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": null,
+        "location": "Response warning",
+        "excerpt": "A fiat payout settles on banking-rail timescales, not API timescales, and can still fail after acceptance",
+        "assertion": "Public API acceptance is explicitly not final settlement and carries no maximum settlement duration."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1516,
+      "id": "surface:6ecd366ef47873fe0295e2ff",
+      "value": "https://stablemint.io/stablecoins/"
+    },
+    {
+      "_order": 1517,
+      "id": "surface:11f38e5ac810b453f580e6d5",
+      "value": "https://stablemint.io/faq/"
+    },
+    {
+      "_order": 1518,
+      "id": "surface:f0769270e10de79e55aed18e",
+      "value": "https://www.stablemint.io/use-cases/treasury/"
+    },
+    {
+      "_order": 1519,
+      "id": "surface:d6c3ffaefea796d11636ac71",
+      "value": "https://stablemint.io/legal/terms-conditions/"
+    },
+    {
+      "_order": 1520,
+      "id": "surface:29960eca35ffa86a9fd720aa",
+      "value": "https://stablemintpublicdocs.blob.core.windows.net/docs/StableMint_Whitepaper_USD.html"
+    },
+    {
+      "_order": 1521,
+      "id": "surface:b33fec433cc19634764a9d82",
+      "value": "https://docs.stablemint.io/llms.txt"
+    },
+    {
+      "_order": 1522,
+      "id": "surface:de7f78abadc0bb0c3b3bb77f",
+      "value": "https://docs.stablemint.io/feed/supply.md"
+    },
+    {
+      "_order": 1523,
+      "id": "surface:690c019d5fdab16d36a62ea9",
+      "value": "https://docs.stablemint.io/guides/reports.md"
+    },
+    {
+      "_order": 1524,
+      "id": "surface:db613273d18a4212646de1d6",
+      "value": "https://explorer.etherlink.com/api/v2/smart-contracts/0x7089856110b005a40e8d16da1da31313b0f60561"
+    },
+    {
+      "_order": 2421,
+      "id": "surface:f2a33f1d436a756f7ece5e44",
+      "value": "https://explorer.etherlink.com/api/v2/smart-contracts/0xe7f117f87fa650350c3e363ca2c644951d273d1f"
+    },
+    {
+      "_order": 2740,
+      "id": "surface:15b1bcc54a9447bd5e24a498",
+      "value": "https://docs.stablemint.io/guides/payouts.md"
+    },
+    {
+      "_order": 2741,
+      "id": "surface:05649301cc23575053fef1fc",
+      "value": "https://docs.stablemint.io/guides/payouts-fiat.md"
+    }
+  ]
+}

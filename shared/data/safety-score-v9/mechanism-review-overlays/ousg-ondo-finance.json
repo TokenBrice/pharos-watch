@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 92,
+      "assetId": "ousg-ondo-finance",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Ondo OUSG product disclosure",
+          "url": "https://ondo.finance/ousg"
+        },
+        {
+          "label": "Ondo OUSG trust and transparency disclosure",
+          "url": "https://docs.ondo.finance/qualified-access-products/ousg/trust-and-transparency"
+        },
+        {
+          "label": "Ondo trust and security disclosure",
+          "url": "https://docs.ondo.finance/trust-and-security"
+        }
+      ],
+      "notes": "OUSG is a unitized limited-partnership interest in Ondo I LP, and NAV Consulting has direct read-only account access and provides daily financial reports. The private 3(c)(7), Regulation D fund structure supports adequate fund claim and seniority rather than the registered-fund strong tier, while the independent daily calculation supports strong NAV valuation. No current OUSG portfolio maturity or WAM table was established, so duration and liquidity remains uncurated. 2026-07-20 follow-up: Added lossRecoveryDesign at adequate. Ondo's trust-and-transparency disclosure states that NAV Consulting, the independent fund administrator, has direct read-only access to all of Ondo I LP's accounts daily, that the full NAV-Consulting-produced financial reports are published daily (lagging the on-chain price update by up to three days), and that the Qualified Access Funds are audited annually with results provided to investors. The published daily administrator reports provide independent assets-and-liabilities-scope reporting; because the annual audit is not public, the audit tier is not claimed. durationAndLiquidity remains uncurated; no change to previously curated components. 2026-07-29 preparation-only candidate: durationAndLiquidity=known/limited. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "navValuation": {
+          "quality": "strong"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "entries": [
+    {
+      "_order": 773,
+      "id": "uw-isc-international-stable-currency-8a19195f25b60d6f",
+      "assetId": "isc-international-stable-currency",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R34)",
+      "sourcesRefs": [
+        "source:91d65e839531c097eb096fed",
+        "source:09984e3c72e93b665505fa19",
+        "source:dfacc7ef17fb6406c63860f5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:206c50a0d19d733567d8b6dc",
+        "surface:9acefa52649fbbf89c639d95",
+        "surface:a317e448d75b2d0e0d7aa2e8",
+        "surface:7d9c32021f9c4f0469d86f06",
+        "surface:e79b7f82896cf9871f90e307",
+        "surface:af0c6d4bd9ebab738c868895",
+        "surface:ade05b93701be6b2dadb2beb",
+        "surface:88c3720630cb3e46fbc02ca9",
+        "surface:f7792581bfa8b3af7d4c9498",
+        "surface:7628d59ef384021fab0cb1bd",
+        "surface:6094452a74408d420a4bca30"
+      ],
+      "rationale": "No source-dated measured whole-book composition is published. Actual dashboard code shows its Last update date is new Date(), not reserve provenance; holdings API has no source clock. isc-history dates target prices, and isc-composition is target basket units, not measured book weights. Dashboard labels holdings.ISC as ISC Liability, not self-held reserve tokens: wave1's self-reserve reading is unsupported. Whitepaper, legal disclaimer, full index and issuer-site report search supply no dated report/reconciled envelope. Do not curate visitor dates or basket quantities as current holdings."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 836,
+      "id": "source:91d65e839531c097eb096fed",
+      "value": {
+        "url": "https://isc.money/assets/index-C7fM2Vnd.js",
+        "observedAt": "2026-10-03T23:50:46Z",
+        "datumAsOf": null,
+        "location": "Dashboard Transparency Report JSX; Last update label",
+        "excerpt": "children:[\"Last update: \",new Date().toLocaleDateString()]",
+        "assertion": "Displayed update date is the visitor's current date, not a source-owned reserve timestamp. It cannot date the holdings payload."
+      }
+    },
+    {
+      "_order": 837,
+      "id": "source:09984e3c72e93b665505fa19",
+      "value": {
+        "url": "https://isc.money/api/reserve-balances",
+        "observedAt": "2026-10-03T23:50:46Z",
+        "datumAsOf": null,
+        "location": "Reserve A and B JSON objects",
+        "excerpt": "\"name\":\"Reserve A\"",
+        "assertion": "Both reserve objects publish asset balances and ISC liabilities but no holdings as-of, block, report period or dated reconciliation."
+      }
+    },
+    {
+      "_order": 838,
+      "id": "source:dfacc7ef17fb6406c63860f5",
+      "value": {
+        "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/oversight.md",
+        "observedAt": "2026-10-03T23:50:46Z",
+        "datumAsOf": null,
+        "location": "ISC Reserves Audit warning",
+        "excerpt": "The specific details of this auditing scheme are under consideration and are subject to significant changes.",
+        "assertion": "Oversight outlines future audits rather than supplying a dated reserve report."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2135,
+      "id": "surface:206c50a0d19d733567d8b6dc",
+      "value": "https://isc.money/"
+    },
+    {
+      "_order": 2136,
+      "id": "surface:9acefa52649fbbf89c639d95",
+      "value": "https://isc.money/dashboard"
+    },
+    {
+      "_order": 2137,
+      "id": "surface:a317e448d75b2d0e0d7aa2e8",
+      "value": "https://isc.money/assets/index-C7fM2Vnd.js"
+    },
+    {
+      "_order": 2138,
+      "id": "surface:7d9c32021f9c4f0469d86f06",
+      "value": "https://isc.money/api/reserve-balances"
+    },
+    {
+      "_order": 2139,
+      "id": "surface:e79b7f82896cf9871f90e307",
+      "value": "https://isc.money/api/isc-composition"
+    },
+    {
+      "_order": 2140,
+      "id": "surface:af0c6d4bd9ebab738c868895",
+      "value": "https://isc.money/api/isc-history"
+    },
+    {
+      "_order": 2141,
+      "id": "surface:ade05b93701be6b2dadb2beb",
+      "value": "https://wp.isc.money/llms.txt"
+    },
+    {
+      "_order": 2142,
+      "id": "surface:88c3720630cb3e46fbc02ca9",
+      "value": "https://wp.isc.money/how-isc-works/the-isc-reserves/basic-mechanics.md"
+    },
+    {
+      "_order": 2143,
+      "id": "surface:f7792581bfa8b3af7d4c9498",
+      "value": "https://wp.isc.money/how-isc-works/the-isc-reserves/advanced-mechanics.md"
+    },
+    {
+      "_order": 2144,
+      "id": "surface:7628d59ef384021fab0cb1bd",
+      "value": "https://wp.isc.money/how-isc-works/the-isc-reserves/oversight.md"
+    },
+    {
+      "_order": 2145,
+      "id": "surface:6094452a74408d420a4bca30",
+      "value": "https://wp.isc.money/how-isc-works/disclaimer.md"
+    }
+  ]
+}

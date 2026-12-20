@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 47,
+      "assetId": "cash-phantom",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Bridge Building stablecoin terms (segregated accounts, assigned redemption right, and denial of reserve property interests)",
+          "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc"
+        },
+        {
+          "label": "Bridge reserve-management documentation (configurable platform provider menu)",
+          "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management"
+        },
+        {
+          "label": "Bridge reporting and transparency documentation",
+          "url": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency"
+        },
+        {
+          "label": "Phantom CASH product disclosure (bankruptcy-remote accounts at leading custodians)",
+          "url": "https://www.usecash.xyz/"
+        },
+        {
+          "label": "Bridge stablecoins FAQ (segregated account for token holders' benefit, custodied by partners BlackRock and Fidelity)",
+          "url": "https://apidocs.bridge.xyz/platform/issuance/faq"
+        }
+      ],
+      "notes": "The original July 20 review start and all sibling component pins are preserved. CASH's binding BBI terms require segregated reserve accounts but expressly deny holders direct or indirect reserve property interests and condition the assigned contractual redemption right on eligible Bridge-user status; claimAndSegregation remains weak. The platform-level BlackRock/Fidelity custody statement supported the original limited custodyContinuity finding, without CASH-specific provider weights, encumbrance, replacement or recovery evidence. Correction on 2026-10-20: the original assuranceAndReconciliation weak grade was justified only by missing public report output and independent examination, not a measured financial failure. Current reporting documentation expressly says the transparency API is public and needs no key; the CASH dashboard also publishes dated supply and reserve comparisons. These issuer disclosures do not themselves establish a dated independent CASH financial engagement, and no such report was retrieved. Replace only this unsupported weak grade with unavailable; no favorable assurance quality, reserve composition, surplus or maturity credit is inferred. Source-scoped correction. No review date or historical observation is renewed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Bridge reporting page offers independent quarterly attestations for an additional fee but does not publish a dated CASH-specific engagement. Public issuer supply/reserve comparisons and a daily reserve policy establish neither independent financial assurance nor an observed assurance failure. The former weak grade inferred a measured deficiency from unavailable evidence.",
+          "sourceUrl": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1526 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 258,
+      "reviewId": "i27nbasisb-gho-aave-0c195a3ff34c61f7b601-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1755467441,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4832b3e0d698a96340b5f520",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:6c919d80c636b21d04bdfb8a",
+        "surface:ce1cb43d65f0889f004de263"
+      ],
+      "sourcesRefs": [
+        "source:70c2a7841787a5093b4123a5",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:528083e9db48204a8f5b0e00",
+        "source:14e72da3ebb5036a94b78674",
+        "source:336a6faa6089d8874aee4408",
+        "source:b211943565a30da79a2c3e47",
+        "source:32ad2692414514ca9abae9a7",
+        "source:58fa0a3ce5762bd43861df4c",
+        "source:85347704644de016df64d602",
+        "source:5ee1522805737f2c90c9f180",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 259,
+      "reviewId": "i27nbasisb-gho-aave-20d8bb91511d7558d775-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1719102305,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f85c75f5c27d940de5765b1f",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:69605204aa5841cf214ec115",
+        "surface:6ce41c76b20d4568220a03af"
+      ],
+      "sourcesRefs": [
+        "source:6fa6cf00f66e22431f756d75",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:fcd20fe501dcd32f811dcc0b",
+        "source:874a18b129aec23193fbe76d",
+        "source:3ebd3dc612dd3e519527ee24",
+        "source:c1515f36a3f2075648bd939b",
+        "source:dd5d67b562e70dfd364a05db",
+        "source:7bed56b1f78b5cbbefdd0f52",
+        "source:85347704644de016df64d602",
+        "source:02db6864234122b71fa88ccd",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 260,
+      "reviewId": "i27nbasisb-gho-aave-5a7319fc17c2b9f00316-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1745520310,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:02b5fd891e0d17f50a676337",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:f5bb4812b357b7a0b2b0045e",
+        "surface:3bf22c5e3c01684cb31b19e8"
+      ],
+      "sourcesRefs": [
+        "source:ea250565b282bf0ae1dc5d1b",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:4793f1000cccc44189e71b4f",
+        "source:85347704644de016df64d602",
+        "source:eb738c604b8ccdbc90187a32",
+        "source:534a92b232dbe4d1782a4afa",
+        "source:91e341ed47de6c37323fe7b9",
+        "source:2d2f80f000cafd428bec91b5",
+        "source:895e9f0489304c948d4a5a94",
+        "source:623c4a2b81419e47531e8a74",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 261,
+      "reviewId": "i27nbasisb-gho-aave-5b35e2e3ecf8f8f48c33-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1747221105,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ed9603eab0375f3a7f310884",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:d7a5964c760b19fde0b924ef",
+        "surface:39a13074b236dc3bb009116a"
+      ],
+      "sourcesRefs": [
+        "source:336ba0637d0c555ec32cbfa7",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:8614ee96e25aac194f0e0574",
+        "source:dc72a082d636f8c5462d065a",
+        "source:23d5ca86000449d368620912",
+        "source:85347704644de016df64d602",
+        "source:0a19fa872915a68e5c6d477e",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:27dbd0d609396715a157c9d1",
+        "source:a412a40aac8d69294d9ead04",
+        "source:cac74f98436c2de07a7842d1",
+        "source:58790dc81873a920b0b54f2c"
+      ]
+    },
+    {
+      "_order": 262,
+      "reviewId": "i27nbasisb-gho-aave-a0389468bc61966b4606-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1758314717,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e7573f0dc93d0bf4a6f05cb5",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:c168588348ac07ffdb60155d",
+        "surface:80de10e533b2e10ee3db2c0d"
+      ],
+      "sourcesRefs": [
+        "source:4b574ddeb10495e4d8258ff9",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:caa3b1dcbbc797ae78c32a5a",
+        "source:8e81023339274491595c6b53",
+        "source:9d8ac16ed21b08dac1608242",
+        "source:85347704644de016df64d602",
+        "source:f638fb22ab6bd460356868f9",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:792519d2d3d876225ac65c12",
+        "source:5e389fe4f83ba174f1a65724",
+        "source:ee41c1eb00bbd61d06bd47de",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 263,
+      "reviewId": "i27nbasisb-gho-aave-beac7f8b4c0049f1ae0d-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1781700008,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a74c3f2cf539a6f63d37235f",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:ea00bfca26c4ffb71eb234c6",
+        "surface:a2b76acf7805e6e8a9c2f13d"
+      ],
+      "sourcesRefs": [
+        "source:20e053dc8ce33d9af6b58687",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:07f0f9f65d738dc265cff24d",
+        "source:85347704644de016df64d602",
+        "source:c81e56a016950c1c1002b9a4",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:46e3423fb8c6baeea878261f",
+        "source:7c65fef7f87255a1c37dffa4",
+        "source:ca44569ca597bf56655065cf",
+        "source:d3407cde5a885b9cccfbdf50",
+        "source:c0f76a96db4b3a9410502ad2",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 264,
+      "reviewId": "i27nbasisb-gho-aave-dd1e7c812298a15fb38a-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1767687252,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2791fd6de75027d7aa6f7873",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:2074861dec568641d33d697d",
+        "surface:497b9ff8cc15a02fd2ff85cd"
+      ],
+      "sourcesRefs": [
+        "source:9976983941ae2b49d1d7f760",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:385d28a2a19a55dadfb9d877",
+        "source:e3c81dd6fe6229c48ce7baf0",
+        "source:d3fa46d6c5973d80a7e374fc",
+        "source:c3fdbc438daf7e80350dc008",
+        "source:85347704644de016df64d602",
+        "source:faadaa9314d636306bdcbdcb",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:156800d74f64c0538bf37b2e",
+        "source:d11bd3e22f0ef7a61f627cee",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 265,
+      "reviewId": "i27nbasisb-gho-aave-ee5ec5552261d13e3572-20261011",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1736362335,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:31c4250db35ad041401d7dbd",
+        "surface:02c64b1051fd7884deb938bc",
+        "surface:0184534e1f42332495b597f8",
+        "surface:bc9683fab761c015a1f625c6",
+        "surface:223f8561eef42306478fd0fb",
+        "surface:419a4064bcd935015f54083c"
+      ],
+      "sourcesRefs": [
+        "source:5345603a4fa69812d00bf8fe",
+        "source:c0893b6def7eaff6e50310f3",
+        "source:06af2110eebd24173a34452a",
+        "source:cf7261fbe3f1bde04d39ff4a",
+        "source:db0db33c9ef639be68a34be7",
+        "source:afd401cf84e623c678d841d3",
+        "source:96526e2f204bfdbb30635cc3",
+        "source:4060547fcb0ed39bb597a1ee",
+        "source:85347704644de016df64d602",
+        "source:311170833a2190caba01f160",
+        "source:9d486ed3bae23aed73338970",
+        "source:8f2a1ad39553796fcb1ebd40",
+        "source:27dbd0d609396715a157c9d1"
+      ]
+    },
+    {
+      "_order": 630,
+      "reviewId": "fd02-gho-xlayer-ccip-20261020",
+      "assetId": "gho-aave",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0xde6539018b095353a40753dc54c91c68c9487d4e",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-20T22:25:09Z",
+      "reviewer": "FD02 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1782864000,
+      "windowEndSec": 1792534783,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c00edbb15c01d0097daba1c9",
+        "surface:51bb9401f793d37f7bb5d35e",
+        "surface:9490c711834489585870048a",
+        "surface:d947dd3b1a84eed9fdd96b33",
+        "surface:7167cf423d0f9a9647d9e748",
+        "surface:1ebaec1c85e277c69149ad56"
+      ],
+      "sourcesRefs": [
+        "source:dbc10b6a11edce126f8c3d29",
+        "source:04b8e37ca97d9725f9bdb526",
+        "source:c41b3f2ffae76a7af57d5a88",
+        "source:8816da782892f332c2e0f459",
+        "source:cdb2129ed538da18f185e5b7",
+        "source:32552e50bd10bd2eaef4c750",
+        "source:3b67decfde898a065304a2d7",
+        "source:79717d87df17757f52a28029",
+        "source:1eb885e54945fd4db746f233",
+        "source:c7a694873574d4eca4ba2e44",
+        "source:96c8494ac7ec4be903614e72"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1204,
+      "id": "source:70c2a7841787a5093b4123a5",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:04.077Z",
+        "location": "block 58184594; hash 0x5ab7f9c3dd85787373176e085a1aa2c8826463003520d9e8a3cd3466750b872c; timestamp 2026-10-11T01:43:25.000Z",
+        "excerpt": "Exact ink pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x3a293fa336e118900ad0f2ecfec0daa6a4dedaa1 isCursed(bytes16(selector)) reads false. Pin block 58184594, hash 0x5ab7f9c3dd85787373176e085a1aa2c8826463003520d9e8a3cd3466750b872c, timestamp 2026-10-11T01:43:25.000Z, read 2026-10-11T05:37:04.077Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1205,
+      "id": "source:c0893b6def7eaff6e50310f3",
+      "value": {
+        "label": "Full-text DefiLlama incident search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:54:11Z",
+        "location": "1299-row snapshot; all text fields; exact scoped false-positive disposition",
+        "excerpt": "Full 1299-row API response searched across ALL text fields for Aave, GHO, Chainlink, CCIP and exact chain/asset terms (research/I27NBASISb-tracker-search.json, observed 2026-10-11T05:54:11Z). No exact GHO CCIP incident match; two Aave rows are scoped to Paraswap periphery and wstETH CAPO by primary reports, not this control."
+      }
+    },
+    {
+      "_order": 1206,
+      "id": "source:528083e9db48204a8f5b0e00",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "ink token 0xfc421ad3c883bf9e7c4f42de845c4e4405799e73 maps to BurnMint pool 0xde6539018b095353a40753dc54c91c68c9487d4e, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1207,
+      "id": "source:14e72da3ebb5036a94b78674",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://explorer.inkonchain.com/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1208,
+      "id": "source:336a6faa6089d8874aee4408",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xde6539018b095353a40753dc54c91c68c9487d4e/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed latest pool rows: Burned/TokensConsumed at 58172290 (2026-10-10T22:18:21Z), Minted/TokensConsumed at 58154418; token Transfer at 58197671."
+      }
+    },
+    {
+      "_order": 1209,
+      "id": "source:b211943565a30da79a2c3e47",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 21969030; creation UTC 2025-08-17T21:50:41Z."
+      }
+    },
+    {
+      "_order": 1210,
+      "id": "source:32ad2692414514ca9abae9a7",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed latest pool rows: Burned/TokensConsumed at 58172290 (2026-10-10T22:18:21Z), Minted/TokensConsumed at 58154418; token Transfer at 58197671."
+      }
+    },
+    {
+      "_order": 1211,
+      "id": "source:58fa0a3ce5762bd43861df4c",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0xcc956689bcd775a40f31465625d4cf371f789c8f8446cb17a01ab4c3920e6793",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 21969030, timestamp 2025-08-17T21:50:41Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1212,
+      "id": "source:85347704644de016df64d602",
+      "value": {
+        "label": "CCIP provider public disclosure surface",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Public security advisories index",
+        "excerpt": "There are not any published security advisories. No exact GHO pool compromise disclosed in inspected provider sources."
+      }
+    },
+    {
+      "_order": 1213,
+      "id": "source:5ee1522805737f2c90c9f180",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and ink, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:0c195a3ff34c61f7b601 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1214,
+      "id": "source:9d486ed3bae23aed73338970",
+      "value": {
+        "label": "Primary Aave Paraswap incident scope",
+        "url": "https://governance.aave.com/t/periphery-contracts-incident-august-28-2024/18821",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Final incident report Components Affected / Impact",
+        "excerpt": "Final issuer technical report: affected Paraswap-powered swap/debt periphery adapters, not GHO CCIP pool machinery. No fan-out from issuer-name match."
+      }
+    },
+    {
+      "_order": 1215,
+      "id": "source:8f2a1ad39553796fcb1ebd40",
+      "value": {
+        "label": "Primary Aave wstETH incident scope",
+        "url": "https://governance.aave.com/t/post-mortem-exchange-rate-misallignment-on-wsteth-core-and-prime-instances/24269",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Summary / What happened",
+        "excerpt": "Primary report identifies wstETH CAPO exchange-rate misalignment on Ethereum Core/Prime; not any reviewed remote GHO CCIP control."
+      }
+    },
+    {
+      "_order": 1216,
+      "id": "source:27dbd0d609396715a157c9d1",
+      "value": {
+        "label": "Rekt searched tracker surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Current displayed index + inherited targeted GHO/CCIP searches",
+        "excerpt": "Retained targeted GHO/CCIP Rekt searches, current displayed Rekt index and provider security disclosures yield no exact GHO CCIP bridge case. Public CCIP advisory index says no published security advisories; this is a bounded searched surface, not proof that undisclosed incidents do not exist."
+      }
+    },
+    {
+      "_order": 1217,
+      "id": "source:6fa6cf00f66e22431f756d75",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:05.658Z",
+        "location": "block 513672268; hash 0xffeceb93d57cc701a5d301476f66b20137960a99efec23adfcea75328b7d9553; timestamp 2026-10-11T00:50:00.000Z",
+        "excerpt": "Exact arbitrum pool 0xb94ab28c6869466a46a42aba834ca2b3cecca5eb; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xc311a21e6fef769344eb1515588b9d535662a145 isCursed(bytes16(selector)) reads false. Pin block 513672268, hash 0xffeceb93d57cc701a5d301476f66b20137960a99efec23adfcea75328b7d9553, timestamp 2026-10-11T00:50:00.000Z, read 2026-10-11T05:37:05.658Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1218,
+      "id": "source:fcd20fe501dcd32f811dcc0b",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://arbitrum.blockscout.com/address/0x6e637e1e48025e51315d50ab96d5b3be1971a715#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1219,
+      "id": "source:874a18b129aec23193fbe76d",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 224701178; creation UTC 2024-06-23T00:25:05Z."
+      }
+    },
+    {
+      "_order": 1220,
+      "id": "source:3ebd3dc612dd3e519527ee24",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed pool Minted/TokensConsumed at 513616692 (2026-10-10T20:24:42Z) and 513604302; token Transfer at 513718493 and Approval at 513718426."
+      }
+    },
+    {
+      "_order": 1221,
+      "id": "source:c1515f36a3f2075648bd939b",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xb94ab28c6869466a46a42aba834ca2b3cecca5eb/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed pool Minted/TokensConsumed at 513616692 (2026-10-10T20:24:42Z) and 513604302; token Transfer at 513718493 and Approval at 513718426."
+      }
+    },
+    {
+      "_order": 1222,
+      "id": "source:dd5d67b562e70dfd364a05db",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x3c5b32821cd57712e686488f3ea1963b58a12b7dab715328e292d239df001c3a",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 224701178, timestamp 2024-06-23T00:25:05Z; executePayload factory creation association; null top-level created_contract and empty trace response preserved."
+      }
+    },
+    {
+      "_order": 1223,
+      "id": "source:7bed56b1f78b5cbbefdd0f52",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "arbitrum token 0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33 maps to BurnMint pool 0xb94ab28c6869466a46a42aba834ca2b3cecca5eb, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1224,
+      "id": "source:02db6864234122b71fa88ccd",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and arbitrum, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:20d8bb91511d7558d775 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1225,
+      "id": "source:ea250565b282bf0ae1dc5d1b",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:03.275Z",
+        "location": "block 48693838; hash 0xc4418db48c9997e24b29db19027267e73f8ccd6b37fbeec721b5a46bbf3bbb67; timestamp 2026-10-11T01:43:25.000Z",
+        "excerpt": "Exact gnosis pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xf5e5e1676942520995c1e39afac58a75fe1cd2bb isCursed(bytes16(selector)) reads false. Pin block 48693838, hash 0xc4418db48c9997e24b29db19027267e73f8ccd6b37fbeec721b5a46bbf3bbb67, timestamp 2026-10-11T01:43:25.000Z, read 2026-10-11T05:37:03.275Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1226,
+      "id": "source:4793f1000cccc44189e71b4f",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "gnosis token 0xfc421ad3c883bf9e7c4f42de845c4e4405799e73 maps to BurnMint pool 0xde6539018b095353a40753dc54c91c68c9487d4e, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1227,
+      "id": "source:eb738c604b8ccdbc90187a32",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://gnosis.blockscout.com/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 39729042; creation UTC 2025-04-24T18:45:10Z."
+      }
+    },
+    {
+      "_order": 1228,
+      "id": "source:534a92b232dbe4d1782a4afa",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://gnosis.blockscout.com/api/v2/transactions/0x14999d2f81332f5c4e13e575596dc60c78b247d76b58f5aee537e8f404cc3f24",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 39729042, timestamp 2025-04-24T18:45:10Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1229,
+      "id": "source:91e341ed47de6c37323fe7b9",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://gnosisscan.io/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1230,
+      "id": "source:2d2f80f000cafd428bec91b5",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xde6539018b095353a40753dc54c91c68c9487d4e/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 48620746 (2026-10-06T16:27:10Z), Minted/TokensConsumed at 48546720; token Transfer and FacilitatorBucketLevelUpdated. Explorer returned empty transaction hashes for those pool rows; no hash invented."
+      }
+    },
+    {
+      "_order": 1231,
+      "id": "source:895e9f0489304c948d4a5a94",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 48620746 (2026-10-06T16:27:10Z), Minted/TokensConsumed at 48546720; token Transfer and FacilitatorBucketLevelUpdated. Explorer returned empty transaction hashes for those pool rows; no hash invented."
+      }
+    },
+    {
+      "_order": 1232,
+      "id": "source:623c4a2b81419e47531e8a74",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and gnosis, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:5a7319fc17c2b9f00316 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1233,
+      "id": "source:336ba0637d0c555ec32cbfa7",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T05:37:42.206Z",
+        "location": "block 97244113; hash 0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec; timestamp 2026-10-11T01:43:21.000Z",
+        "excerpt": "Exact avalanche pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc isCursed(bytes16(selector)) reads false. Pin block 97244113, hash 0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec, timestamp 2026-10-11T01:43:21.000Z, read 2026-10-11T05:37:42.206Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1234,
+      "id": "source:8614ee96e25aac194f0e0574",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getcontractcreation&contractaddresses=0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 62012656; creation UTC 2025-05-14T11:11:45Z."
+      }
+    },
+    {
+      "_order": 1235,
+      "id": "source:dc72a082d636f8c5462d065a",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionByHash&txhash=0x6e4a02c755babae297c4607b7945f3434f00c9ce6c06fa7a6759aafbdc727bee",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 62012656, timestamp 2025-05-14T11:11:45Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1236,
+      "id": "source:23d5ca86000449d368620912",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "avalanche token 0xfc421ad3c883bf9e7c4f42de845c4e4405799e73 maps to BurnMint pool 0xde6539018b095353a40753dc54c91c68c9487d4e, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1237,
+      "id": "source:0a19fa872915a68e5c6d477e",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and avalanche, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:5b35e2e3ecf8f8f48c33 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1238,
+      "id": "source:a412a40aac8d69294d9ead04",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://snowtrace.io/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3/contract/43114/code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1239,
+      "id": "source:cac74f98436c2de07a7842d1",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://snowtrace.io/address/0xde6539018b095353a40753dc54c91c68c9487d4e/events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 97227889 and 97208239; token Transfer/Approval at 97234120. UI gave relative ages only; no absolute event timestamp inferred."
+      }
+    },
+    {
+      "_order": 1240,
+      "id": "source:58790dc81873a920b0b54f2c",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://snowtrace.io/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 97227889 and 97208239; token Transfer/Approval at 97234120. UI gave relative ages only; no absolute event timestamp inferred."
+      }
+    },
+    {
+      "_order": 1241,
+      "id": "source:4b574ddeb10495e4d8258ff9",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:43.626Z",
+        "location": "block 34741682; hash 0xef4605a68893b3b2cef3c5b0b7d8e429d29fa854961d8a9152d2b6e4563eabf7; timestamp 2026-10-11T01:43:26.000Z",
+        "excerpt": "Exact plasma pool 0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xaef7a922931848d2e731d5914f428b4e851d1ad5 isCursed(bytes16(selector)) reads false. Pin block 34741682, hash 0xef4605a68893b3b2cef3c5b0b7d8e429d29fa854961d8a9152d2b6e4563eabf7, timestamp 2026-10-11T01:43:26.000Z, read 2026-10-11T05:37:43.626Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1242,
+      "id": "source:caa3b1dcbbc797ae78c32a5a",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getcontractcreation&contractaddresses=0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 1385857; creation UTC 2025-09-19T20:45:17Z."
+      }
+    },
+    {
+      "_order": 1243,
+      "id": "source:8e81023339274491595c6b53",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=proxy&action=eth_getTransactionByHash&txhash=0xb38a71b1b5a12b07d4454907d310b359796334efc774b17ac2bca183dcaf7b5a",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 1385857, timestamp 2025-09-19T20:45:17Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1244,
+      "id": "source:9d8ac16ed21b08dac1608242",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "plasma token 0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3 maps to BurnMint pool 0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1245,
+      "id": "source:f638fb22ab6bd460356868f9",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and plasma, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:a0389468bc61966b4606 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1246,
+      "id": "source:792519d2d3d876225ac65c12",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://plasmascan.to/address/0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed token transaction/activity labels Approve at 34754910 and Transfer at 34726344. Pool page rendered no matching transaction entries/no pool-event names. Exact explorer API 500-block pool sample returned []: bounded display/query, not absence or a lifetime census."
+      }
+    },
+    {
+      "_order": 1247,
+      "id": "source:5e389fe4f83ba174f1a65724",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://plasmascan.to/address/0xDe6539018B095353A40753Dc54C91C68c9487D4E#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1248,
+      "id": "source:ee41c1eb00bbd61d06bd47de",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://plasmascan.to/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed token transaction/activity labels Approve at 34754910 and Transfer at 34726344. Pool page rendered no matching transaction entries/no pool-event names. Exact explorer API 500-block pool sample returned []: bounded display/query, not absence or a lifetime census."
+      }
+    },
+    {
+      "_order": 1249,
+      "id": "source:20e053dc8ce33d9af6b58687",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:31.920Z",
+        "location": "block 112340429; hash 0xbe0b8cecca91ba1c30d24ab4b92adec0768bdaeac73c46b54ae95db785975735; timestamp 2026-10-11T01:43:26.000Z",
+        "excerpt": "Exact monad pool 0xa5ae05b71c3f170e12e7620fdf7679721aec1ec8; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x99dfca5d88f4d9c023531f4403966b8d61562acd isCursed(bytes16(selector)) reads false. Pin block 112340429, hash 0xbe0b8cecca91ba1c30d24ab4b92adec0768bdaeac73c46b54ae95db785975735, timestamp 2026-10-11T01:43:26.000Z, read 2026-10-11T05:56:31.920Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1250,
+      "id": "source:07f0f9f65d738dc265cff24d",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "monad token 0xfc421ad3c883bf9e7c4f42de845c4e4405799e73 maps to BurnMint pool 0xa5ae05b71c3f170e12e7620fdf7679721aec1ec8, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1251,
+      "id": "source:c81e56a016950c1c1002b9a4",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and monad, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:beac7f8b4c0049f1ae0d bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1252,
+      "id": "source:46e3423fb8c6baeea878261f",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://monadscan.com/address/0xC47c2549657B9Cd51D10392502Db15F5694D28A4#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1253,
+      "id": "source:7c65fef7f87255a1c37dffa4",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://monadscan.com/address/0xa5ae05b71c3f170e12e7620fdf7679721aec1ec8#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed pool page has zero ordinary transactions, one internal creation and more than ten token transfers; no matching ordinary transaction entries. Token page displays Approve/Transfer activity. No pool-event-name list rendered; empty recent sample is not an absence claim."
+      }
+    },
+    {
+      "_order": 1254,
+      "id": "source:ca44569ca597bf56655065cf",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://monadscan.com/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 81877303; creation UTC 2026-06-17T12:40:08Z."
+      }
+    },
+    {
+      "_order": 1255,
+      "id": "source:d3407cde5a885b9cccfbdf50",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://monadscan.com/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed pool page has zero ordinary transactions, one internal creation and more than ten token transfers; no matching ordinary transaction entries. Token page displays Approve/Transfer activity. No pool-event-name list rendered; empty recent sample is not an absence claim."
+      }
+    },
+    {
+      "_order": 1256,
+      "id": "source:c0f76a96db4b3a9410502ad2",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://monadscan.com/tx/0xb0f133f16e465d7c419f356f717d4bf99da72fefd6082aa462a16b11e40b4368",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 81877303, timestamp 2026-06-17T12:40:08Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1257,
+      "id": "source:9976983941ae2b49d1d7f760",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:41.762Z",
+        "location": "block 101776344; hash 0x23a13b0814dd0a2bafff4a0fe13f8d0e5ce4f06ed876159c22980b10a28c31d8; timestamp 2026-10-11T01:43:20.000Z",
+        "excerpt": "Exact mantle pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x91e2186e93f0eceddcdf9850078f104dab085e79 isCursed(bytes16(selector)) reads false. Pin block 101776344, hash 0x23a13b0814dd0a2bafff4a0fe13f8d0e5ce4f06ed876159c22980b10a28c31d8, timestamp 2026-10-11T01:43:20.000Z, read 2026-10-11T05:37:41.762Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1258,
+      "id": "source:385d28a2a19a55dadfb9d877",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=contract&action=getcontractcreation&contractaddresses=0xfc421ad3c883bf9e7c4f42de845c4e4405799e73",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 89778470; creation UTC 2026-01-06T08:14:12Z."
+      }
+    },
+    {
+      "_order": 1259,
+      "id": "source:e3c81dd6fe6229c48ce7baf0",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=logs&action=getLogs&address=0xde6539018b095353a40753dc54c91c68c9487d4e&fromBlock=101775845&toBlock=101776344&page=1&offset=100",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Pool page empty transaction table is an indexing/display gap, not absence. Exact explorer API sample decodes TokensConsumed/Minted at 101776168 (2026-10-11T01:37:28Z), tx 0xdbfc943c5bacba1d6c50dd232e7ddc09f4bb5165102f588b04cf94629651629c; token matching Transfer/FacilitatorBucketLevelUpdated. Token page displays Approve/Transfer activity."
+      }
+    },
+    {
+      "_order": 1260,
+      "id": "source:d3fa46d6c5973d80a7e374fc",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=proxy&action=eth_getTransactionByHash&txhash=0xa3fcdc512b9486fdc4f417ddda057c121e6610c1d92cb2bd46210f45cd632d6f",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 89778470, timestamp 2026-01-06T08:14:12Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1261,
+      "id": "source:c3fdbc438daf7e80350dc008",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "mantle token 0xfc421ad3c883bf9e7c4f42de845c4e4405799e73 maps to BurnMint pool 0xde6539018b095353a40753dc54c91c68c9487d4e, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1262,
+      "id": "source:faadaa9314d636306bdcbdcb",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and mantle, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:dd1e7c812298a15fb38a bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 1263,
+      "id": "source:156800d74f64c0538bf37b2e",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://mantlescan.xyz/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3#code",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1264,
+      "id": "source:d11bd3e22f0ef7a61f627cee",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://mantlescan.xyz/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Pool page empty transaction table is an indexing/display gap, not absence. Exact explorer API sample decodes TokensConsumed/Minted at 101776168 (2026-10-11T01:37:28Z), tx 0xdbfc943c5bacba1d6c50dd232e7ddc09f4bb5165102f588b04cf94629651629c; token matching Transfer/FacilitatorBucketLevelUpdated. Token page displays Approve/Transfer activity."
+      }
+    },
+    {
+      "_order": 1265,
+      "id": "source:5345603a4fa69812d00bf8fe",
+      "value": {
+        "label": "Pinned exact-pool emergency reads",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:04.895Z",
+        "location": "block 52446831; hash 0x8742ce4c185fb455e803d70e804a48e39bc77ee0c3d10bd6dfd314639d5db3d1; timestamp 2026-10-11T01:43:29.000Z",
+        "excerpt": "Exact base pool 0x98217a06721ebf727f2c8d9ad7718ec28b7aae34; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 isCursed(bytes16(selector)) reads false. Pin block 52446831, hash 0x8742ce4c185fb455e803d70e804a48e39bc77ee0c3d10bd6dfd314639d5db3d1, timestamp 2026-10-11T01:43:29.000Z, read 2026-10-11T05:37:04.895Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 1266,
+      "id": "source:06af2110eebd24173a34452a",
+      "value": {
+        "label": "Verified exact-chain pool implementation",
+        "url": "https://base.blockscout.com/address/0x06179f7C1be40863405f374E7f5F8806c728660A?tab=contract",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified source/ABI; source recovered by read-only explorer scout and reviewed by curator",
+        "excerpt": "UpgradeableBurnMintTokenPool exposes getSupportedChains, getRmnProxy and inbound/outbound RateLimiter.TokenBucket getters; tuple order tokens,lastUpdated,isEnabled,capacity,rate. No direct paused getter in inspected ABI; CursedByRMN error binds subject curse path."
+      }
+    },
+    {
+      "_order": 1267,
+      "id": "source:cf7261fbe3f1bde04d39ff4a",
+      "value": {
+        "label": "Exact token creation association",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Address/contract creation association",
+        "excerpt": "Explorer maps exact token to creation transaction at block 24786494; creation UTC 2025-01-08T18:52:15Z."
+      }
+    },
+    {
+      "_order": 1268,
+      "id": "source:db0db33c9ef639be68a34be7",
+      "value": {
+        "label": "Exact token explorer activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address token activity; transaction labels are not fabricated event names",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 52438674 (2026-10-10T21:11:35Z), Minted/TokensConsumed at 52437030; token Transfer/Approval."
+      }
+    },
+    {
+      "_order": 1269,
+      "id": "source:afd401cf84e623c678d841d3",
+      "value": {
+        "label": "Exact pool explorer activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x98217a06721ebf727f2c8d9ad7718ec28b7aae34/logs?items_count=10",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address event/activity rows; no lifetime claim",
+        "excerpt": "Displayed pool Burned/TokensConsumed at 52438674 (2026-10-10T21:11:35Z), Minted/TokensConsumed at 52437030; token Transfer/Approval."
+      }
+    },
+    {
+      "_order": 1270,
+      "id": "source:96526e2f204bfdbb30635cc3",
+      "value": {
+        "label": "Exact token creation timestamp",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x7142397f5857e3f4b7fa7e328d8bd1ba662c55e7f9c36833c65a5fbbaaeeb753",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact token creation boundary block 24786494, timestamp 2025-01-08T18:52:15Z; Broader start than later current pool creation."
+      }
+    },
+    {
+      "_order": 1271,
+      "id": "source:4060547fcb0ed39bb597a1ee",
+      "value": {
+        "label": "Exact Chainlink GHO token/pool map",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-11T06:00:29Z",
+        "location": "Listed Networks table",
+        "excerpt": "base token 0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee maps to BurnMint pool 0x98217a06721ebf727f2c8d9ad7718ec28b7aae34, v1.5.1. Other token/chain rows are not covered by this review."
+      }
+    },
+    {
+      "_order": 1272,
+      "id": "source:311170833a2190caba01f160",
+      "value": {
+        "label": "Aave issuer cross-chain architecture and scoped announcement review",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Cross-Chain Token Model / GHO Integration; predecessor searches retained",
+        "excerpt": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and base, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:ee5ec5552261d13e3572 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 3608,
+      "id": "source:dbc10b6a11edce126f8c3d29",
+      "value": {
+        "label": "Aave exact GHO deployment registry",
+        "url": "https://aave.com/docs/ecosystem/gho",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "GHO deployments and bridging",
+        "excerpt": "The current issuer directory identifies X Layer GHO 0xDe6539018B095353A40753Dc54C91C68c9487D4E and pool 0xA5Ba213867E175A182a5dd6A9193C6158738105A, with Chainlink CCIP bridging."
+      }
+    },
+    {
+      "_order": 3609,
+      "id": "source:04b8e37ca97d9725f9bdb526",
+      "value": {
+        "label": "Chainlink exact GHO rail directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/GHO",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "X Layer token row",
+        "excerpt": "The live CCIP mainnet GHO directory independently matches this X Layer token and BurnMintTokenPool 1.5.1 address; no route substitution is used."
+      }
+    },
+    {
+      "_order": 3610,
+      "id": "source:c41b3f2ffae76a7af57d5a88",
+      "value": {
+        "label": "Exact X Layer CCIP pool explorer events",
+        "url": "https://www.oklink.com/xlayer/address/0xA5Ba213867E175A182a5dd6A9193C6158738105A",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Events tab, latest 25 events rendered in Chromium",
+        "excerpt": "Recovered the actual event table after the initial API-loading/400 response. Latest listed events are Minted and TokensConsumed at block 69970061, transaction 0x5d94a64e1ffc7505bc0c01369dd95c43f9aaca82575bd65ee8f1a07b75702279 on 2026-09-07; older Burned events at blocks 69556146 and 66778218 and ChainConfigured at 65627373 are shown. This bounded latest-25 explorer surface is not an exhaustive lifetime log census."
+      }
+    },
+    {
+      "_order": 3611,
+      "id": "source:8816da782892f332c2e0f459",
+      "value": {
+        "label": "X Layer explicit-block CCIP emergency-state reads",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Block 73765747 / 0x4f94029985013a45c774f8cf040a7c9e037054fc03fb7d48dd97508e9c2e0e4e / 2026-10-20T22:19:43Z; local FD02-xlayer-identity.json and FD02-xlayer-emergency-state.json",
+        "excerpt": "Pinned calls identify getToken() as the exact GHO token, typeAndVersion() as BurnMintTokenPool 1.5.1, and getRmnProxy() as 0x326b01f673681dad72cd386cce12fff717be32cd. All nine configured remote-chain isCursed(bytes16) reads return false; the GLOBAL_CURSE_SUBJECT 0x01000000000000000000000000000001 also returns false. All nine inbound and nine outbound limiter states are enabled with 5000000000000000000000000 available tokens/capacity and rate 1000000000000000000000. These states rule out an observed current RMN curse or exhausted configured bucket at this block, not every possible outage or unreported incident."
+      }
+    },
+    {
+      "_order": 3612,
+      "id": "source:cdb2129ed538da18f185e5b7",
+      "value": {
+        "label": "Issuer GHO CCIP security discussion, explicitly a testnet proposal",
+        "url": "https://governance.aave.com/t/discussion-a-second-issuer-controlled-verifier-for-cross-chain-gho-on-ccip-2-0/25771",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Post 1, 2026-10-04",
+        "excerpt": "A third-party proposal describes an additional GHO verifier running on public testnets and asks whether a pilot is worthwhile; it does not report an existing GHO/X Layer exploit or establish deployment of the proposed controls. Issuer-forum searches scoped to GHO/CCIP/X Layer incident, exploit and pause after 2026-07-01 surfaced no matching disclosed incident."
+      }
+    },
+    {
+      "_order": 3613,
+      "id": "source:32552e50bd10bd2eaef4c750",
+      "value": {
+        "label": "Chainlink public security reporting surface",
+        "url": "https://chain.link/security",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Security and Report a bug",
+        "excerpt": "Provider surface describes regular audits and official HackerOne/Immunefi reporting channels. This is not a complete incident register or a zero-incident certification. Provider-site searches for CCIP incident/exploit/security disclosures within 2026-07-01 through 2026-10-20 found no matching disclosure."
+      }
+    },
+    {
+      "_order": 3614,
+      "id": "source:3b67decfde898a065304a2d7",
+      "value": {
+        "label": "Independent DefiLlama hacks dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Complete JSON dataset fetched 2026-10-20",
+        "excerpt": "Inspected all 1313 returned records, latest date 2026-10-19. Searches for GHO, CCIP, X Layer/XLayer and Aave found only two Aave incidents (2024 Ethereum arbitrary external call and 2026-03-12 Ethereum oracle misconfiguration), neither an X Layer GHO CCIP incident and neither within this review window."
+      }
+    },
+    {
+      "_order": 3615,
+      "id": "source:79717d87df17757f52a28029",
+      "value": {
+        "label": "Independent Rekt current disclosures",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "Current homepage and site-scoped GHO/CCIP/X Layer searches",
+        "excerpt": "Current feed reaches 2026-10-16. Site-scoped search found no X Layer or CCIP incident; GHO matches were a 2024 governance/peg article and January 2026 YO operator slippage. The latter is an external integration swap error, outside this window and not a GHO mint/CCIP failure."
+      }
+    },
+    {
+      "_order": 3616,
+      "id": "source:1eb885e54945fd4db746f233",
+      "value": {
+        "label": "Rekt YO incident scope verification",
+        "url": "https://rekt.news/yo-protocols-slippage-bomb",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "January 14 2026 article, Anatomy and Damage Control",
+        "excerpt": "The article attributes the January 12 loss to YO operator bad swap/slippage settings, identifies swap transaction 0x6aff59e800dc219ff0d1614b3dc512e7a07159197b2a6a26969a9ca25c3e33b4, and reports a YO backstop. It explicitly says no exploit/hack. It supplies no evidence of an X Layer GHO CCIP control incident."
+      }
+    },
+    {
+      "_order": 3617,
+      "id": "source:c7a694873574d4eca4ba2e44",
+      "value": {
+        "label": "CCIP reference pool emergency validation",
+        "url": "https://raw.githubusercontent.com/smartcontractkit/ccip/0df0625eea603ba8572d5382d72979a7f2b12bfb/contracts/src/v0.8/ccip/pools/TokenPool.sol",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "_validateLockOrBurn and _validateReleaseOrMint",
+        "excerpt": "Both reference pool validations query the RMN proxy with bytes16(uint128(remoteChainSelector)). This explains the nine subject encodings used in the read-only current-state calls; reference source alone is not asserted to be exact-bytecode verification of this deployment."
+      }
+    },
+    {
+      "_order": 3618,
+      "id": "source:96c8494ac7ec4be903614e72",
+      "value": {
+        "label": "CCIP reference RMN global subject semantics",
+        "url": "https://raw.githubusercontent.com/smartcontractkit/ccip/0df0625eea603ba8572d5382d72979a7f2b12bfb/contracts/src/v0.8/ccip/rmn/RMNRemote.sol",
+        "observedAt": "2026-10-20T22:25:09Z",
+        "location": "GLOBAL_CURSE_SUBJECT and isCursed(bytes16)",
+        "excerpt": "GLOBAL_CURSE_SUBJECT is 0x01000000000000000000000000000001; a global curse makes subject-specific isCursed return true. The exact deployed RMN proxy was queried independently rather than assuming reference source establishes deployed custody or upgrade closure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 647,
+      "id": "surface:4832b3e0d698a96340b5f520",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and ink, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:0c195a3ff34c61f7b601 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 648,
+      "id": "surface:02c64b1051fd7884deb938bc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-row API response searched across ALL text fields for Aave, GHO, Chainlink, CCIP and exact chain/asset terms (research/I27NBASISb-tracker-search.json, observed 2026-10-11T05:54:11Z). No exact GHO CCIP incident match; two Aave rows are scoped to Paraswap periphery and wstETH CAPO by primary reports, not this control."
+      }
+    },
+    {
+      "_order": 649,
+      "id": "surface:0184534e1f42332495b597f8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retained targeted GHO/CCIP Rekt searches, current displayed Rekt index and provider security disclosures yield no exact GHO CCIP bridge case. Public CCIP advisory index says no published security advisories; this is a bounded searched surface, not proof that undisclosed incidents do not exist."
+      }
+    },
+    {
+      "_order": 650,
+      "id": "surface:bc9683fab761c015a1f625c6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "finding": "Retained targeted GHO/CCIP Rekt searches, current displayed Rekt index and provider security disclosures yield no exact GHO CCIP bridge case. Public CCIP advisory index says no published security advisories; this is a bounded searched surface, not proof that undisclosed incidents do not exist."
+      }
+    },
+    {
+      "_order": 651,
+      "id": "surface:6c919d80c636b21d04bdfb8a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xde6539018b095353a40753dc54c91c68c9487d4e/logs?items_count=10",
+        "finding": "Displayed latest pool rows: Burned/TokensConsumed at 58172290 (2026-10-10T22:18:21Z), Minted/TokensConsumed at 58154418; token Transfer at 58197671. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact ink pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x3a293fa336e118900ad0f2ecfec0daa6a4dedaa1 isCursed(bytes16(selector)) reads false. Pin block 58184594, hash 0x5ab7f9c3dd85787373176e085a1aa2c8826463003520d9e8a3cd3466750b872c, timestamp 2026-10-11T01:43:25.000Z, read 2026-10-11T05:37:04.077Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 652,
+      "id": "surface:ce1cb43d65f0889f004de263",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/logs?items_count=10",
+        "finding": "Displayed latest pool rows: Burned/TokensConsumed at 58172290 (2026-10-10T22:18:21Z), Minted/TokensConsumed at 58154418; token Transfer at 58197671. Window begins at exact token creation 2025-08-17T21:50:41Z, block 21969030, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 653,
+      "id": "surface:f85c75f5c27d940de5765b1f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and arbitrum, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:20d8bb91511d7558d775 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 654,
+      "id": "surface:69605204aa5841cf214ec115",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xb94ab28c6869466a46a42aba834ca2b3cecca5eb/logs?items_count=10",
+        "finding": "Displayed pool Minted/TokensConsumed at 513616692 (2026-10-10T20:24:42Z) and 513604302; token Transfer at 513718493 and Approval at 513718426. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact arbitrum pool 0xb94ab28c6869466a46a42aba834ca2b3cecca5eb; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xc311a21e6fef769344eb1515588b9d535662a145 isCursed(bytes16(selector)) reads false. Pin block 513672268, hash 0xffeceb93d57cc701a5d301476f66b20137960a99efec23adfcea75328b7d9553, timestamp 2026-10-11T00:50:00.000Z, read 2026-10-11T05:37:05.658Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 655,
+      "id": "surface:6ce41c76b20d4568220a03af",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x7dff72693f6a4149b17e7c6314655f6a9f7c8b33/logs?items_count=10",
+        "finding": "Displayed pool Minted/TokensConsumed at 513616692 (2026-10-10T20:24:42Z) and 513604302; token Transfer at 513718493 and Approval at 513718426. Window begins at exact token creation 2024-06-23T00:25:05Z, block 224701178, earlier than the current pool start where applicable. Arbitrum address API associates the executePayload creation hash; top-level created_contract is null and trace endpoint empty, so no standalone CREATE receipt is invented."
+      }
+    },
+    {
+      "_order": 656,
+      "id": "surface:02b5fd891e0d17f50a676337",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and gnosis, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:5a7319fc17c2b9f00316 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 657,
+      "id": "surface:f5bb4812b357b7a0b2b0045e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xde6539018b095353a40753dc54c91c68c9487d4e/logs?items_count=10",
+        "finding": "Displayed pool Burned/TokensConsumed at 48620746 (2026-10-06T16:27:10Z), Minted/TokensConsumed at 48546720; token Transfer and FacilitatorBucketLevelUpdated. Explorer returned empty transaction hashes for those pool rows; no hash invented. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact gnosis pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xf5e5e1676942520995c1e39afac58a75fe1cd2bb isCursed(bytes16(selector)) reads false. Pin block 48693838, hash 0xc4418db48c9997e24b29db19027267e73f8ccd6b37fbeec721b5a46bbf3bbb67, timestamp 2026-10-11T01:43:25.000Z, read 2026-10-11T05:37:03.275Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 658,
+      "id": "surface:3bf22c5e3c01684cb31b19e8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/logs?items_count=10",
+        "finding": "Displayed pool Burned/TokensConsumed at 48620746 (2026-10-06T16:27:10Z), Minted/TokensConsumed at 48546720; token Transfer and FacilitatorBucketLevelUpdated. Explorer returned empty transaction hashes for those pool rows; no hash invented. Window begins at exact token creation 2025-04-24T18:45:10Z, block 39729042, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 659,
+      "id": "surface:ed9603eab0375f3a7f310884",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and avalanche, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:5b35e2e3ecf8f8f48c33 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 660,
+      "id": "surface:d7a5964c760b19fde0b924ef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0xde6539018b095353a40753dc54c91c68c9487d4e/events",
+        "finding": "Displayed pool Burned/TokensConsumed at 97227889 and 97208239; token Transfer/Approval at 97234120. UI gave relative ages only; no absolute event timestamp inferred. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact avalanche pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc isCursed(bytes16(selector)) reads false. Pin block 97244113, hash 0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec, timestamp 2026-10-11T01:43:21.000Z, read 2026-10-11T05:37:42.206Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 661,
+      "id": "surface:39a13074b236dc3bb009116a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73/events",
+        "finding": "Displayed pool Burned/TokensConsumed at 97227889 and 97208239; token Transfer/Approval at 97234120. UI gave relative ages only; no absolute event timestamp inferred. Window begins at exact token creation 2025-05-14T11:11:45Z, block 62012656, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 662,
+      "id": "surface:e7573f0dc93d0bf4a6f05cb5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and plasma, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:a0389468bc61966b4606 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 663,
+      "id": "surface:c168588348ac07ffdb60155d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12#events",
+        "finding": "Displayed token transaction/activity labels Approve at 34754910 and Transfer at 34726344. Pool page rendered no matching transaction entries/no pool-event names. Exact explorer API 500-block pool sample returned []: bounded display/query, not absence or a lifetime census. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact plasma pool 0x360d8aa8f6b09b7bc57af34db2eb84dd87bf4d12; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xaef7a922931848d2e731d5914f428b4e851d1ad5 isCursed(bytes16(selector)) reads false. Pin block 34741682, hash 0xef4605a68893b3b2cef3c5b0b7d8e429d29fa854961d8a9152d2b6e4563eabf7, timestamp 2026-10-11T01:43:26.000Z, read 2026-10-11T05:37:43.626Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 664,
+      "id": "surface:80de10e533b2e10ee3db2c0d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0xb77e872a68c62cfc0dfb02c067ecc3da23b4bbf3#events",
+        "finding": "Displayed token transaction/activity labels Approve at 34754910 and Transfer at 34726344. Pool page rendered no matching transaction entries/no pool-event names. Exact explorer API 500-block pool sample returned []: bounded display/query, not absence or a lifetime census. Window begins at exact token creation 2025-09-19T20:45:17Z, block 1385857, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 665,
+      "id": "surface:a74c3f2cf539a6f63d37235f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and monad, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:beac7f8b4c0049f1ae0d bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 666,
+      "id": "surface:ea00bfca26c4ffb71eb234c6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xa5ae05b71c3f170e12e7620fdf7679721aec1ec8#events",
+        "finding": "Displayed pool page has zero ordinary transactions, one internal creation and more than ten token transfers; no matching ordinary transaction entries. Token page displays Approve/Transfer activity. No pool-event-name list rendered; empty recent sample is not an absence claim. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact monad pool 0xa5ae05b71c3f170e12e7620fdf7679721aec1ec8; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x99dfca5d88f4d9c023531f4403966b8d61562acd isCursed(bytes16(selector)) reads false. Pin block 112340429, hash 0xbe0b8cecca91ba1c30d24ab4b92adec0768bdaeac73c46b54ae95db785975735, timestamp 2026-10-11T01:43:26.000Z, read 2026-10-11T05:56:31.920Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 667,
+      "id": "surface:a2b76acf7805e6e8a9c2f13d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73#events",
+        "finding": "Displayed pool page has zero ordinary transactions, one internal creation and more than ten token transfers; no matching ordinary transaction entries. Token page displays Approve/Transfer activity. No pool-event-name list rendered; empty recent sample is not an absence claim. Window begins at exact token creation 2026-06-17T12:40:08Z, block 81877303, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 668,
+      "id": "surface:2791fd6de75027d7aa6f7873",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and mantle, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:dd1e7c812298a15fb38a bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 669,
+      "id": "surface:2074861dec568641d33d697d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=logs&action=getLogs&address=0xde6539018b095353a40753dc54c91c68c9487d4e&fromBlock=101775845&toBlock=101776344&page=1&offset=100",
+        "finding": "Pool page empty transaction table is an indexing/display gap, not absence. Exact explorer API sample decodes TokensConsumed/Minted at 101776168 (2026-10-11T01:37:28Z), tx 0xdbfc943c5bacba1d6c50dd232e7ddc09f4bb5165102f588b04cf94629651629c; token matching Transfer/FacilitatorBucketLevelUpdated. Token page displays Approve/Transfer activity. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact mantle pool 0xde6539018b095353a40753dc54c91c68c9487d4e; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0x91e2186e93f0eceddcdf9850078f104dab085e79 isCursed(bytes16(selector)) reads false. Pin block 101776344, hash 0x23a13b0814dd0a2bafff4a0fe13f8d0e5ce4f06ed876159c22980b10a28c31d8, timestamp 2026-10-11T01:43:20.000Z, read 2026-10-11T05:37:41.762Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 670,
+      "id": "surface:497b9ff8cc15a02fd2ff85cd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mantlescan.xyz/address/0xfc421ad3c883bf9e7c4f42de845c4e4405799e73#events",
+        "finding": "Pool page empty transaction table is an indexing/display gap, not absence. Exact explorer API sample decodes TokensConsumed/Minted at 101776168 (2026-10-11T01:37:28Z), tx 0xdbfc943c5bacba1d6c50dd232e7ddc09f4bb5165102f588b04cf94629651629c; token matching Transfer/FacilitatorBucketLevelUpdated. Token page displays Approve/Transfer activity. Window begins at exact token creation 2026-01-06T08:14:12Z, block 89778470, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 671,
+      "id": "surface:31c4250db35ad041401d7dbd",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/arfc-gho-cross-chain-launch/17616",
+        "finding": "Reused predecessor Aave announcement/governance searches for GHO, CCIP and base, plus primary cross-chain launch architecture. No exact bridge-meta:gho-aave:ee5ec5552261d13e3572 bridge-control incident found. August2023 lending-reserve pause and November2023 discount-accounting bug predate/are separate from these remote bridge controls; 2024 Paraswap periphery and 2026 wstETH CAPO reports identify other controls. Base rate-limit adjustment is throughput friction, not compromise or supply failure. Aave App/Push status and unavailable dynamic CCIP history are not used as bridge absence evidence."
+      }
+    },
+    {
+      "_order": 672,
+      "id": "surface:223f8561eef42306478fd0fb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x98217a06721ebf727f2c8d9ad7718ec28b7aae34/logs?items_count=10",
+        "finding": "Displayed pool Burned/TokensConsumed at 52438674 (2026-10-10T21:11:35Z), Minted/TokensConsumed at 52437030; token Transfer/Approval. Bounded explorer display/API only; no complete creation-to-now census required or claimed. Exact base pool 0x98217a06721ebf727f2c8d9ad7718ec28b7aae34; getSupportedChains() identifies 9 current selectors. Pinned 18 directional limiter reads each enabled, current tokens/capacity 5000000000000000000000000 (5,000,000 GHO), refill 1000000000000000000000 (1,000 GHO/s); 9 RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 isCursed(bytes16(selector)) reads false. Pin block 52446831, hash 0x8742ce4c185fb455e803d70e804a48e39bc77ee0c3d10bd6dfd314639d5db3d1, timestamp 2026-10-11T01:43:29.000Z, read 2026-10-11T05:37:04.895Z. No separate global-overload call was made; no holder-freeze census or full route-history claim."
+      }
+    },
+    {
+      "_order": 673,
+      "id": "surface:419a4064bcd935015f54083c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x6bb7a212910682dcfdbd5bcbb3e28fb4e8da10ee/logs?items_count=10",
+        "finding": "Displayed pool Burned/TokensConsumed at 52438674 (2026-10-10T21:11:35Z), Minted/TokensConsumed at 52437030; token Transfer/Approval. Window begins at exact token creation 2025-01-08T18:52:15Z, block 24786494, earlier than the current pool start where applicable."
+      }
+    },
+    {
+      "_order": 1731,
+      "id": "surface:c00edbb15c01d0097daba1c9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://governance.aave.com/t/discussion-a-second-issuer-controlled-verifier-for-cross-chain-gho-on-ccip-2-0/25771",
+        "finding": "Reviewed current GHO/CCIP issuer-forum discussions and scoped after-2026-07-01 incident/exploit/pause searches. No matching disclosed X Layer GHO CCIP incident found; the cited new verifier is a testnet proposal, not activated mitigation."
+      }
+    },
+    {
+      "_order": 1732,
+      "id": "surface:51bb9401f793d37f7bb5d35e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://chain.link/security",
+        "finding": "Reviewed rail-provider security/reporting surface and date-bounded provider-site searches; no matching CCIP/X Layer GHO incident disclosure found. Reporting channels are not a complete disclosure census."
+      }
+    },
+    {
+      "_order": 1733,
+      "id": "surface:9490c711834489585870048a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/xlayer/address/0xA5Ba213867E175A182a5dd6A9193C6158738105A",
+        "finding": "Recovered exact pool event table with latest 25 events through September 7 and corroborating older burn/config events. This is a bounded explorer window, not a lifetime census. Current emergency state was separately pinned at block 73765747."
+      }
+    },
+    {
+      "_order": 1734,
+      "id": "surface:d947dd3b1a84eed9fdd96b33",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "Exact pool/token identity and recent explicit-block emergency reads are saved in FD02-xlayer-identity.json and FD02-xlayer-emergency-state.json; all nine configured subjects and global subject are uncursed and configured inbound/outbound rate buckets have positive full headroom. No RPC state was used to fabricate supply attribution or key custody."
+      }
+    },
+    {
+      "_order": 1735,
+      "id": "surface:7167cf423d0f9a9647d9e748",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1313 returned records examined for GHO, Aave, CCIP and X Layer spellings; only unrelated Ethereum Aave incidents outside the review window matched."
+      }
+    },
+    {
+      "_order": 1736,
+      "id": "surface:1ebaec1c85e277c69149ad56",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reviewed current feed and scoped site searches. The GHO-related January YO swap error and 2024 governance/peg story do not establish an incident of this exact X Layer control; no matching in-window rail incident found."
+      }
+    }
+  ]
+}

@@ -1,0 +1,330 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 114,
+      "reviewId": "i41eurotb-eurot-token-teknoloji-c4d94e69af7b57c052ce-20261011",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
+        "controlId": "eurot-ethereum-external-transfer-controller"
+      },
+      "reviewedAt": "2026-10-11T05:55:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I41EUROTb)",
+      "windowStartSec": 1713818687,
+      "windowEndSec": 1791698127,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1ef7fcb7a540e1f759742291",
+        "surface:11d0819ad6a997bb9303118e",
+        "surface:77d7130cdc662baf2e7935fe",
+        "surface:ed5bf87633609270d0e1fe1b"
+      ],
+      "sourcesRefs": [
+        "source:e5f47c03f6205041709256f1",
+        "source:3c7914bb9200fd12fc777863",
+        "source:f145e2ffac9744c23f13e828",
+        "source:c73e9d60109cb91a5a721360",
+        "source:044f55252e239f763e5ce77b",
+        "source:98e4088052f9e0b6a3283aab",
+        "source:181cee9bc966c16b27587b2c"
+      ]
+    },
+    {
+      "_order": 372,
+      "reviewId": "j36usdz-eurot-token-teknoloji-926ef7c5cef349af149c-20261011",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
+        "controlIds": [
+          "eurot-polygon-external-transfer-controller",
+          "eurot-polygon-pending-owner-external-transfer-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:20:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J36USDz)",
+      "windowStartSec": 1693266650,
+      "windowEndSec": 1791703234,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1ef7fcb7a540e1f759742291",
+        "surface:11d0819ad6a997bb9303118e",
+        "surface:77d7130cdc662baf2e7935fe",
+        "surface:536b391342614cedb800f4a9"
+      ],
+      "sourcesRefs": [
+        "source:7da1ba05ca9f3d055d55060d",
+        "source:3c7914bb9200fd12fc777863",
+        "source:08cabcd9139b232a4c331953",
+        "source:54e2c4fda6dc848a56685e7a",
+        "source:2188b503df2268f9924bf2fa",
+        "source:044f55252e239f763e5ce77b",
+        "source:98e4088052f9e0b6a3283aab",
+        "source:181cee9bc966c16b27587b2c"
+      ]
+    },
+    {
+      "_order": 691,
+      "reviewId": "k-mib-eurot-avalanche-external-transfer-20261106",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
+        "controlId": "eurot-avalanche-external-transfer-controller"
+      },
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — k-mib",
+      "windowStartSec": 1693269536,
+      "windowEndSec": 1793989574,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a2aec907cd2c313da7fb5487",
+        "surface:7ee72d2d43dcd22757213bc6",
+        "surface:61ea1a284a9a61f6d8db73d5",
+        "surface:7f226f321cd6c47d280842d3"
+      ],
+      "sourcesRefs": [
+        "source:27b2ad0a9d74818bb74ca0e4",
+        "source:0c67f1823c3c8c0c60766ec5",
+        "source:9a4149e1bc959578188c9ac1",
+        "source:ec7b04d892752fb0575ce794",
+        "source:9d7caf3b04d933c205da4439",
+        "source:76332a7da5333425f20e0a75"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 402,
+      "id": "source:e5f47c03f6205041709256f1",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:30:02.713Z",
+        "location": "research/I41EUROTb-ethereum-paused.json; block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963; timestamp 2026-10-11T05:23:35.000Z",
+        "excerpt": "Successful non-simulated paused() on exact EUROT contract returned false."
+      }
+    },
+    {
+      "_order": 404,
+      "id": "source:f145e2ffac9744c23f13e828",
+      "value": {
+        "label": "Exact displayed Ethereum events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c/logs",
+        "observedAt": "2026-10-11T05:54:14.875Z",
+        "location": "research/I41EUROTb-explorer-observations.json; displayed explorer API response",
+        "excerpt": "Exact Ethereum token explorer API displays 12 decoded events, including construction at 19713404 and owner/role/supply-manager changes; next_page_params=null. No Pause/Paused/Freeze/Wipe/EmergencyStop label in that displayed response. Index synchronization through review time is not independently established, and this is not a lifetime absence certificate. Exact paused()=false at block 26167093/hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z, keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. Account-specific freeze/KYC eligibility is not asserted for arbitrary holders. Scope is only this packet external-transfer bridge control, not counterpart inventory, native mint or sibling deployments."
+      }
+    },
+    {
+      "_order": 405,
+      "id": "source:c73e9d60109cb91a5a721360",
+      "value": {
+        "label": "Exact Ethereum first activity",
+        "url": "https://etherscan.io/tx/0xd65f7a1abe12daa0214150542a31f31a5fd7d9e47554d30b522251577dbb10d8",
+        "observedAt": "2026-10-11T01:47:12Z",
+        "location": "Retained predecessor creation; corroborated in exact explorer logs",
+        "excerpt": "Creation block 19713404, 2024-04-22T20:44:47Z."
+      }
+    },
+    {
+      "_order": 407,
+      "id": "source:98e4088052f9e0b6a3283aab",
+      "value": {
+        "label": "Issuer landing and announcement search",
+        "url": "https://www.token.com.tr/",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "Homepage and bounded indexed issuer-domain incident search",
+        "excerpt": "Retrieved landing page and product/support navigation; no exact EUROT bridge incident announcement found in consulted surfaces."
+      }
+    },
+    {
+      "_order": 408,
+      "id": "source:181cee9bc966c16b27587b2c",
+      "value": {
+        "label": "Issuer EUROT product identity",
+        "url": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "EUROT network/product disclosure",
+        "excerpt": "Euro Token was built on Avalanche C-Chain, Polygon and Ethereum."
+      }
+    },
+    {
+      "_order": 1866,
+      "id": "source:7da1ba05ca9f3d055d55060d",
+      "value": {
+        "label": "Retained pinned exact Polygon emergency state",
+        "url": "https://api-polygon-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T05:33:11.632Z",
+        "location": "research/I41EUROTb-eurot-polygon-paused.json; block95327629/hash0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c; 2026-10-11T05:31:35.000Z",
+        "excerpt": "Exact paused() returned false. This is a same-day bounded state snapshot, not lifetime safety or an all-holder freeze census."
+      }
+    },
+    {
+      "_order": 1867,
+      "id": "source:08cabcd9139b232a4c331953",
+      "value": {
+        "label": "Exact Polygon displayed explorer JSON logs",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c/logs",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "items and next_page_params",
+        "excerpt": "Recovered exact Polygon Blockscout JSON logs API, HTTP200 application/json: items=[], next_page_params=null. This is the displayed address-specific API response, not an independently certified synchronized full history, and it does not prove lifetime absence. Independent PolygonScan address page displays ProposeOwner at46913263 and exact StableCoin ABI with paused(), Freeze/Wipe/Pause/Unpause capabilities. Existing non-simulated pinned paused()=false at95327629/hash0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c (2026-10-11T05:31:35Z; observed05:33:11.632Z) is reused without date bump. No account-wide freeze census, supply-integrity guarantee or unaffected sibling-chain claim is made; Avalanche Wipe remains a separate unresolved adverse lead."
+      }
+    },
+    {
+      "_order": 1868,
+      "id": "source:54e2c4fda6dc848a56685e7a",
+      "value": {
+        "label": "Exact Polygon verified emergency ABI and displayed transaction",
+        "url": "https://polygonscan.com/address/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "StableCoin Exact Match ABI; displayed Propose Owner transaction",
+        "excerpt": "Exact ABI exposes paused() and account-specific freeze capabilities; displayed ProposeOwner block46913263 is ordinary ownership proposal, not a disclosed emergency."
+      }
+    },
+    {
+      "_order": 1869,
+      "id": "source:2188b503df2268f9924bf2fa",
+      "value": {
+        "label": "Exact Polygon successful creation receipt",
+        "url": "https://polygonscan.com/tx/0xe5adf7062c74c73eef4a71afbeed4f5e577b744020efb139b8f68ad675b49cdd",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "Contract Created / Block / Timestamp",
+        "excerpt": "Exact EURO Token created at46875219, Aug28 2023 23:50:50 UTC; success."
+      }
+    },
+    {
+      "_order": 3802,
+      "id": "source:27b2ad0a9d74818bb74ca0e4",
+      "value": {
+        "label": "EUROT Avalanche creation, exact emergency state and bounded admin-event observations",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "agents/out/k-mib-evidence/eurot-{creation-pinned,state-99607178,adminlogs-99607178}.json; state pin 99607178, hash 0xe8ac2f8186b04e1f629b41a671bf18ba527e5eda9f046707150ff97755310b11, timestamp 2026-11-06T18:26:14.000Z; creation pin 34499661, hash 0x5110a731637905f54a0cc48764f465820a3602d8da757b786b960bdc5a8ae016, timestamp 2023-08-29T00:38:56.000Z",
+        "excerpt": "Creation receipt 0x307330bd45e42690940710a7f8ef0873902d22e71345cacf0f5e7b96f3c8f872 binds the exact Avalanche EUROT contract at block 34499661. At block 99607178, owner() and supplyManager() return 0xff80b391b286887d446b1124820f87d5b049b4fb; complianceManager() returns 0xd61c0129f6c35a675db6e2a067b31e75b2573077; enforcementManager() returns 0xff80b391b286887d446b1124820f87d5b049b4fb; proposedOwner() is zero and paused() is false. Verified-ABI Pause/Paused/Unpause/Unpaused, Freeze/Unfreeze, Wipe, owner/manager and role-event topics return no matches over blocks 99557179-99607178, five completed inclusive 10000-block chunks. This is bounded observation, not proof of lifetime absence or every holder's freeze status. No state overrides or latest-state substitution were used."
+      }
+    },
+    {
+      "_order": 3803,
+      "id": "source:0c67f1823c3c8c0c60766ec5",
+      "value": {
+        "label": "Exact Avalanche EUROT explorer-verified StableCoin source and ABI",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "ContractName StableCoin; compiler v0.8.7+commit.e28d00a7; Proxy=0; contracts/StableCoin.sol",
+        "excerpt": "The verified source binds EURO Token/EUROT and exposes owner-or-supply-manager externalTransfer/externalTransferFrom, compliance-manager-or-owner pause/unpause, owner-settable managers and account-specific freeze roles. No separate validator/provider or proxy emergency getter is exposed in this contract. This source inspection does not establish the economics or health of unobserved counterpart routes."
+      }
+    },
+    {
+      "_order": 3804,
+      "id": "source:9a4149e1bc959578188c9ac1",
+      "value": {
+        "label": "Issuer homepage and bounded announcement search",
+        "url": "https://www.token.com.tr/",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "Retrieved homepage/navigation plus indexed issuer-domain EUROT hack/exploit/incident/pause and saldiri/durduruldu searches on 2026-11-06",
+        "excerpt": "No exact Avalanche EUROT control-domain incident announcement was found on the consulted issuer surfaces. This is not an exhaustive archive or an absence certificate."
+      }
+    },
+    {
+      "_order": 3805,
+      "id": "source:ec7b04d892752fb0575ce794",
+      "value": {
+        "label": "Issuer EUROT product and network identity",
+        "url": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "Euro Token (EUROT) product disclosure; undated current page retrieved 2026-11-06",
+        "excerpt": "Issuer identifies Euro Token (EUROT) on Avalanche C-Chain, Polygon and Ethereum. The product page does not provide a dated incident-history certificate."
+      }
+    },
+    {
+      "_order": 3806,
+      "id": "source:9d7caf3b04d933c205da4439",
+      "value": {
+        "label": "DefiLlama retrieved hacks corpus searched for exact asset and issuer terms",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "All 1340 retrieved rows, all row fields searched for eurot, token teknoloji and token.com.tr",
+        "excerpt": "No row matched the exact asset or issuer terms. This corpus search is not proof of absence and generic Avalanche incidents are not attributed to this controller."
+      }
+    },
+    {
+      "_order": 3807,
+      "id": "source:76332a7da5333425f20e0a75",
+      "value": {
+        "label": "Rekt retrieved index and bounded indexed exact-asset search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-11-06T18:31:33.720Z",
+        "location": "Retrieved current index plus site:rekt.news \"EUROT\" indexed search on 2026-11-06",
+        "excerpt": "No exact EUROT incident article was identified on the consulted index/search surface. The homepage and indexed query are not a complete lifetime corpus."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 214,
+      "id": "surface:1ef7fcb7a540e1f759742291",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.token.com.tr/",
+        "finding": "Searched issuer homepage/product disclosures and indexed token.com.tr EUROT/bridge incident, hack, exploit and pause terms. No exact Ethereum EUROT rail adverse announcement found on these bounded surfaces; no complete announcement-archive claim."
+      }
+    },
+    {
+      "_order": 217,
+      "id": "surface:ed5bf87633609270d0e1fe1b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c/logs",
+        "finding": "Exact Ethereum token explorer API displays 12 decoded events, including construction at 19713404 and owner/role/supply-manager changes; next_page_params=null. No Pause/Paused/Freeze/Wipe/EmergencyStop label in that displayed response. Index synchronization through review time is not independently established, and this is not a lifetime absence certificate. Exact paused()=false at block 26167093/hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z, keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. Account-specific freeze/KYC eligibility is not asserted for arbitrary holders. Scope is only this packet external-transfer bridge control, not counterpart inventory, native mint or sibling deployments."
+      }
+    },
+    {
+      "_order": 951,
+      "id": "surface:536b391342614cedb800f4a9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x14eb40fb7900185c01adc6a5b8ac506d8a600e3c/logs",
+        "finding": "Recovered exact Polygon Blockscout JSON logs API, HTTP200 application/json: items=[], next_page_params=null. This is the displayed address-specific API response, not an independently certified synchronized full history, and it does not prove lifetime absence. Independent PolygonScan address page displays ProposeOwner at46913263 and exact StableCoin ABI with paused(), Freeze/Wipe/Pause/Unpause capabilities. Existing non-simulated pinned paused()=false at95327629/hash0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c (2026-10-11T05:31:35Z; observed05:33:11.632Z) is reused without date bump. No account-wide freeze census, supply-integrity guarantee or unaffected sibling-chain claim is made; Avalanche Wipe remains a separate unresolved adverse lead."
+      }
+    },
+    {
+      "_order": 1894,
+      "id": "surface:a2aec907cd2c313da7fb5487",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.token.com.tr/",
+        "finding": "Searched current issuer homepage/product and bounded indexed EUROT/Token Teknoloji incident, exploit, hack, pause and Turkish attack/suspension terms on 2026-11-06; no exact Avalanche external-transfer control incident announcement found. No complete archive claim. The verified contract exposes issuer-controlled external transfers, rather than an identified third-party verifier whose history could stand in for this scope."
+      }
+    },
+    {
+      "_order": 1895,
+      "id": "surface:7ee72d2d43dcd22757213bc6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1340 retrieved rows searched across all fields for eurot, token teknoloji and token.com.tr; no exact asset or issuer match. No inference from generic chain incidents or empty corpus matches."
+      }
+    },
+    {
+      "_order": 1896,
+      "id": "surface:61ea1a284a9a61f6d8db73d5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current index and performed bounded site:rekt.news \"EUROT\" search on 2026-11-06; no exact asset incident article identified. Search scope is bounded, not exhaustive lifetime absence."
+      }
+    },
+    {
+      "_order": 1897,
+      "id": "surface:7f226f321cd6c47d280842d3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "finding": "Exact verified-ABI admin/emergency event topics scanned over Avalanche blocks 99557179-99607178 (50000 inclusive; five completed 10000-block chunks), ending at hash 0xe8ac2f8186b04e1f629b41a671bf18ba527e5eda9f046707150ff97755310b11, 2026-11-06T18:26:14.000Z; no matching logs. Exact paused() returned false at that pin; first deployment is independently receipt-bound to block 34499661, 2023-08-29T00:38:56.000Z. No holder-specific freeze or unobserved counterpart health conclusion is made."
+      }
+    }
+  ]
+}

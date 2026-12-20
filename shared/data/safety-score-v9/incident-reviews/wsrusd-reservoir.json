@@ -1,0 +1,1542 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 333,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-0a653008ad377ad14315-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-unichain-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1749744713,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:83a30629afd567ea6792099c"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:87441101f3b7641bdc3ab17f",
+        "source:f44099839739dba6b939776e",
+        "source:cf7e273d6dfb447e25f5e8bf",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 334,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-0aadaff39cd9ce35e2cb-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "xdc:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-xdc-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1777303466,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:6c560051743a9fb1fb22d5f8"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc",
+        "source:0b80eb84ec316273768cc97b",
+        "source:9cc818663e05e8021d249751",
+        "source:c596ef998e7ba76ac0badd27"
+      ]
+    },
+    {
+      "_order": 335,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-12785271eb9c3f065c75-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-worldchain-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1744733495,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:0bc0c1fd96999f3d463dba54"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:16569ab6c2d2d9f5f22a4a24",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:5a29eccf11183850e2083cf6",
+        "source:b236a216dcf0e074e554080d",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 336,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-14a02c7e294aa6167497-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-sonic-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1749579913,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:f038c9dceb7d4c41293d5499"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:0cc672892a66599346aabb18",
+        "source:138eb3c748984390c0b1c38b",
+        "source:d3615fe1bdd0d1ce59b45b1e",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 337,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-24d9a33411d9bebc9edb-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x62344be8ca1c339b46274a4017dd87af436900b1",
+        "controlIds": [
+          "wsrusd-base-layerzero-endpoint-owner",
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1750084843,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:84b6a254c0ec7d6c3c04cfe6"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:3d2a49f8a634dcfc15cb7550",
+        "source:9f749bc439ff2823db8d080d",
+        "source:cb0c804d11657ad297aec261",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 338,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-281b017589cd4659eb18-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-katana-layerzero-endpoint-owner",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1752076123,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:f04ad0c437e9e6fc3943c52c"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:f8be148881c2cfc784b34b2e",
+        "source:53ae4213e4d0fc2575c688ba",
+        "source:8ba2328670aa8b19a533161f",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 339,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-3f68e206ff3c73ffab77-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-monad-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1763992869,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:4dd1377aaafec26ea037f46f"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:00c76305203b833aacd8dc60",
+        "source:66bb9a775e2c50896d9dad74",
+        "source:c9a0dbe22483e7a4cc6d1f4f",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 340,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-47d82647a176a1d42b2f-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x04716db62c085d9e08050fcf6f7d775a03d07720",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-hyperevm-layerzero-endpoint-owner",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1750785000,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:264c42e9c862784b85dbf10b"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:71b85a642bb86886b1c698cf",
+        "source:fccabf519ada7cb943ab89c3",
+        "source:ccd1def8e405842b39a9dd2c",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 341,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-48329d9a1c8f8710e365-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-linea-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1757345164,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:e2cbaad4e32232b74d453ea5"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:5edd8f01896f796004db3045",
+        "source:10161d5f4854ffa4a87124b9",
+        "source:6d69f591dcf3dc5094b2a171",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 342,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-b57d069420e6e092d2fb-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-plasma-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1758901425,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:7d6802e410af3536bcbe6f64"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:17d899bd6978e765c44cc04d",
+        "source:22121921bd20aeb38f2a31ae",
+        "source:ce420cd6c2d98a86604b802b",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 343,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-c4dcf58fc40a7452469b-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-megaeth-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1770898299,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:7b052ec4346437eb39875534"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:fad6b07d64cfe6bcf7f3b773",
+        "source:32b1be39ea67be76eda5c5ec",
+        "source:2c6a275e71dc66797447a455",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 344,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-c6dd4937c4015c848d4a-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-sei-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1749798282,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:c8cb45dae112047833f7fda5"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:25d37701ec49a516945b79d9",
+        "source:3bb44e3f6d760c6cc8abd1c5",
+        "source:fb45884afe8c0f7b6ae0d202",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 345,
+      "reviewId": "i35wsrusdb-wsrusd-reservoir-f850436673d2d0b26637-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-arbitrum-layerzero-endpoint-owner",
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:37:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I35WsrUSDb)",
+      "windowStartSec": 1749742662,
+      "windowEndSec": 1791700627,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:867603e3d300984f821cb14c"
+      ],
+      "sourcesRefs": [
+        "source:dc5996008c102f7114094cd9",
+        "source:eadb9bb8e3569602c1829f80",
+        "source:a757dd5761f467fc0f9043a5",
+        "source:3995a7f747e8384752ae8125",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 518,
+      "reviewId": "j25fpi-wsrusd-reservoir-cea49edc32728bb00945-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0x316cd39632cac4f4cdfc21757c4500fe12f64514",
+        "controlIds": [
+          "wsrusd-berachain-layerzero-endpoint-owner",
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:26:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1756126109,
+      "windowEndSec": 1791703616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:a8779a4d9cfec1467bdf580b"
+      ],
+      "sourcesRefs": [
+        "source:13d26caff48084fe43ea1527",
+        "source:dc5996008c102f7114094cd9",
+        "source:a15ea1ac40dfac87232a5ee1",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:4982fd58a72b422bcf82063c",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 519,
+      "reviewId": "j25fpi-wsrusd-reservoir-48e3909ed24366d5d25d-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-avalanche-layerzero-endpoint-owner",
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:26:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1751036931,
+      "windowEndSec": 1791703616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:46f9a14380b8d21d7db2baa6",
+        "surface:04acdad82c4079f407a65804",
+        "surface:941c89c2c598d46d6532255b"
+      ],
+      "sourcesRefs": [
+        "source:a02445fd2f1956465c806970",
+        "source:dc5996008c102f7114094cd9",
+        "source:0819ba28b5a671abad9fe437",
+        "source:a6ffc97467dce0306868ef0a",
+        "source:9810f17229a0b249ef5a9aba",
+        "source:d88a190d69bc9682d389b5e6",
+        "source:4982fd58a72b422bcf82063c",
+        "source:d9a39e1b4449d31c117309c5",
+        "source:3bf6895e7639b6515881a6bc"
+      ]
+    },
+    {
+      "_order": 597,
+      "reviewId": "h21fusd-wsrusd-reservoir-a580de94afb210385066-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-bsc-layerzero-endpoint-owner",
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:52:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H21FUSD)",
+      "windowStartSec": 1751035265,
+      "windowEndSec": 1791715972,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:71af9eb6861858a9513d328c",
+        "surface:bd53e83511cc9579483504f8",
+        "surface:84c819e9f5d433aaf89bbc04",
+        "surface:fa4c04a34b8e294acf364cf5",
+        "surface:a61e09825988d64d555f9fba"
+      ],
+      "sourcesRefs": [
+        "source:ec833d6f840f75d63e9a8ea5",
+        "source:13846aa960f7d1b1f417f000",
+        "source:0d1e32c9485a91d2a0d557a0",
+        "source:9441dc928335c101fed09f24",
+        "source:c27a8dac8ddfcfc145a9be5d",
+        "source:fd9c2acb2ee00d716cbb846b",
+        "source:ea53a9fce0b38593613ecb7a"
+      ]
+    },
+    {
+      "_order": 598,
+      "reviewId": "h21fusd-wsrusd-reservoir-596db9109c009d14b1d0-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0x4809010926aec940b550d34a46a52739f996d75d",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-layerzero-oft-owner",
+          "wsrusd-pharos-layerzero-endpoint-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:52:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H21FUSD)",
+      "windowStartSec": 1779372476,
+      "windowEndSec": 1791715972,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4ac48255c46226b9781177de",
+        "surface:bd53e83511cc9579483504f8",
+        "surface:086ab44cc67988309bd408e0",
+        "surface:42cd8a0fb20cb48eabead68f",
+        "surface:539614ba78aba001a0a6a1f6"
+      ],
+      "sourcesRefs": [
+        "source:ec833d6f840f75d63e9a8ea5",
+        "source:97f52dea7ef86c01f644772a",
+        "source:f272518fc8510ba6590f3f67",
+        "source:9857663d04c8ea2d8171785b",
+        "source:0d1e32c9485a91d2a0d557a0",
+        "source:9441dc928335c101fed09f24",
+        "source:fd9c2acb2ee00d716cbb846b",
+        "source:ea53a9fce0b38593613ecb7a"
+      ]
+    },
+    {
+      "_order": 599,
+      "reviewId": "h21fusd-wsrusd-reservoir-1ef645130fda84cf9841-20261011",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c000000000000000000000aeed2ec36a54d0e5",
+        "controlId": "wsrusd-tempo-oft-adapter"
+      },
+      "reviewedAt": "2026-10-11T10:52:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H21FUSD)",
+      "windowStartSec": 1774878996,
+      "windowEndSec": 1791715972,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4ac48255c46226b9781177de",
+        "surface:bd53e83511cc9579483504f8",
+        "surface:086ab44cc67988309bd408e0",
+        "surface:42cd8a0fb20cb48eabead68f",
+        "surface:a423a052ac8908d009171e62"
+      ],
+      "sourcesRefs": [
+        "source:ec833d6f840f75d63e9a8ea5",
+        "source:38d839231d7e86ec5ca8ff9c",
+        "source:0d1e32c9485a91d2a0d557a0",
+        "source:9441dc928335c101fed09f24",
+        "source:77cd37dcdcf886b1b6099ea3",
+        "source:fd9c2acb2ee00d716cbb846b",
+        "source:ea53a9fce0b38593613ecb7a"
+      ]
+    },
+    {
+      "_order": 738,
+      "reviewId": "inc5-wsrusd-reservoir-ethereum-20261124",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd3fd63209fa2d55b07a0f6db36c2f43900be3094",
+        "controlIds": [
+          "wsrusd-ethereum-layerzero-adapter",
+          "wsrusd-ethereum-layerzero-delegate",
+          "wsrusd-layerzero-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1747414031,
+      "windowEndSec": 1795478231,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1dd9fc7c132bf7eceac70b9a",
+        "surface:3c2730255fb938e1390f38a6",
+        "surface:8927f7b5aca4f8eeb9098627",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:eb122f7d0625945f43bba3f1"
+      ],
+      "sourcesRefs": [
+        "source:8697dfa5280e409ed52d3da3",
+        "source:94b37777cfc40706b155ec53",
+        "source:7bed9773336685cf969a9f60",
+        "source:73f9690ceac113c13c2788cb",
+        "source:ecaad8645f60e2f670327826",
+        "source:767623b504b3e83b91864ac3"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1664,
+      "id": "source:87441101f3b7641bdc3ab17f",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "transactions first row is `setDelegate`, hash `0xe0178eea0c1f80f62d15a51941d59885b0465ff5d504665a9e26bee5acf36f47`, `2026-06-22T18:07:57Z`. Logs endpoint returned 50 rows with `next_page_params:null`; newest returned row is `OFTReceived`, block `43106328`, `2026-03-18T17:24:47Z`. Returned event labels include `Approval`, `Transfer`, `OFTReceived`, `OFTSent`, `OwnershipTransferred`, `EnforcedOptionSet`, and `PeerSet`. This describes the returned endpoint surface, not a separately asserted full-lifetime census."
+      }
+    },
+    {
+      "_order": 1665,
+      "id": "source:f44099839739dba6b939776e",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1666,
+      "id": "source:cf7e273d6dfb447e25f5e8bf",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://unichain.blockscout.com/api/v2/transactions/0xd41849fdbc88535b837ecfe237e466943dec3de7dc2f90915f309e7a84b3cc6a",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-12T16:11:53Z"
+      }
+    },
+    {
+      "_order": 1669,
+      "id": "source:0b80eb84ec316273768cc97b",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://xdcscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "all6 displayed transactions: Approve, Set Delegate, Transfer, Transfer Ownership, Set Enforced Options, Set Peer; internal Endpoint rows"
+      }
+    },
+    {
+      "_order": 1670,
+      "id": "source:9cc818663e05e8021d249751",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://xdcscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1671,
+      "id": "source:c596ef998e7ba76ac0badd27",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://xdcscan.com/tx/0x5027277cb46badc096c1b383a165f47d91c91be16d24e7de163cbb75382f0a75",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2026-04-27T15:24:26Z"
+      }
+    },
+    {
+      "_order": 1672,
+      "id": "source:16569ab6c2d2d9f5f22a4a24",
+      "value": {
+        "label": "Conservative wsrUSD native-token launch fallback",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x81d263dc04cdf047b637f8159ca2e756e4fadfe376448a73855a7f418f8234bd",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Native wsrUSD creation block22275492; checked-in token launchDate2025-04-15, supported by primary receipt; not target WorldChain creation",
+        "excerpt": "2025-04-15T16:11:35Z"
+      }
+    },
+    {
+      "_order": 1673,
+      "id": "source:5a29eccf11183850e2083cf6",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://worldscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1674,
+      "id": "source:b236a216dcf0e074e554080d",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://worldscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "address page displays latest 25 of 297 transactions. Visible method labels include `Set Delegate` (example block `31407828`, `110 days ago`), `Transfer` (block `29874018`, `146 days ago`), `Approve`, and `Send` (block `24622873`, `267 days ago`). This is a transaction-call surface, not a receipt-log census."
+      }
+    },
+    {
+      "_order": 1675,
+      "id": "source:0cc672892a66599346aabb18",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://sonicscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1676,
+      "id": "source:138eb3c748984390c0b1c38b",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://sonicscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "address page displays all 6/6 transactions: `Set Delegate`, `Transfer Ownership`, another `Set Delegate`, `Send`, `Set Enforced Options`, and `Set Peer`."
+      }
+    },
+    {
+      "_order": 1677,
+      "id": "source:d3615fe1bdd0d1ce59b45b1e",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://sonicscan.org/tx/0x1cfd99703f82cd9a76bcd9f63f51747e683c0329c31653caea82fef12b9f8df8",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-10T18:25:13Z"
+      }
+    },
+    {
+      "_order": 1678,
+      "id": "source:3d2a49f8a634dcfc15cb7550",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x62344be8ca1c339b46274a4017dd87af436900b1/logs",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "the transaction first row is `approve`, hash `0xe28ad6430491012a390e2cc665877919609e9b83f831ba6a0a43ab0fbf95f956`, `2026-10-01T19:43:39Z`. The returned 50-log page includes `Transfer`, `Approval`, `OFTReceived`, and `OFTSent`; its newest shown log is a `Transfer` at `2026-10-01T19:43:39Z`, and page tail reaches `2026-05-18T13:47:35Z` (more-page cursor present)."
+      }
+    },
+    {
+      "_order": 1679,
+      "id": "source:9f749bc439ff2823db8d080d",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x62344be8ca1c339b46274a4017dd87af436900b1",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1680,
+      "id": "source:cb0c804d11657ad297aec261",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x03102ea8ee9a8e0f1679149a7af53a8f3a654563327e8a54aef7cc2e0ff8358b",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-16T14:40:43Z"
+      }
+    },
+    {
+      "_order": 1681,
+      "id": "source:f8be148881c2cfc784b34b2e",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://katanascan.com/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1682,
+      "id": "source:53ae4213e4d0fc2575c688ba",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://katanascan.com/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "address page displays latest 25 of 1,111 transactions. Visible method labels include `Approve`, `Send`, `Set Delegate`, `Transfer Ownership`, `Set Enforced Opt...`, and `Set Peer`."
+      }
+    },
+    {
+      "_order": 1683,
+      "id": "source:8ba2328670aa8b19a533161f",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://katanascan.com/tx/0x431e297306ad90baee0d63459ff389f08ab446a26f524d9965e1d481031ff391",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-07-09T15:48:43Z"
+      }
+    },
+    {
+      "_order": 1684,
+      "id": "source:00c76305203b833aacd8dc60",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://monadscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "2997 transactions; latest25 principally Approve and Transfer; internal view latest25 Endpoint rows"
+      }
+    },
+    {
+      "_order": 1685,
+      "id": "source:66bb9a775e2c50896d9dad74",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://monadscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1686,
+      "id": "source:c9a0dbe22483e7a4cc6d1f4f",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://monadscan.com/tx/0xa07c751195a3f5caa494e078358afa4ef91b44febc2c8333c40d73d5e1de9c10",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-11-24T14:01:09Z"
+      }
+    },
+    {
+      "_order": 1687,
+      "id": "source:71b85a642bb86886b1c698cf",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://hyperevmscan.io/address/0x04716db62c085d9e08050fcf6f7d775a03d07720#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1688,
+      "id": "source:fccabf519ada7cb943ab89c3",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://hyperevmscan.io/address/0x04716db62c085d9e08050fcf6f7d775a03d07720",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "address page displays all 5/5 transactions: `Set Delegate`, `Transfer Ownership`, `Set Delegate`, `Set Enforced Options`, and `Set Peer`."
+      }
+    },
+    {
+      "_order": 1689,
+      "id": "source:ccd1def8e405842b39a9dd2c",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://hyperevmscan.io/tx/0xd37b5c514621eb04d56f4ca29b1a1c02fb550afa77496aa032ff01b355cb991a",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-24T17:10:00Z"
+      }
+    },
+    {
+      "_order": 1690,
+      "id": "source:5edd8f01896f796004db3045",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://lineascan.build/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1691,
+      "id": "source:10161d5f4854ffa4a87124b9",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://lineascan.build/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "address page displays 23 transactions; visible method labels include `Set Delegate` (example block `31125235`), `Approve`, `Transfer Ownership`, and `Send`. Transaction-list page reports 24 found; retain the address page’s displayed count of 23 rather than merging the discrepant counts. No full event-history claim."
+      }
+    },
+    {
+      "_order": 1692,
+      "id": "source:6d69f591dcf3dc5094b2a171",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://lineascan.build/tx/0x27a43ee99a41afd49b249e0dc9a20773b0ad8b6a38d5849504f125dfa8615fe7",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-09-08T15:26:04Z"
+      }
+    },
+    {
+      "_order": 1693,
+      "id": "source:17d899bd6978e765c44cc04d",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://plasmascan.to/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "27 transactions; displayed Set Delegate, Approve, Transfer Ownership, Send, Set Enforced Options and Set Peer calls; internal Endpoint activity"
+      }
+    },
+    {
+      "_order": 1694,
+      "id": "source:22121921bd20aeb38f2a31ae",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://plasmascan.to/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1695,
+      "id": "source:ce420cd6c2d98a86604b802b",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://plasmascan.to/tx/0x35b00c0f5455242a29982708eea8bce028ccc8d816425cb7f753fc9537d07ff9",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-09-26T15:43:45Z"
+      }
+    },
+    {
+      "_order": 1696,
+      "id": "source:fad6b07d64cfe6bcf7f3b773",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://mega.etherscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "all4 displayed transactions: Set Delegate, Transfer Ownership, Set Enforced Options, Set Peer"
+      }
+    },
+    {
+      "_order": 1697,
+      "id": "source:32b1be39ea67be76eda5c5ec",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://mega.etherscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1698,
+      "id": "source:2c6a275e71dc66797447a455",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://mega.etherscan.io/tx/0x3bb21a40dd49349ef29c5c57b4f2b08fc5d640b4e03e204babc525953b3f39a1",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2026-02-12T12:11:39Z"
+      }
+    },
+    {
+      "_order": 1699,
+      "id": "source:25d37701ec49a516945b79d9",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://seiscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "122 transactions; latest25 show Approve, Send, Set Delegate, transfer/approval calls; internal view latest25 Endpoint rows"
+      }
+    },
+    {
+      "_order": 1700,
+      "id": "source:3bb44e3f6d760c6cc8abd1c5",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://seiscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1701,
+      "id": "source:fb45884afe8c0f7b6ae0d202",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://seiscan.io/tx/0xa1cb4d6d39d8ced8a8ece4190a6a935247ac4f50fc41c4f3fe733115e221a388",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-13T07:04:42Z"
+      }
+    },
+    {
+      "_order": 1702,
+      "id": "source:eadb9bb8e3569602c1829f80",
+      "value": {
+        "label": "Exact displayed bounded explorer activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained actual explorer/log response inspected; bounded rendered page or returned first page, not a full-lifetime event census",
+        "excerpt": "transaction endpoint’s first returned row is `send`, `2026-09-08T21:04:35Z`. The separate 50-row logs page’s first row is `Transfer`, `2026-09-29T13:11:49Z`, block `510037875`; more-page cursor present. The two endpoint surfaces differ in their first-row timestamps; treat them as separate bounded API surfaces, not one asserted chronology. Decoded log labels visible include `Transfer`, `Approval`, `OFTReceived`, and `OFTSent`."
+      }
+    },
+    {
+      "_order": 1703,
+      "id": "source:a757dd5761f467fc0f9043a5",
+      "value": {
+        "label": "Exact chain-local verified OFT source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4809010926aec940b550d34a46a52739f996d75d",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Retained scout response inspected atreviewedAt; exact original retrieval clock unavailable for Blockscout responses (retrievaldate2026-10-11); Etherscan-family page stamps retained in research report. Each chain source checked independently.",
+        "excerpt": "WsrusdOft; verified exact source/ABI exposes no pause/freeze/emergency/rate-limit getter or event"
+      }
+    },
+    {
+      "_order": 1704,
+      "id": "source:3995a7f747e8384752ae8125",
+      "value": {
+        "label": "Exact target deployment creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xfc53a87d8297ff3688a59aecb1f944282e82a24ac78c6aaa985817aacc15563e",
+        "observedAt": "2026-10-11T06:37:07Z",
+        "location": "Exact target receipt; transaction/block timestamps retained in chain research report",
+        "excerpt": "2025-06-12T15:37:42Z"
+      }
+    },
+    {
+      "_order": 2777,
+      "id": "source:13d26caff48084fe43ea1527",
+      "value": {
+        "label": "Fresh exact-control pinned events and executable",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:23:35.748137+00:00",
+        "location": "J25FPI-wsrusd-berachain-50000-logs.json and runtime/source-equivalence artifacts; block27344288; 2026-10-11T07:21:32.000Z",
+        "excerpt": "Exact berachain:0x316cd39632cac4f4cdfc21757c4500fe12f64514; only bridge-meta:wsrusd-reservoir:cea49edc32728bb00945. WaveF option3: approved pinned eth_getLogs for 27294289-27344288 (50,000 inclusive blocks), end block27344288 hash0xa7dc325b71da63245d9cfe1cdc4bdec30685fca587efbdc81c45e370ce1d22c1 timestamp2026-10-11T07:21:32.000Z; 100 serialized500-block chunks, no OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events. No lifetime census or absence guarantee. Successful exact creation receipt binds the same deployment and window start2025-08-25T12:48:29Z. Fresh exact-chain executable at the same pin matches independently verified WsrusdOft compiler output after ONLY compiler-labelled immutable offsets and CBOR normalization; executable SHA256dc8c7eb28e5f3f0d2e4aee1a5904e400ea4bab361e2051f101386ad9c2c65146. Verified source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() assumption/read. This practical public negative combines bounded events, exact source and creation with issuer disposition and tracker/provider research. Other Solana/Plume disabled routes are not this exact control and remain U."
+      }
+    },
+    {
+      "_order": 2778,
+      "id": "source:a15ea1ac40dfac87232a5ee1",
+      "value": {
+        "label": "Exact deployment successful creation receipt",
+        "url": "https://berascan.com/tx/0x21243bbded9dadc62e1bea3846d3753178ae9206478cbcb9649f84e22a03a7ce",
+        "observedAt": "2026-10-11T07:23:35.748137+00:00",
+        "location": "Exact-chain explorer receipt; target and success explicitly retrieved; timestamp read from receipt page",
+        "excerpt": "Success; created exact0x316cd39632cac4f4cdfc21757c4500fe12f64514; block9597432;2025-08-25T12:48:29Z"
+      }
+    },
+    {
+      "_order": 2779,
+      "id": "source:4982fd58a72b422bcf82063c",
+      "value": {
+        "label": "Independently verified compiler reference bound to exact target runtime",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x62344be8ca1c339b46274a4017dd87af436900b1?fields=all",
+        "observedAt": "2026-10-11T07:23:35.748137+00:00",
+        "location": "Exact-match Base WsrusdOft; compiler-labelled immutableReferences; J25FPI-wsrusd-base-compiler-reference.json retained; target is separately matched, not same-address ABI borrowing",
+        "excerpt": "contracts/WsrusdOft.sol:WsrusdOft. Fresh target executable matches after only compiler-labelled immutable/CBOR normalization. ABI has no emergency/upgrade/role/rate-limit getter/event."
+      }
+    },
+    {
+      "_order": 2780,
+      "id": "source:a02445fd2f1956465c806970",
+      "value": {
+        "label": "Fresh exact-control pinned events and executable",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T07:25:06.329008+00:00",
+        "location": "J25FPI-wsrusd-avalanche-50000-logs.json and runtime/source-equivalence artifacts; block97262167; 2026-10-11T07:23:41.000Z",
+        "excerpt": "Exact avalanche:0x4809010926aec940b550d34a46a52739f996d75d; only bridge-meta:wsrusd-reservoir:48e3909ed24366d5d25d. WaveF option3: approved pinned eth_getLogs for 97212168-97262167 (50,000 inclusive blocks), end block97262167 hash0xf5744dd8c0089914851d97f20d82cb09acd65118b49065abc435c4b9327832d1 timestamp2026-10-11T07:23:41.000Z; 100 serialized500-block chunks, no OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events. No lifetime census or absence guarantee. Successful exact creation receipt binds the same deployment and window start2025-06-27T15:08:51Z. Fresh exact-chain executable at the same pin matches independently verified WsrusdOft compiler output after ONLY compiler-labelled immutable offsets and CBOR normalization; executable SHA256dc8c7eb28e5f3f0d2e4aee1a5904e400ea4bab361e2051f101386ad9c2c65146. Verified source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() assumption/read. This practical public negative combines bounded events, exact source and creation with issuer disposition and tracker/provider research. Other Solana/Plume disabled routes are not this exact control and remain U. Prior Routescan DeepThoughtOFT label conflict is resolved for executable/ABI binding by this direct bytecode correspondence, not by relabelling the reported source."
+      }
+    },
+    {
+      "_order": 2781,
+      "id": "source:0819ba28b5a671abad9fe437",
+      "value": {
+        "label": "Exact deployment successful creation receipt",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=proxy&action=eth_getTransactionReceipt&txhash=0x4a4eeec8dbb49a5b54328ad373bb7c51208bacb5488a9ffeb072164f1115a441",
+        "observedAt": "2026-10-11T07:24:49.939972+00:00",
+        "location": "Exact-chain explorer receipt; target and success explicitly retrieved; timestamp read from receipt page",
+        "excerpt": "status0x1; contractAddress exact0x4809010926aec940b550d34a46a52739f996d75d; block64561102; creation timestamp2025-06-27T15:08:51Z from displayed Snowtrace receipt/prior Routescan receipt"
+      }
+    },
+    {
+      "_order": 3327,
+      "id": "source:13846aa960f7d1b1f417f000",
+      "value": {
+        "label": "Pinned exact BSC receipt and recent bounded administration events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:35:24.450Z",
+        "location": "H21FUSD-wsrusd-bsc-creation-receipt.json observed10:31:27.304Z; H21FUSD-wsrusd-bsc-50000-logs.json; distinct creation/current blocks detailed in excerpt",
+        "excerpt": "Exact BSC WsrusdOft 0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:a580de94afb210385066. Wave F(3)+H(6): successful pinned creation receipt tx0x055ba71273d02e29dd7431cae99cfd40f35678b5b0667015f8cb5821fb9f5df0 at block52193964/hash0xeda3c93c4dba06fa541c9355aca4c57339c736ee6da182a04644536f89682f9b/time2025-06-27T14:41:05Z/status0x1/contractAddress exact OFT. Fresh filtered exact-contract logs cover126927939-126977938 inclusive50000 blocks in100 serialized500-block chunks; zero OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events in that bounded slice. Ending block126977938/hash0xaf36578f58cca872a3f210d94facdb9e02884f7c1a472085272dec7aacc8ac23/time2026-10-11T07:14:58Z. Exact BSC Sourcify exact-match WsrusdOft ABI/source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() value is inferred. Helper empty-result-not-proof-of-absence preserved. Issuer April19 precautionary pause resolved April20 with no integrity impact; this is not an attributed exploit. Other Solana/Plume route restrictions do not become incidents on this separately scoped BSC deployment and remain U."
+      }
+    },
+    {
+      "_order": 3328,
+      "id": "source:c27a8dac8ddfcfc145a9be5d",
+      "value": {
+        "label": "Exact BSC source ABI and creation binding",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4809010926aec940b550d34a46a52739f996d75d?fields=abi,metadata,deployment",
+        "observedAt": "2026-10-11T07:19:31Z",
+        "location": "Retained J25FPI-wsrusd-bsc-source.json parent inspection; original clock retained",
+        "excerpt": "Exact-match contracts/WsrusdOft.sol:WsrusdOft, nonproxy; no emergency/pause/rate-limit getter/event. Creation metadata agrees with newly pinned successful receipt."
+      }
+    },
+    {
+      "_order": 3329,
+      "id": "source:fd9c2acb2ee00d716cbb846b",
+      "value": {
+        "label": "Issuer precautionary OFT pause",
+        "url": "https://x.com/reservoir_xyz/status/2045697239826186596",
+        "observedAt": "2026-10-11T05:33:28Z",
+        "location": "Retained incident-rails/layerzero--I35WsrUSDb.md, actual predecessor observation",
+        "excerpt": "OFT bridging temporarily paused out of caution; no rsETH exposure, unaffected contracts/balance sheet."
+      }
+    },
+    {
+      "_order": 3330,
+      "id": "source:ea53a9fce0b38593613ecb7a",
+      "value": {
+        "label": "Issuer resumed OFT transfers and integrity disposition",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "observedAt": "2026-10-11T05:33:28Z",
+        "location": "Retained incident-rails/layerzero--I35WsrUSDb.md, actual predecessor observation",
+        "excerpt": "OFT transfers resumedApril20; assets secure throughout, no system-integrity impact, redemptions continued without downtime."
+      }
+    },
+    {
+      "_order": 3331,
+      "id": "source:97f52dea7ef86c01f644772a",
+      "value": {
+        "label": "Exact Pharos JSON activity",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "observedAt": "2026-10-11T10:52:52Z",
+        "location": "H21SurfaceReservoir report; parent inspection clock, bounded25 logs",
+        "excerpt": "Wave F(2): exact-address SocialScan JSON activity/log pages, not a blocked UI, contain successful OFTSent tx0xfaf81a5cfd53bad007fd2b160488fefc2f80bb1d7cafe276eea58be303406363 at block17628017, timestamp2026-09-14T21:32:26Z, dstEid30101. Bounded25-log page and78-transaction count; no lifetime or admin-event absence claimed. Exact chain1672 verified non-proxy WsrusdOft ABI/source has no pause/freeze/emergency/rate-limit getter; no nonexistent getter inferred false. Source deployed-code hash0x494f468eef50ffd3c8b6debdec66583cb02c433bdb1ae8bd12f5927dc417e8e8. Supplemental retained most-recent50000-block public logs19899806–19949805 are empty, explicitly not proof of absence. Chain pharos, endpoint https://api.zan.top/public/pharos-mainnet; exact tx 0x2f1f8e7b33a3a1bc9649ebf71d1916428c4bc8657a3f0368c925b64038fa22dc; pinned block 7852328, hash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, timestamp 2026-05-21T14:07:56.000Z; receipt blockNumber 0x77d128, blockHash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, status 0x1, contractAddress 0x4809010926aec940b550d34a46a52739f996d75d. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt."
+      }
+    },
+    {
+      "_order": 3332,
+      "id": "source:f272518fc8510ba6590f3f67",
+      "value": {
+        "label": "Exact Pharos verified ABI/source",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0x4809010926aec940b550d34a46a52739f996d75d/code",
+        "observedAt": "2026-10-11T10:52:52Z",
+        "location": "H21SurfaceReservoir report; parent inspection clock, not API transport clock",
+        "excerpt": "Exact chain1672 verified non-proxy WsrusdOft with OFT/Ownable constructor; no exposed emergency pause/freeze/rate-limit getter. Source witness is on this exact chain, not Ethereum ABI borrowing."
+      }
+    },
+    {
+      "_order": 3333,
+      "id": "source:9857663d04c8ea2d8171785b",
+      "value": {
+        "label": "Pinned exact Pharos creation receipt",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "observedAt": "2026-10-11T10:45:08.771Z",
+        "location": "agents/curation-campaign/research/H21FUSD-wsrusd-pharos-creation-receipt.json",
+        "excerpt": "Chain pharos, endpoint https://api.zan.top/public/pharos-mainnet; exact tx 0x2f1f8e7b33a3a1bc9649ebf71d1916428c4bc8657a3f0368c925b64038fa22dc; pinned block 7852328, hash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, timestamp 2026-05-21T14:07:56.000Z; receipt blockNumber 0x77d128, blockHash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, status 0x1, contractAddress 0x4809010926aec940b550d34a46a52739f996d75d. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt."
+      }
+    },
+    {
+      "_order": 3334,
+      "id": "source:38d839231d7e86ec5ca8ff9c",
+      "value": {
+        "label": "Exact Tempo current implementation source",
+        "url": "https://contracts.tempo.xyz/v2/contract/4217/0x7cca0dbc4d65ab28743ac9d539c6fec7400049e9?fields=abi,metadata,deployment",
+        "observedAt": "2026-10-11T10:52:52Z",
+        "location": "agents/curation-campaign/research/H21FUSD-wsrusd-tempo-implementation-source.json; parent inspection clock",
+        "excerpt": "Exact-match WsrusdOFTBurnSelfMintAlt ABI and verified implementation PauseByID/RateLimiter source. Read at same-chain current EIP1967 implementation, not the generic ERC1967Proxy shell."
+      }
+    },
+    {
+      "_order": 3335,
+      "id": "source:77cd37dcdcf886b1b6099ea3",
+      "value": {
+        "label": "Pinned exact Tempo source/state/events/creation",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-10-11T10:48:32.434Z",
+        "location": "agents/curation-campaign/research/H21FUSD-wsrusd-tempo-{implementation,emergency,50000-logs,creation-receipt,token-first-activity}.json; separate fetch clocks retained in each artifact",
+        "excerpt": "Wave F(3)+H(6): approved public helper exact-adapter recent50000-block slice43555024–43605023 in100 chunks filters verified ABI pause, role, rate-limit, peer, inspector, admin and Upgraded topics; result[] stateempty reasonempty-result-not-proof-of-absence, observed 2026-10-11T10:49:58.830Z. Not a lifetime census. No LayerZero Scan substitute or message-flow-to-admin-event inference is needed. At Tempo block43605023, hash0xb790492f38b227fb71dfcf675abde38e5d7e652df0e3f32562ee1fec84376cfe, timestamp2026-10-11T07:21:34Z, endpointhttps://rpc.tempo.xyz, exact adapterdefaultPaused()=false; isPaused(30101)=false; pauseConfig(30101)=(false,false); getRateLimitGlobalConfig()=(false,false); rateLimits(0) and rateLimits(30101) retained verbatim; getRateLimitUsages(30101)=(0,100000000000000,0,100000000000000) raw units, not a whole-liability or transfer-capacity claim. peers(30101)=0x000000000000000000000000bb431abd156b960e5b77cc45c75f107e3991258a; token() and burnerMinter() both equal exact TIP20token0x20c000000000000000000000aeed2ec36a54d0e5; TIP20paused()=false. Exact proxy EIP1967 implementation0x7cca0dbc4d65ab28743ac9d539c6fec7400049e9 is same-chain contracts.tempo verified WsrusdOFTBurnSelfMintAlt, not proxy-shell ABI. Chain tempo, endpoint https://rpc.tempo.xyz; exact tx 0x15e9980111a105e3030372ca61d6d540abfbf30c5c993bac67eeba5fb3115a7b; pinned block 15945473, hash 0x3f17b77723dec92c5d34ee5449a2a84aac4367288e11b9be1832c3829ec74723, timestamp 2026-04-21T14:27:23.000Z; receipt blockNumber 0xf34f01, blockHash 0x3f17b77723dec92c5d34ee5449a2a84aac4367288e11b9be1832c3829ec74723, status 0x1, contractAddress 0x31d1a36a59a38c3a72e8d8567f5a98d5c777c98f. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt. Earlier token first-activity factory receipt: Chain tempo, endpoint https://rpc.tempo.xyz; exact tx 0x980b202019bc3366b03fd90588b52ac4fa054b5c4d8ac38ca990a695f6d6a604; pinned block 12114056, hash 0xf227ce6ce9ec8b06e304331bf0b7e29ba19ff3be5e8f25e4950233a18c13c7f8, timestamp 2026-03-30T13:56:36.000Z; receipt blockNumber 0xb8d888, blockHash 0xf227ce6ce9ec8b06e304331bf0b7e29ba19ff3be5e8f25e4950233a18c13c7f8, status 0x1, contractAddress None. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt. Null token contractAddress is a factory/TIP20 precompile creation, not missing adapter creation; receipt TokenCreated indexed exact token binds the first-activity start."
+      }
+    },
+    {
+      "_order": 4113,
+      "id": "source:8697dfa5280e409ed52d3da3",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Reservoir / wsrUSD (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Reservoir / wsrUSD / rUSD matches; KelpDAO (2026-04-18) is excluded on Ethereum adapter by pinned multi-DVN reads across every peered EID."
+      }
+    },
+    {
+      "_order": 4114,
+      "id": "source:94b37777cfc40706b155ec53",
+      "value": {
+        "label": "Pinned Ethereum wsrUSD OFTAdapter creation, finalized state, 3-bracket DVN reads across all peered EIDs, and 50k-block log scan",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:02:00Z",
+        "location": "Ethereum blocks 22496906, 24601854, 24906616, 25129129, 26481267 and logs [26431268, 26481267]",
+        "excerpt": "wsrUSD OFTAdapter 0xbb431abd156b960e5b77cc45c75f107e3991258a created at block 22496906 (2025-05-16T16:47:11Z, hash 0x29097ab9...). At finalized block 26481267 (2026-11-23T23:57:11Z, hash 0x1ece10c1...): owner=0xb7570e32ded63b25163369d5eb4d8e89e70e5602, adapter holds 78,223,198.8173 wsrUSD of 85,433,092.3219 totalSupply, 0 admin logs in 50,000 blocks. Across KelpDAO brackets 24601854 (Mar 6) and 24906616 (Apr 18), all 16 active peered EIDs (including Solana 30168 prior to blocking) required 2-of-2 DVNs (LayerZero Labs + Google/Twinstake/Stargate; inactive EIDs on LZDeadDVN), hardened by block 25129129 (May 19) to 4-of-4 (Horizen + LayerZero Labs + Canary + Twinstake; XDC 30365 1 req Canary + 3/4 opt; Solana 30168 blockedMessageLib)."
+      }
+    },
+    {
+      "_order": 4115,
+      "id": "source:7bed9773336685cf969a9f60",
+      "value": {
+        "label": "Reservoir precautionary April 19-20, 2026 OFT bridge pause resolution announcement",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Official Reservoir X status update (cited in existing wsrUSD reviews)",
+        "excerpt": "Confirms the April 19-20, 2026 precautionary LayerZero OFT bridge pause following the KelpDAO incident was resolved with zero loss after DVN hardening."
+      }
+    },
+    {
+      "_order": 4116,
+      "id": "source:ecaad8645f60e2f670327826",
+      "value": {
+        "label": "LayerZero V2 metadata canonical Ethereum DVN labels",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "ethereum.dvns address directory",
+        "excerpt": "Maps Ethereum DVN addresses to LayerZero Labs (0x589dedbd...), Google (0xd56e4eab...), Twinstake (0xa59ba433...), Stargate (0x8ddf0b8b...), Horizen (0x38027580...), Canary (0xa4fe5a5b...), and LZDeadDVN (0x747c7414...)."
+      }
+    },
+    {
+      "_order": 4117,
+      "id": "source:767623b504b3e83b91864ac3",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Reservoir / wsrUSD (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML (333 entries)",
+        "excerpt": "Zero Reservoir / wsrUSD entries on the published rekt.news leaderboard."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 861,
+      "id": "surface:83a30629afd567ea6792099c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "finding": "Exact unichain deployment unichain:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:0a653008ad377ad14315. Explorer displayed bounded activity: transactions first row is `setDelegate`, hash `0xe0178eea0c1f80f62d15a51941d59885b0465ff5d504665a9e26bee5acf36f47`, `2026-06-22T18:07:57Z`. Logs endpoint returned 50 rows with `next_page_params:null`; newest returned row is `OFTReceived`, block `43106328`, `2026-03-18T17:24:47Z`. Returned event labels include `Approval`, `Transfer`, `OFTReceived`, `OFTSent`, `OwnershipTransferred`, `EnforcedOptionSet`, and `PeerSet`. This describes the returned endpoint surface, not a separately asserted full-lifetime census. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 862,
+      "id": "surface:6c560051743a9fb1fb22d5f8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://xdcscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "finding": "Exact xdc deployment xdc:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:0aadaff39cd9ce35e2cb. Explorer displayed bounded activity: all6 displayed transactions: Approve, Set Delegate, Transfer, Transfer Ownership, Set Enforced Options, Set Peer; internal Endpoint rows Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 863,
+      "id": "surface:0bc0c1fd96999f3d463dba54",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "finding": "Exact worldchain deployment worldchain:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:12785271eb9c3f065c75. Explorer displayed bounded activity: address page displays latest 25 of 297 transactions. Visible method labels include `Set Delegate` (example block `31407828`, `110 days ago`), `Transfer` (block `29874018`, `146 days ago`), `Approve`, and `Send` (block `24622873`, `267 days ago`). This is a transaction-call surface, not a receipt-log census. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate. WorldChain exact creation link0xc08c964248554b1f2424bb40d29cbf6ac2c64194d8da9ece915a442ed74dc36d exists, but transaction detail403 and API-key barrier prevent exact timestamp. Window uses conservative native-token launch fallback2025-04-15T16:11:35Z confirmed by canonical creation, earlier than WorldScan relative target birth (aboutJune2025); not falsely labeled WorldChain creation."
+      }
+    },
+    {
+      "_order": 864,
+      "id": "surface:f038c9dceb7d4c41293d5499",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "finding": "Exact sonic deployment sonic:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:14a02c7e294aa6167497. Explorer displayed bounded activity: address page displays all 6/6 transactions: `Set Delegate`, `Transfer Ownership`, another `Set Delegate`, `Send`, `Set Enforced Options`, and `Set Peer`. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 865,
+      "id": "surface:84b6a254c0ec7d6c3c04cfe6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x62344be8ca1c339b46274a4017dd87af436900b1/logs",
+        "finding": "Exact base deployment base:0x62344be8ca1c339b46274a4017dd87af436900b1, scoped only to bridge-meta:wsrusd-reservoir:24d9a33411d9bebc9edb. Explorer displayed bounded activity: the transaction first row is `approve`, hash `0xe28ad6430491012a390e2cc665877919609e9b83f831ba6a0a43ab0fbf95f956`, `2026-10-01T19:43:39Z`. The returned 50-log page includes `Transfer`, `Approval`, `OFTReceived`, and `OFTSent`; its newest shown log is a `Transfer` at `2026-10-01T19:43:39Z`, and page tail reaches `2026-05-18T13:47:35Z` (more-page cursor present). Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 866,
+      "id": "surface:f04ad0c437e9e6fc3943c52c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://katanascan.com/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "finding": "Exact katana deployment katana:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:281b017589cd4659eb18. Explorer displayed bounded activity: address page displays latest 25 of 1,111 transactions. Visible method labels include `Approve`, `Send`, `Set Delegate`, `Transfer Ownership`, `Set Enforced Opt...`, and `Set Peer`. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 867,
+      "id": "surface:4dd1377aaafec26ea037f46f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "finding": "Exact monad deployment monad:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:3f68e206ff3c73ffab77. Explorer displayed bounded activity: 2997 transactions; latest25 principally Approve and Transfer; internal view latest25 Endpoint rows Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 868,
+      "id": "surface:264c42e9c862784b85dbf10b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x04716db62c085d9e08050fcf6f7d775a03d07720#code",
+        "finding": "Exact hyperevm deployment hyperevm:0x04716db62c085d9e08050fcf6f7d775a03d07720, scoped only to bridge-meta:wsrusd-reservoir:47d82647a176a1d42b2f. Explorer displayed bounded activity: address page displays all 5/5 transactions: `Set Delegate`, `Transfer Ownership`, `Set Delegate`, `Set Enforced Options`, and `Set Peer`. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 869,
+      "id": "surface:e2cbaad4e32232b74d453ea5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lineascan.build/address/0x4809010926aec940b550d34a46a52739f996d75d#code",
+        "finding": "Exact linea deployment linea:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:48329d9a1c8f8710e365. Explorer displayed bounded activity: address page displays 23 transactions; visible method labels include `Set Delegate` (example block `31125235`), `Approve`, `Transfer Ownership`, and `Send`. Transaction-list page reports 24 found; retain the address page’s displayed count of 23 rather than merging the discrepant counts. No full event-history claim. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 870,
+      "id": "surface:7d6802e410af3536bcbe6f64",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "finding": "Exact plasma deployment plasma:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:b57d069420e6e092d2fb. Explorer displayed bounded activity: 27 transactions; displayed Set Delegate, Approve, Transfer Ownership, Send, Set Enforced Options and Set Peer calls; internal Endpoint activity Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 871,
+      "id": "surface:7b052ec4346437eb39875534",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mega.etherscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "finding": "Exact megaeth deployment megaeth:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:c4dcf58fc40a7452469b. Explorer displayed bounded activity: all4 displayed transactions: Set Delegate, Transfer Ownership, Set Enforced Options, Set Peer Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 872,
+      "id": "surface:c8cb45dae112047833f7fda5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0x4809010926aec940b550d34a46a52739f996d75d",
+        "finding": "Exact sei deployment sei:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:c6dd4937c4015c848d4a. Explorer displayed bounded activity: 122 transactions; latest25 show Approve, Send, Set Delegate, transfer/approval calls; internal view latest25 Endpoint rows Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 873,
+      "id": "surface:867603e3d300984f821cb14c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "finding": "Exact arbitrum deployment arbitrum:0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:f850436673d2d0b26637. Explorer displayed bounded activity: transaction endpoint’s first returned row is `send`, `2026-09-08T21:04:35Z`. The separate 50-row logs page’s first row is `Transfer`, `2026-09-29T13:11:49Z`, block `510037875`; more-page cursor present. The two endpoint surfaces differ in their first-row timestamps; treat them as separate bounded API surfaces, not one asserted chronology. Decoded log labels visible include `Transfer`, `Approval`, `OFTReceived`, and `OFTSent`. Independently inspected this chain’s own verified WsrusdOft source/complete ABI, not merely another chain’s same address; no pause/freeze/emergency/rate-limit getter/function/event exposed, so no emergency selector to pin. Ownership/delegate/peer/options calls are disclosed configuration activity, not automatically incidents. No exact known supply-integrity incident found on searched surfaces; not a full history census or all-channel execution certificate."
+      }
+    },
+    {
+      "_order": 1370,
+      "id": "surface:a8779a4d9cfec1467bdf580b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "finding": "Exact berachain:0x316cd39632cac4f4cdfc21757c4500fe12f64514; only bridge-meta:wsrusd-reservoir:cea49edc32728bb00945. WaveF option3: approved pinned eth_getLogs for 27294289-27344288 (50,000 inclusive blocks), end block27344288 hash0xa7dc325b71da63245d9cfe1cdc4bdec30685fca587efbdc81c45e370ce1d22c1 timestamp2026-10-11T07:21:32.000Z; 100 serialized500-block chunks, no OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events. No lifetime census or absence guarantee. Successful exact creation receipt binds the same deployment and window start2025-08-25T12:48:29Z. Fresh exact-chain executable at the same pin matches independently verified WsrusdOft compiler output after ONLY compiler-labelled immutable offsets and CBOR normalization; executable SHA256dc8c7eb28e5f3f0d2e4aee1a5904e400ea4bab361e2051f101386ad9c2c65146. Verified source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() assumption/read. This practical public negative combines bounded events, exact source and creation with issuer disposition and tracker/provider research. Other Solana/Plume disabled routes are not this exact control and remain U."
+      }
+    },
+    {
+      "_order": 1371,
+      "id": "surface:941c89c2c598d46d6532255b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "finding": "Exact avalanche:0x4809010926aec940b550d34a46a52739f996d75d; only bridge-meta:wsrusd-reservoir:48e3909ed24366d5d25d. WaveF option3: approved pinned eth_getLogs for 97212168-97262167 (50,000 inclusive blocks), end block97262167 hash0xf5744dd8c0089914851d97f20d82cb09acd65118b49065abc435c4b9327832d1 timestamp2026-10-11T07:23:41.000Z; 100 serialized500-block chunks, no OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events. No lifetime census or absence guarantee. Successful exact creation receipt binds the same deployment and window start2025-06-27T15:08:51Z. Fresh exact-chain executable at the same pin matches independently verified WsrusdOft compiler output after ONLY compiler-labelled immutable offsets and CBOR normalization; executable SHA256dc8c7eb28e5f3f0d2e4aee1a5904e400ea4bab361e2051f101386ad9c2c65146. Verified source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() assumption/read. This practical public negative combines bounded events, exact source and creation with issuer disposition and tracker/provider research. Other Solana/Plume disabled routes are not this exact control and remain U. Prior Routescan DeepThoughtOFT label conflict is resolved for executable/ABI binding by this direct bytecode correspondence, not by relabelling the reported source."
+      }
+    },
+    {
+      "_order": 1613,
+      "id": "surface:71af9eb6861858a9513d328c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "finding": "Retained issuer bridge announcements: April19 precautionary OFT pause resumedApril20; assets secure throughout, no system-integrity impact and uninterrupted native redemptions. Earlier Reservoir Finance AaveManager USDC/USDT exploit is not bound to this current OFT deployment. No exact BSC OFT supply-integrity failure found; not a blanket rail certificate."
+      }
+    },
+    {
+      "_order": 1614,
+      "id": "surface:a61e09825988d64d555f9fba",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact BSC WsrusdOft 0x4809010926aec940b550d34a46a52739f996d75d, scoped only to bridge-meta:wsrusd-reservoir:a580de94afb210385066. Wave F(3)+H(6): successful pinned creation receipt tx0x055ba71273d02e29dd7431cae99cfd40f35678b5b0667015f8cb5821fb9f5df0 at block52193964/hash0xeda3c93c4dba06fa541c9355aca4c57339c736ee6da182a04644536f89682f9b/time2025-06-27T14:41:05Z/status0x1/contractAddress exact OFT. Fresh filtered exact-contract logs cover126927939-126977938 inclusive50000 blocks in100 serialized500-block chunks; zero OwnershipTransferred/PeerSet/MsgInspectorSet/PreCrimeSet events in that bounded slice. Ending block126977938/hash0xaf36578f58cca872a3f210d94facdb9e02884f7c1a472085272dec7aacc8ac23/time2026-10-11T07:14:58Z. Exact BSC Sourcify exact-match WsrusdOft ABI/source exposes no pause/freeze/emergency/upgrade/role/rate-limit getter/event, so no nonexistent paused() value is inferred. Helper empty-result-not-proof-of-absence preserved. Issuer April19 precautionary pause resolved April20 with no integrity impact; this is not an attributed exploit. Other Solana/Plume route restrictions do not become incidents on this separately scoped BSC deployment and remain U."
+      }
+    },
+    {
+      "_order": 1615,
+      "id": "surface:4ac48255c46226b9781177de",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "finding": "Issuer announced a precautionary LayerZero rail pause April19 and resumption April20, with assets secure, no system integrity impact and native redemptions continuing. These historical issuer statements are not current configuration evidence and are not projected to an exact deployment created later. The provider Kelp primary report excludes other OApps/channels/transactions. No known exact-control incident identified across the named bounded searches."
+      }
+    },
+    {
+      "_order": 1616,
+      "id": "surface:086ab44cc67988309bd408e0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Targeted exact asset/issuer/rail/chain search. YieldFi yUSD, SagaDollar, Compound Reservoir vault and analyst ChainAegis are different identities, not exact packet control incidents. Retrieved provider primary Kelp scope statement reviewed; searches do not prove lifetime absence."
+      }
+    },
+    {
+      "_order": 1617,
+      "id": "surface:42cd8a0fb20cb48eabead68f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "No other OApps, channels or transactions were compromised. This is an exclusion for the Kelp event, not a lifetime rail safety certificate."
+      }
+    },
+    {
+      "_order": 1618,
+      "id": "surface:539614ba78aba001a0a6a1f6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x4809010926aec940b550d34a46a52739f996d75d/logs",
+        "finding": "Wave F(2): exact-address SocialScan JSON activity/log pages, not a blocked UI, contain successful OFTSent tx0xfaf81a5cfd53bad007fd2b160488fefc2f80bb1d7cafe276eea58be303406363 at block17628017, timestamp2026-09-14T21:32:26Z, dstEid30101. Bounded25-log page and78-transaction count; no lifetime or admin-event absence claimed. Exact chain1672 verified non-proxy WsrusdOft ABI/source has no pause/freeze/emergency/rate-limit getter; no nonexistent getter inferred false. Source deployed-code hash0x494f468eef50ffd3c8b6debdec66583cb02c433bdb1ae8bd12f5927dc417e8e8. Supplemental retained most-recent50000-block public logs19899806–19949805 are empty, explicitly not proof of absence. Chain pharos, endpoint https://api.zan.top/public/pharos-mainnet; exact tx 0x2f1f8e7b33a3a1bc9649ebf71d1916428c4bc8657a3f0368c925b64038fa22dc; pinned block 7852328, hash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, timestamp 2026-05-21T14:07:56.000Z; receipt blockNumber 0x77d128, blockHash 0x74ec0f1bcd8860664256587fb03ec455aea08c3617931c651e2aeb81e5ea1c7b, status 0x1, contractAddress 0x4809010926aec940b550d34a46a52739f996d75d. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt."
+      }
+    },
+    {
+      "_order": 1619,
+      "id": "surface:a423a052ac8908d009171e62",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Wave F(3)+H(6): approved public helper exact-adapter recent50000-block slice43555024–43605023 in100 chunks filters verified ABI pause, role, rate-limit, peer, inspector, admin and Upgraded topics; result[] stateempty reasonempty-result-not-proof-of-absence, observed 2026-10-11T10:49:58.830Z. Not a lifetime census. No LayerZero Scan substitute or message-flow-to-admin-event inference is needed. At Tempo block43605023, hash0xb790492f38b227fb71dfcf675abde38e5d7e652df0e3f32562ee1fec84376cfe, timestamp2026-10-11T07:21:34Z, endpointhttps://rpc.tempo.xyz, exact adapterdefaultPaused()=false; isPaused(30101)=false; pauseConfig(30101)=(false,false); getRateLimitGlobalConfig()=(false,false); rateLimits(0) and rateLimits(30101) retained verbatim; getRateLimitUsages(30101)=(0,100000000000000,0,100000000000000) raw units, not a whole-liability or transfer-capacity claim. peers(30101)=0x000000000000000000000000bb431abd156b960e5b77cc45c75f107e3991258a; token() and burnerMinter() both equal exact TIP20token0x20c000000000000000000000aeed2ec36a54d0e5; TIP20paused()=false. Exact proxy EIP1967 implementation0x7cca0dbc4d65ab28743ac9d539c6fec7400049e9 is same-chain contracts.tempo verified WsrusdOFTBurnSelfMintAlt, not proxy-shell ABI. Chain tempo, endpoint https://rpc.tempo.xyz; exact tx 0x15e9980111a105e3030372ca61d6d540abfbf30c5c993bac67eeba5fb3115a7b; pinned block 15945473, hash 0x3f17b77723dec92c5d34ee5449a2a84aac4367288e11b9be1832c3829ec74723, timestamp 2026-04-21T14:27:23.000Z; receipt blockNumber 0xf34f01, blockHash 0x3f17b77723dec92c5d34ee5449a2a84aac4367288e11b9be1832c3829ec74723, status 0x1, contractAddress 0x31d1a36a59a38c3a72e8d8567f5a98d5c777c98f. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt. Earlier token first-activity factory receipt: Chain tempo, endpoint https://rpc.tempo.xyz; exact tx 0x980b202019bc3366b03fd90588b52ac4fa054b5c4d8ac38ca990a695f6d6a604; pinned block 12114056, hash 0xf227ce6ce9ec8b06e304331bf0b7e29ba19ff3be5e8f25e4950233a18c13c7f8, timestamp 2026-03-30T13:56:36.000Z; receipt blockNumber 0xb8d888, blockHash 0xf227ce6ce9ec8b06e304331bf0b7e29ba19ff3be5e8f25e4950233a18c13c7f8, status 0x1, contractAddress None. Helper state ok. Successful numeric and canonical-header hash match, not an unpinned explorer receipt. Null token contractAddress is a factory/TIP20 precompile creation, not missing adapter creation; receipt TokenCreated indexed exact token binds the first-activity start."
+      }
+    },
+    {
+      "_order": 2123,
+      "id": "surface:1dd9fc7c132bf7eceac70b9a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/reservoir_xyz/status/2046320175264272464",
+        "finding": "Reservoir official status update and documentation (docs.reservoir.xyz) reviewed on 2026-11-24. Reservoir disclosed a resolved April 19-20, 2026 precautionary LayerZero OFT pause (zero loss, followed by DVN hardening to 4-of-4) and no subsequent bridge compromise, unauthorized mint, or active Ethereum adapter halt; public posts are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2124,
+      "id": "surface:3c2730255fb938e1390f38a6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) searched for Reservoir, wsrUSD, rUSD, LayerZero, and 0xbb431abd156b960e5b77cc45c75f107e3991258a. Zero Reservoir/wsrUSD matches; KelpDAO (2026-04-18) is excluded on Ethereum adapter by pinned multi-DVN archive reads across every peered EID."
+      }
+    },
+    {
+      "_order": 2125,
+      "id": "surface:8927f7b5aca4f8eeb9098627",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Reservoir, wsrUSD, and rUSD. Zero Reservoir matches; KelpDAO (2026-04-18) excluded by pinned multi-DVN archive reads."
+      }
+    },
+    {
+      "_order": 2126,
+      "id": "surface:eb122f7d0625945f43bba3f1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0xbb431abd156b960e5b77cc45c75f107e3991258a#events",
+        "finding": "Creation pinned at Ethereum block 22496906 (2025-05-16T16:47:11Z, hash 0x29097ab9291c2b5dae476f2b5bd2c972b66f12193ae2d071632fda6c34d19f4e). Bounded 50,000-block eth_getLogs over [26431268, 26481267] via Alchemy returned 0 admin/pause/peer/delegate matches (bounded empty result, not proof of lifetime absence). Pinned finalized block 26481267 (2026-11-23T23:57:11Z, hash 0x1ece10c1edb3f862129c95ed229e15c7b0b3f2b088b205c913e89673f9b71005): owner=0xb7570e32ded63b25163369d5eb4d8e89e70e5602, adapter wsrUSD balance=78,223,198.8173 of 85,433,092.3219 totalSupply. KelpDAO 3-bracket archive reads on Endpoint 0x1a44076050125825900e736c501f859c50fe728c confirm every peered EID required 2-of-2 DVNs (LayerZero Labs + Google/Twinstake/Stargate) at blocks 24601854 (2026-03-06T23:59:35Z) and 24906616 (2026-04-18T12:00:35Z) — never 1-of-1 LayerZero Labs — and hardened to 4-of-4 (Horizen + LayerZero Labs + Canary + Twinstake; XDC 1 req Canary + 3/4 opt; Solana moved to blockedMessageLib) by block 25129129 (2026-05-19T12:00:35Z)."
+      }
+    }
+  ]
+}

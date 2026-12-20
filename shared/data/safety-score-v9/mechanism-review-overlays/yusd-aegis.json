@@ -1,0 +1,135 @@
+{
+  "overlays": [
+    {
+      "_order": 271,
+      "assetId": "yusd-aegis",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Aegis homepage: delta-neutral design, custody providers, insurance fund, and proof of reserves",
+          "url": "https://aegis.im/"
+        },
+        {
+          "label": "Aegis Accountable proof-of-solvency API",
+          "url": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        {
+          "label": "Aegis product application",
+          "url": "https://app.aegis.im"
+        },
+        {
+          "label": "Aegis YUSD mechanism documentation",
+          "url": "https://docs.aegis.im/tokens/yusd-stablecoin"
+        },
+        {
+          "label": "Aegis Insurance Fund documentation",
+          "url": "https://docs.aegis.im/overview/aegis-insurance-fund"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08. The Accountable API remained live and continued to publish signed/ZK reserve, supply, insurance-fund, and venue-bucket data, while the homepage continued to identify the BTC spot plus COIN-M short design and Copper, Fireblocks, and CEFFU custody. The numeric metrics and venue shares remain the pinned 2026-07-27 journal values rather than a new mutable-feed substitution: operating reserves $36,095,505.74, YUSD supply $35,982,081.75, Insurance Fund $611,404.02, policy hedge ratio 1.0, marginBufferPct 0.315224, and lossAbsorptionShare 0.016992. Venue/custody, hedge reconciliation, funding-basis stress, and loss absorption remain limited because the disclosure is aggregate and does not publish position-level hedge notionals, net delta, quantitative stress triggers, or enforceable waterfall terms. The accessible API publishes no maintenance-margin requirements, venue account equity, liquidation distance, position sizes, market-depth model, or committed unwind capacity; marginAndLiquidation and unwindCapacity are therefore explicit sourced nondisclosures, not weak findings. The two docs.aegis.im URLs were also searched but returned a Cloudflare challenge during this review. Source-scoped correction, 2026-10-20 the stated policy hedge ratio and aggregate excess-backing arithmetic do not measure actual hedge coverage or venue margin headroom. Those two metrics are withdrawn to null/unavailable and their original numbers retained as analogous diagnostics. Current Accountable API and issuer dashboard-guide review still establish no such numerical measurements. Original August 8 review start, July 27 pins, component dispositions, venue shares and lossAbsorptionShare remain unchanged.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0.016992
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The original July 27 value of 1 is a policy hedge target, not a measured ratio of actual hedge notionals to the complete exposed book. The aggregate Accountable disclosure does not publish those numerator and denominator measurements.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The original July 27 value of 0.315224 percent measures operating reserve excess over YUSD supply, not venue account equity versus maintenance-margin requirements or liquidation headroom.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        }
+      },
+      "analogousMetrics": {
+        "policyHedgeCoverageRatioJuly2026": 1,
+        "operatingReserveExcessPctJuly2026": 0.315224,
+        "operatingReservesUsd": 36095505.74,
+        "yusdSupplyUsd": 35982081.75,
+        "insuranceFundUsd": 611404.02,
+        "zkCollateralUsd": 36706909.76,
+        "accountableCollateralization": 1.003152
+      },
+      "venueShares": [
+        {
+          "venueKey": "copper-custody",
+          "share": 0.721267,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "copper"
+            }
+          ]
+        },
+        {
+          "venueKey": "fireblocks-custody",
+          "share": 0.278591,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "fireblocks"
+            }
+          ]
+        },
+        {
+          "venueKey": "binance-position",
+          "share": 0.000142,
+          "failureDomains": [
+            {
+              "kind": "dex-protocol",
+              "key": "binance"
+            }
+          ]
+        },
+        {
+          "venueKey": "bnb-chain-balance",
+          "share": 2.05e-7,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "bsc"
+            }
+          ]
+        },
+        {
+          "venueKey": "ethereum-chain-balance",
+          "share": 1.79e-7,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "ethereum"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Accountable API publishes aggregate reserve and venue buckets but no venue account equity, maintenance-margin requirements, initial-margin requirements, liquidation thresholds, or distance-to-liquidation measure for the hedge positions.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Accountable API and Aegis public disclosure publish no position-level hedge size, executable market depth, committed liquidity, slippage model, or measured time-to-unwind for the BTC spot and COIN-M short book.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

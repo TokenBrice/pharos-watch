@@ -1,0 +1,68 @@
+{
+  "entries": [
+    {
+      "_order": 2002,
+      "id": "xnd-20261106-cadd-cad-digital-capacity",
+      "assetId": "cadd-cad-digital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:cadd-cad-digital:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:04Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:a2cd5a525afa4cb0f95e68a6",
+        "source:d7fe634f575c8e1610e20beb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fb56cc6633b243f9d3b4ac47",
+        "surface:73484f5b7429674399642652"
+      ],
+      "rationale": "CADD terms establish direct Canadian-dollar issuer redemption after registration. The effort-based four-Business-Hour processing target and reserve stress-test scenarios do not disclose executable redemption capacity, a funded facility amount or a committed end-to-end SLA."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2725,
+      "id": "source:a2cd5a525afa4cb0f95e68a6",
+      "value": {
+        "url": "https://tetradg.com/legal/cadd-terms-and-conditions",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": "2026-03-04",
+        "location": "Sections 3.1–3.8",
+        "excerpt": "will use commercially reasonable efforts to do so within 4 Business Hours",
+        "assertion": "Tetra Trust issuer redemption through CAD Digital requires registration; the four-hour wording concerns burn, authorization and transfer initiation, with delay liability excluded."
+      }
+    },
+    {
+      "_order": 2726,
+      "id": "source:d7fe634f575c8e1610e20beb",
+      "value": {
+        "url": "https://tetradg.com/legal/tetra-trust-indenture",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": "2026-03-30",
+        "location": "Schedule A, Liquidity Stress Testing",
+        "excerpt": "within varying timeframes (for instance 24 to 72 hours)",
+        "assertion": "The indenture prescribes hypothetical reserve stress-test scenarios; those scenarios do not commit a holder payout amount or completion time."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3495,
+      "id": "surface:fb56cc6633b243f9d3b4ac47",
+      "value": "https://tetradg.com/legal/cadd-terms-and-conditions"
+    },
+    {
+      "_order": 3496,
+      "id": "surface:73484f5b7429674399642652",
+      "value": "https://tetradg.com/legal/tetra-trust-indenture"
+    }
+  ]
+}

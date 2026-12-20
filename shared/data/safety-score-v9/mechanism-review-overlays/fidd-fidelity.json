@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 56,
+      "assetId": "fidd-fidelity",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Fidelity FIDD terms (direct payment promise, segregated reserve pool, and reserve-use restrictions)",
+          "url": "https://www.fidelitydigitalassets.com/fidd-terms"
+        },
+        {
+          "label": "Fidelity FIDD product disclosure (BNY Mellon accounts and Fidelity reserve manager)",
+          "url": "https://www.fidelitydigitalassets.com/stablecoin"
+        },
+        {
+          "label": "PwC FIDD Reserve Attestation Report for May 2026",
+          "url": "https://fwc.widen.net/s/sqqnvljnw5/fidelity-digital-assets---fidd-reserve-attestation-report---may-2026"
+        }
+      ],
+      "notes": "Fidelity Digital Assets, National Association makes each FIDD a direct promise to pay one U.S. dollar and requires a reserve pool held for users in segregated accounts separate from operating assets, with restrictions on reserve use. The terms do not establish a statutory trust, fiduciary duty, or explicit bankruptcy-remote holder property claim, so claim and segregation is adequate rather than strong. Fidelity names The Bank of New York Mellon reserve accounts and Fidelity Management & Research as reserve manager, while PwC's May 2026 report examines segregated BNY Mellon accounts and reserve coverage. This supports adequate custody continuity. Alternate-custodian and failover terms, BNY concentration and subcustody detail, and reserve-wide non-rehypothecation were not established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

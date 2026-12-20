@@ -1,0 +1,646 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 451,
+      "reviewId": "j38wpen-pyusdx-moonpay-0968afe0dcb3dd45a091-20261011",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "controlIds": [
+          "pyusdx-monad-bridge-upgrade",
+          "pyusdx-monad-portal",
+          "pyusdx-monad-portal-admin",
+          "pyusdx-monad-portal-pause"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:37:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J38WPEN)",
+      "windowStartSec": 1786492800,
+      "windowEndSec": 1791704239,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fc0a84a1ff5667c4a70f2acc",
+        "surface:c619d62dbce4e548f6115485",
+        "surface:9be841b947b9313c17488960",
+        "surface:a98da06e90f557dd95eca090",
+        "surface:061a37a84baf02b7d971bddc"
+      ],
+      "sourcesRefs": [
+        "source:6dbf257e55c816b0574486de",
+        "source:d407be2d195b42c9bf05964d",
+        "source:ea6e93045a394b94c2daea45",
+        "source:c0c2ee1634562914e7668f2d",
+        "source:bf70090c32c1c9aa9644d2e5",
+        "source:f5976b90e3ff4a2d7dbf81c8",
+        "source:95110f172f902ec314b36b5d",
+        "source:ca63227b240d5d1b0374966a",
+        "source:31a1633ce6053975525348c3",
+        "source:ac68a3e833b995287aebbe40",
+        "source:98fa244bb06e6b0ab32db29a",
+        "source:83046207223ae604828eccae",
+        "source:f7de30e0d74a78763b66f2cb",
+        "source:abddc211c2ec0b04ec2c6543"
+      ]
+    },
+    {
+      "_order": 452,
+      "reviewId": "j38wpen-pyusdx-moonpay-8fc391efb1e2fda909e8-20261011",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "controlIds": [
+          "pyusdx-arbitrum-bridge-upgrade",
+          "pyusdx-arbitrum-portal",
+          "pyusdx-arbitrum-portal-admin",
+          "pyusdx-arbitrum-portal-pause"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:37:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J38WPEN)",
+      "windowStartSec": 1780358400,
+      "windowEndSec": 1791704239,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fc0a84a1ff5667c4a70f2acc",
+        "surface:c619d62dbce4e548f6115485",
+        "surface:9be841b947b9313c17488960",
+        "surface:a98da06e90f557dd95eca090",
+        "surface:155954fc8f06b02d8796ba40"
+      ],
+      "sourcesRefs": [
+        "source:9db0b1afdc123927ae0d0e07",
+        "source:d407be2d195b42c9bf05964d",
+        "source:e08f2c2e40f3c9db5cdb93ee",
+        "source:165e1766d1dd31a0c3957f17",
+        "source:b54a0a1b9d451cc0b6269c1f",
+        "source:21531ae4457d6bd733b32767",
+        "source:7ed771a3a5b294208e9ee6c7",
+        "source:755203c3475597c60dff0c0e",
+        "source:ea6e93045a394b94c2daea45",
+        "source:c0c2ee1634562914e7668f2d",
+        "source:83046207223ae604828eccae",
+        "source:f7de30e0d74a78763b66f2cb",
+        "source:abddc211c2ec0b04ec2c6543"
+      ]
+    },
+    {
+      "_order": 453,
+      "reviewId": "j38wpen-pyusdx-moonpay-a205d8d1ef4f0e8dd880-20261011",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "controlIds": [
+          "pyusdx-base-portal",
+          "pyusdx-base-portal-admin",
+          "pyusdx-base-portal-pause"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:37:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J38WPEN)",
+      "windowStartSec": 1788278751,
+      "windowEndSec": 1791704239,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fc0a84a1ff5667c4a70f2acc",
+        "surface:c619d62dbce4e548f6115485",
+        "surface:9be841b947b9313c17488960",
+        "surface:a98da06e90f557dd95eca090",
+        "surface:8cd0df5a58d8bfab822c56c0"
+      ],
+      "sourcesRefs": [
+        "source:c9faff925a6fddaff7d9dc72",
+        "source:d407be2d195b42c9bf05964d",
+        "source:20440272aba9f9aa1f743407",
+        "source:fa2e4ae20f85d2f2eb885629",
+        "source:455027636302398f975b8831",
+        "source:629e5c02ce1aa7819136af25",
+        "source:739d33eb8cc291bff342fb46",
+        "source:200e9d454866730bd7ad2854",
+        "source:ea6e93045a394b94c2daea45",
+        "source:c0c2ee1634562914e7668f2d",
+        "source:83046207223ae604828eccae",
+        "source:f7de30e0d74a78763b66f2cb",
+        "source:abddc211c2ec0b04ec2c6543"
+      ]
+    },
+    {
+      "_order": 454,
+      "reviewId": "j38wpen-pyusdx-moonpay-c224ffa76799b278d098-20261011",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "controlIds": [
+          "pyusdx-ethereum-bridge-upgrade",
+          "pyusdx-ethereum-portal",
+          "pyusdx-ethereum-portal-admin",
+          "pyusdx-ethereum-portal-pause"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:37:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J38WPEN)",
+      "windowStartSec": 1780358400,
+      "windowEndSec": 1791704239,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fc0a84a1ff5667c4a70f2acc",
+        "surface:c619d62dbce4e548f6115485",
+        "surface:9be841b947b9313c17488960",
+        "surface:a98da06e90f557dd95eca090",
+        "surface:c0a4166c60d06c72acab52ad"
+      ],
+      "sourcesRefs": [
+        "source:0473bf59eb164ed1d1c85088",
+        "source:d407be2d195b42c9bf05964d",
+        "source:ea6e93045a394b94c2daea45",
+        "source:45503765d4e4cc543ce6fdca",
+        "source:beb4159ff37e8ebaa1262d78",
+        "source:29339b89d1c34b08838640dd",
+        "source:8665997c3fc8608be831fc2b",
+        "source:0574de922166a90cfa05f871",
+        "source:45bb454d256baccd85e97071",
+        "source:e882dfa4cf5bdce85f41843d",
+        "source:c0c2ee1634562914e7668f2d",
+        "source:83046207223ae604828eccae",
+        "source:f7de30e0d74a78763b66f2cb",
+        "source:abddc211c2ec0b04ec2c6543"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2323,
+      "id": "source:6dbf257e55c816b0574486de",
+      "value": {
+        "label": "Independent pinned exact bridge emergency and registration reads",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:35:14.978Z",
+        "location": "research/J38WPEN-pyusdx-monad-emergency.json; original batch params/results and pin; J38WPEN-pyusdx-monad-route-flags.json",
+        "excerpt": "Pinned monad block112386804, hash0x634a47c094c0d8cbf83b987d73c65d60ac43c50b4cb073ce949919372b58a11b, timestamp2026-10-11T05:36:44.000Z: exact token paused=false; Portal sendPaused=false/receivePaused=false; token isFrozen(Portal)=false and isFrozen(adapter)=false; defaultBridgeAdapter(remote chain) returns exact eff09 adapter. getRateLimitConfig(Portal) and getRemainingAmount(Portal) return configured positive capacity/remaining amount; not emergency exhaustion. Exact ABI-bound adapter has no separate pause/freeze getter. These are current observations, not historical absence. At the same pin, all active native counterparts are supportedBridgeAdapter=true and getPeer(remote chain) equals eff09: [1, 42161]. No disabled established native route found."
+      }
+    },
+    {
+      "_order": 2324,
+      "id": "source:d407be2d195b42c9bf05964d",
+      "value": {
+        "label": "Full-text DefiLlama exact issuer/asset/rail/chain search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:14:58.337598+00:00",
+        "location": "1299 returned hack records; J38WPEN-tracker-search.json",
+        "excerpt": "Searched issuer, asset, rail, and named chain strings across all1299 returned JSON objects. No PYUSDx/MoonPay asset/issuer match. Broad generic-chain matches and Kelp/New Market Trading are reviewed leads, not assigned-control incidents."
+      }
+    },
+    {
+      "_order": 2325,
+      "id": "source:ea6e93045a394b94c2daea45",
+      "value": {
+        "label": "M0 exact mainnet token and Portal deployment roster",
+        "url": "https://docs.m0.org/resources/addresses/pyusdx-platform",
+        "observedAt": "2026-10-11T07:26:48Z",
+        "location": "Mainnet deployment dates and Ethereum/Arbitrum/Monad/Base address tables",
+        "excerpt": "Native token0xebdb0942ce16386ab90718c7bd10c91cdb66b14d, Portal0xaad1466fe33d373189fb9dcc47270e608feee8a7 and adapter0xeff09b0c726789f4c123397c04f5ed4a9a20070d are explicitly listed on all4 chains; native deployment dates June2,August12,September3,2026."
+      }
+    },
+    {
+      "_order": 2326,
+      "id": "source:c0c2ee1634562914e7668f2d",
+      "value": {
+        "label": "LayerZero named Kelp incident scope exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Reused primary report observed in prior admitted campaign research; executive summary dated2026-05-20",
+        "excerpt": "KelpDAO rsETH was attacked on April18,2026. \"No other OApps, channels or transactions were compromised.\" This is an exclusion of this named incident, not lifetime exoneration or a claim of absent privileged-role risk."
+      }
+    },
+    {
+      "_order": 2327,
+      "id": "source:bf70090c32c1c9aa9644d2e5",
+      "value": {
+        "label": "Exact Monad Portal verified ABI",
+        "url": "https://monadscan.com/address/0x3e2aDA43e401BD1fB812ff92E6D9BebD18Ee6860#code",
+        "observedAt": "2026-10-11T07:23:00Z",
+        "location": "Displayed exact-address/verified-implementation/creation-block explorer surface",
+        "excerpt": "Current implementation selected by exact proxy exposes sendPaused() and receivePaused(). No lifetime census or historical absence claim."
+      }
+    },
+    {
+      "_order": 2328,
+      "id": "source:f5976b90e3ff4a2d7dbf81c8",
+      "value": {
+        "label": "Exact Monad token verified ABI",
+        "url": "https://monadscan.com/address/0x411D482Be645A807823BcC5f4E762D9C24c6966A#code",
+        "observedAt": "2026-10-11T07:23:00Z",
+        "location": "Displayed exact-address/verified-implementation/creation-block explorer surface",
+        "excerpt": "Verified PYUSDX ABI exposes paused(),isFrozen(address),getRateLimitConfig(address),getRemainingAmount(address). No lifetime census or historical absence claim."
+      }
+    },
+    {
+      "_order": 2329,
+      "id": "source:95110f172f902ec314b36b5d",
+      "value": {
+        "label": "Exact Monad adapter verified ABI",
+        "url": "https://monadscan.com/address/0x91AECC4241d5e7302c0f5fB93cb486e837c469Ea#code",
+        "observedAt": "2026-10-11T07:24:33.899190+00:00",
+        "location": "Verified LayerZeroBridgeAdapter ABI",
+        "excerpt": "Exact deployed implementation exposes no pause/freeze/rate-limit getter; its absence is source-established, not an unqueried flag."
+      }
+    },
+    {
+      "_order": 2330,
+      "id": "source:ca63227b240d5d1b0374966a",
+      "value": {
+        "label": "Exact Monad Portal activity",
+        "url": "https://monadscan.com/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7",
+        "observedAt": "2026-10-11T07:23:00Z",
+        "location": "Displayed exact-address/verified-implementation/creation-block explorer surface",
+        "excerpt": "8 displayed exact Portal transactions include ordinary role/peer/adapter configuration; creation transaction0x7d509519065c84f67d2c46d1bb276fae8029eea9f3d80103e0fe1d72d3ac546c. No lifetime census or historical absence claim."
+      }
+    },
+    {
+      "_order": 2331,
+      "id": "source:31a1633ce6053975525348c3",
+      "value": {
+        "label": "Exact Monad token activity and creation",
+        "url": "https://monadscan.com/address/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "observedAt": "2026-10-11T07:23:00Z",
+        "location": "Displayed exact-address/verified-implementation/creation-block explorer surface",
+        "excerpt": "17 displayed exact token transactions include ordinary role/earner/rate-limit configuration, with creation transaction0x00e0c47eb2fbe6b5e2107560aee29bb0f709aa2c64bd5734909bf0f88135b664 at block95378474. No lifetime census or historical absence claim."
+      }
+    },
+    {
+      "_order": 2332,
+      "id": "source:ac68a3e833b995287aebbe40",
+      "value": {
+        "label": "Exact Monad adapter activity and implementation binding",
+        "url": "https://monadscan.com/address/0xeff09b0c726789f4c123397c04f5ed4a9a20070d",
+        "observedAt": "2026-10-11T07:24:32.231515+00:00",
+        "location": "Displayed6 transaction rows and proxy implementation link",
+        "excerpt": "Exact adapter proxy lists implementation0x91aecc4241d5e7302c0f5fb93cb486e837c469ea. Six displayed transactions are role, bridge-chain and peer configuration, not a displayed emergency or exploit finding."
+      }
+    },
+    {
+      "_order": 2333,
+      "id": "source:98fa244bb06e6b0ab32db29a",
+      "value": {
+        "label": "Exact Monad first-activity timestamp",
+        "url": "https://monadscan.com/block/95378474",
+        "observedAt": "2026-10-11T07:23:00Z",
+        "location": "Displayed exact-address/verified-implementation/creation-block explorer surface",
+        "excerpt": "Creation block timestamp2026-08-12T15:15:44Z; review starts earlier at the issuer-listed native deployment date UTC day start. No lifetime census or historical absence claim."
+      }
+    },
+    {
+      "_order": 2334,
+      "id": "source:83046207223ae604828eccae",
+      "value": {
+        "label": "Targeted ReKT incident-name search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:34:51Z",
+        "location": "site:rekt.news (\"PYUSDx\" OR \"MoonPay\" OR \"M0\") bridge hack incident pause",
+        "excerpt": "No exact matching article surfaced. Returned Nomad/Moonbeam, Ronin and other differently scoped bridge leads are not MoonPay/PYUSDx incidents. A bounded targeted search is not an exhaustive archive census."
+      }
+    },
+    {
+      "_order": 2335,
+      "id": "source:f7de30e0d74a78763b66f2cb",
+      "value": {
+        "label": "MoonPay issuer incident status search",
+        "url": "https://status.moonpay.com/api/v2/incidents.json",
+        "observedAt": "2026-10-11T07:31:01.005479+00:00",
+        "location": "50 returned incident objects and all update bodies, October20,2025–October6,2026",
+        "excerpt": "No PYUSDx, LayerZero or bridge term match in incident names/update bodies. MoonPay balances/app/on-ramp/support incidents are not PYUSDx bridge failures. This is the returned incident feed, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 2336,
+      "id": "source:abddc211c2ec0b04ec2c6543",
+      "value": {
+        "label": "MoonPay PYUSDx platform launch announcement",
+        "url": "https://www.moonpay.com/newsroom/pyusdx",
+        "observedAt": "2026-10-11T07:31:01.267464+00:00",
+        "location": "PublishedFebruary25,2026; modifiedMay15,2026",
+        "excerpt": "MoonPay, M0 and PayPal announce an infrastructure platform for PYUSD-backed stablecoins. This is not substituted for exact native token creation or proof of bridge incident absence."
+      }
+    },
+    {
+      "_order": 2337,
+      "id": "source:9db0b1afdc123927ae0d0e07",
+      "value": {
+        "label": "Independent pinned exact bridge emergency and registration reads",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:35:15.629Z",
+        "location": "research/J38WPEN-pyusdx-arbitrum-emergency.json; original batch params/results and pin; J38WPEN-pyusdx-arbitrum-route-flags.json",
+        "excerpt": "Pinned arbitrum block513752194, hash0xbdeb46e5e45b5b722fd633e472463a6d3636f3b00ff595fd1d2e5fe381a867ba, timestamp2026-10-11T07:23:52.000Z: exact token paused=false; Portal sendPaused=false/receivePaused=false; token isFrozen(Portal)=false and isFrozen(adapter)=false; defaultBridgeAdapter(remote chain) returns exact eff09 adapter. getRateLimitConfig(Portal) and getRemainingAmount(Portal) return configured positive capacity/remaining amount; not emergency exhaustion. Exact ABI-bound adapter has no separate pause/freeze getter. These are current observations, not historical absence. At the same pin, all active native counterparts are supportedBridgeAdapter=true and getPeer(remote chain) equals eff09: [1, 143]. No disabled established native route found."
+      }
+    },
+    {
+      "_order": 2338,
+      "id": "source:e08f2c2e40f3c9db5cdb93ee",
+      "value": {
+        "label": "Exact arbitrum portal displayed explorer JSON logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "observedAt": "2026-10-11T07:21:17.013202+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned28 exact-emitter logs spanning2026-06-02T23:50:04.000000Z–2026-10-07T12:48:54.000000Z; decoded types AdminChanged, DefaultBridgeAdapterSet, FallbackRecipientSet, Initialized, PayloadGasLimitSet, RoleGranted, RoleRevoked, SupportedBridgeAdapterSet, TokenReceived, TokenSent, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2339,
+      "id": "source:165e1766d1dd31a0c3957f17",
+      "value": {
+        "label": "Exact arbitrum token displayed explorer JSON logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d/logs",
+        "observedAt": "2026-10-11T07:21:17.012707+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned50 exact-emitter logs spanning2026-09-15T21:21:30.000000Z–2026-10-08T18:29:14.000000Z; decoded types AccountInfoUpdated, Approval, IndexUpdated, StartedEarning, Transfer; next-page parameter present. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2340,
+      "id": "source:b54a0a1b9d451cc0b6269c1f",
+      "value": {
+        "label": "Exact arbitrum adapter displayed explorer JSON logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xeff09b0c726789f4c123397c04f5ed4a9a20070d/logs",
+        "observedAt": "2026-10-11T07:21:17.013634+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned11 exact-emitter logs spanning2026-06-02T23:50:06.000000Z–2026-08-14T22:33:29.000000Z; decoded types AdminChanged, BridgeChainIdSet, Initialized, PeerSet, RoleGranted, RoleRevoked, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2341,
+      "id": "source:21531ae4457d6bd733b32767",
+      "value": {
+        "label": "Exact arbitrum token current verified implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x8DFB7C8cE5e67ace965520B134b4aca8fD71C5e0",
+        "observedAt": "2026-10-11T07:22:05.223654+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact token implementation ABI exposes PAUSER_ROLE, getRateLimitConfig, isFrozen, pause, paused, setRateLimit, unpause. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2342,
+      "id": "source:7ed771a3a5b294208e9ee6c7",
+      "value": {
+        "label": "Exact arbitrum adapter current verified implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xE9ce6e312dD31307D2058887d086d36E08D95b7A",
+        "observedAt": "2026-10-11T07:22:04.844936+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact adapter implementation ABI exposes no pause/freeze/rate-limit getter. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2343,
+      "id": "source:755203c3475597c60dff0c0e",
+      "value": {
+        "label": "Exact arbitrum portal current verified implementation ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xF24950b5c3678ADBEAcB010a2Eb13F9b82F1e43c",
+        "observedAt": "2026-10-11T07:22:05.145841+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact portal implementation ABI exposes PAUSER_ROLE, pauseAll, pauseReceive, pauseSend, receivePaused, sendPaused, unpauseAll, unpauseReceive, unpauseSend. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2344,
+      "id": "source:c9faff925a6fddaff7d9dc72",
+      "value": {
+        "label": "Independent pinned exact bridge emergency and registration reads",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:35:14.616Z",
+        "location": "research/J38WPEN-pyusdx-base-emergency.json; original batch params/results and pin; J38WPEN-pyusdx-base-route-flags.json",
+        "excerpt": "Pinned base block52457041, hash0xd1572aa1dd8c2708575b3b8a70107487f18daafe35384467d81512c4f9d69837, timestamp2026-10-11T07:23:49.000Z: exact token paused=false; Portal sendPaused=false/receivePaused=false; token isFrozen(Portal)=false and isFrozen(adapter)=false; defaultBridgeAdapter(remote chain) returns exact eff09 adapter. getRateLimitConfig(Portal) and getRemainingAmount(Portal) return configured positive capacity/remaining amount; not emergency exhaustion. Exact ABI-bound adapter has no separate pause/freeze getter. These are current observations, not historical absence. At the same pin, all active native counterparts are supportedBridgeAdapter=true and getPeer(remote chain) equals eff09: [1]. No disabled established native route found."
+      }
+    },
+    {
+      "_order": 2345,
+      "id": "source:20440272aba9f9aa1f743407",
+      "value": {
+        "label": "Exact base portal displayed explorer JSON logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "observedAt": "2026-10-11T07:21:17.011936+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned16 exact-emitter logs spanning2026-09-01T16:06:31.000000Z–2026-09-24T12:31:25.000000Z; decoded types AdminChanged, DefaultBridgeAdapterSet, FallbackRecipientSet, Initialized, PayloadGasLimitSet, RoleGranted, RoleRevoked, SupportedBridgeAdapterSet, TokenReceived, TokenSent, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2346,
+      "id": "source:fa2e4ae20f85d2f2eb885629",
+      "value": {
+        "label": "Exact base token displayed explorer JSON logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d/logs",
+        "observedAt": "2026-10-11T07:21:17.011566+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned32 exact-emitter logs spanning2026-09-01T16:05:51.000000Z–2026-09-24T12:31:13.000000Z; decoded types AdminChanged, Approval, EarnerManagerSet, Initialized, RateLimitSet, RoleGranted, RoleRevoked, Transfer, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2347,
+      "id": "source:455027636302398f975b8831",
+      "value": {
+        "label": "Exact base adapter displayed explorer JSON logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xeff09b0c726789f4c123397c04f5ed4a9a20070d/logs",
+        "observedAt": "2026-10-11T07:21:17.012307+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned9 exact-emitter logs spanning2026-09-01T16:06:37.000000Z–2026-09-24T12:31:29.000000Z; decoded types AdminChanged, BridgeChainIdSet, Initialized, PeerSet, RoleGranted, RoleRevoked, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2348,
+      "id": "source:629e5c02ce1aa7819136af25",
+      "value": {
+        "label": "Exact base token current verified implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x23CA665c8a73292Fc7AC2cC4493d2cE883BBA468",
+        "observedAt": "2026-10-11T07:22:04.906623+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact token implementation ABI exposes PAUSER_ROLE, getRateLimitConfig, isFrozen, pause, paused, setRateLimit, unpause. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2349,
+      "id": "source:739d33eb8cc291bff342fb46",
+      "value": {
+        "label": "Exact base portal current verified implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x69378B0461fD945a5ad105c2DBE45936F703E606",
+        "observedAt": "2026-10-11T07:22:04.866242+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact portal implementation ABI exposes PAUSER_ROLE, pauseAll, pauseReceive, pauseSend, receivePaused, sendPaused, unpauseAll, unpauseReceive, unpauseSend. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2350,
+      "id": "source:200e9d454866730bd7ad2854",
+      "value": {
+        "label": "Exact base adapter current verified implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xFA9886258b1E70Ecbb4f1676a6Fa298E417DA225",
+        "observedAt": "2026-10-11T07:22:04.945633+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact adapter implementation ABI exposes no pause/freeze/rate-limit getter. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2351,
+      "id": "source:0473bf59eb164ed1d1c85088",
+      "value": {
+        "label": "Independent pinned exact bridge emergency and registration reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T07:35:15.526Z",
+        "location": "research/J38WPEN-pyusdx-ethereum-emergency.json; original batch params/results and pin; J38WPEN-pyusdx-ethereum-route-flags.json",
+        "excerpt": "Pinned ethereum block26167093, hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp2026-10-11T05:23:35.000Z: exact token paused=false; Portal sendPaused=false/receivePaused=false; token isFrozen(Portal)=false and isFrozen(adapter)=false; defaultBridgeAdapter(remote chain) returns exact eff09 adapter. getRateLimitConfig(Portal) and getRemainingAmount(Portal) return configured positive capacity/remaining amount; not emergency exhaustion. Exact ABI-bound adapter has no separate pause/freeze getter. These are current observations, not historical absence. Independent EIP1967 implementation storage for eff09 proxy at the same pin equals0xd26efc0b5754c59bbd7b309aa2befe276709c58f. Prior d26ef source URL is the implementation, not a conflicting/migrated adapter. At the same pin, all active native counterparts are supportedBridgeAdapter=true and getPeer(remote chain) equals eff09: [42161, 143, 8453]. No disabled established native route found."
+      }
+    },
+    {
+      "_order": 2352,
+      "id": "source:45503765d4e4cc543ce6fdca",
+      "value": {
+        "label": "Exact ethereum portal displayed explorer JSON logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "observedAt": "2026-10-11T07:21:17.010773+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned41 exact-emitter logs spanning2026-06-02T22:40:59.000000Z–2026-10-08T00:05:11.000000Z; decoded types AdminChanged, DefaultBridgeAdapterSet, FallbackRecipientSet, Initialized, PayloadGasLimitSet, RoleGranted, RoleRevoked, SupportedBridgeAdapterSet, TokenReceived, TokenSent, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2353,
+      "id": "source:beb4159ff37e8ebaa1262d78",
+      "value": {
+        "label": "Exact ethereum token displayed explorer JSON logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d/logs",
+        "observedAt": "2026-10-11T07:21:17.010375+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned50 exact-emitter logs spanning2026-10-09T19:36:11.000000Z–2026-10-10T16:54:23.000000Z; decoded types Approval, IndexUpdated, Transfer; next-page parameter present. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2354,
+      "id": "source:29339b89d1c34b08838640dd",
+      "value": {
+        "label": "Exact ethereum adapter displayed explorer JSON logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xeff09b0c726789f4c123397c04f5ed4a9a20070d/logs",
+        "observedAt": "2026-10-11T07:21:17.011172+00:00",
+        "location": "Full returned JSON page retained in J38WPEN-pyusdx-and-bsc-originals.json",
+        "excerpt": "Returned15 exact-emitter logs spanning2026-06-02T22:41:47.000000Z–2026-09-29T11:56:35.000000Z; decoded types AdminChanged, BridgeChainIdSet, Initialized, PeerSet, RoleGranted, RoleRevoked, Upgraded; next-page parameter null. No exposed pause/freeze/emergency label or unresolved adverse event in the returned bounded surface. Not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2355,
+      "id": "source:8665997c3fc8608be831fc2b",
+      "value": {
+        "label": "Exact ethereum token current verified implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0568D0a74145fd557b3541897bc6878f5C6e9C8c",
+        "observedAt": "2026-10-11T07:22:04.800743+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact token implementation ABI exposes PAUSER_ROLE, getRateLimitConfig, isFrozen, pause, paused, setRateLimit, unpause. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2356,
+      "id": "source:0574de922166a90cfa05f871",
+      "value": {
+        "label": "Exact ethereum portal current verified implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6260C06a7Dd36891Dfd1cCd8d960507BC1dA9dA4",
+        "observedAt": "2026-10-11T07:22:04.759579+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact portal implementation ABI exposes PAUSER_ROLE, pauseAll, pauseReceive, pauseSend, receivePaused, sendPaused, unpauseAll, unpauseReceive, unpauseSend. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2357,
+      "id": "source:45bb454d256baccd85e97071",
+      "value": {
+        "label": "Exact ethereum adapter current verified implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd26eFC0b5754c59bBD7b309Aa2BEfe276709c58F",
+        "observedAt": "2026-10-11T07:22:04.829494+00:00",
+        "location": "Address API proxy implementation binding and verified implementation source/ABI",
+        "excerpt": "Current exact adapter implementation ABI exposes no pause/freeze/rate-limit getter. Getter selectors were ABI-derived, not copied from another chain."
+      }
+    },
+    {
+      "_order": 2358,
+      "id": "source:e882dfa4cf5bdce85f41843d",
+      "value": {
+        "label": "Exact Ethereum token creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x816ed5f3fd53be632d241f660d069e0bdec880feb7347333265b48a13d2919df",
+        "observedAt": "2026-10-11T07:24:34.216018+00:00",
+        "location": "Successful created_contract.hash and timestamp in original transaction JSON",
+        "excerpt": "Exact token creation block25232728 timestamp2026-06-02T22:37:59Z; window conservatively begins earlier at the official native deployment date UTC day start, not at the generic platform announcement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1182,
+      "id": "surface:fc0a84a1ff5667c4a70f2acc",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.moonpay.com/api/v2/incidents.json",
+        "finding": "Searched all50 returned issuer incident objects/update bodies for PYUSDx, MoonPay, M0, Portal, LayerZero, bridge and this chain; no exact-control incident found. Generic MoonPay support/app/on-ramp outages are not reattributed to token/Portal."
+      }
+    },
+    {
+      "_order": 1183,
+      "id": "surface:c619d62dbce4e548f6115485",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.moonpay.com/newsroom/pyusdx",
+        "finding": "Issuer platform launch, current official native deployment roster, security model and targeted official-domain announcement search reviewed for asset and bridge; no exact bridge-control incident announcement identified. Privileged-role audit risks are potential findings, not realized incidents."
+      }
+    },
+    {
+      "_order": 1184,
+      "id": "surface:9be841b947b9313c17488960",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299 returned DefiLlama records searched for issuer/asset/rail/chain; targeted ReKT search returned no exact PYUSDx incident. Kelp primary report explicitly limits rsETH compromise; no bridge-protocol-wide fan-out."
+      }
+    },
+    {
+      "_order": 1185,
+      "id": "surface:a98da06e90f557dd95eca090",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Named KelpDAO rsETH incident is excluded by primary report scope, not treated as universal clean history."
+      }
+    },
+    {
+      "_order": 1186,
+      "id": "surface:061a37a84baf02b7d971bddc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xaad1466fe33d373189fb9dcc47270e608feee8a7",
+        "finding": "Exact monad token/Portal/adapter explorer activity APIs/pages and verified chain-specific implementation ABIs, plus independent recent pinned emergency flags and adapter registration, satisfy WaveF(1)/(2). Token/Portal pause and bridge-account freeze flags are false; positive configured rate-limit availability and eff09 identity established. Bounded displayed events, not lifetime proof. Established Portal adapter registrations are true and exact adapter peer mappings exist at these same pins."
+      }
+    },
+    {
+      "_order": 1187,
+      "id": "surface:155954fc8f06b02d8796ba40",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "finding": "Exact arbitrum token/Portal/adapter explorer activity APIs/pages and verified chain-specific implementation ABIs, plus independent recent pinned emergency flags and adapter registration, satisfy WaveF(1)/(2). Token/Portal pause and bridge-account freeze flags are false; positive configured rate-limit availability and eff09 identity established. Bounded displayed events, not lifetime proof. Established Portal adapter registrations are true and exact adapter peer mappings exist at these same pins."
+      }
+    },
+    {
+      "_order": 1188,
+      "id": "surface:8cd0df5a58d8bfab822c56c0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "finding": "Exact base token/Portal/adapter explorer activity APIs/pages and verified chain-specific implementation ABIs, plus independent recent pinned emergency flags and adapter registration, satisfy WaveF(1)/(2). Token/Portal pause and bridge-account freeze flags are false; positive configured rate-limit availability and eff09 identity established. Bounded displayed events, not lifetime proof. Established Portal adapter registrations are true and exact adapter peer mappings exist at these same pins."
+      }
+    },
+    {
+      "_order": 1189,
+      "id": "surface:c0a4166c60d06c72acab52ad",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xaad1466fe33d373189fb9dcc47270e608feee8a7/logs",
+        "finding": "Exact ethereum token/Portal/adapter explorer activity APIs/pages and verified chain-specific implementation ABIs, plus independent recent pinned emergency flags and adapter registration, satisfy WaveF(1)/(2). Token/Portal pause and bridge-account freeze flags are false; positive configured rate-limit availability and eff09 identity established. Bounded displayed events, not lifetime proof. Established Portal adapter registrations are true and exact adapter peer mappings exist at these same pins."
+      }
+    }
+  ]
+}

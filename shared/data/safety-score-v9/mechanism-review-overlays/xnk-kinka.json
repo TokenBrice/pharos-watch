@@ -1,0 +1,36 @@
+{
+  "overlays": [
+    {
+      "_order": 205,
+      "assetId": "xnk-kinka",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Kinka site: gold held in bankruptcy-remote custody, separate from Kinka's assets, managed by Gold Management LLC (GM); 1 XNK = 1 troy oz gold",
+          "url": "https://kinka-gold.com/"
+        },
+        {
+          "label": "Kinka whitepaper v2 (27.11.2023): backing bullion stored with Loomis International; Gold Management assumes custody and XNK holder exchange obligations; bankruptcy-isolation structure; redemption from 321.5 XNK per 1 kg bar; audits of issuance/custody/storage via parent Daiichi Commodities' independent auditor; CertiK contract audit Oct 2023",
+          "url": "https://kinka-gold.com/wp-content/uploads/2024/01/Kinka_white-paper_ver2.pdf"
+        }
+      ],
+      "notes": "Segregation vehicle: Gold Management LLC (Japan) — the whitepaper states GM takes custody of the backing gold from Kinka (BVI) Ltd., assumes obligations for XNK holders' exchange claims, and that GM-managed warehouse gold cannot be seized in a Kinka (BVI) or parent bankruptcy (structure designed with a major Japanese law firm). This is documented in issuer documents but not independently verified — no custody/trust agreement is published, and account-level segregation and rehypothecation terms are undisclosed -> claimAndSegregation limited (self-reported structure; rubric lower tier taken vs adequate because no attestation naming custodians exists). custodyContinuity limited: vaulting custodian Loomis International and custody manager GM are named in the whitepaper, but disclosure is self-reported with no third-party confirmation. assuranceAndReconciliation limited: the whitepaper describes regular audits by the TSE-listed parent's independent Japanese auditing firm covering issuance, custody, and storage compliance, plus third-party verification of new issuance, but no audit report is published or named (confidence unverified). Physical redemption: minimum 321.5 XNK for ten 1 kg bars at Loomis/affiliated warehouses, fees vary by collection point; no settlement-time commitment documented.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence. physicalRedemption is the one newly asked backing question and is curated only from evidence already pinned in this entry's sources; where those sources do not record redemption terms it is left uncurated (bounded), which matches the compiler fallback and projects no mechanism exit fact.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

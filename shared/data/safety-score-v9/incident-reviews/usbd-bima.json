@@ -1,0 +1,562 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 216,
+      "reviewId": "i29xaumb-usbd-bima-e6502ddef5c41036d4d6-20261011",
+      "assetId": "usbd-bima",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "controlIds": [
+          "usbd-ethereum-layerzero-endpoint",
+          "usbd-layerzero-dvn-validation",
+          "usbd-oft-owner-delegate"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1742565815,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2ee453e7163b2883c4e3c91",
+        "surface:baa89c969b6c3514689eebab",
+        "surface:99d23c2f1ce26888b3fe15bb",
+        "surface:024a88c77cacf9549ac84c0e",
+        "surface:35ee4b9dfef1dbcd7d8083e6"
+      ],
+      "sourcesRefs": [
+        "source:79411a3daf155e33a9814d9f",
+        "source:09aba22afdea88bb9b75d602",
+        "source:e270fed17f8de9c247467b71",
+        "source:9f6e8c284299aa34d56b73f9",
+        "source:71165a0d469566ae9ea187bb",
+        "source:ee57c83551eb8d6e1a911208",
+        "source:4a9f6cf30505cc4ce3ef7be2",
+        "source:edf4b3b89709e07889d67ea8",
+        "source:0d925afa7fbd3a293cbc438c",
+        "source:cafe1f033157d87f9ff35cfe"
+      ]
+    },
+    {
+      "_order": 217,
+      "reviewId": "i29xaumb-usbd-bima-3423a20d9432ddeb74a3-20261011",
+      "assetId": "usbd-bima",
+      "scope": {
+        "kind": "control",
+        "routeId": "hemi:0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "controlIds": [
+          "usbd-hemi-layerzero-endpoint",
+          "usbd-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1742563655,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2ee453e7163b2883c4e3c91",
+        "surface:e6189eb10fae7e41f0464ce9",
+        "surface:99d23c2f1ce26888b3fe15bb",
+        "surface:024a88c77cacf9549ac84c0e",
+        "surface:35ee4b9dfef1dbcd7d8083e6"
+      ],
+      "sourcesRefs": [
+        "source:79411a3daf155e33a9814d9f",
+        "source:09aba22afdea88bb9b75d602",
+        "source:3ac4f8e65aa3da2cc2f86a8c",
+        "source:30277aa4a64b50eb17005519",
+        "source:bd03d021fd5db8c1ffa27672",
+        "source:ee57c83551eb8d6e1a911208",
+        "source:4a9f6cf30505cc4ce3ef7be2",
+        "source:edf4b3b89709e07889d67ea8",
+        "source:b4f63fa3a182c138d5e69ff6",
+        "source:0d925afa7fbd3a293cbc438c",
+        "source:cafe1f033157d87f9ff35cfe"
+      ]
+    },
+    {
+      "_order": 218,
+      "reviewId": "i29xaumb-usbd-bima-56530cfe10aa4610aaeb-20261011",
+      "assetId": "usbd-bima",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "controlIds": [
+          "usbd-layerzero-dvn-validation",
+          "usbd-plume-layerzero-endpoint"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1746013541,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2ee453e7163b2883c4e3c91",
+        "surface:fa8135effc1415c106622db4",
+        "surface:99d23c2f1ce26888b3fe15bb",
+        "surface:024a88c77cacf9549ac84c0e",
+        "surface:35ee4b9dfef1dbcd7d8083e6"
+      ],
+      "sourcesRefs": [
+        "source:79411a3daf155e33a9814d9f",
+        "source:09aba22afdea88bb9b75d602",
+        "source:0518c0b8793d58d3ae93a54d",
+        "source:b5f2186169fc639c34b5ae28",
+        "source:95d243c0c8107305488ac503",
+        "source:ee57c83551eb8d6e1a911208",
+        "source:4a9f6cf30505cc4ce3ef7be2",
+        "source:edf4b3b89709e07889d67ea8",
+        "source:0d925afa7fbd3a293cbc438c",
+        "source:cafe1f033157d87f9ff35cfe"
+      ]
+    },
+    {
+      "_order": 219,
+      "reviewId": "i29xaumb-usbd-bima-12d4ca8a62b7d89566bd-20261011",
+      "assetId": "usbd-bima",
+      "scope": {
+        "kind": "control",
+        "routeId": "nibiru:0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "controlIds": [
+          "usbd-layerzero-dvn-validation",
+          "usbd-nibiru-layerzero-endpoint"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1750414679,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2ee453e7163b2883c4e3c91",
+        "surface:b5f1407bcbfeb40cc1fb996c",
+        "surface:99d23c2f1ce26888b3fe15bb",
+        "surface:024a88c77cacf9549ac84c0e",
+        "surface:35ee4b9dfef1dbcd7d8083e6"
+      ],
+      "sourcesRefs": [
+        "source:79411a3daf155e33a9814d9f",
+        "source:09aba22afdea88bb9b75d602",
+        "source:ee57c83551eb8d6e1a911208",
+        "source:489b284b4ad8d29f7b0288fe",
+        "source:2473b8578c65e4aac2d5c2fe",
+        "source:2a88cd64f4f3ec92619d9012",
+        "source:4a9f6cf30505cc4ce3ef7be2",
+        "source:edf4b3b89709e07889d67ea8",
+        "source:0d925afa7fbd3a293cbc438c",
+        "source:cafe1f033157d87f9ff35cfe"
+      ]
+    },
+    {
+      "_order": 444,
+      "reviewId": "j27sfrxusd-usbd-bima-d5a8e271498c20a95506-20261011",
+      "assetId": "usbd-bima",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "controlIds": [
+          "usbd-bsc-layerzero-endpoint",
+          "usbd-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:36:39Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J27SfrxUSD)",
+      "windowStartSec": 1747905880,
+      "windowEndSec": 1791704199,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1eeee5cfb2639e3d7466c44b",
+        "surface:99d23c2f1ce26888b3fe15bb",
+        "surface:024a88c77cacf9549ac84c0e",
+        "surface:35ee4b9dfef1dbcd7d8083e6",
+        "surface:80a1a820de73618035762949"
+      ],
+      "sourcesRefs": [
+        "source:c86816a2ae6ac21c80a35b5c",
+        "source:bb96c116ffae170aead9e785",
+        "source:f77cbd509f3c5adcf40495ba",
+        "source:97d015d32c3421f8e14f5587",
+        "source:09aba22afdea88bb9b75d602",
+        "source:ee57c83551eb8d6e1a911208",
+        "source:4a9f6cf30505cc4ce3ef7be2",
+        "source:edf4b3b89709e07889d67ea8",
+        "source:a353390feaa1e8216b9380b9",
+        "source:0d925afa7fbd3a293cbc438c",
+        "source:cafe1f033157d87f9ff35cfe"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 999,
+      "id": "source:79411a3daf155e33a9814d9f",
+      "value": {
+        "label": "Full independent tracker response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:02.843631Z",
+        "location": "1299rows/allfields/issuerassetrailchainterms",
+        "excerpt": "Bima/USBD/LayerZero names0matches. Chain-only and generic substring matches not attributed to exact USBD controls; term counts retained in I29XAUmb-practical-observations.json."
+      }
+    },
+    {
+      "_order": 1000,
+      "id": "source:09aba22afdea88bb9b75d602",
+      "value": {
+        "label": "Issuer current documentation",
+        "url": "https://docs.bima.money/",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "current product docs / legacy-USBD incident query",
+        "excerpt": "Current docs describe institutional financing; no complete legacy issuer incident archive retrieved. Bounded lookup, not absence proof; old Medium403 and X-unavailable limitations retained."
+      }
+    },
+    {
+      "_order": 1001,
+      "id": "source:e270fed17f8de9c247467b71",
+      "value": {
+        "label": "Exact ethereum displayed explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "displayedexactevents/APIboundedpage",
+        "excerpt": "Verified exact-match DebtToken ABI exposes no pause/freeze/emergency getter/event; Etherscan displays67transactions and exact Blockscout decoded event page retrieved. No nonexistent getter called/inferred false."
+      }
+    },
+    {
+      "_order": 1002,
+      "id": "source:9f6e8c284299aa34d56b73f9",
+      "value": {
+        "label": "Exact ethereum verified emergency ABI",
+        "url": "https://etherscan.io/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c#code",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "verifiedexactDebtTokenABI",
+        "excerpt": "Verified exact-match DebtToken ABI exposes no pause/freeze/emergency getter/event; Etherscan displays67transactions and exact Blockscout decoded event page retrieved. No nonexistent getter called/inferred false."
+      }
+    },
+    {
+      "_order": 1003,
+      "id": "source:71165a0d469566ae9ea187bb",
+      "value": {
+        "label": "Exact ethereum token first activity",
+        "url": "https://etherscan.io/tx/0x43be444817ce87b4d2a0147254cfecc02aae52c2cf9d99afce9f06e3e8850a55",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "explorercreatortransaction/firstactivity",
+        "excerpt": "Exact token creation22095717/2025-03-21T14:03:35Z."
+      }
+    },
+    {
+      "_order": 1004,
+      "id": "source:ee57c83551eb8d6e1a911208",
+      "value": {
+        "label": "LayerZero primary exact-event exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "May20finalreport/affectedOAppscope",
+        "excerpt": "KelpDAO rsETH incident: no other OApps/channels/transactions compromised. Specific event exclusion only, not Bima lifetime, DVN configuration or whole-channel liveness assurance."
+      }
+    },
+    {
+      "_order": 1005,
+      "id": "source:4a9f6cf30505cc4ce3ef7be2",
+      "value": {
+        "label": "Issuer legacy six-chain deployment registry",
+        "url": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/docs/mainnet.md",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "official mainnet-v2 registry",
+        "excerpt": "Exact USBD DebtToken address listed across sixchains; shared address does not establish shared source/state/history."
+      }
+    },
+    {
+      "_order": 1006,
+      "id": "source:edf4b3b89709e07889d67ea8",
+      "value": {
+        "label": "Independent Rekt targeted research",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "currentfeedandindexedassetissuersearch",
+        "excerpt": "Bounded Rekt homepage/indexed Bima/USBD search; no known exact USBD OFT incident identified. Not complete archive absence."
+      }
+    },
+    {
+      "_order": 1007,
+      "id": "source:0d925afa7fbd3a293cbc438c",
+      "value": {
+        "label": "Issuer current announcements and product site",
+        "url": "https://www.bima.money/",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "current issuer surface / bounded legacy-USBD search",
+        "excerpt": "Current Bima product surface reviewed; contemporary structured-finance content is not a complete legacy USBD archive. No primary realized OFT incident identified in consulted issuer surfaces."
+      }
+    },
+    {
+      "_order": 1008,
+      "id": "source:cafe1f033157d87f9ff35cfe",
+      "value": {
+        "label": "Issuer primary Mainnet Alpha announcement",
+        "url": "https://www.linkedin.com/posts/bimabtc_mainnet-alpha-is-live-bringing-bitcoin-native-activity-7313946417163640832-Z7Wd",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "Mainnet Alpha launch announcement",
+        "excerpt": "Bima announces USBD mainnet live on Hemi/Core/Ethereum. Rendered relative age is not used as exact creation date."
+      }
+    },
+    {
+      "_order": 1009,
+      "id": "source:3ac4f8e65aa3da2cc2f86a8c",
+      "value": {
+        "label": "Exact hemi displayed explorer events",
+        "url": "https://explorer.hemi.xyz/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "displayedexactevents/APIboundedpage",
+        "excerpt": "Exact API source/ABI is verified DebtToken and exposes no pause/freeze/emergency getter/event. Bounded OFTSent/Transfer page retrieved. Rendered Stub Token(goerli) label conflicts with API; independently pinned actual runtime at5486047 matches exact API deployed_bytecode byte-for-byte and symbol/name=USBD/US Bitcoin Dollar. UI label not accepted as runtime/source identity."
+      }
+    },
+    {
+      "_order": 1010,
+      "id": "source:30277aa4a64b50eb17005519",
+      "value": {
+        "label": "Exact hemi verified emergency ABI",
+        "url": "https://explorer.hemi.xyz/api/v2/smart-contracts/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "observedAt": "2026-10-11T06:14:41.999098Z",
+        "location": "verifiedexactDebtTokenABI",
+        "excerpt": "Exact API source/ABI is verified DebtToken and exposes no pause/freeze/emergency getter/event. Bounded OFTSent/Transfer page retrieved. Rendered Stub Token(goerli) label conflicts with API; independently pinned actual runtime at5486047 matches exact API deployed_bytecode byte-for-byte and symbol/name=USBD/US Bitcoin Dollar. UI label not accepted as runtime/source identity."
+      }
+    },
+    {
+      "_order": 1011,
+      "id": "source:bd03d021fd5db8c1ffa27672",
+      "value": {
+        "label": "Exact hemi token first activity",
+        "url": "https://explorer.hemi.xyz/api/v2/transactions/0xfc2aca17b959a72b63b4cb987724f9a77c2b6fa6194a879ef9179168f1136d51",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "explorercreatortransaction/firstactivity",
+        "excerpt": "Exact token creation1391412/2025-03-21T13:27:35Z."
+      }
+    },
+    {
+      "_order": 1012,
+      "id": "source:b4f63fa3a182c138d5e69ff6",
+      "value": {
+        "label": "Pinned actual Hemi runtime and identity resolving UI mismatch",
+        "url": "https://rpc.hemi.network/rpc",
+        "observedAt": "2026-10-11T06:14:50.722Z",
+        "location": "Hemi5486047/2026-10-11T06:14:35Z; artifact I29XAUmb-usbd-hemi-runtime-identity.json",
+        "excerpt": "Successful runtime byte-for-byte matches exact Hemi verified API deployed_bytecode; symbol=USBD/name=US Bitcoin Dollar. Pin hash0x48a7b09feea26cb29df45c7d60b94c4fb3ab8098cf6b672b134743262539c8a9. This reconciles source identity only, not an emergency-state or availability claim."
+      }
+    },
+    {
+      "_order": 1013,
+      "id": "source:0518c0b8793d58d3ae93a54d",
+      "value": {
+        "label": "Exact plume displayed explorer events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "displayedexactevents/APIboundedpage",
+        "excerpt": "Exact verified DebtToken ABI exposes no pause/freeze/emergency getter/event. Displayed OFTSent/burn Transfer/OFTReceived rows are bounded recent-chain activity; latest cited events are June2025, not synchronized to reviewclock. No absent getter inferred false and no lifetime completeness asserted."
+      }
+    },
+    {
+      "_order": 1014,
+      "id": "source:b5f2186169fc639c34b5ae28",
+      "value": {
+        "label": "Exact plume verified emergency ABI",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "observedAt": "2026-10-11T06:14:41.999250Z",
+        "location": "verifiedexactDebtTokenABI",
+        "excerpt": "Exact verified DebtToken ABI exposes no pause/freeze/emergency getter/event. Displayed OFTSent/burn Transfer/OFTReceived rows are bounded recent-chain activity; latest cited events are June2025, not synchronized to reviewclock. No absent getter inferred false and no lifetime completeness asserted."
+      }
+    },
+    {
+      "_order": 1015,
+      "id": "source:95d243c0c8107305488ac503",
+      "value": {
+        "label": "Exact plume token first activity",
+        "url": "https://explorer.plume.org/api/v2/transactions/0x4fde85ce71ccdad3a7297ae908193cb9607a56999c3a264dda0b409cbae06f89",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "explorercreatortransaction/firstactivity",
+        "excerpt": "Exact token creation1219014/2025-04-30T11:45:41Z; use exact deployment start rather than unrelated-chain launch."
+      }
+    },
+    {
+      "_order": 1016,
+      "id": "source:489b284b4ad8d29f7b0288fe",
+      "value": {
+        "label": "Exact nibiru verified emergency ABI",
+        "url": "https://nibiscan.io/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/contract/6900/code",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "verifiedexactDebtTokenABI",
+        "excerpt": "Exact-chain source/ABI page readable through native reader and exposes no pause/freeze/emergency getter/event. Displayed events page says1OwnershipTransferred event at24878494; bounded and not synchronization/lifetime certification. Old unsupported public helper was not absence and not needed for nonexistent getter."
+      }
+    },
+    {
+      "_order": 1017,
+      "id": "source:2473b8578c65e4aac2d5c2fe",
+      "value": {
+        "label": "Exact nibiru displayed explorer events",
+        "url": "https://nibiscan.io/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/events?chainid=6900",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "displayedexactevents/APIboundedpage",
+        "excerpt": "Exact-chain source/ABI page readable through native reader and exposes no pause/freeze/emergency getter/event. Displayed events page says1OwnershipTransferred event at24878494; bounded and not synchronization/lifetime certification. Old unsupported public helper was not absence and not needed for nonexistent getter."
+      }
+    },
+    {
+      "_order": 1018,
+      "id": "source:2a88cd64f4f3ec92619d9012",
+      "value": {
+        "label": "Exact nibiru token first activity",
+        "url": "https://nibiscan.io/tx/0x1f925a606a2996086710dde53bc9a4d0d8c1764a05f97c22c520d32751b3c805?chainid=6900",
+        "observedAt": "2026-10-11T06:11:09.9073339Z",
+        "location": "explorercreatortransaction/firstactivity",
+        "excerpt": "Explorer Contract Creator link binds exact successful first-activity transaction at24878494/2025-06-20T10:17:59Z; exact first OwnershipTransferred(0,owner) also emitted there. Tx details label action as0x61020060methodcall, not an explicit creationreceipt; no unqualified creation-type claim."
+      }
+    },
+    {
+      "_order": 2295,
+      "id": "source:c86816a2ae6ac21c80a35b5c",
+      "value": {
+        "label": "Exact BSC USBD explorer address transactions",
+        "url": "https://api.binplorer.com/getAddressTransactions/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "observedAt": "2026-10-11T07:31:45Z",
+        "location": "bounded API observation",
+        "excerpt": "Returned[]; no lifetime-history claim; exact source/creation/issuer/tracker review provides separate context."
+      }
+    },
+    {
+      "_order": 2296,
+      "id": "source:bb96c116ffae170aead9e785",
+      "value": {
+        "label": "Exact BSC USBD explorer token history",
+        "url": "https://api.binplorer.com/getTokenHistory/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "observedAt": "2026-10-11T07:31:45Z",
+        "location": "bounded API observation",
+        "excerpt": "operations:[]; empty response not independently incident absence. Metadata lastUpdated1747905894 is a2025 snapshot, not current state."
+      }
+    },
+    {
+      "_order": 2297,
+      "id": "source:f77cbd509f3c5adcf40495ba",
+      "value": {
+        "label": "Exact BSC USBD creation receipt",
+        "url": "https://api.binplorer.com/getTxInfo/0x7133958ac500e8c199064391e062e48fd57101df5957ffcc1495deb408717a70",
+        "observedAt": "2026-10-11T07:31:45Z",
+        "location": "successful creation",
+        "excerpt": "creates exact token; block50108291; timestamp1747905880=2025-05-22T09:24:40Z."
+      }
+    },
+    {
+      "_order": 2298,
+      "id": "source:97d015d32c3421f8e14f5587",
+      "value": {
+        "label": "Full independent tracker response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:25:10.810Z",
+        "location": "1299rows/allfields/issuerassetrailchainterms",
+        "excerpt": "Full1299-row all-field issuer/asset/rail/chain scan: zero Bima/USBD/LayerZero name matches; chain-only records retained, not attributed to exact BSC USBD. J27SfrxUSD-tracker-search.json."
+      }
+    },
+    {
+      "_order": 2299,
+      "id": "source:a353390feaa1e8216b9380b9",
+      "value": {
+        "label": "Exact BSC USBD verified source and ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T07:31:45Z",
+        "location": "creation/runtime exact match,contracts/core/DebtToken.sol",
+        "excerpt": "USBD/Bima DebtToken; no proxy resolution. Owner/endpoint/peer/mint/burn ABI has no paused/isPaused/freeze/emergency getter/event. Other-chain or BimaCore state not substituted."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 527,
+      "id": "surface:c2ee453e7163b2883c4e3c91",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.bima.money/",
+        "finding": "Issuer current site/docs, official Mainnet Alpha post and bounded USBD/bridge/chain incident lookup consulted. No known exact-control incident identified; legacyarchive/Medium403/Xunavailable limitations are stated, not treated as empty or complete histories."
+      }
+    },
+    {
+      "_order": 528,
+      "id": "surface:baa89c969b6c3514689eebab",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "finding": "Exact token creation22095717/2025-03-21T14:03:35Z. Verified exact-match DebtToken ABI exposes no pause/freeze/emergency getter/event; Etherscan displays67transactions and exact Blockscout decoded event page retrieved. No nonexistent getter called/inferred false."
+      }
+    },
+    {
+      "_order": 529,
+      "id": "surface:99d23c2f1ce26888b3fe15bb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,299 tracker rows and all fields searched for Bima, USBD, LayerZero, and exact chain terms. No asset/rail-name incident identified; generic chain-only rows are not attributed to this deployment."
+      }
+    },
+    {
+      "_order": 530,
+      "id": "surface:024a88c77cacf9549ac84c0e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved Rekt feed and targeted indexed issuer/asset lookups. Bounded non-discovery, not exhaustive archive absence."
+      }
+    },
+    {
+      "_order": 531,
+      "id": "surface:35ee4b9dfef1dbcd7d8083e6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Known KelpDAO event explicitly excludes other OApps/channels/transactions; not fanned to USBD and not lifetime configuration/liveness proof."
+      }
+    },
+    {
+      "_order": 532,
+      "id": "surface:e6189eb10fae7e41f0464ce9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.hemi.xyz/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "finding": "Exact token creation1391412/2025-03-21T13:27:35Z. Exact API source/ABI is verified DebtToken and exposes no pause/freeze/emergency getter/event. Bounded OFTSent/Transfer page retrieved. Rendered Stub Token(goerli) label conflicts with API; independently pinned actual runtime at5486047 matches exact API deployed_bytecode byte-for-byte and symbol/name=USBD/US Bitcoin Dollar. UI label not accepted as runtime/source identity."
+      }
+    },
+    {
+      "_order": 533,
+      "id": "surface:fa8135effc1415c106622db4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/logs",
+        "finding": "Exact token creation1219014/2025-04-30T11:45:41Z; use exact deployment start rather than unrelated-chain launch. Exact verified DebtToken ABI exposes no pause/freeze/emergency getter/event. Displayed OFTSent/burn Transfer/OFTReceived rows are bounded recent-chain activity; latest cited events are June2025, not synchronized to reviewclock. No absent getter inferred false and no lifetime completeness asserted."
+      }
+    },
+    {
+      "_order": 534,
+      "id": "surface:b5f1407bcbfeb40cc1fb996c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://nibiscan.io/address/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c/events?chainid=6900",
+        "finding": "Explorer Contract Creator link binds exact successful first-activity transaction at24878494/2025-06-20T10:17:59Z; exact first OwnershipTransferred(0,owner) also emitted there. Tx details label action as0x61020060methodcall, not an explicit creationreceipt; no unqualified creation-type claim. Exact-chain source/ABI page readable through native reader and exposes no pause/freeze/emergency getter/event. Displayed events page says1OwnershipTransferred event at24878494; bounded and not synchronization/lifetime certification. Old unsupported public helper was not absence and not needed for nonexistent getter."
+      }
+    },
+    {
+      "_order": 1168,
+      "id": "surface:1eeee5cfb2639e3d7466c44b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.bima.money/",
+        "finding": "Named Bima issuer roster/current site/docs/mainnet announcement reviewed and reused from I29XAUmb for BSC USBD. No known exact BSC OFT integrity incident found; missing complete old issuer archive is a bounded-search limitation, not a lifetime-census prerequisite."
+      }
+    },
+    {
+      "_order": 1169,
+      "id": "surface:80a1a820de73618035762949",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.binplorer.com/getTokenHistory/0x6bede1c6009a78c222d9bdb7974bb67847fdb68c",
+        "finding": "Exact-chain Sourcify runtime/creation exact-match DebtToken source/ABI and Binplorer successful exact-address creation receipt recovered. Explorer getTokenHistory returns operations:[] and getAddressTransactions returns[]; bounded observation, not proof of absence. Metadata lastUpdated2025-05-22 is explicitly stale and no current zero-supply assertion made. Exact-chain token ABI exposes no pause/freeze/emergency getter or event, so no nonexistent getter was read or inferred false. Combined named issuer/tracker/provider review found no known exact-control incident under practical bar, not lifetime certification."
+      }
+    }
+  ]
+}

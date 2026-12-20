@@ -1,0 +1,1207 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 185,
+      "reviewId": "i33avusdb-savusd-avant-04d7d9bba2d346d6ad61-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xb8d89678e75a973e74698c976716308abb8a46a4",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:04:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I33AvUSDb)",
+      "windowStartSec": 1763993903,
+      "windowEndSec": 1791698674,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:25d90305bb886065429e07fc",
+        "surface:6c6b9eb707991949b5530114",
+        "surface:4fadf6297e21fc8d20c3e6bc",
+        "surface:b122d625f7d5947b26df43f5",
+        "surface:f7ef17c73636607f23a08392",
+        "surface:9b4dd2d1520d769005aa5cd6",
+        "surface:35c320970ab8bca4af6d2fb6"
+      ],
+      "sourcesRefs": [
+        "source:3eb959f4770c8a2402ff5628",
+        "source:aab8429e6ec1a9d7bde39b5c",
+        "source:2f1618b1a469503d700ea5e5",
+        "source:5e60fc1bf5e3fe5851ae7469",
+        "source:ef5574ed72ab48d9f756d765",
+        "source:aef57758685a0add12bce872",
+        "source:89ee36bddc12040b730d953f",
+        "source:4ab6ca652bcb5706a2ec2efd",
+        "source:d2e95a8bc95e114aa0f981ed",
+        "source:1913f84ae92be232fed1b490",
+        "source:03d63e23154bf40a5a637731"
+      ]
+    },
+    {
+      "_order": 186,
+      "reviewId": "i33avusdb-savusd-avant-6d9edb59a2b7b5081680-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff",
+        "controlIds": [
+          "base-ccip-admin",
+          "base-ccip-burn-mint-pool",
+          "base-ccip-validation-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:04:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I33AvUSDb)",
+      "windowStartSec": 1782831417,
+      "windowEndSec": 1791698674,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bea642de7438e8145baf36d9",
+        "surface:6c6b9eb707991949b5530114",
+        "surface:4fadf6297e21fc8d20c3e6bc",
+        "surface:b122d625f7d5947b26df43f5",
+        "surface:4d1a86acf6d72145b1d4c6b7",
+        "surface:48614de55e8cfeaa7a256518",
+        "surface:77eb3506b7d19a43b7188cbe"
+      ],
+      "sourcesRefs": [
+        "source:600fb1c4c5bc1024fdf0baca",
+        "source:aab8429e6ec1a9d7bde39b5c",
+        "source:47a3493ae5e0a7e76ee8188b",
+        "source:786076fe1f43a58d09b80faf",
+        "source:b7752e5a071ce0154889d5f9",
+        "source:f9430cffa20e080022a8b1ae",
+        "source:93aa7b2c1cffab4cdaff0c30",
+        "source:4ab6ca652bcb5706a2ec2efd",
+        "source:d2e95a8bc95e114aa0f981ed",
+        "source:dd969c07e23cb24c0135fa48",
+        "source:03d63e23154bf40a5a637731"
+      ]
+    },
+    {
+      "_order": 409,
+      "reviewId": "j32savusd-savusd-avant-3b7bc7bbf9ea35e43703-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0x5c247948fd58bb02b6c4678d9940f5e6b9af1127",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:30:35Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J32SavUSD)",
+      "windowStartSec": 1761761580,
+      "windowEndSec": 1791703835,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:817d4e750ab05d739843d92a",
+        "surface:6c6b9eb707991949b5530114",
+        "surface:4fadf6297e21fc8d20c3e6bc",
+        "surface:b122d625f7d5947b26df43f5",
+        "surface:9edd7f7361287cec1717113f",
+        "surface:ee6ff3117903487ebb2ab243",
+        "surface:feb63c4cbe8d2f5c38c8ebc6"
+      ],
+      "sourcesRefs": [
+        "source:0dc20ccf2d15dd139b03b1b3",
+        "source:b5fba6a1a6d765081c7ff652",
+        "source:3b50f608140a5f52cdab12d2",
+        "source:03d1ec92e20da483c822e1fa",
+        "source:aab8429e6ec1a9d7bde39b5c",
+        "source:2f1618b1a469503d700ea5e5",
+        "source:4ab6ca652bcb5706a2ec2efd",
+        "source:d3e96b7fb2b733b52478c616",
+        "source:61f65c2f4bbac2ca36e19599",
+        "source:d2e95a8bc95e114aa0f981ed",
+        "source:0419a0d790cf0b5c69dac45f",
+        "source:03d63e23154bf40a5a637731"
+      ]
+    },
+    {
+      "_order": 410,
+      "reviewId": "j32savusd-savusd-avant-b7afa54b73be19480be5-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x9648db94f1e6b19e7d755585542981f97dc806c6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:30:35Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J32SavUSD)",
+      "windowStartSec": 1776370587,
+      "windowEndSec": 1791703835,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:962a37059eb2e228212dd4f2",
+        "surface:6c6b9eb707991949b5530114",
+        "surface:4fadf6297e21fc8d20c3e6bc",
+        "surface:b122d625f7d5947b26df43f5",
+        "surface:6c34bf67b2f78142a603ae95"
+      ],
+      "sourcesRefs": [
+        "source:aab8429e6ec1a9d7bde39b5c",
+        "source:2f1618b1a469503d700ea5e5",
+        "source:4ab6ca652bcb5706a2ec2efd",
+        "source:aadfb6cefbeec5e17d594e5a",
+        "source:e8091433c0d2f19047e15d11",
+        "source:91a917cf49e369ccad5154ce",
+        "source:d2e95a8bc95e114aa0f981ed",
+        "source:01252d63bf7b7d82c02fd8b7",
+        "source:0419a0d790cf0b5c69dac45f",
+        "source:03d63e23154bf40a5a637731"
+      ]
+    },
+    {
+      "_order": 605,
+      "reviewId": "h28savusd-savusd-avant-649a4a4dd1bf86840157-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0xa744fe3688291ac3a4a7ec917678783ad9946a1e",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:40:28Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H28savUSD)",
+      "windowStartSec": 1769014610,
+      "windowEndSec": 1791715228,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c0c775675721acbdf375289e",
+        "surface:b110f204ebbc93a1efe606cc",
+        "surface:ba3a5fac161c0a9863be45b4"
+      ],
+      "sourcesRefs": [
+        "source:51e6084c4f0b1d6abb9b9c11",
+        "source:9afe0f0020bfa31ef07b819d",
+        "source:c39da4afc5b69bd7f4fba97a",
+        "source:ab195a84788d16a1da433aff",
+        "source:31ef59ff6653fe318e905f31",
+        "source:6895207f1fa1b38ea1030001",
+        "source:d364ca131542ce0d7a4244a9",
+        "source:c0db1430b4dc072fd124e1ba",
+        "source:4f4a1c1877777c8964d040d7",
+        "source:fd4b4dda135e638c6c41edf5",
+        "source:02bacea20d86ba2ef0afb8e4",
+        "source:38721e08a0b0a111018ea8e6"
+      ]
+    },
+    {
+      "_order": 606,
+      "reviewId": "h28savusd-savusd-avant-76ad94cebe6bbc9432c7-20261011",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xa322e23a357cb7c596a7a834102b9d6d5b15da3e",
+        "controlIds": [
+          "arbitrum-ccip-admin",
+          "arbitrum-ccip-burn-mint-pool",
+          "arbitrum-ccip-validation-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:40:28Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H28savUSD)",
+      "windowStartSec": 1769014596,
+      "windowEndSec": 1791715228,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c0c775675721acbdf375289e",
+        "surface:b110f204ebbc93a1efe606cc",
+        "surface:6f386763df1c4816ed71ba6d"
+      ],
+      "sourcesRefs": [
+        "source:f204b54f81331ed7a251176c",
+        "source:e2bb055f258a4730020e52ee",
+        "source:b7755e63dca699005371ef75",
+        "source:7c98599964351fe5c59e12f1",
+        "source:cbd4f655f844408898c43cc8",
+        "source:8641e2664874318d30a3d35f",
+        "source:d364ca131542ce0d7a4244a9",
+        "source:582a99d357c9321551f34b30",
+        "source:c0db1430b4dc072fd124e1ba",
+        "source:4f4a1c1877777c8964d040d7",
+        "source:fd4b4dda135e638c6c41edf5",
+        "source:02bacea20d86ba2ef0afb8e4",
+        "source:38721e08a0b0a111018ea8e6"
+      ]
+    },
+    {
+      "_order": 708,
+      "reviewId": "inc5-savusd-avant-bsc-20261124",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x14063733875204b35d20d5fc52c7b5569ad00335",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1761761594,
+      "windowEndSec": 1795479270,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:481151095f369b3723dede37",
+        "surface:cccb04270ca690fa181eb341",
+        "surface:c7b614f873742c4dc9a8e31b",
+        "surface:53a488752ede4de2577b6696",
+        "surface:76cf55b58403977cb34b4a3d"
+      ],
+      "sourcesRefs": [
+        "source:81ef2f53c5ff9665b1499dd0",
+        "source:fdf7751d78849f99db0424a9",
+        "source:f1916052f1ae8f05e918aca5",
+        "source:22c2093918ad78ba1dca9444",
+        "source:6fdddbfdecfaee6fe54859ad"
+      ]
+    },
+    {
+      "_order": 709,
+      "reviewId": "inc5-savusd-avant-plasma-20261124",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xa29420057f3e3b9512d4786df135da1674bd74d4",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1759446976,
+      "windowEndSec": 1795479273,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:481151095f369b3723dede37",
+        "surface:cccb04270ca690fa181eb341",
+        "surface:c7b614f873742c4dc9a8e31b",
+        "surface:53a488752ede4de2577b6696",
+        "surface:cb0a9bfe925a87061b83a8e5"
+      ],
+      "sourcesRefs": [
+        "source:81ef2f53c5ff9665b1499dd0",
+        "source:e30b104a9c9f75b62f106721",
+        "source:f1916052f1ae8f05e918aca5",
+        "source:22c2093918ad78ba1dca9444",
+        "source:6fdddbfdecfaee6fe54859ad"
+      ]
+    },
+    {
+      "_order": 710,
+      "reviewId": "inc5-savusd-avant-sei-20261124",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0xd84a49df125f6744018518117fe59a86d39eae75",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1777640794,
+      "windowEndSec": 1795479295,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:481151095f369b3723dede37",
+        "surface:cccb04270ca690fa181eb341",
+        "surface:c7b614f873742c4dc9a8e31b",
+        "surface:53a488752ede4de2577b6696",
+        "surface:6db89d81f143166ab0c51720"
+      ],
+      "sourcesRefs": [
+        "source:81ef2f53c5ff9665b1499dd0",
+        "source:3913e8ce7c6587b58cd5d43a",
+        "source:f1916052f1ae8f05e918aca5",
+        "source:22c2093918ad78ba1dca9444",
+        "source:6fdddbfdecfaee6fe54859ad"
+      ]
+    },
+    {
+      "_order": 711,
+      "reviewId": "inc5-savusd-avant-movement-20261124",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "movement:0xde6eb2598d91fd43c432ba7f0bca56158525a74ac0841b749ce17bf984cf5642",
+        "controlIds": [
+          "movement-layerzero-admin",
+          "movement-layerzero-oft",
+          "movement-layerzero-validation-domain"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1771695423,
+      "windowEndSec": 1795479413,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:481151095f369b3723dede37",
+        "surface:cccb04270ca690fa181eb341",
+        "surface:c7b614f873742c4dc9a8e31b",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:9d59fdfa1edb946e9e1f5af9"
+      ],
+      "sourcesRefs": [
+        "source:81ef2f53c5ff9665b1499dd0",
+        "source:e19d1187df5278fd8206878e",
+        "source:f1916052f1ae8f05e918aca5",
+        "source:73f9690ceac113c13c2788cb",
+        "source:105eea5104b8029caace815e",
+        "source:6fdddbfdecfaee6fe54859ad"
+      ]
+    },
+    {
+      "_order": 712,
+      "reviewId": "inc5-savusd-avant-stellar-20261124",
+      "assetId": "savusd-avant",
+      "scope": {
+        "kind": "control",
+        "routeId": "stellar:savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1785520692,
+      "windowEndSec": 1795479418,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:481151095f369b3723dede37",
+        "surface:cccb04270ca690fa181eb341",
+        "surface:c7b614f873742c4dc9a8e31b",
+        "surface:21cc6e9ea3c2c1979ec47968"
+      ],
+      "sourcesRefs": [
+        "source:81ef2f53c5ff9665b1499dd0",
+        "source:7ba43f5dba23e3b0e3cc1394",
+        "source:f1916052f1ae8f05e918aca5",
+        "source:73f9690ceac113c13c2788cb",
+        "source:6fdddbfdecfaee6fe54859ad"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 806,
+      "id": "source:3eb959f4770c8a2402ff5628",
+      "value": {
+        "label": "Pinned exact origin and emergency observations",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:25.962Z",
+        "location": "Creation 23869259 hash 0x90512df5910ca399c245ef934fa14c5a82c3c52e07e8dc22191968108909f81b at 2025-11-24T14:18:23.000Z; current 26166000 hash 0xfe2279972616abac9e1fbdbcdaa1eb507f5777ee2dd191255862a356a7fbea43 at 2026-10-11T01:44:23.000Z; retained helper artifacts",
+        "excerpt": "Exact retained creation pin I33AvUSD-savusd-ethereum-first-logs.json, observed 2026-10-11T01:41:43.679Z; initial 500-block logs are sampled, never whole history. Exact pool 0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b, RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81, selectors 15971525489660198786, 11344663589394136015, 4627098889531055414, 6433500567565415381, 9335212494177455608, 4949039107694359620, 1294465214383781161, 8481857512324358265, 9027416829622342829. Successful pinned RMN global isCursed() plus bytes16 global/all-selector subject curses false; every configured inbound/outbound bucket enabled with positive available tokens/capacity/refill at ethereum block 26166000, hash 0xfe2279972616abac9e1fbdbcdaa1eb507f5777ee2dd191255862a356a7fbea43, timestamp 2026-10-11T01:44:23.000Z. Retained I33AvUSDb-savusd-avant-ethereum-pool-identities.json, -emergency.json and -subject-curses.json observations 2026-10-11T05:31:17.787Z, 2026-10-11T05:31:56.599Z, 2026-10-11T05:37:25.962Z. Token/pool verified ABIs have no pause/paused/unpause/freeze/frozen/unfreeze/isFrozen/blacklist entry; no nonexistent paused() called. Snapshot is not historic absence, immutable limits or whole-route liveness."
+      }
+    },
+    {
+      "_order": 807,
+      "id": "source:2f1618b1a469503d700ea5e5",
+      "value": {
+        "label": "Avant exact contract directory",
+        "url": "https://docs.avantprotocol.com/security/contract-addresses",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "savUSD ethereum token and Burn & Mint CCIP pool rows",
+        "excerpt": "Exact token 0xb8d89678e75a973e74698c976716308abb8a46a4 and CCIP pool 0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b listed separately from Movement OFT."
+      }
+    },
+    {
+      "_order": 808,
+      "id": "source:5e60fc1bf5e3fe5851ae7469",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b/logs",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Bounded returned first API page; research/I33AvUSDb-exact-source-observations.md",
+        "excerpt": "Displayed bounded exact pool API page decoded Burned, TokensConsumed, Minted, ChainRemoved; pagination boundary retained in exact-source-observations.md. Configuration/ownership/ChainRemoved labels alone do not establish adverse security event; no decoded Pause/EmergencyStop in returned page."
+      }
+    },
+    {
+      "_order": 809,
+      "id": "source:ef5574ed72ab48d9f756d765",
+      "value": {
+        "label": "Exact displayed token events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xb8d89678e75a973e74698c976716308abb8a46a4/logs",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Entire returned first API page decoded labels and pagination",
+        "excerpt": "Displayed exact token API page has 50 decoded rows: Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value); pagination present. No decoded Pause/EmergencyStop/freeze label in retrieved page; bounded display, not lifetime census."
+      }
+    },
+    {
+      "_order": 810,
+      "id": "source:aef57758685a0add12bce872",
+      "value": {
+        "label": "Exact verified CCIP pool ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Verified exact pool ABI; read-only scout parent readback clock",
+        "excerpt": "getCurrentInboundRateLimiterState/getCurrentOutboundRateLimiterState return tokens,lastUpdated,isEnabled,capacity,rate; getSupportedChains/getRmnProxy bind exact RMN/selectors. No pause/paused/unpause/freeze getter; rate/allow-list configuration remains mutable."
+      }
+    },
+    {
+      "_order": 811,
+      "id": "source:89ee36bddc12040b730d953f",
+      "value": {
+        "label": "Exact verified token ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb8d89678e75a973e74698c976716308abb8a46a4",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Verified FactoryBurnMintERC20 ABI; read-only scout parent readback clock",
+        "excerpt": "No ABI entry named pause, paused, unpause, freeze, frozen, unfreeze, isFrozen or blacklist. Mint/burn and mutable authority methods present; no protective authority credit granted."
+      }
+    },
+    {
+      "_order": 812,
+      "id": "source:1913f84ae92be232fed1b490",
+      "value": {
+        "label": "Avant bounded issuer announcements",
+        "url": "https://x.com/AvantProtocol",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Latest ten posts plus targeted issuer/asset/rail/chain incident search",
+        "excerpt": "Searched Avant announcements/docs for savUSD, CCIP and ethereum, incident/exploit/pause/resumption. Retrieved ten-post issuer feed is bounded Sept25–Oct10, not archive-complete; no exact ethereum CCIP compromise/unbacked mint/theft/stuck-supply disclosure found. April18/22 issuer precautionary pause explicitly concerns Movement LayerZero OFT, not this CCIP control. Exact token 0xb8d89678e75a973e74698c976716308abb8a46a4 and pool 0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b bound by current issuer directory; no sibling adverse fanout."
+      }
+    },
+    {
+      "_order": 813,
+      "id": "source:600fb1c4c5bc1024fdf0baca",
+      "value": {
+        "label": "Pinned exact origin and emergency observations",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:24.839Z",
+        "location": "Creation 48021035 hash 0x5dc78b1664a2987a939f386cc322b06ffa59c7012b0be9eebc77c730eb849bcb at 2026-06-30T14:56:57.000Z; current 52400000 hash 0x5c73e92f4369c1a7792207b54784b49da465505480da927ec1aaff9e6d511029 at 2026-10-09T23:42:27.000Z; retained helper artifacts",
+        "excerpt": "Exact retained creation pin I33AvUSD-savusd-base-first-logs.json, observed 2026-10-11T01:41:43.904Z; initial 500-block logs are sampled, never whole history. Exact pool 0x82d6818d933da2657d011433ea32cf4d23368258, RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8, selectors 6433500567565415381, 5009297550715157269. Successful pinned RMN global isCursed() plus bytes16 global/all-selector subject curses false; every configured inbound/outbound bucket enabled with positive available tokens/capacity/refill at base block 52400000, hash 0x5c73e92f4369c1a7792207b54784b49da465505480da927ec1aaff9e6d511029, timestamp 2026-10-09T23:42:27.000Z. Retained I33AvUSDb-savusd-avant-base-pool-identities.json, -emergency.json and -subject-curses.json observations 2026-10-11T05:31:17.169Z, 2026-10-11T05:31:54.433Z, 2026-10-11T05:37:24.839Z. Token/pool verified ABIs have no pause/paused/unpause/freeze/frozen/unfreeze/isFrozen/blacklist entry; no nonexistent paused() called. Snapshot is not historic absence, immutable limits or whole-route liveness."
+      }
+    },
+    {
+      "_order": 814,
+      "id": "source:47a3493ae5e0a7e76ee8188b",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x82d6818d933da2657d011433ea32cf4d23368258/logs",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Bounded returned first API page; research/I33AvUSDb-exact-source-observations.md",
+        "excerpt": "Displayed bounded exact pool API page decoded Burned, TokensConsumed, Minted; pagination boundary retained in exact-source-observations.md. Configuration/ownership/ChainRemoved labels alone do not establish adverse security event; no decoded Pause/EmergencyStop in returned page."
+      }
+    },
+    {
+      "_order": 815,
+      "id": "source:786076fe1f43a58d09b80faf",
+      "value": {
+        "label": "Exact displayed token events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff/logs",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Entire returned first API page decoded labels and pagination",
+        "excerpt": "Displayed exact token API page has 50 decoded rows: Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value); pagination present. No decoded Pause/EmergencyStop/freeze label in retrieved page; bounded display, not lifetime census."
+      }
+    },
+    {
+      "_order": 816,
+      "id": "source:b7752e5a071ce0154889d5f9",
+      "value": {
+        "label": "Exact verified CCIP pool ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x82d6818d933da2657d011433ea32cf4d23368258",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Verified exact pool ABI; read-only scout parent readback clock",
+        "excerpt": "getCurrentInboundRateLimiterState/getCurrentOutboundRateLimiterState return tokens,lastUpdated,isEnabled,capacity,rate; getSupportedChains/getRmnProxy bind exact RMN/selectors. No pause/paused/unpause/freeze getter; rate/allow-list configuration remains mutable."
+      }
+    },
+    {
+      "_order": 817,
+      "id": "source:f9430cffa20e080022a8b1ae",
+      "value": {
+        "label": "Exact verified token ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Verified FactoryBurnMintERC20 ABI; read-only scout parent readback clock",
+        "excerpt": "No ABI entry named pause, paused, unpause, freeze, frozen, unfreeze, isFrozen or blacklist. Mint/burn and mutable authority methods present; no protective authority credit granted."
+      }
+    },
+    {
+      "_order": 818,
+      "id": "source:93aa7b2c1cffab4cdaff0c30",
+      "value": {
+        "label": "Avant exact contract directory",
+        "url": "https://docs.avantprotocol.com/security/contract-addresses",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "savUSD base token and Burn & Mint CCIP pool rows",
+        "excerpt": "Exact token 0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff and CCIP pool 0x82d6818d933da2657d011433ea32cf4d23368258 listed separately from Movement OFT."
+      }
+    },
+    {
+      "_order": 819,
+      "id": "source:dd969c07e23cb24c0135fa48",
+      "value": {
+        "label": "Avant bounded issuer announcements",
+        "url": "https://x.com/AvantProtocol",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Latest ten posts plus targeted issuer/asset/rail/chain incident search",
+        "excerpt": "Searched Avant announcements/docs for savUSD, CCIP and base, incident/exploit/pause/resumption. Retrieved ten-post issuer feed is bounded Sept25–Oct10, not archive-complete; no exact base CCIP compromise/unbacked mint/theft/stuck-supply disclosure found. April18/22 issuer precautionary pause explicitly concerns Movement LayerZero OFT, not this CCIP control. Exact token 0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff and pool 0x82d6818d933da2657d011433ea32cf4d23368258 bound by current issuer directory; no sibling adverse fanout."
+      }
+    },
+    {
+      "_order": 2096,
+      "id": "source:0dc20ccf2d15dd139b03b1b3",
+      "value": {
+        "label": "Exact Linea bounded explorer logs",
+        "url": "https://api-explorer.linea.build/api/v2/addresses/0x5c247948fd58bb02b6c4678d9940f5e6b9af1127/logs",
+        "observedAt": "2026-10-11T07:15:56.677433Z",
+        "location": "First API page; retained J32SavUSD-api-substitutes.json",
+        "excerpt": "50 exact token logs:42 Transfer and8 Approval; continuation present. No pause/freeze/emergency signature in the returned bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 2097,
+      "id": "source:b5fba6a1a6d765081c7ff652",
+      "value": {
+        "label": "Exact Linea bounded explorer logs",
+        "url": "https://api-explorer.linea.build/api/v2/addresses/0xdd10449deaf27fc4937dda64d0b5af819b79ee63/logs",
+        "observedAt": "2026-10-11T07:15:56.679008Z",
+        "location": "First API page; retained J32SavUSD-api-substitutes.json",
+        "excerpt": "50 exact pool logs decoded against its own verified LineaScan ABI:16 Burned,13 Minted,10 ConfigChanged,5 TokensConsumed,5 ChainConfigured,1 ChainRemoved; continuation present. Routine configuration removal is not a security incident; current remaining selectors separately observed. No pause/freeze/emergency signature in the returned bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 2098,
+      "id": "source:3b50f608140a5f52cdab12d2",
+      "value": {
+        "label": "Exact Linea creation transaction",
+        "url": "https://api-explorer.linea.build/api/v2/transactions/0x432ffbe457af849fe5f69d30d9390975312570650ec0fd1387f42064aba708d5",
+        "observedAt": "2026-10-11T07:23:48.262868Z",
+        "location": "Successful factory creation; exact address creation hashes bind this transaction",
+        "excerpt": "Timestamp2025-10-29T18:13:00Z; block25047291; exact token and pool creation transaction matches address API."
+      }
+    },
+    {
+      "_order": 2099,
+      "id": "source:03d1ec92e20da483c822e1fa",
+      "value": {
+        "label": "Retained exact Linea emergency pin",
+        "url": "https://api-linea-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:23.833Z",
+        "location": "research/I33AvUSDb-emergency-observations.json and I33AvUSDb-pool-bindings.json",
+        "excerpt": "Exact CCIP pool 0xdd10449deaf27fc4937dda64d0b5af819b79ee63, RMN 0x1f8fbcf559f08fe7c4076f0d68db861e1e27f95b; retained block32289318 hash0x670d7d6960f6209c431ce785195eeb31bef9bb41aea11690b53bda9d3783270c, timestamp2026-10-11T05:31:09.000Z, keyless https://api-linea-mainnet-archive.n.dwellir.com. Global and every configured selector subject curse false; all10 inbound/outbound buckets enabled with positive available tokens, capacity and refill. Original observations05:31:51.001–05:37:23.833Z remain unchanged. Verified token/pool ABIs expose no dedicated paused/frozen getter; pool RMN/limiter observations cover its exposed emergency controls. Point-in-time state, not whole-route liveness or lifetime safety."
+      }
+    },
+    {
+      "_order": 2100,
+      "id": "source:d3e96b7fb2b733b52478c616",
+      "value": {
+        "label": "Exact verified Linea ABI",
+        "url": "https://lineascan.build/address/0x5c247948fd58bb02b6c4678d9940f5e6b9af1127#code",
+        "observedAt": "2026-10-11T07:20:58.391Z",
+        "location": "Verified Contract ABI",
+        "excerpt": "Exact verified ABI inspected; no named pause/frozen getter; pool exposes RMN and inbound/outbound rate-limiter controls."
+      }
+    },
+    {
+      "_order": 2101,
+      "id": "source:61f65c2f4bbac2ca36e19599",
+      "value": {
+        "label": "Exact verified Linea ABI",
+        "url": "https://lineascan.build/address/0xdd10449deaf27fc4937dda64d0b5af819b79ee63#code",
+        "observedAt": "2026-10-11T07:18:51.975Z",
+        "location": "Verified Contract ABI",
+        "excerpt": "Exact verified ABI inspected; no named pause/frozen getter; pool exposes RMN and inbound/outbound rate-limiter controls."
+      }
+    },
+    {
+      "_order": 2102,
+      "id": "source:0419a0d790cf0b5c69dac45f",
+      "value": {
+        "label": "Avant bounded issuer announcements",
+        "url": "https://x.com/AvantProtocol",
+        "observedAt": "2026-10-11T06:04:34Z",
+        "location": "Latest ten posts plus targeted issuer/asset/rail/chain incident search",
+        "excerpt": "Reused bounded issuer feed covering ten posts September25–October10 and prior issuer searches. No lifetime-archive guarantee. Separate fresh Linea/Monad/CCIP targeted search found no primary exact-control adverse announcement; April18/22 defensive pause concerns Movement OFT, not these CCIP pools."
+      }
+    },
+    {
+      "_order": 2103,
+      "id": "source:aadfb6cefbeec5e17d594e5a",
+      "value": {
+        "label": "Exact Monad verified deployment and creation",
+        "url": "https://monadscan.com/address/0x9648db94f1e6b19e7d755585542981f97dc806c6",
+        "observedAt": "2026-10-11T07:20:58.391Z",
+        "location": "Verified ABI / factory creation receipt",
+        "excerpt": "Successful creation atblock68563798,2026-04-16T20:16:27Z creates token0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool0xc5caac64dd93b6e2b369d52610fdae069e568d3e; exact ABIs expose no dedicated pause/frozen getter; pool exposes RMN and per-selector limiters."
+      }
+    },
+    {
+      "_order": 2104,
+      "id": "source:e8091433c0d2f19047e15d11",
+      "value": {
+        "label": "Exact Monad verified deployment and creation",
+        "url": "https://monadscan.com/address/0xc5caac64dd93b6e2b369d52610fdae069e568d3e",
+        "observedAt": "2026-10-11T07:18:51.975Z",
+        "location": "Verified ABI / factory creation receipt",
+        "excerpt": "Successful creation atblock68563798,2026-04-16T20:16:27Z creates token0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool0xc5caac64dd93b6e2b369d52610fdae069e568d3e; exact ABIs expose no dedicated pause/frozen getter; pool exposes RMN and per-selector limiters."
+      }
+    },
+    {
+      "_order": 2105,
+      "id": "source:91a917cf49e369ccad5154ce",
+      "value": {
+        "label": "Exact Monad verified deployment and creation",
+        "url": "https://monadscan.com/tx/0x5d6d44a8b25eb945b8e06542dacbd8dab06d2a3cbe04d47e816ba9d731118454",
+        "observedAt": "2026-10-11T07:24:06.392Z",
+        "location": "Verified ABI / factory creation receipt",
+        "excerpt": "Successful creation atblock68563798,2026-04-16T20:16:27Z creates token0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool0xc5caac64dd93b6e2b369d52610fdae069e568d3e; exact ABIs expose no dedicated pause/frozen getter; pool exposes RMN and per-selector limiters."
+      }
+    },
+    {
+      "_order": 2106,
+      "id": "source:01252d63bf7b7d82c02fd8b7",
+      "value": {
+        "label": "Exact Monad pinned bounded logs and emergency state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T07:23:12.737Z",
+        "location": "J32SavUSD-monad-recent100-logs.json; -pool-identities.json; -emergency.json",
+        "excerpt": "Exact token0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool0xc5caac64dd93b6e2b369d52610fdae069e568d3e: topic-filtered administrative/access/ownership/chain/rate-limit logs over112407417–112407516 (provider maximum100 blocks documented in I33AvUSD), empty bounded result; no lifetime absence inferred. Creation receipt block68563798/2026-04-16T20:16:27Z creates both exact addresses. At112407516 hash0x11d5ceeb3adcf371102e00036f8d016c49aa8405b3957d7ef6ab37547168faa7, timestamp2026-10-11T07:20:55Z, keyless https://rpc.monad.xyz: exact pool config6 selectors, RMN global and global/6-selector subjects false, all12 configured inbound/outbound buckets enabled with positive available tokens, capacity and refill. Exact token/pool verified ABIs have no dedicated pause/frozen getter. Original observed clocks retained in research/J32SavUSD-monad-*.json; neither100 empty blocks nor current state alone proves lifetime absence."
+      }
+    },
+    {
+      "_order": 3389,
+      "id": "source:51e6084c4f0b1d6abb9b9c11",
+      "value": {
+        "label": "bera pinned current RMN and limiter observations",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T10:34:51.127Z",
+        "location": "Block 27350052, hash 0x48c3be7a2a2c5a81779289d8b5747e5850d0bc477d9fde69d67efd728fce2056, timestamp 2026-10-11T10:33:40.000Z; exact pool 0x59e2a16b388999d0d258e52623ac97f8841c37d2",
+        "excerpt": "Pool getToken matches exact local token; configured selectors [4949039107694359620, 5009297550715157269, 11344663589394136015, 6433500567565415381, 8481857512324358265, 9027416829622342829]. RMN global and global/6 selector subjects uncursed. All 12 configured inbound/outbound limiters enabled with positive tokens, capacity and refill. Creation receipt 0x66bff424aaaa33db94220c72812ff984895a0504ff9e9d6328368ed6a4473f1b separately pinned at 15999947/0x7c32a736f2e213abf16a7d2e243c1cea6e7f357ce57bf9b6b4d934796f11a6a2/2026-01-21T16:56:50.000Z, status 0x1; internal creation contractAddress null and exact token/pool log emitters confirmed. Point-in-time state only."
+      }
+    },
+    {
+      "_order": 3390,
+      "id": "source:9afe0f0020bfa31ef07b819d",
+      "value": {
+        "label": "bera exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=contract&action=getcontractcreation&contractaddresses=0xa744fe3688291ac3a4a7ec917678783ad9946a1e%2C0x59e2a16b388999d0d258e52623ac97f8841c37d2",
+        "observedAt": "2026-10-11T10:33:16.919146Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact token and CCIP pool created in same factory tx 0x66bff424aaaa33db94220c72812ff984895a0504ff9e9d6328368ed6a4473f1b, block 15999947 (2026-01-21T16:56:50.000Z); receipt status 0x1, contractAddress null because internal factory creation, with logs emitted by both exact addresses."
+      }
+    },
+    {
+      "_order": 3391,
+      "id": "source:c39da4afc5b69bd7f4fba97a",
+      "value": {
+        "label": "bera exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=contract&action=getsourcecode&address=0x59e2a16b388999d0d258e52623ac97f8841c37d2",
+        "observedAt": "2026-10-11T10:33:19.236618Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact own verified BurnMintTokenPool source and ABI recovered. Token has no dedicated pause/frozen getter; pool exposes RMN curse and configured inbound/outbound rate-limiter state."
+      }
+    },
+    {
+      "_order": 3392,
+      "id": "source:ab195a84788d16a1da433aff",
+      "value": {
+        "label": "bera exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=contract&action=getsourcecode&address=0xa744fe3688291ac3a4a7ec917678783ad9946a1e",
+        "observedAt": "2026-10-11T10:33:18.073689Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact own verified FactoryBurnMintERC20 source and ABI recovered. Token has no dedicated pause/frozen getter; pool exposes RMN curse and configured inbound/outbound rate-limiter state."
+      }
+    },
+    {
+      "_order": 3393,
+      "id": "source:31ef59ff6653fe318e905f31",
+      "value": {
+        "label": "bera exact bounded event API",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=logs&action=getLogs&address=0x59e2a16b388999d0d258e52623ac97f8841c37d2&fromBlock=0&toBlock=27350052&page=1&offset=100",
+        "observedAt": "2026-10-11T10:34:47.646424Z",
+        "location": "100-row explorer log response, blocks 15999947–21378220",
+        "excerpt": "Exact own ABI decoded events: {\"Burned\": 27, \"ChainAdded\": 8, \"ChainRemoved\": 1, \"Minted\": 54, \"OwnershipTransferRequested\": 1, \"OwnershipTransferred\": 1, \"RemotePoolAdded\": 8}. No pause/freeze/emergency label in returned rows; routine ChainRemoved/configuration changes do not independently establish adversity. Bounded pages, not lifetime census."
+      }
+    },
+    {
+      "_order": 3394,
+      "id": "source:6895207f1fa1b38ea1030001",
+      "value": {
+        "label": "bera exact bounded event API",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=logs&action=getLogs&address=0xa744fe3688291ac3a4a7ec917678783ad9946a1e&fromBlock=0&toBlock=27350052&page=1&offset=100",
+        "observedAt": "2026-10-11T10:34:46.593183Z",
+        "location": "100-row explorer log response, blocks 15999947–16869853",
+        "excerpt": "Exact own ABI decoded events: {\"Approval\": 42, \"BurnAccessGranted\": 1, \"MintAccessGranted\": 1, \"OwnershipTransferRequested\": 1, \"OwnershipTransferred\": 1, \"Transfer\": 54}. No pause/freeze/emergency label in returned rows; routine ChainRemoved/configuration changes do not independently establish adversity. Bounded pages, not lifetime census."
+      }
+    },
+    {
+      "_order": 3395,
+      "id": "source:d364ca131542ce0d7a4244a9",
+      "value": {
+        "label": "Full DefiLlama hacks JSON search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:37:38.499795Z",
+        "location": "All fields in all 1299 retrieved records",
+        "excerpt": "Avant, avUSD, savUSD, CCIP, Chainlink and LayerZero terms matched zero records. Berachain 2 and Arbitrum 99 chain-only matches are unrelated leads, not exact-control incidents. Tracker omission is not lifetime absence."
+      }
+    },
+    {
+      "_order": 3396,
+      "id": "source:c0db1430b4dc072fd124e1ba",
+      "value": {
+        "label": "Avant official exact deployment directory",
+        "url": "https://docs.avantprotocol.com/security/contract-addresses",
+        "observedAt": "2026-10-11T10:38:20Z",
+        "location": "savUSD contract table",
+        "excerpt": "Names exact savUSD Berachain token 0xa744fe3688291ac3a4a7ec917678783ad9946a1e and pool 0x59e2a16b388999d0d258e52623ac97f8841c37d2. Arbitrum exact token/pool separately bound by explorer source and current pool getToken; no sibling ABI is borrowed."
+      }
+    },
+    {
+      "_order": 3397,
+      "id": "source:4f4a1c1877777c8964d040d7",
+      "value": {
+        "label": "CCIP provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T10:38:46Z",
+        "location": "Published security advisories section",
+        "excerpt": "There aren't any published security advisories. This is a bounded disclosure surface, not certification of lifetime safety."
+      }
+    },
+    {
+      "_order": 3398,
+      "id": "source:fd4b4dda135e638c6c41edf5",
+      "value": {
+        "label": "Rekt tracker scoped search and Kelp lead disposition",
+        "url": "https://rekt.news/kelpdao-rekt",
+        "observedAt": "2026-10-11T10:38:46Z",
+        "location": "April 24 article and indexed Avant/savUSD/Berachain/Arbitrum/CCIP search",
+        "excerpt": "Scoped search yielded no exact savUSD CCIP incident. Retrieved Kelp rsETH LayerZero compromise and Arbitrum attacker-fund freeze concern different controls; neither is fanned into these exact savUSD CCIP deployments."
+      }
+    },
+    {
+      "_order": 3399,
+      "id": "source:02bacea20d86ba2ef0afb8e4",
+      "value": {
+        "label": "Avant bounded issuer announcements and scoped adverse search",
+        "url": "https://x.com/AvantProtocol",
+        "observedAt": "2026-10-11T10:38:46Z",
+        "location": "Ten posts September 25–October 10 and targeted savUSD Berachain/Arbitrum CCIP incident, exploit and pause search",
+        "excerpt": "No exact Berachain/Arbitrum CCIP adverse disclosure retrieved in bounded issuer search; routine product/yield posts are not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 3400,
+      "id": "source:38721e08a0b0a111018ea8e6",
+      "value": {
+        "label": "Avant primary bridge distinction and Movement pause",
+        "url": "https://x.com/avantprotocol/status/2046927987195470157",
+        "observedAt": "2026-10-11T10:38:46Z",
+        "location": "April 22 2026 primary post quoting April 18 precautionary notice",
+        "excerpt": "CCIP is primary across deployments; Movement is the LayerZero OFT exception and OFT bridging was paused and hardened 3/3 to 4/4. This is not a CCIP-control pause nor proof that Movement resumed."
+      }
+    },
+    {
+      "_order": 3401,
+      "id": "source:f204b54f81331ed7a251176c",
+      "value": {
+        "label": "Arbitrum exact factory creation receipt via Dwellir",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:37:02.444Z",
+        "location": "Block 423752532, hash 0x99cc2a6c2c27356dfd1f3f65a9bbfe890151c41234c088f68b05e56b3646aaf7, timestamp 2026-01-21T16:56:36.000Z",
+        "excerpt": "eth_getTransactionReceipt(0x8d8d64e91dd7bc1a91f297d8bc28db0337eca4c14b98ad66cd84802fa6b2f138) status 0x1; contractAddress null for internal factory creation. Both exact token and pool emitted initialization logs in this successful receipt; explorer creation API independently binds both addresses to this transaction. Number/hash checked by helper, no unpinned receipt."
+      }
+    },
+    {
+      "_order": 3402,
+      "id": "source:e2bb055f258a4730020e52ee",
+      "value": {
+        "label": "arbitrum exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=contract&action=getcontractcreation&contractaddresses=0xa322e23a357cb7c596a7a834102b9d6d5b15da3e%2C0xc164b8232ca67d2f8dda43cf75cbe8161e6861d8",
+        "observedAt": "2026-10-11T10:36:35.081636Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact token and CCIP pool created in same factory tx 0x8d8d64e91dd7bc1a91f297d8bc28db0337eca4c14b98ad66cd84802fa6b2f138, block 423752532 (2026-01-21T16:56:36.000Z); receipt status 0x1, contractAddress null because internal factory creation, with logs emitted by both exact addresses."
+      }
+    },
+    {
+      "_order": 3403,
+      "id": "source:b7755e63dca699005371ef75",
+      "value": {
+        "label": "arbitrum exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=contract&action=getsourcecode&address=0xa322e23a357cb7c596a7a834102b9d6d5b15da3e",
+        "observedAt": "2026-10-11T10:36:36.246974Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact own verified FactoryBurnMintERC20 source and ABI recovered. Token has no dedicated pause/frozen getter; pool exposes RMN curse and configured inbound/outbound rate-limiter state."
+      }
+    },
+    {
+      "_order": 3404,
+      "id": "source:7c98599964351fe5c59e12f1",
+      "value": {
+        "label": "arbitrum exact source/creation JSON API",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=contract&action=getsourcecode&address=0xc164b8232ca67d2f8dda43cf75cbe8161e6861d8",
+        "observedAt": "2026-10-11T10:36:37.409119Z",
+        "location": "Explorer API result",
+        "excerpt": "Exact own verified BurnMintTokenPool source and ABI recovered. Token has no dedicated pause/frozen getter; pool exposes RMN curse and configured inbound/outbound rate-limiter state."
+      }
+    },
+    {
+      "_order": 3405,
+      "id": "source:cbd4f655f844408898c43cc8",
+      "value": {
+        "label": "arbitrum exact bounded event API",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xa322e23a357cb7c596a7a834102b9d6d5b15da3e&fromBlock=0&toBlock=513792180&page=1&offset=100",
+        "observedAt": "2026-10-11T10:37:03.417181Z",
+        "location": "57-row explorer log response, blocks 423752532–507511239",
+        "excerpt": "Exact own ABI decoded events: {\"Approval\": 22, \"BurnAccessGranted\": 1, \"MintAccessGranted\": 1, \"OwnershipTransferRequested\": 1, \"OwnershipTransferred\": 1, \"Transfer\": 31}. No pause/freeze/emergency label in returned rows; routine ChainRemoved/configuration changes do not independently establish adversity. Bounded pages, not lifetime census."
+      }
+    },
+    {
+      "_order": 3406,
+      "id": "source:8641e2664874318d30a3d35f",
+      "value": {
+        "label": "arbitrum exact bounded event API",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xc164b8232ca67d2f8dda43cf75cbe8161e6861d8&fromBlock=0&toBlock=513792180&page=1&offset=100",
+        "observedAt": "2026-10-11T10:37:04.378056Z",
+        "location": "71-row explorer log response, blocks 423752532–507511239",
+        "excerpt": "Exact own ABI decoded events: {\"Burned\": 10, \"ChainAdded\": 9, \"ChainConfigured\": 8, \"ChainRemoved\": 1, \"ConfigChanged\": 16, \"Minted\": 11, \"OwnershipTransferRequested\": 1, \"OwnershipTransferred\": 1, \"RemotePoolAdded\": 9, \"TokensConsumed\": 5}. No pause/freeze/emergency label in returned rows; routine ChainRemoved/configuration changes do not independently establish adversity. Bounded pages, not lifetime census."
+      }
+    },
+    {
+      "_order": 3407,
+      "id": "source:582a99d357c9321551f34b30",
+      "value": {
+        "label": "arbitrum pinned current RMN and limiter observations",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:37:54.446Z",
+        "location": "Block 513792180, hash 0x3e8c4475f1bf4a15da645066c0a8d56a34e9d6b35c6cce772418f75c6189e22d, timestamp 2026-10-11T10:36:32.000Z; exact pool 0xc164b8232ca67d2f8dda43cf75cbe8161e6861d8",
+        "excerpt": "Pool getToken matches exact local token; configured selectors [1294465214383781161, 6433500567565415381, 5009297550715157269, 9335212494177455608, 4627098889531055414, 11344663589394136015, 8481857512324358265, 9027416829622342829]. RMN global and global/8 selector subjects uncursed. All 16 configured inbound/outbound limiters enabled with positive tokens, capacity and refill. Point-in-time state only."
+      }
+    },
+    {
+      "_order": 3950,
+      "id": "source:81ef2f53c5ff9665b1499dd0",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Avant / savUSD (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Avant / savUSD / avUSD or Chainlink CCIP rail-compromise entries; KelpDAO (2026-04-18) is excluded on LayerZero lanes by pinned 3-of-3 -> 4-of-4 DVN reads."
+      }
+    },
+    {
+      "_order": 3952,
+      "id": "source:f1916052f1ae8f05e918aca5",
+      "value": {
+        "label": "Avant Protocol official documentation and security disclosures",
+        "url": "https://docs.avantprotocol.com/",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Avant Protocol docs and bridge registry",
+        "excerpt": "Avant Protocol documentation and public disclosures report no savUSD CCIP, LayerZero, or Stellar bridge compromise, unauthorized mint, or active bridge pause."
+      }
+    },
+    {
+      "_order": 3953,
+      "id": "source:105eea5104b8029caace815e",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels for Avalanche and Movement",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "avalanche.dvns and movement.dvns directories",
+        "excerpt": "Maps Avalanche DVNs (Horizen 0x07c05eab..., LayerZero Labs 0x962f502a..., P2P 0xe94ae34d..., Twinstake 0xa59ba433...) and Movement DVNs (Horizen 0x2b696b3e..., P2P 0xbcfb6d3c..., LayerZero Labs 0xdf8f0a53..., Twinstake 0x0da7ab93...)."
+      }
+    },
+    {
+      "_order": 3954,
+      "id": "source:6fdddbfdecfaee6fe54859ad",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Avant / savUSD (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML (333 entries)",
+        "excerpt": "Zero Avant / savUSD or Chainlink CCIP entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 3955,
+      "id": "source:fdf7751d78849f99db0424a9",
+      "value": {
+        "label": "Pinned BSC savUSD CCIP BurnMintTokenPool creation, state, RMN check, and 50k-block log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:15:00Z",
+        "location": "BSC blocks 66347620, 135365092 and logs [135315093, 135365092]",
+        "excerpt": "BSC CCIP pool 0x8e4eC56B2E74bD48557F327Ea35F6f08b7E8a4bd created at block 66347620 (2025-10-29T18:13:14Z, hash 0xe4de1d72...). At finalized block 135365092 (2026-11-24T00:14:30Z, hash 0x17e961fd...): getToken()=0x14063733875204b35d20d5fc52c7b5569ad00335, totalSupply=0.2100, owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 8 supported chains including Avalanche (6433500567565415381), RMN.isCursed()=false, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3956,
+      "id": "source:e30b104a9c9f75b62f106721",
+      "value": {
+        "label": "Pinned Plasma savUSD CCIP BurnMintTokenPool creation, state, RMN check, and 50k-block log scan",
+        "url": "https://rpc.plasma.to",
+        "observedAt": "2026-11-24T00:15:00Z",
+        "location": "Plasma blocks 2517794, 38531702 and logs [38481703, 38531702]",
+        "excerpt": "Plasma CCIP pool 0xFCCfA86d9AEdD2fF8dF60600110d6D1649679Fef created at block 2517794 (2025-10-02T23:16:16Z, hash 0xe2603123...). At block 38531702 (2026-11-24T00:14:33Z, hash 0x49389be9...): getToken()=0xa29420057f3e3b9512d4786df135da1674bd74d4, totalSupply=149.0284, owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 6 supported chains including Avalanche (6433500567565415381), RMN.isCursed()=false, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3957,
+      "id": "source:3913e8ce7c6587b58cd5d43a",
+      "value": {
+        "label": "Pinned Sei savUSD CCIP BurnMintTokenPool creation, state, RMN check, and provider-max 2,000-block log scan",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-11-24T00:15:30Z",
+        "location": "Sei blocks 205160209 (Alchemy archive), 245015520 and logs [245013668, 245015667]",
+        "excerpt": "Sei CCIP pool 0x25fa35c9672ea3eF762704AC4f77bC2f9D4D3598 created at block 205160209 (2026-05-01T13:06:34Z, hash 0x82d75ac1...). At block 245015520 (2026-11-24T00:14:55Z, hash 0xe566944b...): getToken()=0xd84a49df125f6744018518117fe59a86d39eae75, totalSupply=1,213,853.1566, owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 5 supported chains including Avalanche (6433500567565415381), RMN.isCursed()=false, 0 admin logs in provider-max 2,000-block span."
+      }
+    },
+    {
+      "_order": 3958,
+      "id": "source:e19d1187df5278fd8206878e",
+      "value": {
+        "label": "Pinned Movement savUSD Move OFT creation, resource state, and full-archive KelpDAO 3-bracket DVN view reads",
+        "url": "https://mainnet.movementnetwork.xyz/v1",
+        "observedAt": "2026-11-24T00:17:00Z",
+        "location": "Movement ledger versions 82049273, 90837353, 117474077, 137106098, 240892800 (block 107513349)",
+        "excerpt": "Movement savUSD OFT 0xdc79f688... created at ledger version 82049273 (2026-02-21T17:37:03Z, hash 0x6328bb4c...). Full-archive Move view reads prove 3-of-3 required DVNs (Horizen 0x2b696b3e... + P2P 0xbcfb6d3c... + LayerZero Labs 0xdf8f0a53...) at lv 90837353 (Mar 7) and lv 117474077 (Apr 18), hardened to 4-of-4 (+ Twinstake 0x0da7ab93...) by lv 137106098 (May 19) and intact at lv 240892800 (2026-11-24T00:16:53Z, block 107513349, hash 0x4027920c...), with OAppStore admin/delegate 0x18fa1c57... and fee_bps=0."
+      }
+    },
+    {
+      "_order": 3959,
+      "id": "source:7ba43f5dba23e3b0e3cc1394",
+      "value": {
+        "label": "Pinned Avalanche Stellar adapter creation and Stellar Horizon savUSD ledger/supply reconciliation",
+        "url": "https://horizon.stellar.org/assets?asset_code=savUSD&asset_issuer=GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+        "observedAt": "2026-11-24T00:17:01Z",
+        "location": "Avalanche block 91696567 and Stellar ledgers 63739016..65638674",
+        "excerpt": "Avalanche Stellar adapter 0x465EB861... created at block 91696567 (2026-07-31T17:58:12Z, hash 0x59ed04f1...) and Stellar issuer GBCSES... created at ledger 63739016 (2026-07-31T20:50:26Z, tx 6bde3310...), 72 days after KelpDAO exposure ended (2026-05-20). At Stellar ledger 65638674 (2026-11-24T00:16:58Z, hash 8b0d93e1...): authorized supply=4.9000000 savUSD across 5 trustlines matches exact 4.9000 savUSD locked on Avalanche adapter, auth_required=false, master key weight=0."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 423,
+      "id": "surface:25d90305bb886065429e07fc",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/AvantProtocol",
+        "finding": "Searched Avant announcements/docs for savUSD, CCIP and ethereum, incident/exploit/pause/resumption. Retrieved ten-post issuer feed is bounded Sept25–Oct10, not archive-complete; no exact ethereum CCIP compromise/unbacked mint/theft/stuck-supply disclosure found. April18/22 issuer precautionary pause explicitly concerns Movement LayerZero OFT, not this CCIP control. Exact token 0xb8d89678e75a973e74698c976716308abb8a46a4 and pool 0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b bound by current issuer directory; no sibling adverse fanout."
+      }
+    },
+    {
+      "_order": 424,
+      "id": "surface:f7ef17c73636607f23a08392",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xb8d89678e75a973e74698c976716308abb8a46a4/logs",
+        "finding": "Displayed exact token API page has 50 decoded rows: Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value); pagination present. No decoded Pause/EmergencyStop/freeze label in retrieved page; bounded display, not lifetime census."
+      }
+    },
+    {
+      "_order": 425,
+      "id": "surface:9b4dd2d1520d769005aa5cd6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b/logs",
+        "finding": "Displayed bounded exact pool API page decoded Burned, TokensConsumed, Minted, ChainRemoved; pagination boundary retained in exact-source-observations.md. Configuration/ownership/ChainRemoved labels alone do not establish adverse security event; no decoded Pause/EmergencyStop in returned page."
+      }
+    },
+    {
+      "_order": 426,
+      "id": "surface:35c320970ab8bca4af6d2fb6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Exact pool 0x6d3b65eb14ad3546ab4aa32cf8645a3610a9737b, RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81, selectors 15971525489660198786, 11344663589394136015, 4627098889531055414, 6433500567565415381, 9335212494177455608, 4949039107694359620, 1294465214383781161, 8481857512324358265, 9027416829622342829. Successful pinned RMN global isCursed() plus bytes16 global/all-selector subject curses false; every configured inbound/outbound bucket enabled with positive available tokens/capacity/refill at ethereum block 26166000, hash 0xfe2279972616abac9e1fbdbcdaa1eb507f5777ee2dd191255862a356a7fbea43, timestamp 2026-10-11T01:44:23.000Z. Retained I33AvUSDb-savusd-avant-ethereum-pool-identities.json, -emergency.json and -subject-curses.json observations 2026-10-11T05:31:17.787Z, 2026-10-11T05:31:56.599Z, 2026-10-11T05:37:25.962Z. Token/pool verified ABIs have no pause/paused/unpause/freeze/frozen/unfreeze/isFrozen/blacklist entry; no nonexistent paused() called. Snapshot is not historic absence, immutable limits or whole-route liveness."
+      }
+    },
+    {
+      "_order": 427,
+      "id": "surface:bea642de7438e8145baf36d9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/AvantProtocol",
+        "finding": "Searched Avant announcements/docs for savUSD, CCIP and base, incident/exploit/pause/resumption. Retrieved ten-post issuer feed is bounded Sept25–Oct10, not archive-complete; no exact base CCIP compromise/unbacked mint/theft/stuck-supply disclosure found. April18/22 issuer precautionary pause explicitly concerns Movement LayerZero OFT, not this CCIP control. Exact token 0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff and pool 0x82d6818d933da2657d011433ea32cf4d23368258 bound by current issuer directory; no sibling adverse fanout."
+      }
+    },
+    {
+      "_order": 428,
+      "id": "surface:4d1a86acf6d72145b1d4c6b7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xa6ef20fe18cd529ca15a8a53a29d1832b1f848ff/logs",
+        "finding": "Displayed exact token API page has 50 decoded rows: Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value); pagination present. No decoded Pause/EmergencyStop/freeze label in retrieved page; bounded display, not lifetime census."
+      }
+    },
+    {
+      "_order": 429,
+      "id": "surface:48614de55e8cfeaa7a256518",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x82d6818d933da2657d011433ea32cf4d23368258/logs",
+        "finding": "Displayed bounded exact pool API page decoded Burned, TokensConsumed, Minted; pagination boundary retained in exact-source-observations.md. Configuration/ownership/ChainRemoved labels alone do not establish adverse security event; no decoded Pause/EmergencyStop in returned page."
+      }
+    },
+    {
+      "_order": 430,
+      "id": "surface:77eb3506b7d19a43b7188cbe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exact pool 0x82d6818d933da2657d011433ea32cf4d23368258, RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8, selectors 6433500567565415381, 5009297550715157269. Successful pinned RMN global isCursed() plus bytes16 global/all-selector subject curses false; every configured inbound/outbound bucket enabled with positive available tokens/capacity/refill at base block 52400000, hash 0x5c73e92f4369c1a7792207b54784b49da465505480da927ec1aaff9e6d511029, timestamp 2026-10-09T23:42:27.000Z. Retained I33AvUSDb-savusd-avant-base-pool-identities.json, -emergency.json and -subject-curses.json observations 2026-10-11T05:31:17.169Z, 2026-10-11T05:31:54.433Z, 2026-10-11T05:37:24.839Z. Token/pool verified ABIs have no pause/paused/unpause/freeze/frozen/unfreeze/isFrozen/blacklist entry; no nonexistent paused() called. Snapshot is not historic absence, immutable limits or whole-route liveness."
+      }
+    },
+    {
+      "_order": 1050,
+      "id": "surface:817d4e750ab05d739843d92a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/AvantProtocol",
+        "finding": "Reused issuer feed and prior searches plus fresh targeted savUSD/avUSD, linea, CCIP incident/exploit/pause/suspended search. No primary exact-control adverse notice retrieved. Issuer April22 distinguishes Movement OFT precautionary pause from CCIP; not fanned to this exact token 0x5c247948fd58bb02b6c4678d9940f5e6b9af1127 and pool 0xdd10449deaf27fc4937dda64d0b5af819b79ee63. Bounded search, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1051,
+      "id": "surface:9edd7f7361287cec1717113f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-explorer.linea.build/api/v2/addresses/0x5c247948fd58bb02b6c4678d9940f5e6b9af1127/logs",
+        "finding": "50 exact token logs:42 Transfer and8 Approval; continuation present. No pause/freeze/emergency signature in the returned bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1052,
+      "id": "surface:ee6ff3117903487ebb2ab243",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-explorer.linea.build/api/v2/addresses/0xdd10449deaf27fc4937dda64d0b5af819b79ee63/logs",
+        "finding": "50 exact pool logs decoded against its own verified LineaScan ABI:16 Burned,13 Minted,10 ConfigChanged,5 TokensConsumed,5 ChainConfigured,1 ChainRemoved; continuation present. Routine configuration removal is not a security incident; current remaining selectors separately observed. No pause/freeze/emergency signature in the returned bounded page; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1053,
+      "id": "surface:feb63c4cbe8d2f5c38c8ebc6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-linea-mainnet-archive.n.dwellir.com",
+        "finding": "Exact CCIP pool 0xdd10449deaf27fc4937dda64d0b5af819b79ee63, RMN 0x1f8fbcf559f08fe7c4076f0d68db861e1e27f95b; retained block32289318 hash0x670d7d6960f6209c431ce785195eeb31bef9bb41aea11690b53bda9d3783270c, timestamp2026-10-11T05:31:09.000Z, keyless https://api-linea-mainnet-archive.n.dwellir.com. Global and every configured selector subject curse false; all10 inbound/outbound buckets enabled with positive available tokens, capacity and refill. Original observations05:31:51.001–05:37:23.833Z remain unchanged. Verified token/pool ABIs expose no dedicated paused/frozen getter; pool RMN/limiter observations cover its exposed emergency controls. Point-in-time state, not whole-route liveness or lifetime safety."
+      }
+    },
+    {
+      "_order": 1054,
+      "id": "surface:962a37059eb2e228212dd4f2",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/AvantProtocol",
+        "finding": "Reused issuer feed and prior searches plus fresh targeted savUSD/avUSD, monad, CCIP incident/exploit/pause/suspended search. No primary exact-control adverse notice retrieved. Issuer April22 distinguishes Movement OFT precautionary pause from CCIP; not fanned to this exact token 0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool 0xc5caac64dd93b6e2b369d52610fdae069e568d3e. Bounded search, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1055,
+      "id": "surface:6c34bf67b2f78142a603ae95",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.monad.xyz",
+        "finding": "Exact token0x9648db94f1e6b19e7d755585542981f97dc806c6 and pool0xc5caac64dd93b6e2b369d52610fdae069e568d3e: topic-filtered administrative/access/ownership/chain/rate-limit logs over112407417–112407516 (provider maximum100 blocks documented in I33AvUSD), empty bounded result; no lifetime absence inferred. Creation receipt block68563798/2026-04-16T20:16:27Z creates both exact addresses. At112407516 hash0x11d5ceeb3adcf371102e00036f8d016c49aa8405b3957d7ef6ab37547168faa7, timestamp2026-10-11T07:20:55Z, keyless https://rpc.monad.xyz: exact pool config6 selectors, RMN global and global/6-selector subjects false, all12 configured inbound/outbound buckets enabled with positive available tokens, capacity and refill. Exact token/pool verified ABIs have no dedicated pause/frozen getter. Original observed clocks retained in research/J32SavUSD-monad-*.json; neither100 empty blocks nor current state alone proves lifetime absence."
+      }
+    },
+    {
+      "_order": 1631,
+      "id": "surface:c0c775675721acbdf375289e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/AvantProtocol",
+        "finding": "Bounded issuer feed and exact asset/chain/CCIP adverse search; primary Movement OFT precautionary pause is scoped to that separate rail, not these CCIP controls."
+      }
+    },
+    {
+      "_order": 1632,
+      "id": "surface:b110f204ebbc93a1efe606cc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record all-field tracker search plus rekt.news scoped search and CCIP provider disclosures; no known exact-control incident found. Generic chain and Kelp rsETH leads concern other controls."
+      }
+    },
+    {
+      "_order": 1633,
+      "id": "surface:ba3a5fac161c0a9863be45b4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=80094&module=logs&action=getLogs&address=0xa744fe3688291ac3a4a7ec917678783ad9946a1e&fromBlock=0&toBlock=27350052&page=1&offset=100",
+        "finding": "Exact token/pool explorer JSON logs (100/100 rows) decoded against each own verified ABI; factory creation receipt and current exposed RMN/limiter pins establish the practical surface. RMN curses false and 12 enabled positive buckets at 27350052 (2026-10-11T10:33:40.000Z). Routine config/removal events not independently adverse. Bounded history and point-in-time state, not lifetime absence or whole-route liveness."
+      }
+    },
+    {
+      "_order": 1634,
+      "id": "surface:6f386763df1c4816ed71ba6d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=42161&module=logs&action=getLogs&address=0xa322e23a357cb7c596a7a834102b9d6d5b15da3e&fromBlock=0&toBlock=513792180&page=1&offset=100",
+        "finding": "Exact token/pool explorer JSON logs (57/71 rows) decoded against each own verified ABI; factory creation receipt and current exposed RMN/limiter pins establish the practical surface. RMN curses false and 16 enabled positive buckets at 513792180 (2026-10-11T10:36:32.000Z). Routine config/removal events not independently adverse. Bounded history and point-in-time state, not lifetime absence or whole-route liveness."
+      }
+    },
+    {
+      "_order": 2000,
+      "id": "surface:481151095f369b3723dede37",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.avantprotocol.com/",
+        "finding": "Avant Protocol documentation (docs.avantprotocol.com) and public announcements reviewed on 2026-11-24 for savUSD, avUSD, CCIP, LayerZero, Stellar, pause, exploit, or hack disclosures. Zero adverse bridge control incidents or unauthorized mints disclosed; public documentation is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2001,
+      "id": "surface:cccb04270ca690fa181eb341",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) searched for Avant, savUSD, avUSD, Chainlink CCIP, LayerZero, and deployment addresses. Zero Avant/savUSD or CCIP rail-compromise matches; KelpDAO (2026-04-18) is excluded on Avalanche/Movement LayerZero lanes by pinned multi-DVN reads and on Stellar by post-KelpDAO deployment."
+      }
+    },
+    {
+      "_order": 2002,
+      "id": "surface:c7b614f873742c4dc9a8e31b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Avant, savUSD, and Chainlink CCIP. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2003,
+      "id": "surface:53a488752ede4de2577b6696",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories index queried on 2026-11-24 returned zero published CCIP advisories or RMN curse disclosures affecting savUSD."
+      }
+    },
+    {
+      "_order": 2005,
+      "id": "surface:76cf55b58403977cb34b4a3d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x8e4ec56b2e74bd48557f327ea35f6f08b7e8a4bd#events",
+        "finding": "Creation pinned at BSC block 66347620 (2025-10-29T18:13:14Z, hash 0xe4de1d72fa529ca7cccf093cae1e91ac8bcd118f1a287ec699fc111678285767). Bounded 50,000-block eth_getLogs over [135315093, 135365092] via Alchemy returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 135365092 (2026-11-24T00:14:30Z, hash 0x17e961fd86d0be3c22cc022405378bc131b0d3f76b2e37983790e0b762cc4841): token totalSupply=0.2100 savUSD, pool owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 8 supported chains including Avalanche (6433500567565415381) with bidirectional Avalanche support confirmed, RMN 0x9e09697842194f77d315e0907f1bda77922e8f84 isCursed()=false."
+      }
+    },
+    {
+      "_order": 2006,
+      "id": "surface:cb0a9bfe925a87061b83a8e5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0xfccfa86d9aedd2ff8df60600110d6d1649679fef",
+        "finding": "Creation pinned at Plasma block 2517794 (2025-10-02T23:16:16Z, hash 0xe2603123b83b...). Bounded 50,000-block eth_getLogs over [38481703, 38531702] via https://rpc.plasma.to returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 38531702 (2026-11-24T00:14:33Z, hash 0x49389be97e4651fd7171cdab4e8a0ee08c73fb9b3f62da994d941ae2b9a7c260): token totalSupply=149.0284 savUSD, pool owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 6 supported chains including Avalanche (6433500567565415381) with bidirectional Avalanche support confirmed, RMN 0xaef7a922931848d2e731d5914f428b4e851d1ad5 isCursed()=false."
+      }
+    },
+    {
+      "_order": 2007,
+      "id": "surface:6db89d81f143166ab0c51720",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seitrace.com/address/0x25fa35c9672ea3ef762704ac4f77bc2f9d4d3598",
+        "finding": "Creation pinned via Alchemy Sei archive at block 205160209 (2026-05-01T13:06:34Z, hash 0x82d75ac13341de06bdec1cc9f2d3856c246704c5f973671485d2e76ed317dd44). Bounded provider-max 2,000-block eth_getLogs over [245013668, 245015667] via https://evm-rpc.sei-apis.com (provider rejects wider spans) returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 245015520 (2026-11-24T00:14:55Z, hash 0xe566944bbf21f25d6c36d2c489d490aa3bab9022c20e4b714272befc1c4cf7fe): token totalSupply=1,213,853.1566 savUSD, pool owner=0xd4d23209aae8630bf386b7393763a5b7865e57cb, 5 supported chains including Avalanche (6433500567565415381; Avalanche pool confirms Sei selector 9027416829622342829), RMN 0x32c67585da17839245c75d80d36c8cbd7d35e1a5 isCursed()=false."
+      }
+    },
+    {
+      "_order": 2008,
+      "id": "surface:9d59fdfa1edb946e9e1f5af9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.movementnetwork.xyz/account/0xdc79f688a8c3765ecc1ea3fbec5a7e1b52bfb31191079c66460baf0690bcae9c",
+        "finding": "Creation pinned at Movement ledger version 82049273 (2026-02-21T17:37:03Z, hash 0x6328bb4c268af43b1644c30a64aa5bc2170fb4cbdfff3b8d674286f069586431). Movement full-archive REST node (oldest_ledger_version=0) view calls for EID 30106 (Avalanche) prove 3-of-3 required DVNs (Horizen 0x2b696b3e... + P2P 0xbcfb6d3c... + LayerZero Labs 0xdf8f0a53...) at ledger versions 90837353 (2026-03-07T12:00:00Z) and 117474077 (2026-04-18T12:00:00Z), hardened to 4-of-4 (+ Twinstake 0x0da7ab93...) by ledger version 137106098 (2026-05-19T12:00:00Z) and preserved at head ledger version 240892800 (block 107513349, 2026-11-24T00:16:53Z, hash 0x4027920ca8e7ef9b61623faf9cfab4c9056e7dfa8d656e43e61e3af7d9879ad7). OAppStore resource confirms admin and delegate 0x18fa1c57de0dbb2c3991fded86c58b4635e3b5f27a94261b887c5983ddf13e05, active Avalanche peering (matched on Avalanche OFTAdapter), and fee_bps=0."
+      }
+    },
+    {
+      "_order": 2009,
+      "id": "surface:21cc6e9ea3c2c1979ec47968",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stellar.expert/explorer/public/asset/savUSD-GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+        "finding": "Post-KelpDAO creation pinned on both legs: Avalanche Stellar adapter 0x465EB861... created at block 91696567 (2026-07-31T17:58:12Z, hash 0x59ed04f1eb4b33fa8726324498830e1344d02a...) and Stellar issuer account GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ created at Stellar ledger 63739016 (2026-07-31T20:50:26Z, tx 6bde3310c7a77a20ffa1ea9d3c8b604d6b61ae79ed047ab7f42fdd6c33bbd50c), excluding KelpDAO (ended 2026-05-20). Full issuer transaction history on Horizon (6 successful transactions total, latest ledger 64014222 on 2026-08-18) shows no clawback or emergency remediation. At pinned Stellar ledger 65638674 (2026-11-24T00:16:58Z, hash 8b0d93e12c537f37fd9a3cc50ecfb0f11fc038b8b37e1d8b63ef5107c443ef0a): authorized supply=4.9000000 savUSD (0 unauthorized) reconciles 1:1 with exact 4.9000 savUSD locked in the Avalanche adapter at block 101210242, auth_required=false, master key weight=0."
+      }
+    }
+  ]
+}

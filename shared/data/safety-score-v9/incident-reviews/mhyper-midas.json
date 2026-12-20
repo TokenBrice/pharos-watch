@@ -1,0 +1,389 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 70,
+      "reviewId": "i31mre7yieldb-mhyper-midas-41591185e91d2580f148-20261011",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7",
+        "controlIds": [
+          "mhyper-ethereum-layerzero-adapter",
+          "mhyper-layerzero-adapter-owner-safe",
+          "mhyper-monad-layerzero-adapter",
+          "mhyper-monad-representation-default-admin-eoa",
+          "mhyper-monad-representation-operator",
+          "mhyper-monad-representation-upgrade-safe",
+          "mhyper-representation-default-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:34:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I31MRe7YIELDb)",
+      "windowStartSec": 1768286585,
+      "windowEndSec": 1791696849,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3b6f8e36c5633c374586be84",
+        "surface:ab2afa83094f59e8b20a83ee",
+        "surface:3054f4e8b0aae0d35b39584c",
+        "surface:0f4d79e79166bcd392dc53ac",
+        "surface:e060efc520e3ad0aabfef7a9",
+        "surface:0a1180735191257b7600174b"
+      ],
+      "sourcesRefs": [
+        "source:e0b406f3fbd6d6438522bdf5",
+        "source:ed530b4596d769f7eacea810",
+        "source:a6426b03fb2f58c8eee5dada",
+        "source:96429439bae405707f5556be",
+        "source:5476739ae719734ff209e2fb",
+        "source:2f624a54c0a24ae41e070de3",
+        "source:d1849aca70739b5deeecd9b1",
+        "source:f52c51e4b461436642797724"
+      ]
+    },
+    {
+      "_order": 71,
+      "reviewId": "i31mre7yieldb-mhyper-midas-864f32508961467b8cc5-20261011",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xb31bea5c2a43f942a3800558b1aa25978da75f8a",
+        "controlIds": [
+          "mhyper-ethereum-layerzero-adapter",
+          "mhyper-layerzero-adapter-owner-safe",
+          "mhyper-plasma-layerzero-adapter"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:34:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I31MRe7YIELDb)",
+      "windowStartSec": 1759757707,
+      "windowEndSec": 1791696849,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3b6f8e36c5633c374586be84",
+        "surface:ab2afa83094f59e8b20a83ee",
+        "surface:3054f4e8b0aae0d35b39584c",
+        "surface:0f4d79e79166bcd392dc53ac",
+        "surface:fae8b34c4eb16fe23ec707a7",
+        "surface:7bd8166b8770ed53058aeb75"
+      ],
+      "sourcesRefs": [
+        "source:5a04e922797d1de807cd346b",
+        "source:ed530b4596d769f7eacea810",
+        "source:a6426b03fb2f58c8eee5dada",
+        "source:96429439bae405707f5556be",
+        "source:f34402c2af376028a7d9a563",
+        "source:47a5f23125f8b75f557bab37",
+        "source:ece88f5ab4bdfaff94cb5829",
+        "source:f52c51e4b461436642797724"
+      ]
+    },
+    {
+      "_order": 72,
+      "reviewId": "i31mre7yieldb-mhyper-midas-f2ab17afdef585d9a828-20261011",
+      "assetId": "mhyper-midas",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x9b5528528656dbc094765e2abb79f293c21191b9",
+        "controlIds": [
+          "mhyper-ethereum-layerzero-adapter",
+          "mhyper-layerzero-adapter-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:34:09Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I31MRe7YIELDb)",
+      "windowStartSec": 1752576911,
+      "windowEndSec": 1791696849,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3b6f8e36c5633c374586be84",
+        "surface:ab2afa83094f59e8b20a83ee",
+        "surface:3054f4e8b0aae0d35b39584c",
+        "surface:0f4d79e79166bcd392dc53ac",
+        "surface:1240ecdaf131fe97d83e1692",
+        "surface:548c7d04deffa8e347a5b035"
+      ],
+      "sourcesRefs": [
+        "source:dc5e8ba9cdf9d82640e7a764",
+        "source:ed530b4596d769f7eacea810",
+        "source:a6426b03fb2f58c8eee5dada",
+        "source:fa23ca550e7f47f0e9714c75",
+        "source:16e301b9f830a76f1efa1e68",
+        "source:13166f75fa9fe429342da84d",
+        "source:96429439bae405707f5556be",
+        "source:f52c51e4b461436642797724"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 199,
+      "id": "source:e0b406f3fbd6d6438522bdf5",
+      "value": {
+        "label": "Pinned monad adapter rate-limit state",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:55.531Z",
+        "location": "eth_call getRateLimit(uint32) at block 111917930, hash 0x791d59bb9015c4579b0772ea4d216f5ee97a4d32697ea0de4a3d2ac6ba8152c8, timestamp 2026-10-09T14:17:40.000Z",
+        "excerpt": "EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds"
+      }
+    },
+    {
+      "_order": 200,
+      "id": "source:ed530b4596d769f7eacea810",
+      "value": {
+        "label": "DefiLlama full hacks response issuer/asset/rail/chain search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:34:09Z",
+        "location": "Entire 1,299-row API response; full-text case-insensitive search for Midas, mHYPER, LayerZero, Kelp, Ethereum, Monad, Plasma and Katana",
+        "excerpt": "Midas 2 matches (Midas Capital); mHYPER 0; LayerZero 0; Kelp 3; Ethereum 549; Monad 1 (Echo Bridge, parent echo-protocol); Plasma 0; Katana 0. Echo Bridge and Midas Capital are different named applications, not this exact Midas OFT control."
+      }
+    },
+    {
+      "_order": 201,
+      "id": "source:a6426b03fb2f58c8eee5dada",
+      "value": {
+        "label": "Midas April 2026 response and restoration",
+        "url": "https://blog.midas.app/midas-in-april-2026-recap/",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "I. Midas Response to the rsETH/KelpDAO Incident, timeline items 1–5",
+        "excerpt": "As a precautionary measure, Midas paused all mToken minting and redemptions; Apr 28, 11:44 AM CET: Re-enabled LayerZero OFT bridging, upgraded from 3/3 to 4/4 DVN configuration."
+      }
+    },
+    {
+      "_order": 202,
+      "id": "source:96429439bae405707f5556be",
+      "value": {
+        "label": "LayerZero primary rsETH incident scope",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T02:20:46Z",
+        "location": "May 20 2026 KelpDAO incident report; predecessor LayerZero rail cache",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 203,
+      "id": "source:5476739ae719734ff209e2fb",
+      "value": {
+        "label": "Exact monad mHYPER OFT adapter address and displayed Events surface",
+        "url": "https://monadscan.com/address/0x08bc5ef2e2afe697614bf3a9eaa71dcbb577f2df#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, transaction/internal-transaction listings, verified adapter ABI",
+        "excerpt": "MidasLzMintBurnOFTAdapter 0x08bc5ef2e2afe697614bf3a9eaa71dcbb577f2df; getRateLimit(uint32), rateLimits(uint32), PeerSet and RateLimitsChanged are exposed. Displayed bridge activity includes Send; no paused() getter is in the adapter ABI."
+      }
+    },
+    {
+      "_order": 204,
+      "id": "source:2f624a54c0a24ae41e070de3",
+      "value": {
+        "label": "Exact monad mHYPER token address and displayed Events surface",
+        "url": "https://monadscan.com/address/0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, ContractCreator, displayed transaction list and lazy Events area",
+        "excerpt": "Midas mHYPER token 0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7; verified proxy; displayed token activity includes Approve/Transfer. Events rows were not rendered in the static reader, which displays Loading."
+      }
+    },
+    {
+      "_order": 205,
+      "id": "source:d1849aca70739b5deeecd9b1",
+      "value": {
+        "label": "Exact monad token creation receipt, retained predecessor observation",
+        "url": "https://monadscan.com/tx/0x66eb1afa81ac43510292973940117ec95215ac8eaafb99873a0768064b8c50af",
+        "observedAt": "2026-10-11T02:20:46Z",
+        "location": "Contract creation receipt block 48387891",
+        "excerpt": "Token 0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7 created at block 48387891, 2026-01-13T06:43:05Z; this token deployment boundary is retained without claiming that the adapter existed from that earlier date."
+      }
+    },
+    {
+      "_order": 206,
+      "id": "source:f52c51e4b461436642797724",
+      "value": {
+        "label": "Rekt scoped incident search, retained predecessor research",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T02:20:46Z",
+        "location": "Rekt index and scoped issuer/asset incident discovery; predecessor results",
+        "excerpt": "No exact Midas mHYPER OFT deployment incident was identified in the recorded scoped search; portfolio/manager incidents were not relabelled as bridge-control failures."
+      }
+    },
+    {
+      "_order": 207,
+      "id": "source:5a04e922797d1de807cd346b",
+      "value": {
+        "label": "Pinned plasma adapter rate-limit state",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:55.146Z",
+        "location": "eth_call getRateLimit(uint32) at block 34672822, hash 0x5e2c24dda89bd8c1c5aff8b1ebbb5f881fb476fa1de167a517af2f3317d571af, timestamp 2026-10-10T06:35:46.000Z",
+        "excerpt": "EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds"
+      }
+    },
+    {
+      "_order": 208,
+      "id": "source:f34402c2af376028a7d9a563",
+      "value": {
+        "label": "Exact plasma mHYPER OFT adapter address and displayed Events surface",
+        "url": "https://plasmascan.to/address/0x801c551b22dcd0a3e23ff8e6134e662e1837d75b#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, transaction/internal-transaction listings, verified adapter ABI",
+        "excerpt": "MidasLzMintBurnOFTAdapter 0x801c551b22dcd0a3e23ff8e6134e662e1837d75b; getRateLimit(uint32), rateLimits(uint32), PeerSet and RateLimitsChanged are exposed. Displayed bridge activity includes Send; no paused() getter is in the adapter ABI."
+      }
+    },
+    {
+      "_order": 209,
+      "id": "source:47a5f23125f8b75f557bab37",
+      "value": {
+        "label": "Exact plasma mHYPER token address and displayed Events surface",
+        "url": "https://plasmascan.to/address/0xb31bea5c2a43f942a3800558b1aa25978da75f8a#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, ContractCreator, displayed transaction list and lazy Events area",
+        "excerpt": "Midas mHYPER token 0xb31bea5c2a43f942a3800558b1aa25978da75f8a; verified proxy; displayed token activity includes Approve/Transfer. Events rows were not rendered in the static reader, which displays Loading."
+      }
+    },
+    {
+      "_order": 210,
+      "id": "source:ece88f5ab4bdfaff94cb5829",
+      "value": {
+        "label": "Exact plasma token creation receipt, retained predecessor observation",
+        "url": "https://plasmascan.to/tx/0x4d3d781515071c9c500ccd5d8e89061f4c17fb06f7497c342eab1c06d7c48d17",
+        "observedAt": "2026-10-11T02:20:46Z",
+        "location": "Contract creation receipt block 2828525",
+        "excerpt": "Token 0xb31bea5c2a43f942a3800558b1aa25978da75f8a created at block 2828525, 2025-10-06T13:35:07Z; this token deployment boundary is retained without claiming that the adapter existed from that earlier date."
+      }
+    },
+    {
+      "_order": 211,
+      "id": "source:dc5e8ba9cdf9d82640e7a764",
+      "value": {
+        "label": "Pinned ethereum adapter rate-limit state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:54.838Z",
+        "location": "eth_call getRateLimit(uint32) at block 26165690, hash 0x207703e5b67893a48a5f7a060497a9ba1ab6367814b1135633072e8fe8d22c7c, timestamp 2026-10-11T00:41:59.000Z",
+        "excerpt": "EID 30383: limit=1000000000000000000000000 raw units, window=86400 seconds; EID 30390: limit=1000000000000000000000000 raw units, window=86400 seconds"
+      }
+    },
+    {
+      "_order": 212,
+      "id": "source:fa23ca550e7f47f0e9714c75",
+      "value": {
+        "label": "Exact ethereum mHYPER OFT adapter address and displayed Events surface",
+        "url": "https://etherscan.io/address/0x148c86390a4ae6f7a02df5903bc0a89e8b4581a0#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, transaction/internal-transaction listings, verified adapter ABI",
+        "excerpt": "MidasLzMintBurnOFTAdapter 0x148c86390a4ae6f7a02df5903bc0a89e8b4581a0; getRateLimit(uint32), rateLimits(uint32), PeerSet and RateLimitsChanged are exposed. Displayed bridge activity includes Send; no paused() getter is in the adapter ABI."
+      }
+    },
+    {
+      "_order": 213,
+      "id": "source:16e301b9f830a76f1efa1e68",
+      "value": {
+        "label": "Exact ethereum mHYPER token address and displayed Events surface",
+        "url": "https://etherscan.io/address/0x9b5528528656dbc094765e2abb79f293c21191b9#events",
+        "observedAt": "2026-10-11T05:30:14Z",
+        "location": "Contract identity, ContractCreator, displayed transaction list and lazy Events area",
+        "excerpt": "Midas mHYPER token 0x9b5528528656dbc094765e2abb79f293c21191b9; verified proxy; displayed token activity includes Approve/Transfer. Events rows were not rendered in the static reader, which displays Loading."
+      }
+    },
+    {
+      "_order": 214,
+      "id": "source:13166f75fa9fe429342da84d",
+      "value": {
+        "label": "Exact ethereum token creation receipt, retained predecessor observation",
+        "url": "https://etherscan.io/tx/0x8dd0b1216e7970be06bd897ed57ebfba3f4213ec63d68aa622740608e93ffd5f",
+        "observedAt": "2026-10-11T02:20:46Z",
+        "location": "Contract creation receipt block 22924118",
+        "excerpt": "Token 0x9b5528528656dbc094765e2abb79f293c21191b9 created at block 22924118, 2025-07-15T10:55:11Z; this token deployment boundary is retained without claiming that the adapter existed from that earlier date."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 111,
+      "id": "surface:3b6f8e36c5633c374586be84",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.midas.app/midas-in-april-2026-recap/",
+        "finding": "Scoped Midas issuer/product research found no exact mHYPER OFT supply-integrity or mint-control failure. April 18–28 precautionary pause is explicitly disclosed as resolved; no mint/supply-integrity failure is asserted from it."
+      }
+    },
+    {
+      "_order": 112,
+      "id": "surface:ab2afa83094f59e8b20a83ee",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,299-row response searched for Midas, mHYPER, LayerZero, Kelp, Ethereum, Monad, Plasma and Katana. No exact mHYPER control incident found; Midas Capital and Monad Echo Bridge (parent echo-protocol) are different applications. Kelp rsETH remains a scoped rail incident with primary no-contagion evidence."
+      }
+    },
+    {
+      "_order": 113,
+      "id": "surface:3054f4e8b0aae0d35b39584c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Inherited scoped Rekt index/search found no exact Midas mHYPER OFT control incident; manager portfolio events are distinct."
+      }
+    },
+    {
+      "_order": 114,
+      "id": "surface:0f4d79e79166bcd392dc53ac",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Primary rsETH report explicitly excludes other OApps, channels and transactions; rail-level Kelp exploit is not fanned into this exact Midas control."
+      }
+    },
+    {
+      "_order": 115,
+      "id": "surface:e060efc520e3ad0aabfef7a9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7#events",
+        "finding": "Exact monad token 0xd90f6bfed23ffde40106fc4498dd2e9edb95e4e7 and its OFT adapter 0x08bc5ef2e2afe697614bf3a9eaa71dcbb577f2df address/Events surfaces were inspected as displayed. The retrieved pages show verified contract identity and bounded transaction/internal-transaction listings (Send and token Approve/Transfer, with ownership transfer in the Plasma adapter listing); no exact-control compromise, theft or unbacked-mint notice was displayed. The lazy Events area says Loading, so no absent Pause/EmergencyStop event or complete event census is asserted. The adapter ABI exposes rate limits rather than paused(). Pinned getRateLimit reads at block 111917930, timestamp 2026-10-09T14:17:40.000Z: EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds; these are nonzero configured limits, not a proof of historical absence or unconditional bridge liveness. The known April precautionary OFT pause was resolved by the issuer on April 28 and is explicitly retained in this review."
+      }
+    },
+    {
+      "_order": 116,
+      "id": "surface:0a1180735191257b7600174b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Pinned exact adapter emergency/rate-limit state: EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds; block 111917930, 2026-10-09T14:17:40.000Z. Nonzero configured limits corroborate resolved containment at this pin, not historical absence."
+      }
+    },
+    {
+      "_order": 117,
+      "id": "surface:fae8b34c4eb16fe23ec707a7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0xb31bea5c2a43f942a3800558b1aa25978da75f8a#events",
+        "finding": "Exact plasma token 0xb31bea5c2a43f942a3800558b1aa25978da75f8a and its OFT adapter 0x801c551b22dcd0a3e23ff8e6134e662e1837d75b address/Events surfaces were inspected as displayed. The retrieved pages show verified contract identity and bounded transaction/internal-transaction listings (Send and token Approve/Transfer, with ownership transfer in the Plasma adapter listing); no exact-control compromise, theft or unbacked-mint notice was displayed. The lazy Events area says Loading, so no absent Pause/EmergencyStop event or complete event census is asserted. The adapter ABI exposes rate limits rather than paused(). Pinned getRateLimit reads at block 34672822, timestamp 2026-10-10T06:35:46.000Z: EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds; these are nonzero configured limits, not a proof of historical absence or unconditional bridge liveness. The known April precautionary OFT pause was resolved by the issuer on April 28 and is explicitly retained in this review."
+      }
+    },
+    {
+      "_order": 118,
+      "id": "surface:7bd8166b8770ed53058aeb75",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Pinned exact adapter emergency/rate-limit state: EID 30101: limit=500000000000000000000000 raw units, window=86400 seconds; block 34672822, 2026-10-10T06:35:46.000Z. Nonzero configured limits corroborate resolved containment at this pin, not historical absence."
+      }
+    },
+    {
+      "_order": 119,
+      "id": "surface:1240ecdaf131fe97d83e1692",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x9b5528528656dbc094765e2abb79f293c21191b9#events",
+        "finding": "Exact ethereum token 0x9b5528528656dbc094765e2abb79f293c21191b9 and its OFT adapter 0x148c86390a4ae6f7a02df5903bc0a89e8b4581a0 address/Events surfaces were inspected as displayed. The retrieved pages show verified contract identity and bounded transaction/internal-transaction listings (Send and token Approve/Transfer, with ownership transfer in the Plasma adapter listing); no exact-control compromise, theft or unbacked-mint notice was displayed. The lazy Events area says Loading, so no absent Pause/EmergencyStop event or complete event census is asserted. The adapter ABI exposes rate limits rather than paused(). Pinned getRateLimit reads at block 26165690, timestamp 2026-10-11T00:41:59.000Z: EID 30383: limit=1000000000000000000000000 raw units, window=86400 seconds; EID 30390: limit=1000000000000000000000000 raw units, window=86400 seconds; these are nonzero configured limits, not a proof of historical absence or unconditional bridge liveness. The known April precautionary OFT pause was resolved by the issuer on April 28 and is explicitly retained in this review."
+      }
+    },
+    {
+      "_order": 120,
+      "id": "surface:548c7d04deffa8e347a5b035",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Pinned exact adapter emergency/rate-limit state: EID 30383: limit=1000000000000000000000000 raw units, window=86400 seconds; EID 30390: limit=1000000000000000000000000 raw units, window=86400 seconds; block 26165690, 2026-10-11T00:41:59.000Z. Nonzero configured limits corroborate resolved containment at this pin, not historical absence."
+      }
+    }
+  ]
+}

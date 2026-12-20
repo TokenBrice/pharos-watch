@@ -1,0 +1,48 @@
+{
+  "overlays": [
+    {
+      "_order": 28,
+      "assetId": "buidl-blackrock",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-24",
+      "sources": [
+        {
+          "label": "SEC-filed BUIDL/Securitize agreement (authenticated participating shares and transfer-agent controls)",
+          "url": "https://www.sec.gov/Archives/edgar/data/2094496/000121390026042685/ea026411904ex10-9.htm"
+        },
+        {
+          "label": "SEC BUIDL Form D filing",
+          "url": "https://www.sec.gov/Archives/edgar/data/2013810/0002014390-24-000001-index.htm"
+        },
+        {
+          "label": "Securitize BUIDL product disclosure (BlackRock manager, BNY Mellon custodian, and tokenized-share structure)",
+          "url": "https://securitize.io/blackrock/buidl"
+        },
+        {
+          "label": "Chronicle BUIDL Proof of Asset launch dated March 26, 2026",
+          "url": "https://www.businesswire.com/news/home/20260326402329/en/BUIDL-tokenized-by-Securitize-is-now-verified-onchain-by-Chronicle-Proof-of-Asset"
+        },
+        {
+          "label": "Chronicle BUIDL Proof of Asset holdings and fund-administration dashboard (holdings dated July 22, 2026; proof verified July 24, 2026)",
+          "url": "https://chroniclelabs.org/dashboard/proof-of-asset/blackrock-buidl"
+        }
+      ],
+      "notes": "The SEC-filed agreement defines BUIDL tokens as authenticated non-voting participating shares, requires confirmation that shares are validly issued, fully paid, and nonassessable, and identifies Securitize as registrar and transfer agent. Securitize identifies the BlackRock USD Institutional Digital Liquidity Fund, BlackRock as manager, and The Bank of New York Mellon as custodian. The agreement defers governing rights, redemptions, and liquidation treatment to a confidential offering memorandum, so public evidence establishes a fund-share representation but not seniority or liquidation priority; fund claim and seniority remains limited. New dated evidence reviewed 2026-07-24: Chronicle's independently verified holdings table has source date 2026-07-22 and one shared proof identity across all 15 positions. It reports $2,567,909,823.85 of market value: five overnight tri-party repos with Deutsche Bank ($545M), BofA ($500M), Citi ($500M), J.P. Morgan ($450M), and RBC ($177M), plus ten U.S. Treasury bills totaling $395,909,823.85 and maturing no later than 2026-10-15. The value-weighted maturity from the disclosed position dates is 6.44 days; every position has a maturity date and the maximum is 85 days. Chronicle also reports 2,618,033,868.090449 shares at $1 and identifies BNY Mellon as fund administrator and custodian. navValuation is adequate because a named independent administrator and continuously verified share/NAV and position-level valuation are public, but the confidential offering memorandum and administrator valuation procedures are not. durationAndLiquidity is adequate because the complete dated schedule is public, 84.58% is overnight repo, the remaining bills mature within 85 days, and the dashboard reports daily subscriptions/redemptions; no public liquidity-stress test or unconditional holder liquidity covenant supports strong. Chronicle's continuous proof and full holdings-to-aggregate reconciliation keep lossRecoveryDesign adequate as an assurance signal; they do not establish a legal loss waterfall.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

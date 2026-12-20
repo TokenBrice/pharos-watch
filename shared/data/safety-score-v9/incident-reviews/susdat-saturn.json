@@ -1,0 +1,418 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 833,
+      "reviewId": "ccip-susdat-20261212-ethereum",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
+        "controlId": "susdat-ethereum-ccip-lockbox"
+      },
+      "reviewedAt": "2026-12-12T11:59:04Z",
+      "reviewer": "Pharos Safety Score research (Codex)",
+      "windowStartSec": 1773174575,
+      "windowEndSec": 1797075167,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1351738fcdcdcee17cfcba73",
+        "surface:d18acc6232f8cfeb13eee4b6",
+        "surface:4f1e1d2477fed7d8daebcb64",
+        "surface:aacd6c1b5a6df50151712804",
+        "surface:66b6e93108410f5fc6d64a85",
+        "surface:2278efd1cbe6e1d9836a2718"
+      ],
+      "sourcesRefs": [
+        "source:1844bf84f56f2c043d1f5a6d",
+        "source:2b940ab8360e2ec9e81d7d13",
+        "source:098c7312ca53f28964152548",
+        "source:b3279b726481a61b0333eb98",
+        "source:391f6a59ea7a608bfd118d9f",
+        "source:9c2d4e8cb319f5b1998bc92b",
+        "source:ab4d893a254ea6cf23da6a5d",
+        "source:92e58121d5a8611fe0d6cef2",
+        "source:39b088f399863eb5c1a4e7ba"
+      ]
+    },
+    {
+      "_order": 834,
+      "reviewId": "ccip-susdat-20261212-bsc",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25",
+        "controlIds": [
+          "susdat-bsc-ccip-pool",
+          "susdat-bsc-representation-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:59:04Z",
+      "reviewer": "Pharos Safety Score research (Codex)",
+      "windowStartSec": 1778545540,
+      "windowEndSec": 1797075166,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1351738fcdcdcee17cfcba73",
+        "surface:d18acc6232f8cfeb13eee4b6",
+        "surface:4f1e1d2477fed7d8daebcb64",
+        "surface:aacd6c1b5a6df50151712804",
+        "surface:58909ca4e3ec9c3b8142f5d4",
+        "surface:8a5013b008e113f22aa6295c"
+      ],
+      "sourcesRefs": [
+        "source:1844bf84f56f2c043d1f5a6d",
+        "source:2b940ab8360e2ec9e81d7d13",
+        "source:098c7312ca53f28964152548",
+        "source:b3279b726481a61b0333eb98",
+        "source:391f6a59ea7a608bfd118d9f",
+        "source:9c2d4e8cb319f5b1998bc92b",
+        "source:ab4d893a254ea6cf23da6a5d",
+        "source:92e58121d5a8611fe0d6cef2",
+        "source:46770990825ce7ec3a7f89c9",
+        "source:fa66e30b467d854495267603"
+      ]
+    },
+    {
+      "_order": 835,
+      "reviewId": "ccip-susdat-20261212-monad",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25",
+        "controlIds": [
+          "susdat-monad-ccip-pool",
+          "susdat-monad-representation-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:59:04Z",
+      "reviewer": "Pharos Safety Score research (Codex)",
+      "windowStartSec": 1783449277,
+      "windowEndSec": 1797075243,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1351738fcdcdcee17cfcba73",
+        "surface:d18acc6232f8cfeb13eee4b6",
+        "surface:4f1e1d2477fed7d8daebcb64",
+        "surface:aacd6c1b5a6df50151712804",
+        "surface:1297883ef0b0c13678a22b9a",
+        "surface:c016acd21d0451141b9b23c0"
+      ],
+      "sourcesRefs": [
+        "source:1844bf84f56f2c043d1f5a6d",
+        "source:2b940ab8360e2ec9e81d7d13",
+        "source:098c7312ca53f28964152548",
+        "source:b3279b726481a61b0333eb98",
+        "source:391f6a59ea7a608bfd118d9f",
+        "source:9c2d4e8cb319f5b1998bc92b",
+        "source:ab4d893a254ea6cf23da6a5d",
+        "source:92e58121d5a8611fe0d6cef2",
+        "source:902cd762b131e3b8d7e72368",
+        "source:14bce2e17ce303848495fc7c"
+      ]
+    },
+    {
+      "_order": 836,
+      "reviewId": "ccip-susdat-20261212-xlayer",
+      "assetId": "susdat-saturn",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25",
+        "controlIds": [
+          "susdat-xlayer-ccip-pool",
+          "susdat-xlayer-representation-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:59:04Z",
+      "reviewer": "Pharos Safety Score research (Codex)",
+      "windowStartSec": 1794599714,
+      "windowEndSec": 1797075176,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1351738fcdcdcee17cfcba73",
+        "surface:d18acc6232f8cfeb13eee4b6",
+        "surface:4f1e1d2477fed7d8daebcb64",
+        "surface:aacd6c1b5a6df50151712804",
+        "surface:45a5f0a9f1f261dd31127734",
+        "surface:3d4da54fc0d152aa9c593405"
+      ],
+      "sourcesRefs": [
+        "source:1844bf84f56f2c043d1f5a6d",
+        "source:2b940ab8360e2ec9e81d7d13",
+        "source:098c7312ca53f28964152548",
+        "source:b3279b726481a61b0333eb98",
+        "source:391f6a59ea7a608bfd118d9f",
+        "source:9c2d4e8cb319f5b1998bc92b",
+        "source:ab4d893a254ea6cf23da6a5d",
+        "source:92e58121d5a8611fe0d6cef2",
+        "source:be60f2dec7712d2045001412"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4429,
+      "id": "source:1844bf84f56f2c043d1f5a6d",
+      "value": {
+        "label": "Saturn Labs announcements",
+        "url": "https://saturnlabs.substack.com/feed",
+        "observedAt": "2026-12-12T11:36:14.014Z",
+        "location": "Five published entries, including the May 29 CCIP adoption announcement",
+        "excerpt": "Saturn names Chainlink CCIP as its cross-chain infrastructure. The feed disclosed no compromise or continuing suspension of these sUSDat routes."
+      }
+    },
+    {
+      "_order": 4430,
+      "id": "source:2b940ab8360e2ec9e81d7d13",
+      "value": {
+        "label": "Saturn contract directory",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/operations-and-governance/key-addresses.md",
+        "observedAt": "2026-12-12T11:32:35.398Z",
+        "location": "Ethereum vault and BNB Chain, Monad and X Layer representations",
+        "excerpt": "The official list identifies the Ethereum vault and names the three remote tokens. Each matches the corresponding CCIP directory deployment."
+      }
+    },
+    {
+      "_order": 4431,
+      "id": "source:098c7312ca53f28964152548",
+      "value": {
+        "label": "Saturn operational restrictions",
+        "url": "https://saturncredit.gitbook.io/saturn-docs/get-started/saturn-faqs.md",
+        "observedAt": "2026-12-12T11:36:14.300Z",
+        "location": "Saturn V2 FAQ on administrator powers",
+        "excerpt": "Administrators can pause operations or restrict accounts. These powers are separate from a current suspension."
+      }
+    },
+    {
+      "_order": 4432,
+      "id": "source:b3279b726481a61b0333eb98",
+      "value": {
+        "label": "Chainlink CCIP pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/sUSDat",
+        "observedAt": "2026-12-12T11:32:35.579Z",
+        "location": "sUSDat mainnet directory, all four networks",
+        "excerpt": "Ethereum uses a v2.0.0 lock and release pool. BNB Chain, Monad and X Layer each use a v2.0.0 burn and mint pool."
+      }
+    },
+    {
+      "_order": 4433,
+      "id": "source:391f6a59ea7a608bfd118d9f",
+      "value": {
+        "label": "Chainlink CCIP security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-12-12T11:35:10.670Z",
+        "location": "Published security advisories for the Chainlink CCIP repository",
+        "excerpt": "The repository listed no published security advisory at review time. The public GitHub advisories API also returned an empty array."
+      }
+    },
+    {
+      "_order": 4434,
+      "id": "source:9c2d4e8cb319f5b1998bc92b",
+      "value": {
+        "label": "DefiLlama hacks inventory",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:32:35.374Z",
+        "location": "All 1,403 entries, including the BNB SATURN name match",
+        "excerpt": "The May 2024 SATURN entry concerns an oracle manipulation on BNB before the sUSDat deployments. No matching sUSDat CCIP control incident was identified."
+      }
+    },
+    {
+      "_order": 4435,
+      "id": "source:ab4d893a254ea6cf23da6a5d",
+      "value": {
+        "label": "Rekt incident leaderboard",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-12T11:36:13.962Z",
+        "location": "Published leaderboard and linked incident reporting",
+        "excerpt": "No Saturn, sUSDat or CCIP entry identified a loss on these controls. The leaderboard is incomplete by design."
+      }
+    },
+    {
+      "_order": 4436,
+      "id": "source:92e58121d5a8611fe0d6cef2",
+      "value": {
+        "label": "Rekt reporting on the New Market Trading exploit",
+        "url": "https://rekt.news/newmarkettrading-rekt",
+        "observedAt": "2026-12-12T11:32:35.640Z",
+        "location": "Squid Router incident and affected assets",
+        "excerpt": "The incident includes sUSDat among assets moved by the router exploit. It does not identify a compromise of the Saturn representation, CCIP pools or lockbox."
+      }
+    },
+    {
+      "_order": 4437,
+      "id": "source:902cd762b131e3b8d7e72368",
+      "value": {
+        "label": "Monad sUSDat bridge review",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-12-12T11:39:17.771Z",
+        "location": "Deployment receipt",
+        "excerpt": "Receipt 0x3b5d58fd6987d1181249d0ee75174a4e3c3fe4fad08cd61f6f8a8b5dbc87cc70 at block 86247156 (0x302a54943b0f5a79afc514b86e340a07023672f5e93947a8dc1edf7963a557b7, 2026-07-07T18:34:37.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25."
+      }
+    },
+    {
+      "_order": 4749,
+      "id": "source:39b088f399863eb5c1a4e7ba",
+      "value": {
+        "label": "Ethereum sUSDat bridge review",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T11:51:34.379Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events, Pool owner and rate-limit timelocks",
+        "excerpt": "Receipt 0xc4615dbc25d1aea6442f64e08b3308972817a17bc092b3368e3589589106102b at block 24629457 (0xbee2553ae353ca3762c2405e6c65286fd28c13b8adc8bc5401c6f0b740482c94, 2026-03-10T20:29:35.000Z) succeeded with initialization logs from 0xd166337499e176bbc38a1fbd113ab144e5bd2df7. Block 26613876 (0x9d10eba793c98461ed9534600b0a9a5952154e169ba76cc103cbf559358f32bd, 2026-12-12T11:32:47.000Z). CCIP pool 0xdaf52417b70e4fc202e7a5d1bfd54325cc5d5a7b returned the reviewed token. The vault returned paused() false. The pool identified LockBox 0x5f0bc816e4e03c727781cf899b4c9bd069134fb0 holding 2229489677640668574638818 share units. This matched the sum of the three remote balances at the cited pins. The pins are asynchronous and do not certify in-flight settlement. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 26563877 to 26613876 inclusive. All 54 logs from the current pool, LockBox and legacy pool were four deposit and fourteen withdrawal sequences with corresponding CCIP and rate-limit events. No vault pause, upgrade, role or freeze event matched the separate topic scan. At 26613876 (0x9d10eba793c98461ed9534600b0a9a5952154e169ba76cc103cbf559358f32bd, 2026-12-12T11:32:47.000Z), the CCIP pool owner 0x44835bbba9d40deda9b64858095ecfb2693c9449 had a 10800-second delay. Its rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c had an 86400-second delay. Unfiltered controller logs at 26563877 through 26613876 for the pool owner and rate-limit admin returned 730 timelock logs. None contained the vault, pool or LockBox address in its data. The sample does not exclude indirect calls."
+      }
+    },
+    {
+      "_order": 4750,
+      "id": "source:46770990825ce7ec3a7f89c9",
+      "value": {
+        "label": "BNB Chain sUSDat bridge review",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:52:16.901Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Proxy and timelock state",
+        "excerpt": "Receipt 0xa3fcf169d6b2d35fc8e694003e2003afec75304c210d41ea7e44faeaf0a77268 at block 97758979 (0x7983068aea35b1c885864de0cdffa4f93365413fc810f34036076ff3b5964421, 2026-05-12T00:25:40.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 138906700 (0x6d41c4eb62509ffb73b19ebbb7ba8b54e43904e3c2dbb59c09db4350be5255ae, 2026-12-12T11:32:46.000Z). CCIP pool 0x39fe5d1950ed19d07fb8ece88eb1de4c8f816853 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 101439218074232182219791 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. At 138906700 (0x6d41c4eb62509ffb73b19ebbb7ba8b54e43904e3c2dbb59c09db4350be5255ae, 2026-12-12T11:32:46.000Z), the CCIP pool owner 0x950350b073956bd1d22bb1c18c4d45263b5aa3a5 had a 10800-second delay. Its rate-limit admin 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 172800-second delay and held both token admin and unpauser roles. Implementation 0x5885f15e70bd20bf2fba9382b03aedb2608b3ad2. Pauser 0x5f6a8e6a616a1b7da3fd178357a0517033a81edd. Blacklister and whitelister 0x39b340a2f4794241d08a0e9dd4d8a4c331599548. Pinned hasRole checks confirm self-administration, proposer and canceller 0x53aaffb49cccc0fcf43485dca956517773a8124d and open execution."
+      }
+    },
+    {
+      "_order": 4751,
+      "id": "source:fa66e30b467d854495267603",
+      "value": {
+        "label": "BNB Chain sUSDat bridge review",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-12T11:52:16.901Z",
+        "location": "Recent events, Ten consecutive 5000-block queries",
+        "excerpt": "Blocks 138856701 to 138906700 inclusive. The unfiltered token and pool log query returned no records across ten consecutive 5,000-block requests. This bounded sample alone cannot establish absence. Unfiltered controller logs at 138856701 through 138906700 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "_order": 4752,
+      "id": "source:14bce2e17ce303848495fc7c",
+      "value": {
+        "label": "Monad sUSDat bridge review",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-12T11:51:42.150Z",
+        "location": "Token, CCIP, RMN and rate limits, Recent events, Proxy and timelock state",
+        "excerpt": "Block 130142856 (0x406175243957bbed1a845237dad2170b97089c6907527b954aec3074740fcfea, 2026-12-12T11:34:03.000Z). CCIP pool 0x7e5eef063187afdad6954a90baec9451db4fd947 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 2036801023620833474412207 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 130092857 to 130142856 inclusive. The unfiltered token and pool log query returned no records. This bounded sample alone cannot establish absence. At 130142856 (0x406175243957bbed1a845237dad2170b97089c6907527b954aec3074740fcfea, 2026-12-12T11:34:03.000Z), the CCIP pool owner 0x0c43bb1a15a1ff1cbddff2b8f9518c1b0d3b17e2 had a 10800-second delay. Its rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 172800-second delay and held both token admin and unpauser roles. Implementation 0x6a79bfb5849fd54bcbda3613fc8c064a9c1ee27c. Pauser 0x5f6a8e6a616a1b7da3fd178357a0517033a81edd. Blacklister and whitelister 0x39b340a2f4794241d08a0e9dd4d8a4c331599548. Pinned hasRole checks confirm self-administration, proposer and canceller 0x53aaffb49cccc0fcf43485dca956517773a8124d and open execution. Unfiltered controller logs at 130092857 through 130142856 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "_order": 4753,
+      "id": "source:be60f2dec7712d2045001412",
+      "value": {
+        "label": "X Layer sUSDat bridge review",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-12-12T11:54:12.618Z",
+        "location": "Deployment receipt, Token, CCIP, RMN and rate limits, Recent events, Proxy and timelock state",
+        "excerpt": "Receipt 0xc7f617800b443f204dd63c425db56e476b99b2a556ef4274485995febf050923 at block 75830678 (0x9d46d612c364c78cd8129dd0e270daf77b79024377923741171ac775e01a4e62, 2026-11-13T19:55:14.000Z) succeeded with initialization logs from 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25. Block 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z). CCIP pool 0xa60c3e10bd91b7825d73c49ce21978c562d5f178 returned the reviewed token. The token returned isPaused() false, allowlistMode() 1 and zero pending admin. The pool alone held both MINTER_ROLE and BURNER_ROLE. Supply was 91249435945602918006820 raw units. RMN isCursed() and the three peer-specific checks were false. Standard inbound and outbound buckets were enabled and full for all three peers. Fast finality buckets were disabled. Blocks 78306041 to 78306140 inclusive. The unfiltered token and pool log query returned no records over the 100-block provider maximum. This bounded sample alone cannot establish absence. At 78306140 (0x41e4d80991eeeec23f63cb414730a848c1269b9960d4e489e6b0cf16f1ea3190, 2026-12-12T11:32:56.000Z), the CCIP pool owner 0x17826aeeadda9e5f15917fdfe7f05dcba931ae61 had a 10800-second delay. Its rate-limit admin 0xd691b6da5b61b4106b3355295b94a4a4b66cbc8d had an 86400-second delay. EIP-1967 ProxyAdmin 0x158828e0476f6e52bdcb35f7c141b19ce9455f8e reported owner 0xf0237a1cb794ea830129966049ef99243082ff0c. This timelock had a 432000-second delay and held both token admin and unpauser roles. Implementation 0xffc951d1e93b83e71184836cad37442cb712fc9e. Pauser 0xd72ffdb6db8373e26650673d116a443a94d8c072. Blacklister and whitelister 0x03b01dc1be2cb1f3836d4d7b5a25c32b5035f394. Current hasRole checks confirm self-administration, proposer and canceller 0x7ad1b17a468689be83a4c690fa9bf4ebe12ad78e, executor 0x59ebb7143dddd7b045de7b0bd0f99446143f1624 and no open executor. X Layer block 76800099 (0x126270fc7ab25f366b0bd4bad42af4e4cd68487f6b1395eea99dbcfe854684cf, 2026-11-25T01:12:15.000Z), transaction 0xf0548062c2c7ca1b7dfba3eee7be32d552f07817882f1f663046fe35a3def40c, receipt observed 2026-12-12T11:54:12.618Z. MinDelayChange and CallExecuted record the increase from 3600 to 432000 seconds. Unfiltered controller logs at 78306041 through 78306140 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2419,
+      "id": "surface:1351738fcdcdcee17cfcba73",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://saturnlabs.substack.com/feed",
+        "finding": "Checked the Saturn announcements, contract list, bridge interface, V2 FAQ and yield-dollar repository advisories for sUSDat on Ethereum, BNB Chain, Monad and X Layer. No matching control compromise or ongoing bridge suspension was disclosed."
+      }
+    },
+    {
+      "_order": 2420,
+      "id": "surface:d18acc6232f8cfeb13eee4b6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Checked Chainlink CCIP security reports and the live pool directory for the four named routes. No published advisory identified an affected pool or verifier."
+      }
+    },
+    {
+      "_order": 2421,
+      "id": "surface:4f1e1d2477fed7d8daebcb64",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reviewed the full hacks feed for Saturn, sUSDat and Chainlink CCIP. The 2024 SATURN oracle manipulation predates these contracts."
+      }
+    },
+    {
+      "_order": 2422,
+      "id": "surface:aacd6c1b5a6df50151712804",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Checked the leaderboard and searched Rekt for Saturn, sUSDat and CCIP. The New Market Trading report concerns a router exploit, not a reported bridge-control compromise."
+      }
+    },
+    {
+      "_order": 2423,
+      "id": "surface:66b6e93108410f5fc6d64a85",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Ethereum 0xd166337499e176bbc38a1fbd113ab144e5bd2df7 and 0xdaf52417b70e4fc202e7a5d1bfd54325cc5d5a7b. Blocks 26563877 to 26613876 inclusive. All 54 logs from the current pool, LockBox and legacy pool were four deposit and fourteen withdrawal sequences with corresponding CCIP and rate-limit events. No vault pause, upgrade, role or freeze event matched the separate topic scan. No matching emergency state or unresolved control incident identified in the reviewed sources at block 26613876."
+      }
+    },
+    {
+      "_order": 2424,
+      "id": "surface:58909ca4e3ec9c3b8142f5d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "BNB Chain 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25 and 0x39fe5d1950ed19d07fb8ece88eb1de4c8f816853. Blocks 138856701 to 138906700 inclusive. The unfiltered token and pool log query returned no records across ten consecutive 5,000-block requests. This bounded sample alone cannot establish absence. No matching emergency state or unresolved control incident identified in the reviewed sources at block 138906700."
+      }
+    },
+    {
+      "_order": 2425,
+      "id": "surface:1297883ef0b0c13678a22b9a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Monad 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25 and 0x7e5eef063187afdad6954a90baec9451db4fd947. Blocks 130092857 to 130142856 inclusive. The unfiltered token and pool log query returned no records. This bounded sample alone cannot establish absence. No matching emergency state or unresolved control incident identified in the reviewed sources at block 130142856."
+      }
+    },
+    {
+      "_order": 2426,
+      "id": "surface:45a5f0a9f1f261dd31127734",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "X Layer 0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25 and 0xa60c3e10bd91b7825d73c49ce21978c562d5f178. Blocks 78306041 to 78306140 inclusive. The unfiltered token and pool log query returned no records over the 100-block provider maximum. This bounded sample alone cannot establish absence. No matching emergency state or unresolved control incident identified in the reviewed sources at block 78306140."
+      }
+    },
+    {
+      "_order": 2561,
+      "id": "surface:8a5013b008e113f22aa6295c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 138856701 through 138906700 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "_order": 2562,
+      "id": "surface:c016acd21d0451141b9b23c0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 130092857 through 130142856 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    },
+    {
+      "_order": 2563,
+      "id": "surface:2278efd1cbe6e1d9836a2718",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Unfiltered controller logs at 26563877 through 26613876 for the pool owner and rate-limit admin returned 730 timelock logs. None contained the vault, pool or LockBox address in its data. The sample does not exclude indirect calls."
+      }
+    },
+    {
+      "_order": 2564,
+      "id": "surface:3d4da54fc0d152aa9c593405",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.xlayer.tech",
+        "finding": "Unfiltered controller logs at 78306041 through 78306140 for the pool owner and rate-limit admin plus the representation timelock and ProxyAdmin returned no entries. The bounded scan and membership checks cannot rule out other role changes earlier in the window."
+      }
+    }
+  ]
+}

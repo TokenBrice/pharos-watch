@@ -1,0 +1,177 @@
+{
+  "entries": [
+    {
+      "_order": 277,
+      "id": "uw-wmxn-ripio-96541a2ce107df3e",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R94)",
+      "sourcesRefs": [
+        "source:7c7333ca565dacf834ac8ae5",
+        "source:3de1892a49885a7b10471943",
+        "source:f6ac949c781aeecde74d0b8e",
+        "source:6a6684ac066bbcac91fc3407"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:3cc9829183470996319d6870",
+        "surface:28976faea1b84c21cf51b751",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:11998514971e53b496773dfb",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:63482a8055889d0213e4caac",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:fb7803bdad7629a7d031c6ff",
+        "surface:496361bc00055b37b328ac24",
+        "surface:a67a62250a2ff141438c04ef"
+      ],
+      "rationale": "For each named wFIAT asset, no documented recurring whole-supply liability-to-fiat-backing reconciliation cadence, common clock, process operator and complete scope was found. The whitepaper claims strict internal processes and optional attestations; March/June report endpoints are historical snapshots, not evidence of every intervening period or a defined recurring regime. June certificates for wBRL/wMXN/wCOP/wCLP were read individually; wCLP has contradictory currency/date text. Exchange custody PoR, bridge counters and ERC20 supply are not this datum. Explicit unknown scalars are preserved."
+    },
+    {
+      "_order": 716,
+      "id": "uw-wmxn-ripio-7748a8be13665436",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:46:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R07)",
+      "sourcesRefs": [
+        "source:34c4832af6155fe8d9610ec0",
+        "source:35479983091f8b4e2bb7db3b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:11998514971e53b496773dfb",
+        "surface:bccec181dac8979c230228f1",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:169aeb66757feffed0693a2a"
+      ],
+      "rationale": "No current whole-asset reserve composition/denominator is publicly disclosed for these four assets. Wave 2 re-fetched the issuer archive/product/Celo announcement and searched for newer reports; the latest archive remains June 30. Wave-1 individually read June certificates and legal/whitepaper surfaces are reused. Those AUP snapshots are outside the 38-day admission window and cannot enter named-attestor admission. Token supply/bridge logs disclose liabilities, not today's offchain reserve book; no date bump, normalization or assurance relabel is warranted."
+    },
+    {
+      "_order": 1439,
+      "id": "l72-wmxn-ripio-current-assurance-nondisclosure-20261010",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:31Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L72WBRL)",
+      "sourcesRefs": [
+        "source:9b35e59205199607373845af",
+        "source:9f99195c81a973fe6a8ae626"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:0b622f9679583cc1d084380c",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The successfully retrieved official attestation index currently links the wMXN June 30, 2026 certification signed July 28, 2026, and no newer report for this token. The linked primary PDF corroborates that exact reserve/liability checkpoint. The June 30 checkpoint is older than the active 100-day assurance-report budget; no current dated independent reconciliation is disclosed on the reviewed issuer index or local-stablecoins page. This classifies the missing current assurance datum, not the historical report itself. Historical report dates, method and reconciliation remain intact; no quality override or evidence refresh is authored."
+    },
+    {
+      "_order": 1441,
+      "id": "l72-wmxn-ripio-tempo-liability-relationship-nondisclosure-20261010",
+      "assetId": "wmxn-ripio",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:31Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L72WBRL)",
+      "sourcesRefs": [
+        "source:5c425df967a29f37d4b973c4",
+        "source:dcd2e27e62ff435dfdd83001",
+        "source:55fab839395cc13720d2769f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:37235028bea4e6331013550c",
+        "surface:3cc9829183470996319d6870"
+      ],
+      "rationale": "Ripio publishes the exact Tempo wMXN token in its local-stablecoins deployment roster, but its successfully retrieved bridge integration guide lists nine other networks and no Tempo route or cross-network liability relationship for 0x20c00000000000000000000032449be232fd987e. The guide establishes burn-and-mint transfer mechanics only for its enumerated 18-decimal ERC-20 routes; it does not establish whether the six-decimal Tempo TIP-20 deployment belongs to the same independent-liability book or a representation claim. That issuer-side claim/accounting relationship is undisclosed on the reviewed roster, bridge guide and family whitepaper. Existing known Celo and native-route facts stay intact. This classification concerns only the unresolved aggregate bridge relationship, not public TIP-20 role holders, cap state, incident history, or capability-owned materiality, which retain U."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1685,
+      "id": "source:9b35e59205199607373845af",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": null,
+        "location": "wMXN attestation listing",
+        "excerpt": "wMXN Attestation: June 2026; 30/06/2026",
+        "assertion": "The current issuer attestation index publishes the June checkpoint and does not list a later report for this token."
+      }
+    },
+    {
+      "_order": 1686,
+      "id": "source:9f99195c81a973fe6a8ae626",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wMXN%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF pages 1-2; engagement period and signature",
+        "excerpt": "As of 06.30.2026; Autonomous City of Buenos Aires, 07/28/2026",
+        "assertion": "The linked certification is historical reserve-to-liability evidence, not a current checkpoint."
+      }
+    },
+    {
+      "_order": 1691,
+      "id": "source:55fab839395cc13720d2769f",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": null,
+        "location": "Available local stablecoins; wMXN row",
+        "excerpt": "wMXN; Mexican Peso (MXN)",
+        "assertion": "The issuer lists token deployment availability without documenting a Tempo-to-other-chain liability or reserve-book relationship."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2885,
+      "id": "surface:0b622f9679583cc1d084380c",
+      "value": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wMXN%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+    }
+  ]
+}

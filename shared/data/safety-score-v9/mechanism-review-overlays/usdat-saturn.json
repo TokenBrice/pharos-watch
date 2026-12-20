@@ -1,0 +1,53 @@
+{
+  "overlays": [
+    {
+      "_order": 214,
+      "assetId": "usdat-saturn",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-09-04",
+      "sources": [
+        {
+          "label": "Saturn USDat implementation pinned at commit 67a27eba (repository commit dated 2026-08-25)",
+          "url": "https://github.com/saturn-organization/saturn-dollar/blob/67a27eba1e7dcd944415d28b21bf107f119d47ee/src/USDat.sol"
+        },
+        {
+          "label": "Saturn USDat PYUSDx migration runbook pinned at commit 67a27eba (runbook last updated 2026-08-20; repository commit dated 2026-08-25)",
+          "url": "https://github.com/saturn-organization/saturn-dollar/blob/67a27eba1e7dcd944415d28b21bf107f119d47ee/plans/usdat-pyusdx-migration-runbook.md"
+        },
+        {
+          "label": "USDat migration execution transaction 0x489450d4 (finalized Ethereum block 25789911 at 2026-08-19T15:00:11Z)",
+          "url": "https://etherscan.io/tx/0x489450d4a23d076918ce70adbc4c5693b6634728269ba5991f355447c699b51f"
+        },
+        {
+          "label": "Ethereum block 25789911 (finalized 2026-08-19T15:00:11Z; migration execution block)",
+          "url": "https://etherscan.io/block/25789911"
+        },
+        {
+          "label": "M0 and MoonPay PYUSDx backing announcement (dated 2026-02-27; PYUSDx application-specific stablecoin framework backed by PYUSD)",
+          "url": "https://www.m0.org/press-releases/moonpay-m0-and-paypal-announce-pyusdx-the-infrastructure-platform-for-pyusd-backed-stablecoins"
+        },
+        {
+          "label": "Saturn live reserve analytics (checked 2026-09-04; issuer dashboard reports 100.00% USDat reserve ratio and 100.0% PYUSDx allocation)",
+          "url": "https://app.saturn.credit/insights/saturn-protocol"
+        }
+      ],
+      "notes": "Reviewed 2026-09-04 against Saturn's implementation and migration runbook pinned at commit 67a27eba, the finalized 2026-08-19 migration transaction, the dated M0/MoonPay PYUSDx announcement, and Saturn's live reserve analytics. The implementation makes PYUSDx the current MultiMint backing path and preserves permissioned wrap/unwrap and compliance controls; the migration transaction records the deployed implementation upgrade at block 25789911. M0 and MoonPay describe PYUSDx as an application-specific stablecoin framework backed by PYUSD, while Saturn's dashboard reports a 100.00% USDat reserve ratio and 100.0% PYUSDx allocation on the review date. This issuer-published structured data, corroborated by the immutable on-chain migration record and pinned implementation, supports limited claimAndSegregation and custodyContinuity; it does not establish a legal senior reserve claim, named provider-failure succession, or independent assurance. The current USDat catalog has proofOfReserves without latestReport, so assuranceAndReconciliation is deliberately reviewed unavailable rather than asserted from the compiler shortcut.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed 2026-09-04: Saturn's reserve analytics page reports a current reserve ratio and PYUSDx allocation but is self-published dashboard data, not a dated independent reserve-to-liability attestation or examination. No current USDat-specific independent reconciliation was found, and the catalog's proofOfReserves entry has no latestReport for the compiler auto-known rule. This is reviewed issuer non-disclosure, not a measured weakness.",
+          "sourceUrl": "https://app.saturn.credit/insights/saturn-protocol"
+        }
+      }
+    }
+  ]
+}

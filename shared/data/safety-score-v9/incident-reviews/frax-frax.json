@@ -1,0 +1,1669 @@
+{
+  "incidents": [
+    {
+      "_order": 29,
+      "incidentId": "i14fraxb-frax-frax-0b25230af4d5892116f3-20261011",
+      "assetId": "frax-frax",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2022-06-23",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frax-frax:0b25230af4d5892116f3"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-11",
+      "reviewer": "Sol curation campaign 2026-10-11 (I14FRAXb)",
+      "primarySources": [
+        {
+          "label": "Frax Core Team FIP-340 exact canFRAX backing-loss disclosure",
+          "url": "https://gov.frax.finance/t/fip-340-proposal-for-retiring-the-harmony-canfrax-and-canfxs/2976",
+          "publishedAt": "2024-03-15"
+        },
+        {
+          "label": "Harmony primary Horizon bridge incident summary",
+          "url": "https://talk.harmony.one/t/summary-of-the-horizon-bridge-incident/20990",
+          "publishedAt": "2022-08-03"
+        }
+      ],
+      "finding": "June 2022 Horizon compromise stole FRAX backing exact Harmony canFRAX 0xfa7191d292d5633f702b0bd7e3e3bccc0e633200. Frax Core Team FIP-340 explicitly binds this address and describes materially incomplete reimbursement on March 15, 2024. Active means the documented exact-control loss has no verified restoration in the reviewed primary record; it does not assert a new October 2026 exploit, current monetary exposure, or sibling-control loss. Historical share is unknown; no exposureShare is authored.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2024-03-15",
+        "summary": "Harmony reports bridge halt/security hardening; Frax FIP-340 reports repayment falling far short and proposes retiring outstanding canFRAX with holders seeking Harmony restitution. These are disclosed mitigation/recovery efforts, not verified restoration or executed retirement. Last primary remediation checkpoint remains March 15, 2024; no resolution date or present-day recovered amount is invented.",
+        "sources": [
+          {
+            "label": "Frax Core Team FIP-340 recovery shortfall and retirement proposal",
+            "url": "https://gov.frax.finance/t/fip-340-proposal-for-retiring-the-harmony-canfrax-and-canfxs/2976",
+            "publishedAt": "2024-03-15"
+          },
+          {
+            "label": "Harmony bridge halt and security remediation disclosure",
+            "url": "https://talk.harmony.one/t/summary-of-the-horizon-bridge-incident/20990",
+            "publishedAt": "2022-08-03"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 55,
+      "reviewId": "i14fraxb-frax-frax-3862dfa213a692ff02bc-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89",
+        "controlId": "frax-polygon-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T05:31:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I14FRAXb)",
+      "windowStartSec": 1632204114,
+      "windowEndSec": 1791696696,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:30b01dc3942da2b10862deb7",
+        "surface:d0d2d86b8677c6ba656d3266",
+        "surface:53fdb853f4fa5a24c75585f3",
+        "surface:c556feb7afc70d90a078de9e"
+      ],
+      "sourcesRefs": [
+        "source:b9377ce2f75f03faec51717e",
+        "source:d18596f4b194537dea8ce14e",
+        "source:bcbfd2545f22dc1bb803a882",
+        "source:1c9cb0f3390f9797ec15bd8b",
+        "source:43d1f76150191c07181ec199",
+        "source:409df1af2e46fe4a4d0f99ad",
+        "source:6d4217c1aa4fb47843eb5fe5"
+      ]
+    },
+    {
+      "_order": 56,
+      "reviewId": "i14fraxb-frax-frax-81699c9c37aebe6f96b4-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
+        "controlIds": [
+          "frax-arbitrum-crosschain-extra-minter",
+          "frax-arbitrum-crosschain-route"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:31:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I14FRAXb)",
+      "windowStartSec": 1632766868,
+      "windowEndSec": 1791696696,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3069fd527af81d59b506646d",
+        "surface:309b7c624d1d325214779a8f",
+        "surface:53fdb853f4fa5a24c75585f3",
+        "surface:1477b13294448f3409ba6732"
+      ],
+      "sourcesRefs": [
+        "source:c9c68f642fbf798b2be7e624",
+        "source:ad062367b71ed5e21bdfdefe",
+        "source:34a423a9d3560dc275c4df20",
+        "source:7f5f6a3ddb1108c4953303c3",
+        "source:1cc889c62921a259ddb26006",
+        "source:d18596f4b194537dea8ce14e",
+        "source:6d4217c1aa4fb47843eb5fe5"
+      ]
+    },
+    {
+      "_order": 57,
+      "reviewId": "i14fraxb-frax-frax-996e150a48e13e76c5b1-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475",
+        "controlId": "frax-optimism-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T05:31:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I14FRAXb)",
+      "windowStartSec": 1641759454,
+      "windowEndSec": 1791696696,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:91e38664bbe5c3a5bb24dc82",
+        "surface:2cac506022e2e95c88dd523d",
+        "surface:53fdb853f4fa5a24c75585f3",
+        "surface:4ea40b0bda241b4a47d8f5c1"
+      ],
+      "sourcesRefs": [
+        "source:7c7baaafa6e0b4a2e5c0e0da",
+        "source:e6a3a6ca5056ed949a1ad3de",
+        "source:9423ac340d997fbfa4c5df16",
+        "source:3f6bd405c9c73ce0f312bc1e",
+        "source:ccc3a6eff6cd8795963dea0f",
+        "source:d18596f4b194537dea8ce14e",
+        "source:6d4217c1aa4fb47843eb5fe5"
+      ]
+    },
+    {
+      "_order": 58,
+      "reviewId": "i14fraxb-frax-frax-47ff98a314e628733d2a-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x909dbde1ebe906af95660033e478d59efe831fed",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I14FRAXb)",
+      "windowStartSec": 1712182511,
+      "windowEndSec": 1791696696,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8b329c738ddf3e7d4b8313",
+        "surface:8314619c8472a4f0414f06e6",
+        "surface:53fdb853f4fa5a24c75585f3",
+        "surface:47afe95dcea5da1926062b93",
+        "surface:9a71bee31981bfe7c50c880a"
+      ],
+      "sourcesRefs": [
+        "source:9a6dcdb4d14aab09bbcc9a09",
+        "source:a4f364f5bdb36a0645a4dd0b",
+        "source:e335707eba3e6ab7f47675a9",
+        "source:dbb57ae11b7ff3a0c530357d",
+        "source:d18596f4b194537dea8ce14e",
+        "source:4101d1e2a4ddf0bda75f25ef",
+        "source:6d4217c1aa4fb47843eb5fe5"
+      ]
+    },
+    {
+      "_order": 495,
+      "reviewId": "j13frax-frax-frax-7068e75f1a4ea115871f-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "blast:0x909dbde1ebe906af95660033e478d59efe831fed",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J13FRAX)",
+      "windowStartSec": 1712182511,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:df4ae98026b4d24f52277939",
+        "surface:0553b1cd096db00d97f7cda1",
+        "surface:f95fc79c32de584dc4be5317",
+        "surface:27d2c296292b00e7c252c4e6",
+        "surface:992e7b857f3bea3ca8d34e48"
+      ],
+      "sourcesRefs": [
+        "source:c95e539946884181563df370",
+        "source:bb50183cbeef750ecee9cc13",
+        "source:4d77920c0c2053e941d02325",
+        "source:e3442bdda994b8af5f7f6c54",
+        "source:5e3566c6f8bd6b6a7b4ff573",
+        "source:40b1ba2fb3eb45b3db9dd261",
+        "source:b6d06630d4cfe243251ba1c7",
+        "source:c3311df2fe5bb4f21b3c22fd"
+      ],
+      "reviewedAt": "2026-10-11T07:40:39Z",
+      "windowEndSec": 1791704439
+    },
+    {
+      "_order": 574,
+      "reviewId": "h11frax-frax-frax-301a35d88f9c6cad40f9-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64",
+        "controlId": "frax-avalanche-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T10:57:29Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H11FRAX)",
+      "windowStartSec": 1631911728,
+      "windowEndSec": 1791716249,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:62668418be00e87b3a1a596c",
+        "surface:9a64eeddd949c3a367df947c",
+        "surface:d524b52f6107ad3ad45b06a3",
+        "surface:e4041654d72089ff31aa386c"
+      ],
+      "sourcesRefs": [
+        "source:629785fd099c1f61c3dfbf63",
+        "source:8eeaa119cc2e6abfe43969af",
+        "source:a6fcd0a28346d8792d0b3782",
+        "source:3b90499c925b860dcef0c710",
+        "source:a285ba150f6edd04e0c0ae3b",
+        "source:c539495e171f278bb857b2ee",
+        "source:d6868c7a88664b03c98a679a",
+        "source:b03d3cca10d4a843852539f0"
+      ]
+    },
+    {
+      "_order": 575,
+      "reviewId": "h11frax-frax-frax-7018b5454c6e689a147b-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "boba:0x7562f525106f5d54e891e005867bf489b5988cd9",
+        "controlId": "frax-boba-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T10:57:29Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H11FRAX)",
+      "windowStartSec": 1637882522,
+      "windowEndSec": 1791716249,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:62668418be00e87b3a1a596c",
+        "surface:9a64eeddd949c3a367df947c",
+        "surface:d524b52f6107ad3ad45b06a3",
+        "surface:ebfb74188e13278f8b92c48a",
+        "surface:a46e57bef1d57209957e672c"
+      ],
+      "sourcesRefs": [
+        "source:17cecd6c92e88b0ce7f3a4f5",
+        "source:8eeaa119cc2e6abfe43969af",
+        "source:69b72d23d21d3772101ec47f",
+        "source:fbe58a3bee2e5bd610e80de1",
+        "source:c539495e171f278bb857b2ee",
+        "source:d6868c7a88664b03c98a679a",
+        "source:b0a64e3c2bfbe1d863b2913c",
+        "source:b03d3cca10d4a843852539f0",
+        "source:9223c969ac04bdbb323236b2"
+      ]
+    },
+    {
+      "_order": 576,
+      "reviewId": "h11frax-frax-frax-40bbf6b83a6dd6a0c311-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40",
+        "controlId": "frax-bsc-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T10:57:29Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H11FRAX)",
+      "windowStartSec": 1632434220,
+      "windowEndSec": 1791716249,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:62668418be00e87b3a1a596c",
+        "surface:9a64eeddd949c3a367df947c",
+        "surface:d524b52f6107ad3ad45b06a3",
+        "surface:8dbe03b4bffe006b20f37f7c"
+      ],
+      "sourcesRefs": [
+        "source:8eeaa119cc2e6abfe43969af",
+        "source:d8de9cfc5dff0a6238bf565a",
+        "source:c539495e171f278bb857b2ee",
+        "source:d6868c7a88664b03c98a679a",
+        "source:b03d3cca10d4a843852539f0",
+        "source:f3d244a648f19035ccd9faeb",
+        "source:cc5f784c55f2643e1b1827e8",
+        "source:8ee1f7ce2d83c449dbd72bf7"
+      ]
+    },
+    {
+      "_order": 577,
+      "reviewId": "h11frax-frax-frax-4f488e180e37512dba61-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "osmosis:ibc/0E43EDE2E2A3AFA36D0CD38BDDC0B49FECA64FA426A82E102F304E430ECF46EE",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:57:29Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H11FRAX)",
+      "windowStartSec": 1608422400,
+      "windowEndSec": 1791716249,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:62668418be00e87b3a1a596c",
+        "surface:c03246b3fbe23549cf3c3343",
+        "surface:df7fb968aa6e00db3d96670f",
+        "surface:e96ac3bdd8cbb4b4369050e9",
+        "surface:8be2cb62f406a9ea2d5340e6"
+      ],
+      "sourcesRefs": [
+        "source:8eeaa119cc2e6abfe43969af",
+        "source:c539495e171f278bb857b2ee",
+        "source:f7e23e3293755489c8c517cb",
+        "source:7f6479035f2f365bbad987c8",
+        "source:d6868c7a88664b03c98a679a",
+        "source:b1f37dbe02d7578f88d0ca8d",
+        "source:8a640fa7966265793aae313c",
+        "source:8a486a67403a3479aefbc584",
+        "source:bdcec5059c2dd3347a5a8828",
+        "source:9ed2bea773fd00e6592b8941",
+        "source:9b4befe53fbaeda7f492c2e8",
+        "source:dbbee569023fc50c5674bfc4",
+        "source:47457ddf248a368cab06effc",
+        "source:b03d3cca10d4a843852539f0",
+        "source:4a8e8a79d02b5fd00f7db7f5"
+      ]
+    },
+    {
+      "_order": 620,
+      "reviewId": "i202-frax-frax-db9bee2e3c030f4d136b-20261011",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "aurora:0xe4b9e004389d91e4134a28f19bd833cba1d994b6",
+        "controlId": "frax-aurora-crosschain-route"
+      },
+      "reviewedAt": "2026-10-11T12:41:28Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I202)",
+      "windowStartSec": 1641690593,
+      "windowEndSec": 1791722488,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f21c3ae8a837f21777aebf0e",
+        "surface:e9168e6764dac9f240b17057",
+        "surface:7cd09b58d772dbd686d9314d",
+        "surface:0d98dd07184bd7c9640b1be3",
+        "surface:73bdbc61b16997465c600582",
+        "surface:bfa4ccf5acb540d45d7ce519",
+        "surface:a0f45f18fce5a6dbdefce138"
+      ],
+      "sourcesRefs": [
+        "source:07a8ea69cbcdfda7376af8cb",
+        "source:0c683b9f2b2e8d69e89e247e",
+        "source:6ebcd0a7c0b5ca057cbab188",
+        "source:9a5b586511065875938d51b3",
+        "source:fa1f82a9fba276b2d4adfc5a",
+        "source:43be25460477cd31fff65e23",
+        "source:1e6e2a31e1f520e661e96caf",
+        "source:361c485acb66cac87b9714fe",
+        "source:f7fc6f5b507f9da876e32d04",
+        "source:3b0974777a22ee63ef39d5fc"
+      ]
+    },
+    {
+      "_order": 854,
+      "reviewId": "frax-frax-zksync-bridge-20261212",
+      "assetId": "frax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a",
+        "controlId": "frax-zksync-crosschain-route"
+      },
+      "reviewedAt": "2026-12-12T11:59:24Z",
+      "reviewer": "Codex · Frax deployment incident review",
+      "windowStartSec": 1682179985,
+      "windowEndSec": 1797075868,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b0a1f002a8c19c4a06d2da9a",
+        "surface:3a794d7f2f84b9af5910339f",
+        "surface:870e0cfa1fd1e72d9536efe9",
+        "surface:1f71745a23bce84ab530f4b5",
+        "surface:df5be799dd56a63194da25fe",
+        "surface:e02839ab4bf9ec7d596d9a14",
+        "surface:b11788f859d0d0f32b940fd5"
+      ],
+      "sourcesRefs": [
+        "source:4d3746f83d83f32e9cba0532",
+        "source:770364a3cb17706820a1a6d3",
+        "source:025e8b4ffc525b58448a2577",
+        "source:53aaaa9b6787ccf85349d4b6",
+        "source:7a2ec3e70687abea9a239ce2",
+        "source:78b42205d30bf76a65f9d4ad",
+        "source:ab2c6911d516f025fcedfc14",
+        "source:cc2956668ae00af39ed9298d",
+        "source:1c229ffd6aaf8d269c9d0914",
+        "source:219cfbc0d02df32dc7febf4d",
+        "source:88e1a9c2b929a2c2ba406a46",
+        "source:3d1a2aa849ea5fc626f066c7",
+        "source:4bfa6a00494eb4301295e15c",
+        "source:4492b59ce80e92ef6ff67577",
+        "source:705fa3b01affc5d558677bfc",
+        "source:f29732a4bec7b2fbcb46c00a",
+        "source:8b564ef06f8e49550aa13ddf",
+        "source:fa1d59d559626ebf2c8f3cb3"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 143,
+      "id": "source:bcbfd2545f22dc1bb803a882",
+      "value": {
+        "label": "Pinned emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:29:06.022Z",
+        "location": "eth_call exchangesPaused() at block 95296373; hash 0x0d22940ecac07d1a831964c1781ac774eeb14e754c28bd983f431e2a651bf7e7; block timestamp 2026-10-10T16:30:09.000Z",
+        "excerpt": "polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89, selector 0x05a7fc61, returned ABI bool false. Only this numbered state observation is asserted."
+      }
+    },
+    {
+      "_order": 144,
+      "id": "source:1c9cb0f3390f9797ec15bd8b",
+      "value": {
+        "label": "Exact verified deployment ABI",
+        "url": "https://polygonscan.com/address/0x45c32fa6df82ead1e2ef74d17b76547eddfaff89#code",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Verified CrossChainCanonicalFRAX ABI",
+        "excerpt": "exchangesPaused() is a bool getter; toggleExchanges may change it without an event."
+      }
+    },
+    {
+      "_order": 145,
+      "id": "source:43d1f76150191c07181ec199",
+      "value": {
+        "label": "Exact explorer event/transaction surface",
+        "url": "https://polygonscan.com/address/0x45c32fa6df82ead1e2ef74d17b76547eddfaff89#events",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "As displayed; recent events/transactions only",
+        "excerpt": "Exact polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89 explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 95296373, timestamp 2026-10-10T16:30:09.000Z, via https://polygon-mainnet.g.alchemy.com/v2/. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 146,
+      "id": "source:409df1af2e46fe4a4d0f99ad",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://polygonscan.com/tx/0x4dbd5a55026ed8d6fc3c8147b55a16b59c1e749c8a6f1085a8c488747fe24b24",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Contract creation and timestamp",
+        "excerpt": "Creates polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89 at 2021-09-21T06:01:54Z; exact search-window start."
+      }
+    },
+    {
+      "_order": 147,
+      "id": "source:6d4217c1aa4fb47843eb5fe5",
+      "value": {
+        "label": "Rekt incident search surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Current front-page feed and retained I14FRAX targeted issuer/rail searches",
+        "excerpt": "Current feed and predecessor targeted issuer/rail searches did not establish an incident on this exact FRAX control; unrelated bridge/token incidents are not fanned onto it."
+      }
+    },
+    {
+      "_order": 148,
+      "id": "source:c9c68f642fbf798b2be7e624",
+      "value": {
+        "label": "Pinned emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:59.237Z",
+        "location": "eth_call exchangesPaused() at block 513579224; hash 0x2d9408ed50091f3867151f30bc645f46bfefe0659f34af5bc4005fd3f5c89607; block timestamp 2026-10-10T17:33:50.000Z",
+        "excerpt": "arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f, selector 0x05a7fc61, returned ABI bool false. Only this numbered state observation is asserted."
+      }
+    },
+    {
+      "_order": 149,
+      "id": "source:ad062367b71ed5e21bdfdefe",
+      "value": {
+        "label": "DefiLlama full hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:29:22.720518+00:00",
+        "location": "Full returned JSON; I14FRAXb-tracker-search.json",
+        "excerpt": "All returned fields were searched for Frax, FPI, Ferry, LayerZero, rail names and chain names, including arbitrum. No Frax/FPI/Ferry match. Chain-only incidents were not assigned to this exact deployment."
+      }
+    },
+    {
+      "_order": 150,
+      "id": "source:34a423a9d3560dc275c4df20",
+      "value": {
+        "label": "Exact explorer event/transaction surface",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x17fc002b466eec40dae837fc4be5c67993ddbd6f/logs",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "As displayed; recent events/transactions only",
+        "excerpt": "Exact arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 513579224, timestamp 2026-10-10T17:33:50.000Z, via https://api-arbitrum-mainnet-archive.n.dwellir.com. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 151,
+      "id": "source:7f5f6a3ddb1108c4953303c3",
+      "value": {
+        "label": "Exact verified deployment ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x17fc002b466eec40dae837fc4be5c67993ddbd6f",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Verified CrossChainCanonicalFRAX ABI",
+        "excerpt": "exchangesPaused() is a bool getter; toggleExchanges may change it without an event."
+      }
+    },
+    {
+      "_order": 152,
+      "id": "source:1cc889c62921a259ddb26006",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x2e23cd0cfd3ec841b2815d64882310866520fe98c794e80d81b252f4965b1b47",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Contract creation and timestamp",
+        "excerpt": "Creates arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f at 2021-09-27T18:21:08Z; exact search-window start."
+      }
+    },
+    {
+      "_order": 153,
+      "id": "source:7c7baaafa6e0b4a2e5c0e0da",
+      "value": {
+        "label": "Pinned emergency state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:59.651Z",
+        "location": "eth_call exchangesPaused() at block 158041021; hash 0xf52b2e07e39041a288895da8bede31e0a0aeacf64c7cb753ba80d4ef94abb729; block timestamp 2026-10-11T01:06:59.000Z",
+        "excerpt": "optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475, selector 0x05a7fc61, returned ABI bool false. Only this numbered state observation is asserted."
+      }
+    },
+    {
+      "_order": 154,
+      "id": "source:e6a3a6ca5056ed949a1ad3de",
+      "value": {
+        "label": "DefiLlama full hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:29:22.720518+00:00",
+        "location": "Full returned JSON; I14FRAXb-tracker-search.json",
+        "excerpt": "All returned fields were searched for Frax, FPI, Ferry, LayerZero, rail names and chain names, including optimism. No Frax/FPI/Ferry match. Chain-only incidents were not assigned to this exact deployment."
+      }
+    },
+    {
+      "_order": 155,
+      "id": "source:9423ac340d997fbfa4c5df16",
+      "value": {
+        "label": "Exact explorer event/transaction surface",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2e3d870790dc77a83dd1d18184acc7439a53f475/logs",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "As displayed; recent events/transactions only",
+        "excerpt": "Exact optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475 explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 158041021, timestamp 2026-10-11T01:06:59.000Z, via https://api-optimism-mainnet-archive.n.dwellir.com. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 156,
+      "id": "source:3f6bd405c9c73ce0f312bc1e",
+      "value": {
+        "label": "Exact verified deployment ABI",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x2e3d870790dc77a83dd1d18184acc7439a53f475",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Verified CrossChainCanonicalFRAX ABI",
+        "excerpt": "exchangesPaused() is a bool getter; toggleExchanges may change it without an event."
+      }
+    },
+    {
+      "_order": 157,
+      "id": "source:ccc3a6eff6cd8795963dea0f",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x9585f7d97ef1a598f132632b167d6386b2c55faf9d124b3acf18adf4d5e88ccd",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Contract creation and timestamp",
+        "excerpt": "Creates optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475 at 2022-01-09T20:17:34Z; exact search-window start."
+      }
+    },
+    {
+      "_order": 158,
+      "id": "source:9a6dcdb4d14aab09bbcc9a09",
+      "value": {
+        "label": "DefiLlama full hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:29:22.720518+00:00",
+        "location": "Full returned JSON; I14FRAXb-tracker-search.json",
+        "excerpt": "All returned fields were searched for Frax, FPI, Ferry, LayerZero, rail names and chain names, including base. No Frax/FPI/Ferry match. Chain-only incidents were not assigned to this exact deployment."
+      }
+    },
+    {
+      "_order": 159,
+      "id": "source:a4f364f5bdb36a0645a4dd0b",
+      "value": {
+        "label": "Exact explorer event/transaction surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x909dbde1ebe906af95660033e478d59efe831fed/logs",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "As displayed; recent events/transactions only",
+        "excerpt": "Exact base:0x909dbde1ebe906af95660033e478d59efe831fed explorer surface reviewed as displayed. Verified FraxOFT ABI exposes no paused/frozen/rate-limit state getter; no nonexistent paused() read is asserted. Displayed recent explorer logs and the retained 500-block exact-address sample were reviewed, not all historical configuration epochs. LayerZero primary Kelp report explicitly excludes all other OApps/channels/transactions; no FRAX-control incident or current suspension was identified on the named surfaces."
+      }
+    },
+    {
+      "_order": 160,
+      "id": "source:e335707eba3e6ab7f47675a9",
+      "value": {
+        "label": "Exact verified deployment ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x909dbde1ebe906af95660033e478d59efe831fed",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Verified FraxOFT ABI",
+        "excerpt": "No paused, freeze/frozen or rate-limit state getter occurs in the verified deployed FraxOFT ABI; this is not proof that every LayerZero peer is configured."
+      }
+    },
+    {
+      "_order": 161,
+      "id": "source:dbb57ae11b7ff3a0c530357d",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x4a42fbb37430cd3e1056e6297b799ef4d850e4ab1734ff6c622709c915d31ae6",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Contract creation and timestamp",
+        "excerpt": "Creates base:0x909dbde1ebe906af95660033e478d59efe831fed at 2024-04-03T22:15:11Z; exact search-window start."
+      }
+    },
+    {
+      "_order": 162,
+      "id": "source:4101d1e2a4ddf0bda75f25ef",
+      "value": {
+        "label": "LayerZero Kelp incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "2026-05-20 executive summary",
+        "excerpt": "The affected OApp was KelpDAO rsETH; \"No other OApps, channels or transactions were compromised.\" This excludes this FRAX OApp from that specific incident, not all possible incidents."
+      }
+    },
+    {
+      "_order": 2647,
+      "id": "source:c95e539946884181563df370",
+      "value": {
+        "label": "Exact numbered Blast observations",
+        "url": "https://api-blast-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:29:24.134Z",
+        "location": "Pinned recent 50000-block topic window and creation receipt log",
+        "excerpt": "Exact Blast legacy FRAX FraxOFT 0x909dbde1ebe906af95660033e478d59efe831fed explorer page retrieved with 14 displayed Approve, Send, ownership/delegate/options/peer calls and verified exact FraxOFT ABI, not a complete event census. ABI exposes no pause/freeze/rate-limit getter; none was invented. Pinned exact-address admin/peer/minter topics over 41396963-41446962 inclusive (50,000 blocks) returned no selected events (empty-result-not-proof-of-absence retained), block 41446962/hash0x0b8ef94d14e71db895247cf172595e0a4efc8f87f2ae083d58b5b21fe23f9970/timestamp2026-10-11T07:28:59.000Z. Exact creation receipt log and displayed creation transaction0x60ad13dd7bc04cbda65c98d61a567cbf439d8f557e33d604e366284a3cdc5f36 bind start at Blast1686348/2024-04-03T22:15:11Z, independently of same-address Base creation. LayerZero Kelp primary report expressly excludes other OApps/channels/transactions. FIP438 is a proposed sunset of frxUSD/sfrxUSD/frxETH/sfrxETH/FPI/WFRAX mesh assets, not proof this legacy FRAX OApp is paused; it is not fanned to this control. No exact-control incident or active suspension was identified on named surfaces; no-known-incident is a bounded research conclusion, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2648,
+      "id": "source:bb50183cbeef750ecee9cc13",
+      "value": {
+        "label": "DefiLlama full-text tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:17:23.051Z",
+        "location": "Full returned 1299-record JSON; J13FRAX-trackers.json",
+        "excerpt": "Issuer, asset, rail and all packet chain names searched across full serialized records. No Frax/Ferry/LayerZero match; unrelated chain, Harmony, Multichain and Wormhole records do not establish incidents on this exact control."
+      }
+    },
+    {
+      "_order": 2649,
+      "id": "source:4d77920c0c2053e941d02325",
+      "value": {
+        "label": "Exact Blast verified ABI and displayed activity",
+        "url": "https://blastscan.io/address/0x909dbde1ebe906af95660033e478d59efe831fed",
+        "observedAt": "2026-10-11T07:14:42.871Z",
+        "location": "FraxOFT exact-match ABI and 14 displayed transactions",
+        "excerpt": "Exact Blast legacy FRAX FraxOFT 0x909dbde1ebe906af95660033e478d59efe831fed explorer page retrieved with 14 displayed Approve, Send, ownership/delegate/options/peer calls and verified exact FraxOFT ABI, not a complete event census. ABI exposes no pause/freeze/rate-limit getter; none was invented. Pinned exact-address admin/peer/minter topics over 41396963-41446962 inclusive (50,000 blocks) returned no selected events (empty-result-not-proof-of-absence retained), block 41446962/hash0x0b8ef94d14e71db895247cf172595e0a4efc8f87f2ae083d58b5b21fe23f9970/timestamp2026-10-11T07:28:59.000Z. Exact creation receipt log and displayed creation transaction0x60ad13dd7bc04cbda65c98d61a567cbf439d8f557e33d604e366284a3cdc5f36 bind start at Blast1686348/2024-04-03T22:15:11Z, independently of same-address Base creation. LayerZero Kelp primary report expressly excludes other OApps/channels/transactions. FIP438 is a proposed sunset of frxUSD/sfrxUSD/frxETH/sfrxETH/FPI/WFRAX mesh assets, not proof this legacy FRAX OApp is paused; it is not fanned to this control. No exact-control incident or active suspension was identified on named surfaces; no-known-incident is a bounded research conclusion, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2650,
+      "id": "source:e3442bdda994b8af5f7f6c54",
+      "value": {
+        "label": "Exact Blast creation transaction",
+        "url": "https://blastscan.io/tx/0x60ad13dd7bc04cbda65c98d61a567cbf439d8f557e33d604e366284a3cdc5f36",
+        "observedAt": "2026-10-11T07:14:42.871Z",
+        "location": "Contract Created at exact address; successful tx",
+        "excerpt": "Creates exact legacy Blast FRAX token at block1686348, April3 2024 22:15:11Z; same-address Base facts were not reused as Blast evidence."
+      }
+    },
+    {
+      "_order": 2651,
+      "id": "source:5e3566c6f8bd6b6a7b4ff573",
+      "value": {
+        "label": "Frax issuer security announcement",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "May21 2026 security infrastructure discussion and retained exact issuer/governance searches",
+        "excerpt": "Issuer discusses Ferry and LayerZero security. Current frxUSD marketing is not a lifetime certificate for legacy FRAX and does not erase the already admitted exact Harmony backing loss."
+      }
+    },
+    {
+      "_order": 2652,
+      "id": "source:40b1ba2fb3eb45b3db9dd261",
+      "value": {
+        "label": "Scope-checked Frax mesh sunset proposal",
+        "url": "https://gov.frax.finance/t/fip-438-discontinue-oft-token-support-on-deprecated-and-inactive-chains/3797.json",
+        "observedAt": "2026-10-11T07:24:34.389Z",
+        "location": "FIP438 Summary/Affected Chains/Phase2",
+        "excerpt": "Proposal lists frxUSD/sfrxUSD/frxETH/sfrxETH/FPI/WFRAX on Blast and PolygonzkEVM, not this legacy FRAX token. Governance proposal alone does not prove execution or exact-control suspension."
+      }
+    },
+    {
+      "_order": 2653,
+      "id": "source:b6d06630d4cfe243251ba1c7",
+      "value": {
+        "label": "LayerZero primary Kelp postmortem",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "May20 2026 executive summary",
+        "excerpt": "Affected OApp is KelpDAO rsETH. \"No other OApps, channels or transactions were compromised.\" This specific-event exclusion covers other OApps, not every possible lifetime incident."
+      }
+    },
+    {
+      "_order": 2654,
+      "id": "source:c3311df2fe5bb4f21b3c22fd",
+      "value": {
+        "label": "Rekt incident searches",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:17:23.184Z",
+        "location": "Current feed plus retained I14FRAX targeted issuer/rail searches",
+        "excerpt": "No exact FRAX Blast deployment incident was identified in retrieved current feed and targeted issuer/rail research. Known incidents are scope-checked, not erased by a tracker non-match."
+      }
+    },
+    {
+      "_order": 3149,
+      "id": "source:629785fd099c1f61c3dfbf63",
+      "value": {
+        "label": "avalanche pinned emergency state",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T10:31:03.747Z",
+        "location": "eth_call block 97260687; H11FRAX-avalanche-state.json",
+        "excerpt": "Exact avalanche:0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64 exchangesPaused()=false at block 97260687, hash 0x4732e476f6ed08014c9c189ca62e984fdcaa542726fa991ac8c194a635e4feba, block time 2026-10-11T06:55:03.000Z; keyless RPC https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 3150,
+      "id": "source:8eeaa119cc2e6abfe43969af",
+      "value": {
+        "label": "DefiLlama full hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:32:10.534053+00:00",
+        "location": "All serialized record fields; H11FRAX-trackers.json",
+        "excerpt": "All 1299 records searched for issuer, FRAX, Ferry and every packet chain/rail name. No Frax/Ferry/Boba full-text match. Chain-only records are not exact-control findings."
+      }
+    },
+    {
+      "_order": 3151,
+      "id": "source:a6fcd0a28346d8792d0b3782",
+      "value": {
+        "label": "avalanche exact bounded explorer activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64&page=1&offset=10&sort=desc",
+        "observedAt": "2026-10-11T10:32:10.604688+00:00",
+        "location": "Latest ten exact-address transaction rows",
+        "excerpt": "Displayed successful approve/transfer rows inspected; no mint/supply-integrity event established by these bounded rows."
+      }
+    },
+    {
+      "_order": 3152,
+      "id": "source:3b90499c925b860dcef0c710",
+      "value": {
+        "label": "avalanche exact successful creation",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64&startblock=4481538&endblock=4481538&page=1&offset=3&sort=asc",
+        "observedAt": "2026-10-11T10:33:39.928230+00:00",
+        "location": "Exact deployment creation block transaction",
+        "excerpt": "Successful exact deployment creation; first activity epoch 1631911728; tx 0xfa19282aeacad7d6afcb3e6d80a3fd8f829e0c95912ef2c14116444053f792cc."
+      }
+    },
+    {
+      "_order": 3153,
+      "id": "source:a285ba150f6edd04e0c0ae3b",
+      "value": {
+        "label": "avalanche exact verified ABI",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getabi&address=0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64",
+        "observedAt": "2026-10-11T10:32:11.086028+00:00",
+        "location": "Exact deployment ABI/source match",
+        "excerpt": "Verified exact contract ABI exposes exchangesPaused() and non-eventing toggleExchanges(); state is read separately at the numbered pin, not inferred from absence of pause events."
+      }
+    },
+    {
+      "_order": 3154,
+      "id": "source:c539495e171f278bb857b2ee",
+      "value": {
+        "label": "Frax Ferry design and emergency capabilities",
+        "url": "https://docs.frax.finance/cross-chain/bridge",
+        "observedAt": "2026-10-11T10:32:10.535039+00:00",
+        "location": "Bridge design and security disclosure",
+        "excerpt": "Ferry documents slow lock/release, crew pause and owner jettison capabilities; this describes controls, not current-state absence."
+      }
+    },
+    {
+      "_order": 3155,
+      "id": "source:d6868c7a88664b03c98a679a",
+      "value": {
+        "label": "Frax issuer security announcement",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "observedAt": "2026-10-11T10:32:10.534758+00:00",
+        "location": "Issuer blog and legacy-asset scope review",
+        "excerpt": "Issuer discusses frxUSD security, Ferry and LayerZero; marketing claim is not used as proof of lifetime FRAX deployment absence."
+      }
+    },
+    {
+      "_order": 3156,
+      "id": "source:b03d3cca10d4a843852539f0",
+      "value": {
+        "label": "Rekt incident tracker feed and targeted search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:32:10.534454+00:00",
+        "location": "Displayed feed plus targeted FRAX/Ferry/Avalanche/BSC/Boba search",
+        "excerpt": "No retrieved report ties a mint/supply-integrity failure to these exact canonical FRAX controls; bounded search is not lifetime absence."
+      }
+    },
+    {
+      "_order": 3157,
+      "id": "source:17cecd6c92e88b0ce7f3a4f5",
+      "value": {
+        "label": "boba pinned emergency state",
+        "url": "https://api-boba-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T10:31:32.363Z",
+        "location": "eth_call block 40349108; H11FRAX-boba-state-dwellir.json",
+        "excerpt": "Exact boba:0x7562f525106f5d54e891e005867bf489b5988cd9 exchangesPaused()=false at block 40349108, hash 0x7cf016f433a3401883fe03aeaf623d049bc7241c2625eee2b07d49c734de6e7d, block time 2026-10-11T07:17:37.000Z; keyless RPC https://api-boba-mainnet.n.dwellir.com. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 3158,
+      "id": "source:69b72d23d21d3772101ec47f",
+      "value": {
+        "label": "boba exact bounded explorer activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=account&action=txlist&address=0x7562f525106f5d54e891e005867bf489b5988cd9&page=1&offset=10&sort=desc",
+        "observedAt": "2026-10-11T10:32:10.680078+00:00",
+        "location": "Latest ten exact-address transaction rows",
+        "excerpt": "Displayed successful approve/transfer rows inspected; no mint/supply-integrity event established by these bounded rows."
+      }
+    },
+    {
+      "_order": 3159,
+      "id": "source:fbe58a3bee2e5bd610e80de1",
+      "value": {
+        "label": "boba exact successful creation",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=account&action=txlist&address=0x7562f525106f5d54e891e005867bf489b5988cd9&startblock=165519&endblock=165519&page=1&offset=3&sort=asc",
+        "observedAt": "2026-10-11T10:33:39.928395+00:00",
+        "location": "Exact deployment creation block transaction",
+        "excerpt": "Successful exact deployment creation; first activity epoch 1637882522; tx 0xebfd9f89ba937bd7a13070e82b0dc7e2d822663df4d71c773d63b749536c6dbf."
+      }
+    },
+    {
+      "_order": 3160,
+      "id": "source:b0a64e3c2bfbe1d863b2913c",
+      "value": {
+        "label": "Frax Boba/Aurora Ferry sunset proposal",
+        "url": "https://gov.frax.finance/t/fip-281-283-sunset-fraxferry-for-frax-boba-aurora-evmos/2526",
+        "observedAt": "2026-10-11T10:32:10.535408+00:00",
+        "location": "FIP281–283 scope and retrieval provisions",
+        "excerpt": "Proposal to sunset low-volume Ferry routes retains token retrieval; no executed suspension or integrity failure of this exact canonical FRAX token is established."
+      }
+    },
+    {
+      "_order": 3161,
+      "id": "source:9223c969ac04bdbb323236b2",
+      "value": {
+        "label": "boba exact verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/288/0x7562f525106f5d54e891e005867bf489b5988cd9?fields=all",
+        "observedAt": "2026-10-11T10:32:10.938720+00:00",
+        "location": "Exact deployment ABI/source match",
+        "excerpt": "Verified exact contract ABI exposes exchangesPaused() and non-eventing toggleExchanges(); state is read separately at the numbered pin, not inferred from absence of pause events."
+      }
+    },
+    {
+      "_order": 3162,
+      "id": "source:d8de9cfc5dff0a6238bf565a",
+      "value": {
+        "label": "BSC pinned creation, bounded logs and emergency state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:33:39.914Z",
+        "location": "H11FRAX-bsc-creation.json, H11FRAX-bsc-logs.json, H11FRAX-bsc-state.json",
+        "excerpt": "Pinned exact-address verified-ABI administrative/minter/mint-cap/bridge-token topics across blocks 126930296–126980295 inclusive (50000) returned no selected logs; empty-result-not-proof-of-absence. Receipt status 0x1 creates exact address at11176127/hash0x468210d01ea2a2ff88f2b72a57f43db946a353867467183c777b5710d5467a92/time2021-09-23T21:57:00Z, tx0x2d512a96268c613620f2badf01fd98f3601fac7da1879967feaa5ff61a55691a. Exact bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40 exchangesPaused()=false at block 126980295, hash 0x5a34d363b698a56dba4fffaa8d7f4c903298cc4b18b2aa4d1220d4003cf0c4b0, block time 2026-10-11T07:32:39.000Z; keyless RPC https://bnb-mainnet.g.alchemy.com/v2/. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 3163,
+      "id": "source:f3d244a648f19035ccd9faeb",
+      "value": {
+        "label": "Rekt distinct control scope disposition",
+        "url": "https://rekt.news/bnb-bridge-rekt",
+        "observedAt": "2026-10-11T10:33:39.928071+00:00",
+        "location": "Named attack and affected asset/control",
+        "excerpt": "Meter/Hundred report concerns BNB collateral and FRAX loan liquidity; BNB report concerns Token Hub unauthorized BNB mint. Neither identifies this canonical FRAX contract as compromised or unbacked; resolved chain pause is not asserted to be an active exact FRAX suspension."
+      }
+    },
+    {
+      "_order": 3164,
+      "id": "source:cc5f784c55f2643e1b1827e8",
+      "value": {
+        "label": "Rekt distinct control scope disposition",
+        "url": "https://rekt.news/meter-rekt",
+        "observedAt": "2026-10-11T10:33:39.927855+00:00",
+        "location": "Named attack and affected asset/control",
+        "excerpt": "Meter/Hundred report concerns BNB collateral and FRAX loan liquidity; BNB report concerns Token Hub unauthorized BNB mint. Neither identifies this canonical FRAX contract as compromised or unbacked; resolved chain pause is not asserted to be an active exact FRAX suspension."
+      }
+    },
+    {
+      "_order": 3165,
+      "id": "source:8ee1f7ce2d83c449dbd72bf7",
+      "value": {
+        "label": "bsc exact verified ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x90c97f71e18723b0cf0dfa30ee176ab653e89f40?fields=all",
+        "observedAt": "2026-10-11T10:32:10.731243+00:00",
+        "location": "Exact deployment ABI/source match",
+        "excerpt": "Verified exact contract ABI exposes exchangesPaused() and non-eventing toggleExchanges(); state is read separately at the numbered pin, not inferred from absence of pause events."
+      }
+    },
+    {
+      "_order": 3166,
+      "id": "source:f7e23e3293755489c8c517cb",
+      "value": {
+        "label": "Frax primary issuer launch date fallback",
+        "url": "https://docs.frax.finance/guides-faq/faq",
+        "observedAt": "2026-10-11T10:55:33.292607+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "FAQ states FRAX token launched December20th2020. Conservative UTC day start is the permitted earlier issuer-launch window fallback; it is not the creation time of the Osmosis voucher."
+      }
+    },
+    {
+      "_order": 3167,
+      "id": "source:7f6479035f2f365bbad987c8",
+      "value": {
+        "label": "Secret primary exact event exclusion",
+        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
+        "observedAt": "2026-10-11T10:55:33.292773+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "June10 2026 event concerns Secret-side custom Axelar integration; primary states No other Axelar integrations are impacted. Stolen-fund Osmosis transit is not FRAX-denom impairment."
+      }
+    },
+    {
+      "_order": 3168,
+      "id": "source:b1f37dbe02d7578f88d0ca8d",
+      "value": {
+        "label": "Frax Axelar/Osmosis integration governance",
+        "url": "https://gov.frax.finance/t/fip-300-frax-finance-and-axelar-network/2750",
+        "observedAt": "2026-10-11T10:55:33.464359+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "FIP300 identifies axlFRAX for Osmosis and technological security by Axelar; distinct from root issuer-native mint controls."
+      }
+    },
+    {
+      "_order": 3169,
+      "id": "source:8a640fa7966265793aae313c",
+      "value": {
+        "label": "Osmosis exact-height IBC/state read",
+        "url": "https://lcd.osmosis.zone/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2F0E43EDE2E2A3AFA36D0CD38BDDC0B49FECA64FA426A82E102F304E430ECF46EE",
+        "observedAt": "2026-10-11T10:55:06.634228+00:00",
+        "location": "Header pin and matching response height; H11FRAX-osmosis-header-pin.json",
+        "excerpt": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 3170,
+      "id": "source:8a486a67403a3479aefbc584",
+      "value": {
+        "label": "Osmosis exact canonical block anchor",
+        "url": "https://lcd.osmosis.zone/cosmos/base/tendermint/v1beta1/blocks/72325449",
+        "observedAt": "2026-10-11T10:55:33.292316+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB, time2026-10-11T10:30:01.141367724Z."
+      }
+    },
+    {
+      "_order": 3171,
+      "id": "source:bdcec5059c2dd3347a5a8828",
+      "value": {
+        "label": "Osmosis exact-height IBC/state read",
+        "url": "https://lcd.osmosis.zone/ibc/apps/transfer/v1/denom_traces/0E43EDE2E2A3AFA36D0CD38BDDC0B49FECA64FA426A82E102F304E430ECF46EE",
+        "observedAt": "2026-10-11T10:55:06.634091+00:00",
+        "location": "Header pin and matching response height; H11FRAX-osmosis-header-pin.json",
+        "excerpt": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 3172,
+      "id": "source:9ed2bea773fd00e6592b8941",
+      "value": {
+        "label": "Osmosis exact-height IBC/state read",
+        "url": "https://lcd.osmosis.zone/ibc/core/channel/v1/channels/channel-208/ports/transfer",
+        "observedAt": "2026-10-11T10:55:06.633738+00:00",
+        "location": "Header pin and matching response height; H11FRAX-osmosis-header-pin.json",
+        "excerpt": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 3173,
+      "id": "source:9b4befe53fbaeda7f492c2e8",
+      "value": {
+        "label": "Osmosis exact-height IBC/state read",
+        "url": "https://lcd.osmosis.zone/ibc/core/client/v1/client_status/07-tendermint-1862",
+        "observedAt": "2026-10-11T10:55:06.633929+00:00",
+        "location": "Header pin and matching response height; H11FRAX-osmosis-header-pin.json",
+        "excerpt": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 3174,
+      "id": "source:dbbee569023fc50c5674bfc4",
+      "value": {
+        "label": "Osmosis exact-height IBC/state read",
+        "url": "https://lcd.osmosis.zone/ibc/core/connection/v1/connections/connection-1453",
+        "observedAt": "2026-10-11T10:57:13.615564+00:00",
+        "location": "Header pin and matching response height; H11FRAX-osmosis-header-pin.json",
+        "excerpt": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 3175,
+      "id": "source:47457ddf248a368cab06effc",
+      "value": {
+        "label": "Exact FRAX IBC bounded packet activity",
+        "url": "https://osmosis-api.polkachu.com/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27frax-wei%27&page=1&limit=1&order_by=ORDER_BY_ASC",
+        "observedAt": "2026-10-11T10:55:33.292469+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "Exact-denom ascending tx search returned3 indexed rows; first returned successful FRAX packet tx5BC5F6C9C39C208524CC53315F8E9E8B8762AD4FA030AE86E66CFD520D545B99 at70352148/2026-09-11T10:26:01Z binds frax-wei sourcechannel-3/destinationchannel-208 and target denom hash. Bounded indexed activity, not globally earliest creation. Window uses earlier issuer FRAX launch date2020-12-20 conservatively under CAMPAIGN-E fallback, not claimed denom deployment date."
+      }
+    },
+    {
+      "_order": 3176,
+      "id": "source:4a8e8a79d02b5fd00f7db7f5",
+      "value": {
+        "label": "Axelar FRAX routing and security disclosure",
+        "url": "https://www.axelar.network/blog/security-at-axelar-core",
+        "observedAt": "2026-10-11T10:55:33.414874+00:00",
+        "location": "Retrieved primary surface; H11FRAX-primary-observations.json",
+        "excerpt": "Primary describes FRAX lock/mint routing, gateway rate limits and network-level traffic suspension; current Cosmos channel/client status is independently pinned."
+      }
+    },
+    {
+      "_order": 3526,
+      "id": "source:0c683b9f2b2e8d69e89e247e",
+      "value": {
+        "label": "Provider vulnerability mitigation disclosure",
+        "url": "https://aurora.dev/blog/aurora-mitigates-two-vulnerabilities",
+        "observedAt": "2026-10-11T12:40:56.189Z",
+        "location": "August 29 2022; two June bug reports and implemented fixes",
+        "excerpt": "Provider describes white-hat bug reports, closes spoofed withdrawal-output vulnerability, and removes unused fee-setting logic. It does not report an executed FRAX-control integrity failure; not a blanket security guarantee."
+      }
+    },
+    {
+      "_order": 3527,
+      "id": "source:6ebcd0a7c0b5ca057cbab188",
+      "value": {
+        "label": "Provider resolved precautionary pause",
+        "url": "https://aurora.dev/blog/the-rainbow-bridge-is-back",
+        "observedAt": "2026-10-11T12:40:56.129Z",
+        "location": "September 27 2022 Rainbow Bridge reactivation",
+        "excerpt": "Ethereum/NEAR/Aurora bridging reactivated after Merge-related precautionary pause, monitoring and audits. Resolved precautionary pause alone is not a disqualifier."
+      }
+    },
+    {
+      "_order": 3528,
+      "id": "source:9a5b586511065875938d51b3",
+      "value": {
+        "label": "Exact bounded explorer JSON events",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/addresses/0xe4b9e004389d91e4134a28f19bd833cba1d994b6/logs",
+        "observedAt": "2026-10-11T12:35:41.949Z",
+        "location": "Returned first 50 rows; next_page_params retained in I202-native-surfaces.json",
+        "excerpt": "Exact address log page retrieved successfully. Returned decoded rows: Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value). No emergency event on the returned first page; pagination remains and this is not lifetime absence. Exact verified Aurora CrossChainCanonicalFRAX exchangesPaused=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. toggleExchanges need not emit an event; no event absence is substituted for this actual getter. Rainbow mitigated white-hat findings and resolved Merge precautionary pause retained. No whole bridge-token configuration guarantee or lifetime event census."
+      }
+    },
+    {
+      "_order": 3529,
+      "id": "source:fa1f82a9fba276b2d4adfc5a",
+      "value": {
+        "label": "Own verified deployed interface",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/smart-contracts/0xe4b9e004389d91e4134a28f19bd833cba1d994b6",
+        "observedAt": "2026-10-11T12:35:41.294Z",
+        "location": "Exact native explorer source/ABI; is_verified=true; CrossChainCanonicalFRAX",
+        "excerpt": "Own chain deployed ABI inspected; no interface is transplanted from a sibling. Exact verified Aurora CrossChainCanonicalFRAX exchangesPaused=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. toggleExchanges need not emit an event; no event absence is substituted for this actual getter. Rainbow mitigated white-hat findings and resolved Merge precautionary pause retained. No whole bridge-token configuration guarantee or lifetime event census."
+      }
+    },
+    {
+      "_order": 3530,
+      "id": "source:43be25460477cd31fff65e23",
+      "value": {
+        "label": "Exact deployment creation or first-activity witness",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/transactions/0x7d2bdc7559b67d028ca21fcbd699f55db07af832d0f05f8601948b050d6fddf7",
+        "observedAt": "2026-10-11T12:36:19.372Z",
+        "location": "Successful exact explorer transaction; creation metadata joins token; original first timestamp",
+        "excerpt": "Exact aurora:0xe4b9e004389d91e4134a28f19bd833cba1d994b6; successful transaction 0x7d2bdc7559b67d028ca21fcbd699f55db07af832d0f05f8601948b050d6fddf7 at block 56999983; timestamp 2022-01-09T01:09:53Z. Factory transaction may have null top-level created_contract; token address metadata plus exact activity supplies first-activity witness, not a fabricated top-level receipt contractAddress."
+      }
+    },
+    {
+      "_order": 3531,
+      "id": "source:1e6e2a31e1f520e661e96caf",
+      "value": {
+        "label": "Frax issuer security announcement",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "observedAt": "2026-10-11T12:39:04.390Z",
+        "location": "May 21 2026 issuer security record and Crosschain infrastructure sections",
+        "excerpt": "Issuer security and bridge announcement searched for legacy FRAX/Aurora/Ferry incidents. Current frxUSD DVN statements are not inherited by legacy CrossChainCanonicalFRAX or a lifetime certificate."
+      }
+    },
+    {
+      "_order": 3532,
+      "id": "source:361c485acb66cac87b9714fe",
+      "value": {
+        "label": "Retained issuer governance Ferry sunset proposal",
+        "url": "https://gov.frax.finance/t/fip-281-283-sunset-fraxferry-for-frax-boba-aurora-evmos/2526",
+        "observedAt": "2026-10-11T10:32:10.535408Z",
+        "location": "H11FRAX-primary-observations.json; original source observation retained, not fetched or date-bumped by I202",
+        "excerpt": "Proposal to sunset low-volume Ferry routes retains token retrieval; no executed suspension or integrity failure of this exact canonical FRAX token is established. Latest predecessor treated proposal as distinct from execution; I202 does not re-litigate it or infer lifetime route availability."
+      }
+    },
+    {
+      "_order": 3533,
+      "id": "source:f7fc6f5b507f9da876e32d04",
+      "value": {
+        "label": "Pinned emergency state and exact implementation/rail bindings",
+        "url": "https://mainnet.aurora.dev",
+        "observedAt": "2026-10-11T12:34:27.724Z",
+        "location": "I202-frax-aurora-emergency.json; eth_call; block 219523539; hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf; timestamp 2026-10-11T12:23:05.000Z; actual observedAt 2026-10-11T12:34:27.724Z",
+        "excerpt": "Exact verified Aurora CrossChainCanonicalFRAX exchangesPaused=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. toggleExchanges need not emit an event; no event absence is substituted for this actual getter. Rainbow mitigated white-hat findings and resolved Merge precautionary pause retained. No whole bridge-token configuration guarantee or lifetime event census. Multiple reads on this one endpoint are folded into one source; each original observation is retained in location."
+      }
+    },
+    {
+      "_order": 4587,
+      "id": "source:770364a3cb17706820a1a6d3",
+      "value": {
+        "label": "Era explorer FRAX event page",
+        "url": "https://block-explorer-api.mainnet.zksync.io/address/0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a/logs",
+        "observedAt": "2026-12-12T11:31:16Z",
+        "location": "First ten events, blocks 73284630–73285404",
+        "excerpt": "Eight Transfer and two Approval logs. The latest displayed event was a transfer on 7 December."
+      }
+    },
+    {
+      "_order": 4588,
+      "id": "source:025e8b4ffc525b58448a2577",
+      "value": {
+        "label": "ZKsync explorer verified Fraxferry",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x31CdA619b96C96bD7Ed8463418E0f65c1fFC8D0a",
+        "observedAt": "2026-12-12T11:34:22Z",
+        "location": "Fraxferry.sol ABI",
+        "excerpt": "Includes Pause, DisputeBatch, Cancelled, RemoveBatch, operator and ownership events, plus paused(), token() and targetToken()."
+      }
+    },
+    {
+      "_order": 4589,
+      "id": "source:53aaaa9b6787ccf85349d4b6",
+      "value": {
+        "label": "ZKsync explorer verified CrossChainCanonicalV2",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a",
+        "observedAt": "2026-12-12T11:32:27Z",
+        "location": "CrossChainCanonicalV2 and ERC20PermitPermissionedMint",
+        "excerpt": "Minter changes and mint or burn actions have events. No pause, freeze, proxy upgrade or quantitative mint limiter is exposed by this token."
+      }
+    },
+    {
+      "_order": 4590,
+      "id": "source:7a2ec3e70687abea9a239ce2",
+      "value": {
+        "label": "Ethereum FRAX ferry for Era",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:35:05.958Z",
+        "location": "eth_call at 26613865 (2026-12-12T11:30:35Z, 0xe63a243dfaac8dbd15a06d325b013dc8baeb0f58799fa90df0232a60301a35cd)",
+        "excerpt": "0x32ddf80508cfd8fed8abe375582fc7cfd20372c4 returned targetToken()=0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a and paused()=false."
+      }
+    },
+    {
+      "_order": 4592,
+      "id": "source:ab2c6911d516f025fcedfc14",
+      "value": {
+        "label": "Frax forum search for FRAX bridge hack",
+        "url": "https://gov.frax.finance/search.json?q=FRAX%20bridge%20hack",
+        "observedAt": "2026-12-12T11:36:15Z",
+        "location": "Nine post matches",
+        "excerpt": "Includes Harmony and FIP 100 on bridge swaps. No matching Era FRAX incident in the returned excerpts."
+      }
+    },
+    {
+      "_order": 4593,
+      "id": "source:cc2956668ae00af39ed9298d",
+      "value": {
+        "label": "Frax forum search for FRAX zkSync hack",
+        "url": "https://gov.frax.finance/search.json?q=FRAX%20zkSync%20hack",
+        "observedAt": "2026-12-12T11:38:22Z",
+        "location": "Public governance search",
+        "excerpt": "No posts returned for the joint query."
+      }
+    },
+    {
+      "_order": 4594,
+      "id": "source:1c229ffd6aaf8d269c9d0914",
+      "value": {
+        "label": "Frax governance search for Fraxferry pause",
+        "url": "https://gov.frax.finance/search.json?q=Fraxferry%20pause",
+        "observedAt": "2026-12-12T11:35:05Z",
+        "location": "Public forum query",
+        "excerpt": "No posts returned for this query. The two ferry pause flags were checked separately."
+      }
+    },
+    {
+      "_order": 4595,
+      "id": "source:219cfbc0d02df32dc7febf4d",
+      "value": {
+        "label": "Frax governance search for zkSync",
+        "url": "https://gov.frax.finance/search.json?q=zksync",
+        "observedAt": "2026-12-12T11:33:55Z",
+        "location": "Topic titles and post excerpts",
+        "excerpt": "FIP 201–204 proposes Fraxferry for zkSync. No announcement of a compromise, loss or suspension of the FRAX route identified in the returned topics."
+      }
+    },
+    {
+      "_order": 4597,
+      "id": "source:3d1a2aa849ea5fc626f066c7",
+      "value": {
+        "label": "Frax cross-chain address registry",
+        "url": "https://raw.githubusercontent.com/FraxFinance/frax-solidity/master/src/types/constants.ts",
+        "observedAt": "2026-12-12T11:33:55Z",
+        "location": "Fraxferry, Ethereum and zkSync FRAX entries",
+        "excerpt": "Lists 0x32ddf80508cfd8fed8abe375582fc7cfd20372c4 on Ethereum and 0x31cda619b96c96bd7ed8463418e0f65c1ffc8d0a on Era."
+      }
+    },
+    {
+      "_order": 4599,
+      "id": "source:4492b59ce80e92ef6ff67577",
+      "value": {
+        "label": "Rekt on the Meter exploit",
+        "url": "https://rekt.news/meter-rekt",
+        "observedAt": "2026-12-12T11:32:28Z",
+        "location": "Hundred Finance statement",
+        "excerpt": "The FRAX borrowing impact was on Moonriver in 2022, before the Era deployment."
+      }
+    },
+    {
+      "_order": 4600,
+      "id": "source:705fa3b01affc5d558677bfc",
+      "value": {
+        "label": "ZKsync incident report",
+        "url": "https://www.zksync.io/blog/incident-report-compromised-admin-key",
+        "observedAt": "2026-12-12T11:40:36Z",
+        "location": "April 2025 airdrop incident",
+        "excerpt": "ZKsync limits the compromised admin key to three ZK airdrop distributor contracts."
+      }
+    },
+    {
+      "_order": 4754,
+      "id": "source:88e1a9c2b929a2c2ba406a46",
+      "value": {
+        "label": "Era FRAX deployment, ferry and owner Safe",
+        "url": "https://mainnet.era.zksync.io",
+        "observedAt": "2026-12-12T11:57:17.106Z",
+        "location": "eth_getTransactionReceipt 0x950b3eca1f664da646ae3d2e6cc302664a9ede54cdf0295c597975eb8a3dbb00 at 2034230 (2023-04-22T16:13:05Z, 0x5f08038b01105a7627558d163fbf17b8ea259580d4b76d057f968957f37eabfa) observed 11:32:08.146Z. Read at 73341093 (2026-12-12T11:23:34Z, 0x30a687f6e4a6f8f8b60e93db1642f45ca3aea1bdc5aa9a2a4fb25ef731240bab). Control reads on 2026-12-12 via eth_call and eth_getStorageAt at 73341093 observed 11:52:17.713Z (ownership, slots and Safe), 11:52:34.881Z (singleton slot 0), 11:53:59.319Z (isOwner). Comparison at 73291093 (2026-12-07T22:27:34Z, 0x5b6d4ffd4b5c958a74d90104609dc241c97d522b21627fa8222e51a7123059a0) observed 11:53:28.365Z. eth_getTransactionReceipt — SafeSetup 0x81eefc9e639ae433e35821641191f5e93b1bad4df53dc12e37259f08954cf8f5 at 44359767 (2024-09-16T18:39:06Z, 0x85e9c6f961303e3811e714d0903bd63d490e4f2fadf96c02f770eca8d00f10c0) observed 11:54:51.911Z. eth_getLogs 73291094 (2026-12-07T22:27:47Z, 0x3dbeb7038d998f26d49176e2d8d969eaba7976c810158189c6dbbac2e5243699) through 73341093 (2026-12-12T11:23:34Z, 0x30a687f6e4a6f8f8b60e93db1642f45ca3aea1bdc5aa9a2a4fb25ef731240bab), 100 chunks per scan. All topics for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 observed 11:52:53.184Z. 17 control topics for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 observed 11:57:17.106Z.",
+        "excerpt": "At 11:32:04.031Z owner() and timelock_address() were 0xd492df0ce7905d7d91ae48f5e893acaa38221486, an enabled minter. minters(0x6549daa31c76d5c19099b7bdad82d8813774c651) was false. At 11:35:06.878Z 0x31cda619b96c96bd7ed8463418e0f65c1ffc8d0a returned token()=0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a, targetToken()=Ethereum FRAX and paused()=false. eth_getLogs 73291094–73341093 returned no matching logs for either emitter (token at 11:33:59.108Z, ferry at 11:39:03.090Z). At 73341093, token 0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a returned Safe 0xd492df0ce7905d7d91ae48f5e893acaa38221486 for owner() and timelock_address(), with minters(Safe)=true. The EIP-1967 admin, implementation and beacon slots were zero. SafeSetup was 3 of 5. The current owner list matches setup. The two pins agreed on ownership, timelock and minter status. Both returned Safe nonce 6, masterCopy() 0x1727c2c531cf966f902e5927b98490fdfb3b2b70, zero guard and module-guard slots, fallback handler 0x2f870a80647bbc554f3a0ebd093f11b4d2a7492a and an empty getModulesPaginated(0x1,100) page with next=0x1. At both pins getThreshold()=3. getOwners() returned 0xcbc616d595d38483e6adc45c7e426f44bf230928, 0xc28339c70054bc22255a74e927a0b9e9a475f224, 0x6e74053a3798e0fc9a9775f7995316b27f21c4d2, 0x6933bcc3e96f1c4d2cb73cb391d854b18ab7a4f2, 0xc8de9f45601da8c76158b8caf3e56e8a037f2228. At 73341093 all 5 passed isOwner(), VERSION()=1.3.0 and slot 0 matched masterCopy(). Neither scan returned logs. The filters included all 17 Safe ABI events."
+      }
+    },
+    {
+      "_order": 4755,
+      "id": "source:f29732a4bec7b2fbcb46c00a",
+      "value": {
+        "label": "Era FRAX Safe singleton ABI",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x1727c2c531cf966f902e5927b98490fdfb3b2b70",
+        "observedAt": "2026-12-12T11:54:26.722Z",
+        "location": "0x1727c2c531cf966f902e5927b98490fdfb3b2b70 · GnosisSafeL2",
+        "excerpt": "The 17 events include SafeSetup, AddedOwner, RemovedOwner, ChangedThreshold, EnabledModule, DisabledModule, ChangedGuard, ChangedFallbackHandler, multisig and module transactions, execution successes and failures."
+      }
+    },
+    {
+      "_order": 4756,
+      "id": "source:8b564ef06f8e49550aa13ddf",
+      "value": {
+        "label": "Era FRAX Safe in Frax governance",
+        "url": "https://gov.frax.finance/search.json?q=0xd492df0ce7905d7d91ae48f5e893acaa38221486",
+        "observedAt": "2026-12-12T11:57:12.289Z",
+        "location": "Exact address search",
+        "excerpt": "The public forum returned no posts for 0xd492df0ce7905d7d91ae48f5e893acaa38221486."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 83,
+      "id": "surface:30b01dc3942da2b10862deb7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax issuer announcements and retained governance search reviewed for legacy FRAX and polygon bridge/Ferry/OFT incidents. No exact-control incident found; marketing for current frxUSD is not substituted for legacy-control history."
+      }
+    },
+    {
+      "_order": 84,
+      "id": "surface:d0d2d86b8677c6ba656d3266",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all tracker record fields for Frax, FPI, Ferry, rail and chain names including polygon; no exact FRAX deployment incident identified. Tracker gaps do not erase Harmony/Wormhole/Multichain history."
+      }
+    },
+    {
+      "_order": 85,
+      "id": "surface:53fdb853f4fa5a24c75585f3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retained targeted Rekt issuer/rail searches plus displayed current feed reviewed. No incident tied to this exact deployment was identified; not an exhaustive incident census."
+      }
+    },
+    {
+      "_order": 86,
+      "id": "surface:c556feb7afc70d90a078de9e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x45c32fa6df82ead1e2ef74d17b76547eddfaff89#events",
+        "finding": "Exact polygon:0x45c32fa6df82ead1e2ef74d17b76547eddfaff89 explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 95296373, timestamp 2026-10-10T16:30:09.000Z, via https://polygon-mainnet.g.alchemy.com/v2/. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 87,
+      "id": "surface:3069fd527af81d59b506646d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax issuer announcements and retained governance search reviewed for legacy FRAX and arbitrum bridge/Ferry/OFT incidents. No exact-control incident found; marketing for current frxUSD is not substituted for legacy-control history."
+      }
+    },
+    {
+      "_order": 88,
+      "id": "surface:309b7c624d1d325214779a8f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all tracker record fields for Frax, FPI, Ferry, rail and chain names including arbitrum; no exact FRAX deployment incident identified. Tracker gaps do not erase Harmony/Wormhole/Multichain history."
+      }
+    },
+    {
+      "_order": 89,
+      "id": "surface:1477b13294448f3409ba6732",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x17fc002b466eec40dae837fc4be5c67993ddbd6f/logs",
+        "finding": "Exact arbitrum:0x17fc002b466eec40dae837fc4be5c67993ddbd6f explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 513579224, timestamp 2026-10-10T17:33:50.000Z, via https://api-arbitrum-mainnet-archive.n.dwellir.com. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 90,
+      "id": "surface:91e38664bbe5c3a5bb24dc82",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax issuer announcements and retained governance search reviewed for legacy FRAX and optimism bridge/Ferry/OFT incidents. No exact-control incident found; marketing for current frxUSD is not substituted for legacy-control history."
+      }
+    },
+    {
+      "_order": 91,
+      "id": "surface:2cac506022e2e95c88dd523d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all tracker record fields for Frax, FPI, Ferry, rail and chain names including optimism; no exact FRAX deployment incident identified. Tracker gaps do not erase Harmony/Wormhole/Multichain history."
+      }
+    },
+    {
+      "_order": 92,
+      "id": "surface:4ea40b0bda241b4a47d8f5c1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2e3d870790dc77a83dd1d18184acc7439a53f475/logs",
+        "finding": "Exact optimism:0x2e3d870790dc77a83dd1d18184acc7439a53f475 explorer surface reviewed as displayed. Verified CrossChainCanonicalFRAX exposes exchangesPaused(); it was false at block 158041021, timestamp 2026-10-11T01:06:59.000Z, via https://api-optimism-mainnet-archive.n.dwellir.com. The retained 500-block log sample and displayed recent explorer transactions/events are bounded observations, not a lifetime census. toggleExchanges need not emit a pause event; current state was therefore read directly. No exact-control adverse event was identified on the searched surfaces; no claim that every historical channel remained enabled."
+      }
+    },
+    {
+      "_order": 93,
+      "id": "surface:6b8b329c738ddf3e7d4b8313",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax issuer announcements and retained governance search reviewed for legacy FRAX and base bridge/Ferry/OFT incidents. No exact-control incident found; marketing for current frxUSD is not substituted for legacy-control history."
+      }
+    },
+    {
+      "_order": 94,
+      "id": "surface:8314619c8472a4f0414f06e6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all tracker record fields for Frax, FPI, Ferry, rail and chain names including base; no exact FRAX deployment incident identified. Tracker gaps do not erase Harmony/Wormhole/Multichain history."
+      }
+    },
+    {
+      "_order": 95,
+      "id": "surface:47afe95dcea5da1926062b93",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x909dbde1ebe906af95660033e478d59efe831fed/logs",
+        "finding": "Exact base:0x909dbde1ebe906af95660033e478d59efe831fed explorer surface reviewed as displayed. Verified FraxOFT ABI exposes no paused/frozen/rate-limit state getter; no nonexistent paused() read is asserted. Displayed recent explorer logs and the retained 500-block exact-address sample were reviewed, not all historical configuration epochs. LayerZero primary Kelp report explicitly excludes all other OApps/channels/transactions; no FRAX-control incident or current suspension was identified on the named surfaces."
+      }
+    },
+    {
+      "_order": 96,
+      "id": "surface:9a71bee31981bfe7c50c880a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Provider primary Kelp postmortem explicitly states no other OApps/channels/transactions compromised; this specific-event exclusion is admissible under CAMPAIGN-E and does not certify a lifetime history."
+      }
+    },
+    {
+      "_order": 1302,
+      "id": "surface:df4ae98026b4d24f52277939",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Issuer discusses Ferry and LayerZero security. Current frxUSD marketing is not a lifetime certificate for legacy FRAX and does not erase the already admitted exact Harmony backing loss."
+      }
+    },
+    {
+      "_order": 1303,
+      "id": "surface:0553b1cd096db00d97f7cda1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Issuer, asset, rail and all packet chain names searched across full serialized records. No Frax/Ferry/LayerZero match; unrelated chain, Harmony, Multichain and Wormhole records do not establish incidents on this exact control."
+      }
+    },
+    {
+      "_order": 1304,
+      "id": "surface:f95fc79c32de584dc4be5317",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "No exact FRAX Blast deployment incident was identified in retrieved current feed and targeted issuer/rail research. Known incidents are scope-checked, not erased by a tracker non-match."
+      }
+    },
+    {
+      "_order": 1305,
+      "id": "surface:27d2c296292b00e7c252c4e6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Affected OApp is KelpDAO rsETH. \"No other OApps, channels or transactions were compromised.\" This specific-event exclusion covers other OApps, not every possible lifetime incident."
+      }
+    },
+    {
+      "_order": 1306,
+      "id": "surface:992e7b857f3bea3ca8d34e48",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://blastscan.io/address/0x909dbde1ebe906af95660033e478d59efe831fed",
+        "finding": "Exact Blast legacy FRAX FraxOFT 0x909dbde1ebe906af95660033e478d59efe831fed explorer page retrieved with 14 displayed Approve, Send, ownership/delegate/options/peer calls and verified exact FraxOFT ABI, not a complete event census. ABI exposes no pause/freeze/rate-limit getter; none was invented. Pinned exact-address admin/peer/minter topics over 41396963-41446962 inclusive (50,000 blocks) returned no selected events (empty-result-not-proof-of-absence retained), block 41446962/hash0x0b8ef94d14e71db895247cf172595e0a4efc8f87f2ae083d58b5b21fe23f9970/timestamp2026-10-11T07:28:59.000Z. Exact creation receipt log and displayed creation transaction0x60ad13dd7bc04cbda65c98d61a567cbf439d8f557e33d604e366284a3cdc5f36 bind start at Blast1686348/2024-04-03T22:15:11Z, independently of same-address Base creation. LayerZero Kelp primary report expressly excludes other OApps/channels/transactions. FIP438 is a proposed sunset of frxUSD/sfrxUSD/frxETH/sfrxETH/FPI/WFRAX mesh assets, not proof this legacy FRAX OApp is paused; it is not fanned to this control. No exact-control incident or active suspension was identified on named surfaces; no-known-incident is a bounded research conclusion, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1534,
+      "id": "surface:62668418be00e87b3a1a596c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax announcements, Ferry security documentation and exact chain/asset governance leads reviewed; issuer frxUSD marketing is not treated as a lifetime absence certificate for legacy FRAX."
+      }
+    },
+    {
+      "_order": 1535,
+      "id": "surface:9a64eeddd949c3a367df947c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all 1299 tracker records for issuer, FRAX, Ferry, rail/provider and all packet chain names; no exact-control loss identified. Chain-only matches dispositioned separately."
+      }
+    },
+    {
+      "_order": 1536,
+      "id": "surface:d524b52f6107ad3ad45b06a3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current Rekt feed and targeted legacy FRAX/Ferry/Avalanche/BSC/Boba search reviewed; Meter/Hundred FRAX loan losses and BNB Token Hub exploit are distinct control scopes, not these canonical FRAX deployments."
+      }
+    },
+    {
+      "_order": 1537,
+      "id": "surface:e4041654d72089ff31aa386c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=account&action=txlist&address=0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64&page=1&offset=10&sort=desc",
+        "finding": "Exact explorer JSON API bounded ten latest successful approve/transfer transactions displayed, not all historical/admin events. Exact avalanche:0xd24c2ad096400b6fbcd2ad8b24e7acbc21a1da64 exchangesPaused()=false at block 97260687, hash 0x4732e476f6ed08014c9c189ca62e984fdcaa542726fa991ac8c194a635e4feba, block time 2026-10-11T06:55:03.000Z; keyless RPC https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 1538,
+      "id": "surface:ebfb74188e13278f8b92c48a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/288/etherscan/api?module=account&action=txlist&address=0x7562f525106f5d54e891e005867bf489b5988cd9&page=1&offset=10&sort=desc",
+        "finding": "Exact explorer JSON API bounded ten latest successful approve/transfer transactions displayed, not all historical/admin events. Exact boba:0x7562f525106f5d54e891e005867bf489b5988cd9 exchangesPaused()=false at block 40349108, hash 0x7cf016f433a3401883fe03aeaf623d049bc7241c2625eee2b07d49c734de6e7d, block time 2026-10-11T07:17:37.000Z; keyless RPC https://api-boba-mainnet.n.dwellir.com. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 1539,
+      "id": "surface:a46e57bef1d57209957e672c",
+      "value": {
+        "kind": "governance",
+        "url": "https://gov.frax.finance/t/fip-281-283-sunset-fraxferry-for-frax-boba-aurora-evmos/2526",
+        "finding": "Sunset proposal dispositioned as proposal, not proof of an active suspension of this exact canonical-token control."
+      }
+    },
+    {
+      "_order": 1540,
+      "id": "surface:8dbe03b4bffe006b20f37f7c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned exact-address verified-ABI administrative/minter/mint-cap/bridge-token topics across blocks 126930296–126980295 inclusive (50000) returned no selected logs; empty-result-not-proof-of-absence. Receipt status 0x1 creates exact address at11176127/hash0x468210d01ea2a2ff88f2b72a57f43db946a353867467183c777b5710d5467a92/time2021-09-23T21:57:00Z, tx0x2d512a96268c613620f2badf01fd98f3601fac7da1879967feaa5ff61a55691a. Exact bsc:0x90c97f71e18723b0cf0dfa30ee176ab653e89f40 exchangesPaused()=false at block 126980295, hash 0x5a34d363b698a56dba4fffaa8d7f4c903298cc4b18b2aa4d1220d4003cf0c4b0, block time 2026-10-11T07:32:39.000Z; keyless RPC https://bnb-mainnet.g.alchemy.com/v2/. No latest fallback or lifetime census."
+      }
+    },
+    {
+      "_order": 1541,
+      "id": "surface:c03246b3fbe23549cf3c3343",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text search of all 1299 tracker records for Frax, Ferry, Axelar, Osmosis and every packet chain/rail name; no exact FRAX-control loss found. Secret-side June2026 incident is explicitly excluded by the provider-side primary disclosure for other Axelar integrations."
+      }
+    },
+    {
+      "_order": 1542,
+      "id": "surface:df7fb968aa6e00db3d96670f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current Rekt feed plus targeted FRAX/axlFRAX/Axelar/Osmosis incident search reviewed. Secret incident and stolen-fund transit are not treated as an adverse FRAX-denom finding; explicit primary scope exclusion is retained."
+      }
+    },
+    {
+      "_order": 1543,
+      "id": "surface:e96ac3bdd8cbb4b4369050e9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lcd.osmosis.zone/ibc/core/channel/v1/channels/channel-208/ports/transfer",
+        "finding": "Wave H5 exact-height headers x-cosmos-block-height=72325449 and matching Grpc-Metadata-X-Cosmos-Block-Height echoes on channel,connection,client,trace,supply. Chain osmosis-1 block72325449/hash0FA0FCAF08BC9AD4EB322F833B0C0C5085A83735E90E013A69E3B20EEA3F17CB/time2026-10-11T10:30:01.141367724Z. Exact transfer/channel-208 STATE_OPEN; connection-1453 OPEN binds client07-tendermint-1862 Active; counterparty channel-3; exact trace transfer/channel-208/frax-wei and raw supply5953535406116353526814. These are pinned observations, not activity absence."
+      }
+    },
+    {
+      "_order": 1544,
+      "id": "surface:8be2cb62f406a9ea2d5340e6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://osmosis-api.polkachu.com/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27frax-wei%27&page=1&limit=1&order_by=ORDER_BY_ASC",
+        "finding": "Exact-denom ascending tx search returned3 indexed rows; first returned successful FRAX packet tx5BC5F6C9C39C208524CC53315F8E9E8B8762AD4FA030AE86E66CFD520D545B99 at70352148/2026-09-11T10:26:01Z binds frax-wei sourcechannel-3/destinationchannel-208 and target denom hash. Bounded indexed activity, not globally earliest creation. Window uses earlier issuer FRAX launch date2020-12-20 conservatively under CAMPAIGN-E fallback, not claimed denom deployment date."
+      }
+    },
+    {
+      "_order": 1684,
+      "id": "surface:f21c3ae8a837f21777aebf0e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Issuer security and bridge announcement searched for legacy FRAX/Aurora/Ferry incidents. Current frxUSD DVN statements are not inherited by legacy CrossChainCanonicalFRAX or a lifetime certificate."
+      }
+    },
+    {
+      "_order": 1685,
+      "id": "surface:e9168e6764dac9f240b17057",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://aurora.dev/blog/the-rainbow-bridge-is-back",
+        "finding": "Ethereum/NEAR/Aurora bridging reactivated after Merge-related precautionary pause, monitoring and audits. Resolved precautionary pause alone is not a disqualifier."
+      }
+    },
+    {
+      "_order": 1686,
+      "id": "surface:7cd09b58d772dbd686d9314d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://aurora.dev/blog/aurora-mitigates-two-vulnerabilities",
+        "finding": "Provider describes white-hat bug reports, closes spoofed withdrawal-output vulnerability, and removes unused fee-setting logic. It does not report an executed FRAX-control integrity failure; not a blanket security guarantee."
+      }
+    },
+    {
+      "_order": 1687,
+      "id": "surface:bfa4ccf5acb540d45d7ce519",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.mainnet.aurora.dev/api/v2/addresses/0xe4b9e004389d91e4134a28f19bd833cba1d994b6/logs",
+        "finding": "Bounded first-page exact-address explorer JSON events, not lifetime absence. Exact verified Aurora CrossChainCanonicalFRAX exchangesPaused=false at block 219523539/hash 0xd61a884994774b02ba78fb851646e025beebff898e81cb1116808e6ed686a8bf/time 2026-10-11T12:23:05Z. toggleExchanges need not emit an event; no event absence is substituted for this actual getter. Rainbow mitigated white-hat findings and resolved Merge precautionary pause retained. No whole bridge-token configuration guarantee or lifetime event census."
+      }
+    },
+    {
+      "_order": 1688,
+      "id": "surface:a0f45f18fce5a6dbdefce138",
+      "value": {
+        "kind": "governance",
+        "url": "https://gov.frax.finance/t/fip-281-283-sunset-fraxferry-for-frax-boba-aurora-evmos/2526",
+        "finding": "Proposal to sunset low-volume Ferry routes retains token retrieval; no executed suspension or integrity failure of this exact canonical FRAX token is established. Latest predecessor treated proposal as distinct from execution; I202 does not re-litigate it or infer lifetime route availability."
+      }
+    },
+    {
+      "_order": 2489,
+      "id": "surface:b0a1f002a8c19c4a06d2da9a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=zksync",
+        "finding": "Checked Frax governance for zkSync, FRAX bridge hack, FRAX zkSync hack and Fraxferry pause, alongside the Frax security statement. No incident identified for legacy FRAX on Era. The separate frxUSD OFT is outside this review."
+      }
+    },
+    {
+      "_order": 2490,
+      "id": "surface:3a794d7f2f84b9af5910339f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reviewed FRAX, Fraxferry, CrossChainCanonical, zkSync and exact-address hits. The ZK distributor key incident was isolated by ZKsync. Other Era hits concern distinct applications."
+      }
+    },
+    {
+      "_order": 2491,
+      "id": "surface:870e0cfa1fd1e72d9536efe9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "Searched the leaderboard for FRAX and zkSync and checked the Meter report. Its Moonriver lending losses do not concern this Era contract."
+      }
+    },
+    {
+      "_order": 2492,
+      "id": "surface:1f71745a23bce84ab530f4b5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://block-explorer-api.mainnet.zksync.io/address/0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a/logs",
+        "finding": "Creation receipt emitted OwnerChanged and Transfer at 0xb4c1544cb4163f4c2eca1ae9ce999f63892d912a. Reviewed the explorer event page and all nine verified token event topics, including MinterAdded, MinterRemoved, OwnerChanged, OwnerNominated, TimelockChanged, TokenMinterMinted and TokenMinterBurned. Also screened all 15 ferry topics. Each 50,000-block RPC scan used 100 chunks of 500. Both ferries were unpaused. The previous EOA role is retained as authority history. No unauthorized change or current suspension identified within these bounds."
+      }
+    },
+    {
+      "_order": 2569,
+      "id": "surface:df5be799dd56a63194da25fe",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.era.zksync.io",
+        "finding": "Screened Era FRAX Safe 0xd492df0ce7905d7d91ae48f5e893acaa38221486 independently of the token. Checked SafeSetup. Two snapshots 50,000 blocks apart showed the same 3-of-5 membership and no enabled modules. No indication of unauthorized control changes within these bounds. Matching snapshots and empty event results cannot establish continuous history, signer custody or fallback-handler safety."
+      }
+    },
+    {
+      "_order": 2570,
+      "id": "surface:e02839ab4bf9ec7d596d9a14",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://gov.frax.finance/search.json?q=0xd492df0ce7905d7d91ae48f5e893acaa38221486",
+        "finding": "Searched Frax governance for 0xd492df0ce7905d7d91ae48f5e893acaa38221486 separately and checked the multisig hack results. No incident involving these controls was identified."
+      }
+    },
+    {
+      "_order": 2571,
+      "id": "surface:b11788f859d0d0f32b940fd5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Checked DefiLlama and Rekt for the Safe, its original and current owners. No reported loss or compromised signer identified for this control. The trackers cannot establish a complete list of affected wallets."
+      }
+    }
+  ]
+}

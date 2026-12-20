@@ -1,0 +1,84 @@
+{
+  "overlays": [
+    {
+      "_order": 405,
+      "assetId": "xgz-goldzip",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "GoldZip complete unit and physical-redemption terms",
+          "url": "https://web.archive.org/web/20260306052812/https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf"
+        },
+        {
+          "label": "GoldZip current supply and issuer claim",
+          "url": "https://goldzip.io/"
+        },
+        {
+          "label": "GoldZip issuer allocation and independent-report gap",
+          "url": "https://goldzip.io/transparency/"
+        },
+        {
+          "label": "GoldZip Ethereum proxy",
+          "url": "https://etherscan.io/address/0x69af64f409c08e9076bf7f3ed9db3a7409717161"
+        },
+        {
+          "label": "Verified HKGXToken implementation",
+          "url": "https://etherscan.io/address/0x29ed41cb1013a4df63d87b82346b384847db7511#code"
+        },
+        {
+          "label": "GoldZip issuance claim",
+          "url": "https://web.archive.org/web/20260306052812/https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf"
+        },
+        {
+          "label": "GoldZip legal terms deny holder proprietary interests in bars, clauses 4.2-4.3",
+          "url": "https://goldzip.io/_next/static/chunks/7dfbe8943ba12d7c.js"
+        },
+        {
+          "label": "HKGX exact Singapore token issuer",
+          "url": "https://hkgx.com.hk/en/marketdata/goldzip"
+        },
+        {
+          "label": "Ethereum block 26197360 (2026-10-15T10:37:11Z), 39000 token supply and current implementation",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "GoldZip 5 October 2026 holder-to-bar allocation",
+          "url": "https://goldzip.io/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+        },
+        {
+          "label": "GoldZip current ordinary redemption Rules, retrieved 2026-10-20; source heading has unfilled 2026 date",
+          "url": "https://goldzip.io/goldzip-rules/"
+        },
+        {
+          "label": "GoldZip issuer change and special exit, 15 October 2026",
+          "url": "https://goldzip.io/news/notice-change-of-issuer-special-redemption-option/"
+        },
+        {
+          "label": "GoldZip current BVI terms, retrieved 2026-10-20",
+          "url": "https://goldzip.io/terms-conditions/"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The 5 October 2026 issuer allocation CSV names Horsemart Service Limited for all 39 bar serials. Replacement safeguards, account segregation and insolvency protection remain undisclosed. Terms deny holders proprietary interests before collection; naming a vault does not establish custody continuity.",
+          "sourceUrl": "https://goldzip.io/transparency/"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer publishes a dated holder-to-bar allocation CSV, but independent report downloads remain coming soon. No current independently signed report with attestor, period, publication date and physical-reserve-to-token reconciliation is retrievable.",
+          "sourceUrl": "https://goldzip.io/transparency/"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      },
+      "notes": "Original October 15 review start and component grades are preserved. Terms clauses 4.2-4.3 still deny proprietary bar interests and pass title only on collection, supporting weak titleAndAllocation. The October 5 CSV maps 39,000 XGZ to 39 Heraeus bars at Horsemart; allocation does not independently verify physical inventory. Current-disclosure correction on 2026-10-20: current BVI terms name GoldZip Company Limited as issuer and default operator unless an operator is appointed, with no former Hong Kong-resident exclusion. Current Rules replace Brinks Singapore with Horsemart Hong Kong collection, set a US$100 application fee and 0.25% gold-value redemption fee, and waive storage until further notice. This resolves the former ordinary-fee discrepancy without establishing all-in physical-to-USD costs, unconditional completed delivery or funded throughput. The page has an unfilled 2026 date placeholder, not a verified publication date. The additional entire-self-custody-balance USDT exit still requires election by November 5 at 23:59 UTC and conditional settlement within 14 Business Days after that deadline; issuer price-source and fair-price discretion remains. Independent reserve assurance and insolvency safeguards remain unavailable. No source clock, component start, title protection, financial assurance or capacity is renewed."
+    }
+  ]
+}

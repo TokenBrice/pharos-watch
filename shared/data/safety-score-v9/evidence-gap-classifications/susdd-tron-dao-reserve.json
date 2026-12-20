@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "_order": 516,
+      "id": "uw-susdd-tron-dao-reserve-c122c31bff8b344e",
+      "assetId": "susdd-tron-dao-reserve",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:05:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:7bc23b00ec286d5bd88bc987",
+        "source:e324edff3dffb4beac44042c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 571,
+      "id": "source:7bc23b00ec286d5bd88bc987",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0xc5d6a7b61d18afa11435a889557b068bb9f29930?fields=compilation,sources,proxyResolution",
+        "observedAt": "2026-10-03T23:05:28Z",
+        "datumAsOf": null,
+        "location": "Chain 1, exact-match direct SavingsUsdd, src/dsr/SavingsUsdd.sol transferFrom()",
+        "excerpt": "emit Transfer(from, to, value);",
+        "assertion": "Exact-match direct shares transfer by local balance/allowance logic with no holder restriction. The producer has only aggregate supply and lacks measured material deployment scope; its gate rejects even both reviewed native deployments. The multi-deployment asset cannot use singleton attribution."
+      }
+    },
+    {
+      "_order": 572,
+      "id": "source:e324edff3dffb4beac44042c",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0x8ba9da757d1d66c58b1ae7e2ed6c04087348a82d?fields=compilation,sources,proxyResolution",
+        "observedAt": "2026-10-03T23:05:28Z",
+        "datumAsOf": null,
+        "location": "Chain 56, exact-match direct SavingsUsdd, src/dsr/SavingsUsdd.sol transferFrom()",
+        "excerpt": "emit Transfer(from, to, value);",
+        "assertion": "Exact-match direct shares transfer by local balance/allowance logic with no holder restriction. The producer has only aggregate supply and lacks measured material deployment scope; its gate rejects even both reviewed native deployments. The multi-deployment asset cannot use singleton attribution."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

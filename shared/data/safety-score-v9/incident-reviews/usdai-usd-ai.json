@@ -1,0 +1,589 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 347,
+      "reviewId": "i09usdaib-usdai-usd-ai-198f43f51a8176a4462b-20261011",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1748032487,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ebb08ba49fed07ec9add8f42",
+        "surface:9b029f77ac0fc7b0581c99d5",
+        "surface:b5d622ba5d88617c3053083c",
+        "surface:95c830865de0b7649fe2d1d3",
+        "surface:b829263b2869fcfb988d3adb",
+        "surface:b77925327ffa0e446bf798f9",
+        "surface:abf8aee780f7083ff2179ed7",
+        "surface:58097691fbc57639b941cf23"
+      ],
+      "sourcesRefs": [
+        "source:cceed3ed7fa8404164bd0a31",
+        "source:7b42e51f3e346347774f07a7",
+        "source:04d61f23222638f7b204af45",
+        "source:50db2de7c76a4b9f0921b7e5",
+        "source:86f3c0e72c2609d32eeb9462",
+        "source:64419def21900e033e469f96",
+        "source:4e524f2d485048ebf5b8258f",
+        "source:1a0d41d94db6367ee7da6184",
+        "source:78a898ef9c3ece9d41c4513b",
+        "source:2e0d5312d5d82b6039252962",
+        "source:298bc0d18ef94f6dfd5d9a65"
+      ]
+    },
+    {
+      "_order": 348,
+      "reviewId": "i09usdaib-usdai-usd-ai-1c561d5f7563b2fcfb88-20261011",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1757628829,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ebb08ba49fed07ec9add8f42",
+        "surface:9b029f77ac0fc7b0581c99d5",
+        "surface:b5d622ba5d88617c3053083c",
+        "surface:95c830865de0b7649fe2d1d3",
+        "surface:b829263b2869fcfb988d3adb",
+        "surface:aa26c3b7bc474984487d3919",
+        "surface:6ed1a097634e71cd0ea0e4df",
+        "surface:96cdc9544a1d5e4644863abf"
+      ],
+      "sourcesRefs": [
+        "source:8b7012e240715d96e3f84714",
+        "source:7b42e51f3e346347774f07a7",
+        "source:1a0d41d94db6367ee7da6184",
+        "source:9addc82ddc08ae8ffad53ac0",
+        "source:e1b2b45100b8f841d8b12210",
+        "source:d172e35c53a163cfa0493735",
+        "source:d578e4cd6e7463d9392ee899",
+        "source:78a898ef9c3ece9d41c4513b",
+        "source:2e0d5312d5d82b6039252962",
+        "source:298bc0d18ef94f6dfd5d9a65"
+      ]
+    },
+    {
+      "_order": 349,
+      "reviewId": "i09usdaib-usdai-usd-ai-261dbbe3386e40772e3c-20261011",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1788547055,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ebb08ba49fed07ec9add8f42",
+        "surface:9b029f77ac0fc7b0581c99d5",
+        "surface:b5d622ba5d88617c3053083c",
+        "surface:95c830865de0b7649fe2d1d3",
+        "surface:b829263b2869fcfb988d3adb",
+        "surface:c02a8fbf849cadf00d28d356",
+        "surface:29480b7dd223751c343bcc69",
+        "surface:1cfa41fcf3c84c49b9552b36"
+      ],
+      "sourcesRefs": [
+        "source:ee1a09c35925a4009321f33a",
+        "source:7b42e51f3e346347774f07a7",
+        "source:e80524829e9abdaee5856006",
+        "source:d2576be1feb1fbb7b045099a",
+        "source:9ddf7b271f92b08d9eb115e3",
+        "source:9fc042b50691e783629e3988",
+        "source:d7c950f1c9a7655c2a69d2fa",
+        "source:1a0d41d94db6367ee7da6184",
+        "source:78a898ef9c3ece9d41c4513b",
+        "source:2e0d5312d5d82b6039252962",
+        "source:298bc0d18ef94f6dfd5d9a65"
+      ]
+    },
+    {
+      "_order": 350,
+      "reviewId": "i09usdaib-usdai-usd-ai-ba96b8af9f6b98e2a06b-20261011",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:39:55Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I09USDaib)",
+      "windowStartSec": 1763400875,
+      "windowEndSec": 1791700795,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ebb08ba49fed07ec9add8f42",
+        "surface:9b029f77ac0fc7b0581c99d5",
+        "surface:b5d622ba5d88617c3053083c",
+        "surface:95c830865de0b7649fe2d1d3",
+        "surface:b829263b2869fcfb988d3adb",
+        "surface:7d2aa8b23b08f93cd80e09bc",
+        "surface:bd1e9d9f90bd7ac00d226c23",
+        "surface:40e945fecd1996ae3c180254"
+      ],
+      "sourcesRefs": [
+        "source:dc34781e387c0c7964a564e1",
+        "source:7b42e51f3e346347774f07a7",
+        "source:140bb31d107b7a84a0f7e5fc",
+        "source:1d4993e6fec71a7783369a68",
+        "source:7470e41cbab9ff9742e7389d",
+        "source:72e4cb55f3ec9d00d1508348",
+        "source:0d6397cd2027d4809018996e",
+        "source:1a0d41d94db6367ee7da6184",
+        "source:78a898ef9c3ece9d41c4513b",
+        "source:2e0d5312d5d82b6039252962",
+        "source:298bc0d18ef94f6dfd5d9a65"
+      ]
+    },
+    {
+      "_order": 795,
+      "reviewId": "inc7-usdai-usd-ai-solana-20261124",
+      "assetId": "usdai-usd-ai",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A",
+        "controlIds": [
+          "solana-console-oft-upgrade",
+          "solana-usdai-spl-minter"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1786468721,
+      "windowEndSec": 1795485101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cb98edb37b6f7ebb1e1c86a8",
+        "surface:815fbc12b5cac092ae256e9d",
+        "surface:664f15fccb9c271dcdd4b8cf",
+        "surface:b728ce7308977e6f3164397c",
+        "surface:03246bee0f1b4ef2e7e96a71"
+      ],
+      "sourcesRefs": [
+        "source:30facd1148312c819045a5c9",
+        "source:888a74cab36e5a5b54dcbae2",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:3f6f2c7646edc4cdd28b9800",
+        "source:6abace2f5c4b2f54aef8cdcf"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1708,
+      "id": "source:cceed3ed7fa8404164bd0a31",
+      "value": {
+        "label": "Pinned exact token emergency state / Pinned exact adapter rate limit",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:27.469Z",
+        "location": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef; paused() selector 0x5c975abb at block 26165159, hash 0xe337fb3de16286844568d10c88d3649108a02f1c81d4ec7571eff8d2dff87f58, timestamp 2026-10-10T22:55:23.000Z; I09USDaib-ethereum-paused.json | 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5; rateLimits(uint32) calldata 0xab99095d000000000000000000000000000000000000000000000000000000000000759e; block 26165159, hash 0xe337fb3de16286844568d10c88d3649108a02f1c81d4ec7571eff8d2dff87f58, timestamp 2026-10-10T22:55:23.000Z; I09USDaib-ethereum-adapter-rate-limits.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 | 0x0000000000000000000000000000000000000000000000001efc18ff49a1f000000000000000000000000000000000000000000000000000000000006ac8344f000000000000000000000000000000000000000000084595161401484a0000000000000000000000000000000000000000000000000000000000000000000e10"
+      }
+    },
+    {
+      "_order": 1710,
+      "id": "source:04d61f23222638f7b204af45",
+      "value": {
+        "label": "Exact displayed explorer surface",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "observedAt": "2026-10-11T05:52:45.845Z",
+        "location": "Bounded displayed response/page retained in explorer observation artifacts; initial RPC sample preserved",
+        "excerpt": "Displayed bounded exact token event response contains 50 entries (Approval(address indexed owner, address indexed spender, uint256 value); Transfer(address indexed from, address indexed to, uint256 value); Upgraded(address indexed implementation)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1711,
+      "id": "source:50db2de7c76a4b9f0921b7e5",
+      "value": {
+        "label": "Exact displayed controller events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "observedAt": "2026-10-11T05:53:27.255Z",
+        "location": "Latest bounded response; retained recovered explorer observation artifact",
+        "excerpt": "Displayed 50 exact controller events: OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD); OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 1712,
+      "id": "source:86f3c0e72c2609d32eeb9462",
+      "value": {
+        "label": "Verified exact token implementation emergency ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x24a92e28a8c5d8812dcfaf44bcb20cc0babd1392",
+        "observedAt": "2026-10-11T05:53:26.844Z",
+        "location": "Verified OToken implementation linked from exact proxy; retained explorer ABI/source observation",
+        "excerpt": "paused() is the exposed token emergency getter; token mint/burn/transfer paths are pause-gated."
+      }
+    },
+    {
+      "_order": 1713,
+      "id": "source:64419def21900e033e469f96",
+      "value": {
+        "label": "Verified exact bridge adapter rate-limit ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5",
+        "observedAt": "2026-10-11T05:53:27.005Z",
+        "location": "Exact corresponding OFT adapter verified contract; rateLimits(uint32) returns amountInFlight,lastUpdated,limit,window",
+        "excerpt": "rateLimits(uint32) exposed; RateLimitExceeded is bounded configured-rate enforcement, not evidence that an incident occurred."
+      }
+    },
+    {
+      "_order": 1719,
+      "id": "source:8b7012e240715d96e3f84714",
+      "value": {
+        "label": "Pinned exact token emergency state / Pinned exact adapter rate limit / Supplemental bounded recent exact-address logs",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:01:59.324Z",
+        "location": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef; paused() selector 0x5c975abb at block 34733938, hash 0x0991f675c48603ed556a8831d95454f77c4c3f756aa13dea1419b9df9042fd66, timestamp 2026-10-10T23:34:22.000Z; I09USDaib-plasma-paused.json | 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5; rateLimits(uint32) calldata 0xab99095d000000000000000000000000000000000000000000000000000000000000759e; block 34733938, hash 0x0991f675c48603ed556a8831d95454f77c4c3f756aa13dea1419b9df9042fd66, timestamp 2026-10-10T23:34:22.000Z; I09USDaib-plasma-adapter-rate-limits.json | Blocks34733439-34733938; terminal hash 0x0991f675c48603ed556a8831d95454f77c4c3f756aa13dea1419b9df9042fd66; exact tokens/adapters address filter",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 | 0x000000000000000000000000000000000000000000000a87fd220d8ff5bfb000000000000000000000000000000000000000000000000000000000006ac5689c000000000000000000000000000000000000000000084595161401484a0000000000000000000000000000000000000000000000000000000000000000000e10 | Supplemental exact-address bounded RPC logs for both tokens and both adapters in blocks34733439-34733938 (2026-10-10T23:26:03.000Z to 2026-10-10T23:34:22.000Z) returned 9 events, decoded Transfer (6), OFTSent (1), OFTReceived (1), Approval (1). No incident inferred from ordinary approvals or from absence for other queried addresses; not a lifetime census. Retained I09USDaib-plasma-recent-logs.json."
+      }
+    },
+    {
+      "_order": 1720,
+      "id": "source:9addc82ddc08ae8ffad53ac0",
+      "value": {
+        "label": "Exact displayed explorer surface",
+        "url": "https://plasmascan.to/address/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef#events",
+        "observedAt": "2026-10-11T05:58:06Z",
+        "location": "Bounded displayed response/page retained in explorer observation artifacts; initial RPC sample preserved",
+        "excerpt": "Reviewed the exact deployed-token explorer page as displayed: latest 25 ordinary Approve transactions, verified proxy/implementation ABI, and first-activity creation. The dynamic events/crosschain section displayed Loading; no lifetime-log absence is asserted. The predecessor pinned initial 500-block sample contains normal initialization/role events, not an adverse signal. Supplemental recent token and adapter state below meet the exposed-state check."
+      }
+    },
+    {
+      "_order": 1721,
+      "id": "source:e1b2b45100b8f841d8b12210",
+      "value": {
+        "label": "Verified exact token implementation emergency ABI",
+        "url": "https://plasmascan.to/address/0x529f703526f1d4a17cd5721b62924e15f9b2a2e9#code",
+        "observedAt": "2026-10-11T05:55:51.791Z",
+        "location": "Verified OToken implementation linked from exact proxy; retained explorer ABI/source observation",
+        "excerpt": "paused() is the exposed token emergency getter; token mint/burn/transfer paths are pause-gated."
+      }
+    },
+    {
+      "_order": 1722,
+      "id": "source:d172e35c53a163cfa0493735",
+      "value": {
+        "label": "Verified exact bridge adapter rate-limit ABI",
+        "url": "https://plasmascan.to/address/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5?tab=contract",
+        "observedAt": "2026-10-11T06:01:42.046Z",
+        "location": "Exact corresponding OFT adapter verified contract; rateLimits(uint32) returns amountInFlight,lastUpdated,limit,window",
+        "excerpt": "rateLimits(uint32) exposed; RateLimitExceeded is bounded configured-rate enforcement, not evidence that an incident occurred."
+      }
+    },
+    {
+      "_order": 1724,
+      "id": "source:ee1a09c35925a4009321f33a",
+      "value": {
+        "label": "Pinned exact token emergency state / Pinned exact adapter rate limit",
+        "url": "https://api-arc-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:30.189Z",
+        "location": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef; paused() selector 0x5c975abb at block 25267838, hash 0x95897a0dcae07fa909715f7c11c052a48cbc783d9c28d5775e8cd25eda910657, timestamp 2026-10-10T16:13:17.000Z; I09USDaib-arc-paused.json | 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5; rateLimits(uint32) calldata 0xab99095d000000000000000000000000000000000000000000000000000000000000759e; block 25267838, hash 0x95897a0dcae07fa909715f7c11c052a48cbc783d9c28d5775e8cd25eda910657, timestamp 2026-10-10T16:13:17.000Z; I09USDaib-arc-adapter-rate-limits.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 | 0x000000000000000000000000000000000000000000000000016345785d8a0000000000000000000000000000000000000000000000000000000000006aaab2ab000000000000000000000000000000000000000000084595161401484a0000000000000000000000000000000000000000000000000000000000000000000e10"
+      }
+    },
+    {
+      "_order": 1725,
+      "id": "source:e80524829e9abdaee5856006",
+      "value": {
+        "label": "Exact displayed explorer surface",
+        "url": "https://explorer.arc.io/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "observedAt": "2026-10-11T05:54:49.733Z",
+        "location": "Bounded displayed response/page retained in explorer observation artifacts; initial RPC sample preserved",
+        "excerpt": "Displayed bounded exact token event response contains 8 entries (Transfer(address indexed from, address indexed to, uint256 value); RoleGranted(bytes32 indexed role, address indexed account, address indexed sender); AdminChanged(address previousAdmin, address newAdmin); Initialized(uint64 version); Upgraded(address indexed implementation)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1726,
+      "id": "source:d2576be1feb1fbb7b045099a",
+      "value": {
+        "label": "Exact displayed controller events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "observedAt": "2026-10-11T05:55:50.735Z",
+        "location": "Latest bounded response; retained recovered explorer observation artifact",
+        "excerpt": "Displayed 7 exact controller events: OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD); OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD); RateLimitsChanged((uint32,uint256,uint256)[] rateLimitConfigs); EnforcedOptionSet((uint32,uint16,bytes)[] _enforcedOptions); PeerSet(uint32 eid, bytes32 peer); OwnershipTransferred(address indexed previousOwner, address indexed newOwner). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 1727,
+      "id": "source:9ddf7b271f92b08d9eb115e3",
+      "value": {
+        "label": "Verified exact token implementation emergency ABI",
+        "url": "https://explorer.arc.io/api/v2/smart-contracts/0x30198aa66D057a6216Db471fCE234B98Edc1E5ad",
+        "observedAt": "2026-10-11T05:54:49.986Z",
+        "location": "Verified OToken implementation linked from exact proxy; retained explorer ABI/source observation",
+        "excerpt": "paused() is the exposed token emergency getter; token mint/burn/transfer paths are pause-gated."
+      }
+    },
+    {
+      "_order": 1728,
+      "id": "source:9fc042b50691e783629e3988",
+      "value": {
+        "label": "Verified exact bridge adapter rate-limit ABI",
+        "url": "https://explorer.arc.io/api/v2/smart-contracts/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5",
+        "observedAt": "2026-10-11T06:01:41.018Z",
+        "location": "Exact corresponding OFT adapter verified contract; rateLimits(uint32) returns amountInFlight,lastUpdated,limit,window",
+        "excerpt": "rateLimits(uint32) exposed; RateLimitExceeded is bounded configured-rate enforcement, not evidence that an incident occurred."
+      }
+    },
+    {
+      "_order": 1730,
+      "id": "source:dc34781e387c0c7964a564e1",
+      "value": {
+        "label": "Pinned exact token emergency state / Pinned exact adapter rate limit",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:28.423Z",
+        "location": "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef; paused() selector 0x5c975abb at block 52443215, hash 0xe853ab7d54b30694ecce9c05c5c10f9fc5a507c8a1a911da1772833edc530206, timestamp 2026-10-10T23:42:57.000Z; I09USDaib-base-paused.json | 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5; rateLimits(uint32) calldata 0xab99095d000000000000000000000000000000000000000000000000000000000000759e; block 52443215, hash 0xe853ab7d54b30694ecce9c05c5c10f9fc5a507c8a1a911da1772833edc530206, timestamp 2026-10-10T23:42:57.000Z; I09USDaib-base-adapter-rate-limits.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 | 0x0000000000000000000000000000000000000000000001b2bb56aa25400ac000000000000000000000000000000000000000000000000000000000006ab94461000000000000000000000000000000000000000000084595161401484a0000000000000000000000000000000000000000000000000000000000000000000e10"
+      }
+    },
+    {
+      "_order": 1731,
+      "id": "source:140bb31d107b7a84a0f7e5fc",
+      "value": {
+        "label": "Exact displayed explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "observedAt": "2026-10-11T05:54:48.296Z",
+        "location": "Bounded displayed response/page retained in explorer observation artifacts; initial RPC sample preserved",
+        "excerpt": "Displayed bounded exact token event response contains 50 entries (Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1732,
+      "id": "source:1d4993e6fec71a7783369a68",
+      "value": {
+        "label": "Exact displayed controller events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "observedAt": "2026-10-11T05:55:45.185Z",
+        "location": "Latest bounded response; retained recovered explorer observation artifact",
+        "excerpt": "Displayed 50 exact controller events: OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD); OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 1733,
+      "id": "source:7470e41cbab9ff9742e7389d",
+      "value": {
+        "label": "Verified exact token implementation emergency ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xF7Dd6107B94af76DeFfD118bFa12A70C1891BCD8",
+        "observedAt": "2026-10-11T05:54:48.435Z",
+        "location": "Verified OToken implementation linked from exact proxy; retained explorer ABI/source observation",
+        "excerpt": "paused() is the exposed token emergency getter; token mint/burn/transfer paths are pause-gated."
+      }
+    },
+    {
+      "_order": 1734,
+      "id": "source:72e4cb55f3ec9d00d1508348",
+      "value": {
+        "label": "Verified exact bridge adapter rate-limit ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5",
+        "observedAt": "2026-10-11T06:01:40.224Z",
+        "location": "Exact corresponding OFT adapter verified contract; rateLimits(uint32) returns amountInFlight,lastUpdated,limit,window",
+        "excerpt": "rateLimits(uint32) exposed; RateLimitExceeded is bounded configured-rate enforcement, not evidence that an incident occurred."
+      }
+    },
+    {
+      "_order": 4339,
+      "id": "source:30facd1148312c819045a5c9",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for USD.AI / USDai (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero USD.AI, USDai, or Permian Labs matches across all 1,375 records; KelpDAO (2026-04-18) predates the Solana deployment by nearly 3 months."
+      }
+    },
+    {
+      "_order": 4340,
+      "id": "source:888a74cab36e5a5b54dcbae2",
+      "value": {
+        "label": "Rekt leaderboard incident screen for USD.AI / USDai (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero USD.AI, USDai, or Permian Labs entries across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4341,
+      "id": "source:3f6f2c7646edc4cdd28b9800",
+      "value": {
+        "label": "USD.AI public blog and Solana contract-addresses documentation",
+        "url": "https://usd.ai/blog",
+        "observedAt": "2026-11-24T01:54:30Z",
+        "location": "usd.ai/blog and docs.usd.ai/technical-overview/contract-addresses.md",
+        "excerpt": "USD.AI public blog and official Solana contract-addresses documentation disclose no USDai Solana Console OFT compromise, unauthorized mint, or active pause."
+      }
+    },
+    {
+      "_order": 4342,
+      "id": "source:6abace2f5c4b2f54aef8cdcf",
+      "value": {
+        "label": "Pinned Solana USDai deployment creation (post-KelpDAO) and finalized account-state verification",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:42Z",
+        "location": "Solana slots 438647697, 438761195, 440056964, and finalized slot 473166769 (2026-11-24T01:51:41.000Z)",
+        "excerpt": "Console OFT program BQ7nDFGKN4cYqmBkMXFCEzk3zPJhR6bNK9Maf8sQXrQm deployed slot 438647697 (2026-08-11T17:18:41.000Z), Token-2022 mint USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A created slot 438761195 (2026-08-12T06:34:11.000Z, tx 5Em2UHivRvZcnKDUH2JbX68AvKKoDWJgLdmn39HtqzcGZhtaXkXQPbn5CZtTiKdNpe92SiT7QuyzNZo6ezpxeesh, 12411 lifetime signatures), and OFTStore 5JZFgHYyVYuNk3BXYbKHiSzrk6EEVV9FLFPJmYvuPfis + SPL multisig Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V initialized slot 440056964 (2026-08-18T12:23:50.000Z), nearly 3 months after KelpDAO exposure ended (2026-05-20). At finalized slot 473166769 (2026-11-24T01:51:41.000Z, contextSlot 473166771): pausableConfig.paused=false, supply=100,590.514634 USDai, mintAuthority=Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 880,
+      "id": "surface:b77925327ffa0e446bf798f9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "finding": "Displayed bounded exact token event response contains 50 entries (Approval(address indexed owner, address indexed spender, uint256 value); Transfer(address indexed from, address indexed to, uint256 value); Upgraded(address indexed implementation)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 881,
+      "id": "surface:abf8aee780f7083ff2179ed7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Exact 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef paused() = false at block 26165159, hash 0xe337fb3de16286844568d10c88d3649108a02f1c81d4ec7571eff8d2dff87f58, timestamp 2026-10-10T22:55:23.000Z; corresponding 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 rateLimits(30110) = [amountInFlight=2232687000000000000, lastUpdated=1791505487, limit=10000000000000000000000000, window=3600] at the same numbered block. Canonical Arbitrum route retains positive limit and current amountInFlight < limit; this is not an inventory or audit of every LayerZero peer. No provider endpoint named latest used."
+      }
+    },
+    {
+      "_order": 882,
+      "id": "surface:58097691fbc57639b941cf23",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "finding": "Displayed 50 exact controller events: OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD); OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 883,
+      "id": "surface:aa26c3b7bc474984487d3919",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef#events",
+        "finding": "Reviewed the exact deployed-token explorer page as displayed: latest 25 ordinary Approve transactions, verified proxy/implementation ABI, and first-activity creation. The dynamic events/crosschain section displayed Loading; no lifetime-log absence is asserted. The predecessor pinned initial 500-block sample contains normal initialization/role events, not an adverse signal. Supplemental recent token and adapter state below meet the exposed-state check."
+      }
+    },
+    {
+      "_order": 884,
+      "id": "surface:6ed1a097634e71cd0ea0e4df",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Exact 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef paused() = false at block 34733938, hash 0x0991f675c48603ed556a8831d95454f77c4c3f756aa13dea1419b9df9042fd66, timestamp 2026-10-10T23:34:22.000Z; corresponding 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 rateLimits(30110) = [amountInFlight=49732215435000000000000, lastUpdated=1791322268, limit=10000000000000000000000000, window=3600] at the same numbered block. Canonical Arbitrum route retains positive limit and current amountInFlight < limit; this is not an inventory or audit of every LayerZero peer. No provider endpoint named latest used."
+      }
+    },
+    {
+      "_order": 886,
+      "id": "surface:c02a8fbf849cadf00d28d356",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "finding": "Displayed bounded exact token event response contains 8 entries (Transfer(address indexed from, address indexed to, uint256 value); RoleGranted(bytes32 indexed role, address indexed account, address indexed sender); AdminChanged(address previousAdmin, address newAdmin); Initialized(uint64 version); Upgraded(address indexed implementation)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 887,
+      "id": "surface:29480b7dd223751c343bcc69",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arc-mainnet.n.dwellir.com",
+        "finding": "Exact 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef paused() = false at block 25267838, hash 0x95897a0dcae07fa909715f7c11c052a48cbc783d9c28d5775e8cd25eda910657, timestamp 2026-10-10T16:13:17.000Z; corresponding 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 rateLimits(30110) = [amountInFlight=100000000000000000, lastUpdated=1789571755, limit=10000000000000000000000000, window=3600] at the same numbered block. Canonical Arbitrum route retains positive limit and current amountInFlight < limit; this is not an inventory or audit of every LayerZero peer. No provider endpoint named latest used."
+      }
+    },
+    {
+      "_order": 888,
+      "id": "surface:1cfa41fcf3c84c49b9552b36",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "finding": "Displayed 7 exact controller events: OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD); OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD); RateLimitsChanged((uint32,uint256,uint256)[] rateLimitConfigs); EnforcedOptionSet((uint32,uint16,bytes)[] _enforcedOptions); PeerSet(uint32 eid, bytes32 peer); OwnershipTransferred(address indexed previousOwner, address indexed newOwner). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 889,
+      "id": "surface:7d2aa8b23b08f93cd80e09bc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef/logs",
+        "finding": "Displayed bounded exact token event response contains 50 entries (Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value)). No unexplained Paused/Frozen or other adverse entry in that displayed response; not a lifetime census."
+      }
+    },
+    {
+      "_order": 890,
+      "id": "surface:bd1e9d9f90bd7ac00d226c23",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exact 0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef paused() = false at block 52443215, hash 0xe853ab7d54b30694ecce9c05c5c10f9fc5a507c8a1a911da1772833edc530206, timestamp 2026-10-10T23:42:57.000Z; corresponding 0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5 rateLimits(30110) = [amountInFlight=8019386092000000000000, lastUpdated=1790526561, limit=10000000000000000000000000, window=3600] at the same numbered block. Canonical Arbitrum route retains positive limit and current amountInFlight < limit; this is not an inventory or audit of every LayerZero peer. No provider endpoint named latest used."
+      }
+    },
+    {
+      "_order": 891,
+      "id": "surface:40e945fecd1996ae3c180254",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xffa10065ce1d1c42fabc46e06b84ed8ffeb4bae5/logs",
+        "finding": "Displayed 50 exact controller events: OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD); OFTSent(bytes32 indexed guid, uint32 dstEid, address indexed fromAddress, uint256 amountSentLD, uint256 amountReceivedLD). No unresolved adverse entry in the displayed bounded page."
+      }
+    },
+    {
+      "_order": 2317,
+      "id": "surface:cb98edb37b6f7ebb1e1c86a8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://usd.ai/blog",
+        "finding": "USD.AI public blog (usd.ai/blog) and contract-addresses documentation (docs.usd.ai/technical-overview/contract-addresses.md) fetched on 2026-11-24. Zero USDai Solana Console OFT compromises, unauthorized mints, or active pauses disclosed; public blog is not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2318,
+      "id": "surface:815fbc12b5cac092ae256e9d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1,375-row DefiLlama hacks feed searched for USD.AI, USDai, Permian Labs, and USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A. Zero USD.AI/USDai matches; KelpDAO (2026-04-18) predates the Solana deployment by nearly 3 months."
+      }
+    },
+    {
+      "_order": 2319,
+      "id": "surface:664f15fccb9c271dcdd4b8cf",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for USD.AI, USDai, and Permian Labs. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2320,
+      "id": "surface:b728ce7308977e6f3164397c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO report reviewed; USDai Solana Console OFT program (2026-08-11), mint (2026-08-12), and OFTStore (2026-08-18) were all created nearly 3 months after the 2026-05-20 exposure end, so this lane had zero exposure."
+      }
+    },
+    {
+      "_order": 2321,
+      "id": "surface:03246bee0f1b4ef2e7e96a71",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A",
+        "finding": "Solana USDai Console OFT program BQ7nDFGK... deployed slot 438647697 (2026-08-11T17:18:41.000Z), Token-2022 mint USDai5XC... created slot 438761195 (2026-08-12T06:34:11.000Z, 12,411 lifetime signatures), OFTStore 5JZFgHYy... initialized slot 440056964 (2026-08-18T12:23:50.000Z). At finalized slot 473166769 (2026-11-24T01:51:41.000Z): pausableConfig.paused=false, supply=100,590.514634 USDai, mintAuthority=Arfba7hUdhuVjs4TPfDqkxDCJDajpCzM8eezm46hir3V, 50 recent finalized signatures show normal activity with no compromise or pause."
+      }
+    }
+  ]
+}

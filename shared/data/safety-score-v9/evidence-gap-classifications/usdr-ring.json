@@ -1,0 +1,175 @@
+{
+  "entries": [
+    {
+      "_order": 643,
+      "id": "uw-usdr-ring-2d61c37ad62ec8f7",
+      "assetId": "usdr-ring",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R74)",
+      "sourcesRefs": [
+        "source:c7e0a39d398f5d17822ff1d3",
+        "source:14cc8524f167b8097ba79862",
+        "source:39abc14e060894cb0d500539"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3481379ef3d40d57deb5ac44",
+        "surface:7227c3cda9be1336bbb83916",
+        "surface:ccd9d4b11c16903663f487d2",
+        "surface:304dab2f1d5cf938b9fe504c",
+        "surface:b32460cc429fef26b532eabf",
+        "surface:94d36e2f269623805e4c1b1e",
+        "surface:653c9337daf3f728b4b893b4"
+      ],
+      "rationale": "No dated whole-supply USDR liability-to-backing reconciliation procedure or cadence is disclosed. Token mint/burn code and FewToken unwrap accounting are not a financial supply/backing reconciliation; current docs and audit index do not publish that exact regime."
+    },
+    {
+      "_order": 644,
+      "id": "uw-usdr-ring-0691a6ffcb520a64",
+      "assetId": "usdr-ring",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R74)",
+      "sourcesRefs": [
+        "source:c7e0a39d398f5d17822ff1d3",
+        "source:14cc8524f167b8097ba79862",
+        "source:39abc14e060894cb0d500539"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3481379ef3d40d57deb5ac44",
+        "surface:7227c3cda9be1336bbb83916",
+        "surface:ccd9d4b11c16903663f487d2",
+        "surface:304dab2f1d5cf938b9fe504c",
+        "surface:b32460cc429fef26b532eabf",
+        "surface:94d36e2f269623805e4c1b1e",
+        "surface:653c9337daf3f728b4b893b4"
+      ],
+      "rationale": "No current whole-asset reserve inventory, allocation weights, reserve-address denominator or financial reserve report for tracked mainnet USDR is disclosed. The draft names input stablecoins without a mainnet deployment or measured backing book; legacy RUSD and FewToken underlying balances cannot be substituted."
+    },
+    {
+      "_order": 645,
+      "id": "uw-usdr-ring-f2d26a6969d7f5c3",
+      "assetId": "usdr-ring",
+      "scope": {
+        "componentKey": "mechanism-risk-review",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-risk-review",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R74)",
+      "sourcesRefs": [
+        "source:c7e0a39d398f5d17822ff1d3",
+        "source:14cc8524f167b8097ba79862",
+        "source:39abc14e060894cb0d500539"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3481379ef3d40d57deb5ac44",
+        "surface:7227c3cda9be1336bbb83916",
+        "surface:ccd9d4b11c16903663f487d2",
+        "surface:304dab2f1d5cf938b9fe504c",
+        "surface:b32460cc429fef26b532eabf",
+        "surface:94d36e2f269623805e4c1b1e",
+        "surface:653c9337daf3f728b4b893b4"
+      ],
+      "rationale": "The tracked AssetToken/Core issuance is public, but the current economic holder claim and backing/redemption model remain undisclosed. The recovered draft has no mainnet deployment binding; current maintained product and deployment docs identify FEW/Ring Swap rather than a mainnet USDR reserve mechanism. Preserve unresolved archetype."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 678,
+      "id": "source:c7e0a39d398f5d17822ff1d3",
+      "value": {
+        "url": "https://docs.ring.exchange/concepts/overview",
+        "observedAt": "2026-10-03T23:08:41Z",
+        "datumAsOf": null,
+        "location": "Published documentation",
+        "excerpt": "Ring Protocol uses a wrapped asset layer called FEW to connect assets to trading and liquidity systems.",
+        "assertion": "Current product map discloses FEW and Ring Swap, not a current USDR backing/claim book."
+      }
+    },
+    {
+      "_order": 679,
+      "id": "source:14cc8524f167b8097ba79862",
+      "value": {
+        "url": "https://raw.githubusercontent.com/RingProtocol/docs/a7061d4fd0b539fca55db53871d193a386e086ad/docs/concepts/usdr-mint.md",
+        "observedAt": "2026-10-03T23:08:41Z",
+        "datumAsOf": null,
+        "location": "Published documentation",
+        "excerpt": "The mint contract does not redeem USDR back to stablecoins.",
+        "assertion": "Draft describes minting, not a deployed mainnet reserve inventory or liability reconciliation."
+      }
+    },
+    {
+      "_order": 680,
+      "id": "source:39abc14e060894cb0d500539",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4ea40dcee961675683e0a2e1721bd49cb9bca913",
+        "observedAt": "2026-10-03T23:08:41Z",
+        "datumAsOf": null,
+        "location": "source_code AssetToken.mint",
+        "excerpt": "function mint(address account, uint256 amount) external override onlyMinter {",
+        "assertion": "Exact USDR source has role-gated minting without a reserve-ledger or holder-redemption operation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1818,
+      "id": "surface:3481379ef3d40d57deb5ac44",
+      "value": "https://docs.ring.exchange/llms.txt"
+    },
+    {
+      "_order": 1819,
+      "id": "surface:7227c3cda9be1336bbb83916",
+      "value": "https://docs.ring.exchange/concepts/overview"
+    },
+    {
+      "_order": 1820,
+      "id": "surface:ccd9d4b11c16903663f487d2",
+      "value": "https://docs.ring.exchange/contracts/v2/deployments"
+    },
+    {
+      "_order": 1821,
+      "id": "surface:304dab2f1d5cf938b9fe504c",
+      "value": "https://docs.ring.exchange/security-and-risk"
+    },
+    {
+      "_order": 1822,
+      "id": "surface:b32460cc429fef26b532eabf",
+      "value": "https://github.com/RingProtocol/audits"
+    },
+    {
+      "_order": 1823,
+      "id": "surface:94d36e2f269623805e4c1b1e",
+      "value": "https://raw.githubusercontent.com/RingProtocol/docs/a7061d4fd0b539fca55db53871d193a386e086ad/docs/concepts/usdr-mint.md"
+    },
+    {
+      "_order": 1824,
+      "id": "surface:653c9337daf3f728b4b893b4",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x4ea40dcee961675683e0a2e1721bd49cb9bca913"
+    }
+  ]
+}

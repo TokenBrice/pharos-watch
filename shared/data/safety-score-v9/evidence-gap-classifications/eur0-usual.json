@@ -1,0 +1,56 @@
+{
+  "entries": [
+    {
+      "_order": 259,
+      "id": "uw-eur0-usual-9ae13ddbe2d6f818",
+      "assetId": "eur0-usual",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c038a877ef5eef9f6f893919",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R16)",
+      "sourcesRefs": [
+        "source:ac1d7a72a3f1827edaee8921"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:58e67bd8cf614213af89008a",
+        "surface:7b5e0883f7257ffb4a2ec6ef"
+      ],
+      "rationale": "The exact EUTBL fund-share maturityDaysMax is not disclosed. September 1 prospectus defines share ownership, open-ended subscriptions/redemptions, and six-month underlying instrument residual life; that underlying covenant and WAM/WAL are not the maturity of EUR0's fund-share holding. No share-level maximum term was found in the prospectus or issuer collateral terms."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 310,
+      "id": "source:ac1d7a72a3f1827edaee8921",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-03T22:52:15Z",
+        "datumAsOf": "2026-09-01",
+        "location": "EUTBL investment policy table, prospectus p.26",
+        "excerpt": "Maximum residual life of securities and instruments",
+        "assertion": "Six-month limit governs underlying instruments, not a maturity of the held EUTBL fund-share claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 761,
+      "id": "surface:58e67bd8cf614213af89008a",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/eur0.md"
+    },
+    {
+      "_order": 762,
+      "id": "surface:7b5e0883f7257ffb4a2ec6ef",
+      "value": "https://docs.usual.money/usual-products/usd0-stablecoin/eur0-stablecoin"
+    }
+  ]
+}

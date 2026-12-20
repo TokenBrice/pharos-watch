@@ -1,0 +1,152 @@
+{
+  "entries": [
+    {
+      "_order": 633,
+      "id": "uw-dusd-dtrinity-16b4774b54248144",
+      "assetId": "dusd-dtrinity",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-04T00:08:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R35)",
+      "sourcesRefs": [
+        "source:cfe4a77b69131ee16c4b6e10",
+        "source:8b6e034cb2a52cdfde8c08a2"
+      ]
+    },
+    {
+      "_order": 694,
+      "id": "uw-dusd-dtrinity-b71d41b45aa1c254",
+      "assetId": "dusd-dtrinity",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:46d96b589575704162b04c68"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:65dbcf236ff4fd6b1b7f9a90",
+        "surface:f86d518b7183d4a0f3d9c4bb",
+        "surface:e81ba056813ec60b5662989c",
+        "surface:c8b04a542a4813ffc6abf7d6",
+        "surface:e936ad9827f5e5a392767133",
+        "surface:2d3027aba2faa7c9d68227f4",
+        "surface:caa92d9909d690ac714c1fcb"
+      ],
+      "rationale": "No current complete dUSD reserve weight table or independently verified whole-supply reserve/liability reconciliation is published in the searched issuer disclosures. Asset lists, reserve-ratio formulas, contract addresses and smart-contract audits do not supply complete chain-wide reserve/AMO/LP denominators or a recurring reconciliation cadence."
+    },
+    {
+      "_order": 695,
+      "id": "uw-dusd-dtrinity-b948728c69487048",
+      "assetId": "dusd-dtrinity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-29 (RS-028)",
+      "sourcesRefs": [
+        "source:93b807d1591221dcc39a55f9",
+        "source:53adc6987ed51c9c2f193802"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f86d518b7183d4a0f3d9c4bb",
+        "surface:618e06619ed95f0635d6ada4",
+        "surface:c8b04a542a4813ffc6abf7d6",
+        "surface:e936ad9827f5e5a392767133"
+      ],
+      "rationale": "Re-verified 2026-10-29: dTRINITY still publishes an eligible-asset envelope, not a composition. The dUSD page lists per-network reserve assets with mint/redeem status (Ethereum: USDC, USDT, USDS, sUSDS, frxUSD, sfrxUSD and the dUSD/sfrxUSD and dUSD/sUSDS Curve LPs; Fraxtal: bridged USDC, USDT, DAI, sDAI, frxUSD, sfrxUSD and the dUSD/sfrxUSD Curve LP; Katana: vbUSDC, vbUSDT, AUSD, frxUSD, sfrxUSD) and asserts only 'at least 100% backing', with governance free to add, remove or reweight assets. No per-asset or per-network weights, dated balance sheet or independent attestation is published; dtrinity.org shows a supported-asset strip and live TVL without percentages. Prior on-chain vault reads establish membership and nonzero accounting, not a publishable weight table. This replaces the 2026-10-03 classification with a fresh dated search."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 669,
+      "id": "source:cfe4a77b69131ee16c4b6e10",
+      "value": {
+        "url": "https://github.com/dtrinity/ronin-solidity-contracts/blob/main/contracts/dstable/ERC20StablecoinUpgradeable.sol",
+        "observedAt": "2026-10-04T00:08:07Z",
+        "datumAsOf": null,
+        "location": "ERC20StablecoinUpgradeable.mint",
+        "excerpt": "function mint(address to, uint256 amount) public onlyRole(MINTER_ROLE) {",
+        "assertion": "Recovered residual Ronin deployment is native role-gated dUSD, not bridge representation. Ronin is absent from CHAIN_META; route must match a supported catalog deployment, so the current producer/schema cannot admit this public native tier."
+      }
+    },
+    {
+      "_order": 670,
+      "id": "source:8b6e034cb2a52cdfde8c08a2",
+      "value": {
+        "url": "https://api.github.com/repos/dtrinity/ronin-solidity-contracts/git/blobs/39cae4fdf841a8a4824dc71aaae86a0af126f419",
+        "observedAt": "2026-10-04T00:08:07Z",
+        "datumAsOf": null,
+        "location": "ronin_mainnet/dUSD.json address and implementation",
+        "excerpt": "\"address\": \"0x0043a403Ada6b63045112D7e979a057C82714fe7\"",
+        "assertion": "Exact issuer deployment identity; Ronin block 61801681 EIP1967 implementation b76144f8... and its runtime match the issuer implementation artifact. Captured Ronin residual prevents native-only bridge applicability."
+      }
+    },
+    {
+      "_order": 741,
+      "id": "source:46d96b589575704162b04c68",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/dusd",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "Each network deployment maintains fully isolated reserves.",
+        "assertion": "Discloses reserve isolation but not a dated complete reconciliation or weights."
+      }
+    },
+    {
+      "_order": 1854,
+      "id": "source:93b807d1591221dcc39a55f9",
+      "value": {
+        "url": "https://docs.dtrinity.org/protocol-components/dusd",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": null,
+        "location": "Chain-Isolated Reserves — Reserve Assets tables (Ethereum, Fraxtal, Katana)",
+        "excerpt": "dUSD's underlying reserves may consist of stablecoins, yieldcoins, and Curve LP positions, providing at least 100% backing for the circulating supply.",
+        "assertion": "The issuer page publishes eligible reserve assets with mint/redeem flags and vault addresses per network, and states that governance may add, remove or adjust exposure; it publishes no per-asset or per-network weights, no dated reserve balance sheet and no attestation."
+      }
+    },
+    {
+      "_order": 1855,
+      "id": "source:53adc6987ed51c9c2f193802",
+      "value": {
+        "url": "https://www.dtrinity.org/",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "Supported Assets section and hero metrics",
+        "excerpt": "dTRINITY is the first decentralized stablecoin protocol with borrower subsidies, powered by its native stablecoin, dUSD, backed 1:1 by an onchain reserve of yield-bearing assets.",
+        "assertion": "The protocol site repeats a 1:1 backing claim and shows a supported-asset strip (including ETH, wstETH, WBTC and PAXG, which are absent from the dUSD eligible-reserve tables) plus client-rendered TVL; it publishes no dUSD reserve weights."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3004,
+      "id": "surface:618e06619ed95f0635d6ada4",
+      "value": "https://www.dtrinity.org/"
+    }
+  ]
+}

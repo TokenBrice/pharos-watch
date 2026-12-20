@@ -1,0 +1,348 @@
+{
+  "entries": [
+    {
+      "_order": 535,
+      "id": "uw-brl1-brl1-77d2b3d77c477f79",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bea1ccf4ef428e476c3a81d2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:b2b2362a3909633ed3184b96",
+        "source:dfe269dda42d3a2da9efb977"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The October 1 self-prepared whole-book report and full whitepaper disclose reserve classes, values and Banco XP segregation. Neither provides maximum repo/LFT contractual maturity, bank-deposit contractual tenure, or a bounded repo/LFT realization horizon. Generic highly liquid/short-term language and holder 1:1 redemption do not quantify these five exact reserve factors. No WAM-to-maximum inference or zero maturity is authored."
+    },
+    {
+      "_order": 536,
+      "id": "uw-brl1-brl1-f8ff8e58048107f6",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bea1ccf4ef428e476c3a81d2",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:b2b2362a3909633ed3184b96",
+        "source:dfe269dda42d3a2da9efb977"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The October 1 self-prepared whole-book report and full whitepaper disclose reserve classes, values and Banco XP segregation. Neither provides maximum repo/LFT contractual maturity, bank-deposit contractual tenure, or a bounded repo/LFT realization horizon. Generic highly liquid/short-term language and holder 1:1 redemption do not quantify these five exact reserve factors. No WAM-to-maximum inference or zero maturity is authored."
+    },
+    {
+      "_order": 537,
+      "id": "uw-brl1-brl1-416415cf31a78c19",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d100f7d9dde687efb652d217",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:b2b2362a3909633ed3184b96",
+        "source:dfe269dda42d3a2da9efb977"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The October 1 self-prepared whole-book report and full whitepaper disclose reserve classes, values and Banco XP segregation. Neither provides maximum repo/LFT contractual maturity, bank-deposit contractual tenure, or a bounded repo/LFT realization horizon. Generic highly liquid/short-term language and holder 1:1 redemption do not quantify these five exact reserve factors. No WAM-to-maximum inference or zero maturity is authored."
+    },
+    {
+      "_order": 538,
+      "id": "uw-brl1-brl1-f85753e23c6cc260",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d100f7d9dde687efb652d217",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:b2b2362a3909633ed3184b96",
+        "source:dfe269dda42d3a2da9efb977"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The October 1 self-prepared whole-book report and full whitepaper disclose reserve classes, values and Banco XP segregation. Neither provides maximum repo/LFT contractual maturity, bank-deposit contractual tenure, or a bounded repo/LFT realization horizon. Generic highly liquid/short-term language and holder 1:1 redemption do not quantify these five exact reserve factors. No WAM-to-maximum inference or zero maturity is authored."
+    },
+    {
+      "_order": 539,
+      "id": "uw-brl1-brl1-665fdf7574e29047",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:dc86771b2d1524f2cb07b444",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:b2b2362a3909633ed3184b96",
+        "source:dfe269dda42d3a2da9efb977"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The October 1 self-prepared whole-book report and full whitepaper disclose reserve classes, values and Banco XP segregation. Neither provides maximum repo/LFT contractual maturity, bank-deposit contractual tenure, or a bounded repo/LFT realization horizon. Generic highly liquid/short-term language and holder 1:1 redemption do not quantify these five exact reserve factors. No WAM-to-maximum inference or zero maturity is authored."
+    },
+    {
+      "_order": 540,
+      "id": "uw-brl1-brl1-63c3a9793ae07346",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:3d9a08c2c7dfdeb505582b6a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:7a7f941114121e8193023a6f",
+        "surface:588a4c9addff40f888a14855",
+        "surface:2a6d24f14d725d82781d1455"
+      ],
+      "rationale": "The latest report genuinely compares Banco XP reserves with total Polygon supply at October 1 block 94777137; it is not ignored. It states internal reconciliation and unaudited status, but neither report nor whitepaper specifies a recurring common-clock procedure/cadence covering every mint/burn and liability/register movement. An isolated comparison and proposed regular attestations do not establish the required continuous/periodic regime. Preserve internal-ledger, not none."
+    },
+    {
+      "_order": 541,
+      "id": "uw-brl1-brl1-5ea3bc310a4f1c7c",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:brl1-brl1:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R63)",
+      "sourcesRefs": [
+        "source:a3077d462cbf7ef5c876af9d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b9d5e35a0213fb80bf6b6880",
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:1c58472765d4961127141df1",
+        "surface:588a4c9addff40f888a14855",
+        "surface:ad0a0a1ecad3636bde08bfb9"
+      ],
+      "rationale": "Complete issuer whitepaper, institutional mint/burn pages and launch/legal disclosures describe consortium eligibility and 1:1 BRL redemption, but publish no numeric redemption fee or complete formula for this issuer route. Zero BRL1/BRL trading fees advertised for member exchanges are not direct consortium redemption costs; no zero-cost assumption is authored."
+    },
+    {
+      "_order": 1997,
+      "id": "xnd-20261106-brl1-brl1-capacity",
+      "assetId": "brl1-brl1",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:brl1-brl1:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:c0e0e417249d6a8f75ad1a11",
+        "source:c068faa6ecf9609b6b786341"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f4c3550bc20b91d4a04c502d",
+        "surface:b9d5e35a0213fb80bf6b6880"
+      ],
+      "rationale": "BRL1’s current issuer pages establish institutional token burning and BRL payout to the partner bank account. They disclose no quantitative executable amount, limit, funded facility size or committed completion bound for that primary rail. 1:1 reserve backing and market-liquidity marketing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 588,
+      "id": "source:b2b2362a3909633ed3184b96",
+      "value": {
+        "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73",
+        "observedAt": "2026-10-03T23:03:19Z",
+        "datumAsOf": "2026-10-01",
+        "location": "Proof of Reserves report, p.2 Reserve Composition",
+        "excerpt": "All assets backing the BRL1 tokens are deposited in a segregated account at Banco XP",
+        "assertion": "The current whole-book report gives cash/LFT/repo amounts and custodian, but no maximum contractual terms or slice-specific liquidation horizons."
+      }
+    },
+    {
+      "_order": 589,
+      "id": "source:dfe269dda42d3a2da9efb977",
+      "value": {
+        "url": "https://drive.google.com/uc?export=download&id=1aOuxzC0DAiRKuUDklpifvdxMsSqR06Vr",
+        "observedAt": "2026-10-03T23:03:21Z",
+        "datumAsOf": "2025-02-24",
+        "location": "Whitepaper, reserve policy and mint/redemption sections",
+        "excerpt": "Users can request to redeem BRL1 in exchange for fiat, with tokens being burned before the release of funds.",
+        "assertion": "Holder fiat redemption describes claim mechanics, not repo/LFT realizability or maximum maturities of the reserve instruments."
+      }
+    },
+    {
+      "_order": 590,
+      "id": "source:3d9a08c2c7dfdeb505582b6a",
+      "value": {
+        "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73",
+        "observedAt": "2026-10-03T23:03:19Z",
+        "datumAsOf": "2026-10-01",
+        "location": "p.2 Methodology",
+        "excerpt": "The data reflect the exact balance of the reserves as of the reference date, compared with the total number of tokens issued and in circulation on the public blockchain.",
+        "assertion": "A real dated reserve-to-total-supply comparison is disclosed; the recurring complete mint/burn/register reconciliation procedure and cadence are not."
+      }
+    },
+    {
+      "_order": 591,
+      "id": "source:a3077d462cbf7ef5c876af9d",
+      "value": {
+        "url": "https://drive.google.com/uc?export=download&id=1aOuxzC0DAiRKuUDklpifvdxMsSqR06Vr",
+        "observedAt": "2026-10-03T23:03:21Z",
+        "datumAsOf": "2025-02-24",
+        "location": "p.7 Direct minting and redemption",
+        "excerpt": "While direct minting and redemption are only available through the consortium",
+        "assertion": "Consortium access and burn-before-fiat mechanics are published, but no direct issuer redemption fee schedule or evaluable fee formula."
+      }
+    },
+    {
+      "_order": 2717,
+      "id": "source:c0e0e417249d6a8f75ad1a11",
+      "value": {
+        "url": "https://brl1.io/en/como_funciona",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Burning of BRL1 (Off Ramp)",
+        "excerpt": "the burning of the tokens and the deposit of BRL into the partner's bank account.",
+        "assertion": "The issuer describes BRL1 burning followed by BRL bank payout to institutional partners, without executable throughput or funding commitment."
+      }
+    },
+    {
+      "_order": 2718,
+      "id": "source:c068faa6ecf9609b6b786341",
+      "value": {
+        "url": "https://brl1.io/en/",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Emission & Burning of BRL1",
+        "excerpt": "(only qualified institutional clients)",
+        "assertion": "The issuer explicitly restricts its emission/burning rail to qualified institutional clients; it publishes no numeric redemption limit, facility amount or completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1556,
+      "id": "surface:b9d5e35a0213fb80bf6b6880",
+      "value": "https://brl1.io/en/"
+    },
+    {
+      "_order": 1557,
+      "id": "surface:f4c3550bc20b91d4a04c502d",
+      "value": "https://brl1.io/en/como_funciona"
+    },
+    {
+      "_order": 1558,
+      "id": "surface:1c58472765d4961127141df1",
+      "value": "https://brl1.io/en/seguranca_compliance"
+    },
+    {
+      "_order": 1559,
+      "id": "surface:7a7f941114121e8193023a6f",
+      "value": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
+    },
+    {
+      "_order": 1560,
+      "id": "surface:588a4c9addff40f888a14855",
+      "value": "https://drive.google.com/uc?export=download&id=1aOuxzC0DAiRKuUDklpifvdxMsSqR06Vr"
+    },
+    {
+      "_order": 1561,
+      "id": "surface:2a6d24f14d725d82781d1455",
+      "value": "https://polygonscan.com/token/0x5C067C80C00eCd2345b05E83A3e758eF799C40B5"
+    },
+    {
+      "_order": 1562,
+      "id": "surface:ad0a0a1ecad3636bde08bfb9",
+      "value": "https://brl1.io/en/projects/stablecoin-lastreada-em-t%C3%ADtulos-do-governo-do-brasil-e-criada-pelo-mercado-bitcoin-bitso-foxbit-e-cainvest-estr%C3%A9ia-no-mercado"
+    }
+  ]
+}

@@ -1,0 +1,284 @@
+{
+  "entries": [
+    {
+      "_order": 416,
+      "id": "uw-gldon-ondo-7b60c3ae2773a905",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R54)",
+      "sourcesRefs": [
+        "source:acd719d06bbdb4f3d2dcafcc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:2624720f97d06ea84d4b7412",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:0ca482ed5ae88dcffcba3e04",
+        "surface:c1cb9273c7adc52afbec1624",
+        "surface:dad79601ba7d475285ab471c",
+        "surface:2ab20c6b3c6a5ec9fdddf98a",
+        "surface:346f89fa12c0aa49d796e57a",
+        "surface:160d51b5ab879e6de904c1a9",
+        "surface:77cfeaf53ea7562f825f1219",
+        "surface:a85fdcee79ebc8fc41e74a20",
+        "surface:410b6149eba6c82753544fbd"
+      ],
+      "rationale": "Exact current whole-book reserve composition per GLDon, IAUon, SLVon and USDon is not disclosed. Retrieved September 29 Ankura report aggregates stocks, USDY and cash and lists chain USDon liabilities, not token-specific backing allocation. Final Terms name underlying securities and allow additional collateral; ETF underlying holdings are not the issuer token book. No measured transit-cash or additional-collateral percentage supports a 100% ETF/brokerage-cash admission."
+    },
+    {
+      "_order": 966,
+      "id": "uw-gldon-ondo-9575c2ab58616721",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "componentKey": "control:mint-meta:gldon-ondo:c7e0be586745be96d260",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:4304d388ade298c206eb30a3",
+        "source:0b996d7cfd216763d8a45f55"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:9299a60f0a4d9e228557be25",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:2624720f97d06ea84d4b7412",
+        "surface:410b6149eba6c82753544fbd",
+        "surface:90e61583910cd3779112d923",
+        "surface:cc84e1db98507ff8eb7b54e0",
+        "surface:dfd9726a6696238d6f01bfa3",
+        "surface:6ec3211460f890aeadb7b758",
+        "surface:30519b3930ec1c2a3fec5440"
+      ],
+      "rationale": "Ondo publishes hardened signing, human-readable transaction verification and timelocks, but not the exact GLDon Ethereum/BNB administrative Safe custody model, human signer independence or recovery/approval boundaries. Fireblocks support for customer trading wallets is not an admin-Safe custody attestation. No inference from institutional partnership or onchain quorum. Solana execution-scope questions are separate and are left U, not covered by this C."
+    },
+    {
+      "_order": 967,
+      "id": "uw-gldon-ondo-ecf356bccbb895df",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "componentKey": "control:mint-meta:gldon-ondo:e1790941e16231666d8f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:4304d388ade298c206eb30a3",
+        "source:0b996d7cfd216763d8a45f55"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:9299a60f0a4d9e228557be25",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:2624720f97d06ea84d4b7412",
+        "surface:410b6149eba6c82753544fbd",
+        "surface:90e61583910cd3779112d923",
+        "surface:cc84e1db98507ff8eb7b54e0",
+        "surface:dfd9726a6696238d6f01bfa3",
+        "surface:6ec3211460f890aeadb7b758",
+        "surface:30519b3930ec1c2a3fec5440"
+      ],
+      "rationale": "Ondo publishes hardened signing, human-readable transaction verification and timelocks, but not the exact GLDon Ethereum/BNB administrative Safe custody model, human signer independence or recovery/approval boundaries. Fireblocks support for customer trading wallets is not an admin-Safe custody attestation. No inference from institutional partnership or onchain quorum. Solana execution-scope questions are separate and are left U, not covered by this C."
+    },
+    {
+      "_order": 2026,
+      "id": "xnd-20261106-gldon-ondo-capacity",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:gldon-ondo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:ad14aa025a914344edd183f5",
+        "source:07b06761db67b6d7d6083cfb",
+        "source:53da33f87519f253c67c99e0",
+        "source:f314ab2ec2cc970d08df07c7",
+        "source:2807f42f805efa9224410938"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:acfed728e72f92ad5131c878",
+        "surface:15c03005eb0957062ab94fe6",
+        "surface:2f01c67a38eb1f4afd535168",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:bba074c619c7f6be80bef336"
+      ],
+      "rationale": "Ondo publishes GLDon regular-session \"maxActiveNotionalValue\":\"4000000\" and defines session limits as \"per-user, not global\", alongside a documented redemption right and liquidity-conditioned USDC conversion. The theoretical user/session ceiling is not issuer-wide funded executable payout capacity; no authenticated remaining global/sell-side headroom or funded token-specific buffer was observed."
+    },
+    {
+      "_order": 2200,
+      "id": "gldon-ondo-offchain-issuer-exit-cost-20261124",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:gldon-ondo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:5bc1288841229f1789b1a4e3",
+        "source:7330f0a15205c5a9a0ddba41",
+        "source:ac9484bbf20b46de9e1c65bc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef70e8b44085618d5f52ccf0",
+        "surface:f220dd179f3ad381025c02bc",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:2f01c67a38eb1f4afd535168",
+        "surface:451b9a1cdf9ea63d612c91d7",
+        "surface:971a32e464039e58aaab5fe2",
+        "surface:6faa52ec5c7d317d39e18652",
+        "surface:2ab20c6b3c6a5ec9fdddf98a"
+      ],
+      "rationale": "No complete all-in same-notional redemption cost ceiling is published for Ondo Global Markets GLDon. While docs.ondo.finance/ondo-stocks/fees-and-taxes.md states a 0.05% (5 bps) explicit redemption fee, it also states Ondo Stocks retains the difference between the investor quote price and underlying execution price plus holder-borne gas, and token-and-quote-pricing.md states the quote spread is set by quote size, target profit, and proprietary considerations (widening during Off-Hours) with no published formula or upper bound. GLDon Final Terms cap Purchaser Fees at 0.1% for the separate Investor Put alongside unspecified Redemption Fees and do not cap the retained instant-quote spread."
+    },
+    {
+      "_order": 2201,
+      "id": "gldon-ondo-offchain-issuer-exit-settlement-20261124",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:gldon-ondo:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:9a0c234201c82b64b9ccedfa",
+        "source:4c0f4925f4280fc1e9e696d7",
+        "source:8fce5215c8b4897c7d3df73f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef70e8b44085618d5f52ccf0",
+        "surface:f220dd179f3ad381025c02bc",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:2f01c67a38eb1f4afd535168",
+        "surface:451b9a1cdf9ea63d612c91d7",
+        "surface:971a32e464039e58aaab5fe2",
+        "surface:6faa52ec5c7d317d39e18652",
+        "surface:2ab20c6b3c6a5ec9fdddf98a"
+      ],
+      "rationale": "No unconditional same-notional completion deadline or maximum settlement SLA is published for Ondo Global Markets GLDon. Although investing-and-redeeming.md describes instant redemption to USDon (and swapper-liquidity-conditioned conversion to USDC), get-trading-limits.md and quickstart.md show execution requires an authenticated signed attestation gated by real-time MARKET_CLOSED, MARKET_PAUSED, ASSET_PAUSED, ASSET_CLOSED_FOR_SESSION, ASSET_LIMITED, MAX_LIMIT_REACHED, MAX_ATTESTATIONS, and OFFHOURS_EXPOSURE_LIMIT_REACHED controls, and GLDon Final Terms disclaim external settlement delays, with no published maximum elapsed-time completion SLA across restricted states."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1023,
+      "id": "source:4304d388ade298c206eb30a3",
+      "value": {
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": "2026-04-23",
+        "location": "Operational security; Dedicated signing infrastructure",
+        "excerpt": "When we need to invoke administrative controls, we sign from purpose-built, isolated, hardened infrastructure — not general-purpose workstations.",
+        "assertion": "Discloses hardened signing and clear-signing practices generally, but no MPC/HSM provider, custody arrangement or independent signer map bound to GLDon Ethereum/BNB timelock Safes."
+      }
+    },
+    {
+      "_order": 1024,
+      "id": "source:0b996d7cfd216763d8a45f55",
+      "value": {
+        "url": "https://docs.ondo.finance/trust-and-security.md",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Transparency & Disclosure",
+        "excerpt": "Finally, Ondo and its related entities regularly undergo financial and information security audits, which are shared with authorized requesting parties.",
+        "assertion": "Public disclosures distinguish contract audits from privately shared information-security audits; public stock/asset verification reports cover backing, not exact admin-key custody."
+      }
+    },
+    {
+      "_order": 2895,
+      "id": "source:ad14aa025a914344edd183f5",
+      "value": {
+        "url": "https://status.ondo.finance/api/limits/session",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": "2026-11-06",
+        "location": "Session limits / GLDon / regular",
+        "excerpt": "{\"symbol\":\"GLDon\",\"premarket\":{\"tradable\":true,\"maxAttestationCount\":\"500\",\"maxActiveNotionalValue\":\"1000000\"},\"regular\":{\"tradable\":true,\"maxAttestationCount\":\"500\",\"maxActiveNotionalValue\":\"4000000\"},\"postmarket\":{\"tradable\":true,\"maxAttestationCount\":\"500\",\"maxActiveNotionalValue\":\"1000000\"},\"overnight\":{\"tradable\":true,\"maxAttestationCount\":\"500\",\"maxActiveNotionalValue\":\"3000000\"},\"offhours\":{\"tradable\":true,\"maxAttestationCount\":\"1500\",\"maxActiveNotionalValue\":\"1000000\"}}",
+        "assertion": "GLDon regular-session per-user maxActiveNotionalValue is 4000000, maxAttestationCount is 500; source timestamp 1793993183222 (2026-11-06T19:26:23.222Z). This is a static ceiling, not funded global remaining capacity."
+      }
+    },
+    {
+      "_order": 3122,
+      "id": "source:ac9484bbf20b46de9e1c65bc",
+      "value": {
+        "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-11-11",
+        "location": "GLDon Final Terms — Purchaser Fees & Redemption Amount (way of calculation)",
+        "excerpt": "The maximum fee applicable to the Investor in connection with the redemption of the Tokens shall be up to 0.1% of the market price of the Underlying, at the sole discretion of the Issuer. ... (if applicable) Purchaser Fees of up to 0.1% of the market price of such unit of Underlying and Redemption Fees.",
+        "assertion": "GLDon Final Terms govern the separate Investor Put with up to 0.1% Purchaser Fees plus unspecified Redemption Fees and adjustments, and do not cap the retained quote spread on the Ondo Stocks instant USDon route."
+      }
+    },
+    {
+      "_order": 3125,
+      "id": "source:8fce5215c8b4897c7d3df73f",
+      "value": {
+        "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-11-11",
+        "location": "GLDon Final Terms — Clearing and Settlement of the Security Tokens",
+        "excerpt": "Any delay in the trade or settlement of the Security Tokens by external factors of such Persons is outside the Issuer's control ... These possible delays may result in a longer settlement time between the Redemption Amount fixing date and the termination of the Security Token",
+        "assertion": "GLDon Final Terms disclose external blockchain clearing/settlement delays outside the Issuer's control and establish no unconditional maximum completion deadline for the instant USDon redemption route."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2530,
+      "id": "surface:90e61583910cd3779112d923",
+      "value": "https://docs.ondo.finance/audits.md"
+    },
+    {
+      "_order": 2532,
+      "id": "surface:6ec3211460f890aeadb7b758",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x3715b2154d2ff4c5b027c7a1f734b53f27bc34f1?fields=compilation,sources"
+    },
+    {
+      "_order": 2533,
+      "id": "surface:30519b3930ec1c2a3fec5440",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x8860bbfc7a83e4788a981f4e9f30878331413b26?fields=compilation,sources"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "entries": [
+    {
+      "_order": 548,
+      "id": "uw-usdn-smardex-978d8b64f6483376",
+      "assetId": "usdn-smardex",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdn-smardex:collateral-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:33143d7e26fac3a989d0951f",
+        "source:bcceeb87dd60716cad2dfc6c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:981e75399ebab4b9abce4224",
+        "surface:d269fa69aedd7ad8d0a3837f",
+        "surface:78d4f6413e87bf2322a4fe39",
+        "surface:8123c29bf7d9e7ad91f22c8f",
+        "surface:db1274c2b0f8feeaef969d78",
+        "surface:614812548a836800bfc48d82",
+        "surface:a897c036e76391c7b6f56acc",
+        "surface:321227b713d9226769a0d399",
+        "surface:4bca54127ad78c5b2bed8f55"
+      ],
+      "rationale": "No end-to-end settlement maximum or entire wstETH vault liquidityHorizon is disclosed. Imbalance can block initiating redemption until other users mint or close longs; oracle validator windows constrain a successfully initiated action, not time to resolve an imbalance or liquidate the entire vault. A transferable underlying token does not remove those gates."
+    },
+    {
+      "_order": 549,
+      "id": "uw-usdn-smardex-0ddd11d1de9cf6c9",
+      "assetId": "usdn-smardex",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:0221a08ec9cd9a2735a6b745",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:33143d7e26fac3a989d0951f",
+        "source:bcceeb87dd60716cad2dfc6c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:981e75399ebab4b9abce4224",
+        "surface:d269fa69aedd7ad8d0a3837f",
+        "surface:78d4f6413e87bf2322a4fe39",
+        "surface:8123c29bf7d9e7ad91f22c8f",
+        "surface:db1274c2b0f8feeaef969d78",
+        "surface:614812548a836800bfc48d82",
+        "surface:a897c036e76391c7b6f56acc",
+        "surface:321227b713d9226769a0d399",
+        "surface:4bca54127ad78c5b2bed8f55"
+      ],
+      "rationale": "No end-to-end settlement maximum or entire wstETH vault liquidityHorizon is disclosed. Imbalance can block initiating redemption until other users mint or close longs; oracle validator windows constrain a successfully initiated action, not time to resolve an imbalance or liquidate the entire vault. A transferable underlying token does not remove those gates."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 598,
+      "id": "source:33143d7e26fac3a989d0951f",
+      "value": {
+        "url": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/faq.md",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": null,
+        "location": "Redeem USDN",
+        "excerpt": "If you can't [redeem](/ultimate-synthetic-delta-neutral/the-usdn-protocol/glossary.md#redeem) USDN, it’s due to a protocol imbalance between the vault side and the long side.",
+        "assertion": "Discloses balance gates but no maximum time until balance restores."
+      }
+    },
+    {
+      "_order": 599,
+      "id": "source:bcceeb87dd60716cad2dfc6c",
+      "value": {
+        "url": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/inside-the-protocol/1.-providing-a-price.md",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": null,
+        "location": "Two-Step Mechanism",
+        "excerpt": "After a minimum of 24 seconds, the user must validate their action.",
+        "assertion": "Minimum and oracle windows are not maximum completion from arbitrary gated redemption requests."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1580,
+      "id": "surface:981e75399ebab4b9abce4224",
+      "value": "https://smardex.io/"
+    },
+    {
+      "_order": 1581,
+      "id": "surface:d269fa69aedd7ad8d0a3837f",
+      "value": "https://docs.smardex.io/llms.txt"
+    },
+    {
+      "_order": 1582,
+      "id": "surface:78d4f6413e87bf2322a4fe39",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/faq.md"
+    },
+    {
+      "_order": 1583,
+      "id": "surface:8123c29bf7d9e7ad91f22c8f",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/protocol-parameters.md"
+    },
+    {
+      "_order": 1584,
+      "id": "surface:db1274c2b0f8feeaef969d78",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/fees/protocol-fees.md"
+    },
+    {
+      "_order": 1585,
+      "id": "surface:614812548a836800bfc48d82",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/vault-side/vault-overview.md"
+    },
+    {
+      "_order": 1586,
+      "id": "surface:a897c036e76391c7b6f56acc",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/the-usdn-protocol/inside-the-protocol/1.-providing-a-price.md"
+    },
+    {
+      "_order": 1587,
+      "id": "surface:321227b713d9226769a0d399",
+      "value": "https://docs.smardex.io/ultimate-synthetic-delta-neutral/tutorials/how-to-mint-and-redeem-usdn.md"
+    },
+    {
+      "_order": 1588,
+      "id": "surface:4bca54127ad78c5b2bed8f55",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x271df5517a4daacb7cab988aa64d23debda4c498"
+    }
+  ]
+}

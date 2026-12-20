@@ -1,0 +1,297 @@
+{
+  "entries": [
+    {
+      "_order": 339,
+      "id": "uw-pendleusdc-pendle-5f12425be89540b9",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8447ddf3edfc7c8891eeded2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:38f6ef2a8cc5f5d1b70faabe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:be95755516e19ba1bb7535ff",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:c218caca96ec7904ce1571b1",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:fb84b5546e166dee640db1bb",
+        "surface:be2f009f031e2bd4a5f5917a",
+        "surface:2a9cdff175ecebd239613129",
+        "surface:9ed065917bcb1c62f9edfeda"
+      ],
+      "rationale": "The exact missing datum is an entire-position liquidity horizon for this vault's USDC lending-reserve slice. Exact deployed vault/adapter code and current allocation enumerate idle USDC plus three lending markets, without a contractual repayment or full-realization deadline. Morpho documentation makes asset exit conditional on available liquidity, and in-kind exit transfers the exposure rather than realizes USDC. General Pendle terms provide no unconditional realization SLA. Current withdrawable amounts are separate producer-owned observations, not a published whole-slice timing bound."
+    },
+    {
+      "_order": 961,
+      "id": "uw-pendleusdc-pendle-4144273cbd25504f",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "control:mint-meta:pendleusdc-pendle:b94bb86f823314a5ba52",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:40:00Z",
+      "reviewer": "Rev_PendleusdcPendle, current source and pinned-topology rereview",
+      "sourcesRefs": [
+        "source:62b972966a5f7e1321c206c2",
+        "source:163178b9b87cf68d2215ae45",
+        "source:1919f3dc20f6bc2d090012c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd8f6ff71fa4824a67124508",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:5abe0f279fc4f28b71fd88b7",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:6228f01fac919c3c4e59fb61",
+        "surface:2a9cdff175ecebd239613129"
+      ],
+      "rationale": "Exact-controller human independence, key custody and signing/approval policy for the owner, curator, two allocators and sentinel remain unpublished across the issuer/curator/docs/legal/source surfaces. Public Safe thresholds and role addresses establish topology only. Non-custodial user asset statements do not establish custody of administrative private keys. Keep the typed scoped questions and existing onchain observations."
+    },
+    {
+      "_order": 962,
+      "id": "uw-pendleusdc-pendle-e6bff38f8008cf4a",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "control:mint-meta:pendleusdc-pendle:6e372fb796247f8fdd63",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:40:00Z",
+      "reviewer": "Rev_PendleusdcPendle, current source and pinned-topology rereview",
+      "sourcesRefs": [
+        "source:62b972966a5f7e1321c206c2",
+        "source:163178b9b87cf68d2215ae45",
+        "source:1919f3dc20f6bc2d090012c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd8f6ff71fa4824a67124508",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:5abe0f279fc4f28b71fd88b7",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:6228f01fac919c3c4e59fb61",
+        "surface:2a9cdff175ecebd239613129"
+      ],
+      "rationale": "Exact-controller human independence, key custody and signing/approval policy for the owner, curator, two allocators and sentinel remain unpublished across the issuer/curator/docs/legal/source surfaces. Public Safe thresholds and role addresses establish topology only. Non-custodial user asset statements do not establish custody of administrative private keys. Keep the typed scoped questions and existing onchain observations."
+    },
+    {
+      "_order": 963,
+      "id": "uw-pendleusdc-pendle-0d1deb9218d8b49f",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "control:mint-meta:pendleusdc-pendle:6f87e103d1f69a372f9c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:40:00Z",
+      "reviewer": "Rev_PendleusdcPendle, current source and pinned-topology rereview",
+      "sourcesRefs": [
+        "source:62b972966a5f7e1321c206c2",
+        "source:163178b9b87cf68d2215ae45",
+        "source:1919f3dc20f6bc2d090012c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd8f6ff71fa4824a67124508",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:5abe0f279fc4f28b71fd88b7",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:6228f01fac919c3c4e59fb61",
+        "surface:2a9cdff175ecebd239613129"
+      ],
+      "rationale": "Exact-controller human independence, key custody and signing/approval policy for the owner, curator, two allocators and sentinel remain unpublished across the issuer/curator/docs/legal/source surfaces. Public Safe thresholds and role addresses establish topology only. Non-custodial user asset statements do not establish custody of administrative private keys. Keep the typed scoped questions and existing onchain observations."
+    },
+    {
+      "_order": 964,
+      "id": "uw-pendleusdc-pendle-2d5b2733299f8ff9",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "control:mint-meta:pendleusdc-pendle:412b9eec00b34f397bda",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:40:00Z",
+      "reviewer": "Rev_PendleusdcPendle, current source and pinned-topology rereview",
+      "sourcesRefs": [
+        "source:62b972966a5f7e1321c206c2",
+        "source:163178b9b87cf68d2215ae45",
+        "source:1919f3dc20f6bc2d090012c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd8f6ff71fa4824a67124508",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:5abe0f279fc4f28b71fd88b7",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:6228f01fac919c3c4e59fb61",
+        "surface:2a9cdff175ecebd239613129"
+      ],
+      "rationale": "Exact-controller human independence, key custody and signing/approval policy for the owner, curator, two allocators and sentinel remain unpublished across the issuer/curator/docs/legal/source surfaces. Public Safe thresholds and role addresses establish topology only. Non-custodial user asset statements do not establish custody of administrative private keys. Keep the typed scoped questions and existing onchain observations."
+    },
+    {
+      "_order": 965,
+      "id": "uw-pendleusdc-pendle-df2badc28a94ad34",
+      "assetId": "pendleusdc-pendle",
+      "scope": {
+        "componentKey": "control:mint-meta:pendleusdc-pendle:f386ca6ea56cdb9e615d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:40:00Z",
+      "reviewer": "Rev_PendleusdcPendle, current source and pinned-topology rereview",
+      "sourcesRefs": [
+        "source:62b972966a5f7e1321c206c2",
+        "source:163178b9b87cf68d2215ae45",
+        "source:1919f3dc20f6bc2d090012c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd8f6ff71fa4824a67124508",
+        "surface:74f56fff9f914b2907ce8825",
+        "surface:5abe0f279fc4f28b71fd88b7",
+        "surface:d5407c108748c84e280fefd3",
+        "surface:656e6ec73a02f55c68ac9477",
+        "surface:0253ae83069ececcaded7121",
+        "surface:fc4aebc31c4ea50cec46016b",
+        "surface:6228f01fac919c3c4e59fb61",
+        "surface:2a9cdff175ecebd239613129"
+      ],
+      "rationale": "Exact-controller human independence, key custody and signing/approval policy for the owner, curator, two allocators and sentinel remain unpublished across the issuer/curator/docs/legal/source surfaces. Public Safe thresholds and role addresses establish topology only. Non-custodial user asset statements do not establish custody of administrative private keys. Keep the typed scoped questions and existing onchain observations."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 397,
+      "id": "source:38f6ef2a8cc5f5d1b70faabe",
+      "value": {
+        "url": "https://docs.morpho.org/developers/earn/tutorials/force-deallocate/",
+        "observedAt": "2026-10-03T22:56:41Z",
+        "datumAsOf": null,
+        "location": "Introductory Callout and withdrawal ceiling",
+        "excerpt": "When the underlying markets themselves lack liquidity (all assets are borrowed), no `forceDeallocate` can help.",
+        "assertion": "USDC realization depends on available lending-market liquidity; in-kind position delivery does not guarantee realization of the entire reserve slice."
+      }
+    },
+    {
+      "_order": 1020,
+      "id": "source:62b972966a5f7e1321c206c2",
+      "value": {
+        "url": "https://armitage.wintermute.com/docs/vaults/ecosystem",
+        "observedAt": "2026-10-15T11:40:00Z",
+        "datumAsOf": null,
+        "location": "Pendle Ecosystem USDC; Deployment details",
+        "excerpt": "The Pendle Ecosystem USDC vault is an official Pendle ecosystem vault. Assets are selected and approved by the Pendle team.",
+        "assertion": "Exact vault and owner Safe 0xb83a77677c51aaf6c45b0b64199eae6938559e5e (4/7), curator Safe 0x4687e45bb5518a995913a24bb2816fe2031d74d8 (3/6) are disclosed; operational key safeguards are not."
+      }
+    },
+    {
+      "_order": 1021,
+      "id": "source:163178b9b87cf68d2215ae45",
+      "value": {
+        "url": "https://armitage.wintermute.com/terms-of-use",
+        "observedAt": "2026-10-15T11:40:00Z",
+        "datumAsOf": "2026-05-19",
+        "location": "3.8 Operational Risk; 4.2 Regulatory Status",
+        "excerpt": "Outcomes may be affected by actions or omissions of onchain roles (including any allocator, sentinel, guardian, or equivalent), including strategy constraints, incident response, and any automation.",
+        "assertion": "Acknowledges operational roles without naming their key custody, signer independence or signing/recovery procedures; terms say CIMA does not supervise Covered Vaults."
+      }
+    },
+    {
+      "_order": 1022,
+      "id": "source:1919f3dc20f6bc2d090012c4",
+      "value": {
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-15T10:58:43Z",
+        "datumAsOf": "2026-10-15T10:43:11Z",
+        "location": "ethereum@26197390 owner/curator Safe getOwners and getThreshold",
+        "excerpt": "owner=4-of-7; curator=3-of-6; six signer addresses overlap",
+        "assertion": "Updated onchain signing topology does not establish human independence, key custody or signing/recovery safeguards."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 983,
+      "id": "surface:be95755516e19ba1bb7535ff",
+      "value": "https://pendle.finance"
+    },
+    {
+      "_order": 984,
+      "id": "surface:fc4aebc31c4ea50cec46016b",
+      "value": "https://docs.pendle.finance/pendle-v2/TermsOfUse"
+    },
+    {
+      "_order": 987,
+      "id": "surface:be2f009f031e2bd4a5f5917a",
+      "value": "https://docs.morpho.org/curate/tutorials-v2/unwind-vault-v2/"
+    },
+    {
+      "_order": 988,
+      "id": "surface:2a9cdff175ecebd239613129",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+    },
+    {
+      "_order": 989,
+      "id": "surface:9ed065917bcb1c62f9edfeda",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
+    },
+    {
+      "_order": 2522,
+      "id": "surface:bd8f6ff71fa4824a67124508",
+      "value": "https://armitage.wintermute.com/"
+    },
+    {
+      "_order": 2523,
+      "id": "surface:5abe0f279fc4f28b71fd88b7",
+      "value": "https://armitage.wintermute.com/docs/vaults/ecosystem"
+    },
+    {
+      "_order": 2527,
+      "id": "surface:6228f01fac919c3c4e59fb61",
+      "value": "https://docs.pendle.finance/pendle-v2/AppGuide/LimitOrder"
+    }
+  ]
+}

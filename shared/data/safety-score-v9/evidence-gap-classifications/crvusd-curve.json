@@ -1,0 +1,99 @@
+{
+  "entries": [
+    {
+      "_order": 1679,
+      "id": "rs006-crvusd-factory-admin-intermediary-executionscope-20261030",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:crvusd-curve:0fa773d32df8374a3b5e",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:21Z",
+      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
+      "sourcesRefs": [
+        "source:b608148473a0e9f691bd54f7",
+        "source:6e10b0f2817f472181ac02a9",
+        "source:77cb763c9e0dcedcea5e6353"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b1764d5915122f83c73e2111",
+        "surface:ac7bb8423e06a16d1004744f",
+        "surface:cd93d6480e921e5d3b364cb8",
+        "surface:b5e2bdc4bd74c31837676a99",
+        "surface:e1e25d7231773badf3b5e062"
+      ],
+      "rationale": "The cap-admin intermediary ethereum:0xeda020b067872717901916a3b8c724c21f6080d1 that holds ControllerFactory admin() is published only as bytecode: Blockscout returns no verified name, compiler version or source_code, and no verified source exists at the pin. Without issuer-published source the exact selector inventory, latent initialization, delegate/fallback reach and liability binding of this control cannot be certified, so its executionScope stays partial (fail-closed). The reviewed facts are retained unchanged: the constructor binds Curve DAO Agent 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 and emergency Safe 0x467947ee34af926cf1dcac093870f613c96b1e0c, the verified factory exposes set_debt_ceiling to an arbitrary recipient, and the pinned DAO-Agent-to-factory simulation stands. This records the issuer's non-publication of the intermediary's source; it makes no claim about its runtime behaviour, safety or absence of further entrypoints."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2360,
+      "id": "source:b608148473a0e9f691bd54f7",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Blockscout smart-contract API record",
+        "excerpt": "deployed_bytecode and creation_bytecode present; implementations=[]; proxy_type=null; no name, compiler_version or source_code field is returned",
+        "assertion": "Blockscout holds no verified source or verified contract name for the crvUSD factory-admin intermediary; only its creation and deployed bytecode are published."
+      }
+    },
+    {
+      "_order": 2361,
+      "id": "source:6e10b0f2817f472181ac02a9",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Blockscout smart-contract API record",
+        "excerpt": "name=crvUSDControllerFactory; is_verified=true",
+        "assertion": "The ControllerFactory whose admin this intermediary holds is itself source-verified, so the missing element is the intermediary's own published source, not the factory's."
+      }
+    },
+    {
+      "_order": 2362,
+      "id": "source:77cb763c9e0dcedcea5e6353",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x40907540d8a6c65c637785e8f8b742ae6b0b9968",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Blockscout smart-contract API record",
+        "excerpt": "name=AppProxyUpgradeable; is_verified=true; proxy_type=basic_implementation",
+        "assertion": "The Curve DAO Agent that the intermediary's constructor binds as its DAO is a verified Aragon application proxy."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3293,
+      "id": "surface:b1764d5915122f83c73e2111",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xeda020b067872717901916a3b8c724c21f6080d1"
+    },
+    {
+      "_order": 3294,
+      "id": "surface:ac7bb8423e06a16d1004744f",
+      "value": "https://eth.blockscout.com/address/0xeda020b067872717901916a3b8c724c21f6080d1"
+    },
+    {
+      "_order": 3295,
+      "id": "surface:cd93d6480e921e5d3b364cb8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc9332fdcb1c491dcc683bae86fe3cb70360738bc"
+    },
+    {
+      "_order": 3296,
+      "id": "surface:b5e2bdc4bd74c31837676a99",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x40907540d8a6c65c637785e8f8b742ae6b0b9968"
+    },
+    {
+      "_order": 3297,
+      "id": "surface:e1e25d7231773badf3b5e062",
+      "value": "https://resources.curve.finance/"
+    }
+  ]
+}

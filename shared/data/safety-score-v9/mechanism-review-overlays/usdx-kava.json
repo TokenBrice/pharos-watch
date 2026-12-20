@@ -1,0 +1,74 @@
+{
+  "overlays": [
+    {
+      "_order": 185,
+      "assetId": "usdx-kava",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Kava Mint help article: borrow USDX against BUSD/BNB/BTCB/XRPB/KAVA, repayments always at $1.00 face",
+          "url": "https://help.app.kava.io/article/15-what-is-kava-mint"
+        },
+        {
+          "label": "Kava CDP module concepts: liquidation seizure, collateral lots to external auction module, debt auctions mint governance token as lender of last resort, pricefeed-outage suspension",
+          "url": "https://docs.kava.io/docs/cosmos/modules/cdp/concepts/"
+        },
+        {
+          "label": "Kava auction-bot docs: collateral auctions run as forward/reverse auctions bid by external keepers (no protocol pool)",
+          "url": "https://docs.kava.io/docs/resources/auction-bot/"
+        },
+        {
+          "label": "Kava LCD /kava/cdp/v1beta1/params: per-collateral liquidation ratios, penalties, keeper rewards, debt limits (read 2026-07-20, height 21718812)",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/params"
+        },
+        {
+          "label": "Kava LCD /kava/cdp/v1beta1/totalCollateral: per-collateral-type locked collateral (read 2026-07-20, height 21718812)",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/totalCollateral"
+        },
+        {
+          "label": "Kava LCD /kava/cdp/v1beta1/totalPrincipal: per-collateral-type USDX principal (read 2026-07-20, height 21718812)",
+          "url": "https://api.data.kava.io/kava/cdp/v1beta1/totalPrincipal"
+        },
+        {
+          "label": "Kava LCD /kava/pricefeed/v1beta1/prices: on-chain oracle prices used for valuation, incl. usdx:usd = 0.66 (read 2026-07-20, height 21718812)",
+          "url": "https://api.data.kava.io/kava/pricefeed/v1beta1/prices"
+        }
+      ],
+      "notes": "Kava Mint CDP module on Kava Chain: collateral sits in CDP module accounts on-chain (no legal custodian or segregation vehicle exists; the 'vault' is the cosmos-sdk cdp module). Global collateralizationRatio derived from module state at Kava height 21718812 (2026-07-20T06:59Z) via the api.data.kava.io LCD: sum(collateral_i x pricefeed price_i) / sum(principal_i) = $51.71M / 7.344M USDX = 7.04. Per type: hbtc-a 650 HBTC x $63,826 = $41.49M vs 3.646M USDX (~11.4x, one dominant position); btcb-a 65.166 x $63,826 = $4.16M vs 1.515M; bnb-a 2,497.2 x $565.89 = $1.41M vs 0.354M; xrpb-a 1.742M x $1.0856 = $1.89M vs 0.749M; ukava-a 40.0M x $0.0449 = $1.79M vs 0.140M; busd-a 864,376 x $1.00 = $0.86M vs 0.840M; usdt-a 104,718 vs 0.101M; busd-b/hard-a/swp-a negligible (swp:usd absent from pricefeed but zero collateral). Caveat: busd:usd oracle is a static 1.000000 though market BUSD is impaired; excluding BUSD collateral CR = 6.92. Parameters read live: per-collateral liquidation ratios 1.01-1.5, liquidation penalty 2.5%, keeper reward 1%, per-type debt limits and stability fees, TWAP liquidation market ids (:30). Liquidations: under-ratio CDPs are seized, collateral lotted to the auction module and sold in forward/reverse collateral auctions to EXTERNAL bidders (auction-bot docs) - there is no committed liquidation/stability pool, so liquidationCapacityRatio is structurally not-applicable. Bad debt: if collateral auctions under-recover, debt auctions mint KAVA governance token sold for USDX (lender of last resort) once a global debt threshold is hit; surplus auctions burn KAVA; capacity depends on KAVA market value at auction time (not measured). Documented liveness caveat: if the pricefeed stops reporting a collateral, liquidations, fee accrual and CDP changes for it are suspended. Structural redemption: none for holders - Maker-style borrow/repay only, USDX repaid at $1.00 face against one's own debt (help article); consistent with the pricefeed's own usdx:usd = 0.66. NOT established: per-CDP distribution/whale identity behind the hbtc-a position, current auction/keeper activity and depth, BUSD realizable value, any governance backstop beyond debt auctions.",
+      "metrics": {
+        "collateralizationRatio": 7.04,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Kava Mint has no dedicated liquidation/stability pool: liquidated collateral is divided into lots and sent to an external auction module where external keepers bid in forward/reverse collateral auctions, so there is no standing committed liquidation capacity to measure; shortfalls are instead recapitalized ex-post by debt auctions that mint the KAVA governance token.",
+          "sourceUrl": "https://docs.kava.io/docs/cosmos/modules/cdp/concepts/"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "adequate"
+        },
+        "structuralRedemption": {
+          "applicability": "not-applicable",
+          "rationale": "Maker-style borrow/repay CDP: no permissionless holder redemption of USDX for collateral exists; USDX is only ever repaid at $1.00 face against one's own debt, and peg defense rests on auctions, stability fees and per-type debt limits (the token trades at 0.66 per the protocol's own pricefeed).",
+          "sourceUrl": "https://help.app.kava.io/article/15-what-is-kava-mint"
+        }
+      }
+    }
+  ]
+}

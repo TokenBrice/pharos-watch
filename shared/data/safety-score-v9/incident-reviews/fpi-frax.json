@@ -1,0 +1,213 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 520,
+      "reviewId": "j25fpi-fpi-frax-5698ecf319b7e6374609-20261011",
+      "assetId": "fpi-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0xfc00000000000000000000000000000000000003",
+        "controlId": "fpi-fraxtal-l2-standard-bridge"
+      },
+      "reviewedAt": "2026-10-11T07:39:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1706810711,
+      "windowEndSec": 1791704372,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b03e74d78191af53f1c24a2b",
+        "surface:d58b0d1beec3c327d1835139",
+        "surface:b558c1a97c650e7164392ebe",
+        "surface:a2967581392cad80cc586ce2"
+      ],
+      "sourcesRefs": [
+        "source:b9377ce2f75f03faec51717e",
+        "source:d18596f4b194537dea8ce14e",
+        "source:46f20fd7e1e01303ef3a8002",
+        "source:90bac78d8704f385e4917459",
+        "source:75a9de83001cd7e53d48b060",
+        "source:c6ba724940e47f111e8b57f2",
+        "source:c5d4bab6c3014b9d3d1c2ffa"
+      ]
+    },
+    {
+      "_order": 521,
+      "reviewId": "j25fpi-fpi-frax-7fba62d20fb701f37ec9-20261011",
+      "assetId": "fpi-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0xd405617db7473b0a3158356be7bc9ebec6d88b85",
+        "controlId": "fpi-zksync-crosschaincanonical-minter"
+      },
+      "reviewedAt": "2026-10-11T07:39:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1682180023,
+      "windowEndSec": 1791704372,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b03e74d78191af53f1c24a2b",
+        "surface:d58b0d1beec3c327d1835139",
+        "surface:b558c1a97c650e7164392ebe",
+        "surface:fb06f33cd26196c95abafccc"
+      ],
+      "sourcesRefs": [
+        "source:7a51920fbfa82e60bd6a9e6e",
+        "source:b9377ce2f75f03faec51717e",
+        "source:dd82cfa9f7774b36cdeb7dde",
+        "source:b2a6008c3997bacef1d3cb89",
+        "source:e07e8cff5c78c81dc34deb11",
+        "source:d18596f4b194537dea8ce14e",
+        "source:c6ba724940e47f111e8b57f2"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2782,
+      "id": "source:46f20fd7e1e01303ef3a8002",
+      "value": {
+        "label": "Same-chain verified FPI implementation/source",
+        "url": "https://fraxscan.com/address/0xFCc0d30000000000000000000000000000000003#code",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact source/ABI inspected in retained scout dossier; proxy implementation separately pinned where present",
+        "excerpt": "No dedicated pause/freeze/emergency getter; mint/owner/timelock roles not silently interpreted as emergency state."
+      }
+    },
+    {
+      "_order": 2783,
+      "id": "source:90bac78d8704f385e4917459",
+      "value": {
+        "label": "Exact displayed or JSON deployment activity",
+        "url": "https://fraxscan.com/address/0xfc00000000000000000000000000000000000003",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "J25FPI-fpi-krwq-surfaces.json; bounded explorer surface",
+        "excerpt": "Fraxtal FPI genesis predeploy: rendered address page571 transactions and latest displayed transaction0x1c16743ee459e506aa693c3940f15774c39c1bef51fe6b6d5c99323f3fd01b5e at41469856. Page identifies Genesis Contract, creatorN/A; genesis block0 timestamp2024-02-01T18:05:11Z, not a fabricated deploy receipt. Same-chain implementation ERC20PermitPermissionedOptiMintable has no pause/freeze/emergency getter; mint/owner/timelock permissions are not emergency flags. Fresh approved public EIP1967 read at42446330 (2026-10-11T07:22:51Z) identifies exact verified implementation0xfcc0d30000000000000000000000000000000003. WaveF option1 displayed bounded activity, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2784,
+      "id": "source:75a9de83001cd7e53d48b060",
+      "value": {
+        "label": "Exact creation or genesis boundary",
+        "url": "https://fraxscan.com/block/0",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact deployment creation JSON or genesis block and explorer Genesis Contract label",
+        "excerpt": "2024-02-01T18:05:11Z"
+      }
+    },
+    {
+      "_order": 2785,
+      "id": "source:c6ba724940e47f111e8b57f2",
+      "value": {
+        "label": "Rekt incident search surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:31:36Z",
+        "location": "Current front-page feed and retained I14FRAX targeted issuer/rail searches",
+        "excerpt": "Retained targeted Frax/FPI/Ferry and rail searches did not establish an exact FPI deployment incident; bounded discovery, not archive completeness."
+      }
+    },
+    {
+      "_order": 2786,
+      "id": "source:c5d4bab6c3014b9d3d1c2ffa",
+      "value": {
+        "label": "Fresh ABI/current authority binding",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T07:37:58.089Z",
+        "location": "Block42446330 hash0x413aeb2a918961b3bd6aad0d3841e78731fd17e9a1713693d3fc13e36670f17a timestamp2026-10-11T07:22:51.000Z; J25FPI-fpi-fraxtal-public-implementation.json",
+        "excerpt": "Pinned exact implementation or owner/timelock/minter binding; not an incident absence or custody guarantee."
+      }
+    },
+    {
+      "_order": 2787,
+      "id": "source:7a51920fbfa82e60bd6a9e6e",
+      "value": {
+        "label": "Fresh ABI/current authority binding",
+        "url": "https://api-zksync-era-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:37:19.315Z",
+        "location": "Block72428708 hash0xfe21da859423c8cf345b8083581a97fe98812733b701e650920cd226ea973536 timestamp2026-10-11T07:23:04.000Z; J25FPI-fpi-zksync-authority.json",
+        "excerpt": "Pinned exact implementation or owner/timelock/minter binding; not an incident absence or custody guarantee."
+      }
+    },
+    {
+      "_order": 2788,
+      "id": "source:dd82cfa9f7774b36cdeb7dde",
+      "value": {
+        "label": "Same-chain verified FPI implementation/source",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xd405617db7473b0a3158356be7bc9ebec6d88b85",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact source/ABI inspected in retained scout dossier; proxy implementation separately pinned where present",
+        "excerpt": "No dedicated pause/freeze/emergency getter; mint/owner/timelock roles not silently interpreted as emergency state."
+      }
+    },
+    {
+      "_order": 2789,
+      "id": "source:b2a6008c3997bacef1d3cb89",
+      "value": {
+        "label": "Exact displayed or JSON deployment activity",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=logs&action=getLogs&address=0xd405617db7473b0a3158356be7bc9ebec6d88b85",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "J25FPI-fpi-krwq-surfaces.json; bounded explorer surface",
+        "excerpt": "Exact zkSync FPI address/transaction/log APIs recovered. Address3transactions, creation2034268 txfb032086... receivedAt2023-04-22T16:13:43.961Z; windowStart uses integer chain-second boundary, dropping subsecond precision, not favourably rounding. Returned logs show MinterAdded,TokenMinterMinted,OwnerNominated,TimelockChanged,Transfer; newest tx72072945 2026-09-18T21:11:47Z. Exact verified mintable FPI source has no pause/freeze/emergency getter. Fresh approved authority batch at72428708 (2026-10-11T07:23:04Z) confirms owner/timelock0xd492df0ce7905d7d91ae48f5e893acaa38221486 and its minter authorization true, not proof of safety or a pause flag. WaveF option2 returned indexed activity, not complete lifetime census."
+      }
+    },
+    {
+      "_order": 2790,
+      "id": "source:e07e8cff5c78c81dc34deb11",
+      "value": {
+        "label": "Exact creation or genesis boundary",
+        "url": "https://block-explorer-api.mainnet.zksync.io/transactions/0xfb032086fed26c2e89c3a2385649884fb94917c4e645e8e6c7030181eb30ca66",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact deployment creation JSON or genesis block and explorer Genesis Contract label",
+        "excerpt": "2023-04-22T16:13:43Z"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1372,
+      "id": "surface:b03e74d78191af53f1c24a2b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Reused prior Frax/FPI issuer and governance disclosure search. No known integrity incident or unresolved adverse event tied to this exact canonical FPI deployment surfaced. Current frxUSD marketing is not legacy FPI history. The issuer-retired Ethereum FPI OFT remains separately disqualified; no reactivation is inferred for it."
+      }
+    },
+    {
+      "_order": 1373,
+      "id": "surface:d58b0d1beec3c327d1835139",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Prior full returned1299 serialized records searched across all fields for Frax/FPI/Ferry, canonical bridge/LayerZero and chain aliases; no Frax/FPI/Ferry match. Bounded Rekt issuer/rail searches and canonical Fraxtal rail dossier also reviewed. No exact deployment incident found; unrelated bridge failures are not assigned to this control."
+      }
+    },
+    {
+      "_order": 1374,
+      "id": "surface:b558c1a97c650e7164392ebe",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reused bounded targeted FPI/Frax/rail search and displayed feed, not a complete archive. No exact-control report identified."
+      }
+    },
+    {
+      "_order": 1375,
+      "id": "surface:a2967581392cad80cc586ce2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/address/0xfc00000000000000000000000000000000000003",
+        "finding": "Fraxtal FPI genesis predeploy: rendered address page571 transactions and latest displayed transaction0x1c16743ee459e506aa693c3940f15774c39c1bef51fe6b6d5c99323f3fd01b5e at41469856. Page identifies Genesis Contract, creatorN/A; genesis block0 timestamp2024-02-01T18:05:11Z, not a fabricated deploy receipt. Same-chain implementation ERC20PermitPermissionedOptiMintable has no pause/freeze/emergency getter; mint/owner/timelock permissions are not emergency flags. Fresh approved public EIP1967 read at42446330 (2026-10-11T07:22:51Z) identifies exact verified implementation0xfcc0d30000000000000000000000000000000003. WaveF option1 displayed bounded activity, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1376,
+      "id": "surface:fb06f33cd26196c95abafccc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=logs&action=getLogs&address=0xd405617db7473b0a3158356be7bc9ebec6d88b85",
+        "finding": "Exact zkSync FPI address/transaction/log APIs recovered. Address3transactions, creation2034268 txfb032086... receivedAt2023-04-22T16:13:43.961Z; windowStart uses integer chain-second boundary, dropping subsecond precision, not favourably rounding. Returned logs show MinterAdded,TokenMinterMinted,OwnerNominated,TimelockChanged,Transfer; newest tx72072945 2026-09-18T21:11:47Z. Exact verified mintable FPI source has no pause/freeze/emergency getter. Fresh approved authority batch at72428708 (2026-10-11T07:23:04Z) confirms owner/timelock0xd492df0ce7905d7d91ae48f5e893acaa38221486 and its minter authorization true, not proof of safety or a pause flag. WaveF option2 returned indexed activity, not complete lifetime census."
+      }
+    }
+  ]
+}

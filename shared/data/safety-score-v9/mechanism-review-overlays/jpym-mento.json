@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 14,
+      "assetId": "jpym-mento",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-30",
+      "sources": [
+        {
+          "label": "Mento deployments-v2 JPYm CDP contract set, pinned commit e2022291",
+          "url": "https://github.com/mento-protocol/deployments-v2/blob/e2022291340d6883ef7a026cf83e38d2f10be94d/packages/contracts/contracts.json"
+        },
+        {
+          "label": "JPYm token minter and owner roles on Celo",
+          "url": "https://celoscan.io/address/0xc45ecf20f3cd864b32d9794d6f76814ae8892e20"
+        },
+        {
+          "label": "Celo public RPC (trove and role reads)",
+          "url": "https://forno.celo.org"
+        },
+        {
+          "label": "Mento V3 documentation",
+          "url": "https://docs.mento.org/mento-v3"
+        },
+        {
+          "label": "Celo block 80633000, 2026-10-20T22:02:38Z",
+          "url": "https://celo.blockscout.com/block/80633000"
+        },
+        {
+          "label": "JPYm TroveManager verified source; exact runtime matched at block 80633000",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xd2e65af47d927d5e84f384ae6bac4f97c3da65df"
+        }
+      ],
+      "notes": "Mechanism-classification conflict resolved by on-chain verification 2026-07-27 (owner ruling: evidence decides): JPYm is backed by the Mento Liquity-v2 CDP deployment, superseding the 2026-07-15 FPMM conversion-token reading. Active minter roles resolve to BorrowerOperationsv300JPYm with TroveManagerv300JPYm, StabilityPoolv300JPYm, and FXPriceFeedProxyJPYm live in the pinned deployments-v2 contract set; the BiPoolManager retains a minter role but backs no current supply (legacy, operationally inert). Wave-6 block-pinned measurement at finalized Celo block 72133274: collateralization 1.679490127255 with Stability Pool deposits 0, re-verified 2026-07-27 at roughly 1.695 (171,960 USDm collateral against 16,596,009 JPYm debt in the sole active trove). The empty Stability Pool grades backstop weak; standard Liquity-v2 fork parameters and liquidation mechanics grade adequate from the pinned deployment; the existing limited structural-redemption grade stands. Residual uncertainty: the legacy BorrowerOperations address also holds a minter role; on-chain state shows only v300 active in troves, and bootstrap-era mint history has not been ruled out. 2026-07-30 component curation: the pinned deployments-v2 contract set exposes exactly one JPYm Liquity-v2 branch backed solely by USDm, so branch isolation is structurally not applicable; Mento V3 CDP documentation of the Liquity-v2 fork evidences permanent branch shutdown on oracle failure or TCR at the 110% SCR with urgent redemptions, Stability Pool offset, then redistribution of uncovered debt and collateral to active Troves, grading shutdown/bad-debt limited because the measured-empty Stability Pool leaves redistribution across a single active trove as the residual bad-debt path. Source-scoped correction (2026-10-20): the earlier adequate liquidationMechanics statement is superseded only for this component. Current pinned Celo block 80633000 proves one Trove and runtime-matched _closeTrove/OnlyOneTroveLeft guard, so ordinary liquidation of the sole Trove is uncallable even after shutdown. getTotalBoldDeposits() remains zero, corroborating rather than deleting the historical empty-backstop observation. No historical ratio or sibling component review is renewed.",
+      "metrics": {
+        "collateralizationRatio": 1.679490127255,
+        "liquidationCapacityRatio": 0
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-10-20T22:33:03Z",
+            "reviewer": "C22 bottom-up refinement 2026-10-21",
+            "rationale": "Source-scoped correction. At Celo block 80633000 (2026-10-20T22:02:38Z), exact JPYm TroveManager 0xd2e65af47d927d5e84f384ae6bac4f97c3da65df returned getTroveIdsCount() = 1 and shutdownTime() = 0, and StabilityPool 0x107ecce37c1fe3c8154b67f9ddd3d5a1446f084b returned getTotalBoldDeposits() = 0. Its pinned runtime exactly matches verified source: _closeTrove calls _requireMoreThanOneTroveInSystem whenever the close is liquidation, including after shutdown, and the helper reverts OnlyOneTroveLeft when count is one. The sole current Trove is not liquidatable; a documented liquidation function is not current callability. This changes only liquidationMechanics; original July review, historical metrics, and other component clocks remain unchanged. Re-review on a changed Trove census or runtime.",
+            "sources": [
+              {
+                "label": "Celo block 80633000, 2026-10-20T22:02:38Z",
+                "url": "https://celo.blockscout.com/block/80633000"
+              },
+              {
+                "label": "JPYm TroveManager verified source; exact runtime matched at block 80633000",
+                "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xd2e65af47d927d5e84f384ae6bac4f97c3da65df"
+              }
+            ]
+          }
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "JPYm is a single-branch Liquity-v2 deployment backed solely by USDm; there are no independent collateral branches to isolate.",
+          "sourceUrl": "https://github.com/mento-protocol/deployments-v2/blob/e2022291340d6883ef7a026cf83e38d2f10be94d/packages/contracts/contracts.json"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

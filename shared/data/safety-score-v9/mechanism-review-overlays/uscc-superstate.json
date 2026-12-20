@@ -1,0 +1,93 @@
+{
+  "overlays": [
+    {
+      "_order": 396,
+      "assetId": "uscc-superstate",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "USCC fund, service providers and October 13, 2026 holdings",
+          "url": "https://superstate.com/assets/uscc"
+        },
+        {
+          "label": "USCC current investor terms",
+          "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        },
+        {
+          "label": "Superstate deployments and administrative powers",
+          "url": "https://docs.superstate.com/investors/smart-contracts"
+        },
+        {
+          "label": "USCC Chainlink NAV feed",
+          "url": "https://etherscan.io/address/0xaffd8f5578e8590665de561bde9e7badb99300d9"
+        },
+        {
+          "label": "USCC digital-asset, futures-margin and transient settlement custody scope",
+          "url": "https://docs.superstate.com/investors/security.md"
+        },
+        {
+          "label": "September 30, 2026 factsheet, exact fund inception and redemption caveat",
+          "url": "https://bitwise-materials.s3.us-east-1.amazonaws.com/public/fact-sheets/Fact-Sheet_USCC_Bitwise-Crypto-Carry-Fund.pdf"
+        },
+        {
+          "label": "Ethereum block 26197388, 2026-10-15T10:42:47Z: native USCC and current Chainlink NAV",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Reviewed October 13, 2026 issuer holdings and current investor/security disclosures on October 15. The table publishes signed futures notional values, not derivative fair-value assets or a liability-reconciled reserve composition; USDC is now positive. Anchorage Digital Bank N.A. holds fund digital assets and cash; futures positions and margin remain at trading venues, and Circle temporarily holds cash/USDC for subscriptions and redemptions. Venue/custody evidence remains limited because per-venue margin entities, posted collateral and underlying fund-share custody are not fully partitioned. Ethereum block 26197388 (2026-10-15T10:42:47Z) confirms the exact native token and Chainlink NAV of 11.790193, updated 2026-10-14T14:00:35Z. Spot/futures notionals and an uncharacterized XRP option do not supply an independently reconciled delta-adjusted all-venue hedge denominator, margin buffer, stressed unwind capacity or funded loss-first capital. No current signed EY financial report or whole-fund native-token plus book-entry reconciliation was publicly retrieved. These metrics remain unavailable rather than measured zero.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Holdings give spot and futures notional values but no reconciled all-venue delta-adjusted hedge denominator, including the option position; do not substitute a gross notional sum.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Published holdings do not disclose posted margin, maintenance requirements and freely available buffer across every venue.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "No publicly quantified first-loss or funded loss-absorption share is disclosed.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "No current independent all-venue spot/derivative reconciliation or hedge notional denominator is published.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The fund explains daily basis mark-to-market risk but does not publish an authenticated funding/basis stress measurement covering the current portfolio.",
+          "sourceUrl": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "Current maintenance margin, posted collateral, buffer and liquidation tolerances are not published.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "Ordinary T+1/T+2 redemption terms do not establish same-notional stressed derivative unwind capacity.",
+          "sourceUrl": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "The public investor terms do not establish funded first-loss support or a full fund default/recovery waterfall.",
+          "sourceUrl": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        }
+      }
+    }
+  ]
+}

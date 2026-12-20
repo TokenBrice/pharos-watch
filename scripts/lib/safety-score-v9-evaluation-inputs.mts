@@ -360,6 +360,7 @@ export const V9_SCORE_INPUT_DATA_PATHS = [
   "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
   "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
   "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
+  "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
   "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
   "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
   "shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json",

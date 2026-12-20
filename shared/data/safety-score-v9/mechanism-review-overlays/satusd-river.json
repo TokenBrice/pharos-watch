@@ -1,0 +1,123 @@
+{
+  "overlays": [
+    {
+      "_order": 110,
+      "assetId": "satusd-river",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-22",
+      "sources": [
+        {
+          "label": "River protocol-info API snapshot timestamped 2026-07-22T18:00:00Z",
+          "url": "https://api-airdrop.river.inc/protocol-info"
+        },
+        {
+          "label": "River Redemption documentation",
+          "url": "https://docs.river.inc/products/editor/redemption"
+        },
+        {
+          "label": "River Stability Pool documentation",
+          "url": "https://docs.river.inc/products/editor/stability-pool"
+        },
+        {
+          "label": "River Recovery Mode documentation",
+          "url": "https://docs.river.inc/products/editor/recovery-mode"
+        },
+        {
+          "label": "River Ethereum deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/ethereum"
+        },
+        {
+          "label": "River BNB Chain deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/bnb-chain"
+        },
+        {
+          "label": "River X Layer deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/x-layer"
+        },
+        {
+          "label": "River Base deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/base"
+        },
+        {
+          "label": "River Arbitrum deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/arbitrum"
+        },
+        {
+          "label": "River Sonic deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/sonic"
+        },
+        {
+          "label": "River BOB deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/bob"
+        },
+        {
+          "label": "River B2 deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/bsquared"
+        },
+        {
+          "label": "River Hemi deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/hemi"
+        },
+        {
+          "label": "River BEVM deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/bevm"
+        },
+        {
+          "label": "River Bitlayer deployment",
+          "url": "https://docs.river.inc/outro/deployed-contracts/bitlayer"
+        },
+        {
+          "label": "Pinned River StabilityPool implementation",
+          "url": "https://github.com/Satoshi-Protocol/satoshi-core/blob/7f5eddaed965904fde10ea1d40c4c4b3ea118ada/src/core/StabilityPool.sol"
+        },
+        {
+          "label": "Current River protocol-info aggregate schema re-read 2026-10-20",
+          "url": "https://api.riverai.inc/protocol-info"
+        },
+        {
+          "label": "River Smart Vault internal issuance and strategy accounting re-read 2026-10-20",
+          "url": "https://docs.riverai.inc/products/smart-vault.md"
+        },
+        {
+          "label": "River Prime Vault internal issuance and custody accounting re-read 2026-10-20",
+          "url": "https://docs.riverai.inc/products/prime-vault.md"
+        }
+      ],
+      "notes": "Source-scoped correction (2026-10-20); unsupported favorable credit is withdrawn without renewing the original July 22 review. River's historical API snapshot at 2026-07-15T19:00:00Z reports $254,319,149.00350454 protocol TVL and 159,365,925.99223334 circulating satUSD. Its 1.5958188516151108 quotient, and the July 22 quotient 1.604538471769779, are retained as historical arithmetic only, not authenticated whole-token collateralization. Protocol TVL/circulation does not reconcile Prime custody, Smart strategy claims or internally minted satUSD against all liabilities on a common clock. The official Stability Pool and Recovery Mode documentation establishes that chain-local Stability Pools commit satUSD to clear liquidated debt. Selector 0x0d9a6b35 (getTotalDebtTokenDeposits()) was read from every official SatoshiXApp deployment and cross-checked exactly against that app's satUSD balance at the same block: Ethereum 0xb8374e4DfF99202292da2FE34425e1dE665b67E6 at block 25540114 = 8,837.800177189052; BNB Chain 0x07BbC5A83B83a5C440D1CAedBF1081426d0AA4Ec at 110186594 = 12,751.16370658105; X Layer 0xB4d4793a1CD57b6EceBADf6FcbE5aEd03e8e93eC at 65374297 = 44,877.05520062706; Base 0x9a3c724ee9603A7550499bE73DC743B371811dd3 at 48676993 = 7,205.437601073615; Arbitrum 0x07BbC5A83B83a5C440D1CAedBF1081426d0AA4Ec at 484210121 = 4,977.343604015958; Sonic 0x07BbC5A83B83a5C440D1CAedBF1081426d0AA4Ec at 75997451 = 5,265.127187231309; BOB 0xEC272aF6e65C4D7857091225fa8ED300Df787CCF at 35640673 = 26,841.654465700816; B2 0x2863E3D0f29E2EEC6adEFC0dF0d3171DaD542c02 at 35489772 = 4,612.832444260231; Hemi 0x07BbC5A83B83a5C440D1CAedBF1081426d0AA4Ec at 4856385 = 10,139.238245634355; BEVM 0xd4b0eEcF327c0F1B43d487FEcFD2eA56E746A72b at 12329185 = 6,896.967405032389; Bitlayer 0x95E5b977c8c33DE5b3B5D2216F1097C2017Bdf71 at 23955321 = 35,941.88055. The exact aggregate 168,346.500587345834817192 satUSD divided by the historical circulating supply gives liquidationCapacityRatio 0.0010563519117351985 (Stability Pool commitments pinned 2026-07-15), unchanged by this correction. The near-zero committed Stability Pool share grades backstop weak; per-chain pools clear only their own chain's liquidations, so branch isolation is limited by fragmentation; Recovery Mode and redistribution are documented but no bad-debt waterfall beyond redistribution is established, grading shutdown/bad-debt limited; permissionless collateral redemption when TCR exceeds 110% at baseRate plus 0.5% fee grades structural redemption adequate. All component grades and original measurement pins are retained.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": 0.0010563519117351985
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction; unsupported favorable credit is also withdrawn. The historical 1.604538471769779 is a protocol-TVL/circulating-supply quotient, not an authenticated whole-token reserve-to-liability ratio. Aggregate TVL does not reconcile strategy holdings, Prime custody claims and internally minted satUSD on a common accounting clock. Original July 22 review start, historical source pins and the independently measured Stability Pool ratio and all component grades remain unchanged.",
+          "sourceUrl": "https://api.riverai.inc/protocol-info"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

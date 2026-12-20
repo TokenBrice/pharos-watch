@@ -1,0 +1,146 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 579,
+      "reviewId": "h14jtrsy-eure-monerium-3144fa3dbd352f6522fa-20261011",
+      "assetId": "eure-monerium",
+      "scope": {
+        "kind": "control",
+        "routeId": "osmosis:ibc/92AE2F53284505223A1BB80D132F859A00E190C6A738772F0B3EF65E20BA484F",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:41:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H14JTRSY)",
+      "windowStartSec": 1726617600,
+      "windowEndSec": 1791715302,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:946539082b6d30ba69719ca1",
+        "surface:48eee9c54985b68281d3f3ae",
+        "surface:c3222138c1ffbf892892b46a",
+        "surface:079d2bc6657fd69de14b1cc9",
+        "surface:701c3852f7cbc72ddb066c6d"
+      ],
+      "sourcesRefs": [
+        "source:132c049ab023bacacd8e82f7",
+        "source:bf35f22e3b19166e2220c51e",
+        "source:50b5bdbe725d5e069f8801b0",
+        "source:c1ebcb31bb76ee3d295744f5",
+        "source:a889cd8f275cd86be350d197",
+        "source:2980757dac951bd56bc00856",
+        "source:128928670e31920666ac4694",
+        "source:941efde5e89a10d29a74cd96",
+        "source:1268a9c95a24eaf94cb50efa"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3183,
+      "id": "source:bf35f22e3b19166e2220c51e",
+      "value": {
+        "label": "Height-pinned EURe voucher supply",
+        "url": "https://lcd.osmosis.zone/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2F92AE2F53284505223A1BB80D132F859A00E190C6A738772F0B3EF65E20BA484F",
+        "observedAt": "2026-10-11T10:31:57.356806+00:00",
+        "location": "Exact IBC denom at height72325476",
+        "excerpt": "Supply2568610983 base units; no supply override or exposure-share computation authored."
+      }
+    },
+    {
+      "_order": 3184,
+      "id": "source:50b5bdbe725d5e069f8801b0",
+      "value": {
+        "label": "Bounded exact-channel transaction history",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-750%27&pagination.limit=10&order_by=ORDER_BY_DESC",
+        "observedAt": "2026-10-11T10:32:19.638382+00:00",
+        "location": "recv_packet.packet_dst_channel=channel-750 query",
+        "excerpt": "Wave H5 substitute: exact Osmosis channel750/transfer and connection2241 bind Noble channel1 and client07-tendermint-2704. At explicit Osmosis height72325476, block time2026-10-11T10:30:33.636106293Z, block hash/K6/qJ8UQUJJVDNPJQ7ykblLRZJBYa9LbreNo1DBZsw=, x-cosmos-block-height72325476 was sent and Grpc-Metadata-X-Cosmos-Block-Height72325476 returned on channel, connection, client-status, trace and supply responses. Channel STATE_OPEN, client Active; trace transfer/channel-750/base_denom ueure; exact packet voucher supply2568610983 base units. Exact channel recv_packet.packet_dst_channel query returned100 successful bounded transactions (requested10 was ignored), mostly other Noble assets. This is channel-scoped activity, permitted by Wave H5, not a claimed exact EURe transfer census or issuer-wide freeze clearance. Review start uses issuer-published Cosmos/Noble launch title dated2024-09-18 as allowed issuer-launch fallback, not invented exact voucher creation time. LCX2022 issuer freezing relates to Ethereum, not this later Noble/Osmosis channel."
+      }
+    },
+    {
+      "_order": 3185,
+      "id": "source:c1ebcb31bb76ee3d295744f5",
+      "value": {
+        "label": "Height-pinned EURe voucher denom trace",
+        "url": "https://lcd.osmosis.zone/ibc/apps/transfer/v1/denom_traces/92AE2F53284505223A1BB80D132F859A00E190C6A738772F0B3EF65E20BA484F",
+        "observedAt": "2026-10-11T10:31:57.257811+00:00",
+        "location": "Exact92AE2F... denom trace at height72325476",
+        "excerpt": "path transfer/channel-750, base_denom ueure; echoed height72325476."
+      }
+    },
+    {
+      "_order": 3186,
+      "id": "source:a889cd8f275cd86be350d197",
+      "value": {
+        "label": "Height-pinned exact Osmosis channel",
+        "url": "https://lcd.osmosis.zone/ibc/core/channel/v1/channels/channel-750/ports/transfer",
+        "observedAt": "2026-10-11T10:31:56.950558+00:00",
+        "location": "Channel750/transfer; x-cosmos-block-height72325476",
+        "excerpt": "STATE_OPEN, counterparty transfer/channel-1, connection2241, ics20-1; response proof_height revision_height72325476 and echoed Grpc-Metadata height."
+      }
+    },
+    {
+      "_order": 3187,
+      "id": "source:2980757dac951bd56bc00856",
+      "value": {
+        "label": "Height-pinned exact IBC client status",
+        "url": "https://lcd.osmosis.zone/ibc/core/client/v1/client_status/07-tendermint-2704",
+        "observedAt": "2026-10-11T10:32:19.422727+00:00",
+        "location": "Client07-tendermint-2704 at height72325476",
+        "excerpt": "status Active; echoed Grpc-Metadata-X-Cosmos-Block-Height72325476."
+      }
+    },
+    {
+      "_order": 3188,
+      "id": "source:128928670e31920666ac4694",
+      "value": {
+        "label": "Monerium issuer announcements",
+        "url": "https://monerium.com/blog/",
+        "observedAt": "2026-10-11T10:36:27.821576+00:00",
+        "location": "Current blog listing",
+        "excerpt": "Reviewed EURe/Noble/Osmosis/incident context. LCX2022 is independently bound to historical Ethereum addresses; not transferred to this control."
+      }
+    },
+    {
+      "_order": 3189,
+      "id": "source:941efde5e89a10d29a74cd96",
+      "value": {
+        "label": "Monerium issuer-published launch and news",
+        "url": "https://monerium.com/press/",
+        "observedAt": "2026-10-11T10:31:57.453837+00:00",
+        "location": "In the news / September18,2024",
+        "excerpt": "Issuer-curated title: Monerium rolls out euro-backed stablecoin on Cosmos via Noble, September18,2024. Used transparently as launch fallback, not exact voucher birth."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1550,
+      "id": "surface:946539082b6d30ba69719ca1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://monerium.com/press/",
+        "finding": "Issuer-published news/press listing searched for EURe, Noble, Osmosis and incidents; names Cosmos-via-Noble launch September18,2024. No exact voucher/control unresolved incident found."
+      }
+    },
+    {
+      "_order": 1551,
+      "id": "surface:48eee9c54985b68281d3f3ae",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://monerium.com/blog/",
+        "finding": "Issuer blog reviewed; retained February17,2022 LCX blacklist/reissue disclosure is different Ethereum token identity, not a Noble/Osmosis incident."
+      }
+    },
+    {
+      "_order": 1552,
+      "id": "surface:701c3852f7cbc72ddb066c6d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-750%27&pagination.limit=10&order_by=ORDER_BY_DESC",
+        "finding": "Wave H5 substitute: exact Osmosis channel750/transfer and connection2241 bind Noble channel1 and client07-tendermint-2704. At explicit Osmosis height72325476, block time2026-10-11T10:30:33.636106293Z, block hash/K6/qJ8UQUJJVDNPJQ7ykblLRZJBYa9LbreNo1DBZsw=, x-cosmos-block-height72325476 was sent and Grpc-Metadata-X-Cosmos-Block-Height72325476 returned on channel, connection, client-status, trace and supply responses. Channel STATE_OPEN, client Active; trace transfer/channel-750/base_denom ueure; exact packet voucher supply2568610983 base units. Exact channel recv_packet.packet_dst_channel query returned100 successful bounded transactions (requested10 was ignored), mostly other Noble assets. This is channel-scoped activity, permitted by Wave H5, not a claimed exact EURe transfer census or issuer-wide freeze clearance. Review start uses issuer-published Cosmos/Noble launch title dated2024-09-18 as allowed issuer-launch fallback, not invented exact voucher creation time. LCX2022 issuer freezing relates to Ethereum, not this later Noble/Osmosis channel."
+      }
+    }
+  ]
+}

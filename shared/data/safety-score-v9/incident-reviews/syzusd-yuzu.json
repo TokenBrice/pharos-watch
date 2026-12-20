@@ -1,0 +1,935 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 139,
+      "reviewId": "i21yzusdb-syzusd-yuzu-1f16fc3fb420545fa1f6-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0xb98b14d316d13f012d52f30a3d46641092ac6944",
+        "controlId": "syzusd-sei-ccip-burn-mint-pool"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1777184959,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:78027ed9ca8ff1da8eaf99ae",
+        "surface:278a373745ab7f33bf8afe1f",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:003e259e44c249e6ae29aabf"
+      ],
+      "sourcesRefs": [
+        "source:bed01cd7e2b48e56d276a0e9",
+        "source:f09a26e03c9f4c8ba8ff3c95",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:f4e96f493849fce9bb0adcc9",
+        "source:dc91f4cfb0a95f4d85d11be7",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:88345446dfd7cd17f2f64ca3",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    },
+    {
+      "_order": 140,
+      "reviewId": "i21yzusdb-syzusd-yuzu-a9208328c394d2ce0e75-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12",
+        "controlIds": [
+          "syzusd-ethereum-ccip-burn-mint-pool",
+          "syzusd-ethereum-proxy-admin-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1766193779,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74b0bb7c14a363f15e020e8e",
+        "surface:2a087ce19f581dad2e501475",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:2d5bb6d0701fd5c545b6cfd2"
+      ],
+      "sourcesRefs": [
+        "source:7ecc5ae148dd5774d1967438",
+        "source:7409faf07a6db3c7f32d4cdb",
+        "source:c3a0aac3fcd8dfc244774f0d",
+        "source:58d3ea1498a2a9f817486cfa",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:10c28eff5d8fd27a2d78e0a1",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    },
+    {
+      "_order": 141,
+      "reviewId": "i21yzusdb-syzusd-yuzu-c7ddb4c1994a233d66cd-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x484be0540ad49f351eaa04eeb35df0f937d4e73f",
+        "controlIds": [
+          "syzusd-monad-ccip-burn-mint-pool",
+          "syzusd-monad-proxy-admin-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1763791452,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74b0bb7c14a363f15e020e8e",
+        "surface:57a1ebbfb13574150f414421",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:750376f541f3960ad4fe2095"
+      ],
+      "sourcesRefs": [
+        "source:086b3ba152d340f288a22644",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:606a80662ccfdad1b2ff5615",
+        "source:1c2e1b9887a8bec61c0bdc31",
+        "source:7c17a7afe02691cd2bd81b05",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:10c28eff5d8fd27a2d78e0a1",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    },
+    {
+      "_order": 142,
+      "reviewId": "i21yzusdb-syzusd-yuzu-e892afc84da5dd2089c1-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x34c07f50c4f55b322e85deeb265d278e6af112e4",
+        "controlId": "syzusd-hyperevm-ccip-burn-mint-pool"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1776762660,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:78027ed9ca8ff1da8eaf99ae",
+        "surface:23bf2ad525beeed3a1ac5d7b",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:5739e133b7164092d90ff4bc"
+      ],
+      "sourcesRefs": [
+        "source:ae9932a0b017d829fd4f02e5",
+        "source:be88392158139683fd8d56b2",
+        "source:39648e47597b0652630eb0f5",
+        "source:e9c43f9a3fa5803916e8798c",
+        "source:798c541c5032b72586350202",
+        "source:f8569a360b2cea770130ced3",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:88345446dfd7cd17f2f64ca3",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    },
+    {
+      "_order": 143,
+      "reviewId": "i21yzusdb-syzusd-yuzu-e8e161d0c77f6e9ff712-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
+        "controlId": "syzusd-plasma-ccip-lock-release-pool"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1760101810,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74b0bb7c14a363f15e020e8e",
+        "surface:ee8a915b966dc9e6528fbb58",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:5f379b46a4d6b2428a92e6ca"
+      ],
+      "sourcesRefs": [
+        "source:e5b2cd3848deadf3d796f9dd",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:c7939699c2060676519338d4",
+        "source:3399f51d7c720222503cb29c",
+        "source:0fb4bfaf34ca01e13d1e32d0",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:10c28eff5d8fd27a2d78e0a1",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    },
+    {
+      "_order": 419,
+      "reviewId": "j23syrupusdg-syzusd-yuzu-30d4568fadc5c7d63541-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "aptos:0x5763307032c1971376260ca48cc627eb7cfde4d021aabc6bce9ffb9c7aa30619",
+        "controlId": "syzusd-aptos-ccip-managed-token-pool"
+      },
+      "reviewedAt": "2026-10-11T07:34:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J23SyrupUSDG)",
+      "windowStartSec": 1788477906,
+      "windowEndSec": 1791704066,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3dafbc4c0cee01ad6cb369fc",
+        "surface:d87e511e3093e16d8e4976e2",
+        "surface:7ff98ca26cb0d3f06d256b24",
+        "surface:076cce477f4cb8f0a2a726ad",
+        "surface:5f334c0ebc5b8e4e755659c6",
+        "surface:e7c0ba23b9098102e01135d1",
+        "surface:4ccc787511b466d246545223",
+        "surface:7f75da5d5df05a815ab5c36f",
+        "surface:6d3df9b63af78fa55f10f2b2",
+        "surface:05b85bdab879c1257b042b94",
+        "surface:3d4c69801d70f084e781d38c"
+      ],
+      "sourcesRefs": [
+        "source:4db85dfee14e5b433abe3ca6",
+        "source:fcd4c3dbae2a0e3ad66414ce",
+        "source:b0ff92ec084c7118bbe99b35",
+        "source:7d7a173f6431c38f5e8d0aa8",
+        "source:e89741d6d1d9046ab25b3776",
+        "source:1d58c7dd9285c628c2a7a775",
+        "source:e8c370cbbd386f9daf3ddce9",
+        "source:81541d4296b0b61ac9c926a3",
+        "source:8efd62edd727330edc4df8cd",
+        "source:fb5da66e8a2a4f4103b854f7",
+        "source:6f5ccc2f28a0d5adbdfaba2b",
+        "source:d652d23d97c5c932ccb2a165"
+      ]
+    },
+    {
+      "_order": 420,
+      "reviewId": "j23syrupusdg-syzusd-yuzu-38ddc1cce77821f09de9-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0x54df79d8edf36d15cd83fbedbdd90807fc828934",
+        "controlId": "syzusd-pharos-ccip-burn-mint-pool"
+      },
+      "reviewedAt": "2026-10-11T07:34:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J23SyrupUSDG)",
+      "windowStartSec": 1781077764,
+      "windowEndSec": 1791704066,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3dafbc4c0cee01ad6cb369fc",
+        "surface:d87e511e3093e16d8e4976e2",
+        "surface:7ff98ca26cb0d3f06d256b24",
+        "surface:076cce477f4cb8f0a2a726ad",
+        "surface:5f334c0ebc5b8e4e755659c6",
+        "surface:e7c0ba23b9098102e01135d1",
+        "surface:4ccc787511b466d246545223",
+        "surface:8f42ac71c8595498136a2dfb",
+        "surface:eb10946c64049635b5f4f69c",
+        "surface:d2c14524dcff3e4893bd138e",
+        "surface:4f9c9f2c6fb5158c01fbc369"
+      ],
+      "sourcesRefs": [
+        "source:4db85dfee14e5b433abe3ca6",
+        "source:ab68f4b636dd2e5eafa47473",
+        "source:7d2b21eab9ffa1f08bd706c0",
+        "source:2b80c4258617f171736ba165",
+        "source:ecd0b5087ea326e274d141ca",
+        "source:7d7a173f6431c38f5e8d0aa8",
+        "source:81541d4296b0b61ac9c926a3",
+        "source:8efd62edd727330edc4df8cd",
+        "source:fb5da66e8a2a4f4103b854f7",
+        "source:6f5ccc2f28a0d5adbdfaba2b",
+        "source:d652d23d97c5c932ccb2a165"
+      ]
+    },
+    {
+      "_order": 421,
+      "reviewId": "j23syrupusdg-syzusd-yuzu-4c4ff05a8f585f459e67-20261011",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0x11a292b4a8985bfe4ea19aad24793b4e1d91ba60",
+        "controlId": "syzusd-berachain-ccip-burn-mint-pool"
+      },
+      "reviewedAt": "2026-10-11T07:34:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J23SyrupUSDG)",
+      "windowStartSec": 1761058809,
+      "windowEndSec": 1791704066,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3dafbc4c0cee01ad6cb369fc",
+        "surface:d87e511e3093e16d8e4976e2",
+        "surface:7ff98ca26cb0d3f06d256b24",
+        "surface:076cce477f4cb8f0a2a726ad",
+        "surface:5f334c0ebc5b8e4e755659c6",
+        "surface:e7c0ba23b9098102e01135d1",
+        "surface:4ccc787511b466d246545223",
+        "surface:0257056ca70d76f658d32e76",
+        "surface:00a4489ad81f30d7d897620a",
+        "surface:7697fb7e77124b4742bdd228"
+      ],
+      "sourcesRefs": [
+        "source:77b2d223088406b921aef8ce",
+        "source:4db85dfee14e5b433abe3ca6",
+        "source:7d7a173f6431c38f5e8d0aa8",
+        "source:5dd8e31eb3a3836e17dbfe7a",
+        "source:43aacbfb355c88a33fc18226",
+        "source:81541d4296b0b61ac9c926a3",
+        "source:8efd62edd727330edc4df8cd",
+        "source:fb5da66e8a2a4f4103b854f7",
+        "source:ab573afe15c24e5c81fa3951",
+        "source:6f5ccc2f28a0d5adbdfaba2b",
+        "source:d652d23d97c5c932ccb2a165"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 548,
+      "id": "source:bed01cd7e2b48e56d276a0e9",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic sei matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 549,
+      "id": "source:f09a26e03c9f4c8ba8ff3c95",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-10-11T05:34:37.425Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-sei-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0xd748f51fb5645b75c2dbd5713b3e8f2259c33771 token binding equals 0xb98b14d316d13f012d52f30a3d46641092ac6944; RMN proxy 0x32c67585da17839245c75d80d36c8cbd7d35e1a5. At sei block 235783673, hash 0x5879beac0db4e75ce322f0553e3d060578559ff1f3d2d74cc3f07a928c56976d, timestamp 2026-10-05T00:36:08.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 550,
+      "id": "source:f4e96f493849fce9bb0adcc9",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://seiscan.io/address/0xb98b14d316d13f012d52f30a3d46641092ac6944#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 551,
+      "id": "source:dc91f4cfb0a95f4d85d11be7",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://seiscan.io/tx/0x5ce9e413661cdee71b5145b28f0a9cd4e584fd5472a4c0a50cab4f11772e4fe2",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "sei:0xb98b14d316d13f012d52f30a3d46641092ac6944 first activity 2026-04-26T06:29:19Z."
+      }
+    },
+    {
+      "_order": 552,
+      "id": "source:88345446dfd7cd17f2f64ca3",
+      "value": {
+        "label": "Issuer bridge announcement search",
+        "url": "https://x.com/YuzuMoneyX/status/2046480965858648245",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Retrieved primary issuer announcement and bounded issuer/bridge/chain keyword searches",
+        "excerpt": "Searched issuer announcements for yzUSD/syzUSD, bridge, LayerZero/CCIP and deployment chains. April19 precautionary OFT pause explicitly reports zero rsETH exposure, unaffected protocol and no losses; April21 primary explicitly resumes OFTs with prior 3/3 DVNs. July7 primary completes exclusive CCIP migration. A resolved precautionary pause without mint/supply-integrity failure is not disqualifying under CAMPAIGN-E; no exact-control compromise, unbacked mint, theft or stuck/lost supply found in named searches. Migration alone is not an incident or a proof of zero liabilities. This exact token was created after the April21 restoration; the earlier operational pause is not attributed to this later deployment."
+      }
+    },
+    {
+      "_order": 553,
+      "id": "source:7ecc5ae148dd5774d1967438",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:34:36.925Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-ethereum-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0xd915adf1b64854dd312550f6831afa151e7b2590 token binding equals 0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12; RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81. At ethereum block 26165035, hash 0x4c99fc442509fee9bbad58d3dd0897deedc798a227975f81652bc6a5739c189e, timestamp 2026-10-10T22:30:23.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 555,
+      "id": "source:c3a0aac3fcd8dfc244774f0d",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://etherscan.io/address/0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 556,
+      "id": "source:58d3ea1498a2a9f817486cfa",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://etherscan.io/tx/0x1c9672179f50715ba7b69293ce4b3045cd38200e610713bfb6422e4fb6cb86f8",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "ethereum:0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12 first activity 2025-12-20T01:22:59Z."
+      }
+    },
+    {
+      "_order": 557,
+      "id": "source:606a80662ccfdad1b2ff5615",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://monadscan.com/address/0x484be0540ad49f351eaa04eeb35df0f937d4e73f#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 558,
+      "id": "source:1c2e1b9887a8bec61c0bdc31",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://monadscan.com/tx/0xafc46b97949922acbead96eef91ced2881c2466b219e153fdbd4d43d1fdf1d21",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "monad:0x484be0540ad49f351eaa04eeb35df0f937d4e73f first activity 2025-11-22T06:04:12Z."
+      }
+    },
+    {
+      "_order": 559,
+      "id": "source:7c17a7afe02691cd2bd81b05",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T05:34:37.877Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-monad-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0x012247950ee154dc26d4514b84b3b60336c55ea5 token binding equals 0x484be0540ad49f351eaa04eeb35df0f937d4e73f; RMN proxy 0x99dfca5d88f4d9c023531f4403966b8d61562acd. At monad block 112037514, hash 0x92da147d5da59001e3230ee2a8fe1b9204fea48b2470a76b7b5680b5d0d8c2db, timestamp 2026-10-10T00:19:27.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 560,
+      "id": "source:ae9932a0b017d829fd4f02e5",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic hyperevm matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 561,
+      "id": "source:39648e47597b0652630eb0f5",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://hyperevmscan.io/address/0x34c07f50c4f55b322e85deeb265d278e6af112e4#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 562,
+      "id": "source:e9c43f9a3fa5803916e8798c",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://hyperevmscan.io/tx/0x04f71d44e336574d2d9078ed875eb2149f057e6acfcbee39e78794e03392d15c",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "hyperevm:0x34c07f50c4f55b322e85deeb265d278e6af112e4 first activity 2026-04-21T09:11:00Z."
+      }
+    },
+    {
+      "_order": 563,
+      "id": "source:f8569a360b2cea770130ced3",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://rpc.hyperliquid.xyz/evm",
+        "observedAt": "2026-10-11T05:34:36.089Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-hyperevm-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0xd32ab76a165f1a716986ba8c58344e3df4397f5e token binding equals 0x34c07f50c4f55b322e85deeb265d278e6af112e4; RMN proxy 0x07f15e9813fbd007d38cf534133c0838f449ecfa. At hyperevm block 48213525, hash 0x993c90252413b8e0f64b0c0ba0935b5b7fe80c0e79244ff74a996fe54b129c35, timestamp 2026-10-11T00:50:12.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 564,
+      "id": "source:e5b2cd3848deadf3d796f9dd",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic plasma matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 565,
+      "id": "source:c7939699c2060676519338d4",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://plasmascan.to/address/0xc8a8df9b210243c55d31c73090f06787ad0a1bf6#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 566,
+      "id": "source:3399f51d7c720222503cb29c",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://plasmascan.to/tx/0x2f4bcaf4ba6a5b1d01d01e8da06ba942c93373d464267755cd68384480e0cec1",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6 first activity 2025-10-10T13:10:10Z."
+      }
+    },
+    {
+      "_order": 567,
+      "id": "source:0fb4bfaf34ca01e13d1e32d0",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://rpc.plasma.to",
+        "observedAt": "2026-10-11T05:34:36.935Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-plasma-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 token binding equals 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6; RMN proxy 0xaef7a922931848d2e731d5914f428b4e851d1ad5. At plasma block 34738553, hash 0x80b115b28a99fb71aebbc3e25e262b15d57d2ee63568fb95a7f2e13624439d2f, timestamp 2026-10-11T00:51:17.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3000000000000000000000000, 34722222222222222222), (3300000000000000000000000, 38194440000000000000), (3300000000000000000000000, 38194444444444444444)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 2160,
+      "id": "source:fcd4c3dbae2a0e3ad66414ce",
+      "value": {
+        "label": "Pinned exact Aptos pool state and published Move source",
+        "url": "https://api.mainnet.aptoslabs.com/v1/accounts/0x541b2fcaf72c091ef1890132aa488a60e217affd8ad62b76732273d4d9fd88b3/resources?ledger_version=7566350998",
+        "observedAt": "2026-10-11T07:28:57.072Z",
+        "location": "J23SyrupUSDG-aptos-pool-state.json; ledger 7566350998; block 1104699373 / 2026-10-11T07:13:59Z",
+        "excerpt": "Metadata exact token; one active remote-chain config; config_changed_events counter one. Pool/rate-limiter published sources were retrieved at the same pinned ledger."
+      }
+    },
+    {
+      "_order": 2161,
+      "id": "source:b0ff92ec084c7118bbe99b35",
+      "value": {
+        "label": "Pinned Aptos CCIP current emergency state",
+        "url": "https://api.mainnet.aptoslabs.com/v1/accounts/0x63a931666370f0bc0b2106bd3588c2ffb7631f6992770b0889c65929165bfb17/resources?ledger_version=7566350998",
+        "observedAt": "2026-10-11T07:20:37.179Z",
+        "location": "J23SyrupUSDG-aptos-rmn-state.json; ledger 7566350998; block 1104699373 / 2026-10-11T07:13:59Z",
+        "excerpt": "RMN cursed_subjects.size=0, two Cursed and two Uncursed events. Retrieved earlier curse/uncurse events predate exact token creation."
+      }
+    },
+    {
+      "_order": 2162,
+      "id": "source:7d7a173f6431c38f5e8d0aa8",
+      "value": {
+        "label": "Yuzu current bridge status and lane list",
+        "url": "https://app.yuzu.money/bridge",
+        "observedAt": "2026-10-11T07:31:34.682549Z",
+        "location": "About the bridge; syzUSD lanes; status below bridge form",
+        "excerpt": "syzUSD lanes Ethereum, Plasma, Monad, HyperEVM, SeiEVM, Pharos, Berachain, Aptos. All lanes healthy. Per-lane rate limits enforced onchain."
+      }
+    },
+    {
+      "_order": 2163,
+      "id": "source:e89741d6d1d9046ab25b3776",
+      "value": {
+        "label": "Exact Aptos displayed pool rate-limit configuration",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/accounts/0x541b2fcaf72c091ef1890132aa488a60e217affd8ad62b76732273d4d9fd88b3/events/8?limit=25",
+        "observedAt": "2026-10-11T07:17:33.105260Z",
+        "location": "Event handle 8, one ConfigChanged event at version 7070209756",
+        "excerpt": "Inbound 3300000000000/38194444 and outbound 3000000000000/34722222; both enabled. These are not minimal emergency values."
+      }
+    },
+    {
+      "_order": 2164,
+      "id": "source:1d58c7dd9285c628c2a7a775",
+      "value": {
+        "label": "Exact Aptos token-owner displayed mint history",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/accounts/0x6eb7fcdb24b42d3f831154c0b6de803a1a374780090846cee8be9948fddd27f2/events/10?limit=25",
+        "observedAt": "2026-10-11T07:17:33.105080Z",
+        "location": "Event handle 10; latest displayed Mint version 7543391176",
+        "excerpt": "Mint events name exact bound pool store 0x541b2fcaf72c091ef1890132aa488a60e217affd8ad62b76732273d4d9fd88b3."
+      }
+    },
+    {
+      "_order": 2165,
+      "id": "source:e8c370cbbd386f9daf3ddce9",
+      "value": {
+        "label": "Exact Aptos managed token first activity",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/transactions/by_version/7070208365",
+        "observedAt": "2026-10-11T07:31:34.502806Z",
+        "location": "Successful Initialize transaction; token metadata argument",
+        "excerpt": "Success=true; timestamp 1788477906315844 microseconds; exact syzUSD metadata initialized at version 7070208365."
+      }
+    },
+    {
+      "_order": 2166,
+      "id": "source:81541d4296b0b61ac9c926a3",
+      "value": {
+        "label": "Chainlink CCIP security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Security advisories overview",
+        "excerpt": "There are not any published security advisories. The absence of a published advisory is not proof of absence."
+      }
+    },
+    {
+      "_order": 2167,
+      "id": "source:8efd62edd727330edc4df8cd",
+      "value": {
+        "label": "LayerZero primary incident scope",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Executive summary, May 20 2026",
+        "excerpt": "No other OApps, channels or transactions were compromised. The impacted OApp used a single-verifier configuration."
+      }
+    },
+    {
+      "_order": 2168,
+      "id": "source:6f5ccc2f28a0d5adbdfaba2b",
+      "value": {
+        "label": "Yuzu legacy precaution restored",
+        "url": "https://x.com/YuzuMoneyX/status/2046480965858648245",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Issuer post, April 21 2026",
+        "excerpt": "Yuzu Money has resumed bridge functionality for Yuzu tokens OFTs; cross-chain transfers live again with 3/3 DVN."
+      }
+    },
+    {
+      "_order": 2169,
+      "id": "source:d652d23d97c5c932ccb2a165",
+      "value": {
+        "label": "Yuzu exclusive CCIP migration",
+        "url": "https://x.com/YuzuMoneyX/status/2074480433233027222",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Issuer post, July 7 2026",
+        "excerpt": "Yuzu Money has completed the migration from LayerZero to Chainlink CCIP as our exclusive cross-chain infrastructure."
+      }
+    },
+    {
+      "_order": 2170,
+      "id": "source:ab68f4b636dd2e5eafa47473",
+      "value": {
+        "label": "Exact Pharos displayed pool activity API",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x00a495d9abc6587e06a6a5b1401eb7c20a66d1ec/logs",
+        "observedAt": "2026-10-11T07:31:35.205010Z",
+        "location": "Same explorer JSON API; bounded displayed LockedOrBurned/ReleasedOrMinted activity",
+        "excerpt": "Pool 0x00a495d9abc6587e06a6a5b1401eb7c20a66d1ec emits exact-token bridge activity."
+      }
+    },
+    {
+      "_order": 2171,
+      "id": "source:7d2b21eab9ffa1f08bd706c0",
+      "value": {
+        "label": "Exact Pharos displayed token logs API",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x54df79d8edf36d15cd83fbedbdd90807fc828934/logs",
+        "observedAt": "2026-10-11T07:20:15.457255Z",
+        "location": "Same explorer JSON API; bounded displayed page",
+        "excerpt": "Actual decoded exact-token records retrieved; not the prior empty JS shell. No complete history claim."
+      }
+    },
+    {
+      "_order": 2172,
+      "id": "source:2b80c4258617f171736ba165",
+      "value": {
+        "label": "Exact Pharos creation receipt",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x94e7d4d62c633038aa66b88624c0f4f8f17b34e63c022a9d2730ec6d1344f14b",
+        "observedAt": "2026-10-11T07:31:34.634366Z",
+        "location": "Successful receipt_contract_address and block header",
+        "excerpt": "Exact token created at block 9798306 / 2026-06-10T07:49:24Z; receipt_status=1."
+      }
+    },
+    {
+      "_order": 2173,
+      "id": "source:ecd0b5087ea326e274d141ca",
+      "value": {
+        "label": "Pinned exact Pharos CCIP emergency and rate-limit reads",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "observedAt": "2026-10-11T07:21:52.628Z",
+        "location": "J23SyrupUSDG-pharos-emergency.json; block 19949614 / 2026-10-11T07:20:53Z; hash 0x550a0d2795de1586eee9431a41ea8da8b14d9d48b70c16c9a7569fc4db85dcac",
+        "excerpt": "Exact token binding and single reciprocal lane verified; both global/selector curse calls false; rate bucket configs positive and not minimal emergency values."
+      }
+    },
+    {
+      "_order": 2174,
+      "id": "source:77b2d223088406b921aef8ce",
+      "value": {
+        "label": "Pinned exact Berachain bridge emergency reads",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:31:02.957Z",
+        "location": "J23SyrupUSDG-berachain-pool-getters.json and J23SyrupUSDG-berachain-emergency.json; block 27300000 / 2026-10-10T06:45:16Z; hash 0x3b4d2c75907a5ff93093e05ed41e204478a80c13b7e26dbf1b676f965ef4e196",
+        "excerpt": "Pool returns exact syzUSD token and single supported reciprocal lane. RMN global/selector curse calls return false; enabled rate bucket capacity/refill values are positive and not emergency minimal values."
+      }
+    },
+    {
+      "_order": 2175,
+      "id": "source:5dd8e31eb3a3836e17dbfe7a",
+      "value": {
+        "label": "Exact Berachain explorer events as displayed",
+        "url": "https://beratrail.io/address/0x11a292b4a8985bfe4ea19aad24793b4e1d91ba60/events?chainid=80094",
+        "observedAt": "2026-10-11T07:31:34.351166Z",
+        "location": "Reader-rendered exact chainid=80094 event tab; native request 403 separately recorded",
+        "excerpt": "Exact address labeled Yuzu Money syzUSD Token; displayed No results found. The display is bounded and is not treated as an independent complete indexed event archive."
+      }
+    },
+    {
+      "_order": 2176,
+      "id": "source:43aacbfb355c88a33fc18226",
+      "value": {
+        "label": "Exact Berachain pool verified source and ABI",
+        "url": "https://beratrail.io/address/0xe8a5517adedaebe99eb27633b95d412f81e5cff7/contract/80094/code",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Verified BurnMint token pool ABI",
+        "excerpt": "Exact pool ABI exposes token binding, RMN and rate-limit methods; do not transplant another deployment ABI."
+      }
+    },
+    {
+      "_order": 2177,
+      "id": "source:ab573afe15c24e5c81fa3951",
+      "value": {
+        "label": "Yuzu issuer launch lower-bound fallback",
+        "url": "https://x.com/YuzuMoneyX/status/1980650319198761171",
+        "observedAt": "2026-10-11T07:34:26Z",
+        "location": "Issuer go-live post October 21 2025 15:00:09 UTC and reply about minting/staking",
+        "excerpt": "Today, we go live. Mint yzUSD and stake it into syzUSD for yield. Used as issuer-launch fallback, not exact Berachain first activity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 292,
+      "id": "surface:78027ed9ca8ff1da8eaf99ae",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/YuzuMoneyX/status/2046480965858648245",
+        "finding": "Searched issuer announcements for yzUSD/syzUSD, bridge, LayerZero/CCIP and deployment chains. April19 precautionary OFT pause explicitly reports zero rsETH exposure, unaffected protocol and no losses; April21 primary explicitly resumes OFTs with prior 3/3 DVNs. July7 primary completes exclusive CCIP migration. A resolved precautionary pause without mint/supply-integrity failure is not disqualifying under CAMPAIGN-E; no exact-control compromise, unbacked mint, theft or stuck/lost supply found in named searches. Migration alone is not an incident or a proof of zero liabilities. This exact token was created after the April21 restoration; the earlier operational pause is not attributed to this later deployment."
+      }
+    },
+    {
+      "_order": 293,
+      "id": "surface:278a373745ab7f33bf8afe1f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic sei matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 294,
+      "id": "surface:003e259e44c249e6ae29aabf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0xb98b14d316d13f012d52f30a3d46641092ac6944#events",
+        "finding": "Exact sei:0xb98b14d316d13f012d52f30a3d46641092ac6944; first activity 2026-04-26T06:29:19Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0xd748f51fb5645b75c2dbd5713b3e8f2259c33771 token binding equals 0xb98b14d316d13f012d52f30a3d46641092ac6944; RMN proxy 0x32c67585da17839245c75d80d36c8cbd7d35e1a5. At sei block 235783673, hash 0x5879beac0db4e75ce322f0553e3d060578559ff1f3d2d74cc3f07a928c56976d, timestamp 2026-10-05T00:36:08.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 296,
+      "id": "surface:2d5bb6d0701fd5c545b6cfd2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12#events",
+        "finding": "Exact ethereum:0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12; first activity 2025-12-20T01:22:59Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0xd915adf1b64854dd312550f6831afa151e7b2590 token binding equals 0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12; RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81. At ethereum block 26165035, hash 0x4c99fc442509fee9bbad58d3dd0897deedc798a227975f81652bc6a5739c189e, timestamp 2026-10-10T22:30:23.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 297,
+      "id": "surface:750376f541f3960ad4fe2095",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x484be0540ad49f351eaa04eeb35df0f937d4e73f#events",
+        "finding": "Exact monad:0x484be0540ad49f351eaa04eeb35df0f937d4e73f; first activity 2025-11-22T06:04:12Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0x012247950ee154dc26d4514b84b3b60336c55ea5 token binding equals 0x484be0540ad49f351eaa04eeb35df0f937d4e73f; RMN proxy 0x99dfca5d88f4d9c023531f4403966b8d61562acd. At monad block 112037514, hash 0x92da147d5da59001e3230ee2a8fe1b9204fea48b2470a76b7b5680b5d0d8c2db, timestamp 2026-10-10T00:19:27.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 298,
+      "id": "surface:23bf2ad525beeed3a1ac5d7b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic hyperevm matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 299,
+      "id": "surface:5739e133b7164092d90ff4bc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x34c07f50c4f55b322e85deeb265d278e6af112e4#events",
+        "finding": "Exact hyperevm:0x34c07f50c4f55b322e85deeb265d278e6af112e4; first activity 2026-04-21T09:11:00Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0xd32ab76a165f1a716986ba8c58344e3df4397f5e token binding equals 0x34c07f50c4f55b322e85deeb265d278e6af112e4; RMN proxy 0x07f15e9813fbd007d38cf534133c0838f449ecfa. At hyperevm block 48213525, hash 0x993c90252413b8e0f64b0c0ba0935b5b7fe80c0e79244ff74a996fe54b129c35, timestamp 2026-10-11T00:50:12.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 1 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3300000000000000000000000, 38194440000000000000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance."
+      }
+    },
+    {
+      "_order": 300,
+      "id": "surface:ee8a915b966dc9e6528fbb58",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic plasma matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 301,
+      "id": "surface:5f379b46a4d6b2428a92e6ca",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0xc8a8df9b210243c55d31c73090f06787ad0a1bf6#events",
+        "finding": "Exact plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6; first activity 2025-10-10T13:10:10Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0x31672de4726227feb22f2dfbcfa985c71bea86b2 token binding equals 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6; RMN proxy 0xaef7a922931848d2e731d5914f428b4e851d1ad5. At plasma block 34738553, hash 0x80b115b28a99fb71aebbc3e25e262b15d57d2ee63568fb95a7f2e13624439d2f, timestamp 2026-10-11T00:51:17.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(3000000000000000000000000, 34722220000000000000), (3000000000000000000000000, 34722222222222222222), (3300000000000000000000000, 38194440000000000000), (3300000000000000000000000, 38194444444444444444)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 1095,
+      "id": "surface:7ff98ca26cb0d3f06d256b24",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://app.yuzu.money/bridge",
+        "finding": "Issuer bridge page explicitly lists syzUSD Pharos, Berachain and Aptos among eight lanes and displays All lanes healthy. Searched issuer posts for syzUSD/bridge plus each chain and incident/pause/exploit/hack/maintenance; no exact-control adverse report surfaced. This health display is issuer-reported, not an independent history census."
+      }
+    },
+    {
+      "_order": 1096,
+      "id": "surface:076cce477f4cb8f0a2a726ad",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/YuzuMoneyX/status/2046480965858648245",
+        "finding": "April 21 2026 issuer announcement confirms resumption after the precautionary LayerZero OFT pause with 3/3 DVN and no stated mint/supply-integrity failure. Do not turn that resolved legacy-rail precaution into an active CCIP suspension."
+      }
+    },
+    {
+      "_order": 1097,
+      "id": "surface:5f334c0ebc5b8e4e755659c6",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/YuzuMoneyX/status/2074480433233027222",
+        "finding": "July 7 2026 issuer announcement identifies CCIP as exclusive cross-chain infrastructure; the reviewed Aptos, Pharos and Berachain controls are independently bound below."
+      }
+    },
+    {
+      "_order": 1098,
+      "id": "surface:e7c0ba23b9098102e01135d1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP repository security page displays no published security advisories. This bounded provider disclosure surface is not a claim that CCIP has never had an incident."
+      }
+    },
+    {
+      "_order": 1099,
+      "id": "surface:4ccc787511b466d246545223",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Primary KelpDAO report says no other OApps, channels or transactions were compromised. The legacy Yuzu precaution was restored; do not fan this rail-level incident to these current CCIP controls."
+      }
+    },
+    {
+      "_order": 1100,
+      "id": "surface:7f75da5d5df05a815ab5c36f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/transactions/by_version/7070208365",
+        "finding": "Wave F API substitute: successful exact managed-token Initialize at version 7070208365, 2026-09-03T23:25:06.315844Z, naming metadata 0x5763307032c1971376260ca48cc627eb7cfde4d021aabc6bce9ffb9c7aa30619. Exact metadata owner and pool links independently confirmed in pinned resources."
+      }
+    },
+    {
+      "_order": 1101,
+      "id": "surface:6d3df9b63af78fa55f10f2b2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/accounts/0x6eb7fcdb24b42d3f831154c0b6de803a1a374780090846cee8be9948fddd27f2/events/10?limit=25",
+        "finding": "Exact token-owner event handle returns ten Mint events, including latest displayed version 7543391176 minted by the bound pool store 0x541b2fcaf72c091ef1890132aa488a60e217affd8ad62b76732273d4d9fd88b3. Bounded displayed activity, not a lifetime failure census."
+      }
+    },
+    {
+      "_order": 1102,
+      "id": "surface:05b85bdab879c1257b042b94",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://archive.mainnet.aptoslabs.com/v1/accounts/0x541b2fcaf72c091ef1890132aa488a60e217affd8ad62b76732273d4d9fd88b3/events/8?limit=25",
+        "finding": "Exact pool ConfigChanged handle shows one event at 7070209756: inbound capacity 3300000000000/rate 38194444 and outbound capacity 3000000000000/rate 34722222 for selector 9335212494177455608. At pinned ledger 7566350998 the current config-change counter is still one, and the published exact Move source emits on configuration changes; no emergency minimal-values configuration is displayed."
+      }
+    },
+    {
+      "_order": 1103,
+      "id": "surface:3d4c69801d70f084e781d38c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.mainnet.aptoslabs.com/v1/accounts/0x63a931666370f0bc0b2106bd3588c2ffb7631f6992770b0889c65929165bfb17/resources?ledger_version=7566350998",
+        "finding": "Pinned helper read at ledger 7566350998, block 1104699373 / 2026-10-11T07:13:59Z: exact CCIP RMN cursed_subjects.size=0. Earlier Cursed events at versions 4426088278 and 4670961991 were matched by Uncursed events and predate exact token creation 7070208365. No active curse on this control is inferred from rail history."
+      }
+    },
+    {
+      "_order": 1104,
+      "id": "surface:8f42ac71c8595498136a2dfb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x94e7d4d62c633038aa66b88624c0f4f8f17b34e63c022a9d2730ec6d1344f14b",
+        "finding": "Exact successful creation receipt for token 0x54df79d8edf36d15cd83fbedbdd90807fc828934 at block 9798306 / 2026-06-10T07:49:24Z. Recovered the explorer JSON API from its published client; no JS-shell emptiness is used."
+      }
+    },
+    {
+      "_order": 1105,
+      "id": "surface:eb10946c64049635b5f4f69c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x54df79d8edf36d15cd83fbedbdd90807fc828934/logs",
+        "finding": "Wave F same-explorer API substitute: exact token logs endpoint returns a total field of 25 and 25 displayed records, decoded as Transfer and Approval; no Pause/EmergencyStop event shown in this bounded page. The total field is not asserted to count the contract's lifetime history. No lifetime census or complete history is asserted."
+      }
+    },
+    {
+      "_order": 1106,
+      "id": "surface:d2c14524dcff3e4893bd138e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x00a495d9abc6587e06a6a5b1401eb7c20a66d1ec/logs",
+        "finding": "Exact pool logs endpoint displays 25 total logs and a bounded page of LockedOrBurned/ReleasedOrMinted activity; latest displayed LockedOrBurned is September 27 2026. This activity is not itself proof of incident absence."
+      }
+    },
+    {
+      "_order": 1107,
+      "id": "surface:4f9c9f2c6fb5158c01fbc369",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "finding": "Pinned helper read at block 19949614 / 2026-10-11T07:20:53Z binds pool 0x00a495d9abc6587e06a6a5b1401eb7c20a66d1ec to exact token, BurnMintTokenPool 1.6.1, selector 9335212494177455608 and RMN 0xf4486d70ebed800204898ec99c812661551471dc. Global and exact-selector isCursed calls false; inbound/outbound enabled rate buckets have non-minimal positive capacity and refill. No active emergency halt identified."
+      }
+    },
+    {
+      "_order": 1108,
+      "id": "surface:0257056ca70d76f658d32e76",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/YuzuMoneyX/status/1980650319198761171",
+        "finding": "Issuer October 21 2025 launch announcement explicitly says go live and mint yzUSD/stake syzUSD. Used only as CAMPAIGN-E permitted issuer-launch lower-bound fallback; not claimed to be the Berachain creation timestamp."
+      }
+    },
+    {
+      "_order": 1109,
+      "id": "surface:00a4489ad81f30d7d897620a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://beratrail.io/address/0x11a292b4a8985bfe4ea19aad24793b4e1d91ba60/events?chainid=80094",
+        "finding": "Wave F displayed-page substitute: reader-rendered exact Beratrail address/events tab labels Yuzu Money syzUSD Token and displays No results found. This is only what the tab displays, not proof that no events exist. Native page/API requests encountered 403, and Routescan reports chain not supported; those failed surfaces are not negative evidence."
+      }
+    },
+    {
+      "_order": 1110,
+      "id": "surface:7697fb7e77124b4742bdd228",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "finding": "Pinned helper reads at block 27300000 / 2026-10-10T06:45:16Z bind pool 0xe8a5517adedaebe99eb27633b95d412f81e5cff7 to exact token and selector 9335212494177455608; RMN 0x25943b8c30c47f4ef09ccf2bae315ebaf591881d returns global and exact-selector isCursed=false. Both enabled rate buckets have ordinary non-minimal capacity/refill. Combined with issuer all-lanes-healthy display; no active suspension identified. No lifetime event census required."
+      }
+    }
+  ]
+}

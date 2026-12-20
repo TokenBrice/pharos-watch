@@ -1,0 +1,77 @@
+{
+  "entries": [
+    {
+      "_order": 648,
+      "id": "uw-susdc-spark-cd291dccce296499",
+      "assetId": "susdc-spark",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R14)",
+      "sourcesRefs": [
+        "source:2f84a5e22c5dfa188b8c7c0d",
+        "source:99568a201c326220aade989a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:970153b789e4c3b4ed7fbfd0",
+        "surface:96b5fb03e720f77a9698219f",
+        "surface:0bb74bc20f19522a8ad6e093",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:0ba69c3093c947197928b211",
+        "surface:0d3030c1cbe3749b049964e4",
+        "surface:de223baf8864787215c81731",
+        "surface:bd94a60a932b8dfdc2b7fe2a"
+      ],
+      "rationale": "The exact savings claim has no disclosed complete downstream custody roster, legal segregation, bankruptcy-remoteness regime or attributable unknown-custody fraction. Reviewed product/risk docs, legal white paper (SPK-only; not savings rights), financial report, linked transparency surfaces and exact vault source. Non-custodial shares/intents and USDS backstop are not proof of safeguards for the taker-deployed book; no protections or zero unknown exposure are inferred."
+    },
+    {
+      "_order": 649,
+      "id": "uw-susdc-spark-9b5b22514b67dbc9",
+      "assetId": "susdc-spark",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bb712f786d4d05531807f7c8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R14)",
+      "sourcesRefs": [
+        "source:c71411bd311dc1025cbaab4c",
+        "source:5bd9a1598bb1174ab5748d82"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf9c151f60b4b8cb7aa671d",
+        "surface:970153b789e4c3b4ed7fbfd0",
+        "surface:96b5fb03e720f77a9698219f",
+        "surface:68faa4dca6f8f08ac2ca01a6",
+        "surface:0bb74bc20f19522a8ad6e093",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:0d3030c1cbe3749b049964e4",
+        "surface:bd94a60a932b8dfdc2b7fe2a"
+      ],
+      "rationale": "No whole-slice maximum realization bound is published for the taker-deployed aggregate. Docs disclose idle-only atomic withdrawal, typically-minutes refill/intents, a user-set expiry that can lapse unfilled, and historical venue-specific lags. Neither these nor the protocol financial report supplies a current exact savings aggregate realization maximum; do not translate average timing or request expiry into immediate/seven-day liquidity."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1836,
+      "id": "surface:bd94a60a932b8dfdc2b7fe2a",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d"
+    }
+  ]
+}

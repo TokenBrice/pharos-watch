@@ -1,0 +1,723 @@
+{
+  "entries": [
+    {
+      "_order": 380,
+      "id": "uw-usde-ethena-e5e042b07e93180e",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f9906611cba344777f696480",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:0eefe5fd03365914ba3f77af",
+        "source:7c3884860ea7da0736191a18"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:099cf211ba1018d28362bdbb",
+        "surface:fe4ebc480286d62253b1bcf2",
+        "surface:77a6d9b6900cd17e485b2aef",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:2fa1a0362cced0ab9e669a03",
+        "surface:8fb587246d6e18edfbe1683d",
+        "surface:41586ca570cf41e6ce206184",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The exact Liquid Cash bucket combines stables, DeFi lending, RWA and institutional loans. Public collateral amounts and category descriptions do not provide a reconciled holding-level maturity or whole-basket realization bound. Governance explicitly withholds lending-agreement terms. Liquid collateral, nominal daily redemption and rolling settlement cannot establish the maximum maturityDaysMax or liquidityHorizon of every claim in this bucket."
+    },
+    {
+      "_order": 381,
+      "id": "uw-usde-ethena-e2679eac55a24103",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f9906611cba344777f696480",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:48Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:0eefe5fd03365914ba3f77af",
+        "source:7c3884860ea7da0736191a18"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:099cf211ba1018d28362bdbb",
+        "surface:fe4ebc480286d62253b1bcf2",
+        "surface:77a6d9b6900cd17e485b2aef",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:2fa1a0362cced0ab9e669a03",
+        "surface:8fb587246d6e18edfbe1683d",
+        "surface:41586ca570cf41e6ce206184",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The exact Liquid Cash bucket combines stables, DeFi lending, RWA and institutional loans. Public collateral amounts and category descriptions do not provide a reconciled holding-level maturity or whole-basket realization bound. Governance explicitly withholds lending-agreement terms. Liquid collateral, nominal daily redemption and rolling settlement cannot establish the maximum maturityDaysMax or liquidityHorizon of every claim in this bucket."
+    },
+    {
+      "_order": 382,
+      "id": "uw-usde-ethena-beee4f4c9f30ad53",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b2e79de8a96c1e38f1f81206",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:e2030569237b8b90103e02f9",
+        "source:33eecf51be27f106c0095ac4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:220a99dc9c3da3ff5e341ceb",
+        "surface:d27587dab8ff97ab499e3a23",
+        "surface:9718b69141149c5f2eac014e",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The ETH/LST, BTC and SOL/XRP/BNB/Gold positions are disclosed as aggregate assets and venues, not complete realization/closeout schedules. No enforceable whole-slice liquidity horizon is published. The mixed Other claim retains class other because Gold identity and per-position hedge instrument scope remain unitemized; its exact maximum term cannot be established. ETH/BTC maturity is separately left structural N/A, not C. Native transferability, proposed hedges and typical PnL cycles are not whole-position USD liquidity bounds."
+    },
+    {
+      "_order": 383,
+      "id": "uw-usde-ethena-eeec74201933296f",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e92594f8416eb5673a729835",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:e2030569237b8b90103e02f9",
+        "source:33eecf51be27f106c0095ac4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:220a99dc9c3da3ff5e341ceb",
+        "surface:d27587dab8ff97ab499e3a23",
+        "surface:9718b69141149c5f2eac014e",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The ETH/LST, BTC and SOL/XRP/BNB/Gold positions are disclosed as aggregate assets and venues, not complete realization/closeout schedules. No enforceable whole-slice liquidity horizon is published. The mixed Other claim retains class other because Gold identity and per-position hedge instrument scope remain unitemized; its exact maximum term cannot be established. ETH/BTC maturity is separately left structural N/A, not C. Native transferability, proposed hedges and typical PnL cycles are not whole-position USD liquidity bounds."
+    },
+    {
+      "_order": 384,
+      "id": "uw-usde-ethena-4bdf71b9045455b3",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:0df9df38a7bd2ec6072c6c60",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:e2030569237b8b90103e02f9",
+        "source:33eecf51be27f106c0095ac4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:220a99dc9c3da3ff5e341ceb",
+        "surface:d27587dab8ff97ab499e3a23",
+        "surface:9718b69141149c5f2eac014e",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The ETH/LST, BTC and SOL/XRP/BNB/Gold positions are disclosed as aggregate assets and venues, not complete realization/closeout schedules. No enforceable whole-slice liquidity horizon is published. The mixed Other claim retains class other because Gold identity and per-position hedge instrument scope remain unitemized; its exact maximum term cannot be established. ETH/BTC maturity is separately left structural N/A, not C. Native transferability, proposed hedges and typical PnL cycles are not whole-position USD liquidity bounds."
+    },
+    {
+      "_order": 385,
+      "id": "uw-usde-ethena-51c42686afbaa4b5",
+      "assetId": "usde-ethena",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:0df9df38a7bd2ec6072c6c60",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R03)",
+      "sourcesRefs": [
+        "source:e2030569237b8b90103e02f9",
+        "source:33eecf51be27f106c0095ac4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:220a99dc9c3da3ff5e341ceb",
+        "surface:d27587dab8ff97ab499e3a23",
+        "surface:9718b69141149c5f2eac014e",
+        "surface:e64a96c22951d99759e9701f",
+        "surface:b8e9daa4f7dd7c4ae1fb74b5",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:eb6ac6db398913164a5737b2",
+        "surface:6c9a15167520d7d07c7ebc62"
+      ],
+      "rationale": "The ETH/LST, BTC and SOL/XRP/BNB/Gold positions are disclosed as aggregate assets and venues, not complete realization/closeout schedules. No enforceable whole-slice liquidity horizon is published. The mixed Other claim retains class other because Gold identity and per-position hedge instrument scope remain unitemized; its exact maximum term cannot be established. ETH/BTC maturity is separately left structural N/A, not C. Native transferability, proposed hedges and typical PnL cycles are not whole-position USD liquidity bounds."
+    },
+    {
+      "_order": 1728,
+      "id": "rs2-011-usde-equity-reserve-liquidity-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:bdb99ffa0ba4e38e65fadfc7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:0063de319210ab90089be41b",
+        "source:171bf44d8b0f9d1a86456005",
+        "source:620fe91350a0ea2123beb2c1",
+        "source:0f277255f9c11140efaaf61c",
+        "source:9488b57ebab08e4e38ee7309"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole Equity RWA basis slice of USDe backing (captured exposure reserve:bdb99ffa0ba4e38e65fadfc7). The issuer's live category endpoint identifies the bucket as Equity and RWA Basis with constituent tickers CRCL, GOOGL, INTC, MSTR, MU, SNDK, SPCX and GOLD at 1.114% of backing and publishes no strategy description, hedge construction, venue, settlement term or exit horizon for them. The per-position payload itemises asset and venue rows with USD amounts and no tenor or realization field, and the published backing-asset pages document crypto basis, tokenised gold, DeFi lending, institutional lending, RWA fixed income and credit, and liquid stablecoins without an equities page. The RWA page states only that eligible products are selected with attention to liquidity under stress and their ability to be exited at predictable values, which is a selection criterion rather than an interval. No issuer surface states how long the equity-basis positions take to turn into USD cash, so the horizon remains undisclosed; no immediate or at-par reading is inferred from the ticker list or the published share of book."
+    },
+    {
+      "_order": 1729,
+      "id": "rs2-011-usde-equity-reserve-maturity-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:bdb99ffa0ba4e38e65fadfc7",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:0063de319210ab90089be41b",
+        "source:171bf44d8b0f9d1a86456005",
+        "source:620fe91350a0ea2123beb2c1",
+        "source:9488b57ebab08e4e38ee7309",
+        "source:c15a7574b42a78165a487f70"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The required maturityDaysMax is the largest maturity in the same Equity RWA basis slice (captured exposure reserve:bdb99ffa0ba4e38e65fadfc7). The issuer publishes no term, tenor or maturity for any constituent: the category endpoint returns only category, USD amount, ticker list and share, the position payload has no maturity field, and the backing-asset pages carry no maturity data for this bucket. The published RWA page describes tokenised short-duration government debt and liquid credit instruments without a maturity ladder, and no equity-basis page exists in the complete documentation index. Because this datum admits only a stated hard maximum, and the model forbids converting a weighted average, an index band or an assumption that equities have no maturity into maturityDaysMax, the datum remains undisclosed."
+    },
+    {
+      "_order": 1730,
+      "id": "rs2-011-usde-solana-oft-control-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usde-ethena:7588c2a9f81fcf19e0c5",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usde-ethena:7588c2a9f81fcf19e0c5"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3",
+        "source:9488b57ebab08e4e38ee7309"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The control inventory for the Solana USDe deployment DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT is known, but its authority and economic semantics are not published. Ethena's published control surfaces scope the Ethereum core contracts: the multisig matrix lists Owner, Admin, Gatekeeper, Minter and Redeemer roles with their functions for mint, redeem, collateral and custodian administration, and the key-addresses page publishes the chain roster, the per-chain token addresses and per-chain multisig Safe or Squads links. Neither surface maps those multisigs to this deployment's token-level authority (owner, delegate, mint or burn, pause, rate-limit or upgrade control), states a cap or supply-bound semantics, or publishes claim-impairment and economic-loss terms for USDe minted on Solana. Solana is one of the three chains whose token address differs from the shared EVM address set, and the published Solana multisig is a Squads link with no stated scope over this token. The complete documentation index contains no bridge, OFT or cross-chain section. The datum therefore remains issuer-undisclosed rather than favourable, and no favourable inference is drawn from the existence of a published multisig address."
+    },
+    {
+      "_order": 1731,
+      "id": "rs2-011-usde-solana-oft-incident-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usde-ethena:7588c2a9f81fcf19e0c5",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:9488b57ebab08e4e38ee7309",
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The required incidentState datum is a deployment-scoped incident disposition for the Solana USDe token DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT. The issuer publishes no incident register, security-notice feed or deployment-level incident disposition on any surface listed in its complete documentation index, and the index contains no status, incident or security page. The evidence retained on this gap before this review is exposure of pinned RPC reads and third-party incident trackers, not an issuer disposition for this deployment. For the exact route, solana is one of the three chains whose token address differs from the shared EVM address set, and the published Solana multisig is a Squads link with no stated scope over this token. This review records nondisclosure only: it does not assert that no incident occurred, and no adverse fact is authored from the absence of a notice."
+    },
+    {
+      "_order": 1732,
+      "id": "rs2-011-usde-bsc-oft-control-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usde-ethena:8c28d8f3132ee007ea60",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usde-ethena:8c28d8f3132ee007ea60"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3",
+        "source:9488b57ebab08e4e38ee7309"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The control inventory for the BNB Smart Chain USDe deployment 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 is known, but its authority and economic semantics are not published. Ethena's published control surfaces scope the Ethereum core contracts: the multisig matrix lists Owner, Admin, Gatekeeper, Minter and Redeemer roles with their functions for mint, redeem, collateral and custodian administration, and the key-addresses page publishes the chain roster, the per-chain token addresses and per-chain multisig Safe or Squads links. Neither surface maps those multisigs to this deployment's token-level authority (owner, delegate, mint or burn, pause, rate-limit or upgrade control), states a cap or supply-bound semantics, or publishes claim-impairment and economic-loss terms for USDe minted on BNB Smart Chain. The same 0x5d3a1f... address is reused on most L2 deployments, so the published address table does not distinguish this deployment's control from the others, and the published BNB Safe link states no scope over this token. The complete documentation index contains no bridge, OFT or cross-chain section. The datum therefore remains issuer-undisclosed rather than favourable, and no favourable inference is drawn from the existence of a published multisig address."
+    },
+    {
+      "_order": 1733,
+      "id": "rs2-011-usde-ton-oft-control-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usde-ethena:97bc37303f95621fc7b9",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usde-ethena:97bc37303f95621fc7b9"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3",
+        "source:9488b57ebab08e4e38ee7309"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The control inventory for the TON USDe deployment EQAIb6KmdfdDR7CN1GBqVJuP25iCnLKCvBlJ07Evuu2dzP5f is known, but its authority and economic semantics are not published. Ethena's published control surfaces scope the Ethereum core contracts: the multisig matrix lists Owner, Admin, Gatekeeper, Minter and Redeemer roles with their functions for mint, redeem, collateral and custodian administration, and the key-addresses page publishes the chain roster, the per-chain token addresses and per-chain multisig Safe or Squads links. Neither surface maps those multisigs to this deployment's token-level authority (owner, delegate, mint or burn, pause, rate-limit or upgrade control), states a cap or supply-bound semantics, or publishes claim-impairment and economic-loss terms for USDe minted on TON. The key-addresses page publishes no TON multisig row at all, so even the controlling address set for this deployment is not published. The complete documentation index contains no bridge, OFT or cross-chain section. The datum therefore remains issuer-undisclosed rather than favourable, and no favourable inference is drawn from the existence of a published multisig address."
+    },
+    {
+      "_order": 1734,
+      "id": "rs2-011-usde-ton-oft-incident-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usde-ethena:97bc37303f95621fc7b9",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "ton:EQAIb6KmdfdDR7CN1GBqVJuP25iCnLKCvBlJ07Evuu2dzP5f",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:9488b57ebab08e4e38ee7309",
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The required incidentState datum is a deployment-scoped incident disposition for the TON USDe token EQAIb6KmdfdDR7CN1GBqVJuP25iCnLKCvBlJ07Evuu2dzP5f. The issuer publishes no incident register, security-notice feed or deployment-level incident disposition on any surface listed in its complete documentation index, and the index contains no status, incident or security page. The evidence retained on this gap before this review is exposure of pinned RPC reads and third-party incident trackers, not an issuer disposition for this deployment. For the exact route, the key-addresses page publishes no TON multisig row at all, so even the controlling address set for this deployment is not published. This review records nondisclosure only: it does not assert that no incident occurred, and no adverse fact is authored from the absence of a notice."
+    },
+    {
+      "_order": 1735,
+      "id": "rs2-011-usde-deployment-controls-20261030",
+      "assetId": "usde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:c9469b5f592bae7d7b13af82",
+        "source:a5ef20dbd3cd6bd083143be3",
+        "source:9488b57ebab08e4e38ee7309"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d31724e47ff7ab53952fdae",
+        "surface:ba2bdd1d43dad4489a5ea282",
+        "surface:a5ca284fa0b1bc00f9896794",
+        "surface:b12b8980d44ed3d9a0f0e4da",
+        "surface:c4d007ce9b7c6d55e1a9a52f",
+        "surface:41e0c70bd6d0f9563c99d9b8",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7144edab094e07d595823a17"
+      ],
+      "rationale": "The asset-wide deployment-controls status stays bounded because independently identified deployment authorities outside the Ethereum core contract set remain unresolved. Ethena publishes an Ethereum core role matrix (Owner, Admin, Gatekeeper, Minter, Redeemer and their functions) and a per-chain token-address and multisig roster, but publishes no control register that binds each bridged deployment to an authority, a cap or supply bound, economic-loss and claim-impairment terms, and an incident disposition. The three non-Ethereum USDe deployments in this cluster (Solana DEkqHyPN..., BNB Smart Chain 0x5d3a1f..., TON EQAIb6Km...) carry no published token-level authority semantics, TON has no published multisig row, and no surface states which key may change bridge configuration. The complete documentation index contains no bridge, OFT, incident or status section. The missing reconciliation, cap, economic-loss and incident semantics are therefore issuer-undisclosed rather than a reader defect, and the pillar stays bounded."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 445,
+      "id": "source:0eefe5fd03365914ba3f77af",
+      "value": {
+        "url": "https://gov.ethenafoundation.com/t/proposal-maple-and-anchorage-digital-as-direct-lending-partners/756",
+        "observedAt": "2026-10-03T22:49:40Z",
+        "datumAsOf": "2026-03-10",
+        "location": "Ethena Labs Research proposal, Summary",
+        "excerpt": "While the specific terms of the agreements can’t be shared publicly for confidentiality reasons",
+        "assertion": "Institutional lending agreements embedded in Liquid Cash are confidential; no whole-basket maximum maturity or realization horizon is disclosed."
+      }
+    },
+    {
+      "_order": 446,
+      "id": "source:7c3884860ea7da0736191a18",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-assets/institutional-lending.md",
+        "observedAt": "2026-10-03T22:49:40Z",
+        "datumAsOf": null,
+        "location": "Institutional lending mechanics",
+        "excerpt": "Under these arrangements, an institutional borrower receives a loan of stable assets and posts collateral worth more than the value borrowed.",
+        "assertion": "Loans are actual claims, not immediately liquid cash merely because their pledged collateral is liquid."
+      }
+    },
+    {
+      "_order": 447,
+      "id": "source:e2030569237b8b90103e02f9",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-custody-and-security/overview/off-exchange-settlement-in-detail.md",
+        "observedAt": "2026-10-03T22:49:40Z",
+        "datumAsOf": null,
+        "location": "Management of Risks, accessibility and availability",
+        "excerpt": "Any of these abilities being unavailable or degraded would impede the trading workflows & availability of the **mint**/**redeem** *USDe* functionality.",
+        "assertion": "Custodial access and closeout depend on external operations; rolling four-hour PnL settlement is not a whole-position realization maximum."
+      }
+    },
+    {
+      "_order": 448,
+      "id": "source:33eecf51be27f106c0095ac4",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-assets/non-crypto-basis-trade.md",
+        "observedAt": "2026-10-03T22:52:31Z",
+        "datumAsOf": null,
+        "location": "Non-crypto basis trade",
+        "excerpt": "A perpetual contract referencing the spot price of a commodity is treated differently from a cash-settled synthetic contract",
+        "assertion": "The other bucket includes heterogeneous crypto and Gold; generic proposed hedges do not identify every current claim or its term maximum."
+      }
+    },
+    {
+      "_order": 2415,
+      "id": "source:0063de319210ab90089be41b",
+      "value": {
+        "url": "https://app.ethena.fi/api/collateral-breakdown",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "breakdown[] entry with category \"Equity and RWA Basis\"",
+        "excerpt": "\"category\": \"Equity and RWA Basis\", \"usdAmount\": 50888277, \"assets\": \"CRCL, GOOGL, INTC, MSTR, MU, SNDK, SPCX, GOLD\", \"percentage\": 0.01114133136275939",
+        "assertion": "The issuer's live category endpoint identifies the equity/RWA basis bucket and its constituent tickers with a USD amount and share only; no per-position hedge, venue, term, maturity or realization horizon is published for those positions."
+      }
+    },
+    {
+      "_order": 2416,
+      "id": "source:171bf44d8b0f9d1a86456005",
+      "value": {
+        "url": "https://app.ethena.fi/api/positions/current/collateral",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "collateral[] rows; payload timestamp 1793336355",
+        "excerpt": "\"asset\": \"Liquid Cash\", \"exchange\": \"Unallocated\", \"timestamp\": 1793336355, \"usdAmount\": 3912119393",
+        "assertion": "The per-position payload itemises asset and venue rows with USD amounts at payload timestamp 1793336355 and carries no tenor, maturity, settlement or exit-liquidity field for any row."
+      }
+    },
+    {
+      "_order": 2417,
+      "id": "source:620fe91350a0ea2123beb2c1",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-assets/real-world-assets-rwa.md",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "Real World Assets (RWA), paragraphs 3 and 5",
+        "excerpt": "The protocol is extending this exposure into high-liquidity real-world assets beyond treasury bills - including tokenised, liquid fixed income and credit instruments selected for low volatility, relatively strong liquidity and settlement terms, and their ability to be exited at predictable values.",
+        "assertion": "The RWA page states selection criteria for RWA eligibility and publishes no equity-basis strategy description, no exit or realization interval and no maturity bound for any RWA or equity position."
+      }
+    },
+    {
+      "_order": 2418,
+      "id": "source:0f277255f9c11140efaaf61c",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-assets/overview.md",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "Backing assets Overview, category list and closing paragraph",
+        "excerpt": "New backing assets and strategies are introduced subject to governance and review by Ethena's Risk Committee, which sets exposure limits, eligibility criteria, and risk parameters for each category. The allocation across categories is dynamic and is published on the Transparency dashboard.",
+        "assertion": "The backing overview enumerates the category pages (non-crypto basis trades, DeFi lending, institutional lending, real-world assets, liquid stablecoins) and publishes no equity-specific page, term structure or realization horizon."
+      }
+    },
+    {
+      "_order": 2419,
+      "id": "source:9488b57ebab08e4e38ee7309",
+      "value": {
+        "url": "https://docs.ethena.fi/llms.txt",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Complete documentation index",
+        "excerpt": "- [Non-Crypto Basis Trade](https://docs.ethena.fi/backing-assets/non-crypto-basis-trade.md)\n- [DeFi Lending](https://docs.ethena.fi/backing-assets/defi-lending.md)\n- [Institutional Lending](https://docs.ethena.fi/backing-assets/institutional-lending.md)\n- [Real World Assets (RWA)](https://docs.ethena.fi/backing-assets/real-world-assets-rwa.md)\n- [Liquid Stablecoins](https://docs.ethena.fi/backing-assets/liquid-stablecoins.md)",
+        "assertion": "The published documentation index lists every backing-asset, technical-design and resource page and contains no bridge, OFT, cross-chain, equity-basis, incident-register or status page."
+      }
+    },
+    {
+      "_order": 2420,
+      "id": "source:c15a7574b42a78165a487f70",
+      "value": {
+        "url": "https://docs.ethena.fi/backing-assets/non-crypto-basis-trade.md",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "Non-Crypto Basis Trade, paragraphs 2 to 4",
+        "excerpt": "One such market is tokenised gold: the protocol would hold tokenised gold - such as PAXG and XAUT - as a spot backing asset and open corresponding short positions in gold perpetual futures",
+        "assertion": "The non-crypto basis page documents the tokenised-gold extension with governance approval criteria and no equities description, maturity statement or exit-horizon statement."
+      }
+    },
+    {
+      "_order": 2421,
+      "id": "source:c9469b5f592bae7d7b13af82",
+      "value": {
+        "url": "https://docs.ethena.fi/technical-design/key-addresses.md",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": null,
+        "location": "Token Contracts on Other Chains table and Multisig Wallets section",
+        "excerpt": "With the exceptions of Solana, ZKSync, and Zircuit, token addresses on all chains are identical ... Dev ... 5/11 signers. Owner of Ethena's deployed mainnet smart contracts & able to modify contract parameters.",
+        "assertion": "The issuer publishes the chain roster, per-chain token addresses and per-chain multisig Safe/Squads links, but no per-deployment bridge authority, mint/burn cap, DVN or executor configuration, pause authority or incident disposition for those deployments."
+      }
+    },
+    {
+      "_order": 2422,
+      "id": "source:a5ef20dbd3cd6bd083143be3",
+      "value": {
+        "url": "https://docs.ethena.fi/technical-design/key-trust-assumptions/matrix-of-multisig-and-timelocks.md",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": null,
+        "location": "Roles table (Owner, Admin, Gatekeepers, Minter, Redeemer)",
+        "excerpt": "Owner | Yes, Ethena org | 1 | transferOwnership, add/remove supported collateral asset, add/remove custodian addresses, setUSDe address",
+        "assertion": "The published role matrix scopes Ethereum core mint/redeem roles and their functions; it publishes no role, cap, pause or incident semantics for the bridged OFT deployments."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1100,
+      "id": "surface:ba2bdd1d43dad4489a5ea282",
+      "value": "https://docs.ethena.fi/backing-assets/overview.md"
+    },
+    {
+      "_order": 1101,
+      "id": "surface:099cf211ba1018d28362bdbb",
+      "value": "https://docs.ethena.fi/backing-assets/institutional-lending.md"
+    },
+    {
+      "_order": 1102,
+      "id": "surface:fe4ebc480286d62253b1bcf2",
+      "value": "https://docs.ethena.fi/backing-assets/liquid-stablecoins.md"
+    },
+    {
+      "_order": 1103,
+      "id": "surface:77a6d9b6900cd17e485b2aef",
+      "value": "https://docs.ethena.fi/backing-assets/defi-lending.md"
+    },
+    {
+      "_order": 1104,
+      "id": "surface:a5ca284fa0b1bc00f9896794",
+      "value": "https://docs.ethena.fi/backing-assets/real-world-assets-rwa.md"
+    },
+    {
+      "_order": 1105,
+      "id": "surface:2fa1a0362cced0ab9e669a03",
+      "value": "https://gov.ethenafoundation.com/t/ethena-s-june-2026-governance-update/808"
+    },
+    {
+      "_order": 1106,
+      "id": "surface:8fb587246d6e18edfbe1683d",
+      "value": "https://gov.ethenafoundation.com/t/announcement-ethena-foundation-risk-committee-re-election-aug-2026/811"
+    },
+    {
+      "_order": 1107,
+      "id": "surface:41586ca570cf41e6ce206184",
+      "value": "https://gov.ethenafoundation.com/t/proposal-maple-and-anchorage-digital-as-direct-lending-partners/756"
+    },
+    {
+      "_order": 1108,
+      "id": "surface:e64a96c22951d99759e9701f",
+      "value": "https://docs.ethena.fi/resources/custodian-attestations.md"
+    },
+    {
+      "_order": 1109,
+      "id": "surface:b8e9daa4f7dd7c4ae1fb74b5",
+      "value": "https://ethena.fi/blog/custodian-attestations-of-assets-backing-usde-august-3"
+    },
+    {
+      "_order": 1110,
+      "id": "surface:41e0c70bd6d0f9563c99d9b8",
+      "value": "https://app.ethena.fi/api/positions/current/collateral"
+    },
+    {
+      "_order": 1111,
+      "id": "surface:c4d007ce9b7c6d55e1a9a52f",
+      "value": "https://app.ethena.fi/api/collateral-breakdown"
+    },
+    {
+      "_order": 1112,
+      "id": "surface:b12b8980d44ed3d9a0f0e4da",
+      "value": "https://docs.ethena.fi/backing-assets/non-crypto-basis-trade.md"
+    },
+    {
+      "_order": 1113,
+      "id": "surface:220a99dc9c3da3ff5e341ceb",
+      "value": "https://docs.ethena.fi/protocol-overview/underlying-derivatives/futures-vs-perpetuals.md"
+    },
+    {
+      "_order": 1114,
+      "id": "surface:d27587dab8ff97ab499e3a23",
+      "value": "https://docs.ethena.fi/protocol-overview/risks/backing-assets-risk.md"
+    },
+    {
+      "_order": 1115,
+      "id": "surface:9718b69141149c5f2eac014e",
+      "value": "https://docs.ethena.fi/backing-custody-and-security/overview/off-exchange-settlement-in-detail.md"
+    },
+    {
+      "_order": 3334,
+      "id": "surface:7144edab094e07d595823a17",
+      "value": "https://docs.ethena.fi/technical-design/key-trust-assumptions/matrix-of-multisig-and-timelocks.md"
+    }
+  ]
+}

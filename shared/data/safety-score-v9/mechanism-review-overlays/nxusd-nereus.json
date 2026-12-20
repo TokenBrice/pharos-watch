@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 153,
+      "assetId": "nxusd-nereus",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Nereus pinned Avalanche deployments (17 Cauldron addresses and per-market configuration)",
+          "url": "https://github.com/nereusfinance/nereus-stablecoin-core/tree/e75e91b072a9d2346503383aafa2d40abc7ea582/deployments/avalanche"
+        },
+        {
+          "label": "Nereus pinned CauldronV2 source (immediate permissionless liquidation, per-market LTV and liquidation multiplier, no backstop or settlement module)",
+          "url": "https://github.com/nereusfinance/nereus-stablecoin-core/blob/e75e91b072a9d2346503383aafa2d40abc7ea582/contracts/CauldronV2.sol"
+        },
+        {
+          "label": "Avalanche C-Chain RPC used for the journaled eth_call reads at block 90768855",
+          "url": "https://api.avax.network/ext/bc/C/rpc"
+        },
+        {
+          "label": "Nereus Finance documentation (overcollateralized borrow model)",
+          "url": "https://docs.nereus.finance/"
+        },
+        {
+          "label": "Avalanche NXUSD verified source (owner-minted token behind the Cauldron borrow markets)",
+          "url": "https://routescan.io/address/0xf14f4ce569cb3679e99d5059909e23b07bd2f387/contract/43114/code"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 at Avalanche block 90768855 via cast eth_call against https://api.avax.network/ext/bc/C/rpc (evidence: agents/tmp/mech3-parts/evidence/nxusd-nereus.json). All 17 debt-bearing Avalanche Cauldrons from the pinned Nereus deployment manifest were enumerated; per market, totalCollateralShare was converted through BentoBox toAmount and valued at the Cauldron's cached exchangeRate, giving system collateral value 14,078,700.59 NXUSD against totalBorrow.elastic of 6,626,329.10 NXUSD, a collateralizationRatio of 2.124661. The permissioned WXT Cauldron dominates both sides (75.07% of debt; collateralization 2.391); excluding it the ratio is 1.321497, and live bad debt of about 5,748 NXUSD sits unresolved across the JOE and MIM/WAVAX LP cauldrons. Per-market maximum LTVs of 50-90% and liquidation multipliers of 105%-112.5% were verified on-chain in the 2026-07-14 review at block 90297313 (pinned deployments and CauldronV2 source), and this review re-verified collateral, debt, and rate state at block 90768855: adequate collateralizationParameters. Liquidation is immediate and permissionless - any caller repays a borrower's NXUSD debt and receives BentoBox collateral shares at the market multiplier, with optional atomic callback - adequate liquidationMechanics. backstop is limited: the reviewed deployments and CauldronV2 source define no Stability Pool, insurance pool, or protocol-funded shortfall mechanism, so liquidation depends entirely on external caller capital. branchIsolation is adequate: each Cauldron is a separate per-collateral contract with its own oracle, LTV, and multiplier, and no cross-market debt socialization exists in the reviewed source. shutdownAndBadDebt is limited: the source defines no global settlement or write-off, unliquidated debt remains assigned to borrower positions (the observed ~5.7K NXUSD bad debt persists), and the owner Safe's rate-limited direct mint (15% of supply per 24h) is not a bad-debt facility. structuralRedemption is limited: the Cauldron design offers no holder redemption path, so exit relies on secondary markets and borrow/repay arbitrage. Not established: any Polygon-side NXUSDV2 borrow markets (not enumerated here), the freshness of each Cauldron's cached exchangeRate (the oracle wrappers perform no updatedAt check; implied prices at the pinned block were plausible: BTC.b/WBTC.e about $59.4-59.7K, WETH.e about $1,633), and why Avalanche debt (6.63M) sits below cross-chain supply (~7.7M) beyond the documented owner mint path.",
+      "metrics": {
+        "collateralizationRatio": 2.124661,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "All 17 live Cauldrons liquidate through external callers who supply their own NXUSD to repay borrower debt; the reviewed deployments and CauldronV2 source define no stability pool, insurance fund, or other protocol-committed capital, so there is no committed liquidation capacity to measure.",
+          "sourceUrl": "https://github.com/nereusfinance/nereus-stablecoin-core/blob/e75e91b072a9d2346503383aafa2d40abc7ea582/contracts/CauldronV2.sol"
+        }
+      },
+      "analogousMetrics": {
+        "exWxtCollateralizationRatio": 1.321497,
+        "wxtDebtShare": 0.750713,
+        "observedBadDebtNxusd": 5747.9
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

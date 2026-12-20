@@ -1,0 +1,443 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 255,
+      "reviewId": "i26gbpmb-krwq-iq-2228f83dfd44916ddfba-20261011",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x44c3950a6ed303c863a6568ea18c1a01e504ffd2",
+        "controlIds": [
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation",
+          "krwq-polygon-oft-layerzero-endpoint",
+          "krwq-polygon-oft-owner-safe",
+          "krwq-polygon-proxy-admin-safe"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1771231493,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b2a6dd717eb471502370105e",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:732a4c54d414d4aa0b23ab10"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:ed1c855944dad33dd85a8b94",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:41656a4374570e09aa56c5b7",
+        "source:6e9f1a426ef2824cbe533130",
+        "source:65e231b4a5db9aa2991d0452",
+        "source:021c6a40fc4a55bd28323ce4"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 256,
+      "reviewId": "i26gbpmb-krwq-iq-59339268022504fe3fbd-20261011",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6",
+        "controlIds": [
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-fraxtal-oft-layerzero-endpoint",
+          "krwq-fraxtal-oft-owner-safe",
+          "krwq-fraxtal-proxy-admin-safe",
+          "krwq-layerzero-dvn-validation"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1762860835,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b2a6dd717eb471502370105e",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:6199c0ac8706825785659fc3"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:ed1c855944dad33dd85a8b94",
+        "source:e59c4b75b9909f7bfed0a47c",
+        "source:a25c7274a3d9e2e7515ef5bb",
+        "source:372051c927b78ac34997dbde",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 257,
+      "reviewId": "i26gbpmb-krwq-iq-db8b023cab0f8aaa874b-20261011",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x370923d39f139c64813f173a1bf0b4f9ba36a24f",
+        "controlIds": [
+          "krwq-base-oft-layerzero-endpoint",
+          "krwq-base-oft-owner-safe",
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1758213305,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b2a6dd717eb471502370105e",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:7f3b40208e558184963ef0e0"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:ed66f30b8dcb7a0b063f5825",
+        "source:66e640f6b1ef9f15efd2a86f",
+        "source:4300fe83dae60a4f0972b2d9",
+        "source:ed1c855944dad33dd85a8b94",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 522,
+      "reviewId": "j25fpi-krwq-iq-6a075fb781523ff9a9e3-20261011",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "morph-l2:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+        "controlIds": [
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation",
+          "krwq-morph-oft-layerzero-endpoint"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:39:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1771389882,
+      "windowEndSec": 1791704372,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b2a6dd717eb471502370105e",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:be84894ff75ae2fdb1e3a994"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:ed1c855944dad33dd85a8b94",
+        "source:acb2dd2aaed2ae1de3b809ac",
+        "source:a320fef07293d7ee46252fa5",
+        "source:82c2af930860a524582063e2",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:b28a597ba1ddb00bdd4a5f92"
+      ]
+    },
+    {
+      "_order": 523,
+      "reviewId": "j25fpi-krwq-iq-ea1df4b3b3d652f7a967-20261011",
+      "assetId": "krwq-iq",
+      "scope": {
+        "kind": "control",
+        "routeId": "codex:0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16",
+        "controlIds": [
+          "krwq-codex-oft-layerzero-endpoint",
+          "krwq-ethereum-oft-adapter-safe",
+          "krwq-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:39:32Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J25FPI)",
+      "windowStartSec": 1768396081,
+      "windowEndSec": 1791704372,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b2a6dd717eb471502370105e",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:15064e2ac0343af4ae089e45"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:ed1c855944dad33dd85a8b94",
+        "source:25dd5aa1139d43d2dd0a918d",
+        "source:f5422e0b2b020ebb59cfcab8",
+        "source:c3dac125b97c972f6e18828e",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:e8764ed22d2d00ed372fb839"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1194,
+      "id": "source:ed1c855944dad33dd85a8b94",
+      "value": {
+        "label": "Issuer KRWQ bridge design and launch disclosure",
+        "url": "https://blog.iqai.com/krwq-the-first-korean-won-stablecoin-on-base/",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "October30 2025 launch; LayerZero OFT/Stargate design",
+        "excerpt": "KRWQ launch on Base; LayerZero OFT and Stargate cross-chain design."
+      }
+    },
+    {
+      "_order": 1195,
+      "id": "source:41656a4374570e09aa56c5b7",
+      "value": {
+        "label": "Verified same-chain KRWQOFT current implementation ABI",
+        "url": "https://polygonscan.com/address/0x1dcb966101Be76a6a06Ac0f9EbFB7587AB1A77a8#code",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Full verified current ABI behind the exact destination proxy",
+        "excerpt": "KRWQOFT; no pause/paused/freeze/frozen or equivalent local emergency-state getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1196,
+      "id": "source:6e9f1a426ef2824cbe533130",
+      "value": {
+        "label": "Exact displayed KRWQ proxy and activity",
+        "url": "https://polygonscan.com/address/0x44c3950a6ed303c863a6568ea18c1a01e504ffd2#events",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Current verified proxy/implementation mapping and bounded activity; scout observed Polygon/Fraxtal server time06:15:24UTC",
+        "excerpt": "latest25 of59 transactions; latest Send; dedicated /txsEvents403; displayed address transaction table, not a decoded event table"
+      }
+    },
+    {
+      "_order": 1197,
+      "id": "source:65e231b4a5db9aa2991d0452",
+      "value": {
+        "label": "Exact KRWQ proxy inception",
+        "url": "https://polygonscan.com/tx/0x2a36fd5b271fd40f6c248da0cc928cac66c0d58243ccf1d98541c736b1a707dc",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Creator transaction block83055735",
+        "excerpt": "2026-02-16T08:44:53Z"
+      }
+    },
+    {
+      "_order": 1198,
+      "id": "source:e59c4b75b9909f7bfed0a47c",
+      "value": {
+        "label": "Verified same-chain KRWQOFT current implementation ABI",
+        "url": "https://fraxscan.com/address/0x07Fb13555085cEdb41546D5dEB58eEDeb6791874#code",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Full verified current ABI behind the exact destination proxy",
+        "excerpt": "KRWQOFT; no pause/paused/freeze/frozen or equivalent local emergency-state getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1199,
+      "id": "source:a25c7274a3d9e2e7515ef5bb",
+      "value": {
+        "label": "Exact displayed KRWQ proxy and activity",
+        "url": "https://fraxscan.com/address/0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6#events",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Current verified proxy/implementation mapping and bounded activity; scout observed Polygon/Fraxtal server time06:15:24UTC",
+        "excerpt": "latest25 of114 transactions with Send/Approve; dedicated /txsEvents404; displayed address transaction table, not a decoded event table"
+      }
+    },
+    {
+      "_order": 1200,
+      "id": "source:372051c927b78ac34997dbde",
+      "value": {
+        "label": "Exact KRWQ proxy inception",
+        "url": "https://fraxscan.com/tx/0x738f354749ee17b2f91231c1e1265d2f76f380b5ac47c6557185f28545bbf22b",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Creator transaction block28025062",
+        "excerpt": "2025-11-11T11:33:55Z"
+      }
+    },
+    {
+      "_order": 1201,
+      "id": "source:ed66f30b8dcb7a0b063f5825",
+      "value": {
+        "label": "Exact displayed KRWQ proxy and activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x370923d39f139c64813f173a1bf0b4f9ba36a24f/logs",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Current verified proxy/implementation mapping and bounded activity; scout observed Polygon/Fraxtal server time06:15:24UTC",
+        "excerpt": "decoded latest logs include Transfer at52451965 /2026-10-11T04:34:37Z; bounded paginated page"
+      }
+    },
+    {
+      "_order": 1202,
+      "id": "source:66e640f6b1ef9f15efd2a86f",
+      "value": {
+        "label": "Verified same-chain KRWQOFT current implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x394B2763895d648Abcd84c191C2A12ff9504de27",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Full verified current ABI behind the exact destination proxy",
+        "excerpt": "KRWQOFT; no pause/paused/freeze/frozen or equivalent local emergency-state getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1203,
+      "id": "source:4300fe83dae60a4f0972b2d9",
+      "value": {
+        "label": "Exact KRWQ proxy inception",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x08c45b1dbfe0596c7a4452b3b15ed4afcf2d9c5c73b87384f475b01eae54d316",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Creator transaction block35711979",
+        "excerpt": "2025-09-18T16:35:05Z"
+      }
+    },
+    {
+      "_order": 2791,
+      "id": "source:acb2dd2aaed2ae1de3b809ac",
+      "value": {
+        "label": "Exact rendered or indexed deployment activity",
+        "url": "https://explorer-api.morph.network/api/v2/addresses/0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16/logs",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "J25FPI-fpi-krwq-surfaces.json; bounded explorer activity",
+        "excerpt": "Exact Morph explorer API recovered from explorer-api.morph.network, not UI origin. Verified proxy/logs include OFTSent/Transfer at24834509/2026-07-27T05:14:10Z; creation receipt success20864112/2026-02-18T04:44:42Z. Same-chain verified src/bridge/KRWQOFT.sol inherits OFTUpgradeable and exposes no pause/freeze/emergency boolean. Fresh approved EIP1967 slot read at28115325 (2026-10-11T07:22:52Z) confirms current implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981. Returned indexed logs are a bounded exact-control surface, not lifetime census. No event-specific Kelp scope fanout or Gifts service-suspension inference."
+      }
+    },
+    {
+      "_order": 2792,
+      "id": "source:a320fef07293d7ee46252fa5",
+      "value": {
+        "label": "Verified exact-chain current implementation",
+        "url": "https://explorer-api.morph.network/api/v2/smart-contracts/0x26AA7259616e760F3dE20120BaEe8C4e0bBC7981",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Current implementation independently pinned, not same-address cross-chain ABI transplantation",
+        "excerpt": "KRWQOFT verified exact-chain source; no pause/freeze/emergency getter."
+      }
+    },
+    {
+      "_order": 2793,
+      "id": "source:82c2af930860a524582063e2",
+      "value": {
+        "label": "Exact successful deployment creation",
+        "url": "https://explorer-api.morph.network/api/v2/transactions/0xea7568a2926b28fb2ac7a09517e8a80974d8f1cd10d154dbc066bc8992cd4605",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact target creation receipt; not issuer launch-date fallback",
+        "excerpt": "2026-02-18T04:44:42Z"
+      }
+    },
+    {
+      "_order": 2794,
+      "id": "source:b28a597ba1ddb00bdd4a5f92",
+      "value": {
+        "label": "Fresh exact implementation slot binding",
+        "url": "https://rpc.morphl2.io",
+        "observedAt": "2026-10-11T07:37:59.234Z",
+        "location": "Block28115325 hash0xba9d9534126ade2ca28d8326b089ea5e20e31a2ff7bacca0af17a734f49176df timestamp2026-10-11T07:22:52.000Z; J25FPI-krwq-morph-public-implementation.json",
+        "excerpt": "EIP1967 implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981"
+      }
+    },
+    {
+      "_order": 2795,
+      "id": "source:25dd5aa1139d43d2dd0a918d",
+      "value": {
+        "label": "Verified exact-chain current implementation",
+        "url": "https://contracts.conduit.xyz/v2/contract/81224/0x26AA7259616e760F3dE20120BaEe8C4e0bBC7981?fields=all",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Current implementation independently pinned, not same-address cross-chain ABI transplantation",
+        "excerpt": "KRWQOFT verified exact-chain source; no pause/freeze/emergency getter."
+      }
+    },
+    {
+      "_order": 2796,
+      "id": "source:f5422e0b2b020ebb59cfcab8",
+      "value": {
+        "label": "Exact rendered or indexed deployment activity",
+        "url": "https://explorer.codex.xyz/receipt/0x0da545a6c3b165a148d2859eca68ee50d3c032bc46291c79b4be28cc45641d4e",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "J25FPI-fpi-krwq-surfaces.json; bounded explorer activity",
+        "excerpt": "Codex has no indexer; address JSON404/blank shell is not a negative. Exact rendered creation transaction and receipt activity were recovered: success19749007/2026-01-14T13:08:01Z, Upgraded and AdminChanged creation events, implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981. Chain81224 Conduit verifies target proxy and implementation exact-match independently. Fresh approved EIP1967 read at31402659 (2026-10-11T07:23:05Z) confirms same CURRENT implementation, not only creation state. Verified OFT ABI exposes no emergency getter. WaveF option1 exact rendered deployment/receipt activity is bounded to displayed receipt; no claim of later event enumeration or lifetime census."
+      }
+    },
+    {
+      "_order": 2797,
+      "id": "source:c3dac125b97c972f6e18828e",
+      "value": {
+        "label": "Exact successful deployment creation",
+        "url": "https://explorer.codex.xyz/tx/0x0da545a6c3b165a148d2859eca68ee50d3c032bc46291c79b4be28cc45641d4e",
+        "observedAt": "2026-10-11T07:39:32Z",
+        "location": "Exact target creation receipt; not issuer launch-date fallback",
+        "excerpt": "2026-01-14T13:08:01Z"
+      }
+    },
+    {
+      "_order": 2798,
+      "id": "source:e8764ed22d2d00ed372fb839",
+      "value": {
+        "label": "Fresh exact implementation slot binding",
+        "url": "https://rpc.codex.xyz",
+        "observedAt": "2026-10-11T07:37:58.003Z",
+        "location": "Block31402659 hash0x62a2eb7596d72b3779f2b9b7d4a65fd70f8300e087c9dcbed272212b6e84de15 timestamp2026-10-11T07:23:05.000Z; J25FPI-krwq-codex-public-implementation.json",
+        "excerpt": "EIP1967 implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 643,
+      "id": "surface:b2a6dd717eb471502370105e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.iqai.com/krwq-the-first-korean-won-stablecoin-on-base/",
+        "finding": "Primary October30 2025 IQ/KRWQ launch and predecessor targeted KRWQ/IQ+LayerZero+chain disclosure research reviewed, including official krwq.cash and bridge UI. No exact-control integrity incident or unresolved primary bridge suspension surfaced. Secondary Gifts purchase-service pause is product/service scope, not a proven KRWQ token/OFT bridge incident; no recovery is invented or used as bridge remediation. Status-host DNS failure and unavailable lifetime issuer archive are limitations, not practical-bar disqualifiers alone."
+      }
+    },
+    {
+      "_order": 644,
+      "id": "surface:732a4c54d414d4aa0b23ab10",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x44c3950a6ed303c863a6568ea18c1a01e504ffd2#events",
+        "finding": "Exactpolygon proxy0x44c3950a6ed303c863a6568ea18c1a01e504ffd2 creation block83055735 at2026-02-16T08:44:53Z. Current proxy explorer maps the same-chain verified KRWQOFT implementation cited in sources. Displayed activity: latest25 of59 transactions; latest Send; dedicated /txsEvents403; displayed address transaction table, not a decoded event table. No suspicious exact-control adverse event surfaced in this bounded activity; not a full event census. Full current implementation ABI reviewed: no pause/paused/freeze/frozen or equivalent local emergency-state getter; no guessed selector/read or zero-result safety inference. This is current-code scope, not a statement that proxy upgrades are impossible or that another chain shares this ABI."
+      }
+    },
+    {
+      "_order": 645,
+      "id": "surface:6199c0ac8706825785659fc3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/address/0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6#events",
+        "finding": "Exactfraxtal proxy0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6 creation block28025062 at2025-11-11T11:33:55Z. Current proxy explorer maps the same-chain verified KRWQOFT implementation cited in sources. Displayed activity: latest25 of114 transactions with Send/Approve; dedicated /txsEvents404; displayed address transaction table, not a decoded event table. No suspicious exact-control adverse event surfaced in this bounded activity; not a full event census. Full current implementation ABI reviewed: no pause/paused/freeze/frozen or equivalent local emergency-state getter; no guessed selector/read or zero-result safety inference. This is current-code scope, not a statement that proxy upgrades are impossible or that another chain shares this ABI."
+      }
+    },
+    {
+      "_order": 646,
+      "id": "surface:7f3b40208e558184963ef0e0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x370923d39f139c64813f173a1bf0b4f9ba36a24f/logs",
+        "finding": "Exactbase proxy0x370923d39f139c64813f173a1bf0b4f9ba36a24f creation block35711979 at2025-09-18T16:35:05Z. Current proxy explorer maps the same-chain verified KRWQOFT implementation cited in sources. Displayed activity: decoded latest logs include Transfer at52451965 /2026-10-11T04:34:37Z; bounded paginated page. No suspicious exact-control adverse event surfaced in this bounded activity; not a full event census. Full current implementation ABI reviewed: no pause/paused/freeze/frozen or equivalent local emergency-state getter; no guessed selector/read or zero-result safety inference. This is current-code scope, not a statement that proxy upgrades are impossible or that another chain shares this ABI."
+      }
+    },
+    {
+      "_order": 1377,
+      "id": "surface:be84894ff75ae2fdb1e3a994",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer-api.morph.network/api/v2/addresses/0xe898e1cffa565aae8bacc364aa7d65d6a2d20f16/logs",
+        "finding": "Exact Morph explorer API recovered from explorer-api.morph.network, not UI origin. Verified proxy/logs include OFTSent/Transfer at24834509/2026-07-27T05:14:10Z; creation receipt success20864112/2026-02-18T04:44:42Z. Same-chain verified src/bridge/KRWQOFT.sol inherits OFTUpgradeable and exposes no pause/freeze/emergency boolean. Fresh approved EIP1967 slot read at28115325 (2026-10-11T07:22:52Z) confirms current implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981. Returned indexed logs are a bounded exact-control surface, not lifetime census. No event-specific Kelp scope fanout or Gifts service-suspension inference."
+      }
+    },
+    {
+      "_order": 1378,
+      "id": "surface:15064e2ac0343af4ae089e45",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.codex.xyz/receipt/0x0da545a6c3b165a148d2859eca68ee50d3c032bc46291c79b4be28cc45641d4e",
+        "finding": "Codex has no indexer; address JSON404/blank shell is not a negative. Exact rendered creation transaction and receipt activity were recovered: success19749007/2026-01-14T13:08:01Z, Upgraded and AdminChanged creation events, implementation0x26aa7259616e760f3de20120baee8c4e0bbc7981. Chain81224 Conduit verifies target proxy and implementation exact-match independently. Fresh approved EIP1967 read at31402659 (2026-10-11T07:23:05Z) confirms same CURRENT implementation, not only creation state. Verified OFT ABI exposes no emergency getter. WaveF option1 exact rendered deployment/receipt activity is bounded to displayed receipt; no claim of later event enumeration or lifetime census."
+      }
+    }
+  ]
+}

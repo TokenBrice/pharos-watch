@@ -1,0 +1,86 @@
+{
+  "entries": [
+    {
+      "_order": 96,
+      "id": "uw-mai-qidao-c8b93ece5e337a1f",
+      "assetId": "mai-qidao",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:4afde10295ea7b58a85feeb5",
+        "source:3198b8848116e316f2d8a68e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4307764587668f315be30ff3",
+        "surface:23a3f03729142ec3a779e826",
+        "surface:7bf947ff673e12cd15f439f7",
+        "surface:00cfb484f1d35ed85be325c4",
+        "surface:b639e2097df8ca9b5499c319"
+      ],
+      "rationale": "A usable current whole-MAI reserve composition with a reconciled economic denominator is undisclosed. The rendered dashboard publishes selected loan books, treasury and chain liabilities; its global debt differs from loan-book totals, and treasury includes grant allocations, LP/internal MAI and fees. Contract and UMH registries disclose identities, not a common-checkpoint net reserve attribution. Do not normalize liability shares or gross treasury holdings into collateral weights."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 138,
+      "id": "source:4afde10295ea7b58a85feeb5",
+      "value": {
+        "url": "https://app.mai.finance/transparency-dashboard",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Dashboard introduction",
+        "excerpt": "The following dashboard is a curation of some information regarding QiDao's treasury and lending operations.",
+        "assertion": "Publisher expressly identifies a selected accounting disclosure; full net reserve denominator is not supplied."
+      }
+    },
+    {
+      "_order": 139,
+      "id": "source:3198b8848116e316f2d8a68e",
+      "value": {
+        "url": "https://app.mai.finance/transparency-dashboard",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Unbacked Mai Handler Addresses",
+        "excerpt": "These addresses are used to handle unbacked Mai and thus have had their Mai balances removed from the asset tallies.",
+        "assertion": "Published exclusions require net-liability reconciliation not supplied by circulating-chain percentages."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 316,
+      "id": "surface:4307764587668f315be30ff3",
+      "value": "https://app.mai.finance/transparency-dashboard"
+    },
+    {
+      "_order": 317,
+      "id": "surface:23a3f03729142ec3a779e826",
+      "value": "https://docs.mai.finance/llms.txt"
+    },
+    {
+      "_order": 318,
+      "id": "surface:7bf947ff673e12cd15f439f7",
+      "value": "https://docs.mai.finance/docs/functions/smart-contract-addresses"
+    },
+    {
+      "_order": 319,
+      "id": "surface:00cfb484f1d35ed85be325c4",
+      "value": "https://docs.mai.finance/docs/stablecoin-economics"
+    },
+    {
+      "_order": 320,
+      "id": "surface:b639e2097df8ca9b5499c319",
+      "value": "https://docs.mai.finance/docs/resources/service-agreement"
+    }
+  ]
+}

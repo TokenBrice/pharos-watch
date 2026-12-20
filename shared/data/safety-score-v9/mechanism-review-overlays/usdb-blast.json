@@ -1,0 +1,59 @@
+{
+  "overlays": [
+    {
+      "_order": 125,
+      "assetId": "usdb-blast",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Blast USDB rebasing and DAI withdrawal documentation",
+          "url": "https://docs.blast.io/about-blast"
+        },
+        {
+          "label": "USDYieldManager verified implementation, source response SHA-256 e43c03ced4c1cd6f4c4e5aea32d3c5905333eed88000c9b98325e1877639a266",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xecddf748a60e23609c07af6ca3856744b139b911"
+        },
+        {
+          "label": "Blast multi-step withdrawal documentation",
+          "url": "https://docs.blast.io/building/bridges/mainnet"
+        },
+        {
+          "label": "L1BlastBridge verified implementation, source response SHA-256 2169ec657c3b2bbaa1f34e79c151296d428778623213acb126e0c6e852238df0",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7a2075519dd9598b62075fd397af0dd34b14619a"
+        },
+        {
+          "label": "Blast mainnet exact manager/provider/bridge roster",
+          "url": "https://docs.blast.io/building/contracts"
+        }
+      ],
+      "notes": "Exact USDB Blast deployment 0x4300000000000000000000000000000000000003 at block 41038766, Ethereum USDYieldManager 0xa230285d5683c74935ad14c446e137c8c8828438 at block 26099927. Manager implementation 0xecddf748a60e23609c07af6ca3856744b139b911, TOKEN=DAI 0x6b175474e89094c44da98b954eedeac495271d0f, sole indexed DSR provider 0x0733f618118bf420b6b604c969498ecf143681a8 (index 1 reverts). Issuer claim and current callable bridge-to-queue-to-DAI mechanism support limited operational holderClaim only. No fiat claim, fund ownership, complete assets/liabilities ratio, custody protection, unencumbered allocation or funded default priority is established. Current totalValue and raw USDB supply exclude unresolved in-flight/full claim-scope reconciliation; pending queue counts do not constitute whole-liability accounting. Review applies only after the October 1 UTC evidence day.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed exact manager/provider accounting code and Blast about/bridge/contract disclosures identify DAI position values and L2 liability mechanics, but do not reconcile the complete L2 rebasing claim, cross-domain in-flight liabilities, pending withdrawals, exclusions and claim valuation at a common economic timestamp. No whole-claim assets/liabilities ratio is inferred from totalValue or raw totalSupply.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xecddf748a60e23609c07af6ca3856744b139b911"
+        },
+        "positionCustody": {
+          "applicability": "unavailable",
+          "rationale": "Official mainnet roster and verified manager source identify the current DSR provider but do not establish complete itemized position custody, every reachable mutable controller/provider custody path and recovery continuity for the whole holder claim. One indexed provider is not a whole-component protection proof.",
+          "sourceUrl": "https://docs.blast.io/building/contracts"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed manager/withdrawal accounting source and public Blast bridge disclosures do not establish complete collateral encumbrance, other-creditor scope, allocation/reuse rights or an independently reconciled residual exposure envelope. No zero residual or absence of outside claims is assumed.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0xecddf748a60e23609c07af6ca3856744b139b911"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Public withdrawal documentation gives approximately seven days, while deployed manager code has admin finalization and recipient-only funded claims with negative-yield adjustment. Neither the code nor reviewed public disclosures establishes enforceable whole-claim default priority or a funded recovery waterfall and continuity proof.",
+          "sourceUrl": "https://docs.blast.io/building/bridges/mainnet"
+        }
+      }
+    }
+  ]
+}

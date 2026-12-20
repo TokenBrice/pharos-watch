@@ -1,0 +1,46 @@
+{
+  "incidents": [
+    {
+      "_order": 18,
+      "incidentId": "honey-2025-11-03-bex-containment-redemption-outage",
+      "assetId": "honey-berachain",
+      "domain": "operational",
+      "kind": "material-operational-outage",
+      "occurredAt": "2025-11-03",
+      "resolvedAt": "2025-11-04",
+      "status": "resolved",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "category": "redemption",
+        "blocker": "active-material-incident"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; severity rank 3 of broader sweep; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "Berachain Foundation primary BEX incident postmortem with exact HONEY pause/resume timeline",
+          "url": "https://x.com/berachain/status/1986952318068146323",
+          "publishedAt": "2025-11-08"
+        }
+      ],
+      "finding": "The November 3, 2025 Balancer-v2-copycat attack on BEX caused a real interruption to HONEY's holder exit. Berachain's primary postmortem records HONEY mint/redeem paused November 3 at 08:55 UTC and resumed November 4 at 15:45 UTC, approximately 30 hours 50 minutes later; the chain itself was halted approximately 30 hours. The exploited sUSDe/USDe/HONEY pool contained roughly USD 12.3 million, and additional BEX pools were also affected, but those LP losses must not be attributed as a HONEY reserve haircut. HONEY is the same registered asset subsequently rebranded Bera USD. This row records the completed operational redemption interruption, not a HONEY mint compromise, currently active pause or established stablecoin reserve loss.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2025-11-08",
+        "summary": "The November 8 primary postmortem retrospectively confirms the November 4 15:45 UTC resumption of HONEY mint/redeem and recovery transactions following the chain restart. BEX pool remediation and user reimbursement were separately still in progress; this resolution applies only to the HONEY operational exit outage.",
+        "sources": [
+          {
+            "label": "Berachain primary incident timeline: HONEY mint/redeem resumed November 4 at 15:45 UTC",
+            "url": "https://x.com/berachain/status/1986952318068146323",
+            "publishedAt": "2025-11-08"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 126,
+      "assetId": "usdcx-movement",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "Circle xReserve disclosure and public security-audit links",
+          "url": "https://www.circle.com/xreserve"
+        },
+        {
+          "label": "Movement USDCx launch disclosure, published 2026-03-25",
+          "url": "https://www.movementnetwork.xyz/article/introducing-usdcx-movements-native-usdc-backed-stablecoin"
+        },
+        {
+          "label": "ChainSecurity Circle xReserve code assessment, dated 2026-02-09",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/Public%20Security%20Audit%20Reports/%5BPUBLIC%5D%20%5BCHAINSECURITY%5D%20ChainSecurity_Circle_CircleXReserve_Audit.pdf"
+        },
+        {
+          "label": "OtterSec Circle xReserve security assessment, follow-up January 2026",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/Public%20Security%20Audit%20Reports/%5BPUBLIC%5D%20%5BOTTERSEC%5D%20circle_xreserve_audit_final.pdf"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-13. Circle states that its deployed xReserve contract holds USDC 1:1 for partner-chain stablecoins, with deposit attestations, burn/withdraw attestations, rate limits, role-based permissions, and monitoring; Movement identifies USDCx as the Movement partner token and says its reserves are held transparently onchain. The two dated independent code assessments corroborate the contract design, but ChainSecurity expressly says the vital offchain system was outside scope and insufficiently documented. Claim and segregation therefore remains limited because the technical 1:1 reserve and burn path are documented but no holder legal claim, trust, or bankruptcy-remote segregation instrument was found. Custody continuity remains limited because Circle's contract and controls are identified and independently code-reviewed, but the offchain controls and failure/replacement path are not established. Assurance is limited: Pharos live-reserves already reads the Ethereum xReserve USDC escrow as a dated A/L pair against Movement USDCx supply, which is an on-chain reconciliation rather than an independent exam.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

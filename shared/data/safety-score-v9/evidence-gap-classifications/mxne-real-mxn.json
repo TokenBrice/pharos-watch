@@ -1,0 +1,359 @@
+{
+  "entries": [
+    {
+      "_order": 814,
+      "id": "uw-mxne-real-mxn-8809d924a1ef31e4",
+      "assetId": "mxne-real-mxn",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:mxne-real-mxn:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:26:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R55)",
+      "sourcesRefs": [
+        "source:55cf56a0d0c94cb9bc473298",
+        "source:fbdb87109c1ceb7e96c40555",
+        "source:0cc82e21dd052e1b5e502309",
+        "source:f613f07948490a9ed43300d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dd56837bda44264a9ca6bf1c",
+        "surface:f2664bf814d31770eb490330",
+        "surface:471da55b3e866fa1541ad84c",
+        "surface:5189b948e79ba73018d9978c",
+        "surface:ad6ca8328378df02c5d0c11e",
+        "surface:acab5e36c1c70e6d6047548e",
+        "surface:54c1842162c1bafeed8a7412",
+        "surface:5de60efc46494169e7d1dc5c",
+        "surface:03b87ad540cbf5d673f34b88",
+        "surface:48365dc31a7a9a34efad5970",
+        "surface:4ae4ee1dd5d0380a9b3f7e0c",
+        "surface:31f5aed02d80b0fe7da85825",
+        "surface:165adf883811061f1d9abb7b",
+        "surface:9d2c59229edbf52928700916",
+        "surface:861c0472c833f81c9b34b1a8",
+        "surface:cca95291952c51e532040206"
+      ],
+      "rationale": "The same-notional all-in cost of MXNe issuer redemption to fiat:MXN remains undisclosed. Brale depicts conversion to local pesos but publishes no applicable peso-payout fee/minimum schedule. Standard 0-bps movement, gas markup and U.S. ACH/RTP/wire tariffs are partial disclosures, not the complete Mexican payout cost. Legal terms defer fees to customer Services Agreements. Etherfuse Mexico ramp tiers lack an explicit applicability join to the captured Brale MXNe issuer rail; its MEXe is a different token. No generic zero-fee or USD 1:1-swap assumption is applied."
+    },
+    {
+      "_order": 1390,
+      "id": "campaign-l39-mxne-reserve-composition-20261010",
+      "assetId": "mxne-real-mxn",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L39USDU)",
+      "sourcesRefs": [
+        "source:68e2c57d160ab8d36646473b",
+        "source:11c04c13978c184ef85db14c",
+        "source:72eab9629a6a14751dd4a51e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f2664bf814d31770eb490330",
+        "surface:471da55b3e866fa1541ad84c",
+        "surface:165adf883811061f1d9abb7b",
+        "surface:4b57f8bb9eb4f11c1e53e99b",
+        "surface:77abcef411c2de57636f8b98"
+      ],
+      "rationale": "Research on 2026-10-10 successfully read the exact MXNe issuer page, launch disclosure, Etherfuse CETES description, reserve index and September 29 BHR report. These establish issuer/deployment and upstream program identities but do not disclose a dated complete MXNe-specific holdings allocation or binding sub-ledger reconciliation. Existing July 24 CETES metadata explicitly disclaims an MXNe-specific balance claim and is not refreshed from a different program's September report. Current MXNe reserve composition therefore remains bounded researched non-disclosure; no reserve percentage, balance, maturity or assurance scope is invented. The independently observed capture/producer omission remains a separate capability handoff."
+    },
+    {
+      "_order": 1500,
+      "id": "rs-035-mxne-exit-settlement-20261029",
+      "assetId": "mxne-real-mxn",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:mxne-real-mxn:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS035 research sprint 2026-10-29 (RS-035)",
+      "sourcesRefs": [
+        "source:8e9af51397e2488321ce335d",
+        "source:36373421a3b05759e0fe3284",
+        "source:79c104d2e7f18b9402cab088",
+        "source:78b6136855c3a37f7763afee",
+        "source:69e5d3d456e7b317599b5995"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5de60efc46494169e7d1dc5c",
+        "surface:b852f976d47adc7c92f5c27e",
+        "surface:efbd6dc79158d98cacc937ac",
+        "surface:daa9017b240c3163b175d3d5",
+        "surface:c2ac73bfa98fcef916399267",
+        "surface:fd119bae1e95f30ecf588148",
+        "surface:f2664bf814d31770eb490330",
+        "surface:acab5e36c1c70e6d6047548e"
+      ],
+      "rationale": "Brale publishes no settlement bound for the MXNe issuer route. Its transfer-timing page states that \"Settlement times are typical and not guaranteed\" and that \"All fiat cut-off times are in Eastern Time (ET) and apply on US business days only\"; the only offchain value type is \"`USD`\", and Brale-issued stablecoin rails are \"configured during onboarding\". The complete documentation index contains no MXN or peso payout page, and the off-ramp guide burns and pays out \"USD to the destination bank account\". The 0-bps/US-rail tariff schedule and the on-chain speed tiers describe different legs and are not substituted for the missing peso settlement window; no completion, cut-off, or SLA is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 894,
+      "id": "source:55cf56a0d0c94cb9bc473298",
+      "value": {
+        "url": "https://brale.xyz/case-studies/etherfuse",
+        "observedAt": "2026-10-05T00:26:51Z",
+        "datumAsOf": null,
+        "location": "Currency conversion / Solution",
+        "excerpt": "Brale provides low-fee stablecoin swaps between Brale-issued stablecoins, USDC, and PYUSD with MXNe.",
+        "assertion": "Nearby MXNe swap services are described only as 'low-fee'; the same case study depicts conversion to local pesos without publishing the peso-redemption fee schedule."
+      }
+    },
+    {
+      "_order": 895,
+      "id": "source:fbdb87109c1ceb7e96c40555",
+      "value": {
+        "url": "https://brale.xyz/legal/terms",
+        "observedAt": "2026-10-05T00:26:51Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Do the Services cost anything? / Paid Services",
+        "excerpt": "Please see the Services Agreement for a description of the current Paid Services and the associated fees and payment terms.",
+        "assertion": "Binding fees are deferred to the customer's Services Agreement; this public legal page does not supply the all-in MXNe-to-peso redemption schedule."
+      }
+    },
+    {
+      "_order": 896,
+      "id": "source:0cc82e21dd052e1b5e502309",
+      "value": {
+        "url": "https://brale.xyz/pricing",
+        "observedAt": "2026-10-05T00:26:51Z",
+        "datumAsOf": null,
+        "location": "Frequently asked questions / Does Brale charge basis points on money movement?",
+        "excerpt": "Brale charges 0 bps on standard money movement. The one exception is USDT conversions, charged at 5 bps (0.05%) per transaction.",
+        "assertion": "Standard movement and gas/U.S. bank charges are public; these do not establish all-in cost for the captured MXNe issuer route paying fiat:MXN to a peso endpoint."
+      }
+    },
+    {
+      "_order": 897,
+      "id": "source:f613f07948490a9ed43300d2",
+      "value": {
+        "url": "https://etherfuse.com/markets/mexico",
+        "observedAt": "2026-10-05T00:26:51Z",
+        "datumAsOf": null,
+        "location": "MEXe product description",
+        "excerpt": "MEXe is issued by Etherfuse. It is not MXNe, which is issued by Brale and runs on Etherfuse Stablebonds.",
+        "assertion": "Etherfuse's separate MEXe/CETES and ramp schedules cannot be transplanted into the Brale-issued MXNe issuer route."
+      }
+    },
+    {
+      "_order": 1594,
+      "id": "source:68e2c57d160ab8d36646473b",
+      "value": {
+        "url": "https://brale.xyz/stablecoins/MXNe",
+        "observedAt": "2026-10-10T23:35:14Z",
+        "datumAsOf": null,
+        "location": "MXNe product page, Contracts and Benefits",
+        "excerpt": "Real MXN (MXNe) is a stablecoin developed to redefine the interaction between the local Mexican economy and global finance.",
+        "assertion": "The exact Base, Solana and Stellar deployments are identified, but the retrieved current page contains no dated reserve inventory or allocation percentages for MXNe. General transparency claims are not a complete holdings observation."
+      }
+    },
+    {
+      "_order": 1595,
+      "id": "source:11c04c13978c184ef85db14c",
+      "value": {
+        "url": "https://api.etherfuse.com/statement/attestation/latest",
+        "observedAt": "2026-10-10T23:35:14Z",
+        "datumAsOf": "2026-09-29",
+        "location": "BHR Mexico independent reasonable-assurance report, pages 3, 6 and 10",
+        "excerpt": "Date: September 29, 2026. CETES - CETES7CKqqKQizuSN6iWQwmTeFRjbJR6Vw2XRKfEDR8f. Token Value in Circulation MXN $84,326,988.83. MEX - CeteszTBgDCiRWyPX6KFMHGVcSBTAg82dbaiFC7xDXSn.",
+        "assertion": "The successfully retrieved and text-extracted current report enumerates Etherfuse token programs, including CETES and MEX with exact mints. Neither is the catalogued MXNe mint 6zYgzrT7X2wi9a9NeMtUvUWLLmf2a8vBsbYkocYdB9wa; the report does not enumerate MXNe liabilities, its Stablebond holdings, or an MXNe-specific sub-ledger allocation. The CETES program's backing values cannot be substituted for MXNe's reserve composition."
+      }
+    },
+    {
+      "_order": 1596,
+      "id": "source:72eab9629a6a14751dd4a51e",
+      "value": {
+        "url": "https://app.etherfuse.com/legal/proof-of-reserves",
+        "observedAt": "2026-10-10T23:35:14Z",
+        "datumAsOf": null,
+        "location": "Proof of Reserves introduction",
+        "excerpt": "Etherfuse periodically generates Proof of Reserves as part of our commitment to transparency and security.",
+        "assertion": "The retrieved reserve index describes Etherfuse-wide periodic reporting and does not supply a dated complete MXNe allocation. This finding is bounded to the successfully read issuer and report surfaces, not a claim that no private sub-ledger exists."
+      }
+    },
+    {
+      "_order": 1902,
+      "id": "source:8e9af51397e2488321ce335d",
+      "value": {
+        "url": "https://docs.brale.xyz/documentation/platform/transfer-timing.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Transfer Timing, warning directly above 'At a Glance'",
+        "excerpt": "Settlement times are typical and not guaranteed. Actual times may vary based on bank processing, network congestion, or other factors.",
+        "assertion": "Brale's published settlement windows are explicitly typical rather than guaranteed, so no issuer-published completion bound exists for any rail."
+      }
+    },
+    {
+      "_order": 1903,
+      "id": "source:36373421a3b05759e0fe3284",
+      "value": {
+        "url": "https://docs.brale.xyz/documentation/platform/transfer-timing.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Transfer Timing, 'Offchain Transfer Timing' preamble",
+        "excerpt": "All fiat cut-off times are in Eastern Time (ET) and apply on US business days only. They apply to wire and ACH. RTP and FedNow operate 24/7/365 and have no business-day cut-off.",
+        "assertion": "Every published cut-off and business-day scope belongs to the US fiat rails; a guaranteed SLA is deferred to an MSA and no peso or other local-currency payout window is published."
+      }
+    },
+    {
+      "_order": 1904,
+      "id": "source:79c104d2e7f18b9402cab088",
+      "value": {
+        "url": "https://docs.brale.xyz/coverage/value-types.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Value Types, 'Offchain value types' table (single published row)",
+        "excerpt": "| `USD` | US Dollar | USD |",
+        "assertion": "The complete offchain value-type table lists only USD, so Brale's API documentation enumerates no MXN fiat payout leg that could carry a peso settlement term."
+      }
+    },
+    {
+      "_order": 1905,
+      "id": "source:78b6136855c3a37f7763afee",
+      "value": {
+        "url": "https://docs.brale.xyz/coverage/transfer-types.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Transfer Types, note below the per-value_type tables; 'Offchain' rail list",
+        "excerpt": "For Brale-issued `value_type` stablecoins (e.g., `SBC`, `USDGLO`), supported `transfer_type` values are configured during onboarding.",
+        "assertion": "The published offchain rails are only wire, ACH debit/credit, same-day ACH, RTP and FedNow, and MXNe's supported rails are explicitly onboarding-configured and unpublished, so no settlement window applies to the MXNe payout leg."
+      }
+    },
+    {
+      "_order": 1906,
+      "id": "source:69e5d3d456e7b317599b5995",
+      "value": {
+        "url": "https://docs.brale.xyz/guides/stablecoin-to-fiat-offramp.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Stablecoin to Fiat (Offramp), 'Stablecoin to USD via Wire'",
+        "excerpt": "Brale will burn the stablecoins from the Source Address immediately, and then transfer USD to the destination bank account.",
+        "assertion": "The documented off-ramp burns immediately and pays USD to a US bank account; the guide describes no peso payout, cut-off time, completion window, or settlement SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2263,
+      "id": "surface:dd56837bda44264a9ca6bf1c",
+      "value": "https://brale.xyz/"
+    },
+    {
+      "_order": 2264,
+      "id": "surface:f2664bf814d31770eb490330",
+      "value": "https://brale.xyz/stablecoins/MXNe"
+    },
+    {
+      "_order": 2265,
+      "id": "surface:471da55b3e866fa1541ad84c",
+      "value": "https://brale.xyz/blog/introducing-mxne"
+    },
+    {
+      "_order": 2266,
+      "id": "surface:5189b948e79ba73018d9978c",
+      "value": "https://brale.xyz/blog/mxne-is-live-on-base"
+    },
+    {
+      "_order": 2267,
+      "id": "surface:ad6ca8328378df02c5d0c11e",
+      "value": "https://brale.xyz/case-studies/etherfuse"
+    },
+    {
+      "_order": 2268,
+      "id": "surface:acab5e36c1c70e6d6047548e",
+      "value": "https://brale.xyz/pricing"
+    },
+    {
+      "_order": 2269,
+      "id": "surface:5de60efc46494169e7d1dc5c",
+      "value": "https://docs.brale.xyz/llms.txt"
+    },
+    {
+      "_order": 2270,
+      "id": "surface:03b87ad540cbf5d673f34b88",
+      "value": "https://docs.brale.xyz/coverage/value-types"
+    },
+    {
+      "_order": 2271,
+      "id": "surface:48365dc31a7a9a34efad5970",
+      "value": "https://docs.brale.xyz/key-concepts/transfers"
+    },
+    {
+      "_order": 2272,
+      "id": "surface:4ae4ee1dd5d0380a9b3f7e0c",
+      "value": "https://docs.brale.xyz/guides/stablecoin-to-fiat-offramp"
+    },
+    {
+      "_order": 2273,
+      "id": "surface:31f5aed02d80b0fe7da85825",
+      "value": "https://docs.brale.xyz/guides/stablecoin-to-stablecoin-swap"
+    },
+    {
+      "_order": 2274,
+      "id": "surface:165adf883811061f1d9abb7b",
+      "value": "https://app.etherfuse.com/legal/proof-of-reserves"
+    },
+    {
+      "_order": 2275,
+      "id": "surface:9d2c59229edbf52928700916",
+      "value": "https://etherfuse.com/markets/mexico"
+    },
+    {
+      "_order": 2276,
+      "id": "surface:861c0472c833f81c9b34b1a8",
+      "value": "https://docs.etherfuse.com/llms.txt"
+    },
+    {
+      "_order": 2277,
+      "id": "surface:cca95291952c51e532040206",
+      "value": "https://docs.etherfuse.com/fees.md"
+    },
+    {
+      "_order": 2839,
+      "id": "surface:4b57f8bb9eb4f11c1e53e99b",
+      "value": "https://app.etherfuse.com/bonds/cetes"
+    },
+    {
+      "_order": 2840,
+      "id": "surface:77abcef411c2de57636f8b98",
+      "value": "https://api.etherfuse.com/statement/attestation/latest"
+    },
+    {
+      "_order": 3033,
+      "id": "surface:b852f976d47adc7c92f5c27e",
+      "value": "https://docs.brale.xyz/documentation/platform/transfer-timing.md"
+    },
+    {
+      "_order": 3034,
+      "id": "surface:efbd6dc79158d98cacc937ac",
+      "value": "https://docs.brale.xyz/coverage/value-types.md"
+    },
+    {
+      "_order": 3035,
+      "id": "surface:daa9017b240c3163b175d3d5",
+      "value": "https://docs.brale.xyz/coverage/transfer-types.md"
+    }
+  ]
+}

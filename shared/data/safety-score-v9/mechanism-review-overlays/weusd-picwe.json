@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 197,
+      "assetId": "weusd-picwe",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "PicWe WEUSD backing description",
+          "url": "https://docs.picwe.org/what-is-weusd"
+        },
+        {
+          "label": "PicWe mint and redeem documentation",
+          "url": "https://docs.picwe.org/mint-and-redeem"
+        },
+        {
+          "label": "PicWe contract-address registry",
+          "url": "https://docs.picwe.org/developers/contracts"
+        },
+        {
+          "label": "PicWe contracts registry source in the official documentation repository",
+          "url": "https://raw.githubusercontent.com/Picwe/picwe-docs/main/src/content/developers/contracts.mdx"
+        },
+        {
+          "label": "BNB Smart Chain public RPC used for pinned totalSupply and reserve balance reads",
+          "url": "https://bsc-rpc.publicnode.com"
+        },
+        {
+          "label": "GeckoTerminal BSC WEUSD token API",
+          "url": "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0xdd73ea766b80417c0607a3f08e34a0c415d89d56"
+        },
+        {
+          "label": "Exact published native mint/redeem verified source: mutable backing asset and cross-chain reserve allocation/withdrawal, retrieved 2026-10-20",
+          "url": "https://sourcify.dev/server/v2/contract/56/0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c?fields=sources,abi"
+        },
+        {
+          "label": "Independent archived BSC reads at block 114784153, hash 0xa9a1f6924cb24a60b9fa98a5fbcb97d9709270dc894170ac7e5dec2735f84b3e, timestamp 2026-08-08T18:22:50Z; retrieved 2026-10-20",
+          "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+        }
+      ],
+      "notes": "Original August 8 overlay start is preserved. PicWe's Phase 1 documentation claims 100% USDC backing, 1:1 minting and instant redemption with a 1% fee. The historical BSC observation is real: The source review independently reproduced at block 114784153, hash 0xa9a1f6924cb24a60b9fa98a5fbcb97d9709270dc894170ac7e5dec2735f84b3e, timestamp 2026-08-08T18:22:50Z, totalSupply 28917.917467 WEUSD and USDC balance 5.624899 at the exact published mint/redeem address ending F22C. Those original values and their date are retained. Scope correction on 2026-10-20: comparing one contract's USDC balance with the BSC token's supply is not a complete economic reserve-to-liability reconciliation across native and cross-chain issuance. The exact verified WeUSDMintRedeem source has crossChainReserves, crossChainDeficit, reserve reallocation and authorized withdrawal paths, plus mutable stablecoin selection. The sampled balance therefore does not establish a whole-WEUSD 99.98% reserve shortfall, enforceable holder-claim deficiency or failed financial reconciliation. Replace the two arithmetic-derived weak component grades with unavailable while retaining the observed local discrepancy, contradictory USDC versus older USDT/MOVE disclosures, missing whole-book composition and every separately evidenced unbounded issuer mint/upgrade power. No reserve existence, solvency, 100% USDC composition, custody continuity or favorable assurance quality is inferred. CustodyContinuity remains unavailable. Source-scoped correction. No pin or review start is renewed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer mint/redeem documentation and exact verified contract describe operational conversion but supply no governing legal holder claim, reserve segregation or insolvency priority. A single contract balance divided by local token supply is not evidence of those legal protections or their failure.",
+          "sourceUrl": "https://docs.picwe.org/mint-and-redeem"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "PicWe publishes only admin-operated smart-contract mint/redeem paths. It provides no legal custody agreement, trust or bankruptcy-remoteness terms, upstream USDC control disclosure, provider allocation, anti-rehypothecation control, admin-failure isolation, replacement process, or successor arrangement.",
+          "sourceUrl": "https://docs.picwe.org/developers/contracts"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reproduced August 8 BSC supply and mint-contract USDC balance are a real scoped observation, not a complete all-liability reserve census. Verified source permits cross-chain reserve reallocation and withdrawal; no dated complete reserve-to-whole-WEUSD-liability reconciliation or independent financial engagement was retrieved. The local arithmetic does not establish a whole-book shortfall.",
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/56/0x5d54f1092fd1750a3ab96972dc1867c5b23ef22c?fields=sources,abi"
+        }
+      }
+    }
+  ]
+}

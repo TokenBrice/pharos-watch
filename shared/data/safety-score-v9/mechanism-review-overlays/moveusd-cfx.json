@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 50,
+      "assetId": "moveusd-cfx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "CFX current tokenized bank-deposit disclosure, retrieved October 1 2026",
+          "url": "https://cfx.to/"
+        },
+        {
+          "label": "CFX Trust Center custody and registration assertion, retrieved October 1 2026",
+          "url": "https://trust.cfx.to"
+        },
+        {
+          "label": "CFX platform capabilities, last updated October 21 2025",
+          "url": "https://docs.cfx.to/docs/key-features"
+        },
+        {
+          "label": "CFX docs index searched October 1 2026",
+          "url": "https://docs.cfx.to/llms.txt"
+        }
+      ],
+      "notes": "October 1 2026 review of the current CFX homepage, Trust Center, platform documentation, complete docs index and old MoveUSD disclosure redirects. The former about-us source returns 404; the old MoveUSD disclosure paths redirect to platform capabilities. CFX asserts 1:1 deposits across 3,000+ FDIC-insured banks and segregated customer custodial accounts, but these fetched surfaces contain no governing MOVEUSD holder claim/insolvency agreement, named bank/custody-continuity procedure or dated assets-to-all-liabilities independent reconciliation. The September 29 reserve review already records the new Trust Center; no qualifying closure document was found. All three components retain unavailable status, not a protective quality grade. No proofOfReserves.latestReport exists for the compiler fallback.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer asserts segregated custodial accounts, but the reviewed public surfaces do not supply the governing holder agreement, named beneficiary, direct reserve claim or insolvency priority needed to grade this component.",
+          "sourceUrl": "https://trust.cfx.to"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The current homepage describes deposits across 3,000+ banks and a bank-failure survival claim, but no named banks, provider allocations, enforceable custody restrictions or successor-custody procedures are published on the reviewed surfaces.",
+          "sourceUrl": "https://cfx.to/"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The homepage, Trust Center, docs index and product documentation contain no dated independent assets-to-whole-supply reconciliation, reserve statement or reproducible reserve inventory. Generic onchain deposit assertions and MSB registration do not provide that evidence.",
+          "sourceUrl": "https://cfx.to/"
+        }
+      }
+    }
+  ]
+}

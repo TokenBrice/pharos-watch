@@ -1,0 +1,258 @@
+{
+  "entries": [
+    {
+      "_order": 292,
+      "id": "uw-hlscope-hamilton-lane-2df01571ee16b074",
+      "assetId": "hlscope-hamilton-lane",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:597f6b48a5cf6bb19db2b439"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9acc40ce26f488e99e5983e8",
+        "surface:34ac7c3e91e07c71821c42f6",
+        "surface:8def22c5d24fc73b5f9d1ce3",
+        "surface:001c925e6ab9702e471b077c",
+        "surface:6dd52b93725cafd15448ed86",
+        "surface:8048df1b49940f3f0e74c948",
+        "surface:3837e77fc951d352c5c5e6ad"
+      ],
+      "rationale": "Exact HLSCOPE tokenized-feeder current composition and mint reconciliation are not disclosed. Public Main Fund NAV/performance and PPM describe a different Luxembourg fund, not a current feeder holdings/liability denominator or independent reconciliation of minted token supply to LP ownership. The VBILL liquidity sleeve announcement also supplies no feeder balance weights. Retain historical structure rather than renewing its composition date."
+    },
+    {
+      "_order": 293,
+      "id": "uw-hlscope-hamilton-lane-500f041959edcfde",
+      "assetId": "hlscope-hamilton-lane",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:597f6b48a5cf6bb19db2b439"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9acc40ce26f488e99e5983e8",
+        "surface:34ac7c3e91e07c71821c42f6",
+        "surface:8def22c5d24fc73b5f9d1ce3",
+        "surface:001c925e6ab9702e471b077c",
+        "surface:6dd52b93725cafd15448ed86",
+        "surface:8048df1b49940f3f0e74c948",
+        "surface:3837e77fc951d352c5c5e6ad"
+      ],
+      "rationale": "Exact HLSCOPE tokenized-feeder current composition and mint reconciliation are not disclosed. Public Main Fund NAV/performance and PPM describe a different Luxembourg fund, not a current feeder holdings/liability denominator or independent reconciliation of minted token supply to LP ownership. The VBILL liquidity sleeve announcement also supplies no feeder balance weights. Retain historical structure rather than renewing its composition date."
+    },
+    {
+      "_order": 294,
+      "id": "uw-hlscope-hamilton-lane-68b3c35ade81ac2b",
+      "assetId": "hlscope-hamilton-lane",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:hlscope-hamilton-lane:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:c67d856c8a94fc8c5febfdb8",
+        "source:bf359d540a4b5c4e9a175610"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:001c925e6ab9702e471b077c",
+        "surface:8def22c5d24fc73b5f9d1ce3",
+        "surface:34ac7c3e91e07c71821c42f6",
+        "surface:8048df1b49940f3f0e74c948",
+        "surface:6dd52b93725cafd15448ed86",
+        "surface:3837e77fc951d352c5c5e6ad"
+      ],
+      "rationale": "No current exact HLSCOPE offchain-issuer all-in redemption fee schedule or request-to-final-fiat-settlement maximum is published. The historical no-Securitize-transaction-fee statement expressly excludes other fees. Main Fund PPM terms cannot be applied to the separate feeder, and instant RLUSD liquidity is a distinct rail from the modeled fiat route."
+    },
+    {
+      "_order": 295,
+      "id": "uw-hlscope-hamilton-lane-1c0533015c19bf71",
+      "assetId": "hlscope-hamilton-lane",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:hlscope-hamilton-lane:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:c67d856c8a94fc8c5febfdb8",
+        "source:bf359d540a4b5c4e9a175610"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:001c925e6ab9702e471b077c",
+        "surface:8def22c5d24fc73b5f9d1ce3",
+        "surface:34ac7c3e91e07c71821c42f6",
+        "surface:8048df1b49940f3f0e74c948",
+        "surface:6dd52b93725cafd15448ed86",
+        "surface:3837e77fc951d352c5c5e6ad"
+      ],
+      "rationale": "No current exact HLSCOPE offchain-issuer all-in redemption fee schedule or request-to-final-fiat-settlement maximum is published. The historical no-Securitize-transaction-fee statement expressly excludes other fees. Main Fund PPM terms cannot be applied to the separate feeder, and instant RLUSD liquidity is a distinct rail from the modeled fiat route."
+    },
+    {
+      "_order": 2265,
+      "id": "r4-20261124-hlscope-hamilton-lane-exit-capacity",
+      "assetId": "hlscope-hamilton-lane",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:hlscope-hamilton-lane:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:b935b83742358bd45418a9ba",
+        "source:a4e434fc7c730cba4e005167"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8048df1b49940f3f0e74c948",
+        "surface:8def22c5d24fc73b5f9d1ce3",
+        "surface:001c925e6ab9702e471b077c",
+        "surface:96a0dc42c2c9e3cb05022259",
+        "surface:6dd52b93725cafd15448ed86",
+        "surface:3837e77fc951d352c5c5e6ad"
+      ],
+      "rationale": "No committed executable redemption capacity floor, current queue depth, or guaranteed payout allocation is published for HLSCOPE. The master fund Private Placement Memorandum (Hamilton Lane Senior Credit Opportunities Fund S.A. SICAV-RAIF, December 2025, p. 18) limits aggregate quarterly Net Redemptions to a 5% NAV Gate (deferring excess requests to the next quarter, waivable only in Board discretion); a redemption gate is an upper deferral ceiling rather than guaranteed funded liquidity. The Securitize HLSCOPE feeder offering page (rendered via r.jina.ai) further states that \"Full redemptions are not guaranteed and may be subject to delays due to market conditions or blockchain settlement mechanics\", and that the separate Ethereum RLUSD instant pool (\"up to 5% of the total AUM\") is \"available at GP discretion and may be disabled for any or no reason\"."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 345,
+      "id": "source:597f6b48a5cf6bb19db2b439",
+      "value": {
+        "url": "https://www.hamiltonlane.com/en-us/news/scope-available-via-securitize",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": "2023-05-04",
+        "location": "Launch announcement",
+        "excerpt": "today launched a new feeder fund offering tokenized exposure to an evergreen private credit fund",
+        "assertion": "Feeder identity is disclosed; a current dated feeder asset/liability composition and independent token-to-LP reconciliation are not."
+      }
+    },
+    {
+      "_order": 346,
+      "id": "source:c67d856c8a94fc8c5febfdb8",
+      "value": {
+        "url": "https://www.hamiltonlane.com/en-us/news/scope-available-via-securitize",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": "2023-05-04",
+        "location": "Redemption paragraph and footnote",
+        "excerpt": "with no transaction fees from Securitize*",
+        "assertion": "The explicit footnote says other fees apply; zero Securitize transaction fee does not establish all-in holder costs."
+      }
+    },
+    {
+      "_order": 347,
+      "id": "source:bf359d540a4b5c4e9a175610",
+      "value": {
+        "url": "https://www.hamiltonlane.com/en-us/news/scope-available-via-securitize",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": "2023-05-04",
+        "location": "Redemption paragraph",
+        "excerpt": "Investors in the SCOPE feeder fund will generally have the option to redeem their shares on demand at the previous quarter’s Net Asset Value per share",
+        "assertion": "On-demand request availability is not a maximum elapsed time to final fiat settlement."
+      }
+    },
+    {
+      "_order": 3180,
+      "id": "source:b935b83742358bd45418a9ba",
+      "value": {
+        "url": "https://www.hamiltonlane.com/getContentAsset/f266e02e-c9a9-42f7-a85a-4d5ece6100bf/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/HL-SCOPE-SA-SICAV-RAIF-PPM-December-2025.pdf?language=en-US",
+        "observedAt": "2026-11-24T08:34:15Z",
+        "datumAsOf": "2025-12-01",
+        "location": "Hamilton Lane Senior Credit Opportunities Fund S.A. SICAV-RAIF PPM (December 2025), p. 18 — Redemptions, Generally & Gate, Other Circumstances",
+        "excerpt": "After the second anniversary of the Launch Date, aggregate Net Redemptions for all Shareholders will be limited per calendar quarter to 5% of the NAV of the Fund as of the end of the preceding quarter. The Board of Directors in its sole discretion may waive such restrictions (each a \"Gate\") either partially (by determining a higher percentage) or in its entirety, based on the AIFM's analysis of available liquidity.",
+        "assertion": "The governing master fund PPM establishes a 5% quarterly Net Redemption Gate that caps and defers redemptions rather than guaranteeing a funded payout floor or publishing current redemption queue depth."
+      }
+    },
+    {
+      "_order": 3181,
+      "id": "source:a4e434fc7c730cba4e005167",
+      "value": {
+        "url": "https://securitize.io/primary-market/hl-scope",
+        "observedAt": "2026-11-24T08:37:33Z",
+        "datumAsOf": "2026-11-12",
+        "location": "Securitize HLSCOPE Fund Profile — Footnotes (6), (7), (10) and Two Ways To Redeem (rendered via r.jina.ai)",
+        "excerpt": "(7) Monthly redemptions are available during a monthly notice period with the fund. Full redemptions are not guaranteed and may be subject to delays due to market conditions or blockchain settlement mechanics. ... Utilizes a liquidity pool of up to 5% of the total AUM of the fund ... (10) Redemptions via a liquidity pool are available at GP discretion and may be disabled for any or no reason.",
+        "assertion": "The Securitize feeder product page confirms monthly redemptions are not guaranteed and the optional Ethereum RLUSD pool (up to 5% AUM) is discretionary and revocable without publishing committed executable capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 850,
+      "id": "surface:9acc40ce26f488e99e5983e8",
+      "value": "https://www.hamiltonlane.com/en-us/strategies/evergreen/global/senior-credit-opportunities-fund"
+    },
+    {
+      "_order": 851,
+      "id": "surface:34ac7c3e91e07c71821c42f6",
+      "value": "https://www.hamiltonlane.com/en-us/fact-sheet-archive/scope-row"
+    },
+    {
+      "_order": 852,
+      "id": "surface:8def22c5d24fc73b5f9d1ce3",
+      "value": "https://securitize.io/primary-market/hl-scope"
+    },
+    {
+      "_order": 853,
+      "id": "surface:001c925e6ab9702e471b077c",
+      "value": "https://www.hamiltonlane.com/en-us/news/scope-available-via-securitize"
+    },
+    {
+      "_order": 854,
+      "id": "surface:6dd52b93725cafd15448ed86",
+      "value": "https://www.sec.gov/Archives/edgar/data/1976710/000197671025000002/primary_doc.xml"
+    },
+    {
+      "_order": 855,
+      "id": "surface:8048df1b49940f3f0e74c948",
+      "value": "https://www.hamiltonlane.com/getContentAsset/f266e02e-c9a9-42f7-a85a-4d5ece6100bf/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/HL-SCOPE-SA-SICAV-RAIF-PPM-December-2025.pdf?language=en-US"
+    },
+    {
+      "_order": 856,
+      "id": "surface:3837e77fc951d352c5c5e6ad",
+      "value": "https://investors.securitize.io/news/news-details/2025/Hamilton-Lane-and-Securitizes-SCOPE-Gains-Instant-RLUSD-Liquidity-by-integrating-with-VBILLs-Onchain-Facility-11-05-2025/default.aspx"
+    },
+    {
+      "_order": 3804,
+      "id": "surface:96a0dc42c2c9e3cb05022259",
+      "value": "https://www.hamiltonlane.com/en-us/archive/scope-row"
+    }
+  ]
+}

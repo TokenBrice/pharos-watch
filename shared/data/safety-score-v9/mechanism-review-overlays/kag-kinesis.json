@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 88,
+      "assetId": "kag-kinesis",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Kinesis trust and security disclosure (legal title, off-balance-sheet allocation, ABX custody, and April 2026 audit)",
+          "url": "https://kinesis.money/trust-security/"
+        },
+        {
+          "label": "KMS Labs binding KAU and KAG ERC-20 terms (exact token addresses, discretionary wrapper redemption, reserve rights, and mandatory two-step physical-redemption route)",
+          "url": "https://kmslabs.money/kms-labs-tcs/"
+        },
+        {
+          "label": "Kinesis physical bullion redemption instructions (200 KAG increments, account workflow, and 1-2 working-day operations response)",
+          "url": "https://support.kinesis.money/hc/en-gb/articles/12439302237085-How-to-redeem-physical-gold-and-silver-bullion"
+        },
+        {
+          "label": "Ethereum KAG wrapper contract (onchain identity anchor for the KMS Labs ERC-20 first leg)",
+          "url": "https://etherscan.io/address/0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e"
+        }
+      ],
+      "notes": "2026-10-02 exact-ERC-20-class correction: KMS Labs terms section 8(a) identify native KAG as immediate reserve, section 8(e) expressly deny holder legal/equitable/beneficial title to reserve, and section 3 states that native issuer Kinesis Cayman owes no obligations to ERC-20 holders. Native-bullion ownership marketing does not establish wrapper title. Physical redemption requires discretionary wrapper-to-native conversion with no availability or completion-time warranty before a separately requested native physical redemption; the operational 1-2 working-day contact is not a release deadline or USD settlement. These are published adverse terms, not absent evidence, and match the existing KAU exact-class weak title/weak physical-redemption treatment. Custody continuity remains limited; no assurance or reconciliation freshness is advanced. Historical review date and April physical report context are deliberately not refreshed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

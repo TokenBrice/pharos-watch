@@ -1,0 +1,81 @@
+{
+  "overlays": [
+    {
+      "_order": 265,
+      "assetId": "syusd-aegis",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Aegis homepage (BTC delta-neutral, custody, insurance)",
+          "url": "https://aegis.im/"
+        },
+        {
+          "label": "Aegis Accountable YUSD PoS API",
+          "url": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        {
+          "label": "Aegis app",
+          "url": "https://app.aegis.im"
+        },
+        {
+          "label": "Aegis sYUSD documentation (YUSD staking wrapper and seven-day unstaking cooldown)",
+          "url": "https://docs.aegis.im/tokens/syusd-yield-bearing-token"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for pinned sYUSD ERC-4626 reads at finalized block 25575027",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "sYUSD is the yield-bearing ERC-4626 wrapper of YUSD and runs no separate hedge, so its required synthetic metrics inherit the parent YUSD evidence. Remeasured 2026-07-27 from the Aegis Accountable YUSD dashboard (snapshot data.ts 1785170794268, 2026-07-27T16:46:34Z): operating reserves $36,095,505.74 excluding the Insurance Fund against supply $35,982,081.75 gives aggregate reserve surplus 0.315224%, not venue margin headroom, and the separate $611,404.02 Insurance Fund gives lossAbsorptionShare 0.016992. Aegis's matching BTC spot/COIN-M futures policy targets hedge coverage of 1; it is not a position-level observation. Historical cross-check retained from the 2026-07-20 review: at finalized Ethereum block 25575027, asset() on sYUSD 0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64 returned YUSD 0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a, totalSupply 12,352,583.012268 shares, totalAssets 12,911,668.505726 YUSD (1.045261 YUSD per share, convertToAssets matching within one wei). unwindCapacity lands at limited this review: sYUSD has a documented 7-day unstake cooldown (the docs.aegis.im sYUSD source is retained as its only pin although it currently returns 403) — a delay, not committed liquidity capacity. venueAndCustody limited (homepage names Fireblocks, Copper, CEFFU; Accountable split Copper ~72% / Fireblocks ~28% of operating reserves); hedgeReconciliation limited (Accountable aggregate USD only, not spot/futures notionals); fundingBasisStress limited (no dual-sourced quantitative funding-stress scenarios; docs.aegis.im Cloudflare-blocked at research time); lossAbsorption limited (measured Insurance Fund ~1.70% of supply). marginAndLiquidation stays unavailable: no dual-sourced maintenance-margin thresholds. NOT established: position-level net delta, hedge notionals, leverage, margin utilization, quantified stress tests, custody segregation terms, or the insurance-fund loss waterfall. Source-scoped correction: on 2026-10-20, the unsupported hedge-policy and aggregate-surplus proxies were removed from measured hedgeCoverageRatio and marginBufferPct and retained only as analogous diagnostics. The August 8 review start, July 27 snapshot, historical observations, lossAbsorptionShare and every component disposition remain unchanged.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0.016992
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The original review explicitly identifies the value 1 as a matching-hedge policy target, not measured spot and short notionals. The cited aggregate reserve dashboard does not establish a numeric whole-book hedge-coverage ratio. Original evidence pins are retained without renewal.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The original 0.315224% is arithmetic reserve surplus over supply, not observed margin collateral, maintenance requirements or liquidation headroom. The cited dashboard does not establish a margin-buffer percentage. Original evidence pins and the existing unavailable marginAndLiquidation component are retained.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "lossAbsorptionShare": {
+          "state": "measured"
+        }
+      },
+      "analogousMetrics": {
+        "historicalAggregateReserveSurplusPct": 0.315224,
+        "policyTargetHedgeCoverageRatio": 1,
+        "underlyingYusdConversionRatio": 1.045261,
+        "wrapperBackingRatio": 1
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The Aegis homepage, Accountable YUSD dashboard, app surface, and sYUSD documentation were searched for exchange margin balances, maintenance requirements, liquidation thresholds, venue headroom, and tested closeout capacity. They publish aggregate reserves and custody totals but no position-level margin or liquidation data.",
+          "sourceUrl": "https://aegis.accountable.capital:10443/dashboard/YUSD"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

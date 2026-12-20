@@ -1,0 +1,50 @@
+{
+  "incidents": [
+    {
+      "_order": 56,
+      "incidentId": "xdai-gnosis-bridge-validator-compromise-2026-04",
+      "assetId": "xdai-gnosis",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-04-10",
+      "resolvedAt": "2026-06-25",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 11, C-5)",
+      "primarySources": [
+        {
+          "label": "Gnosis Chain bridge governance decisions (living change log): 'One of CoW's developer's laptop is compromised and it has access to bridge validator instance' with the validator replacement implemented 2026-04-10; 'Due to the compromised github bot, attacker was able to access the private key of Hopr's bridge validator' with the replacement implemented 2026-06-25; further batch validator rotation implemented 2026-09-08",
+          "url": "https://docs.gnosischain.com/bridges/management/decisions",
+          "publishedAt": "2026-06-25"
+        }
+      ],
+      "finding": "Compromise of keys on this lane's own verification path. Gnosis Chain's public bridge change log records two disclosed compromises of bridge-validator key material: one CoW developer's laptop with access to CoW's bridge-validator instance was compromised, and the CoW validator address was replaced on the AMB and xDAI bridge contracts (implemented 2026-04-10); and a compromised GitHub bot gave an attacker the private key of Hopr's bridge validator, whose address was replaced on the same contracts (implemented 2026-06-25). Both were remediated by rotation, and a further batch rotation of CoW/Kleros validator addresses was implemented 2026-09-08. Date basis: the log's dated implementation entries. The log publishes no separate compromise timestamp and no loss, so occurredAt is the first dated record of the compromised validator being replaced and resolvedAt is the later rotation; no loss and no exposure share is asserted. Under the settled C-5 convention a disclosed compromise of a signer on the lane's own verification path is control-domain and prices through the resolved-incident history even when the threshold was never reached and the key was rotated. Exact subject: bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99, the compiled control of the Gnosis xDAI bridge route gnosis:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d, whose ten authored contributors include the AMB/xDAI validator-management contracts the rotations target.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-06-25",
+        "summary": "The governance change log records the replacement of the CoW bridge validator (2026-04-10) and the Hopr bridge validator (2026-06-25) on the AMB and xDAI bridge contracts, plus a further batch rotation (2026-09-08). It records no loss or drain from these compromises. Rotation is the dated remediation; it is not a claim that the whole bridge was re-audited.",
+        "sources": [
+          {
+            "label": "Gnosis Chain bridge governance decisions (validator rotations implemented 2026-04-10 and 2026-06-25)",
+            "url": "https://docs.gnosischain.com/bridges/management/decisions",
+            "publishedAt": "2026-06-25"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

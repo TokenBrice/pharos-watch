@@ -1,0 +1,1886 @@
+{
+  "incidents": [
+    {
+      "_order": 55,
+      "incidentId": "xaut-2023-transferfrom-vulnerability-disclosure",
+      "assetId": "xaut-tether",
+      "domain": "security-history",
+      "kind": "disclosed-remediated-vulnerability",
+      "dateBasis": "public-disclosure",
+      "resolutionDateBasis": "primary-confirmation",
+      "occurredAt": "2023-05-27",
+      "resolvedAt": "2023-05-27",
+      "status": "resolved",
+      "realization": "no-reported-exploit",
+      "scope": {
+        "kind": "contract-component",
+        "deploymentKey": "ethereum:0x68749665ff8d2d112fa859aa293f07a622782f38",
+        "componentKey": "transferfrom"
+      },
+      "posture": {
+        "treatment": "informational-only"
+      },
+      "reviewedAt": "2026-10-01",
+      "reviewer": "Safety Score V9 owner ruling D27",
+      "primarySources": [
+        {
+          "label": "BlockSec Tether Gold public transfer vulnerability disclosure",
+          "url": "https://blocksec.com/blog/public-transfer-vulnerability-of-the-tether-gold-smart-contract",
+          "publishedAt": "2023-05-27"
+        }
+      ],
+      "finding": "BlockSec disclosed a transferFrom vulnerability in the named Ethereum XAUT contract that allowed anyone to transfer other users' tokens to a predefined trusted recipient, with a potential pool-price manipulation path. It reported discovery on April 5 and demonstrated a fork proof of concept, not a realized exploit or loss. This is historical transfer-component exposure, not evidence of mint compromise, supply inflation, or a current active vulnerability.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2023-05-27",
+        "summary": "BlockSec states that it found the issue fixed on the disclosure date and illustrates the corrected transferFrom check. The resolution date is this public confirmation, not an inferred upgrade transaction date.",
+        "sources": [
+          {
+            "label": "BlockSec confirmation and illustration of transferFrom fix",
+            "url": "https://blocksec.com/blog/public-transfer-vulnerability-of-the-tether-gold-smart-contract",
+            "publishedAt": "2023-05-27"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 363,
+      "assetId": "xaut-tether",
+      "reviewId": "i08xautb-xaut-tether-284ba273ecdb59273a55-20261011",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:284ba273ecdb59273a55"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1745359231,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2896c4cbec2c374e730b81e5",
+        "surface:c8adfed15183a89adf87b9b6",
+        "surface:58b5037e35ca93816c2b31ce"
+      ],
+      "sourcesRefs": [
+        "source:8443669135577a8931aa3a67",
+        "source:7101a6c1c2c8c10d950880a9",
+        "source:d67b34c0278f643913ed4e84",
+        "source:f7a6920d94e0a17ae13e9d40",
+        "source:1d2ec1ee9da3d257efa74828",
+        "source:ddde4fea3ea9e78a22b81247",
+        "source:8e458c2fe05ac83bad7e80c2",
+        "source:2882e789834436a90ca37256",
+        "source:fb67b795b582efcdc7dc3456",
+        "source:da796a79793d569638a12946",
+        "source:8ce72b95c9ae48760a23d6b7"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112,
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 364,
+      "assetId": "xaut-tether",
+      "reviewId": "i08xautb-xaut-tether-4d4db4969a662d733c2c-20261011",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:4d4db4969a662d733c2c"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1748822400,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2896c4cbec2c374e730b81e5",
+        "surface:c8adfed15183a89adf87b9b6",
+        "surface:ad549194aab981280e1701a0"
+      ],
+      "sourcesRefs": [
+        "source:2e2d4b5e9827bd611352fa43",
+        "source:8443669135577a8931aa3a67",
+        "source:8f185cf4888a6f34a11ce25f",
+        "source:eecd3003e3244962c2ead2d2",
+        "source:677f3712cbbb1889ea978573",
+        "source:6976f31dafd1b88a0874122d",
+        "source:5caca03115323290a83317dd",
+        "source:7101a6c1c2c8c10d950880a9",
+        "source:d67b34c0278f643913ed4e84",
+        "source:da796a79793d569638a12946",
+        "source:586a6fbd6e5bc6397d90cca1"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112,
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 365,
+      "assetId": "xaut-tether",
+      "reviewId": "i08xautb-xaut-tether-4ebf9e8cb50586aefc25-20261011",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:4ebf9e8cb50586aefc25"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1756838776,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2896c4cbec2c374e730b81e5",
+        "surface:c8adfed15183a89adf87b9b6",
+        "surface:352ef8ac140907c5a0a7190f"
+      ],
+      "sourcesRefs": [
+        "source:fea625f6c46489043f6d8d6c",
+        "source:8443669135577a8931aa3a67",
+        "source:7101a6c1c2c8c10d950880a9",
+        "source:52518d6ddc5b97681c3abeda",
+        "source:ec1615eb8855af1e117045ca",
+        "source:d1d5bb5b2e6a223853fc881b",
+        "source:cc67a161ecbdb17e3f6c8a07",
+        "source:2e9470a0b1bddf36295f8a6e",
+        "source:d67b34c0278f643913ed4e84",
+        "source:da796a79793d569638a12946",
+        "source:3955c81d108a27c6621c411a"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112,
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 413,
+      "reviewId": "j08audf-xaut-tether-192828da1c6e153a0f9d-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:192828da1c6e153a0f9d"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1761583744,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:eee86afa7aa13f0e5a06fc94",
+        "surface:100da151c3eddee1051d34b1",
+        "surface:c4fc6ff7c7187881588f8733",
+        "surface:6777849b4a8a9d569030351e",
+        "surface:9eddc189b240c96cec813a59",
+        "surface:ba4b02bf4dffb171e72f3ca9"
+      ],
+      "sourcesRefs": [
+        "source:48414c150468c66caffd9da4",
+        "source:60da2904c3b35565dd1bb939",
+        "source:d12af3faae667fd74aef3ed9",
+        "source:c8feef5d7def7c97b2648964",
+        "source:f6b4c5669bac4584b3e0c7bc",
+        "source:89cac530a49c33270641cb9d",
+        "source:2a98846319f1763410b059f6",
+        "source:c6a457f5abef673feaced1d1",
+        "source:897318cb4a50a4c782bda38f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 414,
+      "reviewId": "j08audf-xaut-tether-6630f9c3e319e1faac38-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:6630f9c3e319e1faac38"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1757573851,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c62f6a8be917c2714a3b6b1d",
+        "surface:100da151c3eddee1051d34b1",
+        "surface:afa2ac8504ca576b2faba370",
+        "surface:6777849b4a8a9d569030351e",
+        "surface:a06b33980250825f3f25059d",
+        "surface:682ec4e7f1e3cef6df395122"
+      ],
+      "sourcesRefs": [
+        "source:9d9ef4d28d41bd653b129db0",
+        "source:60da2904c3b35565dd1bb939",
+        "source:d12af3faae667fd74aef3ed9",
+        "source:c8feef5d7def7c97b2648964",
+        "source:0a56c6d3f1519a97828de771",
+        "source:5fcc20606c0f164c127b3dc6",
+        "source:6ba9fa55e553121b7f801ff5",
+        "source:6f0eff72561fcd340ac834d2",
+        "source:897318cb4a50a4c782bda38f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 415,
+      "reviewId": "j08audf-xaut-tether-66b599e67b597f0855eb-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:66b599e67b597f0855eb"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1757770548,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ddc80828b9f5cba60610dbeb",
+        "surface:100da151c3eddee1051d34b1",
+        "surface:49fcef7a3321ef7be1a9de30",
+        "surface:6777849b4a8a9d569030351e",
+        "surface:df2353239f261f896fbe8980",
+        "surface:fa28db8481bfd9319727e643"
+      ],
+      "sourcesRefs": [
+        "source:694aff570b6cdc817424cfd9",
+        "source:60da2904c3b35565dd1bb939",
+        "source:d12af3faae667fd74aef3ed9",
+        "source:89bf9778b00a52a72ebe79c3",
+        "source:0a25329467a0f67e5435fc42",
+        "source:5af59a1cb3f0eaa8a16de2b9",
+        "source:c71eda6aa8b97036d4d420fc",
+        "source:c8feef5d7def7c97b2648964",
+        "source:897318cb4a50a4c782bda38f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 416,
+      "reviewId": "j08audf-xaut-tether-7676b5e9b7a9cd2ac172-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:7676b5e9b7a9cd2ac172"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1761828970,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2bc20d2df7a25c68d64a7c02",
+        "surface:100da151c3eddee1051d34b1",
+        "surface:134ad49ae0b7d9d41af3dd84",
+        "surface:6777849b4a8a9d569030351e",
+        "surface:59ebe4cda5f16a275238ec6c",
+        "surface:45910f53d18620a279892e3e"
+      ],
+      "sourcesRefs": [
+        "source:ee8a928ad858322577753618",
+        "source:60da2904c3b35565dd1bb939",
+        "source:d12af3faae667fd74aef3ed9",
+        "source:c8feef5d7def7c97b2648964",
+        "source:897318cb4a50a4c782bda38f",
+        "source:27d4aaaec6112c6e07797986",
+        "source:fc325a3bb9d7a1ea03be8c85",
+        "source:3673c645b0f321e1103ef91a",
+        "source:8a33c50635e5640051e16363"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 417,
+      "reviewId": "j08audf-xaut-tether-a5f7bbcc0dd163fffddd-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:a5f7bbcc0dd163fffddd"
+      },
+      "reviewedAt": "2026-10-11T07:31:31.922Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J08AUDF)",
+      "windowStartSec": 1745858940,
+      "windowEndSec": 1791703891,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9a042d15f2477485b5b1cb41",
+        "surface:100da151c3eddee1051d34b1",
+        "surface:818c650abf317a9425ed6762",
+        "surface:6777849b4a8a9d569030351e",
+        "surface:510105e2bb20b538b39d8bc5",
+        "surface:0b44c258d28a3cc0ee9c036b"
+      ],
+      "sourcesRefs": [
+        "source:e00bf768526757628869236e",
+        "source:60da2904c3b35565dd1bb939",
+        "source:d12af3faae667fd74aef3ed9",
+        "source:99e8a0a09e3bcfb52b6a4abc",
+        "source:abf8b64a43a6737243d8e3a7",
+        "source:49a7f45f042bc12a0831e5d8",
+        "source:864c689a19165c8ca5004242",
+        "source:c8feef5d7def7c97b2648964",
+        "source:897318cb4a50a4c782bda38f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 570,
+      "reviewId": "h07usn-xaut-tether-99e75344bf30ad320735-20261011",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:xaut-tether:99e75344bf30ad320735"
+      },
+      "reviewedAt": "2026-10-11T10:53:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H07USN)",
+      "windowStartSec": 1745364067,
+      "windowEndSec": 1791716014,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a9023993462d463e0990853f",
+        "surface:e1ed1b4b1a1a95982f3ac03c",
+        "surface:3add0eaa07094124a03e128a",
+        "surface:804ae9447973f994644499a7",
+        "surface:98c3a32d80b1650c1d1c73e4",
+        "surface:8ad3f408437a80a9aa557ea3",
+        "surface:e065026d237c4b64136e2a36"
+      ],
+      "sourcesRefs": [
+        "source:b70b42e141532b59341b6a16",
+        "source:e33c304569606f0451c38107",
+        "source:03afaaa1e5be82d33f8b66e9",
+        "source:e90b08ce15ecdd9b11a5b94e",
+        "source:3f98dc41870c2688cc6836af",
+        "source:b55cc2025eac94a58ceda544",
+        "source:8869c93ea267e08626e1e6fa",
+        "source:17b1707dd822fa1cd0034975",
+        "source:4c49163f68938cee22ab078d",
+        "source:eed77a777195b0c0bfe8d6bb"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches an authored route payload that the current compiled inventory no longer exposes (compiler form drift/pooling); silent reattachment is the ambiguous-collision case, so the row is retired instead of guessed"
+      }
+    },
+    {
+      "_order": 811,
+      "reviewId": "w2b-brdg-xaut-xaut-tether-bsc-owner-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x21caef8a43163eea865baee23b9c2e327696a3bf",
+        "controlId": "xaut0-bsc-owner"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1773745963,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:58bf3800cae15d92855e5247",
+        "surface:242abb09da194a191468366e",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:969c4d2cff8a56b7390a5b99",
+        "source:8a363d2e373b84d4cce35454",
+        "source:f328ea17ff814734c0daa7d6",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "_order": 812,
+      "reviewId": "w2b-brdg-xaut-xaut-tether-conflux-owner-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "conflux:0xacc6efbe554397b741baadecf0120780b858f5f4",
+        "controlId": "xaut0-conflux-owner"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1775059711,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:6f37154052f54887818fb3eb",
+        "surface:9264f4c02839d810d58670d9",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:6fbae129f53284eb58220308",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "_order": 813,
+      "reviewId": "w2b-brdg-xaut-xaut-tether-solana-mint-authority-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+        "controlId": "xaut0-solana-mint-authority"
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1757586201,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:1c0a7271a22126f798a79be8",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:11f502cb93dc240232eba141",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "_order": 814,
+      "reviewId": "w2b-brdg-xaut-xaut-tether-ton-lane-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "ton:EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
+        "controlIds": [
+          "xaut0-ton-admin",
+          "xaut0-ton-oft"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1747251479,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:6efb2a3884981e141ca9eaa3",
+        "surface:284f7ef741c4489acdfbb59b",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:4698b80ede0ba3624c36b7df",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    },
+    {
+      "_order": 815,
+      "reviewId": "w2b-brdg-xaut-xaut-tether-hypercore-lane-20261206",
+      "assetId": "xaut-tether",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperliquid:0xfd61ec89811ba3cf2ae12d0ed8ef1afd",
+        "controlIds": [
+          "xaut0-hypercore-linked-evm-owner",
+          "xaut0-hypercore-system-transport"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:00:31Z",
+      "reviewer": "Pharos W2B-BRDG-XAUT exact-lane negative review, 2026-12-06 (glm-acp-agent; primary surfaces read 2026-12-06T20:50Z-21:52Z)",
+      "windowStartSec": 1745858940,
+      "windowEndSec": 1796594431,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75cdaf8956c57db735327f81",
+        "surface:c9909d3033e5194d24dc5e69",
+        "surface:14653113407874b870e3d971",
+        "surface:9981c9617a9c48c5c6c3256e",
+        "surface:eeda79cbb7ae109a0fff58bd",
+        "surface:8e5a9038d85a6f80c37d74cb",
+        "surface:7264f0b1e2919cb05cf55207",
+        "surface:b44e2eadd7c5e5fe4e3c7f65",
+        "surface:c3687834cb148e25c778cbc5",
+        "surface:9c6748e826ad7f4feff99f4b"
+      ],
+      "sourcesRefs": [
+        "source:732b20d193f71762a91e82aa",
+        "source:1620d762cfda0287934747da",
+        "source:3ea91d94d19301ff4209ca9d",
+        "source:030d50276179cc753c92c8f4",
+        "source:b8b8fb61edae1afd4150d799",
+        "source:4fcb1985309d7a5c29b65d31",
+        "source:b03f5d489e15f2148eefea18",
+        "source:676681424f6c983d7b96bc4f",
+        "source:e955de6c05aaceb9d9072dbe"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1801,
+      "id": "source:7101a6c1c2c8c10d950880a9",
+      "value": {
+        "label": "XAUt0 issuer own security announcement",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "observedAt": "2026-10-11T05:56:24Z",
+        "location": "Issuer announcements plus indexed XAUt0/XAUT incident/pause/exploit searches",
+        "excerpt": "Security/validator discussion is not a no-incident certificate or exact quorum proof; no exact adverse issuer notice found for this control."
+      }
+    },
+    {
+      "_order": 1802,
+      "id": "source:f7a6920d94e0a17ae13e9d40",
+      "value": {
+        "label": "Pinned token emergency-policy reads",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:42:44.729Z",
+        "location": "research/I08XAUTb-xaut-polygon-emergency-state.json; selectors0xfbac3951 and0x232849c3",
+        "excerpt": "Block95318395,hash0xc094f8d13d419b70520db9059cc09eca8a8469962556941a15306039821479c1,timestamp2026-10-11T01:40:44.000Z. isBlocked(0x5421cf4288d8007d3c43ac4246eafce5b049e352)=false; oftContract()=0x5421cf4288d8007d3c43ac4246eafce5b049e352."
+      }
+    },
+    {
+      "_order": 1803,
+      "id": "source:1d2ec1ee9da3d257efa74828",
+      "value": {
+        "label": "Exact paired OFT displayed events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x5421cf4288d8007d3c43ac4246eafce5b049e352/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, separate OFT exact",
+        "excerpt": "Token newest2026-10-10T20:07:43Z; OFT newest2026-10-10T12:12:46Z. Both descending pages have pagination of50 rows. Search of exact decoded event labels found no BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused. EmergencyPauseFacet appeared only as initiating-router metadata, not an emitted exact token/OFT emergency event."
+      }
+    },
+    {
+      "_order": 1804,
+      "id": "source:ddde4fea3ea9e78a22b81247",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xf1815bd50389c46847f0bda824ec8da914045d14/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, token emitter exact",
+        "excerpt": "Token newest2026-10-10T20:07:43Z; OFT newest2026-10-10T12:12:46Z. Both descending pages have pagination of50 rows. Search of exact decoded event labels found no BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused. EmergencyPauseFacet appeared only as initiating-router metadata, not an emitted exact token/OFT emergency event."
+      }
+    },
+    {
+      "_order": 1805,
+      "id": "source:8e458c2fe05ac83bad7e80c2",
+      "value": {
+        "label": "Exact current token verified implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x6d205337f45d6850c3c3006e28d5b52c8a432c35",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Explorer verified source and inherited ABI",
+        "excerpt": "TetherTokenOFTExtension, address-specific isBlocked mapping; owner-only block/release/destroy; no global pause getter. oftContract gates crosschain mint/burn. isTrusted retained unused storage, not a current emergency permission switch."
+      }
+    },
+    {
+      "_order": 1806,
+      "id": "source:2882e789834436a90ca37256",
+      "value": {
+        "label": "Exact current OFT verified implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x75feb87f8494becbe0634c414c15c8200a4a5770",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Verified OUpgradeable inherited ABI; Ink direct full ABI, Arbitrum/Polygon scout verified inspection",
+        "excerpt": "No paused/isPaused/isBlocked/pause/unpause/freeze method found; mutable peers/options/inspector remain, no route-wide liveness certified."
+      }
+    },
+    {
+      "_order": 1807,
+      "id": "source:fb67b795b582efcdc7dc3456",
+      "value": {
+        "label": "Window start evidence",
+        "url": "https://polygonscan.com/tx/0x90a799dab29fce000c799826fa079dd0855819dccb6f095f581300da04f85277",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Exact successful token creation",
+        "excerpt": "Window starts 2025-04-22T22:00:31Z. Creation anchor reused from I08XAUT predecessor."
+      }
+    },
+    {
+      "_order": 1808,
+      "id": "source:8ce72b95c9ae48760a23d6b7",
+      "value": {
+        "label": "Issuer exact XAUt0 deployment map",
+        "url": "https://usdt0.gitbook.io/xaut0/technical-documentation/developer",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "polygon token and separate OFT",
+        "excerpt": "Token 0xf1815bd50389c46847f0bda824ec8da914045d14; OFT 0x5421cf4288d8007d3c43ac4246eafce5b049e352."
+      }
+    },
+    {
+      "_order": 1809,
+      "id": "source:2e2d4b5e9827bd611352fa43",
+      "value": {
+        "label": "Pinned token emergency-policy reads",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:42:45.078Z",
+        "location": "research/I08XAUTb-xaut-arbitrum-emergency-state.json; selectors0xfbac3951 and0x232849c3",
+        "excerpt": "Block513687118,hash0x4533070648f183c7e818e18c50efa68220193129aa2d9166981f3ed6a8195939,timestamp2026-10-11T02:03:08.000Z. isBlocked(0xf40542a7b66ad7c68c459ee3679635d2fdb6df39)=false; oftContract()=0xf40542a7b66ad7c68c459ee3679635d2fdb6df39."
+      }
+    },
+    {
+      "_order": 1810,
+      "id": "source:8f185cf4888a6f34a11ce25f",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x40461291347e1ecbb09499f3371d3f17f10d7159/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, token emitter exact",
+        "excerpt": "Token newest2026-10-11T06:03:48Z; OFT newest2026-10-10T20:08:47Z. Both descending pages have pagination of50 rows. No searched BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused decoded label. EmergencyPauseFacet appeared only as initiating-router metadata. Exact creation not recovered: conservative issuer XAUt0 launch window starts June2 before Oct2 Arbitrum announcement; no complete first-activity proof claimed."
+      }
+    },
+    {
+      "_order": 1811,
+      "id": "source:eecd3003e3244962c2ead2d2",
+      "value": {
+        "label": "Exact paired OFT displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xf40542a7b66ad7c68c459ee3679635d2fdb6df39/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, separate OFT exact",
+        "excerpt": "Token newest2026-10-11T06:03:48Z; OFT newest2026-10-10T20:08:47Z. Both descending pages have pagination of50 rows. No searched BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused decoded label. EmergencyPauseFacet appeared only as initiating-router metadata. Exact creation not recovered: conservative issuer XAUt0 launch window starts June2 before Oct2 Arbitrum announcement; no complete first-activity proof claimed."
+      }
+    },
+    {
+      "_order": 1812,
+      "id": "source:677f3712cbbb1889ea978573",
+      "value": {
+        "label": "Exact current token verified implementation",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x9001dbe4d68d36ab87923a2a9dfb0c745fd25001",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Explorer verified source and inherited ABI",
+        "excerpt": "TetherTokenOFTExtension, address-specific isBlocked mapping; owner-only block/release/destroy; no global pause getter. oftContract gates crosschain mint/burn. isTrusted retained unused storage, not a current emergency permission switch."
+      }
+    },
+    {
+      "_order": 1813,
+      "id": "source:6976f31dafd1b88a0874122d",
+      "value": {
+        "label": "Exact current OFT verified implementation",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xa2b4fa529eaf8465036e1e7363de4f1cbe6bb8e8",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Verified OUpgradeable inherited ABI; Ink direct full ABI, Arbitrum/Polygon scout verified inspection",
+        "excerpt": "No paused/isPaused/isBlocked/pause/unpause/freeze method found; mutable peers/options/inspector remain, no route-wide liveness certified."
+      }
+    },
+    {
+      "_order": 1814,
+      "id": "source:5caca03115323290a83317dd",
+      "value": {
+        "label": "Window start evidence",
+        "url": "https://blog.usdt0.to/introducing-xaut0-the-interoperable-deployment-of-tether-gold",
+        "observedAt": "2026-10-11T06:45:12Z",
+        "location": "Conservative issuer June2 public XAUt0 introduction, not on-chain inception",
+        "excerpt": "June2 issuer introduction says first planned deployment TON. Conservative public review boundary preceding Oct2 Arbitrum launch; exact on-chain creation not proven."
+      }
+    },
+    {
+      "_order": 1815,
+      "id": "source:586a6fbd6e5bc6397d90cca1",
+      "value": {
+        "label": "Issuer exact XAUt0 deployment map",
+        "url": "https://usdt0.gitbook.io/xaut0/technical-documentation/developer",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "arbitrum token and separate OFT",
+        "excerpt": "Token 0x40461291347e1ecbb09499f3371d3f17f10d7159; OFT 0xf40542a7b66ad7c68c459ee3679635d2fdb6df39."
+      }
+    },
+    {
+      "_order": 1816,
+      "id": "source:fea625f6c46489043f6d8d6c",
+      "value": {
+        "label": "Pinned token emergency-policy reads",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:41:44.940Z",
+        "location": "research/I08XAUTb-xaut-ink-emergency-state.json; selectors0xfbac3951 and0x232849c3",
+        "excerpt": "Block58162425,hash0x6403937322809f79ad480f1370cc7578999b4791e02f1fec997bcd6477ed202c,timestamp2026-10-10T19:33:56.000Z. isBlocked(0xa1be1572b4beef24f812efdc58bdc41d56a0dab2)=false; oftContract()=0xa1be1572b4beef24f812efdc58bdc41d56a0dab2. Auxiliary isTrusted(OFT)=false is unused compatibility storage per verified source, not suspension."
+      }
+    },
+    {
+      "_order": 1817,
+      "id": "source:52518d6ddc5b97681c3abeda",
+      "value": {
+        "label": "Exact paired OFT displayed events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xa1be1572b4beef24f812efdc58bdc41d56a0dab2/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, separate OFT exact",
+        "excerpt": "Exact token displayed50 Approval/Transfer/CrosschainBurn/Burn events newest2026-10-10T19:33:56Z; exact OFT displayed50 OFTSent/OFTReceived. Pagination retained; no emergency label. Corrected OFT address from issuer map ends dab2; scout truncated address produced422 and was not used as an empty page."
+      }
+    },
+    {
+      "_order": 1818,
+      "id": "source:ec1615eb8855af1e117045ca",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xf50258d3c1dd88946c567920b986a12e65b50dac/logs",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Descending first page, token emitter exact",
+        "excerpt": "Exact token displayed50 Approval/Transfer/CrosschainBurn/Burn events newest2026-10-10T19:33:56Z; exact OFT displayed50 OFTSent/OFTReceived. Pagination retained; no emergency label. Corrected OFT address from issuer map ends dab2; scout truncated address produced422 and was not used as an empty page."
+      }
+    },
+    {
+      "_order": 1819,
+      "id": "source:d1d5bb5b2e6a223853fc881b",
+      "value": {
+        "label": "Exact current token verified implementation",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x06d886ff518b5e642e7e6aad3ce797b7dabd8e9a",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Explorer verified source and inherited ABI",
+        "excerpt": "TetherTokenOFTExtension, address-specific isBlocked mapping; owner-only block/release/destroy; no global pause getter. oftContract gates crosschain mint/burn. isTrusted retained unused storage, not a current emergency permission switch."
+      }
+    },
+    {
+      "_order": 1820,
+      "id": "source:cc67a161ecbdb17e3f6c8a07",
+      "value": {
+        "label": "Exact current OFT verified implementation",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0xf28cc34f689301195b6754f9730d42efbeb00941",
+        "observedAt": "2026-10-11T06:41:52.687Z",
+        "location": "Verified OUpgradeable inherited ABI; Ink direct full ABI, Arbitrum/Polygon scout verified inspection",
+        "excerpt": "No paused/isPaused/isBlocked/pause/unpause/freeze method found; mutable peers/options/inspector remain, no route-wide liveness certified."
+      }
+    },
+    {
+      "_order": 1821,
+      "id": "source:2e9470a0b1bddf36295f8a6e",
+      "value": {
+        "label": "Window start evidence",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0xe69cba207459d5a05c3b2c2b00d856c4f53ae65e09109239f27a210af09f67ad",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "Exact successful token creation",
+        "excerpt": "Window starts 2025-09-02T18:46:16Z. Creation anchor reused from I08XAUT predecessor."
+      }
+    },
+    {
+      "_order": 1822,
+      "id": "source:3955c81d108a27c6621c411a",
+      "value": {
+        "label": "Issuer exact XAUt0 deployment map",
+        "url": "https://usdt0.gitbook.io/xaut0/technical-documentation/developer",
+        "observedAt": "2026-10-11T06:43:30Z",
+        "location": "ink token and separate OFT",
+        "excerpt": "Token 0xf50258d3c1dd88946c567920b986a12e65b50dac; OFT 0xa1be1572b4beef24f812efdc58bdc41d56a0dab2."
+      }
+    },
+    {
+      "_order": 2120,
+      "id": "source:48414c150468c66caffd9da4",
+      "value": {
+        "label": "Exact pinned emergency-state and bounded event evidence",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:20:40.870Z",
+        "location": "Block 112406515 hash 0x272d78dcc1d0efa1670d8a43964793e60e45d6cf7d556cb6d9f105e7b94adea1 UTC 2026-10-11T07:15:53.000Z; Inclusive blocks 112356516–112406515",
+        "excerpt": "isBlocked(0x21caef8a43163eea865baee23b9c2e327696a3bf)=false; oftContract() matches exact OFT; token EIP1967 implementation matches verified source. 0 matching address-block/destruction/OFT-controller/upgrade/ownership events on exact token and paired OFT; this bounded observation is not an absence proof."
+      }
+    },
+    {
+      "_order": 2121,
+      "id": "source:60da2904c3b35565dd1bb939",
+      "value": {
+        "label": "Full hacks tracker discovery",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:23:03.786Z",
+        "location": "All1299 rows, all fields",
+        "excerpt": "No XAUT/XAUt0 matches; historical Tether and chain-only matches do not identify these controls."
+      }
+    },
+    {
+      "_order": 2122,
+      "id": "source:d12af3faae667fd74aef3ed9",
+      "value": {
+        "label": "Issuer security overview and announcement search",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "Issuer announcements, matched by asset/rail/chain",
+        "excerpt": "Security-is-the-product overview retrieved; no exact-control adverse disclosure located in named searches."
+      }
+    },
+    {
+      "_order": 2123,
+      "id": "source:c8feef5d7def7c97b2648964",
+      "value": {
+        "label": "LayerZero exact incident boundary",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "KelpDAO incident report",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 2124,
+      "id": "source:f6b4c5669bac4584b3e0c7bc",
+      "value": {
+        "label": "Exact token displayed/API event surface",
+        "url": "https://monadscan.com/address/0x01bff41798a0bcf287b996046ca68b395dbc1071#code",
+        "observedAt": "2026-10-11T07:15:17.256Z",
+        "location": "Exact monad deployment displayed activity",
+        "excerpt": "Retrieved actual token transaction/log rows; bounded displayed surface, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2125,
+      "id": "source:89cac530a49c33270641cb9d",
+      "value": {
+        "label": "Verified token emergency interface",
+        "url": "https://monadscan.com/address/0x779ded0c9e1022225f8e0630b35a9b54be713736#code",
+        "observedAt": "2026-10-11T07:15:17.673Z",
+        "location": "Verified implementation ABI and inherited source",
+        "excerpt": "isBlocked(address), BlockPlaced/BlockReleased/DestroyedBlockedFunds and oftContract; no global pause getter."
+      }
+    },
+    {
+      "_order": 2126,
+      "id": "source:2a98846319f1763410b059f6",
+      "value": {
+        "label": "Verified paired OFT interface",
+        "url": "https://monadscan.com/address/0xedaba024be4d87974d5aB11C6Dd586963CcCB027#code",
+        "observedAt": "2026-10-11T07:16:49.619Z",
+        "location": "OUpgradeable ABI and inherited source",
+        "excerpt": "Separate OFT owner/peer/message configuration; no named pause/freeze/rate-limit getter in retrieved inherited ABI."
+      }
+    },
+    {
+      "_order": 2127,
+      "id": "source:c6a457f5abef673feaced1d1",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://monadscan.com/tx/0x118b2d689d4aaed52a9eafc6d695b483061153274421c7baee279ad41cbef631",
+        "observedAt": "2026-10-11T07:15:18.199Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact token creation UTC 2025-10-27T16:49:04Z."
+      }
+    },
+    {
+      "_order": 2128,
+      "id": "source:897318cb4a50a4c782bda38f",
+      "value": {
+        "label": "Rekt discovery surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:30:14.430Z",
+        "location": "Index and asset/rail/chain-qualified indexed searches",
+        "excerpt": "No exact XAUT/XAUt0 bridge failure identified; search is bounded."
+      }
+    },
+    {
+      "_order": 2129,
+      "id": "source:9d9ef4d28d41bd653b129db0",
+      "value": {
+        "label": "Exact pinned emergency-state and bounded event evidence",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:01.206Z",
+        "location": "Block 34682077 hash 0xb606115fd606bc69b4544fbd5d38bbfb4e7a4fae786d3bf1053a6b19db12bac0 UTC 2026-10-10T09:10:01.000Z; Inclusive blocks 34632078–34682077",
+        "excerpt": "isBlocked(0x63ab93cbc9d4ecd9c4947b1a38f458147c08e6f7)=false; oftContract() matches exact OFT; token EIP1967 implementation matches verified source. 0 matching address-block/destruction/OFT-controller/upgrade/ownership events on exact token and paired OFT; this bounded observation is not an absence proof."
+      }
+    },
+    {
+      "_order": 2130,
+      "id": "source:0a56c6d3f1519a97828de771",
+      "value": {
+        "label": "Exact token displayed/API event surface",
+        "url": "https://plasmascan.to/address/0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193#code",
+        "observedAt": "2026-10-11T07:15:18.465Z",
+        "location": "Exact plasma deployment displayed activity",
+        "excerpt": "Retrieved actual token transaction/log rows; bounded displayed surface, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2131,
+      "id": "source:5fcc20606c0f164c127b3dc6",
+      "value": {
+        "label": "Verified paired OFT interface",
+        "url": "https://plasmascan.to/address/0x4970ea919f0073d4e7C4FA8ec1B8cefaAA0e8752#code",
+        "observedAt": "2026-10-11T07:16:49.900Z",
+        "location": "OUpgradeable ABI and inherited source",
+        "excerpt": "Separate OFT owner/peer/message configuration; no named pause/freeze/rate-limit getter in retrieved inherited ABI."
+      }
+    },
+    {
+      "_order": 2132,
+      "id": "source:6ba9fa55e553121b7f801ff5",
+      "value": {
+        "label": "Verified token emergency interface",
+        "url": "https://plasmascan.to/address/0xf555a12bffaef20cc201a74ae6513cb4aadb34b9#code",
+        "observedAt": "2026-10-11T07:15:18.854Z",
+        "location": "Verified implementation ABI and inherited source",
+        "excerpt": "isBlocked(address), BlockPlaced/BlockReleased/DestroyedBlockedFunds and oftContract; no global pause getter."
+      }
+    },
+    {
+      "_order": 2133,
+      "id": "source:6f0eff72561fcd340ac834d2",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://plasmascan.to/tx/0x7fe4c357ccee5bef930760d96e5ee09a34f24ce3fa6fb4d13d09839445626c2e",
+        "observedAt": "2026-10-11T07:15:19.384Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact token creation UTC 2025-09-11T06:57:31Z."
+      }
+    },
+    {
+      "_order": 2134,
+      "id": "source:694aff570b6cdc817424cfd9",
+      "value": {
+        "label": "Exact pinned emergency-state and bounded event evidence",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:02.471Z",
+        "location": "Block 79802284 hash 0x8cab1f1372d4ed7e2bcbb8533fc9ca7d4fdab3ff5d20bf4de6a53584d202ea76 UTC 2026-10-11T07:17:22.000Z; Inclusive blocks 79752285–79802284",
+        "excerpt": "isBlocked(0x21caef8a43163eea865baee23b9c2e327696a3bf)=false; oftContract() matches exact OFT; token EIP1967 implementation matches verified source. 0 matching address-block/destruction/OFT-controller/upgrade/ownership events on exact token and paired OFT; this bounded observation is not an absence proof."
+      }
+    },
+    {
+      "_order": 2135,
+      "id": "source:89bf9778b00a52a72ebe79c3",
+      "value": {
+        "label": "Exact token displayed/API event surface",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff/logs",
+        "observedAt": "2026-10-11T07:14:44.101Z",
+        "location": "Exact celo deployment displayed activity",
+        "excerpt": "Retrieved actual token transaction/log rows; bounded displayed surface, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2136,
+      "id": "source:0a25329467a0f67e5435fc42",
+      "value": {
+        "label": "Verified token emergency interface",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x207059273474e6226a2e68085439015ad5fd7e4c",
+        "observedAt": "2026-10-11T07:14:43.797Z",
+        "location": "Verified implementation ABI and inherited source",
+        "excerpt": "isBlocked(address), BlockPlaced/BlockReleased/DestroyedBlockedFunds and oftContract; no global pause getter."
+      }
+    },
+    {
+      "_order": 2137,
+      "id": "source:5af59a1cb3f0eaa8a16de2b9",
+      "value": {
+        "label": "Verified paired OFT interface",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xedaba024be4d87974d5aB11C6Dd586963CcCB027",
+        "observedAt": "2026-10-11T07:18:29.498Z",
+        "location": "OUpgradeable ABI and inherited source",
+        "excerpt": "Separate OFT owner/peer/message configuration; no named pause/freeze/rate-limit getter in retrieved inherited ABI."
+      }
+    },
+    {
+      "_order": 2138,
+      "id": "source:c71eda6aa8b97036d4d420fc",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://celoscan.io/tx/0x2ee98320b75afd358fb5bb2cad5955f4727b4093b77c3ce7598f7193293dbf61",
+        "observedAt": "2026-10-11T07:21:02.484Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact token creation UTC 2025-09-13T13:35:48Z."
+      }
+    },
+    {
+      "_order": 2139,
+      "id": "source:ee8a928ad858322577753618",
+      "value": {
+        "label": "Exact pinned emergency-state and bounded event evidence",
+        "url": "https://api-stable-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:01.730Z",
+        "location": "Block 42605271 hash 0xd2dc595cea4822e503de88dbb9f5addf45e2a44be19ff674e7aba0d3be3e09c5 UTC 2026-10-11T04:02:02.000Z; Inclusive blocks 42555272–42605271",
+        "excerpt": "isBlocked(0xd8479f87686ed263d00ca7505f86327dbed4171a)=false; oftContract() matches exact OFT; token EIP1967 implementation matches verified source. 0 matching address-block/destruction/OFT-controller/upgrade/ownership events on exact token and paired OFT; this bounded observation is not an absence proof."
+      }
+    },
+    {
+      "_order": 2140,
+      "id": "source:27d4aaaec6112c6e07797986",
+      "value": {
+        "label": "Verified token emergency interface",
+        "url": "https://stablescan.xyz/address/0x1ec7df9e74be05cb5a456aca2dc1ac2cec9ab6a3#code",
+        "observedAt": "2026-10-11T07:15:20.353Z",
+        "location": "Verified implementation ABI and inherited source",
+        "excerpt": "isBlocked(address), BlockPlaced/BlockReleased/DestroyedBlockedFunds and oftContract; no global pause getter."
+      }
+    },
+    {
+      "_order": 2141,
+      "id": "source:fc325a3bb9d7a1ea03be8c85",
+      "value": {
+        "label": "Exact token displayed/API event surface",
+        "url": "https://stablescan.xyz/address/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb#code",
+        "observedAt": "2026-10-11T07:15:19.948Z",
+        "location": "Exact stable deployment displayed activity",
+        "excerpt": "Retrieved actual token transaction/log rows; bounded displayed surface, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2142,
+      "id": "source:3673c645b0f321e1103ef91a",
+      "value": {
+        "label": "Verified paired OFT interface",
+        "url": "https://stablescan.xyz/address/0xcAB8F3ed8528655E0C2fad1C504c6CfEccf50B90#code",
+        "observedAt": "2026-10-11T07:16:50.166Z",
+        "location": "OUpgradeable ABI and inherited source",
+        "excerpt": "Separate OFT owner/peer/message configuration; no named pause/freeze/rate-limit getter in retrieved inherited ABI."
+      }
+    },
+    {
+      "_order": 2143,
+      "id": "source:8a33c50635e5640051e16363",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://stablescan.xyz/tx/0x220c799d8cb2195387d30c3994ebe20ba7386ec698d1a1c5e70913eb1e0b5646",
+        "observedAt": "2026-10-11T07:15:20.962Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact token creation UTC 2025-10-30T12:56:10Z."
+      }
+    },
+    {
+      "_order": 2144,
+      "id": "source:e00bf768526757628869236e",
+      "value": {
+        "label": "Exact pinned emergency-state and bounded event evidence",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:02.007Z",
+        "location": "Block 48237052 hash 0x401398028ebe853a8ffb6b1f1177f8f8c8d7cd85bf163f2b5bf1fc376542a9ec UTC 2026-10-11T07:15:54.000Z; Inclusive blocks 48187053–48237052",
+        "excerpt": "isBlocked(0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf)=false; oftContract() matches exact OFT; token EIP1967 implementation matches verified source. 0 matching address-block/destruction/OFT-controller/upgrade/ownership events on exact token and paired OFT; this bounded observation is not an absence proof."
+      }
+    },
+    {
+      "_order": 2145,
+      "id": "source:99e8a0a09e3bcfb52b6a4abc",
+      "value": {
+        "label": "Verified token emergency interface",
+        "url": "https://hyperevmscan.io/address/0x4bb13347ce7cbf8884adb137aeda0355ef61b259#code",
+        "observedAt": "2026-10-11T07:15:22.877Z",
+        "location": "Verified implementation ABI and inherited source",
+        "excerpt": "isBlocked(address), BlockPlaced/BlockReleased/DestroyedBlockedFunds and oftContract; no global pause getter."
+      }
+    },
+    {
+      "_order": 2146,
+      "id": "source:abf8b64a43a6737243d8e3a7",
+      "value": {
+        "label": "Verified paired OFT interface",
+        "url": "https://hyperevmscan.io/address/0x8edCd01b9a196668e1d2692Cb7D751cb0d2ff9c6#code",
+        "observedAt": "2026-10-11T07:16:53.833Z",
+        "location": "OUpgradeable ABI and inherited source",
+        "excerpt": "Separate OFT owner/peer/message configuration; no named pause/freeze/rate-limit getter in retrieved inherited ABI."
+      }
+    },
+    {
+      "_order": 2147,
+      "id": "source:49a7f45f042bc12a0831e5d8",
+      "value": {
+        "label": "Exact token displayed/API event surface",
+        "url": "https://hyperevmscan.io/address/0xf4d9235269a96aadafc9adae454a0618ebe37949#code",
+        "observedAt": "2026-10-11T07:15:22.613Z",
+        "location": "Exact hyperevm deployment displayed activity",
+        "excerpt": "Retrieved actual token transaction/log rows; bounded displayed surface, not a lifetime event census."
+      }
+    },
+    {
+      "_order": 2148,
+      "id": "source:864c689a19165c8ca5004242",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://hyperevmscan.io/tx/0xfd56fe45a8f01637ea49de6c9134bcf745fd0493676612290ed76f5f06ec2046",
+        "observedAt": "2026-10-11T07:15:23.886Z",
+        "location": "Creation transaction",
+        "excerpt": "Exact token creation UTC 2025-04-28T16:49:00Z."
+      }
+    },
+    {
+      "_order": 3112,
+      "id": "source:b70b42e141532b59341b6a16",
+      "value": {
+        "label": "Pinned birth receipt and current exact exposed state",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T10:50:25.254Z",
+        "location": "Receipt observed10:48:21.687Z and current18-member batch observed10:50:25.254Z",
+        "excerpt": "Receipt60761322/hash0x2ecce75afc0b0d9ea8ea3cee518c137020aca7103a23a1e740e9ea105291f9ed/time2025-04-22T23:21:07Z,status1,contractAddress null,exact OFT logs. Current97267001/hash0x2a9ee0662e28c2c9aef66e38c27f20c0dbf79861fe0c13ac666316f8c4739034/time2026-10-11T08:55:01Z: exact implementations/mutual identity, controller not blocked,13 nonzero documented peer words. Raw H07USN-xaut-avalanche-{creation-receipt,current-peer-state}.json."
+      }
+    },
+    {
+      "_order": 3113,
+      "id": "source:e33c304569606f0451c38107",
+      "value": {
+        "label": "Full tracker current search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:46:06.125585Z",
+        "location": "1299-record all-field exact issuer/asset/provider/chain search",
+        "excerpt": "No XAUT,XAUt0,Tether Gold,USDT0,LayerZero matches; unrelated Tether2017 Bitcoin theft and generic Avalanche leads not transplanted."
+      }
+    },
+    {
+      "_order": 3114,
+      "id": "source:03afaaa1e5be82d33f8b66e9",
+      "value": {
+        "label": "Exact Avalanche OFT verified ABI",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getabi&address=0x57142977Ba9826793398fbDec436284065187f49",
+        "observedAt": "2026-10-11T10:47:45.979721Z",
+        "location": "getabi exact implementation0x57142977ba9826793398fbdec436284065187f49",
+        "excerpt": "Exact ABI includes peers(uint32),token,owner,endpoint,PeerSet; no named global pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 3115,
+      "id": "source:e90b08ce15ecdd9b11a5b94e",
+      "value": {
+        "label": "Exact token implementation verified source",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xc6bc407706b7140ee8eef2f86f9504651b63e7f9",
+        "observedAt": "2026-10-11T10:52:50.129216Z",
+        "location": "TetherTokenOFTExtension exact implementation0xc6bc407706b7140ee8eef2f86f9504651b63e7f9",
+        "excerpt": "Per-address isBlocked and oftContract; current exact controller blocklist false pinned separately."
+      }
+    },
+    {
+      "_order": 3116,
+      "id": "source:3f98dc41870c2688cc6836af",
+      "value": {
+        "label": "Current primary XAUT0 endpoint inventory",
+        "url": "https://docs.usdt0.to/api/deployments?symbol=XAUT",
+        "observedAt": "2026-10-11T10:49:59.922445Z",
+        "location": "xaut0.native exact chain/OFT lzEid inventory",
+        "excerpt": "13 remote endpoints queried at same pin:30101,30102,30109,30110,30125,30168,30212,30339,30343,30367,30383,30390,30396; HyperCore separate native ID not a peer address."
+      }
+    },
+    {
+      "_order": 3117,
+      "id": "source:b55cc2025eac94a58ceda544",
+      "value": {
+        "label": "LayerZero scoped primary incident exclusion",
+        "url": "https://layerzero.network/blog/kelpdao-incident-statement",
+        "observedAt": "2026-10-11T10:52:49.414234Z",
+        "location": "April19,2026 scope/contagion section",
+        "excerpt": "April18 KelpDAO rsETH single-DVN compromise isolated; zero other OFTs/OApps impacted."
+      }
+    },
+    {
+      "_order": 3118,
+      "id": "source:8869c93ea267e08626e1e6fa",
+      "value": {
+        "label": "Rekt exact-asset lead disposition",
+        "url": "https://rekt.news/digging-for-gold",
+        "observedAt": "2026-10-11T10:52:49.662958Z",
+        "location": "July2,2026 Altura article plus bounded indexed search",
+        "excerpt": "XAUT mentioned as comparison for vaulted gold, not an exact-control exploit."
+      }
+    },
+    {
+      "_order": 3119,
+      "id": "source:17b1707dd822fa1cd0034975",
+      "value": {
+        "label": "Bounded exact Avalanche OFT message history",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30106/0x7e7866bc840aff9f517a49afdbfc9e7c7aba9a68?limit=20",
+        "observedAt": "2026-10-11T10:47:48.329363Z",
+        "location": "20-message JSON page filtered exact EID30106 and OFT",
+        "excerpt": "20 DELIVERED messages; bounded flow only, no administrative/lifetime event absence."
+      }
+    },
+    {
+      "_order": 3120,
+      "id": "source:4c49163f68938cee22ab078d",
+      "value": {
+        "label": "Tether Gold issuer announcement surface",
+        "url": "https://tether.io/news/tether-gold-the-worlds-leading-tokenized-gold-product-to-be-listed-on-bnb-chain/",
+        "observedAt": "2026-10-11T10:52:50.035494Z",
+        "location": "March26,2026 announcement and current issuer-news context; prior J08AUDF research",
+        "excerpt": "BNB integration is another scoped XAUT0 deployment; not an Avalanche incident or birth claim."
+      }
+    },
+    {
+      "_order": 3121,
+      "id": "source:eed77a777195b0c0bfe8d6bb",
+      "value": {
+        "label": "Issuer exact Avalanche operational route",
+        "url": "https://usdt0.to/ecosystem/avalanche",
+        "observedAt": "2026-10-11T10:52:49.047393Z",
+        "location": "Exact Avalanche token and transfer/security sections",
+        "excerpt": "XAUT0 token0x2775d5105276781b4b85ba6ea6a6653beed1dd32; LayerZero plus independent USDT0/LayerZero/Canary attestations."
+      }
+    },
+    {
+      "_order": 4371,
+      "id": "source:732b20d193f71762a91e82aa",
+      "value": {
+        "label": "Tether transparency disclosure (XAUt row)",
+        "url": "https://app.tether.to/transparency.json",
+        "observedAt": "2026-12-06T21:20:41Z",
+        "location": "data_formatted[] iso=xaut; Ethereum blockChains row",
+        "excerpt": "id 1796346001 (2026-12-04T01:00:01Z): totalAuthorized \"827417.63\", notIssued \"77994.065468\", quarantined 0; total_assets = total_liabilities = 827417.63"
+      }
+    },
+    {
+      "_order": 4372,
+      "id": "source:1620d762cfda0287934747da",
+      "value": {
+        "label": "Tether Gold Q3-2026 attestation press release",
+        "url": "https://tether.io/news/tether-gold-reserves-grow-59-since-year-end-as-xaut-backing-reaches-record-us-3-44-billion",
+        "observedAt": "2026-12-06T21:50:00Z",
+        "location": "Key metrics at the end of Q3 2026",
+        "excerpt": "Total XAUt Tokens in Circulation: 827,417.630000 XAUt; Total Physical Gold Reserves: 827,417.630 fine troy ounces; dated 4 November 2026"
+      }
+    },
+    {
+      "_order": 4373,
+      "id": "source:3ea91d94d19301ff4209ca9d",
+      "value": {
+        "label": "Official USDT0/XAUt0 deployment registry (JSON)",
+        "url": "https://docs.usdt0.to/api/deployments",
+        "observedAt": "2026-12-06T21:18:00Z",
+        "location": "xaut0.native[]",
+        "excerpt": "Ethereum source OFT Adapter 0xb9c2321BB7D0Db468f570D10A424d1Cc8EFd696C with Source Token XAUT 0x68749665FF8D2d112Fa859AA293F07A622782F38; per-chain Token and OFT pairs incl. TON (lzEid 30343) and Solana (lzEid 30168); a Zero [EVM Zone] entry (chainId 33002, lzEid 33002) is listed beyond the reviewed route inventory"
+      }
+    },
+    {
+      "_order": 4374,
+      "id": "source:030d50276179cc753c92c8f4",
+      "value": {
+        "label": "USDT0 Network security documentation",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "observedAt": "2026-12-06T21:40:00Z",
+        "location": "Shared Security Infrastructure; Bug Bounty; Security Audit Reports",
+        "excerpt": "Triple-DVN Verification (3/3): LayerZero DVN, USDT0 DVN and Canary DVN must confirm each cross-chain transaction; Immunefi bug bounty up to $6,000,000; Guardian, ChainSecurity and Paladin audit reports; security@usdt0.to"
+      }
+    },
+    {
+      "_order": 4375,
+      "id": "source:676681424f6c983d7b96bc4f",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-06T21:47:00Z",
+        "location": "Executive Summary",
+        "excerpt": "On April 18, 2026 the KelpDAO rsETH bridge was attacked (116,500 rsETH); the breach began March 6, 2026 when an attacker socially engineered a LayerZero Labs developer; the impact was made possible by the affected OApp's single-verifier configuration; No other OApps, channels or transactions were compromised; the LayerZero Labs DVN will refuse to sign as the sole required attestor on any channel"
+      }
+    },
+    {
+      "_order": 4376,
+      "id": "source:4fcb1985309d7a5c29b65d31",
+      "value": {
+        "label": "DeFiLlama incident tracker (hacks API)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T21:46:00Z",
+        "location": "all 1,395 records; name/technique/chain search",
+        "excerpt": "No record names XAUt0, USDT0, Tether Gold, Everdawn or an XAUt0 contract. Related entries: Kelp 2026-04-18 (Ethereum, Arbitrum; Cross-Chain Message Spoofing), Aethir 2026-04-09 (BSC; Improper Access Control), Binance CEX 2026-10-29 (Key Leaked via Infrastructure), Bitget 2026-09-24 (Hot Wallet Key Compromised)."
+      }
+    },
+    {
+      "_order": 4377,
+      "id": "source:b03f5d489e15f2148eefea18",
+      "value": {
+        "label": "rekt.news leaderboard",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-06T21:47:30Z",
+        "location": "leaderboard page",
+        "excerpt": "No entry names XAUt0, USDT0, Tether Gold, Everdawn or any XAUt0 contract address."
+      }
+    },
+    {
+      "_order": 4380,
+      "id": "source:e955de6c05aaceb9d9072dbe",
+      "value": {
+        "label": "Halborn: Binance hack report, the signing service answered",
+        "url": "https://www.halborn.com/blog/post/binance-hack-report-signing-service-eip-7702-mpc",
+        "observedAt": "2026-12-06T21:52:30Z",
+        "location": "Three things Binance confirmed",
+        "excerpt": "On October 29, 2026 the attacker exploited unauthorized access to an internal wallet signing service to initiate transactions outside the normal withdrawal process; frozen funds stay frozen until an issuer burns and reissues them"
+      }
+    },
+    {
+      "_order": 4381,
+      "id": "source:969c4d2cff8a56b7390a5b99",
+      "value": {
+        "label": "BSC pinned owner/OFT/ProxyAdmin/Safe reads (Dwellir current pin, Alchemy archive pins)",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-06T21:36:47Z",
+        "location": "blocks 87140000, 111359969, 125838000, 137835374, 137836011",
+        "excerpt": "token owner()=0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8; oftContract()=0x53c3a64c8942288e12813c1f8457db45980bcfc2; OFT endpoint()=0x1a44076050125825900e736c501f859c50fe728c; Safe nonce 1->11->11->12, threshold 3, five owners"
+      }
+    },
+    {
+      "_order": 4382,
+      "id": "source:8a363d2e373b84d4cce35454",
+      "value": {
+        "label": "BSC owner Safe executed-transaction history (Safe transaction service)",
+        "url": "https://safe-transaction-bsc.safe.global/api/v1/safes/0x4DFF9b5b0143E642a3F63a5bcf2d1C328e600bf8/multisig-transactions/?executed=true&limit=100",
+        "observedAt": "2026-12-06T21:31:00Z",
+        "location": "12 executed multisig transactions, nonce 0-11",
+        "excerpt": "nonce 0 2026-03-17T11:12:43Z setup; nonces 1-10 2026-04-09/04-24/05-13 LayerZero peer/library/config calls 3/3; nonce 11 2026-11-30T12:34:52Z multiSend 3/3 adding eid 33002 peer 0x21caef8a43163eea865baee23b9c2e327696a3bf"
+      }
+    },
+    {
+      "_order": 4383,
+      "id": "source:f328ea17ff814734c0daa7d6",
+      "value": {
+        "label": "Sourcify verified BSC XAUt0 token implementation (TetherTokenOFTExtension)",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x9151434b16b9763660705744891fa906f660ecc5?fields=compilation,abi,deployment",
+        "observedAt": "2026-12-06T21:34:00Z",
+        "location": "compilation.name and abi events/functions",
+        "excerpt": "TetherTokenOFTExtension solc 0.8.4; events BlockPlaced, BlockReleased, DestroyedBlockedFunds, LogSetOFTContract, OwnershipTransferred, Mint, CrosschainMint, CrosschainBurn; functions addToBlockedList, setOFTContract, mint, crosschainMint; no pause function"
+      }
+    },
+    {
+      "_order": 4384,
+      "id": "source:6fbae129f53284eb58220308",
+      "value": {
+        "label": "Conflux eSpace pinned owner/OFT/Safe reads and roster-swap isolation",
+        "url": "https://evm.confluxrpc.com",
+        "observedAt": "2026-12-06T21:52:00Z",
+        "location": "blocks 144427875, 144428600, 144429000, 152600257, 158347678, 162001630, 162081541",
+        "excerpt": "token owner() deployer 0x1a6362ad... -> Safe 0x789498616f3bb9f8df52288a9311247028872105 by block 152600257; OFT endpoint()=0x1a44076050125825900e736c501f859c50fe728c; Safe nonce 95->109->110->117 threshold 3; execTransaction 0xf518f761540e13fb5663d14d243acf4460d1108d52972a463e761ed5c9fb4aa0 at block 162001630 swapped 0x1a6362ad... for 0x00f6d2b4..."
+      }
+    },
+    {
+      "_order": 4385,
+      "id": "source:11f502cb93dc240232eba141",
+      "value": {
+        "label": "Solana finalized mint/multisig/OFT Store reads and OFT program data",
+        "url": "https://solana-rpc.publicnode.com",
+        "observedAt": "2026-12-06T21:42:55Z",
+        "location": "slots 478332725 and 478337481; signatures via api.mainnet-beta.solana.com",
+        "excerpt": "mintAuthority=freezeAuthority=9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy (1-of-2: XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR, 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT); OFT program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z upgradeAuthority=51XXg9grz..., ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe last deploy slot 366086321; multisig created slot 366091907 (2025-09-11T10:23:21Z)"
+      }
+    },
+    {
+      "_order": 4386,
+      "id": "source:4698b80ede0ba3624c36b7df",
+      "value": {
+        "label": "TON jetton master, OFT account and admin multisig reads (tonapi v2)",
+        "url": "https://tonapi.io/v2/jettons/EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k",
+        "observedAt": "2026-12-06T21:27:00Z",
+        "location": "jetton master, account transactions, multisig",
+        "excerpt": "total_supply 4790657104, mintable true, admin 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd, metadata uri https://metadata.layerzero-api.com/v1/metadata/ton/ofts/XAUt; 600 txs 2025-11-19..2026-12-06: 296 OFT-sourced jetton_mint, 0 change_admin/change_metadata, 0 from admin; multisig threshold 3, 44 orders 2025-05-14..2025-11-06"
+      }
+    },
+    {
+      "_order": 4387,
+      "id": "source:b8b8fb61edae1afd4150d799",
+      "value": {
+        "label": "HyperEVM pinned owner/OFT/Safe/system-address reads and Hyperliquid tokenDetails",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-12-06T21:16:19Z",
+        "location": "blocks 3104098, 3104200, 41089320, 52072732, 53206900; POST tokenDetails",
+        "excerpt": "token owner 0x565786abe5ba0f9d307adfa681379f0788bedef7 -> 0xb64a89ad247a2d691a728bb6822a85eedd7fc541; token impl/admin 0x4bb13347.../0x6d205337... unchanged; OFT endpoint()=0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9; Safe nonce 0->158->167->170 threshold 3; system address balance 0xd9af57fc; XAUT0 deployTime 2025-06-06T08:22:52Z"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 927,
+      "id": "surface:2896c4cbec2c374e730b81e5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Issuer own announcements retrieved and indexed exact asset/chain incident/exploit/pause searches performed; no exact-control adverse notice found. General security copy not used to infer quorum or lifetime immunity."
+      }
+    },
+    {
+      "_order": 928,
+      "id": "surface:c8adfed15183a89adf87b9b6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row all-fields search of issuer, asset and every lane chain plus Rekt indexed target search. Historical Tether incident and unrelated downstream/rail incidents not exact XAUt0 control attribution. LayerZero final Kelp report explicitly excludes all other OApps/channels/transactions, not blanket rail immunity."
+      }
+    },
+    {
+      "_order": 929,
+      "id": "surface:58b5037e35ca93816c2b31ce",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xf1815bd50389c46847f0bda824ec8da914045d14/logs",
+        "finding": "Token newest2026-10-10T20:07:43Z; OFT newest2026-10-10T12:12:46Z. Both descending pages have pagination of50 rows. Search of exact decoded event labels found no BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused. EmergencyPauseFacet appeared only as initiating-router metadata, not an emitted exact token/OFT emergency event. Token verified implementation 0x6d205337f45d6850c3c3006e28d5b52c8a432c35 TetherTokenOFTExtension exposes address-level isBlocked but no global paused/frozen switch; separate verified OUpgradeable OFT ABI exposes no named pause/freeze getter. isBlocked(exact paired OFT)=false and oftContract()=0x5421cf4288d8007d3c43ac4246eafce5b049e352 at block95318395,hash0xc094f8d13d419b70520db9059cc09eca8a8469962556941a15306039821479c1,timestamp2026-10-11T01:40:44.000Z,keylesshttps://polygon-mainnet.g.alchemy.com/v2/. This does not certify all holders, all channels, mutable inspector/peer/configuration or lifetime controller history. No known exact incident found under CAMPAIGN-E practical bar."
+      }
+    },
+    {
+      "_order": 930,
+      "id": "surface:ad549194aab981280e1701a0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x40461291347e1ecbb09499f3371d3f17f10d7159/logs",
+        "finding": "Token newest2026-10-11T06:03:48Z; OFT newest2026-10-10T20:08:47Z. Both descending pages have pagination of50 rows. No searched BlockPlaced/BlockReleased/DestroyedBlockedFunds/Paused/Unpaused decoded label. EmergencyPauseFacet appeared only as initiating-router metadata. Exact creation not recovered: conservative issuer XAUt0 launch window starts June2 before Oct2 Arbitrum announcement; no complete first-activity proof claimed. Token verified implementation 0x9001dbe4d68d36ab87923a2a9dfb0c745fd25001 TetherTokenOFTExtension exposes address-level isBlocked but no global paused/frozen switch; separate verified OUpgradeable OFT ABI exposes no named pause/freeze getter. isBlocked(exact paired OFT)=false and oftContract()=0xf40542a7b66ad7c68c459ee3679635d2fdb6df39 at block513687118,hash0x4533070648f183c7e818e18c50efa68220193129aa2d9166981f3ed6a8195939,timestamp2026-10-11T02:03:08.000Z,keylesshttps://api-arbitrum-mainnet-archive.n.dwellir.com. This does not certify all holders, all channels, mutable inspector/peer/configuration or lifetime controller history. No known exact incident found under CAMPAIGN-E practical bar."
+      }
+    },
+    {
+      "_order": 931,
+      "id": "surface:352ef8ac140907c5a0a7190f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xf50258d3c1dd88946c567920b986a12e65b50dac/logs",
+        "finding": "Exact token displayed50 Approval/Transfer/CrosschainBurn/Burn events newest2026-10-10T19:33:56Z; exact OFT displayed50 OFTSent/OFTReceived. Pagination retained; no emergency label. Corrected OFT address from issuer map ends dab2; scout truncated address produced422 and was not used as an empty page. Token verified implementation 0x06d886ff518b5e642e7e6aad3ce797b7dabd8e9a TetherTokenOFTExtension exposes address-level isBlocked but no global paused/frozen switch; separate verified OUpgradeable OFT ABI exposes no named pause/freeze getter. isBlocked(exact paired OFT)=false and oftContract()=0xa1be1572b4beef24f812efdc58bdc41d56a0dab2 at block58162425,hash0x6403937322809f79ad480f1370cc7578999b4791e02f1fec997bcd6477ed202c,timestamp2026-10-10T19:33:56.000Z,keylesshttps://api-ink-mainnet.n.dwellir.com. This does not certify all holders, all channels, mutable inspector/peer/configuration or lifetime controller history. No known exact incident found under CAMPAIGN-E practical bar."
+      }
+    },
+    {
+      "_order": 1065,
+      "id": "surface:eee86afa7aa13f0e5a06fc94",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Reused I08XAUT/I08XAUTb asset/rail/chain-qualified issuer announcement searches and repeated XAUT/XAUt0 incident search. No exact monad token/OFT compromise, lost supply or unresolved emergency found. USDT0 security overview is design context, not an absence certificate. Tether2021 legacy Ethereum XAUT migration and downstream Kuru/HypurrFi market events are not this exact bridge control."
+      }
+    },
+    {
+      "_order": 1066,
+      "id": "surface:100da151c3eddee1051d34b1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,299-row/all-field DefiLlama hacks search for XAUT, XAUt0, Tether, Everdawn, LayerZero and all packet chains; no XAUT/XAUt0 row. Historical Tether2017 and chain-level third-party hits are not assigned here. Rekt asset/rail/chain search did not identify an exact-control incident; bounded discovery only."
+      }
+    },
+    {
+      "_order": 1067,
+      "id": "surface:c4fc6ff7c7187881588f8733",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Indexed XAUT/XAUt0 issuer/rail/chain incident search and retrieved Rekt index; no exact monad token/OFT failure found. No lifetime coverage inferred."
+      }
+    },
+    {
+      "_order": 1068,
+      "id": "surface:6777849b4a8a9d569030351e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero scopes the KelpDAO rsETH exploit to that channel and explicitly states no other OApps, channels or transactions were compromised; this exact XAUt0 deployment is not assigned that incident."
+      }
+    },
+    {
+      "_order": 1069,
+      "id": "surface:9eddc189b240c96cec813a59",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x01bff41798a0bcf287b996046ca68b395dbc1071#code",
+        "finding": "Exact 0x01bff41798a0bcf287b996046ca68b395dbc1071 displayed address transactions and separate exact OFT 0x21caef8a43163eea865baee23b9c2e327696a3bf address transactions retrieved; this is the wave-F displayed/API substitute, not counters treated as an emergency census. Exact creation boundary 2025-10-27T16:49:04Z from https://monadscan.com/tx/0x118b2d689d4aaed52a9eafc6d695b483061153274421c7baee279ad41cbef631. Verified current token implementation 0x779ded0c9e1022225f8e0630b35a9b54be713736 exposes per-address isBlocked, not a global pause; paired OFT implementation 0xedaba024be4d87974d5aB11C6Dd586963CcCB027 exposes no named pause/freeze/rate-limit getter. Pinned isBlocked(exact OFT)=false and oftContract()=0x21caef8a43163eea865baee23b9c2e327696a3bf at block 112406515 hash 0x272d78dcc1d0efa1670d8a43964793e60e45d6cf7d556cb6d9f105e7b94adea1 UTC 2026-10-11T07:15:53.000Z. Supplemental 112356516–112406515 exact token+OFT emergency/block/destruction/upgrade/ownership-topic logs contain0 matching entries; bounded only, not historical absence. Monad documented RPC retention is10000 blocks: the requested50000-block supplemental empty result does not certify older retention; the actual displayed exact address activity is the qualifying substitute."
+      }
+    },
+    {
+      "_order": 1070,
+      "id": "surface:ba4b02bf4dffb171e72f3ca9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Pinned successful token emergency/identity reads at 112406515 / 0x272d78dcc1d0efa1670d8a43964793e60e45d6cf7d556cb6d9f105e7b94adea1 / 2026-10-11T07:15:53.000Z, observed 2026-10-11T07:17:27.531Z. EIP1967 token implementation slot matches verified implementation. The paired OFT is not queried with the token blocklist getter."
+      }
+    },
+    {
+      "_order": 1071,
+      "id": "surface:c62f6a8be917c2714a3b6b1d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Reused I08XAUT/I08XAUTb asset/rail/chain-qualified issuer announcement searches and repeated XAUT/XAUt0 incident search. No exact plasma token/OFT compromise, lost supply or unresolved emergency found. USDT0 security overview is design context, not an absence certificate. Tether2021 legacy Ethereum XAUT migration and downstream Kuru/HypurrFi market events are not this exact bridge control."
+      }
+    },
+    {
+      "_order": 1072,
+      "id": "surface:afa2ac8504ca576b2faba370",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Indexed XAUT/XAUt0 issuer/rail/chain incident search and retrieved Rekt index; no exact plasma token/OFT failure found. No lifetime coverage inferred."
+      }
+    },
+    {
+      "_order": 1073,
+      "id": "surface:a06b33980250825f3f25059d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://plasmascan.to/address/0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193#code",
+        "finding": "Exact 0x1b64b9025eebb9a6239575df9ea4b9ac46d4d193 displayed address transactions and separate exact OFT 0x63ab93cbc9d4ecd9c4947b1a38f458147c08e6f7 address transactions retrieved; this is the wave-F displayed/API substitute, not counters treated as an emergency census. Exact creation boundary 2025-09-11T06:57:31Z from https://plasmascan.to/tx/0x7fe4c357ccee5bef930760d96e5ee09a34f24ce3fa6fb4d13d09839445626c2e. Verified current token implementation 0xf555a12bffaef20cc201a74ae6513cb4aadb34b9 exposes per-address isBlocked, not a global pause; paired OFT implementation 0x4970ea919f0073d4e7C4FA8ec1B8cefaAA0e8752 exposes no named pause/freeze/rate-limit getter. Pinned isBlocked(exact OFT)=false and oftContract()=0x63ab93cbc9d4ecd9c4947b1a38f458147c08e6f7 at block 34682077 hash 0xb606115fd606bc69b4544fbd5d38bbfb4e7a4fae786d3bf1053a6b19db12bac0 UTC 2026-10-10T09:10:01.000Z. Supplemental 34632078–34682077 exact token+OFT emergency/block/destruction/upgrade/ownership-topic logs contain0 matching entries; bounded only, not historical absence."
+      }
+    },
+    {
+      "_order": 1074,
+      "id": "surface:682ec4e7f1e3cef6df395122",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Pinned successful token emergency/identity reads at 34682077 / 0xb606115fd606bc69b4544fbd5d38bbfb4e7a4fae786d3bf1053a6b19db12bac0 / 2026-10-10T09:10:01.000Z, observed 2026-10-11T07:17:27.850Z. EIP1967 token implementation slot matches verified implementation. The paired OFT is not queried with the token blocklist getter."
+      }
+    },
+    {
+      "_order": 1075,
+      "id": "surface:ddc80828b9f5cba60610dbeb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Reused I08XAUT/I08XAUTb asset/rail/chain-qualified issuer announcement searches and repeated XAUT/XAUt0 incident search. No exact celo token/OFT compromise, lost supply or unresolved emergency found. USDT0 security overview is design context, not an absence certificate. Tether2021 legacy Ethereum XAUT migration and downstream Kuru/HypurrFi market events are not this exact bridge control."
+      }
+    },
+    {
+      "_order": 1076,
+      "id": "surface:49fcef7a3321ef7be1a9de30",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Indexed XAUT/XAUt0 issuer/rail/chain incident search and retrieved Rekt index; no exact celo token/OFT failure found. No lifetime coverage inferred."
+      }
+    },
+    {
+      "_order": 1077,
+      "id": "surface:df2353239f261f896fbe8980",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff/logs",
+        "finding": "Exact 0xaf37e8b6c9ed7f6318979f56fc287d76c30847ff displayed address transactions / latest50 JSON token logs retrieved; this is the wave-F displayed/API substitute, not counters treated as an emergency census. Exact creation boundary 2025-09-13T13:35:48Z from https://celoscan.io/tx/0x2ee98320b75afd358fb5bb2cad5955f4727b4093b77c3ce7598f7193293dbf61. Verified current token implementation 0x207059273474e6226a2e68085439015ad5fd7e4c exposes per-address isBlocked, not a global pause; paired OFT implementation 0xedaba024be4d87974d5aB11C6Dd586963CcCB027 exposes no named pause/freeze/rate-limit getter. Pinned isBlocked(exact OFT)=false and oftContract()=0x21caef8a43163eea865baee23b9c2e327696a3bf at block 79802284 hash 0x8cab1f1372d4ed7e2bcbb8533fc9ca7d4fdab3ff5d20bf4de6a53584d202ea76 UTC 2026-10-11T07:17:22.000Z. Supplemental 79752285–79802284 exact token+OFT emergency/block/destruction/upgrade/ownership-topic logs contain0 matching entries; bounded only, not historical absence."
+      }
+    },
+    {
+      "_order": 1078,
+      "id": "surface:fa28db8481bfd9319727e643",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned successful token emergency/identity reads at 79802284 / 0x8cab1f1372d4ed7e2bcbb8533fc9ca7d4fdab3ff5d20bf4de6a53584d202ea76 / 2026-10-11T07:17:22.000Z, observed 2026-10-11T07:17:28.816Z. EIP1967 token implementation slot matches verified implementation. The paired OFT is not queried with the token blocklist getter."
+      }
+    },
+    {
+      "_order": 1079,
+      "id": "surface:2bc20d2df7a25c68d64a7c02",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Reused I08XAUT/I08XAUTb asset/rail/chain-qualified issuer announcement searches and repeated XAUT/XAUt0 incident search. No exact stable token/OFT compromise, lost supply or unresolved emergency found. USDT0 security overview is design context, not an absence certificate. Tether2021 legacy Ethereum XAUT migration and downstream Kuru/HypurrFi market events are not this exact bridge control."
+      }
+    },
+    {
+      "_order": 1080,
+      "id": "surface:134ad49ae0b7d9d41af3dd84",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Indexed XAUT/XAUt0 issuer/rail/chain incident search and retrieved Rekt index; no exact stable token/OFT failure found. No lifetime coverage inferred."
+      }
+    },
+    {
+      "_order": 1081,
+      "id": "surface:59ebe4cda5f16a275238ec6c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stablescan.xyz/address/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb#code",
+        "finding": "Exact 0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb displayed address transactions and separate exact OFT 0xd8479f87686ed263d00ca7505f86327dbed4171a address transactions retrieved; this is the wave-F displayed/API substitute, not counters treated as an emergency census. Exact creation boundary 2025-10-30T12:56:10Z from https://stablescan.xyz/tx/0x220c799d8cb2195387d30c3994ebe20ba7386ec698d1a1c5e70913eb1e0b5646. Verified current token implementation 0x1ec7df9e74be05cb5a456aca2dc1ac2cec9ab6a3 exposes per-address isBlocked, not a global pause; paired OFT implementation 0xcAB8F3ed8528655E0C2fad1C504c6CfEccf50B90 exposes no named pause/freeze/rate-limit getter. Pinned isBlocked(exact OFT)=false and oftContract()=0xd8479f87686ed263d00ca7505f86327dbed4171a at block 42605271 hash 0xd2dc595cea4822e503de88dbb9f5addf45e2a44be19ff674e7aba0d3be3e09c5 UTC 2026-10-11T04:02:02.000Z. Supplemental 42555272–42605271 exact token+OFT emergency/block/destruction/upgrade/ownership-topic logs contain0 matching entries; bounded only, not historical absence."
+      }
+    },
+    {
+      "_order": 1082,
+      "id": "surface:45910f53d18620a279892e3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-stable-mainnet.n.dwellir.com",
+        "finding": "Pinned successful token emergency/identity reads at 42605271 / 0xd2dc595cea4822e503de88dbb9f5addf45e2a44be19ff674e7aba0d3be3e09c5 / 2026-10-11T04:02:02.000Z, observed 2026-10-11T07:17:28.110Z. EIP1967 token implementation slot matches verified implementation. The paired OFT is not queried with the token blocklist getter."
+      }
+    },
+    {
+      "_order": 1083,
+      "id": "surface:9a042d15f2477485b5b1cb41",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.usdt0.to/security-is-the-product",
+        "finding": "Reused I08XAUT/I08XAUTb asset/rail/chain-qualified issuer announcement searches and repeated XAUT/XAUt0 incident search. No exact hyperevm token/OFT compromise, lost supply or unresolved emergency found. USDT0 security overview is design context, not an absence certificate. Tether2021 legacy Ethereum XAUT migration and downstream Kuru/HypurrFi market events are not this exact bridge control."
+      }
+    },
+    {
+      "_order": 1084,
+      "id": "surface:818c650abf317a9425ed6762",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Indexed XAUT/XAUt0 issuer/rail/chain incident search and retrieved Rekt index; no exact hyperevm token/OFT failure found. No lifetime coverage inferred."
+      }
+    },
+    {
+      "_order": 1085,
+      "id": "surface:510105e2bb20b538b39d8bc5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0xf4d9235269a96aadafc9adae454a0618ebe37949#code",
+        "finding": "Exact 0xf4d9235269a96aadafc9adae454a0618ebe37949 displayed address transactions and separate exact OFT 0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf address transactions retrieved; this is the wave-F displayed/API substitute, not counters treated as an emergency census. Exact creation boundary 2025-04-28T16:49:00Z from https://hyperevmscan.io/tx/0xfd56fe45a8f01637ea49de6c9134bcf745fd0493676612290ed76f5f06ec2046. Verified current token implementation 0x4bb13347ce7cbf8884adb137aeda0355ef61b259 exposes per-address isBlocked, not a global pause; paired OFT implementation 0x8edCd01b9a196668e1d2692Cb7D751cb0d2ff9c6 exposes no named pause/freeze/rate-limit getter. HyperliquidExtension setTrusted governs trusted transferWithHop callers, not a global LZ OFT pause; no whole-holder/trusted-caller census inferred. Pinned isBlocked(exact OFT)=false and oftContract()=0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf at block 48237052 hash 0x401398028ebe853a8ffb6b1f1177f8f8c8d7cd85bf163f2b5bf1fc376542a9ec UTC 2026-10-11T07:15:54.000Z. Supplemental 48187053–48237052 exact token+OFT emergency/block/destruction/upgrade/ownership-topic logs contain0 matching entries; bounded only, not historical absence."
+      }
+    },
+    {
+      "_order": 1086,
+      "id": "surface:0b44c258d28a3cc0ee9c036b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Pinned successful token emergency/identity reads at 48237052 / 0x401398028ebe853a8ffb6b1f1177f8f8c8d7cd85bf163f2b5bf1fc376542a9ec / 2026-10-11T07:15:54.000Z, observed 2026-10-11T07:17:28.320Z. EIP1967 token implementation slot matches verified implementation. The paired OFT is not queried with the token blocklist getter."
+      }
+    },
+    {
+      "_order": 1516,
+      "id": "surface:a9023993462d463e0990853f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tether.io/news/tether-gold-the-worlds-leading-tokenized-gold-product-to-be-listed-on-bnb-chain/",
+        "finding": "Current issuer Tether Gold announcements and prior same-day J08AUDF asset/issuer/rail research reused at original observation clocks; March26 BNB launch is a distinct deployment, not Avalanche creation or incident evidence. No exact Avalanche failure identified in those named searches."
+      }
+    },
+    {
+      "_order": 1517,
+      "id": "surface:e1ed1b4b1a1a95982f3ac03c",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://usdt0.to/ecosystem/avalanche",
+        "finding": "Exact Avalanche XAUT0 issuer transfer page binds token0x2775d5105276781b4b85ba6ea6a6653beed1dd32 and LayerZero/attestation operation; transaction/supply counters are not absence evidence."
+      }
+    },
+    {
+      "_order": 1518,
+      "id": "surface:3add0eaa07094124a03e128a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299 rows/all fields: no XAUT,XAUt0,Tether Gold,USDT0,LayerZero matches. Tether2017 Bitcoin theft predates this deployment;26 generic Avalanche leads are not exact XAUT control incidents, consistent with retained J08AUDF dispositions."
+      }
+    },
+    {
+      "_order": 1519,
+      "id": "surface:804ae9447973f994644499a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/digging-for-gold",
+        "finding": "Bounded indexed XAUT/XAUt0/Tether Gold search. Retrieved July2,2026 Altura strategy article merely compares vaulted XAUT; not an XAUT exploit. Prior named J08/I08 issuer/tracker dispositions reused, no exhaustive archive claimed."
+      }
+    },
+    {
+      "_order": 1520,
+      "id": "surface:98c3a32d80b1650c1d1c73e4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/kelpdao-incident-statement",
+        "finding": "Primary April19 statement limits April18 KelpDAO rsETH compromise to that single-DVN application, explicitly zero contagion to other assets/OApps. No provider-incident fanout to exact XAUT Avalanche."
+      }
+    },
+    {
+      "_order": 1521,
+      "id": "surface:8ad3f408437a80a9aa557ea3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30106/0x7e7866bc840aff9f517a49afdbfc9e7c7aba9a68?limit=20",
+        "finding": "Wave H4 bounded exact EID30106/OApp0x7e7866bc840aff9f517a49afdbfc9e7c7aba9a68 message history:20 DELIVERED records; source/destination success in retrieved list and no failed,blocked,stuck or DVN-mismatch lead. Not admin-event absence or lifetime proof. Exact birth receipt and pinned current exposed peer/emergency/source binding combined below."
+      }
+    },
+    {
+      "_order": 1522,
+      "id": "surface:e065026d237c4b64136e2a36",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "finding": "Successful numbered birth receipt tx0xfe8275b5ef7a707b379a2afad9326e59393c39cb5279f6c58d923eee5af8eac1 at60761322/hash0x2ecce75afc0b0d9ea8ea3cee518c137020aca7103a23a1e740e9ea105291f9ed,time2025-04-22T23:21:07Z,status0x1; factory top-level contractAddress null, exact OFT initialization/Upgraded logs supply first-activity witness. Current97267001/hash0x2a9ee0662e28c2c9aef66e38c27f20c0dbf79861fe0c13ac666316f8c4739034,time2026-10-11T08:55:01Z: token/OFT implementation slots match verified source, mutual token/oftContract identity matches; isBlocked(exact OFT)=false. All13 documented remote peers nonzero. Exact paired ABI exposes peers but no global pause or named rate-limit getter; no invented paused read."
+      }
+    },
+    {
+      "_order": 2352,
+      "id": "surface:75cdaf8956c57db735327f81",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://app.tether.to/transparency.json",
+        "finding": "XAUt transparency row read 2026-12-06T21:20:41Z: id 1796346001 (2026-12-04T01:00:01Z), Ethereum totalAuthorized 827,417.63, notIssued 77,994.065468, quarantined 0; total_assets equal total_liabilities. notIssued equals the pinned treasury balance 0x1228cefe3c raw (77,994.065468 XAUt) read at Ethereum block 26573700, so the issuer disclosure reconciles with the canonical token; the row is about 2.8 days old at review, beyond the 48h V9 disclosure budget, a freshness condition recorded for the supply lane and not a control-domain incident."
+      }
+    },
+    {
+      "_order": 2353,
+      "id": "surface:c9909d3033e5194d24dc5e69",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tether.io/news/tether-gold-reserves-grow-59-since-year-end-as-xaut-backing-reaches-record-us-3-44-billion",
+        "finding": "Tether's 2026-11-04 XAUt attestation release states 827,417.630000 XAUt in circulation, equal to the pinned canonical totalSupply (827,417.63 at Ethereum block 26573700). No XAUt0 incident, pause, upgrade, unbacked mint or freeze announcement appears on the issuer news surface; the release concerns reserve backing only."
+      }
+    },
+    {
+      "_order": 2354,
+      "id": "surface:14653113407874b870e3d971",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "finding": "USDT0/XAUT0 issuer documentation describes a 3/3 DVN design (LayerZero DVN, USDT0 DVN, Canary DVN) so that no single DVN compromise can affect message validity, lists Guardian, ChainSecurity and Paladin audits and a $6M Immunefi bounty. No incident advisory, pause or emergency notice for XAUt0 is published there; the per-pathway DVN configuration itself is a provider-screening fact outside this control review."
+      }
+    },
+    {
+      "_order": 2355,
+      "id": "surface:c3687834cb148e25c778cbc5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Primary provider disclosure (2026-05-20): the LayerZero Labs DVN was compromised from 2026-03-06 and produced one forged attestation for KelpDAO rsETH on 2026-04-18 because that OApp ran a single-verifier configuration; the report states no other OApps, channels or transactions were compromised and that the LayerZero Labs DVN now refuses to sign as the sole required attestor. The XAUt0 owner Safes executed LayerZero setConfig updates on BSC on 2026-04-09, 2026-04-24 and 2026-05-13 (3/3 confirmations each) inside and after that exposure window; XAUt0 is not named in the disclosure, and no unbacked XAUt0 representation is evidenced by the pinned lock-mint reconciliation (31,187.040536 XAUt locked in the Ethereum adapter at block 26573700 versus 31,178.272701 XAUt0 summed across the 14 reviewed representations pinned 2026-12-06T20:56Z-21:26Z, a residual of 8.767835 XAUt or 0.00106% of canonical supply, locked exceeding minted as on 2026-07-21)."
+      }
+    },
+    {
+      "_order": 2356,
+      "id": "surface:7264f0b1e2919cb05cf55207",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,395 DeFiLlama records searched for XAUt0, XAUt, USDT0, Tether Gold, Everdawn and the exact XAUt0 contract addresses: zero matches. Nearest records are the exchange hot-wallet incidents Binance CEX 2026-10-29 and Bitget 2026-09-24 (issuer freeze responses concerned canonical XAUt and USDT0 per secondary coverage; no XAUt0 freeze or control event is disclosed) and the provider/third-party events Kelp 2026-04-18 and Aethir 2026-04-09."
+      }
+    },
+    {
+      "_order": 2357,
+      "id": "surface:b44e2eadd7c5e5fe4e3c7f65",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Leaderboard and targeted searches returned no XAUt0, USDT0, Tether Gold or Everdawn incident."
+      }
+    },
+    {
+      "_order": 2358,
+      "id": "surface:9c6748e826ad7f4feff99f4b",
+      "value": {
+        "kind": "social",
+        "url": "https://x.com/Tether",
+        "finding": "No authenticated X archive was accessed. Index-limited web queries for XAUt0, USDT0 and Tether Gold with exploit, hack, incident, freeze, unbacked and pause returned exchange-hack coverage (Binance 2026-10-29, Bitget 2026-09-24) and the aUSDT wind-down, not an XAUt0 control incident. Binance's initial-findings post (HTTP 202 challenge) and The Defiant's USDT0-freeze article (HTTP 403) could not be read and are recorded as unreadable surfaces, not clean searches."
+      }
+    },
+    {
+      "_order": 2359,
+      "id": "surface:8e5a9038d85a6f80c37d74cb",
+      "value": {
+        "kind": "governance",
+        "url": "https://docs.usdt0.to/technical-documentation/security",
+        "finding": "USDT0/XAUT0 runs no DAO, forum or on-chain governance; authority is the issuer-administered owner Safes and the LayerZero delegate configuration. The audit-report repository publishes no advisory. Governance-channel incident disclosure for this asset is an absent surface; the owner-Safe execution record is read under explorer events."
+      }
+    },
+    {
+      "_order": 2360,
+      "id": "surface:58bf3800cae15d92855e5247",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "BSC pins 87140000 (0x53f161d0d037003b9370a0f5b600ec1b1f13376695cb8842e0061dbbf956cacc, 2026-03-17T15:17:16Z), 111359969 (0x184712b76255685f3e20c208f59a44d956c092e27855f896343ec1997e620761, 2026-07-21T22:06:11Z), 125838000 (0x871af39caa570f30debb6141cc6fac90ed386db5c33b73641c18c8eb90955a9c, 2026-10-05T08:42:20Z) and 137836011 (0x441b27c1581d0e5c777fc59b52e0e66880ba1dc82315405ef84ad3306a375eee, 2026-12-06T21:36:47Z): token 0x21caef8a43163eea865baee23b9c2e327696a3bf owner() and OFT 0x53c3a64c8942288e12813c1f8457db45980bcfc2 owner() returned the owner Safe 0x4dff9b5b0143e642a3f63a5bcf2d1c328e600bf8 at every pin, token oftContract() = the OFT, OFT endpoint() = 0x1a44076050125825900e736c501f859c50fe728c, OFT token() = the token; at block 137835374 (0x77f4c4f11d01f2a9adb20f4ff3d0c9efeb0e4071f18c0024b58b647ec250b501) the token EIP-1967 slots read implementation 0x9151434b16b9763660705744891fa906f660ecc5 / admin 0xedaba024be4d87974d5ab11c6dd586963cccb027 and the OFT slots 0xded1660192d4d82e7c0b628ba556861edbb5cada / 0x01bff41798a0bcf287b996046ca68b395dbc1071, whose owner() is the Safe. Safe nonce advanced 1 to 11 to 11 to 12 with threshold 3 and the same five owners at every pin. The Sourcify-verified TetherTokenOFTExtension implementation exposes no pause function; blacklist events are holder-level (BlockPlaced/BlockReleased) and were not enumerated."
+      }
+    },
+    {
+      "_order": 2361,
+      "id": "surface:242abb09da194a191468366e",
+      "value": {
+        "kind": "governance",
+        "url": "https://safe-transaction-bsc.safe.global/api/v1/safes/0x4DFF9b5b0143E642a3F63a5bcf2d1C328e600bf8/multisig-transactions/?executed=true&limit=100",
+        "finding": "Safe transaction service lists all 12 executed transactions (nonce 0-11): nonce 0 on 2026-03-17T11:12:43Z (1/1 setup: swapOwner from deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 and three addOwnerWithThreshold calls, threshold 3); nonces 1-6 on 2026-04-09 (setPeer 30212, setSendLibrary, setReceiveLibrary, setConfig x2 on Endpoint 0x1a44076050125825900e736c501f859c50fe728c, setEnforcedOptions); nonces 7-8 on 2026-04-24 and 9-10 on 2026-05-13 (Endpoint setConfig); nonce 11 on 2026-11-30T12:34:52Z (multiSend adding the Zero [EVM Zone] eid 33002 send/receive libraries, config, enforced options and peer 0x21caef8a43163eea865baee23b9c2e327696a3bf). Every transaction after setup carries 3/3 confirmations; none changes Safe owners or threshold, token ownership, the ProxyAdmin or implementations after setup. The new Zero peer is an unreviewed XAUt0 deployment outside the current route inventory."
+      }
+    },
+    {
+      "_order": 2362,
+      "id": "surface:6f37154052f54887818fb3eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.confluxrpc.com",
+        "finding": "Conflux eSpace archive pins 144429000 (0x8702b5189074357bab2fbb8a35b32674109df282e7e7bafa99177e683c6e355e, 2026-04-01T16:30:48Z), 152600257 (0xd1db5da36eef84cbbd5da869936f7b6025916d5764b103eaf0fb21b21a23ed8f, 2026-07-21T22:08:57Z), 158347678 (0x661951e6bfef7481386ab2c80a82975e71f767998857e31e7468b57a76e361d1, 2026-10-05T08:43:51Z) and 162081541 (0x59a96e60fc8051f7c5f3811b8b19d694d66599c201239f4f75925509910e1ff4, 2026-12-06T21:07:44Z): at the creation-era pin the token 0xacc6efbe554397b741baadecf0120780b858f5f4 and OFT 0x06d886ff518b5e642e7e6aad3ce797b7dabd8e9a were owned by deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 with oftContract() unset; from 2026-07-21 both owner() reads return Safe 0x789498616f3bb9f8df52288a9311247028872105, oftContract() = the OFT and OFT endpoint() = 0x1a44076050125825900e736c501f859c50fe728c; token implementation/admin slots stayed 0x407cea8bc0b1c42a72a1f38e3c8e60a3929f7422 / 0xd2ab3c9a02dbbab236bfec45d1d755df4267f771 and OFT slots 0x207059273474e6226a2e68085439015ad5fd7e4c / 0x357ee22278c922e1d36cfe6b899269b161880c4 at every pin; Safe nonce 95 -> 109 -> 110 -> 117 at threshold 3. The token proxy first appeared at block 144427875 (2026-04-01T16:08:31Z) and the OFT at 144428600 (2026-04-01T16:23:00Z)."
+      }
+    },
+    {
+      "_order": 2363,
+      "id": "surface:9264f4c02839d810d58670d9",
+      "value": {
+        "kind": "governance",
+        "url": "https://evm.confluxrpc.com",
+        "finding": "Owner Safe 0x789498616f3bb9f8df52288a9311247028872105 roster change isolated by binary search: at block 162001630 (0xdcdd270d3d6aab767563074c8e5a9f705a3cab3689a00abc1b26b5a9e3b391b3, 2026-12-03T20:37:10Z) execTransaction 0xf518f761540e13fb5663d14d243acf4460d1108d52972a463e761ed5c9fb4aa0 from owner 0x7d8e979dcc6ec933c70fbe28b2b7700907d2afea replaced former deployer 0x1a6362ad64ccff5902d46d875b36e8798267d154 with 0x00f6d2b4b69ce697f913da16a9d73283dc4c78f2 (Safe nonce 116 to 117), a threshold-approved rotation that makes the Conflux roster identical to the shared Tether/Everdawn five-owner set; threshold stayed 3. Between 2026-10-05 and 2026-12-06 the nonce advanced 110 to 117 (seven executions); the roster swap is the only owner-set change."
+      }
+    },
+    {
+      "_order": 2364,
+      "id": "surface:1c0a7271a22126f798a79be8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-rpc.publicnode.com",
+        "finding": "Finalized getMultipleAccounts at slot 478332725 (blockhash 7s7kKR9c4EiFdtNiEZacpRfGD7DB3QGST1NxwQo41Jj4, 2026-12-06T21:26:01Z): XAUt0 mint AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P (supply 2,323.706619, 6 decimals, initialized) carries mintAuthority and freezeAuthority = Tokenkeg multisig 9FJsE8HkoJgxbbydk2R1Gc3hUruNJWwXR6AKYZWWY7Sy (numRequiredSigners 1, numValidSigners 2, signers XWxJJE6Dq8EgdnhMWYU587f7St4HJuWbBHPstV2GtKR and 51XXg9grz3dofW32uGC67wTuFsvMYRg62A4SVthG7JjT), unchanged from the 2026-10-05 slot 453528868 observation; the OFT Store XWxJJE6... stores the LayerZero Endpoint V2 program 76y77prsiCMvXMjuoZ5VRrhG5qYBrUMYTE5WgHqgjEn6 as its endpoint and the mint as its token, and at slot 478337481 its program 9zWqf5jhauvxMc9RETXD9xbaMBrJpzPzGB6PR34Ksq6Z carried upgrade authority 51XXg9grz... (ProgramData 2p17acXAg6t6YTPiHiQf4Zg6umLgqUbDkLj5g4ZCpbGe, last deploy slot 366086321 = 2025-09-11T09:46:04Z), so one external key is both a 1-of-2 mint/freeze signer and the OFT program's upgrade authority. Bounded history: the multisig's three most recent signatures (2026-12-05T13:22:34Z to 2026-12-06T11:13:43Z) and the OFT Store's seven were parsed; every mintTo was signed by the multisig through LayerZero Executor/OFT/Endpoint flows and every burn was an OFT outbound send; no setAuthority or non-OFT mint appeared. A full-history sweep of the 1,623 multisig signatures was rate-limited (api.mainnet-beta.solana.com HTTP 429; 30 of 1,623 parsed) and is not claimed."
+      }
+    },
+    {
+      "_order": 2365,
+      "id": "surface:6efb2a3884981e141ca9eaa3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://tonapi.io/v2",
+        "finding": "Jetton master EQA1R_LuQCLHlMgOo1S4G7Y7W1cd0FrAkbA10Zq7rddKxi9k read between masterchain seqno 110141899 (gen_utime 1796592372, 2026-12-06T21:26:12Z) and 110142056: total_supply 4,790.657104 XAUt0 (6 decimals), mintable true, admin_address 0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd (multisig, threshold 3 of 5 signers, proposers none), metadata URI https://metadata.layerzero-api.com/v1/metadata/ton/ofts/XAUt, verification whitelist, 17,267 holders. OFT EQCQ2f8ceBRwX8x0-LdZhHbWXzuVNvwTJymwYG8L6C5hf_5V active. The 600 most recent jetton-master transactions (2025-11-19T09:53:45Z to 2026-12-06T08:35:44Z) contain 296 jetton_mint (0x642b7d07) internal messages sourced only from the OFT, 228 internal transfers, 58 burn notifications, 11 transfer notifications and 7 non-standard third-party operations (0x00000000, 0xa1b21e8b, 0x05138d91), none from the admin and none a change_admin (0x6501f354) or change_metadata (0xcb86a904) opcode. Admin-multisig account history (40 most recent): OFT-directed execute calls (0x75097f5d) on 2025-12-01 (lt 64189846000006 to 64190024000006) and no successful transaction after 2026-08-26."
+      }
+    },
+    {
+      "_order": 2366,
+      "id": "surface:284f7ef741c4489acdfbb59b",
+      "value": {
+        "kind": "governance",
+        "url": "https://tonapi.io/v2/multisig/0:024e04d3582c1609a4d20c9498de29c92f448a27f97f9b88f618d50f5728c7bd",
+        "finding": "Multisig 0:024e04d3... lists threshold 3, five signers, no proposers and 44 orders dated 2025-05-14T19:37:59Z to 2025-11-06T00:00:00Z (39 executed with 3 approvals, 5 left unexecuted with 2 approvals; each carried a 3 TON transfer risk with no jetton or NFT movement). The jetton admin_address still resolves to this multisig at seqno 110141899, so no admin transfer occurred; mint authority is exercised only by the OFT in the 600-transaction window."
+      }
+    },
+    {
+      "_order": 2367,
+      "id": "surface:9981c9617a9c48c5c6c3256e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "HyperEVM archive pins 3104200 (0x2308810199edaecef3342c7308027470bd34d0766987c0eb930189185d7fa4d1, 2025-04-28T16:52:18Z), 41089320 (0xbb90adffc8f3a70721618bae5f3da68c797dd59103ca60f1d6590a9cef09670e, 2026-07-21T22:06:00Z), 52072732 (0xa4343e37a57345d8a182dcfb7c31ec43c20e3c00043ebc25a21733b36eb2bf02, 2026-11-23T23:21:36Z) and 53206900 (0xe28d7114f87ac2c27165767c07b4c8b9e6569f72b6955f315b1da6cfe07f1c92, 2026-12-06T21:16:19Z): token 0xf4d9235269a96aadafc9adae454a0618ebe37949 owner() moved from deployer 0x565786abe5ba0f9d307adfa681379f0788bedef7 to Safe 0xb64a89ad247a2d691a728bb6822a85eedd7fc541 before 2026-07-21 and stayed there; token implementation/admin slots stayed 0x4bb13347ce7cbf8884adb137aeda0355ef61b259 / 0x6d205337f45d6850c3c3006e28d5b52c8a432c35 since creation; OFT 0x4e41cfc3f3b19e29e323d2c36f8f202a1e151daf owner() = the Safe, endpoint() = 0x3a73033c0b1407574c76bdbac67f126f6b4a9aa9, token() = the token, implementation/admin 0x8edcd01b9a196668e1d2692cb7d751cb0d2ff9c6 / 0xfc061c6b31a03e84c741e6a41ba07fd7094519ad unchanged at the three pins where it exists; Safe nonce 0 -> 158 -> 167 -> 170 with threshold 3 and a stable five-owner roster (deployer removed by 2026-07-21); system address 0x2000000000000000000000000000000000000129 balance 3,341.461557 -> 3,810.411118 -> 3,652.147196 XAUt0. Hyperliquid info API tokenDetails for 0xfd61ec89811ba3cf2ae12d0ed8ef1afd: XAUT0 deployed 2025-06-06T08:22:52Z by 0xbb3791c5ede3eb0cfd3caa7b39de98d754cc14ca, genesis 100% to the system address, blacklistUsers empty, futureEmissions 0. The public rpc.hyperliquid.xyz/evm endpoint returned current state for historical block tags and was not used as evidence."
+      }
+    },
+    {
+      "_order": 2368,
+      "id": "surface:eeda79cbb7ae109a0fff58bd",
+      "value": {
+        "kind": "governance",
+        "url": "https://api.hyperliquid.xyz/info",
+        "finding": "No Safe transaction service exists for HyperEVM and Hyperliquid publishes no token governance forum; authority is the owner Safe and the HyperCore spot deployment. The Safe nonce advanced 0 to 170 over the window at an unchanged threshold of 3 and owner count of 5 (158 at 2026-07-21, 167 at 2026-11-23, 170 at 2026-12-06), so 12 threshold-approved executions occurred in the last 4.5 months; none changed the roster, the token implementation or the OFT implementation."
+      }
+    }
+  ]
+}

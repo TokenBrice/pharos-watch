@@ -1,0 +1,341 @@
+{
+  "entries": [
+    {
+      "_order": 499,
+      "id": "rs-064-eusd-telcoin-reserve-composition-20261029",
+      "assetId": "eusd-telcoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:24Z",
+      "reviewer": "SprintRS064 research sprint 2026-10-29 (RS-064)",
+      "sourcesRefs": [
+        "source:774c68446a5f498147cbea9f",
+        "source:d64dc33e3c2ca013dd90d2d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cdfd56611069a5d28d1c71b6",
+        "surface:7c81452ba65a10832672f2a8",
+        "surface:d6e097ab0ae600e14ab83521",
+        "surface:94016b27c7262c2a455a3937",
+        "surface:ad1bbc8020829f966635a0b3",
+        "surface:c0a7f52ae55885686333f413"
+      ],
+      "rationale": "Re-verified 2026-10-29: the only composition-shaped publication is the customer agreement's permitted class envelope (dollars at FDIC-insured institutions, Treasury/agency obligations, other NFIA-permitted assets) plus an aggregate fully-backed claim on the product page. Neither gives category weights, balances, a composition date or institution shares, so the multi-class 100% unknown envelope in the reserve file stands and no composition is curatable. Replaces the 2026-10-03 entry with the binding-terms clause and the live backing statement."
+    },
+    {
+      "_order": 500,
+      "id": "uw-eusd-telcoin-ca74d0bd68015d50",
+      "assetId": "eusd-telcoin",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:45Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R73)",
+      "sourcesRefs": [
+        "source:d162f5c4097451fcb5181ea2",
+        "source:fcdf3bd966c27869062b5685",
+        "source:4504aeafc445246cdae3da66"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d6e097ab0ae600e14ab83521",
+        "surface:cdfd56611069a5d28d1c71b6",
+        "surface:7c81452ba65a10832672f2a8",
+        "surface:9037ba0d972993bb9451aae1",
+        "surface:1da12759652086ebd46a6381",
+        "surface:3bb7dda5ec9ccadd95c85c1b",
+        "surface:2f31cc8aca31148f5144ab43",
+        "surface:67a8895de38ba86c5d0f9972"
+      ],
+      "rationale": "No actual dated whole-book eUSD reserve composition or documented performed whole-supply reconciliation cadence was located. Terms disclose eligible reserve categories and internal ledger finality; regulator policy requires reports, but no actual reserve/liability report is published on searched surfaces. Do not treat charter, 1:1 policy or ledger finality as recurring financial reconciliation."
+    },
+    {
+      "_order": 1532,
+      "id": "rs-064-eusd-telcoin-assurance-reconciliation-20261029",
+      "assetId": "eusd-telcoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:24Z",
+      "reviewer": "SprintRS064 research sprint 2026-10-29 (RS-064)",
+      "sourcesRefs": [
+        "source:774c68446a5f498147cbea9f",
+        "source:a206244685d46584d9d7bab8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cdfd56611069a5d28d1c71b6",
+        "surface:7c81452ba65a10832672f2a8",
+        "surface:d6e097ab0ae600e14ab83521",
+        "surface:94016b27c7262c2a455a3937",
+        "surface:ad1bbc8020829f966635a0b3",
+        "surface:b1a2a1578d70e4c393b6545f",
+        "surface:c0a7f52ae55885686333f413"
+      ],
+      "rationale": "Re-verified 2026-10-29 across the issuer's customer agreement, terms of use, eUSD product page and reserve-side bank agreement. The agreement states a reserve-adequacy obligation and segregation but publishes no reserve report, report date, accountant or auditor, and no reserve-to-liability reconciliation; the eUSD page promises future regular disclosures instead of linking one; the dedicated transparency, disclosures and reserves paths return 404. Assurance/reconciliation is issuer-undisclosed. Replaces the 2026-08-08 URL-only typed review of the same scope."
+    },
+    {
+      "_order": 1533,
+      "id": "rs-064-eusd-telcoin-custody-continuity-20261029",
+      "assetId": "eusd-telcoin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:24Z",
+      "reviewer": "SprintRS064 research sprint 2026-10-29 (RS-064)",
+      "sourcesRefs": [
+        "source:30d5bee6358bb8841a4e92af",
+        "source:a4644bb97e3e0e7b0e297c4e",
+        "source:80f6be1ed36bd86dcd017ec5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cdfd56611069a5d28d1c71b6",
+        "surface:d6e097ab0ae600e14ab83521",
+        "surface:94016b27c7262c2a455a3937",
+        "surface:7c81452ba65a10832672f2a8",
+        "surface:ad1bbc8020829f966635a0b3",
+        "surface:c0a7f52ae55885686333f413"
+      ],
+      "rationale": "Re-verified 2026-10-29. The customer agreement places reserves in segregated accounts at one or more unnamed FDIC-insured third-party commercial banks, authorizes unilateral sub-custodian appointment without naming providers, and gives holders no rights against them; the named Battle Creek State Bank account is a pass-through purchase/redemption account, not an identified reserve-custodian set. Bank identities, provider shares, anti-rehypothecation controls and failure/replacement/successor mechanics are not published. Replaces the 2026-08-08 URL-only typed review of the same scope."
+    },
+    {
+      "_order": 2017,
+      "id": "xnd-20261106-eusd-telcoin-capacity",
+      "assetId": "eusd-telcoin",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eusd-telcoin:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:8cf9d6e2f65363b26b0c0552",
+        "source:b13bca1be5af478486ec794d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cdfd56611069a5d28d1c71b6",
+        "surface:d6e097ab0ae600e14ab83521"
+      ],
+      "rationale": "Telcoin Digital Asset Bank eUSD identity and direct verified-account USD redemption are confirmed. Timing is expressly typical, may take longer, and is subject to discretionary delays. Neither reviewed issuer agreement publishes executable redemption amount/limit, funded facility size or committed completed-payment SLA. Full backing is not executable capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 553,
+      "id": "source:d162f5c4097451fcb5181ea2",
+      "value": {
+        "url": "https://bank.telco.in/eUSD",
+        "observedAt": "2026-10-03T23:09:45Z",
+        "datumAsOf": null,
+        "location": "Transparency",
+        "excerpt": "Telcoin Digital Asset Bank will publish regular disclosures regarding eUSD reserves and operations.",
+        "assertion": "Future disclosure promise supplies neither measured reserve composition nor performed whole-supply reconciliation."
+      }
+    },
+    {
+      "_order": 554,
+      "id": "source:fcdf3bd966c27869062b5685",
+      "value": {
+        "url": "https://bank.telco.in/terms-of-use",
+        "observedAt": "2026-10-03T23:09:45Z",
+        "datumAsOf": "2026-06-15",
+        "location": "20 finality",
+        "excerpt": "Minting is considered final after blockchain confirmation and internal ledger reconciliation",
+        "assertion": "Internal mint ledger finality is disclosed; it is not whole-supply reserve reconciliation."
+      }
+    },
+    {
+      "_order": 555,
+      "id": "source:4504aeafc445246cdae3da66",
+      "value": {
+        "url": "https://ndbf.nebraska.gov/sites/default/files/industries/NFIA%20Statement%20of%20Policy%20%235%20-%20Liquidity%20Program_0.pdf",
+        "observedAt": "2026-10-03T23:09:45Z",
+        "datumAsOf": "2024-08-01",
+        "location": "Attestation, page 3",
+        "excerpt": "End of day quantity of outstanding stablecoin units; and",
+        "assertion": "Regulatory required reporting is not evidence that an actual scoped issuer report is available."
+      }
+    },
+    {
+      "_order": 2024,
+      "id": "source:774c68446a5f498147cbea9f",
+      "value": {
+        "url": "https://bank.telco.in/customer-agreement",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "§15 eUSD Reserves and Priority in Insolvency (permitted reserve classes)",
+        "excerpt": "TDAB maintains eUSD Reserves consisting of : (i) U.S. dollars held at FDIC-insured financial institutions; (ii) highly liquid U.S. Treasury securities or U.S. federal agency obligations; and (iii) other assets as permitted by the NFIA and applicable Nebraska regulations in an amount equal to or greater than the total amount of eUSD outstanding.",
+        "assertion": "The binding customer agreement names the legally permitted reserve classes and an aggregate adequacy obligation only. It publishes no category weights, no balances, no as-of reserve date, no named institution and no reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2025,
+      "id": "source:a206244685d46584d9d7bab8",
+      "value": {
+        "url": "https://bank.telco.in/eUSD",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Transparency section",
+        "excerpt": "In compliance with the Nebraska Financial Innovation Act, Telcoin Digital Asset Bank will publish regular disclosures regarding eUSD reserves and operations.",
+        "assertion": "The eUSD product page promises future regular reserve disclosures and links no report; the issuer publishes no reserve attestation, accountant's report or reconciliation today."
+      }
+    },
+    {
+      "_order": 2026,
+      "id": "source:30d5bee6358bb8841a4e92af",
+      "value": {
+        "url": "https://bank.telco.in/customer-agreement",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "§15 eUSD Reserves and Priority in Insolvency (custody and insolvency priority)",
+        "excerpt": "These reserves are held in segregated accounts at one or more FDIC-insured third-party commercial banks for the benefit of eUSD holders.",
+        "assertion": "Segregation and holder priority are asserted contractually, but the reserve banks are unspecified in number and identity, with no provider shares, sub-custody chain, anti-rehypothecation control or bank-failure recovery mechanism."
+      }
+    },
+    {
+      "_order": 2027,
+      "id": "source:a4644bb97e3e0e7b0e297c4e",
+      "value": {
+        "url": "https://bank.telco.in/customer-agreement",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "§12 Sub-Custodians, Agents, and Services Providers",
+        "excerpt": "You authorize TDAB, in its sole discretion and without further notice, to appoint, engage, replace, and delegate to one or more third parties—including affiliates of TDAB—as sub‑custodians, payment processors, banks and financial market utilities, blockchain or oracle service providers",
+        "assertion": "Sub-custodian appointment, replacement and delegation are unilateral and unnamed; the clause grants no holder rights against any provider and describes no continuity arrangement for a failing or replaced custodian."
+      }
+    },
+    {
+      "_order": 2028,
+      "id": "source:80f6be1ed36bd86dcd017ec5",
+      "value": {
+        "url": "https://bank.telco.in/bcsb-customer-agreement",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "§2 Purpose and Nature of the BCSB Account",
+        "excerpt": "The BCSB Account is a limited-purpose, transactional deposit account established solely for the purpose of facilitating the purchase and redemption of eUSD Digital Cash stablecoins",
+        "assertion": "The only reserve-side bank the issuer names in its public agreements is Battle Creek State Bank, and it is named as a purchase/redemption pass-through account, not as the reserve custodian set; no complete custodian list is published."
+      }
+    },
+    {
+      "_order": 2029,
+      "id": "source:d64dc33e3c2ca013dd90d2d3",
+      "value": {
+        "url": "https://bank.telco.in/eUSD",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Transparency section",
+        "excerpt": "eUSD is fully backed by highly liquid US Dollar cash and cash equivalent reserves, subject to regulatory oversight and examination by the Nebraska Department of Banking and Finance.",
+        "assertion": "Backing is stated at aggregate level only; no composition shares, category weights or reserve balances accompany the claim."
+      }
+    },
+    {
+      "_order": 2744,
+      "id": "source:8cf9d6e2f65363b26b0c0552",
+      "value": {
+        "url": "https://bank.telco.in/customer-agreement",
+        "observedAt": "2026-11-06T19:10:38Z",
+        "datumAsOf": "2026-06-15",
+        "location": "7.1 Redemption Process; 7.3 Redemption Limitations",
+        "excerpt": "Redemptions are typically processed within two business days, but may take longer depending on circumstances.",
+        "assertion": "TDAB documents burning eUSD and transferring equivalent USD to a verified bank account, but timing is typical and may extend; suspension/delay conditions remain."
+      }
+    },
+    {
+      "_order": 2745,
+      "id": "source:b13bca1be5af478486ec794d",
+      "value": {
+        "url": "https://bank.telco.in/terms-of-use",
+        "observedAt": "2026-11-06T19:10:38Z",
+        "datumAsOf": "2026-06-15",
+        "location": "8.2 Stablecoin Risks",
+        "excerpt": "TDAB cannot guarantee instant redemption in all circumstances",
+        "assertion": "The issuer terms warn that market conditions affect large redemptions and disclaim guaranteed instant redemption; they give no numerical payout limit or facility size."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1459,
+      "id": "surface:d6e097ab0ae600e14ab83521",
+      "value": "https://bank.telco.in/terms-of-use"
+    },
+    {
+      "_order": 1460,
+      "id": "surface:cdfd56611069a5d28d1c71b6",
+      "value": "https://bank.telco.in/customer-agreement"
+    },
+    {
+      "_order": 1461,
+      "id": "surface:7c81452ba65a10832672f2a8",
+      "value": "https://bank.telco.in/eUSD"
+    },
+    {
+      "_order": 1462,
+      "id": "surface:3bb7dda5ec9ccadd95c85c1b",
+      "value": "https://ndbf.nebraska.gov/sites/default/files/industries/NFIA%20Statement%20of%20Policy%20%235%20-%20Liquidity%20Program_0.pdf"
+    },
+    {
+      "_order": 1463,
+      "id": "surface:2f31cc8aca31148f5144ab43",
+      "value": "https://ndbf.nebraska.gov/industries/digital-assets"
+    },
+    {
+      "_order": 1464,
+      "id": "surface:67a8895de38ba86c5d0f9972",
+      "value": "https://etherscan.io/token/0x14913815bcfde78baead2111f463d038ac9c2949"
+    },
+    {
+      "_order": 3145,
+      "id": "surface:94016b27c7262c2a455a3937",
+      "value": "https://bank.telco.in/bcsb-customer-agreement"
+    },
+    {
+      "_order": 3146,
+      "id": "surface:ad1bbc8020829f966635a0b3",
+      "value": "https://bank.telco.in/transparency"
+    },
+    {
+      "_order": 3147,
+      "id": "surface:b1a2a1578d70e4c393b6545f",
+      "value": "https://bank.telco.in/disclosures"
+    },
+    {
+      "_order": 3148,
+      "id": "surface:c0a7f52ae55885686333f413",
+      "value": "https://bank.telco.in/reserves"
+    }
+  ]
+}

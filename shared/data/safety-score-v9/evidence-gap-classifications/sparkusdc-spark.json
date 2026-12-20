@@ -1,0 +1,109 @@
+{
+  "entries": [
+    {
+      "_order": 5,
+      "id": "erc4626-deployed-liquidity-sparkusdc-spark",
+      "assetId": "sparkusdc-spark",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e4bb1989ffde242cbca74ff3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:fc107057b022a4a31433c0e9",
+        "source:fa49b534b603de4a02749942"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:7a7ce1e36e700a4a2ba2e863",
+        "surface:8ab73a6af318441ef0d1483f",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:9cfce5b357db03793f5a3355",
+        "surface:d94ee9095feb24da78755c71"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Spark USDC Vault. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:base:0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 896,
+      "id": "uw-sparkusdc-spark-871e84268a509f3c",
+      "assetId": "sparkusdc-spark",
+      "scope": {
+        "componentKey": "control:mint-meta:sparkusdc-spark:29603b0cab1dac38012d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T10:46:07Z",
+      "reviewer": "Pharos batch64 review (Rev_SparkusdcSpark)",
+      "sourcesRefs": [
+        "source:27f2c1b120e030dd09a6cecb",
+        "source:abcaa8f9ad872c9b2b40aa76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f95d3c87f20942a88ca36082",
+        "surface:ddeeb8140f19b39c1e774648",
+        "surface:80cc5f64cc8fb757244cd9ed",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:0bb74bc20f19522a8ad6e093",
+        "surface:b4b7e2320164986132670b19",
+        "surface:543720caf9e084540445936a"
+      ],
+      "rationale": "Keep the scoped keyCustody non-disclosure gap. Historical governance published a 3-of-5 curator quorum; Base block 52630636 now proves a 2-of-2 curator composed of 3-of-5 and 1-of-2 signing Safes. Current contract and issuer security/role material establish topology, not owner-to-human independence, non-exportable key custody or recovery policy. No favorable independence or attested-custody credit follows. Exhaustive historical Executor storage-write closure remains uncertified, but it is not an aggregate local mint-resolution gate for this immutable vault under docs/mint-authority-scoring.md:65."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 9,
+      "id": "source:fa49b534b603de4a02749942",
+      "value": {
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-15T10:47:03Z",
+        "datumAsOf": "2026-10-15T07:50:19Z",
+        "location": "base block 52630636, hash 0xd29b0a40afb66cf6503e9627bbb4546f867c64172fb6f01822879425dc73b8a5; retained exact-vault market observation agents/2026-10-15-batch64-review/sparkusdc-markets.json",
+        "excerpt": "{\"requestedBlock\":\"52630636\",\"block\":{\"number\":\"52630636\",\"hash\":\"0xd29b0a40afb66cf6503e9627bbb4546f867c64172fb6f01822879425dc73b8a5\",\"timestamp\":\"2026-10-15T07:50:19.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    },
+    {
+      "_order": 974,
+      "id": "source:abcaa8f9ad872c9b2b40aa76",
+      "value": {
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-15T10:46:07Z",
+        "datumAsOf": "2026-10-15T07:50:19Z",
+        "location": "Base block 52630636; exact curator Safe getOwners/getThreshold, nested signer Safes, modules and guard slots",
+        "excerpt": "Curator 0x0f963a8a8c01042b69054e787e5763abbb0646a3 is 2-of-2; signing Safes are 3-of-5 and 1-of-2.",
+        "assertion": "Fresh cryptographic quorum/owner topology supersedes the historical 3-of-5 roster; it does not establish human independence, key custody or recovery controls."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 24,
+      "id": "surface:9cfce5b357db03793f5a3355",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a"
+    },
+    {
+      "_order": 25,
+      "id": "surface:d94ee9095feb24da78755c71",
+      "value": "https://docs.morpho.org/curate/tutorials-v1/vault-creation/"
+    },
+    {
+      "_order": 2428,
+      "id": "surface:b4b7e2320164986132670b19",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0x0f963a8a8c01042b69054e787e5763abbb0646a3"
+    }
+  ]
+}

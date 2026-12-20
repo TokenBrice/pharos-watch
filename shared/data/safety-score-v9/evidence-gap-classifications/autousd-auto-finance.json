@@ -1,0 +1,267 @@
+{
+  "entries": [
+    {
+      "_order": 567,
+      "id": "uw-autousd-auto-finance-96d721f0ddb6e20d",
+      "assetId": "autousd-auto-finance",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R39)",
+      "sourcesRefs": [
+        "source:033facc559654b960093f553",
+        "source:934f557a07c9f6d560786028"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d37a6db5dd1adf66016eb4dc",
+        "surface:0c6bdeccad7f718b11a45f09",
+        "surface:abbbf133dcd66d7ad5bb264b",
+        "surface:8f4eb4f08d6c84cf0e22803f",
+        "surface:b00055740f4d4a93753ea607",
+        "surface:197e743df6cd554f1b9595b3",
+        "surface:e88a094b82a12c2ae02fb85c",
+        "surface:7f4f569986f1402b35cf181b",
+        "surface:4f35ec015ff70f3a6603c7f8"
+      ],
+      "rationale": "Exact custodyEscrow legal datum: enforceable holder asset segregation and bankruptcy-remoteness across the autoUSD allocation are not published in the official terms, technical/security/audit index and deployment disclosures reviewed. Terms disclaim fiduciary duties; documentation describes tracked on-chain assets. Neither those mechanics nor pinned asset/destination reads establish insolvency protections. The alternative whole-allocation on-chain N/A route is not asserted without complete reachable-target reconciliation."
+    },
+    {
+      "_order": 568,
+      "id": "uw-autousd-auto-finance-7e25441719f0748c",
+      "assetId": "autousd-auto-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3e6304f79891728ba1c0ba74",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R39)",
+      "sourcesRefs": [
+        "source:8c8778f546db841e14ba3a66",
+        "source:2795318812a79425d322a3b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d37a6db5dd1adf66016eb4dc",
+        "surface:0c6bdeccad7f718b11a45f09",
+        "surface:abbbf133dcd66d7ad5bb264b",
+        "surface:99c9866d8b30e4bfeb443175",
+        "surface:8f4eb4f08d6c84cf0e22803f",
+        "surface:7b37ea9000e43e6091fbb319",
+        "surface:7f4f569986f1402b35cf181b",
+        "surface:4f35ec015ff70f3a6603c7f8"
+      ],
+      "rationale": "For the exact aggregate deployed protocol-position slice, no enforceable or unconditional one-day/seven-day whole-position realization bound is disclosed. The official withdrawal guide offers on-demand attempts but explicitly conditions execution on configured market liquidity and slippage; security docs allow local/global pauses. The 18 current registered destinations and four queue entries do not turn that conditional mechanism into a guaranteed maximum. Idle underlying is separately curated and is not generalized to this slice."
+    },
+    {
+      "_order": 1426,
+      "id": "l59-autousd-auto-finance-leverage-20261010",
+      "assetId": "autousd-auto-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L59AutoUSD)",
+      "sourcesRefs": [
+        "source:a7f50162ba0ce9479b23880c",
+        "source:fc2cac94c9862c53929b6a02",
+        "source:4f1cfe7ff9c072d633d669d7",
+        "source:7808aac3917128b13afab3a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8f4eb4f08d6c84cf0e22803f",
+        "surface:170bbaa3487c73b29eff1cf3",
+        "surface:c449c4f5673568bcb38e7174",
+        "surface:c7c4cb6490acf46cd10b2dd3",
+        "surface:b00055740f4d4a93753ea607",
+        "surface:99c9866d8b30e4bfeb443175",
+        "surface:abbbf133dcd66d7ad5bb264b"
+      ],
+      "rationale": "The official autoUSD contract registry, full documentation index, Autopool architecture, destination-vault mechanics, strategy risk gates, contract security and large-withdrawal pages were successfully retrieved during this review. These issuer surfaces do not disclose an exact-autoUSD current whole-allocation leverage ratio, hard borrowing maximum, or binding prohibition covering every configured/funded destination and downstream position. The generic destination and strategy examples retain ETH/LST language and cannot certify the USDC deployment. ERC-3156 flash rebalancing alone proves neither persistent leverage nor its absence. This is a researched document non-disclosure classification, not an adverse leverage finding, a failed-read inference, or a claim that public on-chain analysis cannot resolve the factor. A fresh executable whole-allocation/destination proof may supersede it; all numerical and absence assessments stay unknown."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 615,
+      "id": "source:033facc559654b960093f553",
+      "value": {
+        "url": "https://app.auto.finance/terms",
+        "observedAt": "2026-10-03T22:50:44Z",
+        "datumAsOf": null,
+        "location": "Section 7, No Fiduciary Duties; retrieved through https://r.jina.ai/https://app.auto.finance/terms",
+        "excerpt": "The Terms are not intended to, and does not, create or impose any fiduciary duties on Auto Finance.",
+        "assertion": "Terms define interface/protocol responsibilities but no enforceable holder segregation or bankruptcy-remoteness for the autoUSD book."
+      }
+    },
+    {
+      "_order": 616,
+      "id": "source:934f557a07c9f6d560786028",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopools",
+        "observedAt": "2026-10-03T22:50:44Z",
+        "datumAsOf": null,
+        "location": "Tracked Tokens",
+        "excerpt": "This would include the base asset and any DestinationVault shares that it currently holds.",
+        "assertion": "Technical token separation is disclosed, not legal segregation, insolvency rights or complete custodial look-through."
+      }
+    },
+    {
+      "_order": 617,
+      "id": "source:8c8778f546db841e14ba3a66",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/integrating/large-withdrawals",
+        "observedAt": "2026-10-03T22:50:44Z",
+        "datumAsOf": null,
+        "location": "Large Withdrawals, opening mechanics",
+        "excerpt": "However the quality of trade-execution back into the base asset is limited by the liquidity present in the configured routes that are on-chain.",
+        "assertion": "Deployed strategy withdrawal depends on destination/swap liquidity; no guaranteed whole-slice realization-time maximum is disclosed."
+      }
+    },
+    {
+      "_order": 618,
+      "id": "source:2795318812a79425d322a3b3",
+      "value": {
+        "url": "https://app.auto.finance/terms",
+        "observedAt": "2026-10-03T22:50:44Z",
+        "datumAsOf": null,
+        "location": "Section 11, Assumption of Risk; alternate reader",
+        "excerpt": "The User acknowledges and accept that the cost and speed of transacting with cryptographic and blockchain-based systems such as Ethereum are variable and may increase dramatically at any time.",
+        "assertion": "Terms allocate variable execution risk to users, without a contractual deployed-position liquidity horizon."
+      }
+    },
+    {
+      "_order": 1650,
+      "id": "source:a7f50162ba0ce9479b23880c",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopools",
+        "observedAt": "2026-10-10T23:32:16Z",
+        "datumAsOf": null,
+        "location": "Rebalancing; Autopool architecture",
+        "excerpt": "Autopools support the ERC3156 flash loan interface and can grant our Solver access to funds to be able convert them into a more desirable Destinations LP token.",
+        "assertion": "The disclosed solver flash-rebalance interface establishes transient execution borrowing, not the presence or absence of persistent borrowing across the exact autoUSD allocation."
+      }
+    },
+    {
+      "_order": 1651,
+      "id": "source:fc2cac94c9862c53929b6a02",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/destination-vaults.md",
+        "observedAt": "2026-10-10T23:32:16Z",
+        "datumAsOf": null,
+        "location": "Core Functionality / Depositing and Withdrawing LP Tokens",
+        "excerpt": "The actions taken after a deposit aren’t much of a concern to the Autopool and can vary depending on the specific type of Destination.",
+        "assertion": "Destination-specific implementation and current funded reach are required for whole-allocation leverage closure; this generic page does not supply an autoUSD-specific no-borrowing covenant or measured leverage bound."
+      }
+    },
+    {
+      "_order": 1652,
+      "id": "source:4f1cfe7ff9c072d633d669d7",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopool-strategy.md",
+        "observedAt": "2026-10-10T23:32:16Z",
+        "datumAsOf": null,
+        "location": "Autopool Strategy / rebalance requirements",
+        "excerpt": "each Autopool has an assigned `Strategy` that is responsible for determining if a given rebalance (e.g., swap Pool A LP units for Pool B LP units) meets its requirements.",
+        "assertion": "Published strategy controls describe rebalance risk/return and slippage constraints, not an exact-autoUSD hard whole-allocation borrowing limit."
+      }
+    },
+    {
+      "_order": 1653,
+      "id": "source:7808aac3917128b13afab3a0",
+      "value": {
+        "url": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses",
+        "observedAt": "2026-10-10T23:32:16Z",
+        "datumAsOf": null,
+        "location": "Eth Mainnet / Autopools / autoUSD",
+        "excerpt": "autoUSD: 0xa7569A44f348d3D70d8ad5889e50F78E33d80D35",
+        "assertion": "The searched product is the tracked Ethereum autoUSD Autopool, not a different USD vault or generic ETH example."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1633,
+      "id": "surface:d37a6db5dd1adf66016eb4dc",
+      "value": "https://app.auto.finance/terms"
+    },
+    {
+      "_order": 1634,
+      "id": "surface:0c6bdeccad7f718b11a45f09",
+      "value": "https://r.jina.ai/https://app.auto.finance/terms"
+    },
+    {
+      "_order": 1635,
+      "id": "surface:abbbf133dcd66d7ad5bb264b",
+      "value": "https://docs.auto.finance/llms.txt"
+    },
+    {
+      "_order": 1636,
+      "id": "surface:8f4eb4f08d6c84cf0e22803f",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopools"
+    },
+    {
+      "_order": 1637,
+      "id": "surface:b00055740f4d4a93753ea607",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses"
+    },
+    {
+      "_order": 1638,
+      "id": "surface:197e743df6cd554f1b9595b3",
+      "value": "https://docs.auto.finance/developer-docs/security-and-audits"
+    },
+    {
+      "_order": 1639,
+      "id": "surface:e88a094b82a12c2ae02fb85c",
+      "value": "https://blog.auto.finance/post/the-stablecoin-autopool-autousd-is-now-live"
+    },
+    {
+      "_order": 1640,
+      "id": "surface:7f4f569986f1402b35cf181b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+    },
+    {
+      "_order": 1642,
+      "id": "surface:99c9866d8b30e4bfeb443175",
+      "value": "https://docs.auto.finance/developer-docs/integrating/large-withdrawals"
+    },
+    {
+      "_order": 1643,
+      "id": "surface:7b37ea9000e43e6091fbb319",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/destination-vaults"
+    },
+    {
+      "_order": 2862,
+      "id": "surface:170bbaa3487c73b29eff1cf3",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/destination-vaults.md"
+    },
+    {
+      "_order": 2863,
+      "id": "surface:c449c4f5673568bcb38e7174",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopool-strategy.md"
+    },
+    {
+      "_order": 2864,
+      "id": "surface:c7c4cb6490acf46cd10b2dd3",
+      "value": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopool-contract-security"
+    }
+  ]
+}

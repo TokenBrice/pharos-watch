@@ -1,0 +1,415 @@
+{
+  "entries": [
+    {
+      "_order": 738,
+      "id": "uw-chfsafo-spiko-708d621780a16eaa",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:48:49Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R12)",
+      "sourcesRefs": [
+        "source:6aa365c77b15ec742b0c661d",
+        "source:d215362c4df84a3e2c44688b"
+      ]
+    },
+    {
+      "_order": 906,
+      "id": "uw-chfsafo-spiko-abdae90503fc8c19",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:chfsafo-spiko:638ff2559d7d189253b4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:1f1e9b796fdc4f111ae5e062",
+        "source:2cb871193ee8ea9bf855f0bc",
+        "source:f757ad02e9e28b815322f290"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:12d3f3940b1e0f35100ca913",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Current Ethereum, Polygon, Arbitrum, Base and Etherlink 3-of-6 ADMIN Safe human independence, beneficial key custody and signing approval policy are not disclosed for those controllers. Dfns is named for relayers/treasury/client wallets and the 2023 audit describes hardware wallets generically; neither identifies these current CHF ADMIN signer key sets. C applies only to offchain custody, never to observable quorum or privileges. Typed custody questions remain open."
+    },
+    {
+      "_order": 907,
+      "id": "uw-chfsafo-spiko-aeaf1cd4ef01ee37",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:chfsafo-spiko:88611217558137a4e2e2",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:1f1e9b796fdc4f111ae5e062",
+        "source:2cb871193ee8ea9bf855f0bc",
+        "source:f757ad02e9e28b815322f290"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:12d3f3940b1e0f35100ca913",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Current Ethereum, Polygon, Arbitrum, Base and Etherlink 3-of-6 ADMIN Safe human independence, beneficial key custody and signing approval policy are not disclosed for those controllers. Dfns is named for relayers/treasury/client wallets and the 2023 audit describes hardware wallets generically; neither identifies these current CHF ADMIN signer key sets. C applies only to offchain custody, never to observable quorum or privileges. Typed custody questions remain open."
+    },
+    {
+      "_order": 908,
+      "id": "uw-chfsafo-spiko-e3cf132d68657ed9",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:chfsafo-spiko:a747402b94770f893a2e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:1f1e9b796fdc4f111ae5e062",
+        "source:2cb871193ee8ea9bf855f0bc",
+        "source:f757ad02e9e28b815322f290"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:12d3f3940b1e0f35100ca913",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Current Ethereum, Polygon, Arbitrum, Base and Etherlink 3-of-6 ADMIN Safe human independence, beneficial key custody and signing approval policy are not disclosed for those controllers. Dfns is named for relayers/treasury/client wallets and the 2023 audit describes hardware wallets generically; neither identifies these current CHF ADMIN signer key sets. C applies only to offchain custody, never to observable quorum or privileges. Typed custody questions remain open."
+    },
+    {
+      "_order": 909,
+      "id": "uw-chfsafo-spiko-687bf147a2a42ec7",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:chfsafo-spiko:d07f8e29640ee2c8cfee",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:1f1e9b796fdc4f111ae5e062",
+        "source:2cb871193ee8ea9bf855f0bc",
+        "source:f757ad02e9e28b815322f290"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:12d3f3940b1e0f35100ca913",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Current Ethereum, Polygon, Arbitrum, Base and Etherlink 3-of-6 ADMIN Safe human independence, beneficial key custody and signing approval policy are not disclosed for those controllers. Dfns is named for relayers/treasury/client wallets and the 2023 audit describes hardware wallets generically; neither identifies these current CHF ADMIN signer key sets. C applies only to offchain custody, never to observable quorum or privileges. Typed custody questions remain open."
+    },
+    {
+      "_order": 910,
+      "id": "uw-chfsafo-spiko-6d5ec5709cf4301c",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:chfsafo-spiko:ecc844187a18d2c3efb2",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:1f1e9b796fdc4f111ae5e062",
+        "source:2cb871193ee8ea9bf855f0bc",
+        "source:f757ad02e9e28b815322f290"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55766db010bfd3ae98b5e1ef",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:12d3f3940b1e0f35100ca913",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Current Ethereum, Polygon, Arbitrum, Base and Etherlink 3-of-6 ADMIN Safe human independence, beneficial key custody and signing approval policy are not disclosed for those controllers. Dfns is named for relayers/treasury/client wallets and the 2023 audit describes hardware wallets generically; neither identifies these current CHF ADMIN signer key sets. C applies only to offchain custody, never to observable quorum or privileges. Typed custody questions remain open."
+    },
+    {
+      "_order": 1296,
+      "id": "campaign-lane53-v9g-ce85b09b693056b1",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:chfsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:9935aa1b6cd24993bb7bf666",
+        "source:a884b573c03adf2cefea0bfc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:f3204048f9191c1272883e22"
+      ],
+      "rationale": "The exact SAFO share-class entitlement is eventual NAV redemption. Prospectus gates are shared across classes and do not establish a live reserve/committed buffer, executable capacity at the scoring horizon or a stress-notional guarantee. The public order API accepts total withdrawals but does not publish that capacity. No AUM, portfolio liquidity minimum, 25% gate or investor-scoped instant amount is substituted for route capacity."
+    },
+    {
+      "_order": 1297,
+      "id": "campaign-lane53-v9g-b106675a3eac9669",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:chfsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:51c15a881ab69a94937ba6fc",
+        "source:b10963476c04c54016d59659"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:f3204048f9191c1272883e22",
+        "surface:534d697f5afeeaf143850af3"
+      ],
+      "rationale": "Reviewed exact share-class API and the September prospectus. Zero issuer redemptionFees excludes investor-borne DLT transaction charges; conditional swing pricing up to 0.50% is a separate NAV adjustment, not a complete all-in fee cap. No current maximum including relevant bank/network/operational costs is disclosed. Preserve the existing bounded-cost terms rather than fabricate zero all-in cost."
+    },
+    {
+      "_order": 1298,
+      "id": "campaign-lane53-v9g-06545fd0c40e77e3",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:chfsafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:5000382423eaa52489b35699",
+        "source:73483aafd72cfbf9699579a1",
+        "source:8a68161d025594a390820257"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Reviewed the exact fund prospectus section SAFO pages 60–63, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted."
+    },
+    {
+      "_order": 1932,
+      "id": "rs2-044-chfsafo-spiko-native-operator-principals-20261030",
+      "assetId": "chfsafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:chfsafo-spiko:b988c97795ec00aeeec9",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:chfsafo-spiko:b988c97795ec00aeeec9"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-044 scoped-control research 2026-10-30 (Spiko issuer and repository surfaces observed 10:55Z)",
+      "sourcesRefs": [
+        "source:192ac993354c2e3ed09a70bd",
+        "source:372d6788e31ce8bd5ca453ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:9288363671b0911943a4c40c"
+      ],
+      "rationale": "The required datum is the exact current native operator principal set and the documented key protection covering each principal on every CHF register. The reviewed issuer surface publishes role classes only: the super-admin group is described as controlled by the multisig wallet, the daily-operator as an in-house relayer that mints tokens to investor addresses and handles redemptions, with exceptional-operator, oracle-operator, burner, allowlister and allowlisted groups named alongside them. The published Solana deployment record names a deployer/upgrade authority, a mint initiator, a minter admin Squads account and its vault. Neither surface states which principal addresses hold each role on the nine current CHF registers, nor any per-register key custody, signature, approval or HSM/MPC protection. A role-class description and a single-chain deployment roster therefore do not establish the operator principal set bound to documented key protections; the authorisation model behind the issuer-backend register operator stays documented-role-only."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 791,
+      "id": "source:6aa365c77b15ec742b0c661d",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-03T23:48:49Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Common SICAV share rules p.10; all eight native registers p.8",
+        "excerpt": "Shares of the SICAV can only be held by and transferred between investors with an Allowlisted address.",
+        "assertion": "Exact CHF FR0014015LG6 transfer posture is permissioned on all eight native registers. Empty runtime chain-supply/materiality prevents complete material-deployment scope admission; authoritative-chain filtering is not the blocker. No rail omission or singleton exemption."
+      }
+    },
+    {
+      "_order": 792,
+      "id": "source:d215362c4df84a3e2c44688b",
+      "value": {
+        "url": "https://public-api.spiko.io/share-classes/chfSAFO",
+        "observedAt": "2026-10-03T23:48:49Z",
+        "datumAsOf": null,
+        "location": "Exact CHF share identity and tokens array",
+        "excerpt": "\"isin\": \"FR0014015LG6\"",
+        "assertion": "Issuer binds the CHF class to Ethereum, Polygon, Starknet, Arbitrum, Etherlink, Base, Stellar and Solana registers; same-class legal restrictions bind every register."
+      }
+    },
+    {
+      "_order": 981,
+      "id": "source:1f1e9b796fdc4f111ae5e062",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Managing Permissions",
+        "excerpt": "The super-admin group, controlled by our multisig wallet, has full access to upgrade contracts and manage permissions.",
+        "assertion": "Names super-admin multisig authority, not current chain-local signer custody."
+      }
+    },
+    {
+      "_order": 982,
+      "id": "source:2cb871193ee8ea9bf855f0bc",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-blockchain-infrastructure/",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2025-10-24",
+        "location": "Transaction Execution and Relaying",
+        "excerpt": "Transaction Signing: Secures transaction signing using a managed wallet from Dfns",
+        "assertion": "Dfns statement concerns relayer signing, not the five ADMIN Safe owner key sets."
+      }
+    },
+    {
+      "_order": 983,
+      "id": "source:f757ad02e9e28b815322f290",
+      "value": {
+        "url": "https://raw.githubusercontent.com/trailofbits/publications/master/reviews/2023-10-spiko-securityreview.pdf",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "PDF p8, Maturity evaluation / Access Controls",
+        "excerpt": "Privileged operations are handled through multisignature accounts and hardware wallets.",
+        "assertion": "2023 architecture audit does not bind hardware-wallet custody to the current CHF ADMIN Safe signers."
+      }
+    },
+    {
+      "_order": 1449,
+      "id": "source:b10963476c04c54016d59659",
+      "value": {
+        "url": "https://public-api.spiko.io/share-classes/chfSAFO",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": null,
+        "location": "Exact share-class redemptionFees field",
+        "excerpt": "\"redemptionFees\": \"0\"",
+        "assertion": "Zero fund redemption fee is not zero all-in same-notional exit cost."
+      }
+    },
+    {
+      "_order": 2644,
+      "id": "source:192ac993354c2e3ed09a70bd",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Section 'Managing Permissions'",
+        "excerpt": "The **super-admin** group, controlled by our multisig wallet, has full access to upgrade contracts and manage permissions. ... The **daily-operator** is an in-house relayer responsible for minting tokens to investor addresses and handling redemptions.",
+        "assertion": "The issuer documents permission role classes and a multisig-governed super-admin, but publishes no per-register operator principal roster or key-protection, custody or approval policy."
+      }
+    },
+    {
+      "_order": 2645,
+      "id": "source:372d6788e31ce8bd5ca453ae",
+      "value": {
+        "url": "https://raw.githubusercontent.com/spiko-tech/solana-contracts/afdab14fb1a59bf3abe2f263870023349a560e2e/deployments/minter-mainnet-beta.json",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": null,
+        "location": "deployments/minter-mainnet-beta.json",
+        "excerpt": "\"deployer\": \"GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h\", \"program\": \"8CVKFptWa13Z43e82tYufueoWH7tqJfsNQXB33g1WeVw\", \"minterConfig\": \"BDvZMhgdCAv1HooiymSCkgH2Rupoqv8Yf15gneHMyWcZ\", \"minterAdminSquadAccount\": \"CqexeLYpGafaLfX7Nb3tD8ShLmWP1mmap16iR9M59u1A\", \"mintInitiator\": \"5CgAHs1K779jzqgB1K5kgTYozcexBGF9voi9zo2WCPMd\", \"upgradeAuthority\": \"GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h\"",
+        "assertion": "The published deployment record names Solana principals and their role slots, but states nothing about who controls those keys, their custody, or an approval policy, and covers no other CHF register."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2443,
+      "id": "surface:f3204048f9191c1272883e22",
+      "value": "https://public-api.spiko.io/share-classes/chfSAFO"
+    },
+    {
+      "_order": 2445,
+      "id": "surface:12d3f3940b1e0f35100ca913",
+      "value": "https://raw.githubusercontent.com/AdevarLabs/audit-reports/main/reports/2026-06-12_Spiko_Solana_Minter_audit_report.pdf"
+    }
+  ]
+}

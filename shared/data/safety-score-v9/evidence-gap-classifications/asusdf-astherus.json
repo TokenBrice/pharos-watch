@@ -1,0 +1,217 @@
+{
+  "entries": [
+    {
+      "_order": 443,
+      "id": "uw-asusdf-astherus-c2b1d13d22fa809a",
+      "assetId": "asusdf-astherus",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:d6b629770a0ccbdd9a9285f1",
+        "source:394e1ffc91c1dc53839b0820"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9e41329d76fcebcb123ab76",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:77c109c905f94052009c2556",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:311ae6ea7f759cdd96b6372b",
+        "surface:9051d2c97a3a421b3f32a071",
+        "surface:19c7908681a049cada4450be",
+        "surface:5df7927a61ba3df7a62e0515",
+        "surface:4d5d2389a80e58704eafb013",
+        "surface:1830117e0380e32146150655",
+        "surface:bc12116c81de84c27144e90a"
+      ],
+      "rationale": "Exact asUSDF custodyEscrow remains incomplete because no holder-specific segregation/escrow entitlement and insolvency-rights terms were published in issuer product/legal/audit surfaces or Ceffu custody descriptions. Local deposits enter asUSDFEarn and withdrawals move to a vault; public code does not establish legal ring-fencing. Do not infer parent custody protection or zero unknown exposure."
+    },
+    {
+      "_order": 1493,
+      "id": "rs-030-asusdf-astherus-exit-settlement-20261029",
+      "assetId": "asusdf-astherus",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:asusdf-astherus:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS030 research sprint 2026-10-29 (RS-030)",
+      "sourcesRefs": [
+        "source:fac17edb5a3f8ea365f888dc",
+        "source:f56a5dc437b9a477221b779c",
+        "source:c4901ea23a766aa136b0ab68"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:7db6e22419ea723753bb9785",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:77c109c905f94052009c2556",
+        "surface:5df7927a61ba3df7a62e0515",
+        "surface:6e75215e00e83bee74af11e2"
+      ],
+      "rationale": "The captured asUSDF queue-redeem route (asUSDF back into USDF) publishes no completion window. The issuer FAQ states only that withdrawals carry a T+1 hour / two-hour waiting period followed by a holder-initiated [Claim], and the governing terms guarantee neither availability nor performance. The separate USDF-to-USDT rail's 1-2 day (up to 7 days for large amounts) processing figures do not bind asUSDF exits. No issuer surface publishes a maximum processing time, banking cut-off, or service level for crediting USDF, so the settlement datum is not disclosed."
+    },
+    {
+      "_order": 1989,
+      "id": "xnd-20261106-asusdf-astherus-capacity",
+      "assetId": "asusdf-astherus",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:asusdf-astherus:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:17d88965c36e8fabe220a7cd",
+        "source:3cf200c7c9e7aec26ef37dc7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8b6816b892768ddd58e5edb",
+        "surface:67000cba26dd9718f7eec616"
+      ],
+      "rationale": "The exact Aster asUSDF-to-USDF route is a request/claim withdrawal queue. The tutorial labels the two-hour processing estimate approximately. These reviewed issuer docs disclose no executable withdrawal amount, quantitative limit, funded facility size or committed completion bound; wrapper NAV and backing balances are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 503,
+      "id": "source:d6b629770a0ccbdd9a9285f1",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Custody introduction",
+        "excerpt": "Aster partners with Ceffu for the custody of USDF and underlying USDT funds, and to prepare funds for yield strategy execution on behalf of asUSDF holders.",
+        "assertion": "Names upstream custody; does not publish the asUSDF holder-specific escrow/legal segregation regime."
+      }
+    },
+    {
+      "_order": 504,
+      "id": "source:394e1ffc91c1dc53839b0820",
+      "value": {
+        "url": "https://raw.githubusercontent.com/astherus-contract/ass-usdf-earn-contract/752903309d775b12d6583c879d1f64db88e051ee/contracts/asUSDFEarn.sol",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Deposit transfer",
+        "excerpt": "token.safeTransferFrom(from, address(this), amount);",
+        "assertion": "Local USDF balance custody is visible in code; legal segregation and beneficial ownership rights are not established by a balance."
+      }
+    },
+    {
+      "_order": 1882,
+      "id": "source:fac17edb5a3f8ea365f888dc",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "FAQ, \"Can I withdraw my asUSDF (asUSDF to USDF) at any time?\"",
+        "excerpt": "Withdrawals will be subject to a T+1 hour waiting period (2 hours). Check your processing withdrawals in the [Claim] section. Remember to click [Claim] after the waiting period ends.",
+        "assertion": "The asUSDF withdrawal names only a two-hour waiting period and a holder-initiated claim step; it states no processing deadline, completion maximum, cut-off, or service level for crediting USDF."
+      }
+    },
+    {
+      "_order": 1883,
+      "id": "source:f56a5dc437b9a477221b779c",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "FAQ, \"How do I redeem USDF for USDT?\" Option 1: Redeem on Aster",
+        "excerpt": "Processing takes 1-2 days for standard amounts, up to 7 days for large amounts. You won't earn Au Points during the waiting period. Click [Claim] once processing is complete.",
+        "assertion": "The published 1-2 day and up-to-7-day processing figures describe the separate USDF-to-USDT redemption rail, not the asUSDF-to-USDF queue; they cannot bound this route's settlement."
+      }
+    },
+    {
+      "_order": 1884,
+      "id": "source:c4901ea23a766aa136b0ab68",
+      "value": {
+        "url": "https://docs.asterdex.com/resources/terms-and-conditions.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "§3.1 General Description, clause (c)",
+        "excerpt": "The specific features and functionalities of our Services are described on our Platform, but they do not constitute a guarantee of availability or performance.",
+        "assertion": "Aster's governing terms disclaim any guarantee of availability or performance and commit to no withdrawal settlement timeframe, leaving the completion window unstated."
+      }
+    },
+    {
+      "_order": 2701,
+      "id": "source:17d88965c36e8fabe220a7cd",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/tutorials",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "How to withdraw asUSDF",
+        "excerpt": "Your withdrawal enters the queue. Processing takes approximately 2 hours (T+1 hour).",
+        "assertion": "Documents the asUSDF request queue and approximate waiting time, without a quantitative withdrawal allowance or committed completion bound."
+      }
+    },
+    {
+      "_order": 2702,
+      "id": "source:3cf200c7c9e7aec26ef37dc7",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Can I withdraw my asUSDF (asUSDF to USDF) at any time?",
+        "excerpt": "Withdrawals will be subject to a T+1 hour waiting period (2 hours).",
+        "assertion": "Specifies asUSDF-to-USDF withdrawal and a waiting period; the separate USDF-to-USDT route is not the asUSDF exit being reviewed."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1294,
+      "id": "surface:5df7927a61ba3df7a62e0515",
+      "value": "https://docs.asterdex.com/earn/overview/mint-asusdf.md"
+    },
+    {
+      "_order": 1295,
+      "id": "surface:4d5d2389a80e58704eafb013",
+      "value": "https://raw.githubusercontent.com/astherus-contract/ass-usdf-earn-contract/752903309d775b12d6583c879d1f64db88e051ee/contracts/asUSDFEarn.sol"
+    },
+    {
+      "_order": 1296,
+      "id": "surface:bc12116c81de84c27144e90a",
+      "value": "https://www.ceffu.com/"
+    },
+    {
+      "_order": 3018,
+      "id": "surface:7db6e22419ea723753bb9785",
+      "value": "https://docs.asterdex.com/usdf-stablecoin/overview/maintaining-the-peg.md"
+    },
+    {
+      "_order": 3479,
+      "id": "surface:a8b6816b892768ddd58e5edb",
+      "value": "https://docs.asterdex.com/usdf-stablecoin/overview/tutorials"
+    },
+    {
+      "_order": 3480,
+      "id": "surface:67000cba26dd9718f7eec616",
+      "value": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs"
+    }
+  ]
+}

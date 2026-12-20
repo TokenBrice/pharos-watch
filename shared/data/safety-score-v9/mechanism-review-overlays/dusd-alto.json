@@ -1,0 +1,96 @@
+{
+  "overlays": [
+    {
+      "_order": 270,
+      "assetId": "dusd-alto",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Alto current Ethereum deployment registry (DUSD, seven mint markets, USMs, oracles, and liquidation engines)",
+          "url": "https://github.com/altomoney/security-review-engagements/blob/e83cbb6efaf8d1ee84349cbf754be35f49d0c071/deployments/mainnet.md"
+        },
+        {
+          "label": "Alto DUSD issuance documentation (mint markets create DUSD; borrow markets only redistribute existing DUSD)",
+          "url": "https://docs.alto.money/alto-protocol/dusd"
+        },
+        {
+          "label": "Alto lending documentation (isolated parameters and permissionless partial-liquidation incentives)",
+          "url": "https://docs.alto.money/alto-protocol/lending"
+        },
+        {
+          "label": "Alto PSM documentation (bounded DUSD liquidity for externally funded liquidators and inventory-limited redemption)",
+          "url": "https://docs.alto.money/alto-protocol/psm"
+        },
+        {
+          "label": "Verified DUSD contract (allowedMinter, minterConfig, and totalSupply)",
+          "url": "https://eth.blockscout.com/address/0x63d74d22e689c715a04f2c13962b1f77f443d35b?tab=contract"
+        },
+        {
+          "label": "DUSD SetMinterStatus event history used to enumerate the current minter graph",
+          "url": "https://eth.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=0x63d74d22e689c715a04f2c13962b1f77f443d35b&topic0=0x53b8f1e625ffdc96b26d9f5c6bba4ebc3f54077767495fa2619d32b285e193b9"
+        },
+        {
+          "label": "Verified Alto mint-market implementation (collateral accounting, debt ceilings, bad-debt accounting, pause controls, and liquidation entrypoint)",
+          "url": "https://etherscan.io/address/0x60da676bdf3d205e980a3276713796f8230572bd#code"
+        },
+        {
+          "label": "Verified permissioned frxUSD USM implementation and live reserve contract",
+          "url": "https://eth.blockscout.com/address/0x1bd08b43d1579881cfad0a35aeea5b547dbe4c91?tab=contract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for pinned eth_call reads at finalized block 25575134",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Finalized Ethereum block 25575134",
+          "url": "https://etherscan.io/block/25575134"
+        }
+      ],
+      "notes": "Measured on-chain at finalized Ethereum block 25575134 (2026-07-20T16:31:35Z; hash 0x7db1dc5959f1991de4446ceea2db0659e7051687f90c885ae99971c568e583a5). The complete SetMinterStatus history produced eleven currently authorized minters; their minterConfig.minted balances sum exactly to DUSD totalSupply of 911,027.606757847365. Three authorized minters had zero issuance. The remaining issuance was 822,997.840132023505 DUSD from the permissioned frxUSD USM and 88,029.766625823860 DUSD from seven isolated mint markets. For each mint market, collateralToken.balanceOf(market) was valued by that market's oracle.getPrice() at the pinned block: WETH $7,039.950501, wstETH $78,262.808862, rETH $1,521.218753, mETH $18.735243, tBTC $1,065.985241, syrupUSDC $1,265.485900, and sUSDe $41,079.136265. Adding the USM's 822,997.840132 frxUSD balance gives $953,251.160897 of protocol-valued collateral and a collateralizationRatio of 1.046347. Mint-market debt ceilings, market-local oracles and liquidation parameters are explicit; the common verified implementation tracks residual badDebtAssets locally, supporting adequate collateralization parameters, liquidation mechanics, and operational branch isolation, but the shared DUSD claim prevents a strong isolation rating. Liquidations require external callers to source and repay DUSD; the PSM is a bounded liquidity source, not a DUSD-dedicated pool contractually committed to offset debt, so liquidationCapacityRatio is not applicable. The USM reserve equals 0.903373 of supply but is backing, not liquidation capacity. Backstop and shutdown/bad-debt handling are limited because residual bad debt is recorded and reduces mint capacity without an unconditional recapitalization facility. Structural redemption is limited because the documented PSM exit is fee-bearing and inventory-bounded, while the live reserve-bearing frxUSD USM is permissioned. NOT established: stress-tested liquidation throughput, any committed bidder or insurance pool, an unconditional bad-debt recapitalization source, or a permissionless redemption path covering the reserve-bearing frxUSD issuance.",
+      "metrics": {
+        "collateralizationRatio": 1.046347,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Alto liquidations are funded by external liquidators sourcing and repaying DUSD; the PSM supplies bounded swap liquidity but is not a DUSD-dedicated pool contractually committed to debt offset.",
+          "sourceUrl": "https://docs.alto.money/alto-protocol/psm"
+        }
+      },
+      "analogousMetrics": {
+        "permissionedUsmReserveCoverageRatio": 0.903373
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

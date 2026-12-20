@@ -1,0 +1,161 @@
+{
+  "entries": [
+    {
+      "_order": 1288,
+      "id": "campaign-l48-hollar-hydrated-reserve-composition",
+      "assetId": "hollar-hydrated",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane48Initia)",
+      "sourcesRefs": [
+        "source:59af87206436af717cff3801",
+        "source:e77abab0f0c963562110235a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:081507abf6bbfdf84122fb11",
+        "surface:3c1cfb1495c5c855888d173b",
+        "surface:246fe902ecd101960a1f868f"
+      ],
+      "rationale": "Current HOLLAR docs publish eligible collateral and conditional HSM buybacks. Referendum 367 gives a July HSM-only holdings table, not current full composition across borrower collateral and all other facilitators. A complete whole-liability collateral allocation and reconciled denominator are not disclosed on these reviewed surfaces. Preserve 100% unknown backing and the original composition date."
+    },
+    {
+      "_order": 2125,
+      "id": "hollar-hydrated-psm-swap-exit-cost-20261123",
+      "assetId": "hollar-hydrated",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:hollar-hydrated:psm-swap",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:31776aa8c399c80676b9bcfd",
+        "source:e00c0c4316bb863f9bc8f689",
+        "source:1b67c4866f7a32f16c9d7fd8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e36587f21208693b7f67c9c2",
+        "surface:27f74e0f6170ca731366e128",
+        "surface:e64cc1fa728a9ef40ee0d02e",
+        "surface:081507abf6bbfdf84122fb11",
+        "surface:9f9788cef07f00d2af3e2c96",
+        "surface:3c1cfb1495c5c855888d173b"
+      ],
+      "rationale": "No numeric redemption fee ceiling or bounded same-notional cost schedule is published for Hydration's HOLLAR Stability Module (HSM) sell route. Verified pallet source (pallets/hsm/src/lib.rs, types.rs, math/src/hsm/math.rs) confirms buy_back_fee is stored per collateral as a governance-mutable Permill (0% to <100%) with no protocol ceiling below 100%, and do_trade_hollar_in prices HOLLAR buybacks from the simulated stableswap pool execution price (simulate_in_given_out) adjusted by buy_back_fee rather than $1 par, capping only the maximum price HSM will pay (ensure_max_price) rather than bounding holder cost. Official Hydration HOLLAR docs and Referendum 367 publish neither a numeric buy_back_fee nor a maximum all-in redemption cost bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1432,
+      "id": "source:59af87206436af717cff3801",
+      "value": {
+        "url": "https://docs.hydration.net/products/hollar/",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Collateral and Risk Management; HOLLAR Stability Module",
+        "excerpt": "HOLLAR accepts various crypto assets as collateral including DOT, ETH, vDOT, USDT, USDC, tBTC, and WBTC.",
+        "assertion": "This is an eligibility list, not current asset weights across all HOLLAR facilitators."
+      }
+    },
+    {
+      "_order": 1433,
+      "id": "source:e77abab0f0c963562110235a",
+      "value": {
+        "url": "https://hydration.subsquare.io/referenda/367",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": "2026-07-17",
+        "location": "Current state (17 July 2026)",
+        "excerpt": "HSM will stop using sUSDS and sUSDe coins. It will use only aUSDT and aUSDC.",
+        "assertion": "The referendum reports historical HSM-only holdings and consolidation; it cannot supply an October whole-liability reserve denominator."
+      }
+    },
+    {
+      "_order": 3028,
+      "id": "source:31776aa8c399c80676b9bcfd",
+      "value": {
+        "url": "https://raw.githubusercontent.com/galacticcouncil/hydration-node/master/pallets/hsm/src/lib.rs",
+        "observedAt": "2026-11-23T23:16:00Z",
+        "datumAsOf": null,
+        "location": "pallet_hsm::Pallet::{add_collateral_asset, update_collateral_asset, do_trade_hollar_in}",
+        "excerpt": "pub fn update_collateral_asset(origin: OriginFor<T>, asset_id: T::AssetId, purchase_fee: Option<Permill>, max_buy_price_coefficient: Option<CoefficientRatio>, buy_back_fee: Option<Permill>, ...) ... let execution_price = (sim_collateral_amount, sim_hollar_amount); let buy_price = hydra_dx_math::hsm::calculate_buy_price_with_fee(execution_price, collateral_info.buy_back_fee)",
+        "assertion": "Hydration's HSM pallet stores buy_back_fee as a governance-mutable Permill (0 to 1,000,000 ppm = 0% to 100%) with no hard-coded cap below 100%, and prices HOLLAR buybacks off the dynamic stableswap pool execution price (simulate_in_given_out) rather than $1 par, with no minimum payout floor."
+      }
+    },
+    {
+      "_order": 3029,
+      "id": "source:e00c0c4316bb863f9bc8f689",
+      "value": {
+        "url": "https://raw.githubusercontent.com/galacticcouncil/hydration-node/master/math/src/hsm/math.rs",
+        "observedAt": "2026-11-23T23:22:00Z",
+        "datumAsOf": null,
+        "location": "calculate_buy_price_with_fee and ensure_max_price",
+        "excerpt": "pub fn calculate_buy_price_with_fee(execution_price: Price, buy_back_fee: Permill) -> Option<PegType> { if buy_back_fee.is_one() { return None; } ... let result = exec_price_ratio.saturating_div(&fee_ratio); }",
+        "assertion": "HSM math rejects only buy_back_fee == 100% (Permill::one()) and caps only the maximum buy price HSM will pay (ensure_max_price), leaving same-notional redemption cost unbounded by protocol code."
+      }
+    },
+    {
+      "_order": 3030,
+      "id": "source:1b67c4866f7a32f16c9d7fd8",
+      "value": {
+        "url": "https://docs.hydration.net/products/hollar/",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "The HOLLAR Stability Module (HSM), 'Selling HOLLAR back'",
+        "excerpt": "The HSM doesn't blindly buy any amount of HOLLAR at any time - that would be exploitable. Instead, it monitors stableswap pools and intelligently decides when and how much HOLLAR to buy based on genuine market conditions, providing smart price support when HOLLAR is actually undervalued.",
+        "assertion": "Hydration's official HOLLAR documentation describes HSM buybacks qualitatively and publishes no numeric buy_back_fee tariff, fee ceiling, or maximum same-notional redemption cost."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2757,
+      "id": "surface:081507abf6bbfdf84122fb11",
+      "value": "https://docs.hydration.net/products/hollar/"
+    },
+    {
+      "_order": 2758,
+      "id": "surface:3c1cfb1495c5c855888d173b",
+      "value": "https://hydration.subsquare.io/referenda/367"
+    },
+    {
+      "_order": 2759,
+      "id": "surface:246fe902ecd101960a1f868f",
+      "value": "https://app.hydration.net/borrow/markets"
+    },
+    {
+      "_order": 3692,
+      "id": "surface:e36587f21208693b7f67c9c2",
+      "value": "https://raw.githubusercontent.com/galacticcouncil/hydration-node/master/pallets/hsm/src/lib.rs"
+    },
+    {
+      "_order": 3693,
+      "id": "surface:27f74e0f6170ca731366e128",
+      "value": "https://raw.githubusercontent.com/galacticcouncil/hydration-node/master/pallets/hsm/src/types.rs"
+    },
+    {
+      "_order": 3694,
+      "id": "surface:e64cc1fa728a9ef40ee0d02e",
+      "value": "https://raw.githubusercontent.com/galacticcouncil/hydration-node/master/math/src/hsm/math.rs"
+    },
+    {
+      "_order": 3695,
+      "id": "surface:9f9788cef07f00d2af3e2c96",
+      "value": "https://docs.hydration.net/quick_start/hollar/"
+    }
+  ]
+}

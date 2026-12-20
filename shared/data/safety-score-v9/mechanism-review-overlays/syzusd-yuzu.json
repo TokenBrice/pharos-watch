@@ -1,0 +1,80 @@
+{
+  "overlays": [
+    {
+      "_order": 182,
+      "assetId": "syzusd-yuzu",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Yuzu syzUSD documentation (ERC-4626 staking wrapper, one-step unstake)",
+          "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        },
+        {
+          "label": "Yuzu yzUSD documentation (parent asset: 1:1 USDT0 mint/redeem gated to eligible investors)",
+          "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd"
+        },
+        {
+          "label": "Yuzu loss-coverage waterfall documentation (yzPP then Reserve Fund)",
+          "url": "https://yuzu-money.gitbook.io/yuzu-money/faq/loss-coverage-yuzu-alpha"
+        },
+        {
+          "label": "Yuzu Accountable dashboard API (syzUSD exchange-rate cross-check)",
+          "url": "https://cache.accountable.capital/dashboard/yuzu"
+        },
+        {
+          "label": "Plasma JSON-RPC endpoint used for the pinned ERC-4626 eth_call reads",
+          "url": "https://rpc.plasma.to"
+        }
+      ],
+      "notes": "Measured via eth_call on https://rpc.plasma.to at finalized Plasma block 27588834 (hash 0x2e60b0f2b5379ea3ff426c6869b861320b86b74d2a7de28145e6b04c1fa8cb51, 2026-07-20T06:33:07Z). asset() on syzUSD 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6 returned 0x6695c0f8706c5ace3bdf8995073179cca47926dc (yzUSD, confirming the wrapper graph); totalSupply() was 40,969,053.82592274 shares; totalAssets() was 43,810,292.10100019 yzUSD; convertToAssets(totalSupply) returned 43,810,292.10100019 (accounting delta ~0%), an underlying conversion ratio of 1.06935084 yzUSD per syzUSD share. The Accountable dashboard snapshot (2026-07-20T06:27:24Z) cross-checks the rate at 1.06934961 (delta 0.0001%). syzUSD is a technical ERC-4626 wrapper: staking converts form only and, per the docs, confers no separate rights beyond representing staked yzUSD, so wrapper-level collateralization and liquidation components and metrics are structurally N/A. Backstop, branch isolation, and shutdown/bad-debt remain serial to the yzUSD parent's single collateral pool and its yzPP-first-loss-then-Reserve-Fund waterfall, which the docs state is subject to terms and available balances - hence limited. Structural redemption is measured but limited: unstaking syzUSD to yzUSD is documented as a one-step, near-instant process and the full-supply convertToAssets path measured clean, but the final exit to USDT0 inherits yzUSD's KYC-gated, pausable eligible-investor redemption. NOT established: any wrapper-level claim seniority, an unstaking fee schedule (none documented either way), and any mechanism shielding syzUSD holders from a parent-level loss or pause.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "syzUSD is an ERC-4626 staking wrapper over yzUSD and does not originate a separate collateralized debt system.",
+          "sourceUrl": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "syzUSD has no dedicated liquidation pool; staked shares convert back to the tracked yzUSD parent.",
+          "sourceUrl": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingYzusdConversionRatio": 1.06935084
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "syzUSD is an ERC-4626 savings share and has no local collateralization parameters.",
+          "sourceUrl": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The wrapper does not create borrower positions or liquidate collateral.",
+          "sourceUrl": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

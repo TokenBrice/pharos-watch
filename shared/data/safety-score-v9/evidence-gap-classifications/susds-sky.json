@@ -1,0 +1,242 @@
+{
+  "entries": [
+    {
+      "_order": 1802,
+      "id": "rs2-016-susds-ethereum-home-lane-incident-20261030",
+      "assetId": "susds-sky",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susds-sky:ff3a25bd8a94ec855f0c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:susds-sky:ff3a25bd8a94ec855f0c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4fe22edb7cb1c6945a6d433e",
+        "source:1a8c0f56267458c625c0d1af",
+        "source:45dae7b14f5af052a380e1c9",
+        "source:8a7f10aac280071097b7e306"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85b4f5274bf4be818e09b2e1",
+        "surface:15308a4eff811852faf6a315",
+        "surface:fb7b9942567c6e79483cdd89",
+        "surface:d925da3b9ddb1049bb0de562",
+        "surface:bf232e43c263f3fcd303bef2",
+        "surface:c6ac85694137776f0e37d6cb",
+        "surface:7a2709202f06a2dc84a70630"
+      ],
+      "rationale": "sUSDS Ethereum home lane control bridge-meta:susds-sky:ff3a25bd8a94ec855f0c consolidates the L1 SkyLink escrow, governance-relay and token-bridge contracts for Arbitrum, Base and Optimism with a known authority (Ethereum OPTIMISM_GOV_RELAY 0x09B354CDA89203BB7B3131CC728dFa06ab09Ae2F), unbounded cap semantics, global-claim economic-loss scope and 89.08% of attributed supply, and every component is registered in the public ChainLog. The residual unresolved semantic is deployment-scoped incident state, which no negative incident review establishes and which Sky does not publish: the SkyLink guide index offers only the Base ETH bridge and USDS-Solana guides, the Base guide publishes powers and limits without any incident disposition, and Sky's security documentation publishes the spell/GSM process, instant-access modules and bug bounty rather than a per-route incident register. This records researched issuer nondisclosure of the deployment-scoped incident disposition only; the known authority, cap and economic-loss facts are preserved and no safe-authority, zero-incident or complete-execution-reach conclusion is inferred."
+    },
+    {
+      "_order": 1803,
+      "id": "rs2-016-susds-arbitrum-execution-scope-20261030",
+      "assetId": "susds-sky",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susds-sky:5086c048cfdc9d24b267",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "arbitrum:0xddb46999f8891663a8f2828d25298f70416d7610",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4fe22edb7cb1c6945a6d433e",
+        "source:45dae7b14f5af052a380e1c9",
+        "source:1a8c0f56267458c625c0d1af",
+        "source:691aa87cdba59c63193ada29"
+      ]
+    },
+    {
+      "_order": 1804,
+      "id": "rs2-016-susds-deployment-controls-20261030",
+      "assetId": "susds-sky",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4fe22edb7cb1c6945a6d433e",
+        "source:1a8c0f56267458c625c0d1af",
+        "source:45dae7b14f5af052a380e1c9",
+        "source:8a7f10aac280071097b7e306",
+        "source:7765b6516187e5d966a6eda4",
+        "source:eae31342b700fbd3fa94f53c",
+        "source:691aa87cdba59c63193ada29"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85b4f5274bf4be818e09b2e1",
+        "surface:15308a4eff811852faf6a315",
+        "surface:fb7b9942567c6e79483cdd89",
+        "surface:d925da3b9ddb1049bb0de562",
+        "surface:bf232e43c263f3fcd303bef2",
+        "surface:c6ac85694137776f0e37d6cb",
+        "surface:7a2709202f06a2dc84a70630"
+      ],
+      "rationale": "The sUSDS aggregate deployment-control inventory remains bounded after reviewing the ChainLog component registry, the SkyLink guides, the Pause/GSM governance documents and the sUSDS token page: two of the five route controls (Ethereum home lane and Optimism) have no reviewed deployment-scoped incident state, three route controls carry partial execution inventories, and Sky publishes no per-route authority/threshold specification, incident register or aggregate control register for the SkyLink escrow, gateway and relay contracts. Known control rows, the existing Arbitrum/Base/Unichain incident reviews and the two-day Pause delay are retained; no claim of complete execution reach, safe authority or zero incidents is made."
+    },
+    {
+      "_order": 2259,
+      "id": "rs2-016-susds-ethereum-home-lane-incident-state-factor-20261030",
+      "assetId": "susds-sky",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susds-sky:ff3a25bd8a94ec855f0c",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4fe22edb7cb1c6945a6d433e",
+        "source:1a8c0f56267458c625c0d1af",
+        "source:45dae7b14f5af052a380e1c9",
+        "source:8a7f10aac280071097b7e306"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85b4f5274bf4be818e09b2e1",
+        "surface:15308a4eff811852faf6a315",
+        "surface:fb7b9942567c6e79483cdd89",
+        "surface:d925da3b9ddb1049bb0de562",
+        "surface:bf232e43c263f3fcd303bef2",
+        "surface:c6ac85694137776f0e37d6cb",
+        "surface:7a2709202f06a2dc84a70630"
+      ],
+      "rationale": "The deployment-scoped incidentState factor for the sUSDS Ethereum home lane is unresolved because neither Pharos nor Sky publishes a disposition for this control: Sky's security documentation covers the spell process, instant-access modules, the GSM delay and a bug bounty, the SkyLink guide index offers only the Base ETH bridge and USDS-Solana guides, and no per-route incident register or escrow/gateway incident disposition is published. This is the same researched nondisclosure recorded for the paired deployment-control gap, not a second omission; no zero-incident conclusion is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2469,
+      "id": "source:4fe22edb7cb1c6945a6d433e",
+      "value": {
+        "url": "https://chainlog.sky.money/api/mainnet/active.json",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Sky ChainLog active.json (mainnet)",
+        "excerpt": "MCD_PAUSE_PROXY: 0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB; ARBITRUM_TOKEN_BRIDGE: 0x84b9700E28B23F873b82c1BEb23d86C091b6079E; ARBITRUM_ESCROW: 0xA10c7CE4b876998858b1a9E12b10092229539400; ARBITRUM_GOV_RELAY: 0x9ba25c289e351779E0D481Ba37489317c34A899d; OPTIMISM_GOV_RELAY: 0x09B354CDA89203BB7B3131CC728dFa06ab09Ae2F; UNICHAIN_ESCROW: 0x1196F688C585D3E5C895Ef8954FFB0dCDAfc566A; UNICHAIN_GOV_RELAY: 0xb383070Cf9F4f01C3a2cfD0ef6da4BC057b429b7",
+        "assertion": "Registers the SkyLink L1 escrow, token-bridge and governance-relay contracts and the Pause Proxy on-chain, so the route component set and their authoritative addresses are publicly addressable; it publishes no authority threshold, incident register or execution inventory."
+      }
+    },
+    {
+      "_order": 2470,
+      "id": "source:1a8c0f56267458c625c0d1af",
+      "value": {
+        "url": "https://developers.skyeco.com/guides/skylink/",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "Skylink guide index",
+        "excerpt": "Skylink - Base ETH Native Bridge - USDS Ethereum-Solana Bridge",
+        "assertion": "The SkyLink guide index lists exactly two route guides, the Base ETH native bridge and the USDS Ethereum-Solana bridge; no Arbitrum, Optimism or Unichain route component or incident guide is published."
+      }
+    },
+    {
+      "_order": 2471,
+      "id": "source:45dae7b14f5af052a380e1c9",
+      "value": {
+        "url": "https://developers.skyeco.com/guides/skylink/base-eth-native-bridge/",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": "2024-11-20",
+        "location": "SkyLink Bridge (deployment details, limits, governance) - Last Updated 2024-11-20",
+        "excerpt": "Governance can use the UUPS upgradeability feature on the bridge contracts on Ethereum and Base to update their respective implementations and add new features as needed. Governance can also close the existing bridge deployments with the close() function. Currently, there are no limits on the amount of tokens that users can transfer between Ethereum and Base.",
+        "assertion": "Documents the SkyLink lock/mint bridge components and governance powers (UUPS upgrade, registerToken, close, maxWithdraw, L1/L2 governance relay) for the Base route only, with no per-contract incident disposition."
+      }
+    },
+    {
+      "_order": 2472,
+      "id": "source:8a7f10aac280071097b7e306",
+      "value": {
+        "url": "https://developers.skyeco.com/security/security-measures/security-mechanisms/",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "Security Mechanisms > Delays > Governance Security Delay; Instant Access Modules; Global Settlement and Emergency Shutdown Module are disabled",
+        "excerpt": "Governance Security Module (GSM) enforces a governance security delay via the Pause Proxy. This ensures that all governance actions executed through the Pause Proxy are subject to a delay, providing the ecosystem with time to observe the upcoming changes and respond accordingly before they go live.",
+        "assertion": "Publishes protocol-level security mechanisms (spell process, instant-access modules, GSM delay via the Pause Proxy, bug bounty) but no deployment-scoped incident register, incident disposition or per-route authority/threshold specification."
+      }
+    },
+    {
+      "_order": 2473,
+      "id": "source:691aa87cdba59c63193ada29",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9ba25c289e351779e0d481ba37489317c34a899d",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": null,
+        "location": "Verified L1GovernanceRelay source (contracts/l1/L1GovernanceRelay.sol) at 0x9ba25c289e351779e0d481ba37489317c34a899d, solc 0.6.11, is_fully_verified true (ChainLog ARBITRUM_GOV_RELAY)",
+        "excerpt": "contract L1GovernanceRelay is L1CrossDomainEnabled { mapping(address => uint256) public wards; function rely(address usr) external auth; function deny(address usr) external auth; modifier auth() { require(wards[msg.sender] == 1, \"L1GovernanceRelay/not-authorized\"); } ... functions inbox, l2GovernanceRelay, relay, reclaim",
+        "assertion": "Publishes the Arbitrum L1 governance relay's complete privileged surface and admin model from verified source (auth rely/deny plus relay, reclaim, inbox and l2GovernanceRelay), so this lane component's entrypoints and authority wiring are publicly readable and curatable."
+      }
+    },
+    {
+      "_order": 2475,
+      "id": "source:eae31342b700fbd3fa94f53c",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/tokens/susds/",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "sUSDS (Savings USDS) > Deployments",
+        "excerpt": "The upgradeable design follows the ERC-1822 UUPS pattern and ERC-1967 proxy storage standards, allowing flexibility for future updates.",
+        "assertion": "Documents the sUSDS token/vault, its ERC-4626 interface and the UUPS/ERC-1967 upgradeable design, and defers deployment addresses to the protocol navigator; it publishes no share-minter roster, rate-setter entrypoint inventory, L2 route control table or incident register."
+      }
+    },
+    {
+      "_order": 2476,
+      "id": "source:7765b6516187e5d966a6eda4",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/governance/pause/",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "Pause > Contract Details; Plans; Operations; Failure Modes",
+        "excerpt": "The ds-pause is a delegatecall based proxy with an enforced delay. A plan consists of usr, tag, fax and eta ... Plans can be manipulated in the following ways: plot, exec, drop ... The pause contract contains the DSPauseProxy contract in order to allow plan to be executed in an isolated storage context.",
+        "assertion": "Publishes the complete ds-pause entrypoint model (plot/exec/drop plans with usr, tag, fax, eta, delegatecall through DSPauseProxy and the enforced delay), so the Pause Proxy control's execution surface is publicly documented."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3360,
+      "id": "surface:85b4f5274bf4be818e09b2e1",
+      "value": "https://developers.skyeco.com/protocol/tokens/susds/"
+    },
+    {
+      "_order": 3361,
+      "id": "surface:15308a4eff811852faf6a315",
+      "value": "https://developers.skyeco.com/guides/skylink/"
+    },
+    {
+      "_order": 3362,
+      "id": "surface:fb7b9942567c6e79483cdd89",
+      "value": "https://developers.skyeco.com/guides/skylink/base-eth-native-bridge/"
+    },
+    {
+      "_order": 3363,
+      "id": "surface:bf232e43c263f3fcd303bef2",
+      "value": "https://developers.skyeco.com/protocol/governance/pause/"
+    },
+    {
+      "_order": 3364,
+      "id": "surface:c6ac85694137776f0e37d6cb",
+      "value": "https://chainlog.sky.money/"
+    }
+  ]
+}

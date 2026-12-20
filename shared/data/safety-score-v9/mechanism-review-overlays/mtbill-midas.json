@@ -1,0 +1,68 @@
+{
+  "overlays": [
+    {
+      "_order": 90,
+      "assetId": "mtbill-midas",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Midas mTBILL bankruptcy-remoteness disclosure (secured claim and Ankura enforcement)",
+          "url": "https://docs.midas.app/tokens/mtbill/bankruptcy-remoteness"
+        },
+        {
+          "label": "Midas mTBILL independent-reporting disclosure (Ankura Trust daily collateral-eligibility and NAV verification)",
+          "url": "https://docs.midas.app/tokens/mtbill/independent-reporting"
+        },
+        {
+          "label": "Midas mTBILL product and redemption disclosure",
+          "url": "https://docs.midas.app/tokens/mtbill"
+        },
+        {
+          "label": "Midas documentation on mToken pricing (NAV formula, strategy-manager valuation, internal validation, two co-signers)",
+          "url": "https://docs.midas.app/transparency/pricing-of-the-mtoken"
+        },
+        {
+          "label": "Midas documentation on oracle architecture (deviation thresholds, heartbeat freshness, atomic reverts)",
+          "url": "https://docs.midas.app/transparency/oracle-architecture"
+        },
+        {
+          "label": "Midas documentation on legal structure (German issuer setup with tokenholder collateral and security arrangements)",
+          "url": "https://docs.midas.app/legal/legal-structure"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the mTBILL NAV oracle read at block 25572127",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "mTBILL signed July 17, 2026 Final Terms: eligible collateral, conditional redemption gates and holdback",
+          "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FUDquVH8yRhSxnVqxp0X4%2F20260714_mTBILL_FT_signed_final.pdf?alt=media"
+        },
+        {
+          "label": "Invesco USTB manager disclosures: when-available liquidity facility and no guaranteed Protocol Redeem timing, retrieved 2026-10-20",
+          "url": "https://www.invesco.com/us/en/institutional/strategies/money-market-and-liquidity/ustb.html"
+        },
+        {
+          "label": "Midas mTBILL independent-reporting source: collateral NAV and eligibility scope only, retrieved 2026-10-20",
+          "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mtbill/independent-reporting.md"
+        }
+      ],
+      "notes": "Prior findings stand: the FMA-approved prospectus and final terms, secured German-law tokenholder collateral claim, bankruptcy-remote accounts, and Ankura enforcement support adequate fund claim and seniority, and the reserve mandate limiting Treasury bills and qualifying funds to below three months with atomic redemption and daily independent eligibility checks supports adequate duration and liquidity. New on 2026-07-20: loss-recovery design is curated adequate on the combination of the documented secured collateral claim with Ankura Trust Company as enforcement agent, Ankura's daily independent verification of mTBILL collateral eligibility and NAV with read-only collateral-account access, and the legal-structure documentation that German-issuer products carry collateral and security arrangements in favour of tokenholders; no Big-4 or regulator-supervised assets-and-liabilities examination exists, so strong is not supported. NAV valuation is curated limited: the current pricing documentation defines NAV as underlying portfolio value over mTokens outstanding on a daily-to-weekly product cadence, with the valuation provided by the strategy manager, validated internally by Midas (fee deduction, sanity checks, at least two co-signers) and pushed through an oracle pipeline enforcing deviation thresholds, heartbeat freshness, and atomic reverts; measured on-chain 2026-07-20 via eth_call latestRoundData on the NAV oracle 0x056339C044055819E8Db84E71f5f2E1F536b2E5b at Ethereum block 25572127 through ethereum-rpc.publicnode.com: roundId 414, NAV 1.06634652 USD (8 decimals), updatedAt 2026-07-17T06:58:47Z. The NAV is therefore strategy-manager-provided and issuer-validated rather than independently struck — the 2026-07-15 reasoning stands that the reference or oracle price creates no legal entitlement and issuer redemption may differ — and Midas states independent on-chain attestation verification is still rolling out and does not currently condition the on-chain price update. Not established: an independent fund administrator striking the NAV, current custodian allocation and rehypothecation terms, and a holdings-level WAM beyond the documented sub-three-month mandate. Current Midas docs content was read via the documentation site's llms-full.txt export on 2026-07-20 because the rendered pages block automated fetches.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

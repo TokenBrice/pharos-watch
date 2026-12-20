@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 61,
+      "assetId": "usdp-paxos",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Paxos stablecoin terms (segregated custodial accounts and bankruptcy-remote holder assets)",
+          "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+        },
+        {
+          "label": "KPMG USDP Reserve Report for May 2026",
+          "url": "https://framerusercontent.com/assets/aEYkxLoItegSVUhVudrg5lQZQEQ.pdf"
+        },
+        {
+          "label": "Paxos USDP transparency disclosure",
+          "url": "https://www.paxos.com/usdp-transparency"
+        },
+        {
+          "label": "Paxos FDIC pass-through insurance disclosures (named stablecoin depositories)",
+          "url": "https://www.paxos.com/terms-and-conditions/fdic-pass-through-insurance-disclosures"
+        }
+      ],
+      "notes": "Paxos's governing terms place USDP cash and permitted reserve assets in segregated custodial accounts for holders and describe those Paxos Trust assets as bankruptcy remote. KPMG's May 2026 examination covers unencumbered USDP redemption assets in segregated accounts and outstanding redeemable tokens, supporting strong claim and segregation for this supervised trust-company structure. The report aggregates asset types and does not identify current banks, fund custodians, provider shares, alternate-custodian mechanics, or provider-level continuity, so custody continuity remains uncurated. 2026-07-20 follow-up: KPMG's May 2026 report is an AICPA examination with reasonable assurance over USDP tokens outstanding, redemption-asset composition, and their comparison, supporting strong assurance and reconciliation; however, Paxos states it no longer proactively provides monthly USDP reserve reports, so cadence beyond the current May 2026 examination is uncertain. Paxos's FDIC pass-through disclosure names five depositories (BMO Bank, BNY Mellon, Customers Bank, State Street Bank and Trust, Western Alliance Bank) and two placement networks for stablecoin cash; with USDP reserves predominantly cash (approximately $24.8 million of $32.0 million at May 29, 2026), the named depositories cover the dominant reserve portion, supporting limited custody continuity. Per-coin bank allocations, repo counterparty and custodian identities, and failure-replacement or non-rehypothecation terms were still not established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "strong"
+        }
+      }
+    }
+  ]
+}

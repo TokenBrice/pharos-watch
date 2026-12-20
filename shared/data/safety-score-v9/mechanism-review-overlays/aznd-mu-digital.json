@@ -1,0 +1,87 @@
+{
+  "overlays": [
+    {
+      "_order": 223,
+      "assetId": "aznd-mu-digital",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Mu Digital Asia Dollar AZND overview (senior tranche protected by first-loss credit tranche; Asia credit collateral)",
+          "url": "https://docs.mudigital.net/protocol-overview/asia-dollar-aznd"
+        },
+        {
+          "label": "Mu Digital AZND mint/redeem terms (KYC-gated 1:1 mint in USDC/USDT/AUSD; weekly Singapore fund liquidity calendar, ~7 calendar days)",
+          "url": "https://docs.mudigital.net/protocol-overview/asia-dollar-aznd/mint-redeem"
+        },
+        {
+          "label": "Mu Digital yield mechanics (GHAM-managed Asia credit mandate with minimum rating floors per asset class)",
+          "url": "https://docs.mudigital.net/mechanics/how-we-generate-yield"
+        },
+        {
+          "label": "Mu Digital risk management framework (80% liquid minimum, blended BBB target, average duration of 5, prime-broker credit lines)",
+          "url": "https://docs.mudigital.net/mechanics/risk-management-framework"
+        },
+        {
+          "label": "Mu Digital muBOND page (first-loss credit tranche; NAV price updates published weekly at inception)",
+          "url": "https://docs.mudigital.net/protocol-overview/mubond"
+        },
+        {
+          "label": "Mu Digital price stability mechanism (risk tranching; muBOND ~15% of TVL as first loss; insurance fund intended)",
+          "url": "https://docs.mudigital.net/mechanics/price-stability-mechanism"
+        },
+        {
+          "label": "Mu Digital transparency and reporting (Pennyworks NAV accounting; Treasury Wallets segregated from company operational funds)",
+          "url": "https://docs.mudigital.net/mechanics/transparency-and-reporting"
+        },
+        {
+          "label": "Mu Digital Terms of Use, October 2025 (redemption right for stablecoins; mint/redeem only via Platform; up to 10 business days processing; fiduciary and fund-manager disclaimers)",
+          "url": "https://1336347742-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FP8rgZHx0UJleYvgYz8KM%2Fuploads%2Fjde3k38gpAdsepj5Hkyz%2FMu%20Digital_Terms%20of%20Use_Oct%202025.pdf?alt=media"
+        },
+        {
+          "label": "GHAM Monthly Commentary March 2025 (Golden Hill Asset Management Pte Ltd holds MAS Capital Markets Services Licence CMS101035 as a Licensed Fund Management Company)",
+          "url": "https://falcon-gold-8m25.squarespace.com/s/GHAM-Monthly-Commentary-Mar-2025.pdf"
+        },
+        {
+          "label": "Mu Digital smart contract addresses (AZND and muBOND token contracts on Ethereum and Monad)",
+          "url": "https://docs.mudigital.net/technical-reference/smart-contract-architecture/smart-contract-addresses"
+        },
+        {
+          "label": "Monad mainnet public RPC (eth_call totalSupply reads at block 88947418)",
+          "url": "https://rpc.monad.xyz"
+        }
+      ],
+      "notes": "Evidence base (all pages fetched and read 2026-07-20; existingOverlay was null, so this is a fresh entry). AZND overview establishes AZND is the senior tranche of a GHAM-managed Asia credit Asset Pool, 'protected from losses by first-loss credit tranche'. The yield-mechanics page establishes the documented mandate: Asia-Pacific government bonds (min BBB), corporate IG (min BBB-), bank senior and subordinated debt (average min issuer rating BBB), high yield (min BB), and private credit co-lent with other large financial institutions, managed by Golden Hill Asset Management, described as a Singapore regulated fund manager; GHAM's own published commentary corroborates that GHAM holds MAS Capital Markets Services Licence CMS101035 as a Licensed Fund Management Company (manager self-publication; the MAS FID page itself was not scrapeable in this session, so regulator-direct confirmation was not obtained). The risk-management-framework page establishes: illiquid private credit capped at 20% (minimum 80% liquid freely tradable bonds), blended portfolio rating target of BBB or higher, duration managed to an average of 5, maturity ladders and staggered durations, and prime-broker credit lines for fast liquidity. The mint/redeem page establishes KYC-gated 1:1 minting in USDC/USDT/AUSD and a weekly Singapore fund redemption calendar (~7 calendar days; processed by Tuesday for settlement the following week), with sub-threshold instant redemptions from an onchain liquidity buffer. The muBOND page establishes muBOND as the first-loss credit tranche over the same portfolio and documents that muBOND NAV price updates are 'expected to be published weekly at inception with the frequency intended to increase over time'. The price-stability-mechanism page establishes the tranching design (muBOND documented as ~15% of total protocol TVL absorbing portfolio losses before AZND) and an Insurance Fund that is only 'intended' to be funded from protocol fees over time. The transparency page establishes Pennyworks as the independent NAV accounting partner for the Asset Pool and that onchain Treasury Wallets are segregated from the company's operational funds. The Terms of Use (Oct 2025 PDF) establish a contractual redemption right ('These Digital Tokens can be subsequently redeemed for stablecoins'), that AZND/muBOND can only be minted and redeemed through the Platform, and a processing period of up to ten (10) business days, while disclaiming that Mu Digital is a financial institution/fund management platform and disclaiming fiduciary duties. On-chain reads via the Monad public RPC at block 88947418 measured AZND totalSupply 16,326,375.99 (matching the canonical supply figure) and muBOND totalSupply 927,145.60, i.e. the junior first-loss token equals only ~5.7% of senior AZND supply in token-unit terms (analogousMetrics.muBondJuniorTrancheShareOfSeniorSupply), materially below the documented ~15%-of-TVL design target; muBOND reprices with accrued yield so its USD share may be somewhat higher than the token-unit ratio, but no published NAV conversion was found. Metrics: weightedAverageMaturityDays = 1825 uses the risk framework's documented 'average duration of 5' (years) portfolio target - this is the only portfolio time-horizon figure Mu Digital publishes; it is average duration, NOT a disclosed weighted-average maturity (no WAM or weighted-average-life figure exists in the reviewed disclosures), and for non-amortizing bonds duration understates contractual maturity, so 1825 should be read as a lower bound on the true maturity horizon. valuationCadenceDays = 7 uses the documented weekly muBOND NAV repricing plus the documented weekly fund redemption calendar; an explicit standalone NAV-strike frequency for the fund itself is not separately published, and the weekly figure is stated with 'expected/intended' language at inception. Quality rationale: every component is rated limited because all structural evidence is issuer self-disclosure (litepaper + ToS) with no published fund-administrator reports, no named custodian, no holdings-level or ratings-mix disclosure, and no prospectus/SPV documentation of a holder claim on the fund assets; where the documented first-loss size (~15% of TVL) contradicts the on-chain measured junior share (~5.7%), the lower tier was kept per the when-in-doubt rule. NOT established (left out of claims): custodian bank/prime broker identity and segregation terms of the fund vehicle; any SPV, trust, or bankruptcy-remoteness documentation giving AZND holders a direct claim on Asset Pool assets; existence and size of the Insurance Fund (only an intention is documented); published Pennyworks NAV reports; current portfolio holdings, ratings mix, and actual maturity profile; rehypothecation terms.",
+      "metrics": {
+        "weightedAverageMaturityDays": 1825,
+        "valuationCadenceDays": 7
+      },
+      "analogousMetrics": {
+        "muBondJuniorTrancheShareOfSeniorSupply": 0.0568
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import { COMMODITY_PEG_CURRENCIES, isCommodityPeg } from "@shared/lib/filter-tag
 import { DEDICATED_SINGLE_TOKEN_GOLD_PROTOCOL_SLUGS, isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { CanonicalOrderAssetSchema } from "@shared/lib/stablecoins/schema";
 import { LISTING_POLICY_VERSION, type ListingDecisionRegistry } from "@shared/lib/stablecoins/listing-governance";
-import { isActiveStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta, isReadableStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { validateMintBridgeOwnership } from "@shared/lib/stablecoins/mint-bridge-ownership";
 import { validateVariantRelationships } from "@shared/lib/stablecoins/validate-variants";
 import { findCollateralProseReserveDriftFindings } from "@shared/lib/stablecoins/collateral-prose-reserve-drift";
@@ -47,7 +47,7 @@ import {
   type StablecoinSourceEntry,
 } from "../lib/stablecoin-catalog-sources";
 import { validateReviewedRedemptionDispositionRows } from "../maintenance/generate-redemption-coverage-audit";
-import { buildPegLandingUrl } from "../../src/lib/peg-landing";
+import { ALL_PEG_SLUGS, selectPegHubCurrencies } from "../../src/lib/stablecoin-taxonomy-urls";
 import { REMOVED_STABLECOINS, type RemovedStablecoin } from "../../src/lib/removed-stablecoins";
 
 const INDEPENDENT_ASSURANCE_MANIFEST_DIR = "shared/data/live-reserves/independent-assurance";
@@ -974,10 +974,12 @@ export function getRemovedStablecoinRedirectIssues(
   redirectsSource: string,
   {
     removed = REMOVED_STABLECOINS,
+    pegHubs = new Set<string>(),
     trackedIds = new Set<string>(),
     cemeteryIds = new Set(DEAD_STABLECOINS.map((entry) => entry.id)),
   }: {
     removed?: readonly RemovedStablecoin[];
+    pegHubs?: ReadonlySet<string>;
     trackedIds?: ReadonlySet<string>;
     cemeteryIds?: ReadonlySet<string>;
   } = {},
@@ -997,9 +999,10 @@ export function getRemovedStablecoinRedirectIssues(
     if (coin.cemeteryId != null && !cemeteryIds.has(coin.cemeteryId)) {
       issues.push(`${coin.id}: cemetery record "${coin.cemeteryId}" does not exist`);
     }
+    const slug = pegHubs.has(coin.pegCurrency) && ALL_PEG_SLUGS[coin.pegCurrency];
     const destination = coin.cemeteryId
       ? `/cemetery/#${coin.cemeteryId}`
-      : buildPegLandingUrl(coin.pegCurrency) ?? "/coverage/";
+      : slug ? `/stablecoins/${slug}/` : "/coverage/";
     for (const source of [`/stablecoin/${coin.id}`, `/stablecoin/${coin.id}/*`]) {
       const rule = rules.find((candidate) => candidate.source === source);
       if (!rule || rule.destination !== destination || rule.status !== "301") {
@@ -1375,8 +1378,14 @@ function runStablecoinDataCheck(json: boolean): void {
   }
 
   try {
-    const trackedIds = new Set(perCoinEntries.map((entry) => entry.coin.id));
-    for (const issue of getRemovedStablecoinRedirectIssues(readFileSync(REMOVED_REDIRECT_FILE, "utf8"), { trackedIds })) {
+    const coins = perCoinEntries.map(({ coin }) => coin);
+    const trackedIds = new Set(coins.map((coin) => coin.id));
+    const hubs = selectPegHubCurrencies({
+      active: coins.filter(isActiveStablecoinMeta),
+      preLaunch: coins.filter(isPreLaunchStablecoinMeta),
+    });
+    const pegHubs = new Set([...hubs.activePegCurrencies, ...hubs.preLaunchHubPegCurrencies]);
+    for (const issue of getRemovedStablecoinRedirectIssues(readFileSync(REMOVED_REDIRECT_FILE, "utf8"), { trackedIds, pegHubs })) {
       reportError(`${REMOVED_REDIRECT_FILE}: ${issue}`);
     }
   } catch (error) {

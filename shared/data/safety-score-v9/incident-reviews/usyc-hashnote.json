@@ -1,0 +1,116 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 580,
+      "reviewId": "h14jtrsy-usyc-hashnote-8835cca405b40a529d67-20261011",
+      "assetId": "usyc-hashnote",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x8d0fa28f221eb5735bc71d3a0da67ee5bc821311",
+        "controlIds": [
+          "usyc-bsc-entitlements-owner",
+          "usyc-bsc-fundadmin",
+          "usyc-bsc-representation-minter",
+          "usyc-bsc-shared-allowance-eoa",
+          "usyc-bsc-token-upgrade-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:41:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H14JTRSY)",
+      "windowStartSec": 1750739285,
+      "windowEndSec": 1791715302,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7aa790b27a279a9ab741be91",
+        "surface:c3222138c1ffbf892892b46a",
+        "surface:079d2bc6657fd69de14b1cc9",
+        "surface:26fed8741c28487c46102609",
+        "surface:ce207f0153d2b44be655495e"
+      ],
+      "sourcesRefs": [
+        "source:132c049ab023bacacd8e82f7",
+        "source:5d28b833c8d85fdf64ce0fe6",
+        "source:1268a9c95a24eaf94cb50efa",
+        "source:7e36edf92f6e7891c231b117",
+        "source:67e5d4a35b865053f974725f",
+        "source:415a6defd29d4044ba88b79d"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3190,
+      "id": "source:5d28b833c8d85fdf64ce0fe6",
+      "value": {
+        "label": "Pinned exact USYC BSC halt, support, logs and creation receipt",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:37:09.829Z",
+        "location": "H14JTRSY-usyc-bsc-emergency/creation-receipt; retained J15USDSC event sample",
+        "excerpt": "Exact USYC BSC token 0x8d0fa28f221eb5735bc71d3a0da67ee5bc821311, Entitlements 0x6b7d54003f73be979cf92bf369432ac534853692 and CrossChainTeller 0xf38979e05650be7926ea07bb59c48fb9b1db3d08: retained verified-ABI pause/unpause, role/capability, owner/minter/upgrade/DomainSet topic sample spans 126927845..126977844 (50000 blocks) with zero matches, a bounded observation only. Numbered BSC 126977844/hash0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca/time2026-10-11T07:14:16Z binds token and Teller authority() to Entitlements; source-layout-derived slot0 pause byte is0 in 0x0000000000000000000000002d833ef0b55a7578e6f0f86fbf29674e4a250782. This is a private storage flag read, not a nonexistent public paused() getter. Teller supported(0)=true; this does not certify every CCTP domain or holder entitlement. Successful creation receipt transaction0x3f03def299a17629f90ee62900a4a556b2c5ac2541958127d7af71fab516128a at51996645/hash0x4c70225ba5bb861e5fb6342dfb4f47959b577b838a7bcc3956c427881c6a44f3/time2025-06-24T04:28:05Z has status0x1 and contractAddress equal to this token."
+      }
+    },
+    {
+      "_order": 3191,
+      "id": "source:7e36edf92f6e7891c231b117",
+      "value": {
+        "label": "Verified current USYC Entitlements implementation",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb?fields=sources,abi",
+        "observedAt": "2026-10-11T10:36:27.865175+00:00",
+        "location": "RolesAuthority owner and private _paused storage declarations",
+        "excerpt": "Verified implementation0x8cadc832040bc66a0aeef9bf6b6d1bd7bcc5acdb declares address public owner followed by bool private _paused. Source layout supports reading byte20 in slot0; Initializable uses namespace and UUPS __self is immutable."
+      }
+    },
+    {
+      "_order": 3192,
+      "id": "source:67e5d4a35b865053f974725f",
+      "value": {
+        "label": "USYC entitlement system halt semantics",
+        "url": "https://usyc.docs.hashnote.com/overview/product-structuring.md",
+        "observedAt": "2026-10-11T10:36:27.771629+00:00",
+        "location": "Entitlements / System Halt",
+        "excerpt": "The Entitlements contract can freeze all USYC transactions; only after suspicious activity is resolved will it be restored. Documentation of a capability, not an actual incident."
+      }
+    },
+    {
+      "_order": 3193,
+      "id": "source:415a6defd29d4044ba88b79d",
+      "value": {
+        "label": "Circle issuer pressroom",
+        "url": "https://www.circle.com/pressroom",
+        "observedAt": "2026-10-11T10:36:27.771775+00:00",
+        "location": "Current issuer pressroom",
+        "excerpt": "USYC/Hashnote/BNB announcements and incident context searched; bounded no exact control incident discovered."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1553,
+      "id": "surface:7aa790b27a279a9ab741be91",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.circle.com/pressroom",
+        "finding": "Circle issuer pressroom searched for USYC/Hashnote/BNB/incident; no exact USYC BSC control incident disclosed on the retrieved listing."
+      }
+    },
+    {
+      "_order": 1554,
+      "id": "surface:26fed8741c28487c46102609",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://usyc.docs.hashnote.com/overview/product-structuring.md",
+        "finding": "Issuer technical documentation names entitlement system halt semantics, not a reported realized BSC incident; independent tracker searches above show no scoped lead."
+      }
+    },
+    {
+      "_order": 1555,
+      "id": "surface:ce207f0153d2b44be655495e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact USYC BSC token 0x8d0fa28f221eb5735bc71d3a0da67ee5bc821311, Entitlements 0x6b7d54003f73be979cf92bf369432ac534853692 and CrossChainTeller 0xf38979e05650be7926ea07bb59c48fb9b1db3d08: retained verified-ABI pause/unpause, role/capability, owner/minter/upgrade/DomainSet topic sample spans 126927845..126977844 (50000 blocks) with zero matches, a bounded observation only. Numbered BSC 126977844/hash0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca/time2026-10-11T07:14:16Z binds token and Teller authority() to Entitlements; source-layout-derived slot0 pause byte is0 in 0x0000000000000000000000002d833ef0b55a7578e6f0f86fbf29674e4a250782. This is a private storage flag read, not a nonexistent public paused() getter. Teller supported(0)=true; this does not certify every CCTP domain or holder entitlement. Successful creation receipt transaction0x3f03def299a17629f90ee62900a4a556b2c5ac2541958127d7af71fab516128a at51996645/hash0x4c70225ba5bb861e5fb6342dfb4f47959b577b838a7bcc3956c427881c6a44f3/time2025-06-24T04:28:05Z has status0x1 and contractAddress equal to this token."
+      }
+    }
+  ]
+}

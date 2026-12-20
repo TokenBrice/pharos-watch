@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 280,
+      "assetId": "susdai-usd-ai",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "USD.AI live loans and proof-of-reserves page (server-rendered active-deal balances, loan timestamps, terms, and PYUSD sleeve)",
+          "url": "https://app.usd.ai/loans"
+        },
+        {
+          "label": "USD.AI proof-of-reserves API",
+          "url": "https://api.usd.ai/usdai/dashboard/proof-of-reserves?chainId=42161"
+        },
+        {
+          "label": "USD.AI technical protocol overview (ERC-4626/7540 vault, loan deployment, continuous NAV method, and default adjustment)",
+          "url": "https://docs.usd.ai/technical-overview/technical-protocol-overview"
+        },
+        {
+          "label": "USD.AI sUSDai documentation (Depositor NFT claim, loan and liquid sleeve, and 30-day FIFO redemption epochs)",
+          "url": "https://docs.usd.ai/depositor/susdai"
+        },
+        {
+          "label": "USD.AI borrower overview (loan SPVs, liens, escrow, LTV, DSRA, repayment, and recovery process)",
+          "url": "https://docs.usd.ai/borrower/overview"
+        },
+        {
+          "label": "USD.AI onchain/offchain interplay (lender register, payment waterfall, Agent role, and real-time loan state)",
+          "url": "https://docs.usd.ai/borrower/onchain-offchain-interplay"
+        }
+      ],
+      "notes": "Measured from the official server-rendered loans page at 2026-07-20T17:40:01Z. The active reserve set contained 11 displayed deal aggregates representing 18 active loan records with official remaining balances totaling $100,739,396.884643 and a liquid PYUSD sleeve of $202,887,419.907194, for $303,626,816.791837 total displayed reserves and a 0.331787 active-loan share. For each active aggregate, its current remainingAmount was weighted by remaining days to loan.maturity; grouped deals were split across their member maturities in proportion to the member sUSDai remaining-principal records. PYUSD was treated as a zero-day demand claim, consistent with the issuer's documented 1:1 PYUSD mint/burn rail. This gives weightedAverageMaturityDays 313.909809 for the full displayed portfolio; the active loan book alone had a 946.118789-day weighted remaining term. Upcoming stage 1-3 deals, including loans already instantiated on-chain but not yet classified as active reserves, were excluded. valuationCadenceDays is 0 because the technical documentation defines continuous loan-interest and USDai-yield accrual in NAV, with principal updated by repayment events and a discrete write-down when default recovery is returned; this is protocol accounting cadence, not an independent collateral appraisal cadence. Credit quality, seniority, legal enforceability, valuation cadence, maturity/liquidity, custody, and recovery are all limited: the issuer documents 70-80% LTV GPU loans, borrower equity, DSRA, first-priority liens, bankruptcy-remote SPVs, Wilmington Trust escrow, Depositor NFT payment rights, monthly amortization, a 30-day FIFO redemption queue, and a recovery process, but the evidence is issuer-authored and no independent loan-tape, legal-opinion, valuation, custody, delinquency, or recovery examination was located. NOT established: executed loan/security agreements or UCC filings for the live deals; independent borrower identities, credit performance, hardware appraisals, insurance-policy terms, or collateral-monitoring results; the legal priority of an sUSDai holder versus GPU Finance, other loan participants, and operating creditors; bank/custodian identities for every live collection and DSRA account; realized default recoveries; an independently struck NAV; or a maximum redemption delay when the 30-day queue lacks cash.",
+      "metrics": {
+        "weightedAverageMaturityDays": 313.909809,
+        "valuationCadenceDays": 0
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "measured"
+        },
+        "valuationCadenceDays": {
+          "state": "measured"
+        }
+      },
+      "analogousMetrics": {
+        "activeLoanReserveShare": 0.331787,
+        "activeLoanBookWeightedRemainingTermDays": 946.118789
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "seniority": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "custody": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

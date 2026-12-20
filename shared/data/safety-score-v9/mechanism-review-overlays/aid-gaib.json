@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 33,
+      "assetId": "aid-gaib",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "GAIB AID transparency dashboard",
+          "url": "https://aid.gaib.ai/transparency"
+        },
+        {
+          "label": "Current issuer-published AID transparency calculation bundle",
+          "url": "https://aid.gaib.ai/assets/Transparency-DEFuejmB.js"
+        },
+        {
+          "label": "Current issuer-published AID multichain accounting bundle",
+          "url": "https://aid.gaib.ai/assets/useMigrationData-WvkYqqvZ.js"
+        },
+        {
+          "label": "GAIB AID product documentation",
+          "url": "https://docs.gaib.ai/products/gaib-products/ai-dollar-aid"
+        },
+        {
+          "label": "GAIB transparency documentation",
+          "url": "https://docs.gaib.ai/products/gaib-products/transparency"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08 and refreshed the two hashed application-bundle URLs. The current transparency code continues to define circulating AID as multichain AID supply less AID locked in sAID and reserve percentage as redeemer plus minter stablecoin balances divided by circulating AID. The prior pinned on-chain measurement produced 608,363.8989269533 circulating AID and 611,373.9588013005 observable USDC/USDT reserve, a 1.0049477950 issuer-formula coverage ratio. The reproducible issuer/on-chain reconciliation supports limited assurance, but it is not an independent examination and does not reconcile the full multichain minted supply or the claimed Treasury/stable-asset composition. The reviewed product, transparency, and dashboard surfaces publish no binding holder reserve claim, segregation/trust or insolvency priority, reserve-custodian identities and shares, anti-rehypothecation terms, or failure/successor-custody mechanics; claim and custody are explicit sourced nondisclosures.",
+      "metrics": {},
+      "components": {
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed GAIB AID product and transparency documentation publish no binding holder reserve claim together with a verified segregation, trust, or insolvency-priority structure for AID.",
+          "sourceUrl": "https://docs.gaib.ai/products/gaib-products/ai-dollar-aid"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed GAIB dashboard and transparency documentation publish no active off-chain reserve custodian set, provider allocations, anti-rehypothecation controls, or failure, replacement, and successor-custody mechanics.",
+          "sourceUrl": "https://aid.gaib.ai/transparency"
+        }
+      }
+    }
+  ]
+}

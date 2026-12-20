@@ -1,0 +1,54 @@
+{
+  "overlays": [
+    {
+      "_order": 112,
+      "assetId": "cgusd-cygnus-finance",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Cygnus cgUSD daily NAV and supply-rebase disclosure",
+          "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/token-and-contract/cgusd/how-it-works"
+        },
+        {
+          "label": "Cygnus reserve policy and liquidity requirements",
+          "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/why-cygnus"
+        },
+        {
+          "label": "Cygnus cgUSD withdrawal and custodian-account mechanics",
+          "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals"
+        },
+        {
+          "label": "Verified Base cgUSD contract source",
+          "url": "https://base.blockscout.com/address/0xca72827a3d211cfd8f6b00ac98824872b72cab49?tab=contract_code"
+        },
+        {
+          "label": "Verified Base AccountingOracle source",
+          "url": "https://base.blockscout.com/address/0x3430bcadc7f23c42e7054e20f129d67baa91b184?tab=contract_code"
+        },
+        {
+          "label": "Pinned Base block used for the cgUSD accounting read",
+          "url": "https://base.blockscout.com/block/48677800"
+        }
+      ],
+      "notes": "Cygnus correctly maps to tbill: cgUSD rebases on New York banking days to an issuer-reported NAV comprising on-chain stablecoins, off-chain Treasury market value and accrued interest, with 1:1 USDC redemption. The reviewed sources still do not identify a legal holder claim, segregation, custodian, or liquidation seniority, so fundClaimAndSeniority remains unavailable. Verified contracts show that total pooled assets equal buffered plus oracle-reported invested assets, and at pinned Base block 48,677,800 total assets and total supply exactly reconciled at 75,897,657.008371 cgUSD-equivalent; because the off-chain input is issuer-administered and was about 30 days old, NAV valuation and loss-recovery/assurance are limited, not adequate. The current reserve-policy page specifies final maturities no more than 397 days, dollar-weighted average maturity no more than 90 days, duration no more than 365 days, at least 10% daily-liquid and 30% weekly-liquid assets, while withdrawals state 5-7 days normally. These explicit constraints and verified redemption/accounting contracts support limited duration and liquidity, capped by the absence of current holdings, WAM, liquidity balances or an independent stress test. The page describes overcollateralization only 'to some extent' and future insurance plans; no higher loss-recovery grade is warranted.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "applicability": "unavailable",
+          "rationale": "Searched the cgUSD NAV, reserve-policy and withdrawal disclosures. They do not publish an enforceable holder claim in the off-chain Treasuries, a segregation or bankruptcy-remoteness structure, custodian identity, or liquidation priority.",
+          "sourceUrl": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/faq/withdrawals"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

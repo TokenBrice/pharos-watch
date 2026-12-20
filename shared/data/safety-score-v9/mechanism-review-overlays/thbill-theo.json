@@ -1,0 +1,62 @@
+{
+  "overlays": [
+    {
+      "_order": 95,
+      "assetId": "thbill-theo",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Theo current thBILL money-market product",
+          "url": "https://docs.theo.xyz/products/thbill.md"
+        },
+        {
+          "label": "Theo current yield, allocation and redemption mechanics",
+          "url": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield.md"
+        },
+        {
+          "label": "Theo holder rights and KYC/KYB terms",
+          "url": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md"
+        },
+        {
+          "label": "Theo ULTRA fact sheet",
+          "url": "https://docs.theo.xyz/products/thbill/wellington-ultra.md"
+        },
+        {
+          "label": "Theo FILQ fact sheet",
+          "url": "https://docs.theo.xyz/products/thbill/fidelity-filq.md"
+        },
+        {
+          "label": "Theo legal terms",
+          "url": "https://docs.theo.xyz/legal/terms.md"
+        },
+        {
+          "label": "Pinned Ethereum thBILL observation",
+          "url": "https://eth.blockscout.com/block/26095798"
+        }
+      ],
+      "notes": "Rechecked 2026-10-01 with Ethereum observation block 26095798. Current issuer docs explicitly deny holder claims on underlying fund units or securities, so the existing adverse fundClaimAndSeniority weak grade is retained, not improved. Current docs identify ULTRA/FILQ and a Theo-managed variable allocation, T+1 stablecoin redemption and independently reported FILQ NAV, but no current complete thBILL maturity schedule, liquidity ladder, thBILL-level independently administered NAV/basket-to-supply reconciliation, or enforceable holder recovery waterfall. The transparency dashboard is thUSD-scoped; its Libeara thBILL-holdings label is not a fetched thBILL assets-and-liabilities assurance report. No proofOfReserves.latestReport exists to support lossRecoveryDesign fallback. Old iToken/tToken source URLs are unavailable and replaced only for the claims directly supported by current documents.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "Current yield and FILQ NAV pages describe redemption value and independently reported FILQ NAV but disclose no dated independently administered complete thBILL basket inputs and basket-to-supply reconciliation.",
+          "sourceUrl": "https://docs.theo.xyz/products/thbill/how-thbill-generates-yield.md"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "Product and fund fact sheets describe short-duration mandates and T+1 redemption but disclose no current itemized basket maturity schedule, WAM, hard maturity limit, liquidity ladder or stress result.",
+          "sourceUrl": "https://docs.theo.xyz/products/thbill.md"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Holder-rights and legal pages disclose no enforceable thBILL holder loss waterfall, reserve fund, insurance or recapitalization commitment, and no dated independent thBILL assets-to-liabilities report was fetched.",
+          "sourceUrl": "https://docs.theo.xyz/products/thbill/mint-and-redeem.md"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "overlays": [
+    {
+      "_order": 172,
+      "assetId": "uusd-youves",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Finalized USDt V3 engine storage at Tezos level 14138596 (debt, 110% collateral ratio, 115% settlement terms)",
+          "url": "https://api.tzkt.io/v1/contracts/KT1JmfujyCYTw5krfu9bSn7YbLYuz2VbNaje/storage?level=14138596"
+        },
+        {
+          "label": "Ubinetic protocol prices bigmap 597699 at Tezos level 14138596 (USDTUSD 998620, XTZUSDT 226300, BTCUSDT 65117160000 at 1e6 precision)",
+          "url": "https://api.tzkt.io/v1/bigmaps/597699/keys?limit=100&level=14138596"
+        },
+        {
+          "label": "SIRS pool oracle storage (value_token_balance_of 1531085979 sat tzBTC, lpt_total_supply 29457709)",
+          "url": "https://api.tzkt.io/v1/contracts/KT1GqQqgLji2T5QMfzoAXgDt9T7ur1LhqfpD/storage"
+        },
+        {
+          "label": "SIRS LP ratio oracle storage (price 961987432172, last_epoch 1982604)",
+          "url": "https://api.tzkt.io/v1/contracts/KT1KpFkAKgrAJNXZxhahFaTduTAoEc8jFpmQ/storage"
+        },
+        {
+          "label": "Youves collateral details (per-collateral target and emergency ratios)",
+          "url": "https://docs.youves.com/syntheticAssets/stableTokens/collateralManagement/Collateral-Management-Details/"
+        },
+        {
+          "label": "Youves holder conversion right documentation (24h announcement, lowest-collateralized vault counterparty)",
+          "url": "https://docs.youves.com/syntheticAssets/stableTokens/incentiveFeatures/userConversionRights/Holder-Conversion-Right"
+        },
+        {
+          "label": "Youves bailout / minter conversion right status (documented inactive for new vaults and savings pools)",
+          "url": "https://docs.youves.com/syntheticAssets/stableTokens/incentiveFeatures/userConversionRights/Minter-Conversion-Right"
+        },
+        {
+          "label": "Pinned Youves V3 engine source (mint/withdrawal ratio enforcement, liquidation payout caps, settlement)",
+          "url": "https://github.com/youves-com/youves-smart-contract/blob/954110480be1ac1d9be9bbdaecc04da48f5bc1e8/contracts/tracker/base_tracker_engine_v3.py"
+        },
+        {
+          "label": "Pinned Youves mainnet engine registry (nine debt-bearing uUSD engines)",
+          "url": "https://github.com/youves-com/youves-sdk/blob/764ab33b49cbd132d952008f4259832d877fd4c6/src/networks.mainnet.ts#L850-L1070"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 at finalized Tezos level 14138596 via the TzKT REST API (evidence: agents/tmp/mech3-parts/evidence/uusd-youves.json). All nine debt-bearing uUSD engines from the pinned registry were enumerated; per-engine collateral is the sum of vault_contexts balances (validated exactly against the USDt V3 engine's FA2 token balance) and debt is the engine total_supply, whose sum across engines equals the uUSD token totalSupply 11,694,001.972561449 exactly. Valued at the protocol's own Ubinetic composite prices at the same level (USDTUSD 0.99862, XTZUSDT 0.2263, BTCUSDT 65117.16, and the SIRS LP ratio oracle 961987432172 read as 9.62e-7 tzBTC per SIRS = $0.0626), total collateral is $14,657,431.98 against debt of 11,694,001.97 uUSD: collateralizationRatio 1.253415. The SIRS price is the one unresolved valuation input: the LP ratio oracle implies $0.0626 per SIRS while current pool reserves (15.31 tzBTC against 29.46M SIRS) imply $0.0338, a 1.85x divergence; a vault-health test on all 84 debt-bearing SIRS V3 vaults (1 of 84 below the 135% minimum at the oracle price versus 8 of 84 at the pool price) supports the oracle price as the engine-operative one, and the pool-derived conservative variant would give 1.221910. Per-branch minimum collateral ratios (USDt 110%, tzBTC/SIRS 135%, XTZ 160%, legacy 200% emergency) are enforced on mint and withdrawal by the pinned base_tracker_engine_v3 and matched finalized storage: adequate collateralizationParameters. Liquidation is permissionless and atomic with payout capped at actual vault ratio or the configured payout, but the legacy SIRS branch was observed fail-closed (PRICE_TOO_OLD after 301 stale epochs) at level 14059094 and eight branches accept millisecond oracle timestamps against a seconds-based nominal 900-second freshness check, so liquidationMechanics is limited. backstop is limited: no Stability Pool, insurance reserve, or debt auction is connected to any engine, and the issuer documents the bailout/minter conversion right as inactive for new vaults and savings pools. branchIsolation is adequate: the nine engines are separate per-collateral contracts with their own oracles, ratios, and vaults, and unrecovered debt remains vault- and engine-local with no cross-branch socialization. shutdownAndBadDebt is limited: no shutdown, settlement, or deficit-redistribution module exists, so uneconomic debt persists vault-locally. structuralRedemption is limited: the documented holder conversion right lets holders convert against the lowest-collateralized vault at the settlement ratio (115% USDt, 200% crypto branches, parameters verified in storage) but carries a 24-hour announcement period, a vault opt-out surface for newer engines, and no observed settlement volume. Not established: per-vault target ratios above the enforced minimums (aggregates only), savings-pool balances and any liquidation capacity they might provide (no liquidationCapacityRatio is reported because liquidations are funded by external callers burning their own uUSD with no committed pool to measure), and the resolution path for the SIRS oracle/pool price divergence.",
+      "metrics": {
+        "collateralizationRatio": 1.253415,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "All nine debt-bearing Youves engines liquidate through permissionless external callers who burn their own uUSD; no stability pool, insurance reserve, or debt auction commits capital to debt-offset liquidation, and the issuer documents the legacy bailout conversion feature as inactive, so there is no committed liquidation capacity to measure.",
+          "sourceUrl": "https://github.com/youves-com/youves-smart-contract/blob/954110480be1ac1d9be9bbdaecc04da48f5bc1e8/contracts/tracker/base_tracker_engine_v3.py"
+        }
+      },
+      "analogousMetrics": {
+        "conservativePoolPricedCollateralizationRatio": 1.22191,
+        "usdtBranchCollateralizationRatio": 1.197645,
+        "sirsOracleImpliedPriceUsd": 0.062555,
+        "sirsPoolReserveImpliedPriceUsd": 0.033798
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

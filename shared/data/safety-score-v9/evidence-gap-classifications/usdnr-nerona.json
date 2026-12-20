@@ -1,0 +1,355 @@
+{
+  "entries": [
+    {
+      "_order": 739,
+      "id": "uw-usdnr-nerona-2fa0dba31bec7f69",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:48:49Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R12)",
+      "sourcesRefs": [
+        "source:d14740807a400ec670675bdb",
+        "source:2d399efbd227217071cd7597"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:556ab687ae4a0216b9be2f83",
+        "surface:789352f43718ec274b317559",
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:eee85ae98f85a4c68f6446af",
+        "surface:0427eb95fe0cb302f6b14b2f",
+        "surface:3f6b8f1a946cdf78fba4f721",
+        "surface:97841ced98c7368747fab971",
+        "surface:9da20d8800cf15a00a0d98a8",
+        "surface:47ff37e6f3d5093a8d5f723e",
+        "surface:af6719405d621b78d8383239"
+      ],
+      "rationale": "The exact missing datum is liquidityHorizon for the entire M-token position held by the configured USDnr extension. Explorer-linked JMIExtension positively identifies M unwrapping; issuer docs describe downstream wM/USDC market exit. Neither contract nor redemption terms guarantee complete realization at known USD value within any time band. The instant summary is transaction execution, conditional on M backing and market liquidity, not an all-position liquidity bound. No timing is extrapolated from the separate sUSDnr four-day strategy unwind."
+    },
+    {
+      "_order": 1530,
+      "id": "rs-061-usdnr-oracle-topology-20261029",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS061 research sprint 2026-10-29 (RS-061)",
+      "sourcesRefs": [
+        "source:7c01ecd2c545c7fd084d82e6",
+        "source:1612dcb037bc245ee45a71d1",
+        "source:33417c5437f02ad2d4814288"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:789352f43718ec274b317559",
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:0427eb95fe0cb302f6b14b2f",
+        "surface:eee85ae98f85a4c68f6446af",
+        "surface:7f8ba77bf392738cb30cdc3e",
+        "surface:74c37050995307b1002d2b8b",
+        "surface:9bf511ba245d1ff15df18c34"
+      ],
+      "rationale": "The exact USDnr valuation authority and oracle/feed inventory is undisclosed. Nerona publishes a 1:1 wM conversion executed through a Uniswap V3 pool and an anti-manipulation NAV ceiling/floor for the staked vault, but names no feed, controller, deviation or staleness limit, publisher identity or fallback for either instrument; the M0 documentation that governs the backing describes only periodic validator-signed off-chain collateral attestation reported through the MinterGateway, with no feed inventory, threshold or fallback topology. No oracleless exemption is inferred from fixed-parity redemption."
+    },
+    {
+      "_order": 1754,
+      "id": "rs2-012-usdnr-nerona-fluent-bridge-control-20261030",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdnr-nerona:9767bdcee69e2739813f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdnr-nerona:9767bdcee69e2739813f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:3c6f1c0c0aa26221b5107c44",
+        "source:400300a3d28523dc15583866"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:789352f43718ec274b317559",
+        "surface:d34187850852513127ee43ec",
+        "surface:8d6ea28b7fd22613ee8c9f0a",
+        "surface:d3e1f8acc186496961e8df28"
+      ],
+      "rationale": "The Fluent bridge control that carries 96.46% of supply (deployment-scoped on fluent:0xd48e565561416de59da1050ed70b8d75e8ef28f9) has a known authority (EOA 0x50c0d2a50a9d4143c856d9323228f2c7fa63906f together with M0 Portal, ProxyAdmin and Hyperlane machinery), unbounded cap semantics and claim impairment, and deployment economic-loss scope; only the incident state is unresolved. The issuer's documentation asserts that 'USDnr is native on Fluent mainnet and Ethereum mainnet; there is no bridging or multi-chain fragmentation between the two', which reconciles neither the reviewed spoke representation nor the bridge control inventory, and M0 documentation describes extension, SwapFacility and portal machinery generically without naming USDnr-specific controllers, admins or an incident history. The exact incident state is therefore researched non-disclosure at this control scope."
+    },
+    {
+      "_order": 1755,
+      "id": "rs2-012-usdnr-nerona-eth-bridge-control-20261030",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdnr-nerona:92bd90eea0e146e308b1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdnr-nerona:92bd90eea0e146e308b1"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:3c6f1c0c0aa26221b5107c44",
+        "source:400300a3d28523dc15583866"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:789352f43718ec274b317559",
+        "surface:d34187850852513127ee43ec",
+        "surface:8d6ea28b7fd22613ee8c9f0a",
+        "surface:d3e1f8acc186496961e8df28"
+      ],
+      "rationale": "Ethereum bridge control bridge-meta:usdnr-nerona:92bd90eea0e146e308b1 (global scope, ~3.54% supply share) has a known authority Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 at 3-of-5, unbounded cap semantics and claim impairment, and Hyperlane/M0 Portal failure domains; only the incident state is unresolved. The issuer publishes no bridge controller, ISM/verifier set, admin binding or route-level incident history, and its documentation denies any bridging between Fluent and Ethereum, so the exact incident state is researched non-disclosure at this control scope."
+    },
+    {
+      "_order": 1756,
+      "id": "rs2-012-usdnr-nerona-deployment-controls-20261030",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:3c6f1c0c0aa26221b5107c44",
+        "source:1be964bfaad7bfe559addf09",
+        "source:ae5c428d60fd68d8f0a2a2dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:789352f43718ec274b317559",
+        "surface:d34187850852513127ee43ec",
+        "surface:8d6ea28b7fd22613ee8c9f0a",
+        "surface:d3e1f8acc186496961e8df28"
+      ],
+      "rationale": "Aggregate control closure requires every identified control's semantics. Here the identities, cap semantics, claim impairment, economic-loss scope and material supply shares are known for the two bridge controls and the Ethereum mint controls; the only unresolved semantics are the incident states of the two bridge controls, because the issuer publishes no incident report reconciling its June 29 2026 mint/bridge maintenance notice and July 1 restoration post to either control, and its documentation asserts that no bridging exists. Aggregate control closure is therefore researched non-disclosure, not a claim of incident-free operation or safe authority structure."
+    },
+    {
+      "_order": 2258,
+      "id": "rs2-012-usdnr-nerona-fluent-bridge-incident-20261030",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdnr-nerona:9767bdcee69e2739813f",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "fluent:0xd48e565561416de59da1050ed70b8d75e8ef28f9",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:1be964bfaad7bfe559addf09",
+        "source:ae5c428d60fd68d8f0a2a2dc",
+        "source:3c6f1c0c0aa26221b5107c44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b2a27aa341b92990b3d0c837",
+        "surface:789352f43718ec274b317559",
+        "surface:d34187850852513127ee43ec",
+        "surface:8d6ea28b7fd22613ee8c9f0a",
+        "surface:d3e1f8acc186496961e8df28"
+      ],
+      "rationale": "Beyond the topology silence, the issuer disclosed a dated interruption of this surface: on 2026-06-29 its official account announced that 'USDnr Mint & Bridge services are under maintenance' with transactions possibly queued or delayed, and on 2026-07-01 it posted 'We are back to normal folks' in reply. Those posts establish an interruption and a restoration claim but publish no root cause, no affected control, no scope, no impact assessment and no confirmation that no security event occurred; no incident report exists on the docs surfaces. The exact incident state for this control is therefore not reconcilable and is recorded as researched non-disclosure: explicitly not incident-free, not active and not resolved."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 793,
+      "id": "source:d14740807a400ec670675bdb",
+      "value": {
+        "url": "https://docs.nerona.xyz/redemptions",
+        "observedAt": "2026-10-03T23:48:49Z",
+        "datumAsOf": null,
+        "location": "USDnr to USDC redemption section",
+        "excerpt": "USDnr redemption to USDC happens via the secondary market",
+        "assertion": "Secondary-market wM/USDC route has a fee and AMM slippage but no guaranteed full-position USD realization horizon."
+      }
+    },
+    {
+      "_order": 794,
+      "id": "source:2d399efbd227217071cd7597",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1028A0e146D2915C509c8E019E0E5C66D3d22ae0",
+        "observedAt": "2026-10-03T23:48:49Z",
+        "datumAsOf": null,
+        "location": "JMIExtension isAllowedToUnwrap",
+        "excerpt": "return amount != 0 && _mBacking() >= amount;",
+        "assertion": "Exact explorer-linked USDnr implementation unwraps to M conditional on available M backing, not guaranteed whole-position USD liquidation."
+      }
+    },
+    {
+      "_order": 2014,
+      "id": "source:7c01ecd2c545c7fd084d82e6",
+      "value": {
+        "url": "https://docs.nerona.xyz/redemptions",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Redemptions — \"USDnr → USDC\" flow and summary table",
+        "excerpt": "USDnr redeems 1:1 into wM (M0's T-Bill-backed token), wM swaps to USDC on the Uniswap V3 pool, The pool charges the standard 0.01% fee tier. Because wM is itself 1:1 redeemable against T-Bills at the M0 layer, arbitrageurs keep the wM/USDC pool tight.",
+        "assertion": "USDnr valuation is published as a 1:1 wM conversion executed through a Uniswap V3 pool; the issuer names no price feed, oracle operator, deviation threshold, staleness limit or fallback for that conversion."
+      }
+    },
+    {
+      "_order": 2015,
+      "id": "source:1612dcb037bc245ee45a71d1",
+      "value": {
+        "url": "https://docs.nerona.xyz/risk-management",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "Risk Management — Upshift structural safeguards and residual risks",
+        "excerpt": "NAV volatility protection. The share-to-asset ratio has a hard per-update ceiling and floor, blocking oracle manipulation and latency arbitrage. […] M0 / wM risk at the USDnr layer — the backing of USDnr depends on M0 Protocol's T-Bill custody and attestation infrastructure",
+        "assertion": "The vault share-ratio guard is disclosed as an anti-manipulation ceiling/floor, and USDnr backing is disclosed as depending on M0 custody and attestation; the page names no feed provider, controller, staleness threshold, fallback or attestation cadence for the USDnr layer."
+      }
+    },
+    {
+      "_order": 2016,
+      "id": "source:33417c5437f02ad2d4814288",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/minting-burning.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Minting & Burning (MinterGateway) — Collateral System: Offchain Backing & Onchain Representation; Validator Verification",
+        "excerpt": "Minters are responsible for maintaining sufficient eligible collateral offchain. The value of this collateral is reported onchain through the MinterGateway. […] Trusted, independent Validators play a crucial role in verifying the Minters' offchain collateral. They periodically assess the collateral and provide cryptographic signatures attesting to its value.",
+        "assertion": "The published platform-level valuation path for M (and therefore USDnr backing) is periodic validator-signed off-chain collateral attestation; M0 publishes no oracle/feed inventory, price threshold, publisher identity or fallback topology."
+      }
+    },
+    {
+      "_order": 2436,
+      "id": "source:3c6f1c0c0aa26221b5107c44",
+      "value": {
+        "url": "https://docs.nerona.xyz/how-it-works",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "How It Works / USDnr in one paragraph / Supported chains",
+        "excerpt": "USDnr is backed 1:1 by wrapped M (wM) — M0's T-Bill-backed token. … USDnr is native on Fluent mainnet and Ethereum mainnet; there is no bridging or multi-chain fragmentation between the two.",
+        "assertion": "The protocol documentation describes USDnr as wrapped-M backed and asserts there is no bridging or multi-chain fragmentation between Fluent and Ethereum, which reconciles neither the reviewed Fluent spoke representation (96.46% of supply) nor the M0 Portal/Hyperlane bridge control inventory; it publishes no controller identities, ISM/verifier set, admin set, or route-level incident state."
+      }
+    },
+    {
+      "_order": 2437,
+      "id": "source:400300a3d28523dc15583866",
+      "value": {
+        "url": "https://docs.m0.org/protocol/extensions",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "M0 Extensions / The Extension Architecture / Permission System",
+        "excerpt": "Extensions are smart contracts that: 1. Inherit from MExtension.sol … `DEFAULT_ADMIN_ROLE`: Contract administration and upgrades",
+        "assertion": "M0 documents the extension, SwapFacility and portal architecture and its admin/upgrade roles generically; it publishes no USDnr-specific controller identity, threshold, admin set, proxy-admin binding, or incident history."
+      }
+    },
+    {
+      "_order": 2438,
+      "id": "source:1be964bfaad7bfe559addf09",
+      "value": {
+        "url": "https://x.com/Neronaxyz/status/2071510316283044108",
+        "observedAt": "2026-10-30T11:34:00Z",
+        "datumAsOf": "2026-06-29",
+        "location": "Issuer post, @Neronaxyz",
+        "excerpt": "GNERONA! USDnr Mint & Bridge services are under maintenance today, June 29, 2026. All transactions may be queued or delayed until maintenance is complete. We will provide updates as soon as the services are back online.",
+        "assertion": "The issuer's official account announced a dated USDnr mint and bridge interruption with queued or delayed transactions and promised updates; it published no root cause, no affected control, no scope, and no confirmation that no security event occurred."
+      }
+    },
+    {
+      "_order": 2439,
+      "id": "source:ae5c428d60fd68d8f0a2a2dc",
+      "value": {
+        "url": "https://x.com/Neronaxyz/status/2072193320022061532",
+        "observedAt": "2026-10-30T11:34:00Z",
+        "datumAsOf": "2026-07-01",
+        "location": "Issuer post, @Neronaxyz (threaded reply to the June 29 notice)",
+        "excerpt": "We are back to normal folks",
+        "assertion": "The issuer's official account posted a restoration statement on 2026-07-01 in reply to its June 29 notice; no incident report, resolution date basis, impact assessment or root cause accompanies it."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2074,
+      "id": "surface:556ab687ae4a0216b9be2f83",
+      "value": "https://www.nerona.xyz/"
+    },
+    {
+      "_order": 2075,
+      "id": "surface:789352f43718ec274b317559",
+      "value": "https://docs.nerona.xyz/welcome"
+    },
+    {
+      "_order": 2076,
+      "id": "surface:b2a27aa341b92990b3d0c837",
+      "value": "https://docs.nerona.xyz/how-it-works"
+    },
+    {
+      "_order": 2077,
+      "id": "surface:eee85ae98f85a4c68f6446af",
+      "value": "https://docs.nerona.xyz/redemptions"
+    },
+    {
+      "_order": 2078,
+      "id": "surface:0427eb95fe0cb302f6b14b2f",
+      "value": "https://docs.nerona.xyz/risk-management"
+    },
+    {
+      "_order": 2079,
+      "id": "surface:3f6b8f1a946cdf78fba4f721",
+      "value": "https://dashboard.m0.org/stablecoins/usdnr"
+    },
+    {
+      "_order": 2080,
+      "id": "surface:9da20d8800cf15a00a0d98a8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd48e565561416de59da1050ed70b8d75e8ef28f9"
+    },
+    {
+      "_order": 2081,
+      "id": "surface:47ff37e6f3d5093a8d5f723e",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x1028A0e146D2915C509c8E019E0E5C66D3d22ae0"
+    },
+    {
+      "_order": 2082,
+      "id": "surface:af6719405d621b78d8383239",
+      "value": "https://www.nerona.xyz/terms"
+    },
+    {
+      "_order": 3340,
+      "id": "surface:8d6ea28b7fd22613ee8c9f0a",
+      "value": "https://x.com/Neronaxyz/status/2071510316283044108"
+    },
+    {
+      "_order": 3341,
+      "id": "surface:d3e1f8acc186496961e8df28",
+      "value": "https://x.com/Neronaxyz/status/2072193320022061532"
+    }
+  ]
+}

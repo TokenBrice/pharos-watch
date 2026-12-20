@@ -1,0 +1,573 @@
+{
+  "entries": [
+    {
+      "_order": 659,
+      "id": "uw-aa-falconx-mev-capital-a8ac635c7488da3c",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b09ebd2c39712d16fa442be7",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:ee085bbe6c72a82d31d9a1d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "A maximum maturity covering the exact Ethereum FalconX facility is undisclosed. The live-vault table describes a different Optimism vault and monthly renewal/withdrawal cycles; it is not a maximum maturity for the Ethereum obligor claim. The exact MLA and amendments are not publicly supplied."
+    },
+    {
+      "_order": 660,
+      "id": "uw-aa-falconx-mev-capital-981ab5ece67a30d5",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:a4d2321c768ea8f23c026245"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "Exact Ethereum AA_FalconXUSDC issuance-to-backing reconciliation is undisclosed. Onchain accrual/payment visibility and generic collateral monitoring do not publish an independently verified complete reconciliation of token liabilities with the offchain SPV loan book and collateral."
+    },
+    {
+      "_order": 661,
+      "id": "uw-aa-falconx-mev-capital-ba38ec6f1a5caf1a",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:ee085bbe6c72a82d31d9a1d8",
+        "source:a35ff69d0b7fb0475d5a000e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "Whole-book custody/insolvency protections, local leverage bound and legally permitted capital reuse of the exact Ethereum FalconX claim are undisclosed. Public SPV/first-loss descriptions identify structure, not full custody allocation/security perfection or total SPV liabilities. External holder looping is not wrapper-local leverage. The MLA is not publicly supplied."
+    },
+    {
+      "_order": 662,
+      "id": "uw-aa-falconx-mev-capital-4c9fe700d4b9ed54",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:ee085bbe6c72a82d31d9a1d8",
+        "source:a35ff69d0b7fb0475d5a000e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "Whole-book custody/insolvency protections, local leverage bound and legally permitted capital reuse of the exact Ethereum FalconX claim are undisclosed. Public SPV/first-loss descriptions identify structure, not full custody allocation/security perfection or total SPV liabilities. External holder looping is not wrapper-local leverage. The MLA is not publicly supplied."
+    },
+    {
+      "_order": 663,
+      "id": "uw-aa-falconx-mev-capital-80fb365dd61cd371",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:ee085bbe6c72a82d31d9a1d8",
+        "source:a35ff69d0b7fb0475d5a000e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "Whole-book custody/insolvency protections, local leverage bound and legally permitted capital reuse of the exact Ethereum FalconX claim are undisclosed. Public SPV/first-loss descriptions identify structure, not full custody allocation/security perfection or total SPV liabilities. External holder looping is not wrapper-local leverage. The MLA is not publicly supplied."
+    },
+    {
+      "_order": 664,
+      "id": "rs-061-aa-falconx-exit-cost-20261029",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:aa-falconx-mev-capital:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS061 research sprint 2026-10-29 (RS-061)",
+      "sourcesRefs": [
+        "source:32311fb8c1b5f24054a216d5",
+        "source:ade0ef3b21bb26f1a4131c25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cef6f49d7f3b6c03161d9944",
+        "surface:c7cf6ecb711871e2dc0e1c5f",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:422fe6fba08022e416c46e0b",
+        "surface:72cff9af98d304dcc7c7ab93",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:e9fc08be75df0ba3c1d76de3",
+        "surface:94854ecfb1e3d1f24a1269ac"
+      ],
+      "rationale": "The exact Ethereum AA_FalconXUSDC redemption cost is not published. The issuer's redeem guide, credit-vaults page, USP FAQ/risks, security page and per-vault address table describe cycle-buffer scheduling and a conditional 72-hour early exit but state no redemption or withdrawal fee, fee tier, fee formula or minimum. The only published FalconX fee is a 10% performance fee on the Optimism-marked vault table, which is a yield fee rather than a redemption cost and does not cover the tracked Ethereum facility; the Ethereum master lending agreement is not public. No fee is inferred from the deprecated Optimism deployment."
+    },
+    {
+      "_order": 665,
+      "id": "rs-061-aa-falconx-exit-settlement-20261029",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:aa-falconx-mev-capital:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS061 research sprint 2026-10-29 (RS-061)",
+      "sourcesRefs": [
+        "source:32311fb8c1b5f24054a216d5",
+        "source:7be36a68be80ed7dd536b5b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cef6f49d7f3b6c03161d9944",
+        "surface:c7cf6ecb711871e2dc0e1c5f",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:422fe6fba08022e416c46e0b",
+        "surface:72cff9af98d304dcc7c7ab93",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:e9fc08be75df0ba3c1d76de3",
+        "surface:94854ecfb1e3d1f24a1269ac"
+      ],
+      "rationale": "No maximum same-notional settlement interval is published for the Ethereum AA_FalconXUSDC redemption. A withdrawal needs a buffer-period request (or queue entry) and a funds claim only after the borrower repays in the following cycle; the issuer publishes typical 1–4 week lending cycles with curator-mutable parameters, a conditional 72-hour early exit and a 6–24 hour nominal buffer, but no maximum cycle length, no borrower-repayment deadline and no completion SLA. The credit agreement that could bound settlement is not public."
+    },
+    {
+      "_order": 666,
+      "id": "uw-aa-falconx-mev-capital-519504b77c3ee633",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "withdrawalTerms",
+        "pillar": "backing",
+        "requiredDatum": "withdrawalTerms",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:77c638f979c08bbd69a6fe61"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8a8d9d00475b5c7aae9e96e4",
+        "surface:00aff8fbef5f5453b6014fa4",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:bb76ad9df3b0254d19d5f66b",
+        "surface:3e2e14b4f183ee69382ac2da",
+        "surface:7f41eae3b7a0edcf7d4f947d",
+        "surface:ebb600e211435877c79cfee7"
+      ],
+      "rationale": "The complete exact Ethereum AA_FalconXUSDC redemption fee schedule and maximum full-notional settlement/withdrawal terms are not publicly disclosed. Generic cycle-end queue mechanics and early-exit examples do not bound borrower nonpayment or provide Ethereum-specific MLA charges; the named monthly schedule is Optimism."
+    },
+    {
+      "_order": 1529,
+      "id": "rs-061-aa-falconx-oracle-topology-20261029",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS061 research sprint 2026-10-29 (RS-061)",
+      "sourcesRefs": [
+        "source:7be36a68be80ed7dd536b5b6",
+        "source:184a689c7f7bf17beec5c389"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cef6f49d7f3b6c03161d9944",
+        "surface:c7cf6ecb711871e2dc0e1c5f",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:422fe6fba08022e416c46e0b",
+        "surface:72cff9af98d304dcc7c7ab93",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:e9fc08be75df0ba3c1d76de3",
+        "surface:94854ecfb1e3d1f24a1269ac"
+      ],
+      "rationale": "The complete native valuation authority and price-feed inventory of the Ethereum AA_FalconXUSDC vault share is undisclosed. The issuer describes a variable IRM that is only 'usually benchmarked to third-party data sources', routes deposits directly to borrower wallets, and publishes a per-vault component inventory limited to token, main contract, strategy, LP token and queue contract. No oracle/feed provider, controller, deviation or staleness threshold, fallback or impairment-trigger authority is published anywhere in the documentation corpus. This records researched non-disclosure, not a positive no-oracle declaration; the tier remains opaque."
+    },
+    {
+      "_order": 2262,
+      "id": "r4-20261124-aa-falconx-mev-capital-exit-capacity",
+      "assetId": "aa-falconx-mev-capital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:aa-falconx-mev-capital:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T10:15:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:f60e591ba3e796888c2eaa7d",
+        "source:dd9b01f6dacb3601044054e1",
+        "source:07abf54fb5639c7a2d42859b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cef6f49d7f3b6c03161d9944",
+        "surface:ea6bce37b5cc58ade4928ce1",
+        "surface:844ef7e6a8e6f9a50ad7d220",
+        "surface:4d510f9c470593698951c861",
+        "surface:6a0393a08710251aba4d112c",
+        "surface:72cff9af98d304dcc7c7ab93",
+        "surface:bb7e2c000026f6b2bc161527",
+        "surface:24cb27c9b708f25391189063",
+        "surface:0a6d8280f24522679128b334",
+        "surface:32344f93dcfd49f7f144f272"
+      ],
+      "rationale": "No executable redemption capacity bound, funded liquidity buffer, or queue limit is published for the Ethereum AA_FalconXUSDC Pareto Credit Vault route. Current Pareto Credit Vaults documentation states that deposited USDC is transferred directly to the whitelisted borrower wallet for the lending cycle and that withdrawals are settled only when the borrower repays at the end of Cycle II (or within 72 hours under a conditional early-exit trigger when next-cycle rates fall by >=1% or per the non-public Credit Agreement). Pinned Ethereum state at block 26480780 confirms the IdleCDOEpochVariant minter proxy (0x433d5b175148da32ffe1e1a37a939e1b7e79be4d) holds 0 USDC against 130,047,227.01 AA_FalconXUSDC totalSupply, so executable capacity is not observable on-chain and depends on off-chain borrower repayment not bound by public terms."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 695,
+      "id": "source:ee085bbe6c72a82d31d9a1d8",
+      "value": {
+        "url": "https://paragraph.com/@pareto/private-credit-legacy-underwriting",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Published product disclosure",
+        "excerpt": "Master Loan Agreement with clear lender protections and covenants",
+        "assertion": "Issuer identifies the exact Ethereum FalconX vault and a binding MLA, but does not publish the MLA or complete economic terms."
+      }
+    },
+    {
+      "_order": 696,
+      "id": "source:a4d2321c768ea8f23c026245",
+      "value": {
+        "url": "https://paragraph.com/@pareto/private-credit-legacy-underwriting",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Published product disclosure",
+        "excerpt": "Reporting rails that allow lenders to independently verify position status, accruals, and payment history at any time",
+        "assertion": "Position and payment transparency is disclosed, but full Ethereum issuance-to-underlying-borrower-assets reconciliation is not."
+      }
+    },
+    {
+      "_order": 697,
+      "id": "source:a35ff69d0b7fb0475d5a000e",
+      "value": {
+        "url": "https://paragraph.com/@pareto/private-credit-legacy-underwriting",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Published product disclosure",
+        "excerpt": "The SPV is designed to lend funds to trading firms and hedge funds, utilizing FalconX’s sophisticated (overcollateralized) lending framework and risk assessment engine to ensure robust risk management.",
+        "assertion": "Onward borrower lending and an SPV are disclosed, but custody coverage, complete local debt bounds and contract reuse permissions are not."
+      }
+    },
+    {
+      "_order": 698,
+      "id": "source:77c638f979c08bbd69a6fe61",
+      "value": {
+        "url": "https://docs.pareto.credit/product/users/lenders/guides/onboarding.md",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": null,
+        "location": "Published product disclosure",
+        "excerpt": "Before depositing, users are required to sign two agreements:",
+        "assertion": "Onboarding requires product-specific MLA terms; generic queue descriptions and the Optimism schedule do not establish Ethereum exit cost or maximum completion."
+      }
+    },
+    {
+      "_order": 2007,
+      "id": "source:32311fb8c1b5f24054a216d5",
+      "value": {
+        "url": "https://docs.pareto.credit/product/users/lenders/guides/redeem.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Redeem — cycle buffer period, Queue contract, and the two-step withdrawal sequence",
+        "excerpt": "Users can withdraw during the cycle buffer period, i.e., the 6 to 24 hours between the end of the previous lending cycle and the start of the new one. Alternatively, users can use the Queue contract to schedule their withdrawal while a cycle is running. The exit request will be processed by the pool curator at the first available buffer period.",
+        "assertion": "Withdrawals are sequenced through a curator-processed buffer period and a queue contract; the page states no maximum completion interval, no borrower-repayment deadline, and no redemption fee, fee tier, or fee formula."
+      }
+    },
+    {
+      "_order": 2008,
+      "id": "source:7be36a68be80ed7dd536b5b6",
+      "value": {
+        "url": "https://docs.pareto.credit/product/credit-vaults.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Credit Vaults — Flow of funds, Redeems, Early exit",
+        "excerpt": "Flexible lending cycles: Funds are locked for short periods (typically 1 to 4 weeks), called lending cycles, allowing high capital utilization and predictable fund management. […] When the interest rate of the next lending cycle is lower than the previous one by 1% or more (or otherwise provided in the Credit Agreement), lenders are entitled to an early exit and can redeem funds with a shorter waiting period, i.e., within 72 hours.",
+        "assertion": "The facility is cycle-based with typical 1–4 week cycles and a conditional 72-hour early exit; no maximum cycle length, no maximum same-notional settlement interval, and no early-exit or redemption fee is published."
+      }
+    },
+    {
+      "_order": 2009,
+      "id": "source:ade0ef3b21bb26f1a4131c25",
+      "value": {
+        "url": "https://docs.pareto.credit/product/credit-vaults/live-vaults.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Live vaults — FalconX table (chain listed as Optimism)",
+        "excerpt": "Borrower FalconX; Chain Optimism; Cycle length One month; Redemptions Monthly, 1-month notice; Early exit Enabled; Performance fee 10%.",
+        "assertion": "The only published FalconX fee is a 10% performance fee on the Optimism-marked vault table; no redemption or withdrawal fee is published, and the table does not describe the tracked Ethereum AA_FalconXUSDC vault."
+      }
+    },
+    {
+      "_order": 2010,
+      "id": "source:184a689c7f7bf17beec5c389",
+      "value": {
+        "url": "https://docs.pareto.credit/developers/addresses/product/credit-vaults.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Credit Vaults addresses — Ethereum FalconX table and page scope statement",
+        "excerpt": "For each vault deployed, the underlying token, main contract, strategy, LP token, and queue contract, if available, are listed. […] FalconX: Token USDC 0xA0b8…eB48; Contract 0x433D5B175148dA32Ffe1e1A37a939E1b7e79be4d; Strategy 0x17E9Ab2992dfecBe779a06A92a6cDB9fE6aEeEf3; LP token 0xC26A6Fa2C37b38E549a4a1807543801Db684f99C; Queue 0x5cC24f44cCAa80DD2c079156753fc1e908F495DC.",
+        "assertion": "The issuer's complete published component inventory for the Ethereum FalconX vault is token, main contract, strategy, LP token and queue; no oracle, price-feed, valuation agent or NAV relay is listed for that vault."
+      }
+    },
+    {
+      "_order": 3171,
+      "id": "source:f60e591ba3e796888c2eaa7d",
+      "value": {
+        "url": "https://docs.pareto.credit/product/credit-vaults.md",
+        "observedAt": "2026-11-24T08:31:35Z",
+        "datumAsOf": null,
+        "location": "Credit Vaults — Flow of funds and Redeems",
+        "excerpt": "Assets deposited into a Credit Vault are sent directly to borrower wallets. ... At the end of Cycle II, the borrower repays interest and any requested withdrawals. Users who requested to exit can now claim their funds.",
+        "assertion": "Deposited USDC is lent out to the borrower during each cycle and withdrawals depend on off-chain borrower repayment at cycle end; no numeric redemption capacity floor or buffer is disclosed."
+      }
+    },
+    {
+      "_order": 3172,
+      "id": "source:dd9b01f6dacb3601044054e1",
+      "value": {
+        "url": "https://docs.pareto.credit/product/users/lenders/guides/redeem.md",
+        "observedAt": "2026-11-24T08:31:35Z",
+        "datumAsOf": null,
+        "location": "Redeem — cycle buffer period, Queue contract, and Early exit",
+        "excerpt": "Users can withdraw during the cycle buffer period, i.e., the 6 to 24 hours between the end of the previous lending cycle and the start of the new one. ... At the end of the following cycle (Cycle II), the borrower repays interest and any requested withdrawals.",
+        "assertion": "The redeem guide describes cycle-buffer scheduling, the Queue contract, and conditional 72-hour early exit without publishing any guaranteed redemption capacity bound or funded reserve buffer."
+      }
+    },
+    {
+      "_order": 3173,
+      "id": "source:07abf54fb5639c7a2d42859b",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-24T09:59:55Z",
+        "datumAsOf": "2026-11-23T22:19:47Z",
+        "location": "Ethereum block 26480780 (hash 0xeb2864c5a2ff50ed9640856fcc8f0ef98c2180b97b44178419636b4912f7f32e): AA_FalconXUSDC 0xc26a6fa2c37b38e549a4a1807543801db684f99c and IdleCDOEpochVariant proxy 0x433d5b175148da32ffe1e1a37a939e1b7e79be4d",
+        "excerpt": "AA_FalconX.minter()=0x433d5b175148da32ffe1e1a37a939e1b7e79be4d; AA_FalconX.totalSupply()=130047227011891439893840862; USDC.balanceOf(0x433d5b175148da32ffe1e1a37a939e1b7e79be4d)=0",
+        "assertion": "Pinned Ethereum state confirms AA_FalconXUSDC minter() is IdleCDOEpochVariant proxy 0x433d5b175148da32ffe1e1a37a939e1b7e79be4d with 130,047,227.01 AA_FalconXUSDC totalSupply and 0 idle USDC on-chain, establishing that executable redemption liquidity is off-chain borrower repayment rather than an on-chain measurable reserve."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1864,
+      "id": "surface:8a8d9d00475b5c7aae9e96e4",
+      "value": "https://paragraph.com/@pareto/private-credit-legacy-underwriting"
+    },
+    {
+      "_order": 1865,
+      "id": "surface:00aff8fbef5f5453b6014fa4",
+      "value": "https://docs.pareto.credit/product/users/lenders/guides/onboarding.md"
+    },
+    {
+      "_order": 1866,
+      "id": "surface:6a0393a08710251aba4d112c",
+      "value": "https://docs.pareto.credit/developers/addresses/product/credit-vaults.md"
+    },
+    {
+      "_order": 1867,
+      "id": "surface:ea6bce37b5cc58ade4928ce1",
+      "value": "https://docs.pareto.credit/product/credit-vaults.md"
+    },
+    {
+      "_order": 1868,
+      "id": "surface:844ef7e6a8e6f9a50ad7d220",
+      "value": "https://docs.pareto.credit/product/credit-vaults/live-vaults.md"
+    },
+    {
+      "_order": 1869,
+      "id": "surface:4d510f9c470593698951c861",
+      "value": "https://docs.pareto.credit/product/users/lenders/guides/redeem.md"
+    },
+    {
+      "_order": 1870,
+      "id": "surface:bb76ad9df3b0254d19d5f66b",
+      "value": "https://docs.pareto.credit/developer/security/audits.md"
+    },
+    {
+      "_order": 1871,
+      "id": "surface:3e2e14b4f183ee69382ac2da",
+      "value": "https://www.falconx.io/terms-of-agreement"
+    },
+    {
+      "_order": 1872,
+      "id": "surface:7f41eae3b7a0edcf7d4f947d",
+      "value": "https://www.falconx.io/newsroom/falconx-and-sygnum-bank-partner-to-bridge-regulated-banking-and-on-chain-tokenized-credit"
+    },
+    {
+      "_order": 1873,
+      "id": "surface:ebb600e211435877c79cfee7",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xba971ca6d4966870cbe9f032ae9c6e6546d2ee"
+    },
+    {
+      "_order": 3108,
+      "id": "surface:cef6f49d7f3b6c03161d9944",
+      "value": "https://docs.pareto.credit/llms.txt"
+    },
+    {
+      "_order": 3109,
+      "id": "surface:c7cf6ecb711871e2dc0e1c5f",
+      "value": "https://docs.pareto.credit/overview.md"
+    },
+    {
+      "_order": 3110,
+      "id": "surface:422fe6fba08022e416c46e0b",
+      "value": "https://docs.pareto.credit/product/usp/faqs.md"
+    },
+    {
+      "_order": 3111,
+      "id": "surface:72cff9af98d304dcc7c7ab93",
+      "value": "https://docs.pareto.credit/product/usp/risks.md"
+    },
+    {
+      "_order": 3112,
+      "id": "surface:e9fc08be75df0ba3c1d76de3",
+      "value": "https://docs.pareto.credit/developers/security.md"
+    },
+    {
+      "_order": 3113,
+      "id": "surface:94854ecfb1e3d1f24a1269ac",
+      "value": "https://paragraph.com/@pareto/pareto-structured-products-falconx-m11credit-termfinance"
+    },
+    {
+      "_order": 3789,
+      "id": "surface:bb7e2c000026f6b2bc161527",
+      "value": "https://docs.idle.finance/developers/yield-tranches/methods"
+    },
+    {
+      "_order": 3790,
+      "id": "surface:24cb27c9b708f25391189063",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc26a6fa2c37b38e549a4a1807543801db684f99c"
+    },
+    {
+      "_order": 3791,
+      "id": "surface:0a6d8280f24522679128b334",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x433d5b175148da32ffe1e1a37a939e1b7e79be4d"
+    }
+  ]
+}

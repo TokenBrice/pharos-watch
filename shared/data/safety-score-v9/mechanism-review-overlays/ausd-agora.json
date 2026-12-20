@@ -1,0 +1,38 @@
+{
+  "overlays": [
+    {
+      "_order": 44,
+      "assetId": "ausd-agora",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Agora AUSD terms (Bermuda segregated-account company, holder recourse, and insolvency separation)",
+          "url": "https://static.agora.finance/termsofuse.pdf"
+        },
+        {
+          "label": "Agora AUSD product disclosure (State Street custody and administration; VanEck management)",
+          "url": "https://www.agora.finance/product/ausd"
+        },
+        {
+          "label": "Agora transparency page",
+          "url": "https://docs.agora.finance/developer/transparency"
+        },
+        {
+          "label": "Grant Thornton AUSD Reserve Report for May 2026",
+          "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/938a11767a399cc2cfd2a15efc4cdfab65a53e59402e61c9e166b5354b5c9673/docs/assets/2026%20May%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
+        }
+      ],
+      "notes": "Agora's current terms identify a BMA Class F-regulated Bermuda segregated account company, link each AUSD holder to the AUSD segregated account, bar general-creditor recourse even in insolvency, and limit holder recovery to that account's assets. Grant Thornton supplies a current monthly examination. This regulator-supervised, segregated structure supports strong claim and segregation. Agora names State Street as cash custodian and fund administrator and VanEck as reserve manager, supporting adequate custody continuity. Alternate-custodian and failover provisions, provider concentration, custody-contract termination mechanics, and reserve-wide non-rehypothecation were not established; direct redemption also remains eligibility-conditioned and may be delayed or paid in kind after reserve loss or illiquidity.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

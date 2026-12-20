@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 73,
+      "assetId": "cadd-cad-digital",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "CAD Digital CADD terms (registered-holder redemption and reserve-limited recourse)",
+          "url": "https://tetradg.com/cadd-terms-and-conditions/"
+        },
+        {
+          "label": "Tetra Trust CADD trust indenture",
+          "url": "https://tetradg.com/tetra-trust-indenture/"
+        },
+        {
+          "label": "CADD reserve-attestation index and Baker Tilly monthly reports",
+          "url": "https://tetradg.com/cadd-reserve-attestations/"
+        }
+      ],
+      "notes": "CADD terms give registered holders a one-to-one redemption right funded only from the CADD Reserve. Tetra Trust Company administers a segregated irrevocable trust, and the indenture contemplates a successor trustee. Baker Tilly's April 2026 reasonable-assurance report identifies Tetra Trust, holder trust accounts, segregation and unencumbered status, and full cash reconciliation. This supports adequate claim and segregation and adequate custody continuity. The indenture names CAD Digital rather than token holders as trust beneficiary, the underlying depository banks are not public, and complete holder-beneficiary and bank-failure mechanics were not established, preventing stronger ratings.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 386,
+      "assetId": "steakcusdc-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeef00a59b577423653a1526c7009bde103f542b"
+        },
+        {
+          "label": "Verified deployment code identity",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef00a59b577423653a1526c7009bde103f542b"
+        },
+        {
+          "label": "Pinned Ethereum block 26196563 (2026-10-15T07:57:11Z)",
+          "url": "https://etherscan.io/block/26196563"
+        },
+        {
+          "label": "Morpho complete current vault inventory",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 gates",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Morpho share accounting and loss realization",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Exact Morpho lending adapter",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x17bc9aa135cef1a5c3a91925e0f865d526318718"
+        },
+        {
+          "label": "Vault holder exit and liquidity limits",
+          "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md"
+        }
+      ],
+      "notes": "Steakhouse Confidential Prime USDC (steakcUSDC) at ethereum:0xbeef00a59b577423653a1526c7009bde103f542b is the current public ERC-4626 VaultV2 share over USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48. Deposits transfer underlying before minting; interest accrual can mint configured fee shares and recognizes adapter losses. Holder rights are residual proportional code-enforced NAV redemption, not beneficial ownership of Circle reserves or proven statutory segregation. One current adapter 0x17bc9aa135cef1a5c3a91925e0f865d526318718 holds 3 enumerated Morpho market IDs. This intentionally differs from the fiat-cash parent and older Morpho precedent classifications. The public share contract was created June 19, 2026; Zama announced public deposits open June 23, 2026, the product launchDate. Zama cShare 0x66bf74e96900d1a19c7070d939d124f2f565c458 is a separate confidential wrapper, not another native deployment of this public share. Evidence pin Ethereum 26196563 (2026-10-15T07:57:11Z): totalAssets 35318046503247 raw USDC; totalSupply 34404401040963463160177117 raw shares; convertToAssets(1e18)=1026556 raw USDC. Deposits are gated but share transfer and direct withdrawal gates remain zero and abdicated. Holder claims, legal priority and independent financial assurance remain limited; no metrics or policy changes are proposed.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

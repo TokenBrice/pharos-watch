@@ -1,0 +1,104 @@
+{
+  "entries": [
+    {
+      "_order": 272,
+      "id": "uw-usbd-bima-e52a30244c53ca4a",
+      "assetId": "usbd-bima",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7c68a0af082d0a1e2a0888c8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:cb22e3a4bb5642ccc9fd1f91",
+        "source:f99979e0c474055540c48b51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1523406110bd53a9de80f480",
+        "surface:78adc99798bb40a5131ba7cd",
+        "surface:2d49f47289f6e8396b539357",
+        "surface:9e0f559b856e3ec3dcb014a0",
+        "surface:1539a481c131a961181fe769",
+        "surface:4fe0958c3fceeed31996c61c",
+        "surface:606d1b9bc7694e1b62c1d07d",
+        "surface:35e7189746afb488c72f81ba"
+      ],
+      "rationale": "Recovered missing legacy redemption, liquidation and legal pages, distinct from current USDC collar docs. They disclose USBD-to-BTC holder redemption, overcollateralized vaults, variable fees and liquidity incentives; legacy TroveManager code imposes TCR/eligible-trove/hint constraints. No exact whole-position realization horizon for the trove-held WBTC BIMA collateral-wrapper slice is published. Wrapper unwrap or holder transaction timing does not establish that horizon."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 319,
+      "id": "source:cb22e3a4bb5642ccc9fd1f91",
+      "value": {
+        "url": "https://web.archive.org/web/20251009101656id_/https://docs.bima.money/redeeming-usbd",
+        "observedAt": "2026-10-03T23:50:56Z",
+        "datumAsOf": null,
+        "location": "What exactly are redemptions?",
+        "excerpt": "There are no restrictions on redemptions – users can redeem their USBD for BTC whenever they choose.",
+        "assertion": "Historical holder BTC-redemption claim is not a bound on realization of the entire trove-held WBTC-wrapper reserve position."
+      }
+    },
+    {
+      "_order": 320,
+      "id": "source:f99979e0c474055540c48b51",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/contracts/core/TroveManager.sol",
+        "observedAt": "2026-10-03T23:54:27Z",
+        "datumAsOf": null,
+        "location": "redeemCollateral",
+        "excerpt": "\"Cannot redeem when TCR < MCR\"",
+        "assertion": "Actual redemption depends on TCR, eligible troves, debt amounts, hints and fees; no whole-position final-USD horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 787,
+      "id": "surface:1523406110bd53a9de80f480",
+      "value": "https://web.archive.org/web/20251009101656id_/https://docs.bima.money/redeeming-usbd"
+    },
+    {
+      "_order": 788,
+      "id": "surface:78adc99798bb40a5131ba7cd",
+      "value": "https://raw.githubusercontent.com/Bima-Labs/bima-v1-core/mainnet-v2/contracts/core/TroveManager.sol"
+    },
+    {
+      "_order": 789,
+      "id": "surface:2d49f47289f6e8396b539357",
+      "value": "https://web.archive.org/web/20250423084125id_/https://docs.bima.money/risk-management-+-liquidations"
+    },
+    {
+      "_order": 790,
+      "id": "surface:9e0f559b856e3ec3dcb014a0",
+      "value": "https://web.archive.org/web/20241015122422id_/https://docs.bima.money/terms-of-use"
+    },
+    {
+      "_order": 791,
+      "id": "surface:1539a481c131a961181fe769",
+      "value": "https://docs.bima.money/llms-full.txt"
+    },
+    {
+      "_order": 792,
+      "id": "surface:4fe0958c3fceeed31996c61c",
+      "value": "https://cdn.cantina.xyz/reports/cantina_competition_bima_december2024.pdf"
+    },
+    {
+      "_order": 793,
+      "id": "surface:606d1b9bc7694e1b62c1d07d",
+      "value": "https://etherscan.io/address/0xa20c3DC27C8c1A1aDC92E3b443607914Ed800FF2"
+    },
+    {
+      "_order": 794,
+      "id": "surface:35e7189746afb488c72f81ba",
+      "value": "https://etherscan.io/address/0x59063FBE70d3B0F9312e5c89acDc476f5d2018e1"
+    }
+  ]
+}

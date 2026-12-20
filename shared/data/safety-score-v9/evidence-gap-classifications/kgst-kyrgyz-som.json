@@ -1,0 +1,430 @@
+{
+  "entries": [
+    {
+      "_order": 573,
+      "id": "uw-kgst-kyrgyz-som-ef4964f728d3e696",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:9241dd088bfaba3402ce34a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:d12e370542550c20ebd01e95",
+        "surface:1bcf84c68039a907f9375775",
+        "surface:afd962ded3d9a89be1b4c68f",
+        "surface:67464c18ca04cecc7c37db94",
+        "surface:180e795895b319061451c333",
+        "surface:60a755de086568c1cdf1268c"
+      ],
+      "rationale": "The current single-page issuer site covers backing, attestation, technology and Important Disclosures but links no report, legal reserve schedule or archive. Own-site and regulator searches find registration, not dated measured holdings or an evidenced aggregate BSC/TRON supply-to-backing reconciliation cadence. Claimed regular audits/continuous backing do not disclose either required datum."
+    },
+    {
+      "_order": 574,
+      "id": "uw-kgst-kyrgyz-som-e93ee99c1d5f0957",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:9241dd088bfaba3402ce34a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:d12e370542550c20ebd01e95",
+        "surface:1bcf84c68039a907f9375775",
+        "surface:afd962ded3d9a89be1b4c68f",
+        "surface:67464c18ca04cecc7c37db94",
+        "surface:180e795895b319061451c333",
+        "surface:60a755de086568c1cdf1268c"
+      ],
+      "rationale": "The current single-page issuer site covers backing, attestation, technology and Important Disclosures but links no report, legal reserve schedule or archive. Own-site and regulator searches find registration, not dated measured holdings or an evidenced aggregate BSC/TRON supply-to-backing reconciliation cadence. Claimed regular audits/continuous backing do not disclose either required datum."
+    },
+    {
+      "_order": 575,
+      "id": "uw-kgst-kyrgyz-som-5e0c7324e1722ca2",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:bridge",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:fc250d73e99e52826bbdf7ad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:d12e370542550c20ebd01e95",
+        "surface:1bcf84c68039a907f9375775",
+        "surface:67464c18ca04cecc7c37db94",
+        "surface:60a755de086568c1cdf1268c",
+        "surface:5099a21976d1b114d5176fc3"
+      ],
+      "rationale": "TRON integration is publicly confirmed, and its token exposes manual mint and autoMint/autoBurn APIs. Neither issuer disclosures, regulator registration nor those contracts disclose whether TRON is a separate native fiat liability or a backed representation, its aggregate BSC/TRON liability treatment, collateral escrow or provider security model sufficient for bridge risk tier. API names alone cannot establish the economic bridge model."
+    },
+    {
+      "_order": 576,
+      "id": "uw-kgst-kyrgyz-som-f78cd83ae8d62d73",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:fc250d73e99e52826bbdf7ad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:d12e370542550c20ebd01e95",
+        "surface:1bcf84c68039a907f9375775",
+        "surface:67464c18ca04cecc7c37db94",
+        "surface:60a755de086568c1cdf1268c",
+        "surface:5099a21976d1b114d5176fc3"
+      ],
+      "rationale": "TRON integration is publicly confirmed, and its token exposes manual mint and autoMint/autoBurn APIs. Neither issuer disclosures, regulator registration nor those contracts disclose whether TRON is a separate native fiat liability or a backed representation, its aggregate BSC/TRON liability treatment, collateral escrow or provider security model sufficient for bridge risk tier. API names alone cannot establish the economic bridge model."
+    },
+    {
+      "_order": 1350,
+      "id": "campaign-L08KGST-tron-control-incident-state",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:kgst-kyrgyz-som:94116cf982adcccfb91b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "tron:TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L08KGST)",
+      "sourcesRefs": [
+        "source:1b34f8676886bb15e57a6c74",
+        "source:93272861fe0e6ef8e542ef22"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:d12e370542550c20ebd01e95"
+      ],
+      "rationale": "The successfully retrieved issuer's complete landing-page disclosure and dated official TRON integration notice do not publish incident state for the independently identified TRON control. The narrowly scoped C classification records researched non-disclosure only; it does not assert no incident, erase uncapped mint concerns, or classify capAuthority, claimImpairment, aggregate deployment controls or capability-owned materialSupplyShare."
+    },
+    {
+      "_order": 1829,
+      "id": "rs2-019-kgst-deployment-controls-20261030",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-019 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:7ec1b5ac3cb992eb40734058",
+        "source:30abf3e944834c69a418d2a3",
+        "source:681371b35fe6e3de7e03e9f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:24882a334e0cac506f1d9687",
+        "surface:9f2e2b6604d677dd0034efe1"
+      ],
+      "rationale": "KGST's aggregate deployment-control inventory remains bounded because the issuer publishes no control inventory. The complete current issuer surface names a single BEP-20 token on BNB Chain (0x94be0bbA8E1E303fE998c9360B57b826F1A4f828), asserts bank-held KGS reserves and 'regular audits' without linking any report, and discloses no signer set, threshold, cap semantic, upgrade path, incident register or per-deployment issuance classification; it does not mention the TRON representation at all. The regulator's current homepage carries only a KGST reference-rate widget. The TRON contract TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt is independently observable as a verified non-proxy contract named 'Stablecoin' (created 2026-03-26) whose platform record additionally carries a 'Suspicious' tag, but neither the issuer nor the regulator discloses whether TRON is a native issuance rail, its mint/admin authority, cap or claim semantics, or its incident state. The reviewed BSC 2-of-5 issuer Safe that owns both the token and its ProxyAdmin, and the observed unbounded mint fact, are retained unchanged; this records researched issuer omission only and asserts no safe-authority, conserved-liability or incident-absence conclusion."
+    },
+    {
+      "_order": 2129,
+      "id": "kgst-kyrgyz-som-offchain-issuer-exit-cost-20261123",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:kgst-kyrgyz-som:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:93bd5995f9a55b00619f22af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:a818c42eca01a3cdf08123b9"
+      ],
+      "rationale": "KGSToken LLC's sole official web surface (https://www.kgstoken.kg/, re-read 2026-11-23 via r.jina.ai mirror) describes 1:1 Kyrgyz Som reserve backing and regulatory supervision under Kyrgyzstan's 2022 'On Virtual Assets' law, but publishes no direct redemption procedure, fee schedule, tariff, or maximum redemption cost ceiling for token holders."
+    },
+    {
+      "_order": 2130,
+      "id": "kgst-kyrgyz-som-offchain-issuer-exit-settlement-20261123",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:kgst-kyrgyz-som:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:0c1620f2854ae5767c58cb14"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:a818c42eca01a3cdf08123b9"
+      ],
+      "rationale": "KGSToken LLC's official web surface (https://www.kgstoken.kg/, re-read 2026-11-23 via r.jina.ai mirror) publishes no direct redemption procedure, settlement timeline, business-day cutoff, or maximum completed-payout SLA for KGST holders."
+    },
+    {
+      "_order": 2131,
+      "id": "kgst-kyrgyz-som-offchain-issuer-exit-output-20261123",
+      "assetId": "kgst-kyrgyz-som",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:kgst-kyrgyz-som:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:a7715306028e41ea7d49c711"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:787ab2a241d6defb038a36a2",
+        "surface:a818c42eca01a3cdf08123b9"
+      ],
+      "rationale": "KGSToken LLC's official website (https://www.kgstoken.kg/, re-read 2026-11-23 via r.jina.ai mirror) states 1:1 KGS reserve backing in licensed Kyrgyz banks but publishes no ordinary-holder redemption terms specifying the contractual payout asset, settlement rail, or executable same-notional output valuation."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 622,
+      "id": "source:9241dd088bfaba3402ce34a2",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": null,
+        "location": "Attestation of Reserve",
+        "excerpt": "Attestation process ensures that the total circulating supply of KGST stablecoins is continuously backed on a one-to-one basis by an equivalent value of cash or cash equivalents held securely in licensed banks and custodial institutions.",
+        "assertion": "Issuer promises backing/attestation, but publishes no dated measured reserve composition or inspectable whole-liability supply-to-backing reconciliation procedure/report."
+      }
+    },
+    {
+      "_order": 623,
+      "id": "source:fc250d73e99e52826bbdf7ad",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": null,
+        "location": "Technology Stack",
+        "excerpt": "KGST is issued on the BNB Chain, which uses the Proof of Staked Authority (PoSA) consensus for transaction finality, immutability, and transparency.",
+        "assertion": "Issuer discloses BSC issuance but no TRON collateral locking, aggregate liability model, bridge provider or security tier."
+      }
+    },
+    {
+      "_order": 1537,
+      "id": "source:1b34f8676886bb15e57a6c74",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-10-10T23:30:00Z",
+        "datumAsOf": null,
+        "location": "Technology Stack, Attestation of Reserve and Important Disclosures",
+        "excerpt": "Token Contract Address (BNB Chain): 0x94be0bbA8E1E303fE998c9360B57b826F1A4f828. Registration of the first public offering of KGST stablecoins by KGSToken LLC.",
+        "assertion": "The retrieved issuer page names BSC and describes reserve and regulatory claims but provides no exact TRON-controller incident census, current incident/remediation status or independent incident-state attestation. No incident-free finding is inferred."
+      }
+    },
+    {
+      "_order": 1538,
+      "id": "source:93272861fe0e6ef8e542ef22",
+      "value": {
+        "url": "https://www.nava.gov.kg/articles/20260502-binance-KGST-TRON-NEWS",
+        "observedAt": "2026-10-10T23:30:00Z",
+        "datumAsOf": "2026-05-02",
+        "location": "Article body: Binance integrated KGST in the TRON network",
+        "excerpt": "Binance интегрировала стейблкоин KGST в сети TRON. Депозиты KGST уже открыты.",
+        "assertion": "The official integration announcement confirms KGST TRON support, but contains no controller-specific incident or remediation statement. This searched disclosure cannot establish incidentState as none, active or resolved."
+      }
+    },
+    {
+      "_order": 2498,
+      "id": "source:7ec1b5ac3cb992eb40734058",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "Technology Stack; Attestation of Reserve; Important Disclosures",
+        "excerpt": "KGST is issued on the BNB Chain ... KGST token is built on the BEP-20 standard ... Token Contract Address (BNB Chain): 0x94be0bbA8E1E303fE998c9360B57b826F1A4f828 ... Attestation process ensures that the total circulating supply of KGST stablecoins is continuously backed on a one-to-one basis ... Registration of the first public offering of 'KGST' stablecoins by KGSToken LLC.",
+        "assertion": "The complete current issuer surface names one BEP-20 token on BNB Chain, asserts bank-held KGS reserves and 'regular audits' without linking any report, and publishes no control inventory, signer set, threshold, cap semantic, incident register or TRON deployment."
+      }
+    },
+    {
+      "_order": 2499,
+      "id": "source:30abf3e944834c69a418d2a3",
+      "value": {
+        "url": "https://apilist.tronscanapi.com/api/contract?contract=TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "TRON contract record for TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt",
+        "excerpt": "\"address\":\"TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt\",\"verify_status\":2,\"is_proxy\":false,\"date_created\":1774522638000,\"name\":\"Stablecoin\",\"redTag\":\"Suspicious\"",
+        "assertion": "An independently deployed verified TRON contract named 'Stablecoin' exists (created 2026-03-26) and carries a platform 'Suspicious' tag, while the issuer publishes no mint/admin authority, threshold, cap, claim or incident semantics for it."
+      }
+    },
+    {
+      "_order": 2500,
+      "id": "source:681371b35fe6e3de7e03e9f8",
+      "value": {
+        "url": "https://nava.gov.kg/",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": null,
+        "location": "Home page reference-rate widget and news index",
+        "excerpt": "KGST 1 сом 0.0% ... Национальное агентство по виртуальным активам и блокчейн-технологиям при Президенте Кыргызской Республики ... Реестры ... Новости",
+        "assertion": "The regulator's current homepage publishes only a KGST reference-rate widget; it publishes no KGST deployment roster, authority inventory or per-chain issuance classification."
+      }
+    },
+    {
+      "_order": 3038,
+      "id": "source:93bd5995f9a55b00619f22af",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "KGST official website (via r.jina.ai mirror): full landing page, Attestation of Reserve, Important Disclosures",
+        "excerpt": "KGST is a fully-backed stablecoin pegged 1:1 to the Kyrgyz Som (KGS) ... The State Service for Regulation and Supervision of the Financial Market serves as the principal regulator overseeing cryptocurrency circulation, including the issuance and redemption of stablecoins. ... Contact Email info@kgstoken.kg",
+        "assertion": "KGSToken LLC's official website describes 1:1 KGS reserve backing and regulatory registration but publishes no redemption fee schedule, tariff, or all-in redemption cost ceiling."
+      }
+    },
+    {
+      "_order": 3039,
+      "id": "source:0c1620f2854ae5767c58cb14",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "KGST official website (via r.jina.ai mirror): full landing page and Important Disclosures",
+        "excerpt": "KGST is a fully-backed stablecoin pegged 1:1 to the Kyrgyz Som (KGS) ... The State Service for Regulation and Supervision of the Financial Market serves as the principal regulator overseeing cryptocurrency circulation, including the issuance and redemption of stablecoins. ... Contact Email info@kgstoken.kg",
+        "assertion": "KGSToken LLC's official website publishes no redemption settlement timeline, processing window, T+N deadline, or maximum completed-payout SLA."
+      }
+    },
+    {
+      "_order": 3040,
+      "id": "source:a7715306028e41ea7d49c711",
+      "value": {
+        "url": "https://www.kgstoken.kg/",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "KGST official website (via r.jina.ai mirror): Core Advantages, Attestation of Reserve, Important Disclosures",
+        "excerpt": "KGST is a fully collateralized stablecoin backed by KGS fiat reserves held securely in licensed Kyrgyz banks ... Attestation process ensures that the total circulating supply of KGST stablecoins is continuously backed on a one-to-one basis by an equivalent value of cash or cash equivalents held securely in licensed banks and custodial institutions.",
+        "assertion": "KGSToken LLC's official website describes KGS fiat reserve backing but publishes no contractual redemption output specification, payout rail/currency mechanics, or same-notional USD/fiat payout valuation procedure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1655,
+      "id": "surface:787ab2a241d6defb038a36a2",
+      "value": "https://www.kgstoken.kg/"
+    },
+    {
+      "_order": 1656,
+      "id": "surface:d12e370542550c20ebd01e95",
+      "value": "https://www.nava.gov.kg/articles/20260502-binance-KGST-TRON-NEWS"
+    },
+    {
+      "_order": 1657,
+      "id": "surface:1bcf84c68039a907f9375775",
+      "value": "https://fsa.gov.kg/2025/07/08/деятельность-службы-регулирования-и/"
+    },
+    {
+      "_order": 1658,
+      "id": "surface:afd962ded3d9a89be1b4c68f",
+      "value": "https://fsa.gov.kg/?s=KGST"
+    },
+    {
+      "_order": 1659,
+      "id": "surface:67464c18ca04cecc7c37db94",
+      "value": "https://bscscan.com/address/0x94be0bba8e1e303fe998c9360b57b826f1a4f828"
+    },
+    {
+      "_order": 1660,
+      "id": "surface:180e795895b319061451c333",
+      "value": "https://sourcify.dev/server/v2/contract/56/0xa903a6c1c3bd45927542823528a6fa73a2a410e2?fields=sources"
+    },
+    {
+      "_order": 1661,
+      "id": "surface:60a755de086568c1cdf1268c",
+      "value": "https://apilist.tronscanapi.com/api/contracts/code?contract=TN3cfcFhLrdNZhMdHZVZ4z2XFWb7uB9CXg"
+    },
+    {
+      "_order": 1662,
+      "id": "surface:5099a21976d1b114d5176fc3",
+      "value": "https://apilist.tronscanapi.com/api/contracts/code?contract=TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt"
+    },
+    {
+      "_order": 3379,
+      "id": "surface:24882a334e0cac506f1d9687",
+      "value": "https://apilist.tronscanapi.com/api/contract?contract=TR9KpxsZ2F94ZnbwHR148d7U5mrFneKMtt"
+    },
+    {
+      "_order": 3380,
+      "id": "surface:9f2e2b6604d677dd0034efe1",
+      "value": "https://nava.gov.kg/"
+    },
+    {
+      "_order": 3700,
+      "id": "surface:a818c42eca01a3cdf08123b9",
+      "value": "https://r.jina.ai/https://www.kgstoken.kg/"
+    }
+  ]
+}

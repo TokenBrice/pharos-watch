@@ -1,0 +1,60 @@
+{
+  "overlays": [
+    {
+      "_order": 115,
+      "assetId": "usdo-openeden",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "OpenEden USDO user agreement",
+          "url": "https://drive.google.com/file/d/19FbyzUxqMpc7Boh7VtF1Oim_L8SqWlYf/view"
+        },
+        {
+          "label": "OpenEden USDO risk disclosure",
+          "url": "https://docs.openeden.com/usdo/risks"
+        },
+        {
+          "label": "OpenEden USDO redemption workflow",
+          "url": "https://docs.openeden.com/usdo/usdo-token/redemption-workflow"
+        },
+        {
+          "label": "OpenEden USDO reserve disclosure",
+          "url": "https://docs.openeden.com/usdo/introduction/usdo-reserves"
+        },
+        {
+          "label": "OpenEden USDO fixed-value and daily-rebase design",
+          "url": "https://docs.openeden.com/usdo/introduction"
+        },
+        {
+          "label": "OpenEden USDO collateralization-ratio formula",
+          "url": "https://docs.openeden.com/usdo/collateralization-ratio"
+        },
+        {
+          "label": "OpenEden USDO reserve-asset list",
+          "url": "https://docs.openeden.com/usdo/usdo-token/reserve-assets"
+        },
+        {
+          "label": "OpenEden USDO FAQ and segregated-account description",
+          "url": "https://docs.openeden.com/usdo/faq"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08. OpenEden continues to disclose short-duration tokenized Treasury and liquidity reserves, daily rebasing at a fixed $1 value, FIFO manual redemption ordinarily within one business day and up to two, and instant redemption subject to available BUIDL/Circle liquidity. Duration/liquidity remains limited because the high-level short-maturity posture and redemption windows are documented but a current holdings-level WAM/liquidity ladder is not. The binding user agreement limits holder recovery to the USDO segregated account, gives no sponsor/general-account recourse after that pool is exhausted, and provides only a contractual redemption right rather than ownership of reserve assets; this documented deficiency supports weak fund claim/seniority and weak pass-through loss recovery, rather than an unavailable outcome. The fixed-$1 daily-rebase design and issuer-controlled collateralization adjustment support weak NAV valuation because reserve impairment can be transmitted through supply adjustment without an independent fund administrator. The explicit lossRecoveryDesign grade is retained even though the base proofOfReserves.latestReport could otherwise auto-project that component.",
+      "metrics": {},
+      "components": {
+        "lossRecoveryDesign": {
+          "quality": "weak"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

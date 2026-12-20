@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 322,
+      "assetId": "mapollo-midas",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Midas mAPOLLO product page",
+          "url": "https://midas.app/mapollo"
+        },
+        {
+          "label": "Midas risk monitoring (1Token PMS fund-level stress scenarios, IM/MM, leverage, and market-neutrality surveillance; re-opened 2026-08-11)",
+          "url": "https://docs.midas.app/investment-risk-management/risk-monitoring"
+        },
+        {
+          "label": "CoinGecko product listing",
+          "url": "https://www.coingecko.com/en/coins/midas-mapollo"
+        },
+        {
+          "label": "Midas mAPOLLO Final Terms dated 11 August 2025",
+          "url": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FR6VP6Ks07fXMOC9Bg4qK%2FMidas_Final_Terms_mAPOLLO_2025.pdf?alt=media"
+        },
+        {
+          "label": "Signed Midas mAPOLLO Final Terms dated 17 July 2026 (market-neutral basis strategy, 8.0x leverage cap, and daily/emergency rebalancing rules)",
+          "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media"
+        },
+        {
+          "label": "Midas Issuance & Redemption (instant mode and 1-7 business-day standard queue)",
+          "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/issuance-and-redemption"
+        },
+        {
+          "label": "Midas mAPOLLO issuer portfolio API, retrieved 2026-10-20: signed rounded main positions, not an exhaustive custody or hedge book",
+          "url": "https://api-prod.midas.app/api/transparency?token=mAPOLLO"
+        },
+        {
+          "label": "mAPOLLO SAVE checkpoint published 2026-10-19T09:14:35Z: issuer aggregate NAV/supply and oracle observations only",
+          "url": "https://gateway.pinata.cloud/ipfs/QmSLx4Zc1mSurdJs4qUESZCNAUVFoyLauJKQkGyFvj6Kvm"
+        }
+      ],
+      "notes": "mAPOLLO original review start remains 2026-08-11. Source-scoped correction: venueAndCustody was graded weak solely from public wallet tracking, n/a custodian/security-agent fields and missing account-control evidence. Those sources establish an unresolved custody assessment, not a measured custody deficiency, so only that component becomes unavailable. The weak lossAbsorption component is retained: holders have a qualified-subordinated debt claim and the signed July 17, 2026 Final Terms make Security and Collateral not applicable. The limited unwindCapacity finding is retained with its original pin: redemption and liquidation are conditional, not assured complete-position settlement. The July 17 terms require delta neutrality, cap gross leverage at 8.0x, and require daily and emergency rebalancing; issuer risk-monitoring documentation describes 1Token IM/MM, leverage and credit/depeg stress surveillance. The existing limited fundingBasisStress and marginAndLiquidation design findings are unchanged; no product-specific measured buffers or stress outputs are inferred. Source-scope correction observed 2026-10-20: the issuer API does publish signed rounded main positions and protocol assets/liabilities, but not a complete independently reconciled hedge inventory or custody allocation. The October 19 registry-linked SAVE checkpoint contains ops NAV/supply, oracle and coverage ratio claims only, not a signed position book. Required numeric metrics remain null. Neither this correction nor the new source-access receipts renews the overlay or untouched component admission dates.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "mAPOLLO is a Midas NAV liquid-yield token tracking a market-neutral manager strategy. The signed 2026 Final Terms require delta neutrality and the risk-monitoring disclosure describes market-neutrality surveillance, but neither publishes a reconciled hedge notional, current long-versus-short inventory, or observed net delta. Do not convert the policy mandate into hedgeCoverageRatio=1.",
+          "sourceUrl": "https://midas.app/mapollo"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The Midas risk-monitoring disclosure describes Initial/Maintenance Margin and leverage surveillance, and the signed 2026 Final Terms cap gross leverage at 8.0x, but neither publishes mAPOLLO's venue margin balances, maintenance utilization, excess-margin headroom, or distance-to-liquidation. NAV and the leverage cap are not a numeric marginBufferPct.",
+          "sourceUrl": "https://docs.midas.app/investment-risk-management/risk-monitoring"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Metric applies to the market-neutral strategy. The recovered product-specific Final Terms list Custodian, Collateral, and Security Agent as n/a and publish no insurance fund, junior tranche, funded reserve, or other quantified first-loss pool relative to token supply. The qualified-subordinated holder claim and absence of a collateral/security-agent layer are affirmative adverse evidence for the weak lossAbsorption component; they do not establish a numeric lossAbsorptionShare, so no zero is inferred.",
+          "sourceUrl": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FR6VP6Ks07fXMOC9Bg4qK%2FMidas_Final_Terms_mAPOLLO_2025.pdf?alt=media"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited product terms omit a product-specific custodian/security-agent layer and the prior review found no account-control evidence; that is not measured proof of unsafe venue custody. Current issuer main-position and wallet reporting still does not establish complete provider allocation, account-control protections or an independently reconciled custody book. Keep custody bounded, with the original 2026-08-11 overlay start; the separately evidenced qualified-subordinated lossAbsorption weakness is unchanged.",
+          "sourceUrl": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2F7sSYvDMJYrWvBsvKGQFI%2F20260714_mAPOLLO_FT_signed_final.pdf?alt=media"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer publishes signed rounded main positions and protocol-level assets, borrow liabilities and equity, but no exhaustive current long/short instrument census, measured net delta or independent hedge reconciliation. The signed July 17, 2026 terms impose delta neutrality; a mandate is not measured compliance. The registry-linked October 19 checkpoint contains aggregate issuer NAV/supply and oracle claims only. Preserve the original 2026-08-11 overlay start and bounded hedge-reconciliation state.",
+          "sourceUrl": "https://api-prod.midas.app/api/transparency?token=mAPOLLO"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

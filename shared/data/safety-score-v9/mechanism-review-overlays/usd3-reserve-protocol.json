@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 163,
+      "assetId": "usd3-reserve-protocol",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Reserve Yield DTF documentation (permissionless basket mint/redeem, default handling, governance, and RSR first loss)",
+          "url": "https://docs.reserve.org/core-components/yield-dtfs/yield-dtf-overview"
+        },
+        {
+          "label": "Reserve DTF discovery API (current USD3 basket)",
+          "url": "https://api.reserve.org/discover/dtfs"
+        },
+        {
+          "label": "USD3 Main verified deployment",
+          "url": "https://eth.blockscout.com/address/0x81117e3e98910C3dCF956b5Fc97a7212E047AcF4"
+        },
+        {
+          "label": "USD3 BasketHandler verified deployment",
+          "url": "https://eth.blockscout.com/address/0x19835E5817A6fDC944100E86da2FCe86327457B8"
+        },
+        {
+          "label": "USD3 RToken verified deployment",
+          "url": "https://etherscan.io/address/0x0d86883faf4ffd7aeb116390af37746f45b6f378"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the block-25711940 reads",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Measured 2026-08-08 at finalized Ethereum block 25,711,940 (2026-08-08T18:09:11Z). USD3 totalSupply was 2,525,342.989815617803662796; basketsNeeded was 2,781,036.241632746773764145; BasketHandler.basketsHeldBy(backingManager).bottom was 2,787,668.168689494836306814, or 1.0023846964 times baskets needed; fullyCollateralized returned true; frozen and issuancePaused returned false. The same-block onchain reconciliation plus verified implementation supports adequate assurance. Reserve's documentation and verified contracts technically enforce issuance against, and permissionless redemption for, the segregated BackingManager basket, supporting limited claim and segregation without implying a legal trust or insolvency priority. The same deployment exposes default detection, governance-controlled basket replacement, onchain custody, and RSR first-loss auctions, supporting limited custody continuity while retaining governance, upgrade, oracle, and underlying-protocol dependencies. The current API reports an approximately equal-weight basket of Savings USDS, Static Aave USDC, wrapped Compound USDCv3, and Steakhouse USDC.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

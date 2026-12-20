@@ -1,0 +1,30 @@
+{
+  "overlays": [
+    {
+      "_order": 41,
+      "assetId": "fdusd-first-digital",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "First Digital FDUSD terms (FD121 reserve ownership, holder rights, and redemption eligibility)",
+          "url": "https://www.firstdigitallabs.com/legal/fdd-terms"
+        },
+        {
+          "label": "First Digital transparency disclosure (First Digital Trust custody, segregation, and monthly reports)",
+          "url": "https://www.firstdigitallabs.com/transparency"
+        }
+      ],
+      "notes": "FDUSD's binding terms state that FD121 (BVI) Limited beneficially owns the reserves and that holders have no contractual or trust entitlement to reserve assets; only eligible account holders receive a conditional right to sell FDUSD. Claim and segregation is therefore weak despite custody segregation. First Digital's current transparency disclosure names licensed Hong Kong trust company First Digital Trust as reserve custodian, states that reserve assets are segregated from that custodian's own assets, and publishes monthly independent reports, supporting adequate custody continuity. The reviewed sources do not establish custodian-replacement terms, provider shares, reserve-wide non-rehypothecation, or bankruptcy protection against FD121 itself.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

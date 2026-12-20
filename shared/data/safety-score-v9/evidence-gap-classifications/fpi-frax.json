@@ -1,0 +1,471 @@
+{
+  "entries": [
+    {
+      "_order": 211,
+      "id": "uw-fpi-frax-118cc1b45dbc5ce3",
+      "assetId": "fpi-frax",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R48)",
+      "sourcesRefs": [
+        "source:eae260ff163fe73ba4973f44"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:57a46f538f33c1c85138d9c1",
+        "surface:fb00fb86abe0fad75a14b5de",
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:f6b3b5128ea6d1638ba8e39b",
+        "surface:6893b97eafd9da7db0146e0e",
+        "surface:b098372403501a2fc20e99af"
+      ],
+      "rationale": "No published whole-supply reconciliation procedure/cadence covering all authorized mint paths and economic backing was located. Onchain balances, collateral/debt dashboards and code-security audits do not establish that exact datum. Existing explicit reconciliation unknown remains unchanged."
+    },
+    {
+      "_order": 761,
+      "id": "uw-fpi-frax-2e09ae5d3765972f",
+      "assetId": "fpi-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3782c09772f39879ce7b409c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fdfca396f5a9be3c47e3433a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b098372403501a2fc20e99af",
+        "surface:57a46f538f33c1c85138d9c1",
+        "surface:fb00fb86abe0fad75a14b5de",
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:f6b3b5128ea6d1638ba8e39b",
+        "surface:4a9382e5d17c5999d6cf4c26",
+        "surface:8610018969f58536c17f28c7",
+        "surface:1cb4714b91aa6095c247c341"
+      ],
+      "rationale": "Wave 2 rechecked the current collateral roster and protocol/LP mechanics against the prior audit and explorer search. No scoped whole-position cash realization horizon is published for any of the four holdings. Transferability, LP withdrawal or FPI-to-FRAX redemption is not a guarantee of final USD recovery; therefore this is issuer non-disclosure of liquidityHorizon, not a failed-access blocker."
+    },
+    {
+      "_order": 762,
+      "id": "uw-fpi-frax-293ffbc5f1003860",
+      "assetId": "fpi-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:494e80a1b39fac8b0a7d1cfc",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fdfca396f5a9be3c47e3433a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b098372403501a2fc20e99af",
+        "surface:57a46f538f33c1c85138d9c1",
+        "surface:fb00fb86abe0fad75a14b5de",
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:f6b3b5128ea6d1638ba8e39b",
+        "surface:4a9382e5d17c5999d6cf4c26",
+        "surface:8610018969f58536c17f28c7",
+        "surface:1cb4714b91aa6095c247c341"
+      ],
+      "rationale": "Wave 2 rechecked the current collateral roster and protocol/LP mechanics against the prior audit and explorer search. No scoped whole-position cash realization horizon is published for any of the four holdings. Transferability, LP withdrawal or FPI-to-FRAX redemption is not a guarantee of final USD recovery; therefore this is issuer non-disclosure of liquidityHorizon, not a failed-access blocker."
+    },
+    {
+      "_order": 763,
+      "id": "uw-fpi-frax-d6db7521961f1e72",
+      "assetId": "fpi-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bfec46c03c0b3a838949e47b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fdfca396f5a9be3c47e3433a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b098372403501a2fc20e99af",
+        "surface:57a46f538f33c1c85138d9c1",
+        "surface:fb00fb86abe0fad75a14b5de",
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:f6b3b5128ea6d1638ba8e39b",
+        "surface:4a9382e5d17c5999d6cf4c26",
+        "surface:8610018969f58536c17f28c7",
+        "surface:1cb4714b91aa6095c247c341"
+      ],
+      "rationale": "Wave 2 rechecked the current collateral roster and protocol/LP mechanics against the prior audit and explorer search. No scoped whole-position cash realization horizon is published for any of the four holdings. Transferability, LP withdrawal or FPI-to-FRAX redemption is not a guarantee of final USD recovery; therefore this is issuer non-disclosure of liquidityHorizon, not a failed-access blocker."
+    },
+    {
+      "_order": 764,
+      "id": "uw-fpi-frax-824a5ac55257c239",
+      "assetId": "fpi-frax",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:dab4756326d48a0c7b339005",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:fdfca396f5a9be3c47e3433a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b098372403501a2fc20e99af",
+        "surface:57a46f538f33c1c85138d9c1",
+        "surface:fb00fb86abe0fad75a14b5de",
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:f6b3b5128ea6d1638ba8e39b",
+        "surface:4a9382e5d17c5999d6cf4c26",
+        "surface:8610018969f58536c17f28c7",
+        "surface:1cb4714b91aa6095c247c341"
+      ],
+      "rationale": "Wave 2 rechecked the current collateral roster and protocol/LP mechanics against the prior audit and explorer search. No scoped whole-position cash realization horizon is published for any of the four holdings. Transferability, LP withdrawal or FPI-to-FRAX redemption is not a guarantee of final USD recovery; therefore this is issuer non-disclosure of liquidityHorizon, not a failed-access blocker."
+    },
+    {
+      "_order": 1427,
+      "id": "l60fpi-unpriced-residual-liquidity-nondisclosure",
+      "assetId": "fpi-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a4b97dc298e3c0227f381011",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L60FPI)",
+      "sourcesRefs": [
+        "source:abeb79a7c13efa2fbef79a89",
+        "source:fc710af0d693dcc8cabed747",
+        "source:1861764485b0cbca28950b2b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:af01d44ba598e8e6b2e90e9c",
+        "surface:0df441fafd03057a82046399"
+      ],
+      "rationale": "The reviewed issuer collateral roster identifies the only currently unpriced non-FPI asset as Fraxtal sfrxUSD. Its public wrapper mandate, strategy whitelist and current strategy export do not disclose a binding whole-position realization maximum. Price-impact-free technical redemption and quoted current liquidity cannot be converted into a liquidityHorizon bound. This classification concerns only liquidity; no missing quantity/value becomes zero, no current reserve identity or weight is fabricated, and the synthetic reserve asset-class/obligor/maturity gaps stay U pending producer identity preservation."
+    },
+    {
+      "_order": 1924,
+      "id": "rs2-036-fpi-unpriced-residual-reserve-exposure-20261030",
+      "assetId": "fpi-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:a4b97dc298e3c0227f381011",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "Sprint RS2-036 primary-source review (fpi-frax, djed-coti, usdp-parallel, eurot-token-teknoloji)",
+      "sourcesRefs": [
+        "source:9f98c82bdedba33e07cd557b",
+        "source:ddc4b6e8c460c2f9e9a0763c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5fbdb0b44ba3de20fd63feed",
+        "surface:b923ad900e84f76120cd0c19",
+        "surface:b98e9ffd451532b713348cc0",
+        "surface:e4858d56f9ca975480cff1c5",
+        "surface:86517806ff81855ef5ef1f40"
+      ],
+      "rationale": "The required datum is an admitted asset-class classification for the issuer-sourced residual slice \"Unpriced Frax FPI collateral assets\". The issuer's live FPI collateral endpoint (updatedAtBlock 26305136, 2026-10-30T11:00:47Z) returns eleven assets[] rows of which exactly one is unvalued: Fraxtal FPI Comptroller sfrxUSD 0xfc00000000000000000000000000000000000008 with valueUsd null and no tokenQuantity or tokenPrice, while every other row carries a quantity and USD value. The endpoint exposes a token symbol for that row only; it publishes no per-entry asset class, obligor, custody location or valuation, and the FPI overview describes collateral as legacy FRAX and AMO positions without per-row classifications. A residual bucket that carries no quantity or price cannot be admitted to a reserve class, and no class is inferred from the token symbol or from the sibling FRAX rows. The separate liquidity factor of this slice carries its own reviewed non-disclosure and is neither renewed nor reopened here."
+    },
+    {
+      "_order": 2148,
+      "id": "night-20261124-fpi-frax-unpriced-asset-class",
+      "assetId": "fpi-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:a4b97dc298e3c0227f381011",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:a5c3a4027653166648229221",
+        "source:0a514b4092d53adbf70a89b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:5fbdb0b44ba3de20fd63feed",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:f6b3b5128ea6d1638ba8e39b"
+      ],
+      "rationale": "Companion to rs2-036-fpi-unpriced-residual-reserve-exposure-20261030 and l60fpi-unpriced-residual-liquidity-nondisclosure on reserve:a4b97dc298e3c0227f381011 (frax-fpi-collateral:unpriced, Unpriced Frax FPI collateral assets). Fresh 2026-11-23T23:57:35Z live API read (block 26481269) confirms asset:fraxtal_fpi_comptroller:sfrxusd_balance still returns valueUsd null with no tokenQuantity, tokenPrice, or issuer-published reserve asset-class classification. Consistent with rs2-036, an unvalued residual bucket is not admitted to a reserve asset class from symbol labels alone."
+    },
+    {
+      "_order": 2149,
+      "id": "night-20261124-fpi-frax-unpriced-obligor",
+      "assetId": "fpi-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:a4b97dc298e3c0227f381011",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:a5c3a4027653166648229221",
+        "source:0a514b4092d53adbf70a89b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:5fbdb0b44ba3de20fd63feed",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:f6b3b5128ea6d1638ba8e39b"
+      ],
+      "rationale": "Companion to rs2-036-fpi-unpriced-residual-reserve-exposure-20261030 on reserve:a4b97dc298e3c0227f381011 (frax-fpi-collateral:unpriced). Fresh 2026-11-23T23:57:35Z live API read confirms the Fraxtal Comptroller row remains unvalued (valueUsd null, no quantity or price) and publishes no obligor/counterparty breakdown or underlying strategy allocation for this unpriced residual bucket."
+    },
+    {
+      "_order": 2150,
+      "id": "night-20261124-fpi-frax-unpriced-maturity",
+      "assetId": "fpi-frax",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:a4b97dc298e3c0227f381011",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:a5c3a4027653166648229221",
+        "source:0a514b4092d53adbf70a89b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:86517806ff81855ef5ef1f40",
+        "surface:5fbdb0b44ba3de20fd63feed",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:f6b3b5128ea6d1638ba8e39b"
+      ],
+      "rationale": "Companion to rs2-036-fpi-unpriced-residual-reserve-exposure-20261030 and l60fpi-unpriced-residual-liquidity-nondisclosure on reserve:a4b97dc298e3c0227f381011 (frax-fpi-collateral:unpriced). Fresh 2026-11-23T23:57:35Z live API read and FPI overview publish no valuation, instrument roster, or contractual maximum maturity (maturityDaysMax) for the unpriced Fraxtal residual bucket."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 242,
+      "id": "source:eae260ff163fe73ba4973f44",
+      "value": {
+        "url": "https://docs.frax.finance/frax-price-index/fpi-controller-pool",
+        "observedAt": "2026-10-03T22:57:06Z",
+        "datumAsOf": null,
+        "location": "Mint/backing mechanism documentation",
+        "excerpt": "Users can mint FPI with FRAX or redeem FPI for FRAX.",
+        "assertion": "Discloses mint/backing mechanics, not a whole-supply liability-to-backing reconciliation procedure and cadence."
+      }
+    },
+    {
+      "_order": 826,
+      "id": "source:fdfca396f5a9be3c47e3433a",
+      "value": {
+        "url": "https://docs.frax.finance/frax-price-index/fpi-controller-pool",
+        "observedAt": "2026-10-03T23:49:19Z",
+        "datumAsOf": null,
+        "location": "Published product / governing terms",
+        "excerpt": "The contract can lend FRAX collateral to various AMOs that earn yield (among other things).",
+        "assertion": "FPI redemption and AMO lending disclose mechanisms, not an all-position final cash realization horizon for FXS, FRAX, Fraxswap FRAX/FPIS or staked Convex FPI/FRAX."
+      }
+    },
+    {
+      "_order": 1654,
+      "id": "source:abeb79a7c13efa2fbef79a89",
+      "value": {
+        "url": "https://api.frax.finance/v2/fpifpis/fpi-collateral",
+        "observedAt": "2026-10-10T23:32:45Z",
+        "datumAsOf": "2026-10-10",
+        "location": "assets; asset:fraxtal_fpi_comptroller:sfrxusd_balance",
+        "excerpt": "\"tokenSymbol\": \"sfrxUSD\", \"tokenName\": \"Staked Frax USD\", \"valueUsd\": null",
+        "assertion": "The current issuer roster identifies the unpriced sfrxUSD holding at Fraxtal token 0xfc00000000000000000000000000000000000008 but supplies no realization-time maximum. This does not establish its balance, USD value or portfolio share."
+      }
+    },
+    {
+      "_order": 1655,
+      "id": "source:fc710af0d693dcc8cabed747",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/frxusd/sfrxusd",
+        "observedAt": "2026-10-10T23:32:45Z",
+        "datumAsOf": null,
+        "location": "Benchmark Yield Strategy (BYS)",
+        "excerpt": "The BYS is the system which allocates all frxUSD staked in the sfrxUSD yield vault to the top yield venue in the current market condition.",
+        "assertion": "The published wrapper mandate spans carry-trade, lending/AMO and Treasury strategies; redemption without price impact does not supply a binding whole-position realization maximum."
+      }
+    },
+    {
+      "_order": 1656,
+      "id": "source:1861764485b0cbca28950b2b",
+      "value": {
+        "url": "https://gov.frax.finance/t/fip-434-sfrxusd-amo-deployments-future-strategies/3786",
+        "observedAt": "2026-10-10T23:32:45Z",
+        "datumAsOf": "2025-09-05",
+        "location": "Rules for Adding New Strategies; Discretionary Allocation; Additional Notes",
+        "excerpt": "Actual allocations are at the discretion of the Frax core team and internal risk team, based on prevailing market conditions, liquidity needs, and risk assessments.",
+        "assertion": "Published dynamic allocation and the warning that over-allocation can stress redemption give no maximum realization horizon for the separate strategy book."
+      }
+    },
+    {
+      "_order": 2619,
+      "id": "source:9f98c82bdedba33e07cd557b",
+      "value": {
+        "url": "https://api.frax.finance/v2/fpifpis/fpi-collateral",
+        "observedAt": "2026-10-30T11:00:47Z",
+        "datumAsOf": "2026-10-30",
+        "location": "assets[] row asset:fraxtal_fpi_comptroller:sfrxusd_balance (updatedAtBlock 26305136)",
+        "excerpt": "Fraxtal FPI Comptroller sfrxUSD 0xfc00000000000000000000000000000000000008 carries valueUsd null with no tokenQuantity and no tokenPrice; every other assets[] row carries a quantity and USD value.",
+        "assertion": "The issuer's live FPI collateral endpoint publishes exactly one unvalued reserve row and no asset class, obligor, custody location or valuation for it, so the residual slice cannot be admitted as a classified reserve position."
+      }
+    },
+    {
+      "_order": 2620,
+      "id": "source:ddc4b6e8c460c2f9e9a0763c",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/fpi/overview",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "FPI Overview / FPI Stability Mechanism",
+        "excerpt": "FPI treasury is described as Legacy FRAX and AMO positions; the page publishes FPI Comptroller multisig 0x6A7efa964Cf6D9Ab3BC3c47eBdDB853A8853C502 and names no per-reserve-row classification or valuation.",
+        "assertion": "The FPI overview describes the collateral design in general terms only and publishes no per-entry asset-class or obligor statement for unvalued issuer balance-sheet rows."
+      }
+    },
+    {
+      "_order": 3068,
+      "id": "source:a5c3a4027653166648229221",
+      "value": {
+        "url": "https://api.frax.finance/v2/fpifpis/fpi-collateral",
+        "observedAt": "2026-11-23T23:58:06Z",
+        "datumAsOf": "2026-11-23T23:57:35Z",
+        "location": "assets[] row asset:fraxtal_fpi_comptroller:sfrxusd_balance (updatedAtBlock 26481269, updatedAtTimestampSec 1795478255)",
+        "excerpt": "key: asset:fraxtal_fpi_comptroller:sfrxusd_balance, chain: fraxtal, ownerAddress: 0x7fc64ffddf99cd64dc2cff86a82f3b749962cf33, tokenAddress: 0xfc00000000000000000000000000000000000008, valueUsd: null (no tokenQuantity, no tokenPrice).",
+        "assertion": "Frax's live FPI collateral API still publishes this Fraxtal Comptroller row with valueUsd null and omits quantity, price, asset-class classification, obligor schedule, and contractual maturity bound."
+      }
+    },
+    {
+      "_order": 3069,
+      "id": "source:0a514b4092d53adbf70a89b4",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/fpi/overview",
+        "observedAt": "2026-11-24T00:04:00Z",
+        "datumAsOf": null,
+        "location": "FPI Overview / FPI Stability Mechanism",
+        "excerpt": "FPI treasury is described at high level as Legacy FRAX and AMO positions without per-row reserve classifications, obligor identities, or contractual maturity maxima.",
+        "assertion": "Frax FPI protocol documentation publishes no per-entry assetClass, issuerOrObligorKey, or maturityDaysMax for unvalued issuer balance-sheet rows."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 608,
+      "id": "surface:57a46f538f33c1c85138d9c1",
+      "value": "https://docs.frax.finance/frax-price-index/overview-cpi-peg-and-mechanics"
+    },
+    {
+      "_order": 609,
+      "id": "surface:fb00fb86abe0fad75a14b5de",
+      "value": "https://docs.frax.finance/other/audits"
+    },
+    {
+      "_order": 610,
+      "id": "surface:86517806ff81855ef5ef1f40",
+      "value": "https://api.frax.finance/v2/fpifpis/fpi-collateral"
+    },
+    {
+      "_order": 611,
+      "id": "surface:f6b3b5128ea6d1638ba8e39b",
+      "value": "https://frax.com/transparency"
+    },
+    {
+      "_order": 612,
+      "id": "surface:6893b97eafd9da7db0146e0e",
+      "value": "https://eth.blockscout.com/address/0x5ca135b8527d76e932f34b5145575f9d8cbe08e?tab=contract"
+    },
+    {
+      "_order": 613,
+      "id": "surface:b098372403501a2fc20e99af",
+      "value": "https://docs.frax.finance/frax-price-index/fpi-controller-pool"
+    },
+    {
+      "_order": 2121,
+      "id": "surface:4a9382e5d17c5999d6cf4c26",
+      "value": "https://docs.frax.finance/fraxswap/technical-specifications"
+    },
+    {
+      "_order": 2122,
+      "id": "surface:8610018969f58536c17f28c7",
+      "value": "https://docs.convexfinance.com/convexfinance/general-information/convex-for-frax-finance"
+    },
+    {
+      "_order": 2123,
+      "id": "surface:1cb4714b91aa6095c247c341",
+      "value": "https://github.com/FraxFinance/frax-solidity/blob/master/src/hardhat/contracts/FPI/FPIControllerPool.sol"
+    },
+    {
+      "_order": 3446,
+      "id": "surface:5fbdb0b44ba3de20fd63feed",
+      "value": "https://docs.frax.com/protocol/assets/fpi/overview"
+    },
+    {
+      "_order": 3447,
+      "id": "surface:b923ad900e84f76120cd0c19",
+      "value": "https://docs.frax.com/protocol/assets/fpi/addresses"
+    },
+    {
+      "_order": 3448,
+      "id": "surface:e4858d56f9ca975480cff1c5",
+      "value": "https://docs.frax.finance/frax-v1-original/core-frax-multisigs"
+    }
+  ]
+}

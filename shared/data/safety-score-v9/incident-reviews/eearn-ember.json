@@ -1,0 +1,162 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 188,
+      "reviewId": "i12usdmb-eearn-ember-573ceffcd8369a28cbbc-20261011",
+      "assetId": "eearn-ember",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x9be9294722f8aad37b11a9792be2c782182cafa2",
+        "controlIds": [
+          "eearn-bridge-admin-timelock",
+          "eearn-protocol-config-bridge-forwarder",
+          "eearn-uups-bridge-impacting-upgrader"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:03:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I12USDmb)",
+      "windowStartSec": 1771548227,
+      "windowEndSec": 1791698629,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cf3591626cb55d2b0d603004",
+        "surface:48e02cbc6d7e07d4a4f72482",
+        "surface:771f9def0775657a900ea355",
+        "surface:69c0046d2b9fed82642d6793",
+        "surface:e039b2d697809cadb197d580"
+      ],
+      "sourcesRefs": [
+        "source:39b0f27f6c726b4e114b09cc",
+        "source:9980ddbe6abe030c2ea2dc78",
+        "source:e0ea394b94eee39a08f2a5e2",
+        "source:c17c766fe89837f4ef2d7300",
+        "source:5c1e1edb38d9bc0f4d2ada89",
+        "source:2a9153f61d043b2b7076da94",
+        "source:9b69eea767ac24930baa4233",
+        "source:00348feb7423081c71250da9",
+        "source:fe36a06a282e98087d3b19f6",
+        "source:735d2e7536b32dd844ce7893"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 831,
+      "id": "source:9980ddbe6abe030c2ea2dc78",
+      "value": {
+        "label": "Issuer-published primary OFT audit",
+        "url": "https://ember.so/documents/ember_vaults_evm_oft_audit.pdf",
+        "observedAt": "2026-10-11T06:03:49Z",
+        "location": "May5 2026 executive summary and findings/patch dispositions",
+        "excerpt": "Audit describes medium/low vulnerabilities, mostly patches and some acknowledged residual tradeoffs; no realized exact eEARN bridge exploit stated. Source-code vulnerability is not itself a dated control incident."
+      }
+    },
+    {
+      "_order": 832,
+      "id": "source:e0ea394b94eee39a08f2a5e2",
+      "value": {
+        "label": "Retained recent exact eEARN emergency pin",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:31:09.742Z",
+        "location": "agents/curation-campaign/I12USDmb-ember-emergency-pin.json; Ethereum26165734 hash0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712 UTC2026-10-11T00:50:59Z",
+        "excerpt": "Three exact vault pause flags=false; bridgeAdapter=zero; protocolConfig=0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb; exact getProtocolPauseStatus=false. Current latent adapter control only, not an assertion that the adapter was always zero."
+      }
+    },
+    {
+      "_order": 833,
+      "id": "source:c17c766fe89837f4ef2d7300",
+      "value": {
+        "label": "Exact protocol config displayed event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x1dc4836e5a0a95105bee1899e3b6bbb1714480fb/logs",
+        "observedAt": "2026-10-11T05:34:15.592735Z",
+        "location": "I12USDmb-ember-explorer-evidence.json; config17 displayed records, next_page_params=null",
+        "excerpt": "BlacklistedAccountUpdated, upgrades/ownership/guardian/fee/min-rate initialization; no PauseNonAdminOperations label. Account blacklists are exercised authority, not proof of bridge compromise."
+      }
+    },
+    {
+      "_order": 834,
+      "id": "source:5c1e1edb38d9bc0f4d2ada89",
+      "value": {
+        "label": "Exact eEARN vault displayed event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x9be9294722f8aad37b11a9792be2c782182cafa2/logs",
+        "observedAt": "2026-10-11T05:34:15.592735Z",
+        "location": "I12USDmb-ember-explorer-evidence.json; retrieved vault50 decoded event records, paginated",
+        "excerpt": "Transfer/Approval, deposits, rate updates and withdrawal/request processing; no pause/adapter-change label in bounded displayed page."
+      }
+    },
+    {
+      "_order": 835,
+      "id": "source:2a9153f61d043b2b7076da94",
+      "value": {
+        "label": "Exact protocol emergency getter verified ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x540db273e41587a748365f01f35adb095b58bfeb",
+        "observedAt": "2026-10-11T05:34:15.592735Z",
+        "location": "getProtocolPauseStatus() and PauseNonAdminOperations",
+        "excerpt": "Getter returns boolean protocol pause; separate from vault three-operation flags."
+      }
+    },
+    {
+      "_order": 836,
+      "id": "source:9b69eea767ac24930baa4233",
+      "value": {
+        "label": "Exact vault emergency getter verified ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e",
+        "observedAt": "2026-10-11T05:34:15.592735Z",
+        "location": "pauseStatus() tuple(deposits,withdrawals,privilegedOperations),bridgeAdapter(),protocolConfig()",
+        "excerpt": "Correct three-word pauseStatus decoding and adapter/config bindings; retained source does not justify replacing with nonexistent paused()."
+      }
+    },
+    {
+      "_order": 837,
+      "id": "source:00348feb7423081c71250da9",
+      "value": {
+        "label": "Exact eEARN vault creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x8526f61c1be629f810f5ff2eebd88d681385094c5387f7f3637f4631d7edc425",
+        "observedAt": "2026-10-11T06:03:49Z",
+        "location": "created_contract.hash and timestamp block24494553",
+        "excerpt": "Exact vault0x9be9294722f8aad37b11a9792be2c782182cafa2 created2026-02-20T00:43:47Z; window begins at exact vault genesis."
+      }
+    },
+    {
+      "_order": 838,
+      "id": "source:fe36a06a282e98087d3b19f6",
+      "value": {
+        "label": "Actual issuer security disclosure",
+        "url": "https://learn.ember.so/ember-protocol/security",
+        "observedAt": "2026-10-11T06:03:49Z",
+        "location": "Ember Security and Infrastructure",
+        "excerpt": "Issuer claims infrastructure managing over$300M with zero security incidents in over4years; this is a general claim, supplemented with exact current control and displayed event evidence."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 436,
+      "id": "surface:cf3591626cb55d2b0d603004",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://learn.ember.so/ember-protocol/security",
+        "finding": "Actual Ember Protocol security disclosure and indexed official @EmberProtocol/eEARN/Ethereum bridge incident/pause/exploit searches reviewed. Issuer reports zero security incidents across its operating infrastructure, treated as general disclosure rather than exact absence proof. Direct X permalinks failed500, issuer app/security routes were shells. status.ember.to is NOT established as issuer-affiliated and was excluded."
+      }
+    },
+    {
+      "_order": 437,
+      "id": "surface:69c0046d2b9fed82642d6793",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://ember.so/documents/ember_vaults_evm_oft_audit.pdf",
+        "finding": "Issuer-published OtterSec May5 2026 OFT audit retrieved. Findings are source-code vulnerabilities/tradeoffs, not reported realized exploit or emergency bridge event on this exact vault; do not manufacture an incident from audit findings."
+      }
+    },
+    {
+      "_order": 438,
+      "id": "surface:e039b2d697809cadb197d580",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x9be9294722f8aad37b11a9792be2c782182cafa2/logs",
+        "finding": "Retained actual vault50/config17 decoded event pages reviewed with pagination limitations. No displayed VaultPauseStatusUpdated, BridgeAdapterUpdated or PauseNonAdminOperations. Config exercises address blacklisting and upgrades, not automatically global bridge incidents. Retained Ethereum26165734 pin: all three vault pauseStatus flags false, protocol false, bridgeAdapter zero. Zero means no currently assigned adapter, not proof one never existed. No lifetime census required."
+      }
+    }
+  ]
+}

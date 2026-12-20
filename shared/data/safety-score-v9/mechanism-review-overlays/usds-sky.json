@@ -1,0 +1,97 @@
+{
+  "overlays": [
+    {
+      "_order": 218,
+      "assetId": "usds-sky",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Sky Spot documentation (per-ilk mat liquidation ratios, OSM-to-Spot safety-price path, permissionless poke)",
+          "url": "https://developers.skyeco.com/protocol/core/spot/"
+        },
+        {
+          "label": "Sky collateral liquidation documentation (Dog.bark, Clipper Dutch auctions with instant settlement, externally funded and flash-enabled bidding, per-ilk and global Hole caps, keeper tip/chip incentives, four-stage circuit breaker)",
+          "url": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/"
+        },
+        {
+          "label": "Sky Vow documentation (system balance sheet, surplus buffer, sin debt queue, heal/flap/flop surplus- and debt-auction mechanics)",
+          "url": "https://developers.skyeco.com/protocol/core/vow/"
+        },
+        {
+          "label": "Sky USDS token documentation (DAI-USDS converter at fixed 1:1 both directions, no fees, fees cannot be enabled)",
+          "url": "https://developers.skyeco.com/protocol/tokens/usds/"
+        },
+        {
+          "label": "Sky protocol token routes documentation (DAI-USDS converter without liquidity restrictions, LitePSM DAI-USDC route, sUSDS ERC-4626 vault)",
+          "url": "https://developers.skyeco.com/quick-start/protocol-token-routes/"
+        },
+        {
+          "label": "Sky dss-lite-psm repository README (permissionless no-slippage buyGem/sellGem DAI-USDC swaps, USDC pocket address, governance fee toggle, deployment addresses)",
+          "url": "https://github.com/sky-ecosystem/dss-lite-psm"
+        },
+        {
+          "label": "Sky archived Shutdown (End) documentation, marked deprecated (historical system caging and collateral settlement design)",
+          "url": "https://developers.skyeco.com/archive/shutdown/shutdown/"
+        },
+        {
+          "label": "Sky Block Analitica stats API group snapshot timestamped 2026-07-20T06:04:00Z (per-group collateral, debt, collateral ratio behind info.sky.money)",
+          "url": "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at block 25572203",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. On-chain eth_call reads against https://ethereum-rpc.publicnode.com at Ethereum block 25572203 (2026-07-20T06:42:11Z, hash 0xc84e2b6568bdd24cdf5fdd1b4cd719e856b37c0297880ab994d7fb2f96197922); system aggregates from Sky's Block Analitica stats API snapshot timestamped 2026-07-20T06:04:00Z. collateralizationRatio 1.182624 = API-reported total collateral 12,561,168,650.657 USD over total system debt 10,621,435,754.925 USD, summed over all seven reported groups (stablecoins 4,353,157,231.11 / grove 2,570,714,544.57 / spark 2,358,397,450.53 / obex 612,320,008.00 / core 1,508,837,352.53 / staked 1,061,182,104.03 collateral). Same-block cross-checks: Vat.debt() = 12,052,375,763.694 DAI-equivalent total debt (a superset that also accrues the surplus buffer and savings-rate obligations; against the same collateral that yields a conservative 1.042215), and circulating USDS totalSupply 6,664,199,864.180 plus DAI totalSupply 4,637,058,608.208 (ratio 1.111484). The API debt is Sky's own stats methodology and its collateral valuations (including off-chain Spark/Grove/Obex allocations) were not independently repriced; the on-chain variants are reported in analogousMetrics. Collateralization parameters are documented per ilk (Spot ilk.mat liquidation ratio on the delayed OSM safety price, per-ilk debt ceilings, per-ilk hole caps) and enforced at vault-operation time, but are governance-mutable, which keeps this at adequate. Liquidation mechanics are fully documented: Dog.bark confiscates unsafe vaults and assigns debt to the Vow, Clipper runs instantly settling Dutch auctions with flash-enabled external bidding, keeper tip/chip incentives, per-ilk and global Hole caps (measured Dog.Hole = 150,000,000 DAI, Dirt = 0 at block 25572203), and a four-stage circuit breaker: adequate. liquidationCapacityRatio is not applicable: bidding is funded by external keepers (the docs describe zero-capital flash-funded participation), not by a USDS/DAI-dedicated pool contractually committed to debt offset; the Vow surplus measured below is loss-absorption capital evidenced under backstop, and Dog.Hole is an auction-throughput cap, not committed capacity. Backstop is limited: measured Vow holdings at block 25572203 are vat.dai(vow) 538,148,092.660 minus Sin 228,195,621.870 = 309,952,470.790 DAI net surplus, only 0.025717 of total system debt; the documented flap/flop auctions exist but hump and sump both read 2^256-1 (with bump = dump = 0), so surplus and SKY debt auctions are currently disabled by governance parameter and only the accumulated surplus absorbs bad debt. Branch isolation is adequate at origination but not at loss: per-ilk line/hole/chop/mat parameters and a dedicated Clipper per ilk strictly bound each branch's debt and auction throughput, while residual bad debt mutualizes into the single Vow surplus shared by all branches. Shutdown and bad debt is limited: the Vow documents the fess/flog/heal queue (measured wait = 561,600 seconds, Sin = 228,195,621.870) with surplus-first absorption and SKY-dilution debt auctions, but the debt-auction path is parameterized off as measured above, and the End emergency-shutdown module is documented only in Sky's archive and explicitly marked deprecated, so no active shutdown guarantee is claimed. Structural redemption is adequate: the USDS documentation fixes DAI-USDS conversion at 1:1 in both directions with no fees and no ability to enable fees, the token-routes documentation states conversion at any time without liquidity restrictions, and the dss-lite-psm repository documents permissionless no-slippage DAI-USDC swaps with a governance fee toggle; measured at block 25572203 the LitePSM USDC pocket (0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341) held 4,349,230,145.141 USDC, so the two-hop USDS->DAI->USDC exit is permissionless but bounded by the pocket balance (about 38% of combined USDS+DAI supply) and subject to governance-enabled LitePSM fees. NOT established: per-ilk parameters (mat, line, chop) were not individually enumerated at the pinned block; oracle signer set and OSM delay were not re-measured; Sky's audit history was not re-fetched this session; off-chain Star/Agent collateral (Spark, Grove, Obex) is valued only through Sky's own stats API; and no legal or fiat redemption claim exists or was asserted.",
+      "metrics": {
+        "collateralizationRatio": 1.182624,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Sky Clipper liquidations are funded by external keepers bidding DAI (the liquidation documentation describes instant-settlement Dutch auctions with flash-lending-enabled, zero-capital participation), not by a USDS/DAI-dedicated pool contractually committed to debt offset; the measured Vow net surplus of 309,952,470.79 DAI at block 25572203 is loss-absorption capital evidenced in the backstop component, not committed liquidation capacity, and Dog.Hole caps auction throughput rather than committing capacity.",
+          "sourceUrl": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/"
+        }
+      },
+      "analogousMetrics": {
+        "collateralizationVsTotalVatDebt": 1.042215,
+        "collateralizationVsCirculatingSupply": 1.111484,
+        "vowNetSurplusShare": 0.025717,
+        "vowNetSurplusUsd": 309952470.79,
+        "litePsmPocketUsdcBalanceUsd": 4349230145.141167,
+        "dogGlobalHoleUsd": 150000000
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

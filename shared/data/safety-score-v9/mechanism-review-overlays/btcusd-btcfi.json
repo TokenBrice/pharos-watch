@@ -1,0 +1,82 @@
+{
+  "overlays": [
+    {
+      "_order": 283,
+      "assetId": "btcusd-btcfi",
+      "archetype": "cdp",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "BTCFi current market API (per-handler deposit/borrow values and oracle prices)",
+          "url": "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false"
+        },
+        {
+          "label": "BTCFi supported-handler API (collateral handlers: WBTC, BTCB, BtcUSD, native BTC, cbBTC)",
+          "url": "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false"
+        },
+        {
+          "label": "BTCFi mint-BtcUSD documentation (max mint 50% of held collateral; 5.5% loan interest)",
+          "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/dashboard/3.-mint-btcusd"
+        },
+        {
+          "label": "BtcFi product site",
+          "url": "https://www.btcfi.one/"
+        },
+        {
+          "label": "Bifrost Network BtcFi docs hub",
+          "url": "https://docs.bifrostnetwork.com/eng.btcfi.one"
+        },
+        {
+          "label": "DefiLlama stablecoin 183 Bitcoin USD",
+          "url": "https://stablecoins.llama.fi/stablecoin/183"
+        },
+        {
+          "label": "Current BTCFi FAQ",
+          "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/faq/frequently-asked-questions"
+        }
+      ],
+      "notes": "Remeasured 2026-07-27 from the issuer market API (getBtcfiMarket isTestnet=false pin, 2026-07-28): collateralizationRatio 1.308384 = total deposit value $7,974,538.63 / BtcUSD borrow value $6,094,953.39 across the market handlers (BTC-wrapped handlers 0/1/3/4 plus the BNC handler 5), down from 1.3279 on 2026-07-20; DefiLlama stablecoin 183 shows ~$6.05M circulating BtcUSD near the debt print as a supply-side cross-check. BtcUSD is issued by a shared Compound/Aave-style over-collateralized lending market on the Bifrost Network (chainId 3068): users deposit BTC wrappers and native BTC and borrow BtcUSD. UNRECONCILED DISCREPANCY (carried forward from the 2026-07-20 review): the mint documentation states a maximum mint of 50% of held collateral (i.e. a 200% per-position minimum) with 5.5% loan interest, yet the observed system-wide collateralization is only ~131%; the documented 50% cap remains unreconciled with the market state (possible causes: the cap applies per-mint not to maintained positions, accrued interest, or oracle staleness). liquidationCapacityRatio remains not-applicable: liquidations are executed by external keepers repaying debt for discounted collateral and no dedicated BtcUSD-committed stability/offset pool exists in the market state. collateralizationParameters and liquidationMechanics land at limited from the 2026-07-27 packet (per-collateral LTV/MCR parameter table and the full liquidation bonus/threshold schedule not dual-sourced this pass); branchIsolation (not-applicable — single shared collateral market) and structuralRedemption (limited) are retained from the 2026-07-20 review. NOT established: the exact liquidation penalty/threshold parameters, any surplus buffer or bad-debt socialization. 2026-07-29 preparation-only candidate: the complete current BTCFi documentation navigation, mint and FAQ pages, and both live issuer APIs were re-read. No committed shortfall capital, insurance/surplus buffer, emergency shutdown, bad-debt waterfall, recapitalization, or global settlement is published. backstop and shutdownAndBadDebt are therefore proposed as unavailable, never weak from silence. The candidate is non-score-bearing pending independent review and later authorization; every canonical field, source, metric, metric-applicability entry, and non-target component is preserved.",
+      "metrics": {
+        "collateralizationRatio": 1.308384,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "BtcUSD is issued from a shared over-collateralized lending market; liquidations are executed by external keepers repaying debt for discounted collateral, and no dedicated BtcUSD-committed stability/offset pool exists in the market state, so a pool-to-supply liquidation-capacity ratio is not applicable.",
+          "sourceUrl": "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "BtcUSD is issued from a single shared collateral market (all deposited BTC-wrapper and native-BTC collateral backs all BtcUSD); there are no isolated per-collateral branches to assess.",
+          "sourceUrl": "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "unavailable",
+          "rationale": "The current BTCFi documentation corpus describes collateralized borrowing and liquidation risk, while the live handler and market APIs expose only handler identities, prices, deposits, borrows, and rates. No reserve surplus, insurance fund, committed shortfall capital, or recapitalization obligation is published. Backstop evidence is unavailable, not weak.",
+          "sourceUrl": "https://docs.bifrostnetwork.com/eng.btcfi.one"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "unavailable",
+          "rationale": "The complete current BTCFi documentation corpus and live structured APIs publish no emergency shutdown, insolvency state, bad-debt allocation, deficit socialization, recapitalization, or global settlement procedure. The missing design is represented as unavailable rather than inferred weak.",
+          "sourceUrl": "https://docs.bifrostnetwork.com/eng.btcfi.one"
+        }
+      }
+    }
+  ]
+}

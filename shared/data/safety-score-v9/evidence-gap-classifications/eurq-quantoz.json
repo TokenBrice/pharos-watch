@@ -1,0 +1,612 @@
+{
+  "entries": [
+    {
+      "_order": 182,
+      "id": "rs-084-eurq-quantoz-bonds-liquidity-20261029",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1b87855f33d756089ea2716b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:b46ec5fd40dba6901a0026ba",
+        "source:55afc4ca0339fb7938997d21",
+        "source:7dc7b20e974a961e9ae5b99c",
+        "source:c1fe3e62533c13703186610a",
+        "source:0bf3760d7c3cf5fb841fcd84"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:2a84fc68ae361f71789f39ac"
+      ],
+      "rationale": "Required datum: the liquidityHorizon of the government-bond reserve slice. The issuer's current snapshot (published 14 October 2026) reports 65% government bonds and identifies euro reserves as \"Dutch & German government bonds\"; the reserve policy caps \"Highly liquid instruments\" at 70%. The whitepaper's redemption-plan Phase 3 names \"short-term government bonds (schatkistpapier) and highly liquid instruments that can be promptly mobilized to fund redemptions\", but publishes no maximum maturity, duration, per-bond realization interval or scoped cash-realization bound; the Days 46-60 window is a plan phase, not a standing horizon. The same whitepaper states \"EURQ reserves may consist of assets that are not guaranteed to be readily realizable\" and that under stress Quantoz \"may be forced to liquidate the relevant assets at a loss or temporarily set daily redemption limits\". The token terms define the reserve only as \"secure, low-risk and liquid assets\". Replaces uw-eurq-quantoz-110bdf0107e489cf, whose evidence rests on the superseded 30 August 2026 snapshot."
+    },
+    {
+      "_order": 183,
+      "id": "uw-eurq-quantoz-3c7f86a1859e611f",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1b87855f33d756089ea2716b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:83fefc05820b38eb036ad347",
+        "source:ed859348732c50d3bd37000f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:bed0a2cc6b150b09e582b356",
+        "surface:f515cb3448efbfddd197fc58"
+      ],
+      "rationale": "EURQ disclosures identify Dutch/German government bonds and multiple unnamed Tier 1 bank deposits, but do not give maximum bond/deposit maturity days, a per-bond-slice realization horizon, deposit-bank identities, or the obligor/maturity/liquidity of the unexplained 1% left by 33%+66%. The full whitepaper, terms, document archive, regulator register and deployment register do not supply those exact reserve data. Redemption processing schedules are not bond realization guarantees; no rounding or pro-rata residual attribution is inferred."
+    },
+    {
+      "_order": 184,
+      "id": "uw-eurq-quantoz-6219077c2c99ed55",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:559324c1286fa6298c111e60",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:83fefc05820b38eb036ad347",
+        "source:ed859348732c50d3bd37000f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:bed0a2cc6b150b09e582b356",
+        "surface:f515cb3448efbfddd197fc58"
+      ],
+      "rationale": "EURQ disclosures identify Dutch/German government bonds and multiple unnamed Tier 1 bank deposits, but do not give maximum bond/deposit maturity days, a per-bond-slice realization horizon, deposit-bank identities, or the obligor/maturity/liquidity of the unexplained 1% left by 33%+66%. The full whitepaper, terms, document archive, regulator register and deployment register do not supply those exact reserve data. Redemption processing schedules are not bond realization guarantees; no rounding or pro-rata residual attribution is inferred."
+    },
+    {
+      "_order": 185,
+      "id": "uw-eurq-quantoz-7f4975f023f3e821",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:559324c1286fa6298c111e60",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:83fefc05820b38eb036ad347",
+        "source:ed859348732c50d3bd37000f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:bed0a2cc6b150b09e582b356",
+        "surface:f515cb3448efbfddd197fc58"
+      ],
+      "rationale": "EURQ disclosures identify Dutch/German government bonds and multiple unnamed Tier 1 bank deposits, but do not give maximum bond/deposit maturity days, a per-bond-slice realization horizon, deposit-bank identities, or the obligor/maturity/liquidity of the unexplained 1% left by 33%+66%. The full whitepaper, terms, document archive, regulator register and deployment register do not supply those exact reserve data. Redemption processing schedules are not bond realization guarantees; no rounding or pro-rata residual attribution is inferred."
+    },
+    {
+      "_order": 186,
+      "id": "uw-eurq-quantoz-88571c0da078d7d3",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:559324c1286fa6298c111e60",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:83fefc05820b38eb036ad347",
+        "source:ed859348732c50d3bd37000f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:bed0a2cc6b150b09e582b356",
+        "surface:f515cb3448efbfddd197fc58"
+      ],
+      "rationale": "EURQ disclosures identify Dutch/German government bonds and multiple unnamed Tier 1 bank deposits, but do not give maximum bond/deposit maturity days, a per-bond-slice realization horizon, deposit-bank identities, or the obligor/maturity/liquidity of the unexplained 1% left by 33%+66%. The full whitepaper, terms, document archive, regulator register and deployment register do not supply those exact reserve data. Redemption processing schedules are not bond realization guarantees; no rounding or pro-rata residual attribution is inferred."
+    },
+    {
+      "_order": 187,
+      "id": "rs-084-eurq-quantoz-cash-maturity-20261029",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:bd6126afe7e55ea0140ee759",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:b309b7f754fe23078a19bb65",
+        "source:b39dd1a329f2098169a22da6",
+        "source:a38a71208d8f1ab3d96372b8",
+        "source:8e193201c363d7b90d41783e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:2a84fc68ae361f71789f39ac"
+      ],
+      "rationale": "Required datum: the maximum maturityDaysMax of the cash-deposit reserve slice. The issuer's current snapshot (published 14 October 2026) reports 35% cash; the reserve policy states cash is held in separate bank accounts and that deposits are \"spread across institutions\", and the whitepaper says at least 30% is \"always deposited in a trusted bank account managed by the Quantoz Foundation\". The token terms define the reserve as \"placed into a separate customer funds account held at a credit institution\". None of the transparency page, whitepapers/terms index, whitepaper, token terms or redemption page publishes a deposit product, tenor, notice period, maximum term or bank identity, so a maximum maturity cannot be established. Replaces uw-eurq-quantoz-85f3ad5de6b3f151, whose evidence rests on the superseded 30 August 2026 snapshot."
+    },
+    {
+      "_order": 188,
+      "id": "uw-eurq-quantoz-fc72cc976b89ea9f",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bd6126afe7e55ea0140ee759",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R71)",
+      "sourcesRefs": [
+        "source:83fefc05820b38eb036ad347",
+        "source:ed859348732c50d3bd37000f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96d9a452525b6a7fe19b13e2",
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:bed0a2cc6b150b09e582b356",
+        "surface:f515cb3448efbfddd197fc58"
+      ],
+      "rationale": "EURQ disclosures identify Dutch/German government bonds and multiple unnamed Tier 1 bank deposits, but do not give maximum bond/deposit maturity days, a per-bond-slice realization horizon, deposit-bank identities, or the obligor/maturity/liquidity of the unexplained 1% left by 33%+66%. The full whitepaper, terms, document archive, regulator register and deployment register do not supply those exact reserve data. Redemption processing schedules are not bond realization guarantees; no rounding or pro-rata residual attribution is inferred."
+    },
+    {
+      "_order": 1156,
+      "id": "campaign-lane17-v9g-06a21b54b0e202aa",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:9093e1900ee7f91f539aa5e1",
+        "source:cb6658127e7e5bd5769005e5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d"
+      ],
+      "rationale": "The reviewed issuer surfaces disclose an August 30 snapshot, cash 33% and bonds 66%, but no newer complete reconciled allocation or classification of the missing percentage point. The existing dated sidecar is retained without normalization or date refresh; reserve-policy minimums/maximums are not actual holdings. The currently required complete composition remains researched non-disclosure, not an unresearched gap."
+    },
+    {
+      "_order": 1557,
+      "id": "rs-084-eurq-quantoz-assurance-reconciliation-20261029",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:01a228f3162d2785943db03c",
+        "source:779b9d3c70f5e8126f89da72",
+        "source:5cf4570e68e835264b9fdaaf",
+        "source:2d071bc8f4898ee79d7140b7",
+        "source:902999fcbda390d489414eaa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:2a84fc68ae361f71789f39ac"
+      ],
+      "rationale": "Required datum: a current dated reserve-to-liability reconciliation by a named independent attestor, or itemized issuer data corroborated by a qualifying external anchor. Read on 2026-10-29, the transparency page publishes only a self-reported reserve ratio (EURQ 100.47% on the published 14 October 2026 snapshot) and offers its assurance material on request rather than publishing it: \"Request available certificates and assurance reports.\" Its only published assurance label is \"ISAE 3402 Type 2\" over the operation of relevant controls, not over reserve balances. The current EURQ whitepaper v1.4 lists only an annual ISO/IEC 27001 audit and the smart-contract audit under E.9/E.10, and the 30 April 2026 token terms impose no reconciliation or attestation obligation. No reserve attestation or itemized reserve ledger appears on the transparency page, whitepapers/terms index, whitepaper, token terms or redemption page. This adds a dated registry classification for a scope previously carried only by the 2026-08-29 typed mechanism review."
+    },
+    {
+      "_order": 1558,
+      "id": "rs-084-eurq-quantoz-custody-continuity-20261029",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:1e1ffb54a0ba4c11f0b40877",
+        "source:bcd34c7592186f8278347ead",
+        "source:19b300d1940501c49ec4bacd",
+        "source:8349f25e2411d4c946ada966"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f8ee44b9cb1248e81ae4108",
+        "surface:efe5497eccaefb57b0545a2d",
+        "surface:fb772e77c68a53592b73bb02",
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:2a84fc68ae361f71789f39ac"
+      ],
+      "rationale": "Required datum: the active reserve custodian/venue set, provider allocations, anti-rehypothecation controls, and failure, replacement or successor-custody mechanics. Read on 2026-10-29, the transparency page names only the counterparty class — \"Multiple Tier 1 European banks\" and \"Multiple institutions\" — and the whitepaper says only that \"the Issuer has accounts with multiple banks\". The token terms define the reserve as held \"in a separate customer funds account held at a credit institution\" without naming it. No bank or custodian identity, provider allocation, anti-rehypothecation term, or failure/replacement/successor-custody mechanic appears on the transparency page, whitepapers/terms index, EURQ whitepaper v1.4, token terms or redemption page. This adds a dated registry classification for a scope previously carried only by the 2026-08-29 typed mechanism review."
+    },
+    {
+      "_order": 2013,
+      "id": "xnd-20261106-eurq-quantoz-capacity",
+      "assetId": "eurq-quantoz",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eurq-quantoz:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:1dd45b4be1ea7c32be1a6d83",
+        "source:b939e9e87a6b0822b45c63ca",
+        "source:e1888df5a30787e96c71d4d9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3d3c031ea5267c5d0c26a51b",
+        "surface:2a84fc68ae361f71789f39ac",
+        "surface:fb772e77c68a53592b73bb02"
+      ],
+      "rationale": "Quantoz documents direct EURQ redemption and states \"For amounts less than €1M: Requests will be processed within 1 business day\", with 3/5/20-business-day higher bands and separate notice requirements. These processing bands and the disclosed post-suspension \"2% per wallet and 5% of total reserves\" ceilings do not quantify an issuer-wide funded executable payout floor or guarantee final bank receipt."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 222,
+      "id": "source:83fefc05820b38eb036ad347",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-03T23:02:57Z",
+        "datumAsOf": "2026-08-30",
+        "location": "EURQ reserve snapshot and Reserve policy",
+        "excerpt": "Relationships with Tier 1 European banks.",
+        "assertion": "Reports cash 33% and bonds 66%; no named banks, deposit term, bond maximum maturity or scoped realization bound."
+      }
+    },
+    {
+      "_order": 223,
+      "id": "source:ed859348732c50d3bd37000f",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-03T23:04:42Z",
+        "datumAsOf": "2026-04-30",
+        "location": "pp.11-12, Market Risk and Liquidity Risk",
+        "excerpt": "EURQ reserves may consist of assets that are not guaranteed to be readily realizable, including certain short-term financial assets.",
+        "assertion": "Highly liquid and short-term descriptions do not establish a maximum maturity or quantified bond realization horizon."
+      }
+    },
+    {
+      "_order": 1209,
+      "id": "source:9093e1900ee7f91f539aa5e1",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-08-30",
+        "location": "eurq-quantoz reserve snapshot",
+        "excerpt": "Cash 33%; Government bonds 66%",
+        "assertion": "Reported percentages total 99%, leave an unexplained 1%, and are dated August 30 rather than current holdings."
+      }
+    },
+    {
+      "_order": 2152,
+      "id": "source:01a228f3162d2785943db03c",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "Section 05 Supporting documents — partner due diligence",
+        "excerpt": "Request available certificates and assurance reports.",
+        "assertion": "Certificates and assurance reports are obtainable only on request; the issuer does not publish them, so no dated reserve reconciliation is on the public surface."
+      }
+    },
+    {
+      "_order": 2153,
+      "id": "source:779b9d3c70f5e8126f89da72",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-10-14",
+        "location": "01 / Reserve snapshot — EURQ",
+        "excerpt": "Reserve ratios show the value of reserves relative to tokens in circulation.",
+        "assertion": "The published 100.47% EURQ figure is a self-reported reserve ratio on the 14 October 2026 snapshot, not an independent attestation of reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2154,
+      "id": "source:5cf4570e68e835264b9fdaaf",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "04 / Oversight — financial reporting controls",
+        "excerpt": "ISAE 3402 Type 2",
+        "assertion": "The only published assurance claim is ISAE 3402 Type 2 over the operation of relevant controls; it does not attest reserve balances or a reserve reconciliation."
+      }
+    },
+    {
+      "_order": 2155,
+      "id": "source:2d071bc8f4898ee79d7140b7",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Part E, E.9 Audit",
+        "excerpt": "Quantoz: Yes: Since 2020, an external ISO/IEC 27001 audit for the Quantoz organisation is performed every year. Ethereum and Polygon Smart Contracts: Yes: The EURQ Ethereum and Polygon Smart Contracts use the ERC-20 contract implementation.",
+        "assertion": "The whitepaper's audit disclosures cover information security and smart contracts only; no reserve audit, attestation or reconciliation is listed."
+      }
+    },
+    {
+      "_order": 2156,
+      "id": "source:902999fcbda390d489414eaa",
+      "value": {
+        "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:18:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Definitions (15) Reserve",
+        "excerpt": "managed by the independent Stichting Quantoz (Quantoz Foundation), and placed into a separate customer funds account held at a credit institution, and/or invested in secure, low-risk and liquid assets",
+        "assertion": "The binding terms define the reserve and its safeguarding but impose no reconciliation or attestation duty on the issuer."
+      }
+    },
+    {
+      "_order": 2157,
+      "id": "source:1e1ffb54a0ba4c11f0b40877",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "02 / Safeguarding",
+        "excerpt": "Stichting Quantoz holds reserves in a bankruptcy-remote structure, shielded from claims by other creditors of Quantoz Payments.",
+        "assertion": "Identifies the bankruptcy-remote safeguarding entity only; it does not identify the banks or custodians that hold the reserve assets."
+      }
+    },
+    {
+      "_order": 2158,
+      "id": "source:bcd34c7592186f8278347ead",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "03 / Reserve policy — reserve deposits",
+        "excerpt": "Multiple Tier 1 European banks",
+        "assertion": "The deposit counterparty is described only as \"Multiple Tier 1 European banks\" / \"Multiple institutions\"; no institution names, provider allocations or anti-rehypothecation terms are published."
+      }
+    },
+    {
+      "_order": 2159,
+      "id": "source:19b300d1940501c49ec4bacd",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Part F.1 Counterparty Risk",
+        "excerpt": "To mitigate such risk, the Issuer has accounts with multiple banks and conducts regular audits and thorough due diligence of its counterparties to assess their financial stability and risk profiles, ensuring engagement only with reliable and trustworthy entities.",
+        "assertion": "Confirms multiple bank accounts without naming any bank, and publishes no provider-level allocation, anti-rehypothecation term, or successor-custody mechanic."
+      }
+    },
+    {
+      "_order": 2160,
+      "id": "source:8349f25e2411d4c946ada966",
+      "value": {
+        "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:18:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Definitions (15) Reserve",
+        "excerpt": "placed into a separate customer funds account held at a credit institution",
+        "assertion": "The binding terms refer to a single unnamed credit institution and state no rehypothecation, replacement or successor-custody terms."
+      }
+    },
+    {
+      "_order": 2161,
+      "id": "source:b46ec5fd40dba6901a0026ba",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-10-14",
+        "location": "01 / Reserve snapshot and 03 / Reserve policy",
+        "excerpt": "Euro reserves Dutch & German government bonds",
+        "assertion": "The 14 October 2026 snapshot reports 65% government bonds and identifies the euro reserve as Dutch and German sovereign exposure, without any maturity or realization interval."
+      }
+    },
+    {
+      "_order": 2162,
+      "id": "source:55afc4ca0339fb7938997d21",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Part D — Redemption Plan, Phase 3: Reserve Asset Liquidation (Days 46-60)",
+        "excerpt": "The Company maintains a diversified reserve asset portfolio including short-term government bonds (schatkistpapier) and highly liquid instruments that can be promptly mobilized to fund redemptions.",
+        "assertion": "Names short-term Dutch treasury paper and \"promptly mobilized\" instruments but gives no maximum maturity, duration or per-slice realization interval."
+      }
+    },
+    {
+      "_order": 2163,
+      "id": "source:7dc7b20e974a961e9ae5b99c",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Part F.1 Market Risk",
+        "excerpt": "EURQ reserves may consist of assets that are not guaranteed to be readily realizable, including certain short-term financial assets.",
+        "assertion": "The issuer states reserves may include assets not guaranteed to be readily realizable; no quantified realization bound is published."
+      }
+    },
+    {
+      "_order": 2164,
+      "id": "source:c1fe3e62533c13703186610a",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Part F.1 Treasury Risk",
+        "excerpt": "In such instances, Quantoz Payments may be forced to liquidate the relevant assets at a loss or temporarily set daily redemption limits.",
+        "assertion": "Stress liquidation and temporary daily redemption limits are disclosed without any maximum realization interval for the bond slice."
+      }
+    },
+    {
+      "_order": 2165,
+      "id": "source:0bf3760d7c3cf5fb841fcd84",
+      "value": {
+        "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:18:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Definitions (15) Reserve",
+        "excerpt": "invested in secure, low-risk and liquid assets",
+        "assertion": "The binding terms characterize reserve investments as liquid without publishing a maturity or realization maximum."
+      }
+    },
+    {
+      "_order": 2166,
+      "id": "source:b309b7f754fe23078a19bb65",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-10-14",
+        "location": "01 / Reserve snapshot and 03 / Reserve policy",
+        "excerpt": "Held in separate bank accounts.",
+        "assertion": "The 14 October 2026 snapshot reports 35% cash held in separate bank accounts, with no deposit tenor or maximum term."
+      }
+    },
+    {
+      "_order": 2167,
+      "id": "source:b39dd1a329f2098169a22da6",
+      "value": {
+        "url": "https://www.quantoz.com/transparency",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "03 / Reserve policy — reserve deposits",
+        "excerpt": "Reserve deposits are spread across institutions to manage counterparty concentration and support redemption.",
+        "assertion": "Deposits are spread across unnamed institutions to support redemption; no deposit term, notice period or maximum maturity is published."
+      }
+    },
+    {
+      "_order": 2168,
+      "id": "source:a38a71208d8f1ab3d96372b8",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "D.10 Token Value Protection Schemes Description",
+        "excerpt": "backed by a 100% reserve of which at least 30% is always deposited in a trusted bank account managed by the Quantoz Foundation",
+        "assertion": "A 30% cash floor is disclosed as \"always deposited\", but no deposit product, tenor, notice period or maximum term is given."
+      }
+    },
+    {
+      "_order": 2169,
+      "id": "source:8e193201c363d7b90d41783e",
+      "value": {
+        "url": "https://www.quantoz.com/documents/terms-of-service-q-s-30-4-2026.pdf",
+        "observedAt": "2026-10-29T19:18:00Z",
+        "datumAsOf": "2026-04-30",
+        "location": "Definitions (15) Reserve",
+        "excerpt": "placed into a separate customer funds account held at a credit institution",
+        "assertion": "The binding terms name only \"a credit institution\" and publish no deposit maturity or notice terms."
+      }
+    },
+    {
+      "_order": 2888,
+      "id": "source:e1888df5a30787e96c71d4d9",
+      "value": {
+        "url": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf",
+        "observedAt": "2026-11-06T19:27:50Z",
+        "datumAsOf": "2026-04-30",
+        "location": "EURQ whitepaper / phased restoration",
+        "excerpt": "Redemptions capped at 2% per wallet and 5% of total reserves;",
+        "assertion": "The EURQ whitepaper amended 30 April 2026 discloses post-suspension ceilings, not a guaranteed funded payout floor."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 550,
+      "id": "surface:fb772e77c68a53592b73bb02",
+      "value": "https://www.quantoz.com/documents/eurq-wp-1.4-30-4-2026.pdf"
+    }
+  ]
+}

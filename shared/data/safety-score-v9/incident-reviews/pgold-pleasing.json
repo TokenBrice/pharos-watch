@@ -1,0 +1,524 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 202,
+      "reviewId": "i36thusdb-pgold-pleasing-c8bc7350889e37e1bbc7-20261011",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xfb0bd86210d2a10543bb40289e92d108b3a5334f",
+        "controlIds": [
+          "pgold-arbitrum-ccip-lock-release-pool",
+          "pgold-ethereum-ccip-burn-mint-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1779346799,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2ceb9381fd67a29b533e69f9",
+        "surface:e35b566e5ab3d4154d90275c",
+        "surface:129bd6566584baaf3815f7f9",
+        "surface:471c90292df3c3ff0f5de254",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:4ff0d27785f5518f4a38a307",
+        "source:7f667cd6b81535f47b6e755c",
+        "source:b4a4535607f694bd6333ccb4",
+        "source:1f7e41e7d1db512edb9dddc5",
+        "source:e41adc35eda791a8bbd82f56",
+        "source:559a69f24bb0fef6d04499ba",
+        "source:5536f2b25d466e5bbd38593c",
+        "source:70841982cf83dede9ccf9ef2",
+        "source:a0f67558f6b9874e869d972c",
+        "source:24277f96c752c93afe2ae51c"
+      ]
+    },
+    {
+      "_order": 207,
+      "reviewId": "i36thusdb-pgold-pleasing-f0ebe8853f260abd1493-20261011",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "kind": "control",
+        "routeId": "apechain:0x64ae250e044688ddd04262f17daca23c28d241c2",
+        "controlIds": [
+          "pgold-apechain-oft-owner",
+          "pgold-arbitrum-oft-adapter-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1761105200,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1a422b95742d29ae8687bdd1",
+        "surface:80c2297c72fb7107a85cd892",
+        "surface:862d30b9beadd4704c50acd9",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:f64934b0d91b6351e360cb81",
+        "source:4abf011d7d85fb77e0b12134",
+        "source:3010d6ff85cd12056de4ff95",
+        "source:7f667cd6b81535f47b6e755c",
+        "source:8c01670b21e67a0fd19a5236",
+        "source:59f0223c0de2339fbc4e0d77",
+        "source:24277f96c752c93afe2ae51c"
+      ]
+    },
+    {
+      "_order": 530,
+      "reviewId": "j31satusd-pgold-pleasing-8c5903d0cedb617eca3f-20261011",
+      "assetId": "pgold-pleasing",
+      "scope": {
+        "kind": "control",
+        "routeId": "pharos:0x531f1e4a3ca96b9f42467659d8088b07fe8d2839",
+        "controlIds": [
+          "pgold-arbitrum-ccip-lock-release-pool",
+          "pgold-pharos-ccip-burn-mint-pool"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J31SatUSD)",
+      "reviewedAt": "2026-10-11T07:44:09Z",
+      "windowStartSec": 1779346913,
+      "windowEndSec": 1791704649,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:db22301e0d5077444b04f579",
+        "surface:8dc42de74528fa1c52b3b09a",
+        "surface:4c104c3a36fa781fab23a7c5",
+        "surface:0e5c2052c49b4930c9861fcd",
+        "surface:b33d2664b1ce9abe265441d5",
+        "surface:e6c33d40d50ba5da0d072d4f",
+        "surface:fd2b410a7ff68f5bfd21ba97"
+      ],
+      "sourcesRefs": [
+        "source:b3c118f330d43b8d5e7d9202",
+        "source:0d2f6f610cb71c75e6ca19c8",
+        "source:bb644c7f30008dddd56e815c",
+        "source:3b9e1e230ebf5b5c659397bb",
+        "source:6178135fceac52d0a13d1ad8",
+        "source:01fc4f51585d11483d1083df",
+        "source:4a3442ac32b310b0db1c1467",
+        "source:c5984a0ff929da398f663542",
+        "source:555951a986388053f1ab417f",
+        "source:5f6efb08f99e8a0677fb3a4f",
+        "source:73b04f65cb2625b2b7cd124d",
+        "source:f63ac622bfc324e811ec193a",
+        "source:d5220376cf27da3a68cb1494"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 888,
+      "id": "source:4ff0d27785f5518f4a38a307",
+      "value": {
+        "label": "Exact PGOLD current configured-lane RMN/limiter pins",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:27.981Z",
+        "location": "Numbered-block pinned successful eth_call results",
+        "excerpt": "Exact pool and RMN at block26167093,hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963,timestamp2026-10-11T05:23:35Z. Global and two configured-subject curse booleansfalse; four limiters disabled. Retained I36THUSDb-ethereum-route-emergency.json and I36THUSDb-pgold-ethereum-rmn.json."
+      }
+    },
+    {
+      "_order": 889,
+      "id": "source:b4a4535607f694bd6333ccb4",
+      "value": {
+        "label": "CCIP exact PGOLD pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/PGOLD",
+        "observedAt": "2026-10-11T01:49:02Z",
+        "location": "Ethereum representation/pool",
+        "excerpt": "PGOLD Ethereum representation0xfb0bd86210d2a10543bb40289e92d108b3a5334f binds pool0xf3067615579d59c64f16f1382b6a8032622f810a."
+      }
+    },
+    {
+      "_order": 890,
+      "id": "source:1f7e41e7d1db512edb9dddc5",
+      "value": {
+        "label": "PGOLD exact pool logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xf3067615579d59c64f16f1382b6a8032622f810a/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "9 decoded logs include Burned,ChainAdded,Minted,OwnershipTransferRequested,OwnershipTransferred,RemotePoolAdded; paginationnull. Creationblock25141981 timestamp2026-05-21T06:59:59Z."
+      }
+    },
+    {
+      "_order": 891,
+      "id": "source:e41adc35eda791a8bbd82f56",
+      "value": {
+        "label": "PGOLD Ethereum exact token logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xfb0bd86210d2a10543bb40289e92d108b3a5334f/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "13 decoded logs include Approval,BurnAccessGranted,MintAccessGranted,OwnershipTransferRequested,OwnershipTransferred,Transfer; paginationnull. No displayed emergency event."
+      }
+    },
+    {
+      "_order": 892,
+      "id": "source:559a69f24bb0fef6d04499ba",
+      "value": {
+        "label": "PGOLD exact CCIP pool verified ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3067615579d59c64f16f1382b6a8032622f810a",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "BurnMintTokenPool1.5.1 verified ABI exposes getSupportedChains,getRmnProxy and current inbound/outbound limiter state; RMNconstructor0x411de17f12d1a34ecc7f45f49844626267c75e81."
+      }
+    },
+    {
+      "_order": 893,
+      "id": "source:5536f2b25d466e5bbd38593c",
+      "value": {
+        "label": "PGOLD exact token verified ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb0bd86210d2a10543bb40289e92d108b3a5334f",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "FactoryBurnMintERC20 1.6.2 verified ABI; no paused/frozen/rate-limit emergency getter."
+      }
+    },
+    {
+      "_order": 894,
+      "id": "source:70841982cf83dede9ccf9ef2",
+      "value": {
+        "label": "CCIP provider published security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Security overview",
+        "excerpt": "There are not any published security advisories."
+      }
+    },
+    {
+      "_order": 895,
+      "id": "source:a0f67558f6b9874e869d972c",
+      "value": {
+        "label": "Pleasing displayed issuer announcements",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Four integration announcement links displayed; asset+Ethereum+CCIP incident/exploit/pause searches yielded no exact-control disclosure."
+      }
+    },
+    {
+      "_order": 924,
+      "id": "source:f64934b0d91b6351e360cb81",
+      "value": {
+        "label": "PGOLD ApeChain exact verified ABI and displayed transactions",
+        "url": "https://apescan.io/address/0x64ae250e044688ddd04262f17daca23c28d241c2",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "VerifiedMyOFT,PleasingGoldPGOLD;11of11transactions;42functions/9events no pause/freeze/emergency/temporal-rate-limit interface."
+      }
+    },
+    {
+      "_order": 925,
+      "id": "source:4abf011d7d85fb77e0b12134",
+      "value": {
+        "label": "PGOLD ApeChain bounded successful OFT send",
+        "url": "https://apescan.io/tx/0x2111f936745d788a6b8d00bda7e520dc1fc87929dc121fb49e6d9db97ab9ffa7",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success36798887,2026-04-23T14:07:25Z; targetOFTSent dstEid30110 amount1000000000000000 and endpointPacketSent/DVNFeePaid/ExecutorFeePaid."
+      }
+    },
+    {
+      "_order": 926,
+      "id": "source:3010d6ff85cd12056de4ff95",
+      "value": {
+        "label": "PGOLD ApeChain exact creation",
+        "url": "https://apescan.io/tx/0x93e6172d3f50b79c629fb3e715f4669e8a64db3dbd515094c69d390841972b3c",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success; exactMyOFT created25298772,2025-10-22T03:53:20Z."
+      }
+    },
+    {
+      "_order": 927,
+      "id": "source:59f0223c0de2339fbc4e0d77",
+      "value": {
+        "label": "Pleasing bounded official announcement search",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Four integration links; scoped PGOLD ApeChain LayerZero incident/exploit/pause search yielded no exact adverse notice."
+      }
+    },
+    {
+      "_order": 2843,
+      "id": "source:b3c118f330d43b8d5e7d9202",
+      "value": {
+        "label": "Full independent incident tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "All1299 records searched",
+        "excerpt": "Pleasing/PGOLD/Pharos/Chainlink/CCIP and exact token/pool searches; no exact adverse lead."
+      }
+    },
+    {
+      "_order": 2844,
+      "id": "source:0d2f6f610cb71c75e6ca19c8",
+      "value": {
+        "label": "Exact Pharos displayed token events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x531f1e4a3ca96b9f42467659d8088b07fe8d2839/logs?page=1&size=50",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "25 decoded token logs",
+        "excerpt": "Transfer/Approval shown; token transferAPI24 rows,transactionAPI25 rows; not lifetime absence proof."
+      }
+    },
+    {
+      "_order": 2845,
+      "id": "source:bb644c7f30008dddd56e815c",
+      "value": {
+        "label": "Exact Pharos deployment origin",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x531f1e4a3ca96b9f42467659d8088b07fe8d2839/profile",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "Contract creator,timestamp and creation-hash fields",
+        "excerpt": "Block7822136,2026-05-21T07:01:53Z,creationtx0x27b34f89a9d974faaf9bfd9337b02616e0d624d65cdc3e389f3f6d2be2697c78."
+      }
+    },
+    {
+      "_order": 2846,
+      "id": "source:3b9e1e230ebf5b5c659397bb",
+      "value": {
+        "label": "Exact Pharos displayed pool events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x944ed1b0a0f9de55a21f0372652ba1bf05194aa4/logs?page=1&size=50",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "12 decoded pool logs",
+        "excerpt": "ChainAdded,RemotePoolAdded,ownership,Minted,Burned; creation limiter values not substituted for current state."
+      }
+    },
+    {
+      "_order": 2847,
+      "id": "source:6178135fceac52d0a13d1ad8",
+      "value": {
+        "label": "Code-hash-matched local token ABI",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0x531f1e4a3ca96b9f42467659d8088b07fe8d2839/code",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "FactoryBurnMintERC20 ABI and deployed-code hash",
+        "excerpt": "Hash edbb0faf84c0fce3699ef29462cdced123c8eba3b94b70d376922faa5be7ebda equals exact target profile; no pause getter. Verification flags are inconsistent; not an unqualified target verified badge."
+      }
+    },
+    {
+      "_order": 2848,
+      "id": "source:01fc4f51585d11483d1083df",
+      "value": {
+        "label": "Exact bound local RMN proxy ABI",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0xf4486d70ebed800204898ec99c812661551471dc/code",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "RMNProxy ABI,fallback and getARM",
+        "excerpt": "Exact proxy source/ABI supplied; getARM binds implementation0x9991e63d982008c0742f346b147d33865f05c483 at the pin. Implementation sourceAPI400 is not hidden."
+      }
+    },
+    {
+      "_order": 2849,
+      "id": "source:4a3442ac32b310b0db1c1467",
+      "value": {
+        "label": "Exact Pharos creation transaction",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x27b34f89a9d974faaf9bfd9337b02616e0d624d65cdc3e389f3f6d2be2697c78",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "receipt_status,blockhash",
+        "excerpt": "Successful receipt_status1; blockhash0xa2a3e6b7d5d9f6f225ea1f9cfbdf9055de3eaa03c6e041f8f41a77074d12868c; internal factory creation despite null top-level receipt_contract_address."
+      }
+    },
+    {
+      "_order": 2850,
+      "id": "source:c5984a0ff929da398f663542",
+      "value": {
+        "label": "Exact current Pharos emergency pin",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "Block19950721/hash0x1d8d0a3e783109ffcb6c9809ed72dc54a1c2b2f5de5a5054bf507e5e497c9c57;2026-10-11T07:39:19Z",
+        "excerpt": "Four limiter states disabled; global and both configured subject curses false; pool identities/roles bound in four retained J31SatUSD Pharos RPC artifacts."
+      }
+    },
+    {
+      "_order": 2851,
+      "id": "source:555951a986388053f1ab417f",
+      "value": {
+        "label": "Exact CCIP directory identity",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/PGOLD",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "PGOLD Pharos deployment/pool/version",
+        "excerpt": "Token0x531f1e4a3ca96b9f42467659d8088b07fe8d2839,pool0x944ed1b0a0f9de55a21f0372652ba1bf05194aa4,version1.5.1."
+      }
+    },
+    {
+      "_order": 2852,
+      "id": "source:5f6efb08f99e8a0677fb3a4f",
+      "value": {
+        "label": "Provider security overview",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "Published security advisories",
+        "excerpt": "There are not any published security advisories; bounded repository disclosure surface."
+      }
+    },
+    {
+      "_order": 2853,
+      "id": "source:73b04f65cb2625b2b7cd124d",
+      "value": {
+        "label": "Issuer PGOLD scoped announcements",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "Four displayed integration announcements; scoped Pharos/CCIP adverse discovery",
+        "excerpt": "No exact-control incident lead; not a complete archive."
+      }
+    },
+    {
+      "_order": 2854,
+      "id": "source:f63ac622bfc324e811ec193a",
+      "value": {
+        "label": "Official version-family emergency interface",
+        "url": "https://raw.githubusercontent.com/smartcontractkit/ccip/ccip-develop/contracts/src/v0.8/ccip/pools/TokenPool.sol",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "TokenPool validation,getRmnProxy,rate-limiter interfaces",
+        "excerpt": "Pool validates per-subject RMN curse and inbound/outbound limiter state. Local source verification not inferred merely from source-family match."
+      }
+    },
+    {
+      "_order": 2855,
+      "id": "source:d5220376cf27da3a68cb1494",
+      "value": {
+        "label": "Independent incident discovery",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:44:09Z",
+        "location": "Index previously retrieved; fresh scoped site search",
+        "excerpt": "No exact PGOLD/Pharos adverse report found."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 484,
+      "id": "surface:2ceb9381fd67a29b533e69f9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "finding": "Issuer PGOLD+Ethereum+CCIP exploit/pause/emergency searches and displayed announcement links inspected; no exact-control adverse disclosure found. Bounded four integration announcements, not a lifetime issuer archive."
+      }
+    },
+    {
+      "_order": 485,
+      "id": "surface:e35b566e5ab3d4154d90275c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xfb0bd86210d2a10543bb40289e92d108b3a5334f/logs",
+        "finding": "Exact PGOLD Ethereum13 displayed decoded logs and exact CCIP pool9 decoded logs inspected; no Pause/Emergency/Cursed event displayed. Newest token activity25736382; paginationnull on returned pages, not a lifetime-census claim. Verified token ABI has no pause/frozen getter. Verified BurnMintTokenPool1.5.1 exposes RMN and per-chain limiter state; recent pinned reads below cover both currently configured remote selectors."
+      }
+    },
+    {
+      "_order": 486,
+      "id": "surface:129bd6566584baaf3815f7f9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "At block26167093 hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp2026-10-11T05:23:35Z, exact pool getSupportedChains returns4949039107694359620 and 7801139999541420232; getRmnProxy returns0x411de17f12d1a34ecc7f45f49844626267c75e81. RMN isCursed()=false and isCursed(bytes16(uint128(selector)))=false for both configured selectors. Inbound/outbound limiter states for both selectors have isEnabled=false,capacity=0,rate=0: disabled limiter is unrestricted, not an active pause. All successful pinned calls retained."
+      }
+    },
+    {
+      "_order": 487,
+      "id": "surface:471c90292df3c3ff0f5de254",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "CCIP provider repository security page has no published security advisories; this bounded disclosure surface is not a lifetime no-incident guarantee."
+      }
+    },
+    {
+      "_order": 500,
+      "id": "surface:1a422b95742d29ae8687bdd1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "finding": "Pleasing PGOLD+ApeChain+LayerZero adverse search and four displayed issuer integration links reviewed; no exact-control incident/pause disclosure found. No complete issuer-history claim."
+      }
+    },
+    {
+      "_order": 501,
+      "id": "surface:80c2297c72fb7107a85cd892",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://apescan.io/address/0x64ae250e044688ddd04262f17daca23c28d241c2",
+        "finding": "Exact verified MyOFT page displays11of11 transaction rows:Send/Approve/SetEnforcedOptions/SetPeer. Exact inspected Send success36798887 Apr23 2026 14:07:25UTC, targetTransfer/OFTSent plus endpointPacketSent/DVNFeePaid/ExecutorFeePaid. Verified42-function/9-event ABI has no pause/frozen/temporal-rate-limit emergency getter/event; decimalConversionRate is not limiter. Bound is displayed page and inspected transaction, not lifetime absence."
+      }
+    },
+    {
+      "_order": 502,
+      "id": "surface:862d30b9beadd4704c50acd9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Kelp final provider report confines compromised OApp/channel to rsETH and excludes all other OApps/channels/transactions; exact PGOLD ApeChain not affected by that incident."
+      }
+    },
+    {
+      "_order": 1399,
+      "id": "surface:db22301e0d5077444b04f579",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://pleasing.gitbook.io/docs/brand/announcements.md",
+        "finding": "Displayed four issuer integration announcements inspected, plus scoped PGOLD/Pleasing Gold+Pharos/CCIP adverse-disclosure search. No exact-control adverse lead found. This is a bounded announcement surface,not a complete issuer archive; general legal emergency powers are not evidence of an exercised pause."
+      }
+    },
+    {
+      "_order": 1400,
+      "id": "surface:8dc42de74528fa1c52b3b09a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-record tracker searched across all fields for Pleasing,PGOLD,Pharos,Chainlink,CCIP and exact token/pool; no asset/issuer/rail match or exact deployment adverse lead. Chain-name tracker records are not automatically attributed to this control."
+      }
+    },
+    {
+      "_order": 1401,
+      "id": "surface:4c104c3a36fa781fab23a7c5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Fresh site-restricted PGOLD/Pleasing Gold/Pharos incident/exploit/bridge search returned no exact asset report. Prior Bifrost namesake/SolvBTC/category BTCFi leads are unrelated; search non-match is not absence proof."
+      }
+    },
+    {
+      "_order": 1402,
+      "id": "surface:0e5c2052c49b4930c9861fcd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved provider repository security overview displays no published security advisories. Primary CCIP directory binds exact Pharos PGOLD and pool,version1.5.1. Architecture is not a lifetime absence warranty."
+      }
+    },
+    {
+      "_order": 1403,
+      "id": "surface:b33d2664b1ce9abe265441d5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x531f1e4a3ca96b9f42467659d8088b07fe8d2839/logs?page=1&size=50",
+        "finding": "WaveF option2:PharosScan same-explorer SocialScan API returns25 token logs/25 transactions and24 token transfers; pool returns12 decoded ChainAdded,RemotePoolAdded,ownership,Minted,Burned events. No Pause/Emergency/Cursed event displayed. These are displayed API rows,not a lifetime-census claim. Exact token code-hash-matched FactoryBurnMintERC20 ABI has no pause/frozen getter; target verification flags are inconsistent and not asserted uniformlyverified."
+      }
+    },
+    {
+      "_order": 1404,
+      "id": "surface:e6c33d40d50ba5da0d072d4f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x27b34f89a9d974faaf9bfd9337b02616e0d624d65cdc3e389f3f6d2be2697c78",
+        "finding": "Exact Pharos token/pool profiles bind creation block7822136 at2026-05-21T07:01:53Z,successful transaction0x27b34f89a9d974faaf9bfd9337b02616e0d624d65cdc3e389f3f6d2be2697c78,hash0xa2a3e6b7d5d9f6f225ea1f9cfbdf9055de3eaa03c6e041f8f41a77074d12868c. Null top-level creation receipt address and first_transaction fields are not interpreted as no creation."
+      }
+    },
+    {
+      "_order": 1405,
+      "id": "surface:fd2b410a7ff68f5bfd21ba97",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "finding": "Exact Pharos recent block19950721,hash0x1d8d0a3e783109ffcb6c9809ed72dc54a1c2b2f5de5a5054bf507e5e497c9c57,timestamp2026-10-11T07:39:19Z:pool typeAndVersion=BurnMintTokenPool1.5.1,getToken=exact local PGOLD,getSupportedChains=4949039107694359620/5009297550715157269; inbound/outbound TokenBucket states on both have isEnabled=false,capacity=0,rate=0. Exact bound RMN proxy isCursed()=false and isCursed(bytes16(uint128(selector)))=false for both current selectors. No Ethereum state borrowed. Pool sourceAPI400/localis_verified=false retained honestly; getter decoding uses the official1.5.1 interface cross-checked by actual pool identity and successful exact-address output,not a verified-local-ABI assertion. This meets option2 plus pinned visible emergency state,not the option3 verified-ABI log-filter substitute."
+      }
+    }
+  ]
+}

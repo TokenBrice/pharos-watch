@@ -1,0 +1,280 @@
+{
+  "entries": [
+    {
+      "_order": 679,
+      "id": "uw-zarp-zarp-b944509ac807af36",
+      "assetId": "zarp-zarp",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:zarp-zarp:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R89)",
+      "sourcesRefs": [
+        "source:fb85e5cfcee9819e4cb45ac1",
+        "source:5310b1a67e39b143c1e58ff0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15ec17f9f88d1bf02eb9472b",
+        "surface:18c44a3995e77498e2cd8b3a",
+        "surface:29708ba6f7a780c991c15438",
+        "surface:17e41d01bf08d9f37e3ab413",
+        "surface:a7eb7515dfe24a215d412cdf",
+        "surface:22ecab8808b2cdc7dd7bceea",
+        "surface:01abeeeb1f1675760a422165"
+      ],
+      "rationale": "The exact cost for an approved partner redeeming ZARP to its own ZAR bank account is undisclosed: governing terms, full documentation index, partner onboarding, redemption, transparency and compliance pages publish no applicable percentage/flat/minimum or account-specific fee schedule. Retained reserve interest and blockchain gas are not an all-in redemption quote; 1:1 par payout is not a zero-fee assertion."
+    },
+    {
+      "_order": 680,
+      "id": "uw-zarp-zarp-62e96e8539caea04",
+      "assetId": "zarp-zarp",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9b04ed783059e37aa998ae3f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R89)",
+      "sourcesRefs": [
+        "source:90c9115210d68bb8c99ca89f",
+        "source:1dae791d070ae4a6332b2081"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15ec17f9f88d1bf02eb9472b",
+        "surface:18c44a3995e77498e2cd8b3a",
+        "surface:29708ba6f7a780c991c15438",
+        "surface:17e41d01bf08d9f37e3ab413",
+        "surface:f668e2a002837e003835e5ad",
+        "surface:a7eb7515dfe24a215d412cdf",
+        "surface:59dcbec961532919bcc07d62",
+        "surface:e7700697bb38fc0bcb804e26",
+        "surface:bfd93ade28c53fa5d2cb8ca4"
+      ],
+      "rationale": "The exact maximum maturityDaysMax of the entire ZAR fiat reserve slice remains undisclosed. September and February AUP reports identify call/current balances and a trust account, but no complete account investment mandate or maximum term covering all cash equivalents. Issuer docs, legal terms and compliance disclosures do not add that limit. Do not infer zero maturity from call-account labels, token redemption par or bank liquidity."
+    },
+    {
+      "_order": 1250,
+      "id": "campaign-lane40-zarp-zarp-reserve-composition",
+      "assetId": "zarp-zarp",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane40Tangent)",
+      "sourcesRefs": [
+        "source:44d84a3e707c7ef95e3a3580",
+        "source:3978765a12da246acd8c4c29"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:18c44a3995e77498e2cd8b3a",
+        "surface:59dcbec961532919bcc07d62"
+      ],
+      "rationale": "The current October 5 treasury total does not disclose a dated full reserve composition. The latest linked report retains August 31 balances and explicitly is not an assurance engagement; it cannot be converted into a new October full-book observation or independent-audit admission. Keep historical reserve/report dates unchanged. The orphan maturity-applicability bound remains a separate scope-unmatched diagnostic, not a researched issuer gap."
+    },
+    {
+      "_order": 2088,
+      "id": "xnd-20261106-zarp-zarp-capacity",
+      "assetId": "zarp-zarp",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:zarp-zarp:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9e31f253f951152f3ca3321c",
+        "source:9a63665b9be615b2064db310"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:15ec17f9f88d1bf02eb9472b",
+        "surface:091c002a8748c694c34a74d7"
+      ],
+      "rationale": "The exact ZARP issuer route pays approved partners fiat rand into their own bank accounts following token delivery and destruction. Terms permit compliance delays; procedure documentation supplies no executable amount/limit, funded payout facility size or committed completion SLA. Par entitlement and reserve coverage are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 722,
+      "id": "source:fb85e5cfcee9819e4cb45ac1",
+      "value": {
+        "url": "https://www.zarpstablecoin.com/terms/",
+        "observedAt": "2026-10-03T23:06:36Z",
+        "datumAsOf": "2024-07-01",
+        "location": "Clauses 3.3 and 6",
+        "excerpt": "Any such interest earned may be kept by the Company as fees.",
+        "assertion": "The public agreement permits retained reserve interest and describes partner bank redemption, but supplies no applicable numeric redemption-charge schedule."
+      }
+    },
+    {
+      "_order": 723,
+      "id": "source:5310b1a67e39b143c1e58ff0",
+      "value": {
+        "url": "https://docs.zarpstablecoin.com/zarp-stablecoin/token-redemption.md",
+        "observedAt": "2026-10-03T23:06:36Z",
+        "datumAsOf": null,
+        "location": "Token Redemption",
+        "excerpt": "the tokens are destroyed and a corresponding amount of fiat money is sent to the Partner’s bank account.",
+        "assertion": "Describes payout endpoint but no percentage, flat charge, tier or all-in redemption fee."
+      }
+    },
+    {
+      "_order": 724,
+      "id": "source:90c9115210d68bb8c99ca89f",
+      "value": {
+        "url": "https://kempengroup.co.za/wp-content/uploads/2026/09/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-09-01-signed-draft.pdf",
+        "observedAt": "2026-10-03T23:06:36Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Page 2, Procedures and Findings, procedure 2",
+        "excerpt": "We have obtained access to the call deposit and current bank accounts of the company as well as that of the Old Mutual Wealth Trust Company JHB (Pty) Ltd trust account.",
+        "assertion": "Identifies account categories and verifies balances, but does not disclose all underlying reserve instruments or a whole-slice contractual maturity maximum."
+      }
+    },
+    {
+      "_order": 725,
+      "id": "source:1dae791d070ae4a6332b2081",
+      "value": {
+        "url": "https://www.zarpstablecoin.com/terms/",
+        "observedAt": "2026-10-03T23:06:36Z",
+        "datumAsOf": "2024-07-01",
+        "location": "Clause 3.3",
+        "excerpt": "The Company may apply funds in the said account to earn interest on those funds",
+        "assertion": "Reserve account investment permission is not a maximum term covenant."
+      }
+    },
+    {
+      "_order": 1372,
+      "id": "source:44d84a3e707c7ef95e3a3580",
+      "value": {
+        "url": "https://www.zarpstablecoin.com/transparency/",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": "2026-10-05",
+        "location": "Treasury metrics",
+        "excerpt": "Last updated: 5 October 2026; Treasury Reserves R 93,609,667; Held by Old Mutual Wealth",
+        "assertion": "The current issuer page discloses an aggregate total and custodian, not current per-account/instrument composition."
+      }
+    },
+    {
+      "_order": 1373,
+      "id": "source:3978765a12da246acd8c4c29",
+      "value": {
+        "url": "https://kempengroup.co.za/wp-content/uploads/2026/09/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-09-01-signed-draft.pdf",
+        "observedAt": "2026-10-09T10:37:33Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Page 2 procedure 2 / page 4 management assertion",
+        "excerpt": "R89,062,624 with Old Mutual Wealth Trust Company JHB; R2,923,773 in the company's Standard Bank accounts; actual balance of the accounts on 31 August 2026.",
+        "assertion": "The dated AUP establishes historical balances only; re-access does not refresh August composition."
+      }
+    },
+    {
+      "_order": 2872,
+      "id": "source:9e31f253f951152f3ca3321c",
+      "value": {
+        "url": "https://www.zarpstablecoin.com/terms/",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2024-07-01",
+        "location": "Section 6.2",
+        "excerpt": "any redemption may be delayed as necessary to comply with applicable law",
+        "assertion": "Terms identify ZARP Stablecoin as Inves Capital’s representative, restrict redemption to approved partners and allow compliance delays without a completion commitment."
+      }
+    },
+    {
+      "_order": 2873,
+      "id": "source:9a63665b9be615b2064db310",
+      "value": {
+        "url": "https://docs.zarpstablecoin.com/zarp-stablecoin/token-redemption",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": null,
+        "location": "Token Redemption",
+        "excerpt": "the tokens are destroyed and a corresponding amount of fiat money is sent to the Partner’s bank account.",
+        "assertion": "Documents approved-partner token delivery, burn and bank payout, without processing volume, facility size or deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1912,
+      "id": "surface:15ec17f9f88d1bf02eb9472b",
+      "value": "https://www.zarpstablecoin.com/terms/"
+    },
+    {
+      "_order": 1913,
+      "id": "surface:18c44a3995e77498e2cd8b3a",
+      "value": "https://www.zarpstablecoin.com/transparency/"
+    },
+    {
+      "_order": 1914,
+      "id": "surface:29708ba6f7a780c991c15438",
+      "value": "https://www.zarpstablecoin.com/compliance/"
+    },
+    {
+      "_order": 1915,
+      "id": "surface:17e41d01bf08d9f37e3ab413",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/llms.txt"
+    },
+    {
+      "_order": 1916,
+      "id": "surface:a7eb7515dfe24a215d412cdf",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/token-redemption.md"
+    },
+    {
+      "_order": 1917,
+      "id": "surface:22ecab8808b2cdc7dd7bceea",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/zarp-partners.md"
+    },
+    {
+      "_order": 1918,
+      "id": "surface:01abeeeb1f1675760a422165",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/custody.md"
+    },
+    {
+      "_order": 1919,
+      "id": "surface:f668e2a002837e003835e5ad",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/master.md"
+    },
+    {
+      "_order": 1920,
+      "id": "surface:59dcbec961532919bcc07d62",
+      "value": "https://kempengroup.co.za/wp-content/uploads/2026/09/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-09-01-signed-draft.pdf"
+    },
+    {
+      "_order": 1921,
+      "id": "surface:e7700697bb38fc0bcb804e26",
+      "value": "https://kempengroup.co.za/wp-content/uploads/2026/03/ZARP-Stablecoin-Pty-Ltd-Agreed-upon-procedures-report-2026-02-27-1773397665324.pdf"
+    },
+    {
+      "_order": 1922,
+      "id": "surface:bfd93ade28c53fa5d2cb8ca4",
+      "value": "https://eth.blockscout.com/api/v2/addresses/0xb755506531786c8ac63b756bab1ac387bacb0c04"
+    },
+    {
+      "_order": 3579,
+      "id": "surface:091c002a8748c694c34a74d7",
+      "value": "https://docs.zarpstablecoin.com/zarp-stablecoin/token-redemption"
+    }
+  ]
+}

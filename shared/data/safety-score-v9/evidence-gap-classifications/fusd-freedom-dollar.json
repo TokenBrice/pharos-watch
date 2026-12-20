@@ -1,0 +1,127 @@
+{
+  "entries": [
+    {
+      "_order": 490,
+      "id": "uw-fusd-freedom-dollar-d754111ae5cc66f4",
+      "assetId": "fusd-freedom-dollar",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:fusd-freedom-dollar:collateral-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:937395b6b96132ee17e64868"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4ebe5c13da1b4d65f77fd7cb",
+        "surface:8c8bb874a75d198f9700a0f5",
+        "surface:99496b6678f2190af41eb3c1",
+        "surface:4dc7556bc8e1d56efb5cfa56",
+        "surface:92907e1acedc4645eb7aff18",
+        "surface:ea1d118a273e965e17f99647",
+        "surface:d97f9aaef17693931975acf3"
+      ],
+      "rationale": "Exact collateral redemption cost for fUSD-to-ZANO remains undisclosed after issuer site, whitepaper/legal notes, FAQ, reserve verification and linked market-maker documentation review. FAQ lists network fees, variable spread/slippage and potential protocol fees without an evaluated applicable fixed fee/formula. Do not infer zero or copy an unrelated bridge payout fee."
+    },
+    {
+      "_order": 491,
+      "id": "uw-fusd-freedom-dollar-dd54c0596ffd42e3",
+      "assetId": "fusd-freedom-dollar",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:38e89c50d5c5e29105f4f42f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4ebe5c13da1b4d65f77fd7cb",
+        "surface:8c8bb874a75d198f9700a0f5",
+        "surface:99496b6678f2190af41eb3c1",
+        "surface:4dc7556bc8e1d56efb5cfa56",
+        "surface:92907e1acedc4645eb7aff18",
+        "surface:ea1d118a273e965e17f99647",
+        "surface:d97f9aaef17693931975acf3"
+      ],
+      "rationale": "System-wide oracle tier cannot be established from the configurable reference bot. Site, whitepaper/legal notes, FAQ, reserve transparency and linked source disclose independent market makers but not an exhaustive active operator/version/feed/fallback census. Reference MEXC/CoinEx code is available; it does not attest deployed configurations across every active pricing path."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 545,
+      "id": "source:937395b6b96132ee17e64868",
+      "value": {
+        "url": "https://www.freedomdollar.com/en/faq",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "What Fees Will I Pay?",
+        "excerpt": "You’ll pay Zano network fees, plus any trading spread/slippage with market makers, and potential protocol fees related to minting, redemption, or liquidation events.",
+        "assertion": "Fee categories are public, but no applicable numeric/formula fUSD-to-ZANO all-in redemption schedule."
+      }
+    },
+    {
+      "_order": 546,
+      "id": "source:38e89c50d5c5e29105f4f42f",
+      "value": {
+        "url": "https://github.com/freedomdollar/market-making-node",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Repository description",
+        "excerpt": "Each bot operates independently, using on-chain reserves and open-source logic to stabilize price and further decentralize the fUSD ecosystem.",
+        "assertion": "Reference source is not a complete live operator/version/feed/fallback inventory."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1429,
+      "id": "surface:4ebe5c13da1b4d65f77fd7cb",
+      "value": "https://www.freedomdollar.com/en"
+    },
+    {
+      "_order": 1430,
+      "id": "surface:8c8bb874a75d198f9700a0f5",
+      "value": "https://www.freedomdollar.com/pdf/%5BEnglish%5DWhite-paper.pdf"
+    },
+    {
+      "_order": 1431,
+      "id": "surface:99496b6678f2190af41eb3c1",
+      "value": "https://www.freedomdollar.com/en/how-it-works"
+    },
+    {
+      "_order": 1432,
+      "id": "surface:4dc7556bc8e1d56efb5cfa56",
+      "value": "https://www.freedomdollar.com/en/faq"
+    },
+    {
+      "_order": 1433,
+      "id": "surface:92907e1acedc4645eb7aff18",
+      "value": "https://www.freedomdollar.com/en/verify-reserves"
+    },
+    {
+      "_order": 1434,
+      "id": "surface:ea1d118a273e965e17f99647",
+      "value": "https://github.com/freedomdollar/market-making-node"
+    },
+    {
+      "_order": 1435,
+      "id": "surface:d97f9aaef17693931975acf3",
+      "value": "https://raw.githubusercontent.com/freedomdollar/market-making-node/ae474128aa43ad03c293d52b8d042fe6d1866df9/src/main/java/com/zanable/marketmaking/bot/services/ZanoPriceService.java"
+    }
+  ]
+}

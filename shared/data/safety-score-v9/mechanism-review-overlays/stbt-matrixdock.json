@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 385,
+      "assetId": "stbt-matrixdock",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-07",
+      "sources": [
+        {
+          "label": "STBT January 2025 terms",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32"
+        },
+        {
+          "label": "Matrixdock reserve and rebasing disclosures",
+          "url": "https://www.matrixdock.com/stbt"
+        },
+        {
+          "label": "April 2026 settlement and fee update",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/stbt-custodian-and-conversion-fee-reduction-and-settlement-optimization.md"
+        },
+        {
+          "label": "Official native STBT contract",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/smart-contract/contract-address.md"
+        },
+        {
+          "label": "Verified native valuation implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe7efc5060b6ad57b68f5911eca6c5cd1952da152"
+        },
+        {
+          "label": "Exact native STBT 90-day daily contract-price history",
+          "url": "https://coins.llama.fi/chart/ethereum:0x530824da86689c9c17cdc2871ff29b058345b44a?start=1783155681&span=90&period=1d"
+        },
+        {
+          "label": "Exact-contract price",
+          "url": "https://coins.llama.fi/prices/current/ethereum:0x530824da86689c9c17cdc2871ff29b058345b44a"
+        },
+        {
+          "label": "Verified selector-delay issuance controller",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x22276a1bd16bc3052b362c2e0f65aace04ed6f99"
+        },
+        {
+          "label": "Issuer confirms FallbackReserveFeed supersedes Chainlink PoR",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/notice-on-the-update-of-stbt-proof-of-reserves-data-feed-contract.md"
+        },
+        {
+          "label": "Ethereum fresh reserve, implementation and selector-delay pin, block 26197400, 2026-10-15T10:45:11Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Hash-registered October 8 asset statement; mixed dates remain unresolved",
+          "url": "https://app.matrixdock.com/bond/anon/website/api/v1/doc-download/54ERjq"
+        }
+      ],
+      "notes": "Evidence observed 2026-10-02; Ethereum pin 26107703. Product terms authenticate native STBT as unsecured Prometheus debt, corroborated by the live native contract and issuer itemized reserve dashboard; fundClaimAndSeniority remains limited without direct holder title. Daily rebasing and issuer NAV disclosures corroborated by on-chain supply/reserve budget support limited NAV, not independent assurance. Treasury mandate <=6 months, displayed <3-month holdings and dated T+0/T+2 rules support limited duration/liquidity. No current signed financial reconciliation was retrieved; Matrixdock gold/silver audits are not STBT assurance. Adjudication observed 90 daily contract-price samples spanning USD 0.952701921 to 1.046536520; no clean-peg, artifact or event-duration inference is made. STBT $1-target rebase semantics mirror BUIDL: navToken omitted, ordinary peg bounds retained. Refine04 block 26110197: getLatestReserve is raw23791487760000000000000000 with no timestamp. Verified selector-delay controller imposes14400seconds on issuance/rebase and86400seconds on implementation replacement, notwithstanding getMinDelay=0. This is known technical control, not dated financial reconciliation or freshness of the reserve dashboard. Evidence-pin review 2026-10-07 by Sol unknown-resolver wave 2026-10-07 (MECH_1): the issuer-hosted binding terms, last revised 2025-01-20, establish an affirmative loss-recovery deficiency rather than nondisclosure. Sections 3.2/5.2 pass pro-rata trading losses and liquidation costs to holders; 3.3/5.3 retain a stated USD 0.10-per-token contractual floor, not par protection; 8.1 permits affiliate borrowing against/lending underlying assets; 8.3.1 and 9.1 deny holder asset ownership and direct bank/broker rights; 9.3 explicitly says the issuer and affiliates are not obligated to use own funds to cover third-party-product deposit losses. The weak lossRecoveryDesign grade records this explicit unsecured, loss-pass-through recovery design without alleging an incurred loss, zero recovery, an unfunded contractual floor, or a failed issuer. BVI arbitration and the existing intercompany-note security arrangement remain recognized. No financial-assurance grade or current reserve reconciliation is asserted. All other component grades and metrics remain unchanged. This new review is pending date-only admission until 2026-10-08 UTC. State refresh 2026-10-15 at Ethereum block 26197400 (2026-10-15T10:45:11Z; hash 0xb6202c5ef87a0002783213622fc438e10b9d7d083afdc407e06945a2d16b2a74): implementation and selector delays are unchanged. getLatestReserve now returns 23805202460000000000000000; FallbackReserveFeed round 193 remains last updated 2026-10-09T11:30:47Z. Feed owner 0x89bb23e4a82e04a253d9f11767fedf321c127799 has no code and verified setReserve is immediate and owner-only. The 817-entry document roster ends with the October 8 statement, whose downloaded SHA-256 still matches its registered hash; mixed dates and the $6,685.26 unreconciled Fidelity sweep remain unresolved. Current issuer liability-allocation weights are 95.24% Treasury bills, 2.68% USTB and 2.08% BUIDL, without a source observation date. The original 90-sample historical price query was reopened and its range reproduced; no fresh 90-day sample or new duration assertion is authored. This state refresh does not change the October 7 component qualification, its historical review clock, metrics or qualities.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

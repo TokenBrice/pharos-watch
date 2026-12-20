@@ -1,0 +1,307 @@
+{
+  "entries": [
+    {
+      "_order": 1549,
+      "id": "rs-083-audm-default-recovery-20261029",
+      "assetId": "audm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:defaultRecovery",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:defaultRecovery"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:3804df9d7a5b462161b75b59",
+        "source:6c71937db7130970031b9485",
+        "source:f3a5aaca7676fa000667ade5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:8b53e40c7ffe82f8ae10cbda",
+        "surface:60fb45306cdf9ff013a8005b",
+        "surface:85ceb1e508c9f61884785e7d",
+        "surface:1ff41c467e5ebad4e3d14ba7",
+        "surface:61b3b74de0ef05c02904a4d1"
+      ],
+      "rationale": "No current loss or default recovery procedure is published. The governance proposal that reorganises reserve stewardship makes the last-resort layer discretionary and uncommitted — evaluated 'case by case at Celo Governance's sole discretion' with 'Nothing is automatic and nothing is pre-committed' and the Community Fund expressly 'not reserve collateral' — while the protocol documentation states recovery only as an objective ('ensuring the Reserve can always honor redemptions'). Across the enumerated documentation corpus (llms.txt) and the MGP-19 record read 2026-10-29, no loss waterfall, scoped holder priority, haircut rule, insurance or externally anchored funded recovery exists for holders of the stable assets."
+    },
+    {
+      "_order": 1550,
+      "id": "rs-083-audm-encumbrance-allocation-20261029",
+      "assetId": "audm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:encumbranceAndAllocation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:encumbranceAndAllocation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:fc1133e0e4225dd79ba42a03",
+        "source:b3221c488536141129847d3e",
+        "source:f3a5aaca7676fa000667ade5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:8b53e40c7ffe82f8ae10cbda",
+        "surface:60fb45306cdf9ff013a8005b",
+        "surface:85ceb1e508c9f61884785e7d",
+        "surface:1ff41c467e5ebad4e3d14ba7",
+        "surface:61b3b74de0ef05c02904a4d1"
+      ],
+      "rationale": "No complete asset/liability inventory carrying other-creditor, lien, allocation or reuse rights is published. The reservation of collateral is delegated to governance ('Reserve composition, which assets are accepted as collateral, and the parameters … are set by governance'), and MGP-19 shows reserve holdings being transferred as a single governance-authorised payment to a service provider without stating any competing claim, lien priority or holder allocation right against the reserve. Neither the documentation corpus nor the governance record establishes exact-holder enforceable allocation/encumbrance rights or competing-creditor protections."
+    },
+    {
+      "_order": 1551,
+      "id": "rs-083-audm-liability-conservation-20261029",
+      "assetId": "audm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:liabilityConservation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:liabilityConservation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:29ed556953ce57cc5e0261b2",
+        "source:79ea1eee264c5146128e3a50",
+        "source:12d6039db329dc77a90ba159"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:8b53e40c7ffe82f8ae10cbda",
+        "surface:60fb45306cdf9ff013a8005b",
+        "surface:85ceb1e508c9f61884785e7d",
+        "surface:1ff41c467e5ebad4e3d14ba7",
+        "surface:61b3b74de0ef05c02904a4d1"
+      ],
+      "rationale": "No dated reconciliation of reserve assets to outstanding liabilities is published. The only asset-versus-debt figures are a one-off governance snapshot dated 21 August 2026 (~$14.95M reserve debt against ~$19.61M holdings), and the documented dashboard metric is a holdings-over-supply ratio with no accounting basis, as-of clock or external anchor. Quarterly reporting is stated in MGP-19 only as a forward intention; no reconciliation report, no stablecoin-level liability matching and no receipt-versus-underlying conservation statement is published in the corpus read on 2026-10-29."
+    },
+    {
+      "_order": 1552,
+      "id": "rs-083-audm-reserve-custody-20261029",
+      "assetId": "audm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:reserveCustody",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:reserveCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:f2a091f1510a0a72b776e29e",
+        "source:b358ac3d6167eb869325bcd4",
+        "source:f3a5aaca7676fa000667ade5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:8b53e40c7ffe82f8ae10cbda",
+        "surface:60fb45306cdf9ff013a8005b",
+        "surface:85ceb1e508c9f61884785e7d",
+        "surface:1ff41c467e5ebad4e3d14ba7",
+        "surface:61b3b74de0ef05c02904a4d1"
+      ],
+      "rationale": "No dated complete custody inventory is published. The documentation names collateral asset classes (USDC, USDT, USDS, EUROC) but no legal holder, custodian institution, account title, segregation, sub-custody chain or reconciliation cadence, and MGP-19 separates 'authority, custody, and execution' in principle while naming no custodian and publishing no custody report. No whole-component custody grade, segregation protection or anti-rehypothecation term can be inferred from these surfaces read on 2026-10-29."
+    },
+    {
+      "_order": 2229,
+      "id": "night-20261124-audm-mento-sfrxusd-liquidity",
+      "assetId": "audm-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:349890d64f20848d4a69f1a3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:ae53b4f004a2f1eca16c1e8d",
+        "source:79e2a8aa1d2eed488179fb28",
+        "source:2eaa0873646744e98be78a7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:858e383c41a117b37765fded",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:09a17200a9a500e7a82546cd",
+        "surface:5b47af57426be31e8b602cad",
+        "surface:aee2c05930ca81a2cc819f96",
+        "surface:0df441fafd03057a82046399"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for the shared Mento Reserve's Celo LayerZero OFT sfrxUSD slice (mento:reserve:sfrxusd, 6.3047% in live API; 816,321.359743 sfrxUSD at Celo block 83575585). Because assetClass is protocol-position (in maturityNotApplicableClasses), no maturityDaysMax gap opens — only liquidityHorizon is open. Consistent with uw-sfrxusd-frax-a9becd93de387e60 and uw-usdaf-asymmetry-e476196236f5ce5e, Frax allocates sfrxUSD across its mixed Benchmark Yield Strategy (carry-trade, DeFi AMO, Treasury venues), disables direct canonical Ethereum ERC-4626 withdrawals in favor of Fraxtal MintRedeemer/RemoteHop, and neither Frax nor Mento publishes a guaranteed whole-position realization deadline for Celo OFT sfrxUSD."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2126,
+      "id": "source:f3a5aaca7676fa000667ade5",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/llms.txt",
+        "observedAt": "2026-10-29T19:11:30Z",
+        "datumAsOf": null,
+        "location": "Mento V3 documentation index",
+        "excerpt": "## Mento V3 Docs … [The Reserve](https://docs.mento.org/mento-v3/dive-deeper/the-reserve.md) … [Risk overview](https://docs.mento.org/mento-v3/dive-deeper/security/risk-overview.md) … [Audit Reports](https://docs.mento.org/mento-v3/dive-deeper/security/audit-reports.md)",
+        "assertion": "The published documentation index enumerates the whole corpus; no page is titled or scoped as custody, reconciliation, default, loss or encumbrance."
+      }
+    },
+    {
+      "_order": 2127,
+      "id": "source:f2a091f1510a0a72b776e29e",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/dive-deeper/the-reserve.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "What the Reserve does (USDm and EURm)",
+        "excerpt": "**Holds collateral** — Holds the fiat-backed assets (USDC, USDT, USDS for USDm; EUROC etc. for EURm) that back the circulating supply.",
+        "assertion": "Collateral asset classes are named; no legal holder, custodian institution, account structure, sub-custody chain or segregation is named."
+      }
+    },
+    {
+      "_order": 2128,
+      "id": "source:fc1133e0e4225dd79ba42a03",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/dive-deeper/the-reserve.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Governance and risk",
+        "excerpt": "Reserve composition, which assets are accepted as collateral, and the parameters for the Reserve liquidity strategy are set by **governance** (MENTO token holders).",
+        "assertion": "Composition and collateral acceptance are governance-set; no encumbrance, lien, other-creditor claim, reuse restriction or holder allocation right is published."
+      }
+    },
+    {
+      "_order": 2129,
+      "id": "source:79ea1eee264c5146128e3a50",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/dive-deeper/the-reserve.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Reserve dashboard: reserve.mento.org",
+        "excerpt": "**Collateralization ratio** — Reserve holdings divided by the supply of Reserve-backed stables; a ratio above 1 indicates over-collateralization.",
+        "assertion": "The documented dashboard metric is a holdings-over-supply ratio; no accounting basis, as-of clock or externally anchored reconciliation is described."
+      }
+    },
+    {
+      "_order": 2130,
+      "id": "source:6c71937db7130970031b9485",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/dive-deeper/security/risk-overview.md",
+        "observedAt": "2026-10-29T19:13:00Z",
+        "datumAsOf": null,
+        "location": "Economic Risks and Market Dynamics — The Reserve Challenge",
+        "excerpt": "This hybrid approach provides multiple lines of defense, but still faces the core challenge: ensuring the Reserve can always honor redemptions when demand contracts sharply.",
+        "assertion": "Recovery is stated as an objective; no loss/default waterfall, holder priority, haircut rule or externally funded recovery mechanism is described."
+      }
+    },
+    {
+      "_order": 2131,
+      "id": "source:29ed556953ce57cc5e0261b2",
+      "value": {
+        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-21",
+        "location": "Reserve impact",
+        "excerpt": "All dollar amounts and reserve figures are as of 21 August 2026. … Reserve debt — outstanding reserve-backed stables, net of reserve-held and irrecoverably lost supply — is **~$14.95M** … Against that debt the Reserve holds ~$19.61M today (~1.31×).",
+        "assertion": "The only liability-versus-asset figures are a one-off governance snapshot with a single as-of date, not a recurring reconciled statement to an external anchor."
+      }
+    },
+    {
+      "_order": 2132,
+      "id": "source:12d6039db329dc77a90ba159",
+      "value": {
+        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-21",
+        "location": "TL;DR item 2 / Reserve stewardship",
+        "excerpt": "**Quarterly public reporting:** reserve composition, yield collected, distributions paid, and coverage ratio.",
+        "assertion": "Recurring reporting is a stated forward-looking intention in a governance proposal, not a published reconciliation report."
+      }
+    },
+    {
+      "_order": 2133,
+      "id": "source:3804df9d7a5b462161b75b59",
+      "value": {
+        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-21",
+        "location": "The CELO position — first bullet and table note",
+        "excerpt": "by accepting ownership of the stable assets and their reserve, Celo Governance commits to evaluating any emergency involving the protocol's reserve assets on a case-by-case basis, at its sole discretion — the Community Fund standing behind the issuance protocol as its reserve of last resort. Nothing is automatic and nothing is pre-committed.",
+        "assertion": "The backstop layer is discretionary and expressly not reserve collateral; no funded, scoped or priority recovery is created."
+      }
+    },
+    {
+      "_order": 2134,
+      "id": "source:b3221c488536141129847d3e",
+      "value": {
+        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-21",
+        "location": "Reserve operations services agreement (§3)",
+        "excerpt": "Consideration is **95% of the Reserve's remaining ETH-family holdings** (ETH, stETH, WETH), amounting to ~322 ETH-equivalent worth approximately **$771,000** at current prices, transferred as a single payment.",
+        "assertion": "Governance can disburse reserve holdings to a service provider under an authorization; no lien, encumbrance or other-creditor ranking is stated for holders."
+      }
+    },
+    {
+      "_order": 2135,
+      "id": "source:b358ac3d6167eb869325bcd4",
+      "value": {
+        "url": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-21",
+        "location": "Motivation — separation of roles",
+        "excerpt": "It distributes authority, custody, and execution across distinct entities, each with a defined mandate and none able to act alone",
+        "assertion": "Roles are separated in principle; no custodian institution, account, segregation term or dated custody inventory is named."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3197,
+      "id": "surface:8b53e40c7ffe82f8ae10cbda",
+      "value": "https://docs.mento.org/mento-v3/dive-deeper/security.md"
+    },
+    {
+      "_order": 3198,
+      "id": "surface:60fb45306cdf9ff013a8005b",
+      "value": "https://docs.mento.org/mento-v3/dive-deeper/security/risk-overview.md"
+    },
+    {
+      "_order": 3199,
+      "id": "surface:85ceb1e508c9f61884785e7d",
+      "value": "https://docs.mento.org/mento-v3/get-started/readme.md"
+    },
+    {
+      "_order": 3200,
+      "id": "surface:1ff41c467e5ebad4e3d14ba7",
+      "value": "https://forum.mento.org/t/mgp-19-bringing-stable-asset-issuance-home-to-celo-governance/139"
+    }
+  ]
+}

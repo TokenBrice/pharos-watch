@@ -2613,7 +2613,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -2633,7 +2633,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xb0ff7f3b699808b0c024bb9aded47aab10dc13aa4234ce96892eca33968415e5",
@@ -2655,7 +2655,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -2675,7 +2675,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xf822bbd111d9275ce9d4e62bfff5f45932618ab55960e4c8fadfc9d7f0ca4265",
@@ -2697,7 +2697,7 @@
           "calldata": "0x18160ddd",
           "rawResult": "0x0000000000000000000000000000000000000000049a62b80a162b9a36540788",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/16",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/16",
           "statement": "Successful pinned totalSupply() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2717,7 +2717,7 @@
           "calldata": "0x0d15fd77",
           "rawResult": "0x00000000000000000000000000000019e1027383e7b7e7356098b052ccde5d69",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/17",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/17",
           "statement": "Successful pinned totalVotes() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2737,7 +2737,7 @@
           "calldata": "0x91a0ac6a",
           "rawResult": "0x0000000000000000000000000000000000000000000000041145dbd556aef543",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/13",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/13",
           "statement": "Successful pinned equity() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2757,7 +2757,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xc0817456051c7721086f03707e2cca5fe36aa5b0",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/jusd-juicedollar/qualifyingControllers/0",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/jusd-juicedollar/qualifyingControllers/0",
           "statement": "Pinned source/caster record: {\"controller\": \"0xc0817456051c7721086f03707e2cca5fe36aa5b0\", \"helpers\": [], \"votesRaw\": \"5736070782199720598314319057024384909616\", \"shareBpsFloor\": 6513, \"shareBpsCeil\": 6514, \"affiliation\": \"unknown\", \"pinnedVotesDelegatedRaw\": \"5736070782199720598314319057024384909616\", \"chain\": \"citrea\", \"pin\": {\"block\": 13502000, \"hash\": \"0x41d9a687e2603bf5cbce64ad19f23906565030b46ebdd70d5053682fab4a4f69\", \"timestamp\": \"2026-10-04T09:34:47+00:00\", \"selection\": \"eth_getBlockByNumber(finalized,false)\"}, \"onchainCaster\": \"0xc0817456051c7721086f03707e2cca5fe36aa5b0\", \"casterCode\": \"0x\", \"casterCodeHash\": \"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\", \"outcomeEnforcement\": \"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\", \"holdersRetainDirectVotes\": true, \"fpsDelegationRevocable\": \"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\", \"fpsDelegationDelaySec\": 0, \"sourceRef\": \"citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4\", \"terminalAuthorityKind\": \"eoa-private-key\", \"terminalAuthorities\": [\"0xc0817456051c7721086f03707e2cca5fe36aa5b0\"], \"replacementAuthority\": \"0xc0817456051c7721086f03707e2cca5fe36aa5b0\", \"replacementDelaySec\": 0, \"replacementMechanism\": \"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -2777,7 +2777,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xe5c628a70762ee464673bb1044cb953c621206de",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/jusd-juicedollar/qualifyingControllers/1",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/jusd-juicedollar/qualifyingControllers/1",
           "statement": "Pinned source/caster record: {\"controller\": \"0xe5c628a70762ee464673bb1044cb953c621206de\", \"helpers\": [], \"votesRaw\": \"3069684441510599350248466352384110792968\", \"shareBpsFloor\": 3485, \"shareBpsCeil\": 3486, \"affiliation\": \"unknown\", \"pinnedVotesDelegatedRaw\": \"3069684441510599350248466352384110792968\", \"chain\": \"citrea\", \"pin\": {\"block\": 13502000, \"hash\": \"0x41d9a687e2603bf5cbce64ad19f23906565030b46ebdd70d5053682fab4a4f69\", \"timestamp\": \"2026-10-04T09:34:47+00:00\", \"selection\": \"eth_getBlockByNumber(finalized,false)\"}, \"onchainCaster\": \"0xe5c628a70762ee464673bb1044cb953c621206de\", \"casterCode\": \"0x\", \"casterCodeHash\": \"0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470\", \"outcomeEnforcement\": \"Registry/rate contract enforces on-chain qualification; no off-chain ballot is used by these source paths. Wallet signatures are transaction authorization, not an off-chain governance outcome.\", \"holdersRetainDirectVotes\": true, \"fpsDelegationRevocable\": \"Holder may call delegateVoteTo(address) at any time; helpers grant non-exclusive action permission and do not subtract holder votes. Contract holders act through their own custody rules.\", \"fpsDelegationDelaySec\": 0, \"sourceRef\": \"citrea:0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4\", \"terminalAuthorityKind\": \"eoa-private-key\", \"terminalAuthorities\": [\"0xe5c628a70762ee464673bb1044cb953c621206de\"], \"replacementAuthority\": \"0xe5c628a70762ee464673bb1044cb953c621206de\", \"replacementDelaySec\": 0, \"replacementMechanism\": \"Key holder can change FPS delegate immediately; changing the private-key controller off-chain is not enumerable.\"}",
           "artificial": false
         },
@@ -2797,7 +2797,7 @@
           "calldata": "0xcd3293de",
           "rawResult": "0x0000000000000000000000002a36f2b204b46fd82653cd06d00c7ff757c99ae4",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/12",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/12",
           "statement": "Successful pinned reserve() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2817,7 +2817,7 @@
           "calldata": "0x1a46c7e9",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000127500",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/14",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/14",
           "statement": "Successful pinned MIN_APPLICATION_PERIOD() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2837,7 +2837,7 @@
           "calldata": "0x18160ddd",
           "rawResult": "0x0000000000000000000000000000000000000000000002370cca09e4dca861fd",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/15",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/15",
           "statement": "Successful pinned totalSupply() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2857,7 +2857,7 @@
           "calldata": "0xa012e78d",
           "rawResult": "0x0000000000000000000000000987d3720d38847ac6dbb9d025b9de892a3ca35c",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29466",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29466",
           "statement": "Successful pinned JUSD() read; exact calldata and returned bytes are preserved.",
           "artificial": false
         },
@@ -2877,7 +2877,7 @@
           "calldata": "0xf46eccc40000000000000000000000000f0164a5d9556c64ba879622c71732f3525c183a",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069d3944e",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29436",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29436",
           "statement": "Pinned registry authorization for citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -2897,7 +2897,7 @@
           "calldata": "0xaa271e1a0000000000000000000000000f0164a5d9556c64ba879622c71732f3525c183a",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29437",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29437",
           "statement": "Pinned registry authorization for citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -2917,7 +2917,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0f0164a5d9556c64ba879622c71732f3525c183a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a",
           "statement": "At citrea 13502000, source/runtime correspondence is unresolved. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -2937,7 +2937,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0f0164a5d9556c64ba879622c71732f3525c183a",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x0f0164a5d9556c64ba879622c71732f3525c183a",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x88f6c160ced626a072e611a4d24822a062d20f84fe26f1f784075a96e9b415d8",
@@ -2959,7 +2959,7 @@
           "calldata": "0xf46eccc40000000000000000000000001a20b160bf546774246c7920939e6e7ac0f88b8e",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29438",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29438",
           "statement": "Pinned registry authorization for citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -2979,7 +2979,7 @@
           "calldata": "0xaa271e1a0000000000000000000000001a20b160bf546774246c7920939e6e7ac0f88b8e",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29439",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29439",
           "statement": "Pinned registry authorization for citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -2999,7 +2999,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3019,7 +3019,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x1a20b160bf546774246c7920939e6e7ac0f88b8e",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x5819c9eb6a4e13f815c4851c6f753d9d7cc50bb0347b72565e3ea3feab46a04e",
@@ -3041,7 +3041,7 @@
           "calldata": "0xf46eccc400000000000000000000000022fe239892ebc8805da8f05ed3bc6af75332b60b",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29440",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29440",
           "statement": "Pinned registry authorization for citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3061,7 +3061,7 @@
           "calldata": "0xaa271e1a00000000000000000000000022fe239892ebc8805da8f05ed3bc6af75332b60b",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29441",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29441",
           "statement": "Pinned registry authorization for citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3081,7 +3081,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3101,7 +3101,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x22fe239892ebc8805da8f05ed3bc6af75332b60b",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x0a2ebe3f127a5319313b5da51d579e6a67e3058d9e63b81e1e78c9adcd4a28d6",
@@ -3123,7 +3123,7 @@
           "calldata": "0xf46eccc40000000000000000000000003090a89a1ff5dc99117be655599e5491a0babb92",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29442",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29442",
           "statement": "Pinned registry authorization for citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3143,7 +3143,7 @@
           "calldata": "0xaa271e1a0000000000000000000000003090a89a1ff5dc99117be655599e5491a0babb92",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29443",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29443",
           "statement": "Pinned registry authorization for citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3163,7 +3163,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x3090a89a1ff5dc99117be655599e5491a0babb92",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3183,7 +3183,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x3090a89a1ff5dc99117be655599e5491a0babb92",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x3090a89a1ff5dc99117be655599e5491a0babb92",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xabb241a379e8c2a16f7e91140c8eec976343c456ebf97b8836d9b1cc8e6dd6b7",
@@ -3205,7 +3205,7 @@
           "calldata": "0xf46eccc400000000000000000000000051ff8141d731676fb21ae1e5d5a88c04511994dd",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29444",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29444",
           "statement": "Pinned registry authorization for citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3225,7 +3225,7 @@
           "calldata": "0xaa271e1a00000000000000000000000051ff8141d731676fb21ae1e5d5a88c04511994dd",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29445",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29445",
           "statement": "Pinned registry authorization for citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3245,7 +3245,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3265,7 +3265,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x51ff8141d731676fb21ae1e5d5a88c04511994dd",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x57523afc2c316ff3cb188ae1991b86cd1835653bc9e3548296cd466bb7fe394d",
@@ -3287,7 +3287,7 @@
           "calldata": "0xf46eccc40000000000000000000000005cc0e668f8ba61e111b6168e19d17d3c65040614",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29446",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29446",
           "statement": "Pinned registry authorization for citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3307,7 +3307,7 @@
           "calldata": "0xaa271e1a0000000000000000000000005cc0e668f8ba61e111b6168e19d17d3c65040614",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29447",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29447",
           "statement": "Pinned registry authorization for citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3327,7 +3327,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3347,7 +3347,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x5cc0e668f8ba61e111b6168e19d17d3c65040614",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x3aaff2c68217cc43382a63e0e583b4049d374e4261f22f10b5c636fa2a468605",
@@ -3369,7 +3369,7 @@
           "calldata": "0xf46eccc40000000000000000000000006347a7ec9cf3d04cd853425a9857513c600eaa94",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069d3944a",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29448",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29448",
           "statement": "Pinned registry authorization for citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3389,7 +3389,7 @@
           "calldata": "0xaa271e1a0000000000000000000000006347a7ec9cf3d04cd853425a9857513c600eaa94",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29449",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29449",
           "statement": "Pinned registry authorization for citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3409,7 +3409,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
           "statement": "At citrea 13502000, source/runtime correspondence is unresolved. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3429,7 +3429,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x6347a7ec9cf3d04cd853425a9857513c600eaa94",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xf2cb3d867481359165dc57d67733c0940f4fef2601736866f5697cac1389c910",
@@ -3451,7 +3451,7 @@
           "calldata": "0xf46eccc40000000000000000000000007e2bc47c49e73340bb7d00bb1e972125cf76a54d",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069d39452",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29450",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29450",
           "statement": "Pinned registry authorization for citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3471,7 +3471,7 @@
           "calldata": "0xaa271e1a0000000000000000000000007e2bc47c49e73340bb7d00bb1e972125cf76a54d",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29451",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29451",
           "statement": "Pinned registry authorization for citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3491,7 +3491,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
           "statement": "At citrea 13502000, source/runtime correspondence is unresolved. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3511,7 +3511,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x7e2bc47c49e73340bb7d00bb1e972125cf76a54d",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x411c4d5884cb99e24a873a4d32ab4fb5439ce2c327ed6d209579f8f09cba2786",
@@ -3533,7 +3533,7 @@
           "calldata": "0xf46eccc40000000000000000000000008d11020286af9ecf7e5d7bd79699c391b224a0bd",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9f",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29452",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29452",
           "statement": "Pinned registry authorization for citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3553,7 +3553,7 @@
           "calldata": "0xaa271e1a0000000000000000000000008d11020286af9ecf7e5d7bd79699c391b224a0bd",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29453",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29453",
           "statement": "Pinned registry authorization for citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3573,7 +3573,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3593,7 +3593,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x8d11020286af9ecf7e5d7bd79699c391b224a0bd",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x9fe4f6615e1bb6f747d50aa282a215521a4507fda4f20de60f7ef2f60c2627ec",
@@ -3615,7 +3615,7 @@
           "calldata": "0xf46eccc4000000000000000000000000920db0adf6fee2d69401e9f68d60319177dca20f",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29454",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29454",
           "statement": "Pinned registry authorization for citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3635,7 +3635,7 @@
           "calldata": "0xaa271e1a000000000000000000000000920db0adf6fee2d69401e9f68d60319177dca20f",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29455",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29455",
           "statement": "Pinned registry authorization for citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3655,7 +3655,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x920db0adf6fee2d69401e9f68d60319177dca20f",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3675,7 +3675,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x920db0adf6fee2d69401e9f68d60319177dca20f",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x920db0adf6fee2d69401e9f68d60319177dca20f",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xde2941772b21272966012f10a752e62fd7f7a780525ba10a67fca973f6ecff54",
@@ -3697,7 +3697,7 @@
           "calldata": "0xf46eccc400000000000000000000000092cb3cb7896975d4bec103b56608cbd4742d9b87",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006a79cabb",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29456",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29456",
           "statement": "Pinned registry authorization for citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3717,7 +3717,7 @@
           "calldata": "0xaa271e1a00000000000000000000000092cb3cb7896975d4bec103b56608cbd4742d9b87",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29457",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29457",
           "statement": "Pinned registry authorization for citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3737,7 +3737,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
           "statement": "At citrea 13502000, source/runtime correspondence is unresolved. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3757,7 +3757,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0x92cb3cb7896975d4bec103b56608cbd4742d9b87",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x073b41df8a6160eeca14fa100317318d580f0c97ae2751e15c409fff2299978c",
@@ -3779,7 +3779,7 @@
           "calldata": "0xf46eccc4000000000000000000000000c1b97398c06b9c6a49fd9dcfac8907700301e9ac",
           "rawResult": "0x000000000000000000000000000000000000000000000000000000006976ee9d",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29460",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29460",
           "statement": "Pinned registry authorization for citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3799,7 +3799,7 @@
           "calldata": "0xaa271e1a000000000000000000000000c1b97398c06b9c6a49fd9dcfac8907700301e9ac",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29461",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29461",
           "statement": "Pinned registry authorization for citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3819,7 +3819,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
           "statement": "At citrea 13502000, source/runtime correspondence is exact. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3839,7 +3839,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0xc1b97398c06b9c6a49fd9dcfac8907700301e9ac",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0xf49313a7c629c8290619de273029a2be8d713126b76aa4973c1667735050f9c5",
@@ -3861,7 +3861,7 @@
           "calldata": "0xf46eccc4000000000000000000000000ecab92afd48f70d6f693c2aa7101de6dff5c6393",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000069dce6c3",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29462",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29462",
           "statement": "Pinned registry authorization for citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3881,7 +3881,7 @@
           "calldata": "0xaa271e1a000000000000000000000000ecab92afd48f70d6f693c2aa7101de6dff5c6393",
           "rawResult": "0x0000000000000000000000000000000000000000000000000000000000000001",
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/reads/29463",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/reads/29463",
           "statement": "Pinned registry authorization for citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393. Current permission does not certify executable behavior or retroactively impose a new application window.",
           "artificial": false
         },
@@ -3901,7 +3901,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/verifiedSourceResponses/citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/verifiedSourceResponses/citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
           "statement": "At citrea 13502000, source/runtime correspondence is unresolved. See the full deployed source and imported files; names alone do not prove executable identity.",
           "artificial": false
         },
@@ -3921,7 +3921,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/codes/citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/codes/citrea:0xecab92afd48f70d6f693c2aa7101de6dff5c6393",
           "statement": "Pinned deployed runtime bytes; raw source comparison and clone recognition are retained separately.",
           "artificial": false,
           "codeHash": "0x1d4697e048c553f82e2e23fc00e2185f04f5d54b7089942c1894dd1fc1c9e658",
@@ -3943,7 +3943,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x0987d3720d38847ac6dbb9d025b9de892a3ca35c",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json#/minterEvents/jusd-juicedollar",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]#/minterEvents/jusd-juicedollar",
           "statement": "Full registry authorization history through 13502000; exact pinned permissions join the previously authored native module inventory. No new favorable descendant closure is claimed.",
           "artificial": false,
           "fromBlock": "2650850",
@@ -4003,7 +4003,7 @@
             }
           ],
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck-raw.json",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck-raw.json]",
           "statement": "Complete successful pinned holder-census getter reads from the archived raw ledger. Row addresses supply the exact calldata address words; values and disjoint own/delegated partitions are retained without missing or favorable defaults.",
           "artificial": false
         },
@@ -4023,7 +4023,7 @@
           "calldata": null,
           "rawResult": null,
           "sourceUrl": "https://api.citreascan.com/api/v2/smart-contracts/0x2a36f2b204b46fd82653cd06d00c7ff757c99ae4",
-          "sourceLocation": "agents/2026-10-04-v1005/evidence/zchf-recheck.json#/aggregates/votingControl/jusd-juicedollar",
+          "sourceLocation": "executionCertificates.evidence [archived-scratch-ref: zchf-recheck.json]#/aggregates/votingControl/jusd-juicedollar",
           "statement": "Full discovery/controller dossier, including exact zero-weight candidate identities, source-defined census conservation and controller provenance. Exact archive keccak256 0x1622382da1fd2c9e72943d57ec98bc36a887b113dd36055cbe1abb09182c81fe. All unknown affiliation, caster and failed-read findings remain unknown.",
           "artificial": false
         }

@@ -1,0 +1,130 @@
+{
+  "overlays": [
+    {
+      "_order": 364,
+      "assetId": "kpkusdcprime-kpk",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-07",
+      "sources": [
+        {
+          "label": "Exact KPK USDC Prime Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0x4ef53d2caa51c447fdfeeedee8f07fd1962c9ee6"
+        },
+        {
+          "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4ef53d2caa51c447fdfeeedee8f07fd1962c9ee6"
+        },
+        {
+          "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://eth-mainnet.g.alchemy.com"
+        },
+        {
+          "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho gate semantics and irreversible abdication",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Exact current MorphoMarketV1AdapterV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1d511811aca9d8817a3e50f29cadff6243a02902"
+        },
+        {
+          "label": "ChainSecurity VaultV2 code assessment, 2025-09-16 (reference code, not financial assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-09-15-chainsecurity.pdf"
+        },
+        {
+          "label": "Cantina Managed adapter review, report 2025-12-15; final code tag 2025-12-04 (not exact-vault assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-12-04-market-v1-adapter-v2-spearbit.pdf"
+        },
+        {
+          "label": "KPK exact current direct-market V2 architecture, undated reviewed2026-10-07",
+          "url": "https://docs.kpk.io/vaults/vaults/morpho"
+        },
+        {
+          "label": "Exact KPK product identity, undated reviewed2026-10-07",
+          "url": "https://docs.kpk.io/vaults/vaults/morpho/ethereum/usdc-prime"
+        },
+        {
+          "label": "Morpho V2 bad debt and remaining-shareholder loss socialization, undated reviewed2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho V2 emergency hard-market write-off and phantom-interest safeguards, undated reviewed2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Immutable VaultV2 primary reference code; exact wrapper retains partial verification caveat",
+          "url": "https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Immutable direct-market adapter primary reference code",
+          "url": "https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "External Ethereum observation block26107704 (existing source observation date retained)",
+          "url": "https://eth.blockscout.com/block/26107704"
+        },
+        {
+          "label": "KPK custody and encumbrance disclosure, issuer-documented; accessedAt 2026-10-15",
+          "url": "https://docs.kpk.io/vaults/vaults/morpho.md"
+        },
+        {
+          "label": "Archived KPK custody disclosure, 2026-10-15T10:23:29Z; accessedAt 2026-10-15",
+          "url": "https://web.archive.org/web/20261015102329/https://docs.kpk.io/vaults/vaults/morpho"
+        },
+        {
+          "label": "KPK Digital Assets Inc. curator disclaimer and holder-rights exclusions, issuer-documented; accessedAt 2026-10-15",
+          "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md"
+        },
+        {
+          "label": "Independent pinned RPC census and controls at Ethereum block 26197527, hash 0x5f89e32ab183bf529b1fa542c5b01ff54792ba9fe963a80ffb582f2101f5448f, 2026-10-15T11:10:59Z; observed 2026-10-15T19:03:18.762Z..19:04:35.577Z",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        }
+      ],
+      "notes": "Historical evidence pins remain unchanged for holderClaim, liabilityConservation, positionCustody and defaultRecovery. The 2026-10-02 census at Ethereum block 26107704 matched totalAssets 29100078912490 raw USDC to 8 enumerated same-asset supply positions (29100078910236) and idle 2254, with totalSupply 28097145082426439535141891 raw shares, zero borrowing and zero posted collateral. It establishes operational proportional lending claims, not direct Circle reserve ownership, legal segregation or independent financial reconciliation. Selected-route liquidity $12770068.09 at that observation is not full-supply stressed capacity. The 2026-10-07 defaultRecovery review remains limited: direct-market adapter realAssets and VaultV2 accrueInterest recognize losses through lower remaining-holder share value; timelocked burnShares followed by zero-asset deallocation abandons irrecoverable positions rather than funding recovery. Zeroing caps, revoking increases and maxRate=0 bound additional exposure/phantom interest but do not restore lost assets. Pre-recognition exits may disadvantage remaining holders. The new 2026-10-15 encumbranceAndAllocation component review supersedes the previous unavailable disposition only for that component; its own date-only gate applies. KPK's fetched custody disclosure states there is no vault-wide insurance or segregated loss reserve. Seed capital and a commitment to leave last remain issuer statements, not independently identified balances, enforceable subordination or a funded backstop; defaultRecovery stays limited without a date renewal. KPK Digital Assets Inc.'s disclaimer excludes contractual obligations to holders and places any contractual rights under Morpho terms. Partial-source-verification caveats remain: Blockscout is_fully_verified=false, deployed-bytecode equality is not complete compiler/source verification, and ChainSecurity/Cantina reference-code security reports are not exact-vault financial assurance or recovery guarantees.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-10-15",
+            "reviewer": "KPK questionnaire follow-up (Reserves)",
+            "rationale": "Operational allocation and encumbrance scope only. At block 26197527, the sole adapter 0x1d511811aca9d8817a3e50f29cadff6243a02902 enumerates 8 positions totaling 30215446628068 raw USDC; idle 27251845493 plus positions equals totalAssets 30242698473561 against totalSupply 29155601056107453877078191 raw shares. All enumerated positions have zero borrowing and posted collateral. addAdapter delay is 259201 seconds; adapterRegistry 0x3696c5eae4a7ffd04ea163564571e9cd8ed9364e cannot be replaced because its setter is abdicated. Both fees are zero with 1209601-second setter delays. Four gates are zero and the three exit/share setters are abdicated. These reads externally anchor KPK's archived itemized custody/rights disclosure: assets are idle USDC and Morpho supply claims, vaults are separately accounted, no outside pledge/lien is disclosed, borrower collateral is not a vault-owned reserve, and holders have no direct borrower/collateral-issuer claim. The no-lien statement is issuer-documented, not an independent legal opinion. Reference adapter code confines allocation to same-asset Morpho supply/withdrawal. This establishes the limited operational rung, not enforceable bankruptcy priority, downstream collateral recovery or independently reconciled legal protections required for higher grades. Existing partial-source-verification caveat remains. Date-only admission starts after 2026-10-15 UTC.",
+            "sources": [
+              {
+                "label": "Archived issuer custody and allocation-rights disclosure; accessedAt 2026-10-15",
+                "url": "https://web.archive.org/web/20261015102329/https://docs.kpk.io/vaults/vaults/morpho"
+              },
+              {
+                "label": "Pinned Ethereum block 26197527 inventory, liabilities, timelocks and abdications",
+                "url": "https://eth-mainnet.g.alchemy.com/v2/"
+              },
+              {
+                "label": "Issuer-documented holder-rights exclusions; accessedAt 2026-10-15",
+                "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md"
+              },
+              {
+                "label": "Immutable adapter allocation and withdrawal code",
+                "url": "https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+{
+  "entries": [
+    {
+      "_order": 238,
+      "id": "uw-ntbill-nest-0eb5183f5460baa1",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2cce8743e14829a87010c3f5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:c5ae9b13cfc030ccb27a89fe",
+        "source:b28313be0c048645274b0a24",
+        "source:66a5409b48d3ecaaaf6a9a08",
+        "source:0144e3fa6caa1304403013fc",
+        "source:2e1bf58bd0f84a5b1494507f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:71857279c8f71e877997e037",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:6decb755dc1ebddb9610a1af",
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:e014884c108933a7177bef5f",
+        "surface:90470d2f0376996271c353f3"
+      ],
+      "rationale": "Exact missing datum is full scoped realization horizon for nTBILL USDC, USDT, JTRSY and USTB, not token transfer speed or vault-user queue timing. Exact positions identify multi-chain USDC, BNB/Plasma USDT claims and Plume funds. Nest operations/legal, Circle/Tether redemption conditions and fund dealing/risk surfaces provide conditional eligibility/liquidity, not asset/chain-complete realization bounds for these rows. No final cash or whole-position scalar is inferred from liquidAssets labels or daily redemption access."
+    },
+    {
+      "_order": 239,
+      "id": "uw-ntbill-nest-a82cc12f5b12eb4d",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7ba55b514c082fa673049734",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:c5ae9b13cfc030ccb27a89fe",
+        "source:b28313be0c048645274b0a24",
+        "source:66a5409b48d3ecaaaf6a9a08",
+        "source:0144e3fa6caa1304403013fc",
+        "source:2e1bf58bd0f84a5b1494507f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:71857279c8f71e877997e037",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:6decb755dc1ebddb9610a1af",
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:e014884c108933a7177bef5f",
+        "surface:90470d2f0376996271c353f3"
+      ],
+      "rationale": "Exact missing datum is full scoped realization horizon for nTBILL USDC, USDT, JTRSY and USTB, not token transfer speed or vault-user queue timing. Exact positions identify multi-chain USDC, BNB/Plasma USDT claims and Plume funds. Nest operations/legal, Circle/Tether redemption conditions and fund dealing/risk surfaces provide conditional eligibility/liquidity, not asset/chain-complete realization bounds for these rows. No final cash or whole-position scalar is inferred from liquidAssets labels or daily redemption access."
+    },
+    {
+      "_order": 240,
+      "id": "uw-ntbill-nest-1cc1d10d6989f0ef",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9b0b1f54a7f7ddb167a426d6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:c5ae9b13cfc030ccb27a89fe",
+        "source:b28313be0c048645274b0a24",
+        "source:66a5409b48d3ecaaaf6a9a08",
+        "source:0144e3fa6caa1304403013fc",
+        "source:2e1bf58bd0f84a5b1494507f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:71857279c8f71e877997e037",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:6decb755dc1ebddb9610a1af",
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:e014884c108933a7177bef5f",
+        "surface:90470d2f0376996271c353f3"
+      ],
+      "rationale": "Exact missing datum is full scoped realization horizon for nTBILL USDC, USDT, JTRSY and USTB, not token transfer speed or vault-user queue timing. Exact positions identify multi-chain USDC, BNB/Plasma USDT claims and Plume funds. Nest operations/legal, Circle/Tether redemption conditions and fund dealing/risk surfaces provide conditional eligibility/liquidity, not asset/chain-complete realization bounds for these rows. No final cash or whole-position scalar is inferred from liquidAssets labels or daily redemption access."
+    },
+    {
+      "_order": 241,
+      "id": "uw-ntbill-nest-c4e6ef12b19385b3",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e83e3d84c18208edc253be48",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:c5ae9b13cfc030ccb27a89fe",
+        "source:b28313be0c048645274b0a24",
+        "source:66a5409b48d3ecaaaf6a9a08",
+        "source:0144e3fa6caa1304403013fc",
+        "source:2e1bf58bd0f84a5b1494507f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:71857279c8f71e877997e037",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:6decb755dc1ebddb9610a1af",
+        "surface:52bf7fb0bb34e1aec5c4eb71",
+        "surface:e014884c108933a7177bef5f",
+        "surface:90470d2f0376996271c353f3"
+      ],
+      "rationale": "Exact missing datum is full scoped realization horizon for nTBILL USDC, USDT, JTRSY and USTB, not token transfer speed or vault-user queue timing. Exact positions identify multi-chain USDC, BNB/Plasma USDT claims and Plume funds. Nest operations/legal, Circle/Tether redemption conditions and fund dealing/risk surfaces provide conditional eligibility/liquidity, not asset/chain-complete realization bounds for these rows. No final cash or whole-position scalar is inferred from liquidAssets labels or daily redemption access."
+    },
+    {
+      "_order": 330,
+      "id": "rs-037-ntbill-nest-exit-settlement-20261029",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:ntbill-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS037 research sprint 2026-10-29 (RS-037)",
+      "sourcesRefs": [
+        "source:fcf247650378d685c8603313",
+        "source:58d8f320565992f5659290d9",
+        "source:9f61dc1bca143c2b28ec56fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:d470f3a876629897afe56faa",
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:f5e5846109248257325d14b4",
+        "surface:93eab36c05aebb9253e6d531"
+      ],
+      "rationale": "Replaces uw-ntbill-nest-0575b59d662a2046, whose quoted 2026-10-03 excerpt no longer appears on the live page. The issuer now publishes a per-cycle cutoff with expected settlement dates in the redemptions documentation and dated capacity points through the vault liquidity-schedule API, but it explicitly labels those dates estimates subject to available liquidity and still publishes no binding end-to-end maximum or completion SLA for an entire same-notional queued redemption. A published estimate is not converted into a guaranteed settlement window, so the required settlement datum remains undisclosed."
+    },
+    {
+      "_order": 1231,
+      "id": "campaign-Lane35Nest-V9G-6113d798cb98f7d0",
+      "assetId": "ntbill-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:11875db6e60f4e21a2784ab5",
+        "source:6a2f21fc34b48b656de829c9",
+        "source:561052a014b2011f61ca7c00",
+        "source:6e81e5c596c290875a393fbb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:5208c71f73bece943bff6a7d",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:34203f2581450a61259c4dfa",
+        "surface:dc7c38b4835e72cdf1d6c96d",
+        "surface:175d2517925115addb0e4c1f"
+      ],
+      "rationale": "Current accessible public issuer NAV/operations, flow-of-funds, contract lifecycle, audit and exact-vault price-update disclosures explain controlled minting and pending-share accounting but do not disclose a complete recurring exact-scope issuance-ledger reconciliation and cadence. NAV, per-chain supply, portfolio figures and a code-security audit are not equivalent evidence. The advertised public Airtable share was successfully retrieved with identical exact URL checks before and after extraction and states that the share is no longer available; earlier collided browser content was discarded. C is scoped public-disclosure non-availability, not a finding that private reconciliation procedures do not exist. Keep reconciliation unknown, all adverse native powers and historical authority observation dates."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 281,
+      "id": "source:b28313be0c048645274b0a24",
+      "value": {
+        "url": "https://anemoy.io/funds/jtrsy",
+        "observedAt": "2026-10-03T23:49:10Z",
+        "datumAsOf": null,
+        "location": "Daily Liquidity",
+        "excerpt": "The fund balances monthly, offers daily redemptions, holds US T-Bills with a max maturity of 6-months, and focuses on maximizing interest rates and minimizing price and duration risks.",
+        "assertion": "Daily dealing is disclosed; no all-position Plume redemption-to-final-output maximum is published."
+      }
+    },
+    {
+      "_order": 282,
+      "id": "source:66a5409b48d3ecaaaf6a9a08",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb.md",
+        "observedAt": "2026-10-03T23:49:10Z",
+        "datumAsOf": null,
+        "location": "Redeeming",
+        "excerpt": "Proceeds are delivered immediately (including non-business days, subject to available liquidity) for payout requests in USDC, or same-day for USD if received before 1pm ET.",
+        "assertion": "Issuer payout terms are liquidity-dependent rather than an unconditional whole-position horizon."
+      }
+    },
+    {
+      "_order": 283,
+      "id": "source:0144e3fa6caa1304403013fc",
+      "value": {
+        "url": "https://www.circle.com/legal/usdc-terms",
+        "observedAt": "2026-10-03T23:55:06Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 2: User Type B",
+        "excerpt": "You may not redeem USDC with Circle unless and until you open a Circle Mint account.",
+        "assertion": "Direct fiat redemption is eligibility-gated; these terms do not certify Nest's all-chain scoped USDC balance realization horizon."
+      }
+    },
+    {
+      "_order": 284,
+      "id": "source:2e1bf58bd0f84a5b1494507f",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-03T23:55:06Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Section 4.5: Risk of Wrapped or Bridged Tokens",
+        "excerpt": "These Digital Tokens are not Tether Tokens.",
+        "assertion": "Tether distinguishes third-party wrapped claims from directly redeemable tokens; the BNB/Plasma Nest balance row is not certified by Tether's fiat-redemption terms."
+      }
+    },
+    {
+      "_order": 1333,
+      "id": "source:561052a014b2011f61ca7c00",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-treasury-vault/last-price-update",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "lastPriceUpdates",
+        "excerpt": "\"price\", \"prevPrice\", \"updatedAt\"",
+        "assertion": "The exact vault publishes exchange-rate update records, not a common-clock liability/mint-burn reconciliation statement."
+      }
+    },
+    {
+      "_order": 1919,
+      "id": "source:fcf247650378d685c8603313",
+      "value": {
+        "url": "https://docs.nest.credit/about/liquidity-and-redemptions",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": null,
+        "location": "Queued (Asynchronous) Redemption / settlement schedule paragraph",
+        "excerpt": "Settlement timelines depend on the vault strategy, the liquidity profile of the underlying assets, and the size of the redemption relative to available reserves. For scheduled redemptions, use the cutoff and expected settlement dates shown for the current cycle. Requests submitted after the cutoff move to the following cycle. Expected settlement dates are estimates, subject to available liquidity.",
+        "assertion": "The current page replaces the retired generic T+2 to T+5 estimate with a per-cycle cutoff and expected-settlement schedule and expressly labels those dates estimates subject to available liquidity; no binding end-to-end maximum or completion SLA for an entire queued same-notional redemption is published."
+      }
+    },
+    {
+      "_order": 1920,
+      "id": "source:58d8f320565992f5659290d9",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-treasury-vault/liquidity-schedule",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "GET /v1/vaults/nest-treasury-vault/liquidity-schedule response body",
+        "excerpt": "[{\"2026-10-30\":5044610.75744727},{\"2026-11-04\":5044610.75744727},{\"2026-11-09\":5044610.75744727},{\"2026-12-14\":5044610.75744727},{\"2027-01-28\":5044610.75744727}]",
+        "assertion": "The issuer schedule API publishes five dated capacity points for the vault but no per-request settlement deadline, cutoff timestamp, or completion guarantee; a schedule of expected dates is not a same-notional settlement SLA."
+      }
+    },
+    {
+      "_order": 1921,
+      "id": "source:9f61dc1bca143c2b28ec56fe",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Vault directory: redemption-timing note and nTBILL row",
+        "excerpt": "Redemption timing uses the same vault policies as the app. For monthly schedules, check the current cutoff and expected settlement dates. Dates are in UTC; ~ marks an approximate settlement date. See each vault's details for its cutoff rules and settlement conditions. All estimates are subject to available liquidity.",
+        "assertion": "The nTBILL row states \"Typically 1-4 days\", and the directory note marks schedule dates approximate and all estimates subject to available liquidity; no maximum or guaranteed completion time is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 702,
+      "id": "surface:71857279c8f71e877997e037",
+      "value": "https://api.nest.credit/v1/vaults/nest-treasury-vault/positions"
+    },
+    {
+      "_order": 703,
+      "id": "surface:6decb755dc1ebddb9610a1af",
+      "value": "https://anemoy.io/funds/jtrsy"
+    },
+    {
+      "_order": 2714,
+      "id": "surface:175d2517925115addb0e4c1f",
+      "value": "https://api.nest.credit/v1/vaults/nest-treasury-vault/last-price-update"
+    },
+    {
+      "_order": 3038,
+      "id": "surface:93eab36c05aebb9253e6d531",
+      "value": "https://api.nest.credit/v1/vaults/nest-treasury-vault/liquidity-schedule"
+    }
+  ]
+}

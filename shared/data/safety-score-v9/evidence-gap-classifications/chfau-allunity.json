@@ -1,0 +1,234 @@
+{
+  "entries": [
+    {
+      "_order": 355,
+      "id": "uw-chfau-allunity-bd5858edc3a18148",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:cbf8808891ed2345f3ab9586",
+        "source:6228a67be74a3f3dccee1cdb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:ae034d301c3401b8784df8d5",
+        "surface:e7a3b3e0bcffef7f5bc3a1e3",
+        "surface:6f3eed9b3a6f12da940a8f91",
+        "surface:663fa5531041ddc99b6439a9"
+      ],
+      "rationale": "CHFAU current reserve composition/denominator and dated whole-supply supply-to-reserve reconciliation cadence remain unpublished. Whitepaper defines permitted cash/HQLA assets; bank backing, issuance after receipt and regulatory reporting are not an itemized current book or common-clock reconciliation covering all chains."
+    },
+    {
+      "_order": 356,
+      "id": "uw-chfau-allunity-3b418c9ef9040f95",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:cbf8808891ed2345f3ab9586",
+        "source:6228a67be74a3f3dccee1cdb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:ae034d301c3401b8784df8d5",
+        "surface:e7a3b3e0bcffef7f5bc3a1e3",
+        "surface:6f3eed9b3a6f12da940a8f91",
+        "surface:663fa5531041ddc99b6439a9"
+      ],
+      "rationale": "CHFAU current reserve composition/denominator and dated whole-supply supply-to-reserve reconciliation cadence remain unpublished. Whitepaper defines permitted cash/HQLA assets; bank backing, issuance after receipt and regulatory reporting are not an itemized current book or common-clock reconciliation covering all chains."
+    },
+    {
+      "_order": 1566,
+      "id": "rs090-chfau-allunity-assurance-20261029",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-090 research sprint 2026-10-29 (issuer surfaces observed 19:12-19:20Z)",
+      "sourcesRefs": [
+        "source:aa8895d82b4ad990f471d2e1",
+        "source:d2f909e0d234f40d305816ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:e7a3b3e0bcffef7f5bc3a1e3",
+        "surface:630d069b04078301e86135b8",
+        "surface:6f3eed9b3a6f12da940a8f91",
+        "surface:663fa5531041ddc99b6439a9",
+        "surface:d87d9692e656342e9b133f83"
+      ],
+      "rationale": "CHFAU's assuranceAndReconciliation input is not published. The issuer's Trust Center still marks the reserve audit report as 'coming soon' and publishes no named, dated independent reserve-to-liability reconciliation or assurance scope and opinion; the notified MiCA whitepaper describes only the permitted cash/HQLA reserve envelope and segregation. A general statement of full bank-reserve backing is not an assurance opinion covering the token's reserves, so the component remains bounded-unknown."
+    },
+    {
+      "_order": 1567,
+      "id": "rs090-chfau-allunity-custody-20261029",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-090 research sprint 2026-10-29 (issuer surfaces observed 19:12-19:20Z)",
+      "sourcesRefs": [
+        "source:aa8895d82b4ad990f471d2e1",
+        "source:d2f909e0d234f40d305816ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7c296f954a4f1125613646ca",
+        "surface:e7a3b3e0bcffef7f5bc3a1e3",
+        "surface:630d069b04078301e86135b8",
+        "surface:6f3eed9b3a6f12da940a8f91",
+        "surface:663fa5531041ddc99b6439a9",
+        "surface:d87d9692e656342e9b133f83"
+      ],
+      "rationale": "CHFAU's custodyContinuity input is not published. The Trust Center and notified MiCA whitepaper identify only generic EU CRR credit institutions, assert account separation and insolvency remoteness, and publish no reserve-bank identities, per-bank allocations, anti-rehypothecation terms, or failure, replacement and successor-custody mechanics. Generic regulatory segregation cannot establish provider-level continuity for this exact token."
+    },
+    {
+      "_order": 2005,
+      "id": "xnd-20261106-chfau-allunity-capacity",
+      "assetId": "chfau-allunity",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:chfau-allunity:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:04Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:5a68fb7f97babf23eff18ecf",
+        "source:b4f2d89b6b118bebf3a4b776"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ae034d301c3401b8784df8d5",
+        "surface:215ad9e9f3b378685faa4b46",
+        "surface:c68cc66db9cf494b83f03ff7",
+        "surface:6f3eed9b3a6f12da940a8f91"
+      ],
+      "rationale": "The exact AllUnity CHFAU issuer channel has a documented par redemption right and compliance process. The current white paper and EMT policy publish no numerical executable redemption limit, funded facility size or binding completion SLA. Potential recovery limits are unquantified; reserve backing and a processing aim are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 413,
+      "id": "source:cbf8808891ed2345f3ab9586",
+      "value": {
+        "url": "https://allunity.com/trust-center",
+        "observedAt": "2026-10-03T22:47:40Z",
+        "datumAsOf": null,
+        "location": "Issuer documentation",
+        "excerpt": "Reserve audit report (coming soon)",
+        "assertion": "Trust center supplies bank-reserve envelope, but no dated CHFAU book or whole-supply reconciliation report."
+      }
+    },
+    {
+      "_order": 414,
+      "id": "source:6228a67be74a3f3dccee1cdb",
+      "value": {
+        "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf",
+        "observedAt": "2026-10-03T22:47:40Z",
+        "datumAsOf": "2026-06-09",
+        "location": "I.06 and F.4",
+        "excerpt": "either in the form of CHF denominated cash",
+        "assertion": "Whitepaper permits cash/HQLA basket without current category amounts or a recurring all-deployment reconciliation procedure."
+      }
+    },
+    {
+      "_order": 2211,
+      "id": "source:aa8895d82b4ad990f471d2e1",
+      "value": {
+        "url": "https://allunity.com/trust-center",
+        "observedAt": "2026-10-29T19:16:00Z",
+        "datumAsOf": null,
+        "location": "Audit & security; Circulation & reserves",
+        "excerpt": "AllUnity stablecoins are fully backed by reserves, securely held at CRR credit institutions within the European Union and entirely segregated from AllUnity’s operational funds. ... Reserve audit report (coming soon)",
+        "assertion": "The issuer's own transparency page still marks the reserve audit report as coming soon and publishes no named, dated independent reserve-to-liability reconciliation; reserve banks and allocations are not identified."
+      }
+    },
+    {
+      "_order": 2212,
+      "id": "source:d2f909e0d234f40d305816ae",
+      "value": {
+        "url": "https://framerusercontent.com/assets/JeQkppdC27Tdc6SzTqM9nYkKKQI.html",
+        "observedAt": "2026-10-29T19:17:00Z",
+        "datumAsOf": "2026-06-09",
+        "location": "I.06 Characteristics of the crypto-asset",
+        "excerpt": "funds received by AllUnity in exchange for the issuance of CHFAU are deposited with regulated credit institutions authorised under Directive 2013/36/EU in accounts separate from AllUnity's funds (the \"Separate Accounts\") (i) either in the form of CHF denominated cash or (ii) secure, low-risk assets in the form of highly liquid financial instruments denominated in CHF with minimal market risk, credit risk and concentration risk (\"HQLAs\") as defined in, and in accordance with the requirements of, the German Payment Services Act (Zahlungsdiensteaufsichtsgesetz) and/or MiCAR and the relevant regulatory technical standards issued by the European regulator (\"RTS\") (the \"CHFAU Reserves\").",
+        "assertion": "The notified MiCA whitepaper permits cash plus eligible CHF HQLAs and asserts insolvency remoteness, but publishes no current category amounts, bank identities, allocations or dated independent reserve report."
+      }
+    },
+    {
+      "_order": 2731,
+      "id": "source:5a68fb7f97babf23eff18ecf",
+      "value": {
+        "url": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": "2026-06-09",
+        "location": "I.07 Right of redemption; D.4 Recovery plan",
+        "excerpt": "limits on the amount of CHFAU that can be redeemed on any working day",
+        "assertion": "AllUnity’s CHFAU white paper establishes the par redemption right and permits recovery-plan daily limits without publishing numerical values."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1030,
+      "id": "surface:ae034d301c3401b8784df8d5",
+      "value": "https://framerusercontent.com/assets/lfHzRwNo9LAdtDuKhicsDSTFM2g.pdf"
+    },
+    {
+      "_order": 1031,
+      "id": "surface:e7a3b3e0bcffef7f5bc3a1e3",
+      "value": "https://allunity.com/chfau"
+    },
+    {
+      "_order": 3218,
+      "id": "surface:630d069b04078301e86135b8",
+      "value": "https://framerusercontent.com/assets/JeQkppdC27Tdc6SzTqM9nYkKKQI.html"
+    },
+    {
+      "_order": 3219,
+      "id": "surface:d87d9692e656342e9b133f83",
+      "value": "https://framerusercontent.com/assets/NlVJ7U4Lo1Eq0v72zDAebTE47TA.pdf"
+    }
+  ]
+}

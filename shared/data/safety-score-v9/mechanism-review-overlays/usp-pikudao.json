@@ -1,0 +1,95 @@
+{
+  "overlays": [
+    {
+      "_order": 318,
+      "assetId": "usp-pikudao",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Piku USP reserve-backing documentation (strategy categories; no dated weights, hedge notionals, or attestation)",
+          "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/reserve-backing"
+        },
+        {
+          "label": "Piku risks-and-mitigations documentation (Fireblocks MPC + Safe multisig custody architecture; qualitative buffer language; no insurance fund)",
+          "url": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        },
+        {
+          "label": "Piku USP backing-wallets disclosure (four itemized treasury wallet addresses with DeBank links)",
+          "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/usp-backing-wallets"
+        },
+        {
+          "label": "Piku USP price-oracle documentation (manual NAV oracle 0xb52eb13139905eb11c472100a1e86cb1961b8ef3)",
+          "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/minting-and-redemption/how-to-get-usp-price"
+        },
+        {
+          "label": "Pinned eth_call/eth_getBalance/eth_getCode reads of the published backing wallets, USP totalSupply, and the NAV oracle at Ethereum block 25627271 via this public RPC endpoint",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Piku USP Minting and Redemption (T0 queue; target processing within 24 hours)",
+          "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/minting-and-redemption"
+        },
+        {
+          "label": "Piku USP Redemption Queue (stablecoin balance for immediate requests; backing liquidation for larger requests)",
+          "url": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/minting-and-redemption/redemption-queue"
+        },
+        {
+          "label": "Piku Terms of Use (binding USP non-peg and no-risk-hedging undertaking; discretionary multi-business-day redemption delays)",
+          "url": "https://docs.piku.co/piku/terms-of-use"
+        }
+      ],
+      "notes": "Original August 8 evidence pin retained. Historical on-chain observations at Ethereum block 25627271 (2026-07-27T22:55:23Z, hash 0x127eef50495f9167cb636d144fe2d23c718f4d2dad4a6245b191931e15a1eb85) recorded USP totalSupply 7,319,172.452884225 and issuer NAV oracle answer 1.115009. The historical limited venue/custody review records issuer-disclosed Fireblocks/Safe architecture and four backing wallets, without independently established legal segregation or whole-book custody. Correction reviewed 2026-10-20: Terms section 4.1 disclaims an undertaking to hedge holders against US-dollar inflation or provide financial benefit; that clause does not measure portfolio hedge reconciliation or funding/basis stress performance. Those two components are unavailable rather than weak. Actual discretionary redemption restrictions in sections 4.5 and 5.3 still support the separate weak unwind-capacity review; no maximum completed payout is inferred from the marketing target. Margin/liquidation, loss absorption and all three quantitative metrics remain unavailable. A current issuer Transparency API now publishes position values, but not reconciled whole-book hedge notionals, current venue margins or funded first-loss capital; the obsolete assertion that no transparency API exists is withdrawn without renewing the original review.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The issuer describes delta-neutral USD-TRY arbitrage qualitatively but publishes no reconciled whole-book hedge notionals or net delta. The public Transparency API exposes position values, not the missing hedge inventory; it does not turn a strategy target into a measured hedge ratio.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/vaults/usp-yield-optimized-stablecoin/reserve-backing"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Searched the Piku risks-and-mitigations and reserve-backing documentation: a 'redemption liquidity buffer' and exposure limits are described only qualitatively; no exchange margin balances, maintenance requirements, or quantified buffer figures are published.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Searched the Piku risks-and-mitigations, reserve-backing, yield-management, and platform-fees documentation: no insurance fund, first-loss reserve, or other quantified loss-absorption pool is disclosed anywhere in the issuer's documentation set.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Terms section 4.1 disclaims hedging holders against US-dollar inflation and financial benefits; it does not establish failed portfolio hedges or a measured reconciliation deficiency. The reserve and risk disclosures provide no reconciled whole-book hedge inventory or net delta, so the component remains bounded unknown.",
+          "sourceUrl": "https://docs.piku.co/piku/terms-of-use"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The Terms' general no-benefit and no-inflation-hedging undertaking does not measure funding/basis stress performance. The risk documentation describes controls qualitatively without quantified funding stress thresholds, scenario results or a funded response to prolonged negative funding.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The reserve-backing, risks-and-mitigations, backing-wallet, and Terms surfaces were searched for venue margin balances, maintenance requirements, liquidation thresholds, position leverage, and tested closeout capacity. They publish qualitative exposure limits and automation claims but no current product-specific margin or liquidation data.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        },
+        "unwindCapacity": {
+          "quality": "weak"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "The risks, reserve-backing, yield-management, fee, and Terms disclosures were searched for an insurance fund, junior tranche, funded first-loss reserve, loss waterfall, or recapitalization commitment. No quantified or enforceable loss-absorption layer is published.",
+          "sourceUrl": "https://docs.piku.co/piku/piku-finance/security-and-risks/risks-and-mitigations"
+        }
+      }
+    }
+  ]
+}

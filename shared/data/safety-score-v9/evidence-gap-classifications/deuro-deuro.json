@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "_order": 92,
+      "id": "uw-deuro-deuro-dc1137da9f885942",
+      "assetId": "deuro-deuro",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:91020048724febe29e9f7c4b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:3d0655a9d6eb3a27c43c96cc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b974912b4d5f741c2bca41e7",
+        "surface:b34acc10bb91a19273a36953",
+        "surface:16ab25fc1349918b0b2b55a8",
+        "surface:74aa619f6e4bb7a57f0f1bb9",
+        "surface:d78d3b6fd5fc45722bef36bb",
+        "surface:1e42e121d4a702ed2e410082",
+        "surface:c6c80d067a80f66b15906054"
+      ],
+      "rationale": "The entire WBTC collateral position liquidityHorizon is undisclosed. Issuer FAQ, reserve monitor and custody history describe merchant redemption and Bitcoin release without a maximum completion interval or guaranteed whole-position market liquidation. CDP challenge mechanics also do not bound conversion of the entire collateral holding. The prior seven-days value had no primary bound and is removed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 131,
+      "id": "source:3d0655a9d6eb3a27c43c96cc",
+      "value": {
+        "url": "https://wbtc.network/faq",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "Conversions & Access; burning",
+        "excerpt": "WBTC is burned when a user redeems WBTC through an authorized merchant.",
+        "assertion": "Merchant-mediated release of BTC is disclosed without a whole dEURO-held WBTC realization time bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 294,
+      "id": "surface:b34acc10bb91a19273a36953",
+      "value": "https://wbtc.network/about"
+    },
+    {
+      "_order": 295,
+      "id": "surface:16ab25fc1349918b0b2b55a8",
+      "value": "https://wbtc.network/faq"
+    },
+    {
+      "_order": 296,
+      "id": "surface:74aa619f6e4bb7a57f0f1bb9",
+      "value": "https://wbtc.network/transparency"
+    },
+    {
+      "_order": 297,
+      "id": "surface:d78d3b6fd5fc45722bef36bb",
+      "value": "https://docs.deuro.com/reserve"
+    },
+    {
+      "_order": 298,
+      "id": "surface:1e42e121d4a702ed2e410082",
+      "value": "https://docs.deuro.com/smart-contracts"
+    },
+    {
+      "_order": 299,
+      "id": "surface:c6c80d067a80f66b15906054",
+      "value": "https://api.deuro.com/prices/mapping"
+    }
+  ]
+}

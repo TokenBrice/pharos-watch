@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 277,
+      "assetId": "ftusd-flying-tulip",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "Flying Tulip live ftUSD status API (first-party index of on-chain per-chain TVL, supply, collateral, borrow/stake legs, leverage, and health factors; snapshot lastUpdated 2026-08-09T21:22:45Z)",
+          "url": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
+        },
+        {
+          "label": "Flying Tulip ftUSD product documentation (mint/redeem rail, borrow/stake design, circuit-breaker position caps, and withdrawal rate limits)",
+          "url": "https://docs.flyingtulip.com/product-suite/ft-usd/"
+        }
+      ],
+      "notes": "Re-measured from Flying Tulip's dashboard API snapshot lastUpdated 2026-08-09T21:22:45Z, a first-party index of publicly verifiable on-chain reserve state. Aggregate reserve TVL was $4,686,811.9099 against $4,685,378.1711 of ftUSD supply across Ethereum ($4,365,346.2765 TVL / $4,364,617.4648 supply) and Sonic ($321,465.6334 TVL / $320,760.7063 supply). The API reports live borrow/stake legs on both chains: Ethereum WETH into wstETH at 1.042x leverage and health factor 31.53 with $182,382.74 borrowed; Sonic wS into stS at 1.568x leverage and health factor 4.33 with $178,112.49 borrowed. The underlying reserve balances are public, but Pharos has not independently reconstructed every position diagnostic from RPC reads. Reserve excess is not treated as contractual first-loss capital, total reserve excess is not venue margin headroom, and the design objective is not a position-level hedge reconciliation. All three numeric metrics are therefore unavailable. Curated component quality remains limited because Pharos consumes the structured first-party index instead of directly deriving the complete wrapper inventory and values or independently assuring the position-level diagnostics. NOT ESTABLISHED: position-by-position borrowed/staked reconciliation, venue maintenance-margin headroom, a contractual insurance or junior-loss waterfall, executable stressed withdrawal capacity, or adverse borrow-rate/staking-yield stress results.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The issuer dashboard identifies borrowed and staked asset legs but does not publish a reconciled position-level exposure ratio or net delta for both chains.",
+          "sourceUrl": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Published aggregate TVL excess and health factors are not a common venue margin-headroom numerator and denominator, and the API does not publish maintenance-margin requirements.",
+          "sourceUrl": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The reviewed disclosures do not establish a separately funded, contractually committed insurance pool, junior tranche, or binding treasury loss-absorption obligation.",
+          "sourceUrl": "https://docs.flyingtulip.com/product-suite/ft-usd/"
+        }
+      },
+      "analogousMetrics": {
+        "aggregateReserveTvlUsd": 4686811.9099,
+        "aggregateSupplyUsd": 4685378.1711,
+        "reserveExcessUsd": 1433.7388,
+        "ethereumNativeBorrowUsd": 182382.74,
+        "sonicNativeBorrowUsd": 178112.49,
+        "ethereumHealthFactor": 31.53,
+        "sonicHealthFactor": 4.33
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

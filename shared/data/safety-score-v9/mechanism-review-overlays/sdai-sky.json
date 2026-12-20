@@ -1,0 +1,78 @@
+{
+  "overlays": [
+    {
+      "_order": 263,
+      "assetId": "sdai-sky",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Spark Savings documentation (legacy sDAI is an ERC-4626 DAI Savings Rate vault; no lockup; vault shares redeem into the underlying asset)",
+          "url": "https://docs.spark.fi/products/spark-savings"
+        },
+        {
+          "label": "Sky Vow documentation (upstream DAI system surplus buffer, debt queue, and debt-auction backstop)",
+          "url": "https://developers.skyeco.com/protocol/core/vow/"
+        },
+        {
+          "label": "Sky collateral-liquidation documentation (upstream DAI Dog and Clipper system)",
+          "url": "https://developers.skyeco.com/protocol/vaults/collateral-liquidation/"
+        },
+        {
+          "label": "Sky archived End documentation, marked deprecated (upstream shutdown limitation)",
+          "url": "https://developers.skyeco.com/archive/shutdown/shutdown/"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for pinned ERC-4626 eth_call reads at finalized block 25575027",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. sDAI is the legacy ERC-4626 savings wrapper over DAI and does not originate collateralized debt or operate a liquidation pool, so both CDP metrics and the two local origination components are structurally not applicable; DAI system risk remains upstream. At finalized Ethereum block 25575027 (hash 0x5fb037404fcfce25155c54e0abc4a42f1d56e5d7aa43950288e8748ffc9fda81, 2026-07-20T16:09:59Z), asset() on 0x83f20f44975d03b1b09e64809b757c47f942beea returned canonical DAI 0x6b175474e89094c44da98b954eedeac495271d0f; totalSupply was 147,076,552.306635 shares, totalAssets was 173,296,779.685168 DAI, and convertToAssets(totalSupply) equaled totalAssets exactly, a 1.178276 DAI-per-share conversion rate. This full-supply reconciliation plus the documented no-lockup ERC-4626 withdrawal path supports adequate structural redemption into DAI, without claiming a fiat exit. The wrapper has no independent cushion, branch controls, or shutdown facility, so backstop, branch isolation, and shutdown/bad-debt remain limited and serial to the separately reviewed DAI system. NOT established: Base and Optimism sDAI representations were not measured; the savings-rate accrual source was not independently reconciled to Sky revenue; no wrapper-specific insurance, emergency settlement, or legal redemption claim was found.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "sDAI is an ERC-4626 savings wrapper over DAI and does not originate a separate collateralized debt system; collateralization risk remains in the DAI parent.",
+          "sourceUrl": "https://docs.spark.fi/products/spark-savings"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "sDAI creates no borrower positions and operates no liquidation pool; DAI liquidations occur in the upstream Sky system.",
+          "sourceUrl": "https://docs.spark.fi/products/spark-savings"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingDaiConversionRatio": 1.178276,
+        "wrapperBackingRatio": 1
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "sDAI is an ERC-4626 savings share over DAI and has no local collateralization parameters.",
+          "sourceUrl": "https://docs.spark.fi/products/spark-savings"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The wrapper does not create borrower positions or liquidate collateral; those mechanics live in the DAI parent system.",
+          "sourceUrl": "https://docs.spark.fi/products/spark-savings"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

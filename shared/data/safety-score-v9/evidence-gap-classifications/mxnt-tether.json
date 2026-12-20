@@ -1,0 +1,398 @@
+{
+  "entries": [
+    {
+      "_order": 119,
+      "id": "uw-mxnt-tether-92b4f5b791b4b92c",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:63270a616c9f076f331322d9",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:120e6506b0f5471da8a0bb18"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:3fdf95e08d38a3a91f0fbaa1",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:e6619213149ce212dee34fae",
+        "surface:813c3a1a53ea2e61dca82310"
+      ],
+      "rationale": "MXNT-specific maturityDaysMax and liquidityHorizon are not disclosed in current legal terms, issuer FAQ, transparency/report index, full Q2 reserve report or CNAD-filed RID. They disclose a shared changing basket, not MXNT-specific holdings or a complete realization deadline. USDT category maturities cannot be imported as an MXNT maximum."
+    },
+    {
+      "_order": 120,
+      "id": "uw-mxnt-tether-dc82f3c48ca42263",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:63270a616c9f076f331322d9",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:120e6506b0f5471da8a0bb18"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:ec9d1941b2c0dd927e9266d1",
+        "surface:3fdf95e08d38a3a91f0fbaa1",
+        "surface:0308d5ac849bdda1398c2c61",
+        "surface:e6619213149ce212dee34fae",
+        "surface:813c3a1a53ea2e61dca82310"
+      ],
+      "rationale": "MXNT-specific maturityDaysMax and liquidityHorizon are not disclosed in current legal terms, issuer FAQ, transparency/report index, full Q2 reserve report or CNAD-filed RID. They disclose a shared changing basket, not MXNT-specific holdings or a complete realization deadline. USDT category maturities cannot be imported as an MXNT maximum."
+    },
+    {
+      "_order": 951,
+      "id": "uw-mxnt-tether-ff81197f0fedb989",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "componentKey": "control:mint-meta:mxnt-tether:e5e45f2f79bb1dc63f74",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:7a532efd17673cbf84812185",
+        "source:5f95d50df8fe8fc74b20f81b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d742a625dd29b1d93b3f6c4d",
+        "surface:e014884c108933a7177bef5f",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:4f35ad7af94b5cba7993486d",
+        "surface:87a6ffc0ce1429ca758d4133",
+        "surface:e6619213149ce212dee34fae",
+        "surface:2451ac6373848537809cb178",
+        "surface:5754750e72dfb87f540b0f22"
+      ],
+      "rationale": "Exact custody and organizational independence of six signers for MXNT's 3/6 owner/ProxyAdmin wallet 0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828 are not publicly disclosed. Legal terms identify issuance/redemption; transparency/BDO concern reserves; account MFA and generic USDt multiple-signature issuance do not bind this MXNT control to MPC/HSM or independent signer principals. Regulator register and verified MultiSigWallet source add no off-chain key policy. Do not equate cryptographic owner addresses with human independence; retain question."
+    },
+    {
+      "_order": 1358,
+      "id": "rs019-mxnt-tether-current-assurance-20261029",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:00Z",
+      "reviewer": "SprintRS019 research sprint 2026-10-29 (RS-019)",
+      "rationale": "The issuer commits in its February 20, 2026 relevant information document to quarterly reserve reports with an independent auditor's report as of each quarter end, and the June 30, 2026 BDO engagement expressly provides assurance only at that date. Re-read on 2026-10-29, the issuer report index still ends at June 30, 2026, so the September 30, 2026 period required for a current assuranceAndReconciliation fact is not published; daily token-circulation updates and the historical signed report cannot stand in for it. This renews the same captured scope with a fresh index observation and the issuer cadence commitment, superseding L19USDT-mxnt-tether-current-assurance. Cause is unchanged (already C, proofOrigin registry): the component remains bounded-unknown and no score, grade or evidence level moves.",
+      "sourcesRefs": [
+        "source:4bcdac5c27afc7d20563f682",
+        "source:6661ef3d1c2fb3dca2278c42",
+        "source:4a0a7fb7a08ed8c6874a2c11"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:813c3a1a53ea2e61dca82310",
+        "surface:13cab72ebf97c2f97678ad4d",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:e014884c108933a7177bef5f",
+        "surface:e6619213149ce212dee34fae"
+      ]
+    },
+    {
+      "_order": 1453,
+      "id": "fd23-mxnt-tether-reserve-composition-20261020",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:21:40Z",
+      "reviewer": "FD23 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:5ba23108e40558ab27bf2d96",
+        "source:7ebdf882dfdd507827730e9e",
+        "source:64855ceb200dcd37b1b142e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:9d007526aaa738d67b1b00a7",
+        "surface:13cab72ebf97c2f97678ad4d"
+      ],
+      "rationale": "Current holder terms identify MXNT as a claim backed by the shared fiat-token reserve pool. The independently reconciled June 30, 2026 report publicly identifies the full common-pool asset categories and denominator; those historical categories are not undisclosed and a dedicated peso-only allocation is not inherently required for a genuinely shared pool. The current report index publishes no newer reporting period, and the report expressly provides no assurance outside June 30. Current whole-book composition and complete MXNT/common-pool claim, exclusion and priority correspondence remain unestablished for admission. This is a researched current-disclosure gap, not an unperformed composition search or a claim that the historical pooled roster is unavailable. No old portfolio is re-dated, no USDT-specific proxy weights are copied and no MXNT liability feed is treated as asset composition."
+    },
+    {
+      "_order": 1480,
+      "id": "rs019-mxnt-tether-exit-settlement-20261029",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:mxnt-tether:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:00Z",
+      "reviewer": "SprintRS019 research sprint 2026-10-29 (RS-019)",
+      "rationale": "Same-notional settlement timing for the MXNT primary-market redemption rail is issuer-publishable and is not published: the binding terms state the peso payout and bank destination without any deadline, window, cut-off or SLA, and both the terms and the relevant information document reserve a discretionary right to delay or suspend redemption with no maximum delay. The fee page's \"several days\" language concerns digital-token withdrawals, not fiat settlement, and is not a committed maximum. The issuer corpus (terms, fees, transparency and report index, relevant information document) was searched on 2026-10-29; no settlement bound exists to hand to the route-config owner, so the factor stays bounded-unknown under cause C rather than config-handoff.",
+      "sourcesRefs": [
+        "source:c530c9efb9ec7817903e4b8c",
+        "source:810c66bde46059cee7ee4220",
+        "source:257b461ffb3d04f3ec6f7fad",
+        "source:f5201b024b1ebff9aacd2f96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:813c3a1a53ea2e61dca82310",
+        "surface:60ef0e36aa4bca116248daad",
+        "surface:9d007526aaa738d67b1b00a7"
+      ]
+    },
+    {
+      "_order": 2039,
+      "id": "xnd-20261106-mxnt-tether-capacity",
+      "assetId": "mxnt-tether",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:mxnt-tether:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:586ea769a1076a39e8b9eeac",
+        "source:8b1e769bd5558b4c6f2e3667"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e014884c108933a7177bef5f",
+        "surface:60ef0e36aa4bca116248daad"
+      ],
+      "rationale": "Current Tether terms expressly include MXNT and establish verified-customer redemption into the pegged fiat currency. The reviewed terms and fee schedule publish no maximum executable redemption amount/limit, funded payout facility size or committed completion bound. The 100,000 USD minimum, reserves and personal contractual right are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 161,
+      "id": "source:120e6506b0f5471da8a0bb18",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-03T22:55:50Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Section 4.1",
+        "excerpt": "The Reserves are comprised of cash, cash equivalents and other assets and may include loan receivables and other assets from Affiliates.",
+        "assertion": "The shared reserve basket does not disclose an MXNT-specific allocation, maximum maturity or whole-basket liquidation bound."
+      }
+    },
+    {
+      "_order": 1014,
+      "id": "source:7a532efd17673cbf84812185",
+      "value": {
+        "url": "https://tether.to/en/security/",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": null,
+        "location": "User's Account / While using the product",
+        "excerpt": "MFA is required to perform a redeem/withdrawal and deposit/acquire.",
+        "assertion": "Disclosed customer account authentication is not privileged multisig signer-key custody or independent-controller policy."
+      }
+    },
+    {
+      "_order": 1015,
+      "id": "source:5f95d50df8fe8fc74b20f81b",
+      "value": {
+        "url": "https://tether.to/en/tether-issuance-primer/",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2021-05-28",
+        "location": "Authorized",
+        "excerpt": "Authorized transactions can be generated ahead of time and then signed by multiple signers involved in the Tether tokens issuance process.",
+        "assertion": "USDt generic issuance statement does not identify current MXNT owner/ProxyAdmin wallet key custody or organizational independence."
+      }
+    },
+    {
+      "_order": 1715,
+      "id": "source:5ba23108e40558ab27bf2d96",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-20T22:15:35Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Token Terms section 4.1",
+        "excerpt": "The Reserves are comprised of cash, cash equivalents and other assets and may include loan receivables and other assets from Affiliates.",
+        "assertion": "The terms explicitly include MXNT in the shared reserve model but disclose no MXNT-specific constituent weights or dated full composition."
+      }
+    },
+    {
+      "_order": 1823,
+      "id": "source:c530c9efb9ec7817903e4b8c",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-29T18:55:00Z",
+        "datumAsOf": "2026-02-26",
+        "location": "§4.1 Issuances and Redemptions (Token Terms updated February 26, 2026)",
+        "excerpt": "The Fiat currency payable on redemption will be paid to the bank account in your name designated by you via the process specified by Tether.",
+        "assertion": "Binding terms fix the MXN₮ redemption price at one Mexican Peso less fees and the payout destination at the holder's designated bank account, but state no settlement deadline, processing window, banking cut-off or completion SLA."
+      }
+    },
+    {
+      "_order": 1824,
+      "id": "source:810c66bde46059cee7ee4220",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-10-29T18:55:00Z",
+        "datumAsOf": "2026-02-26",
+        "location": "§6 Suspension of Services",
+        "excerpt": "Tether may delay or suspend your access to the Site or the Services (including in respect of purchases and redemptions), and through that your ability to interact with the Site or the Services at its sole discretion",
+        "assertion": "The issuer reserves a discretionary right to delay or suspend redemptions with no maximum delay, so the terms supply no derivable settlement bound; §15.8 and §17 also exclude liability for delay and excuse performance on force majeure."
+      }
+    },
+    {
+      "_order": 1825,
+      "id": "source:257b461ffb3d04f3ec6f7fad",
+      "value": {
+        "url": "https://tether.to/public/Relevant_Information_Document_-_Tether_International%2C_S.A._de_C.V..pdf",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": "2026-02-20",
+        "location": "§2.6 Redemptions of Tether Tokens and §2.7 Restrictions on Transferability",
+        "excerpt": "Tether may delay or suspend redemption under various circumstances, in accordance with its Terms",
+        "assertion": "The issuer's regulatory document describes the redemption request, burn and bank payout steps and repeats a discretionary delay right, but publishes no settlement window or completion deadline."
+      }
+    },
+    {
+      "_order": 1826,
+      "id": "source:f5201b024b1ebff9aacd2f96",
+      "value": {
+        "url": "https://tether.to/en/fees/",
+        "observedAt": "2026-10-29T18:56:00Z",
+        "datumAsOf": null,
+        "location": "Fees page, withdrawal note",
+        "excerpt": "Withdrawal requests for digital tokens held by Tether are evaluated per request and can take several days to process.",
+        "assertion": "The only processing-time language on the issuer fee page concerns digital-token withdrawals rather than fiat redemption settlement and states no maximum interval, so it cannot supply the settlement datum."
+      }
+    },
+    {
+      "_order": 1827,
+      "id": "source:4bcdac5c27afc7d20563f682",
+      "value": {
+        "url": "https://tether.to/public/Relevant_Information_Document_-_Tether_International%2C_S.A._de_C.V..pdf",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": "2026-02-20",
+        "location": "§1.3 Attestation",
+        "excerpt": "In addition, Independent Auditors’ Reports on those Reserve reports are prepared by an independent third party accounting firm, as of the end of each quarter.",
+        "assertion": "The issuer's regulatory document commits to a reserve report and an independent auditor's report for each quarter end, so a current-period assurance datum is expected every quarter; the RID speaks only as of February 20, 2026."
+      }
+    },
+    {
+      "_order": 1828,
+      "id": "source:6661ef3d1c2fb3dca2278c42",
+      "value": {
+        "url": "https://tether.to/page-data/transparency/page-data.json",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "result.data.reports.nodes[0], issuer report index",
+        "excerpt": "\"reportDate\": \"June 30, 2026\"",
+        "assertion": "Read on 2026-10-29, the issuer report index still lists June 30, 2026 as its newest reporting period (published July 31, 2026); no September 30, 2026 report point is published."
+      }
+    },
+    {
+      "_order": 1829,
+      "id": "source:4a0a7fb7a08ed8c6874a2c11",
+      "value": {
+        "url": "https://assets.ctfassets.net/vyse88cgwfbl/2kYf7r64h3tzwiu6F0CbUB/2997abd2f11ecea74a21528048b50707/Opinion___Report_-_Tether_International_Financial_Figure_30-06-2026.pdf",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "BDO ISAE 3000R assurance report, Scope limitations (page 3)",
+        "excerpt": "Our opinion is limited solely to the Financials Figures and Reserves Report and the corresponding total assets and total liabilities as of 30 June 2026. Activity prior to and after this time and date was not considered when testing the balances and information described above.",
+        "assertion": "The report signed in Milan on 31 July 2026 supplies assurance only at the June 30, 2026 point in time and expressly provides no assurance at any other date."
+      }
+    },
+    {
+      "_order": 2782,
+      "id": "source:586ea769a1076a39e8b9eeac",
+      "value": {
+        "url": "https://tether.to/en/legal/",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": "2026-02-26",
+        "location": "Section 4.1, Issuances and Redemptions",
+        "excerpt": "The right to purchase Tether Tokens or have Tether Tokens redeemed is a contractual right personal to you.",
+        "assertion": "Current terms expressly include MXNT, verified-customer redemption and bank payout, but publish no executable amount/limit, funded facility or completion SLA."
+      }
+    },
+    {
+      "_order": 2783,
+      "id": "source:8b1e769bd5558b4c6f2e3667",
+      "value": {
+        "url": "https://tether.to/en/fees/",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Minimum acquisition or redemption amount",
+        "excerpt": "Minimum Tether Token acquisition or redemption amount",
+        "assertion": "The fee page gives a minimum and fees, rather than a maximum executable redemption amount or committed payout deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2507,
+      "id": "surface:d742a625dd29b1d93b3f6c4d",
+      "value": "https://tether.to/en/security/"
+    },
+    {
+      "_order": 2508,
+      "id": "surface:4f35ad7af94b5cba7993486d",
+      "value": "https://tether.to/en/tether-issuance-primer/"
+    },
+    {
+      "_order": 2509,
+      "id": "surface:87a6ffc0ce1429ca758d4133",
+      "value": "https://tether.to/en/faqs/?only-questions=true&search=How-often-does-Tether-provide-its-transparency-information"
+    },
+    {
+      "_order": 2510,
+      "id": "surface:2451ac6373848537809cb178",
+      "value": "https://cnad.gob.sv/es/issuers/"
+    },
+    {
+      "_order": 2511,
+      "id": "surface:5754750e72dfb87f540b0f22",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828"
+    },
+    {
+      "_order": 2979,
+      "id": "surface:60ef0e36aa4bca116248daad",
+      "value": "https://tether.to/en/fees/"
+    }
+  ]
+}

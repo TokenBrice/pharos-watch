@@ -1,0 +1,409 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 267,
+      "reviewId": "i27nbasisb-nopal-nest-f0db1ebc6f4b66f5293b-20261011",
+      "assetId": "nopal-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
+        "controlId": "nopal-worldchain-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1774462363,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:22b3a3ebb336cb5b05ea6e96",
+        "surface:777b63ee44df5ced922f85dd",
+        "surface:00a90b671a6535472746ff0d",
+        "surface:213b1b8e3870baa3305d17a4",
+        "surface:7150145be6f5830082187062",
+        "surface:23a7883866e459fdd22ee67b"
+      ],
+      "sourcesRefs": [
+        "source:bf4a1f7b72d654806be999ca",
+        "source:3d5fb7ced95f21249e76c134",
+        "source:bbaf5422fda7ea8a19268c04",
+        "source:0cd97b2dddaefc47abeb9eeb",
+        "source:aa54927443be6f7ef2289a5b",
+        "source:8e8450d5aa88fd1cce305ce3",
+        "source:5a2a776f3e887b4f77a1d5a1",
+        "source:a65a7891dff11fd58b1866ed",
+        "source:8ad3224551cf9ecd991253ad",
+        "source:76b79bb72ebb2b5e98d811aa",
+        "source:ce348f5cdd3ae528667aeb7d",
+        "source:43086d0e2465d89ec7609315"
+      ]
+    },
+    {
+      "_order": 268,
+      "reviewId": "i27nbasisb-nopal-nest-f2a684b1f9bda3ffd16a-20261011",
+      "assetId": "nopal-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
+        "controlId": "nopal-avalanche-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:24:52Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I27NBASISb)",
+      "windowStartSec": 1784125432,
+      "windowEndSec": 1791699892,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2040c31befb1f5b1677c0b96",
+        "surface:bd85318961968a6bd638bde5",
+        "surface:00a90b671a6535472746ff0d",
+        "surface:213b1b8e3870baa3305d17a4",
+        "surface:7150145be6f5830082187062",
+        "surface:515d0089f78bce3e63252102",
+        "surface:c83052d0df292e9b91e259da"
+      ],
+      "sourcesRefs": [
+        "source:acc0d1f67ea68526f0c53d3d",
+        "source:3d5fb7ced95f21249e76c134",
+        "source:c45467eb5190067aed85616a",
+        "source:66d11a038b1fb8e0e36e3bc1",
+        "source:30f75994391afcf3ab61500e",
+        "source:bbaf5422fda7ea8a19268c04",
+        "source:42e68939c0c178d47e594c37",
+        "source:aa54927443be6f7ef2289a5b",
+        "source:8e8450d5aa88fd1cce305ce3",
+        "source:5a2a776f3e887b4f77a1d5a1",
+        "source:a65a7891dff11fd58b1866ed",
+        "source:737a60470eee9d287f165312",
+        "source:c8d285343787934f6adf0354"
+      ]
+    },
+    {
+      "_order": 750,
+      "reviewId": "inc4-nopal-nest-robinhood-20261124",
+      "assetId": "nopal-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "robinhood:0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
+        "controlId": "nopal-robinhood-oft-owner"
+      },
+      "reviewedAt": "2026-11-24T01:35:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1790870658,
+      "windowEndSec": 1795484087,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b9649e84d300007ee5775e4",
+        "surface:cd595aef1e58857585b6f6c4",
+        "surface:7cb7be8588499f0ebe21e5ba",
+        "surface:968c6f9984c4a21c55d05b39",
+        "surface:4f4081360a75bb9a314c8ae4"
+      ],
+      "sourcesRefs": [
+        "source:dfd854c3b64164fd64a81ccf",
+        "source:1caade8cf630ddb138bcf206",
+        "source:59ff8e31ad6077ead867d578",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b02c9970ab19ffa5e1fdf5b4"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1285,
+      "id": "source:bf4a1f7b72d654806be999ca",
+      "value": {
+        "label": "Pinned exact hook emergency and freeze reads",
+        "url": "https://api-worldchain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:24:10.625Z",
+        "location": "block36173683; hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01; timestamp2026-10-11T01:43:25.000Z",
+        "excerpt": "Pinned exact token hook()= 0xb9b833b35640428e09c2d450f36ac4f91f58cb47, implementation=0x9c0ea3cdfed77032fcfa07e9cbd3628a9c5c39bb. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block36173683, hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01, timestamp2026-10-11T01:43:25.000Z, observed2026-10-11T05:33:29.288Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:10.625Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 1286,
+      "id": "source:0cd97b2dddaefc47abeb9eeb",
+      "value": {
+        "label": "Nest issuer-announcement scoped review",
+        "url": "https://blog.nest.credit/",
+        "observedAt": "2026-10-11T05:58:19Z",
+        "location": "Visible announcement index + predecessor exact-asset/bridge/chain searches",
+        "excerpt": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f0db1ebc6f4b66f5293b bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 1287,
+      "id": "source:8ad3224551cf9ecd991253ad",
+      "value": {
+        "label": "Exact token bounded explorer activity",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x119dd7daff816f29d7ee47596ae5e4bdc4299165/logs",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address rows; source recovery and retained activity summary",
+        "excerpt": "Exact nOPAL token explorer displays 50 bounded logs, blocks33819265–36139393, with AUTH_OwnershipTransferStarted, AUTH_OwnershipTransferred, Approval, Enter, Exit, OwnershipTransferred and Transfer; pagination remains. Latest displayed timestamp2026-10-10T06:40:25Z. No emergency event among those displayed labels; not a lifetime absence claim."
+      }
+    },
+    {
+      "_order": 1288,
+      "id": "source:76b79bb72ebb2b5e98d811aa",
+      "value": {
+        "label": "Verified exact-chain token implementation",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x9c0ea3cdfed77032fcfa07e9cbd3628a9c5c39bb",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified NestShareOFT source/ABI",
+        "excerpt": "NestShareOFT implementation exposes hook/setBeforeTransferHook, no separate token-wide pause/rate-limit getter. Token ABI absence is not a statement about distinct external vault controllers."
+      }
+    },
+    {
+      "_order": 1289,
+      "id": "source:ce348f5cdd3ae528667aeb7d",
+      "value": {
+        "label": "Verified exact-chain transfer hook",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0xb9b833b35640428e09c2d450f36ac4f91f58cb47",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "contracts/hooks/BlacklistHook.sol / ABI; source recovered by read-only scout",
+        "excerpt": "BlacklistHook beforeTransfer(from) checks only from, reverting if isPaused or isBlacklisted[from]; auth-gated pause/unpause and blacklist/unblacklist; getters isPaused/isBlacklisted."
+      }
+    },
+    {
+      "_order": 1290,
+      "id": "source:43086d0e2465d89ec7609315",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0x174b6a6da70f289a612c8b76d9e9345aeac39a048903c660d7024b757c344f19",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation tx/block timestamp; predecessor primary anchor retained",
+        "excerpt": "Explorer exact-token creation association/transaction block27563362; UTC2026-03-25T18:12:43Z."
+      }
+    },
+    {
+      "_order": 1291,
+      "id": "source:acc0d1f67ea68526f0c53d3d",
+      "value": {
+        "label": "Pinned exact hook emergency and freeze reads",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T06:24:11.584Z",
+        "location": "block97244113; hash0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec; timestamp2026-10-11T01:43:21.000Z",
+        "excerpt": "Pinned exact token hook()= 0xb9b833b35640428e09c2d450f36ac4f91f58cb47, implementation=0x03ff1b3d6c973b9de3f7916b8585a4065c53bb34. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block97244113, hash0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec, timestamp2026-10-11T01:43:21.000Z, observed2026-10-11T05:33:29.769Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:11.584Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 1292,
+      "id": "source:c45467eb5190067aed85616a",
+      "value": {
+        "label": "Verified exact-chain token implementation",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x03ff1b3d6c973b9de3f7916b8585a4065c53bb34",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Verified NestShareOFT source/ABI",
+        "excerpt": "NestShareOFT implementation exposes hook/setBeforeTransferHook, no separate token-wide pause/rate-limit getter. Token ABI absence is not a statement about distinct external vault controllers."
+      }
+    },
+    {
+      "_order": 1293,
+      "id": "source:66d11a038b1fb8e0e36e3bc1",
+      "value": {
+        "label": "Verified exact-chain transfer hook",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xb9b833b35640428e09c2d450f36ac4f91f58cb47",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "contracts/hooks/BlacklistHook.sol / ABI; source recovered by read-only scout",
+        "excerpt": "BlacklistHook beforeTransfer(from) checks only from, reverting if isPaused or isBlacklisted[from]; auth-gated pause/unpause and blacklist/unblacklist; getters isPaused/isBlacklisted."
+      }
+    },
+    {
+      "_order": 1294,
+      "id": "source:30f75994391afcf3ab61500e",
+      "value": {
+        "label": "Bounded exact Avalanche log page",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x119dd7daff816f29d7ee47596ae5e4bdc4299165&fromBlock=90379027&toBlock=97244113&page=1&offset=100",
+        "observedAt": "2026-10-11T05:34:50Z",
+        "location": "First100 logs, page-limited, 14 decoded signatures and two unnamed topics",
+        "excerpt": "SnowScan exact nOPAL token page displays latest25 of31 transactions, including Approve, Transfer, Send, Set Peer, Set Vault, Set Delegate and truncated ownership/enforced-options labels. Routescan exact-address first100 raw logs (page-limited) decode PeerSet, ownership/admin/upgrades, OFTSent/OFTReceived, enforced options, initialization, VaultUpdate, Transfer/Approval, Enter/Exit. Two topics remain unnamed (0x93c09a290de449db41d63ce4cd5cf996d7e4f706ee68a7c46fec23632a70e9c1 and0xdefab8204f3d7db070ae44700a6ce84f9a66ba6b280478ae65e48177cd2cb67e); no event names or adverse meaning invented. This is not a lifetime absence claim."
+      }
+    },
+    {
+      "_order": 1295,
+      "id": "source:42e68939c0c178d47e594c37",
+      "value": {
+        "label": "Nest issuer-announcement scoped review",
+        "url": "https://blog.nest.credit/",
+        "observedAt": "2026-10-11T05:58:19Z",
+        "location": "Visible announcement index + predecessor exact-asset/bridge/chain searches",
+        "excerpt": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f2a684b1f9bda3ffd16a bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 1296,
+      "id": "source:737a60470eee9d287f165312",
+      "value": {
+        "label": "Exact token bounded explorer activity",
+        "url": "https://snowscan.xyz/address/0x119dd7daff816f29d7ee47596ae5e4bdc4299165#events",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Bounded displayed exact-address rows; source recovery and retained activity summary",
+        "excerpt": "SnowScan exact nOPAL token page displays latest25 of31 transactions, including Approve, Transfer, Send, Set Peer, Set Vault, Set Delegate and truncated ownership/enforced-options labels. Routescan exact-address first100 raw logs (page-limited) decode PeerSet, ownership/admin/upgrades, OFTSent/OFTReceived, enforced options, initialization, VaultUpdate, Transfer/Approval, Enter/Exit. Two topics remain unnamed (0x93c09a290de449db41d63ce4cd5cf996d7e4f706ee68a7c46fec23632a70e9c1 and0xdefab8204f3d7db070ae44700a6ce84f9a66ba6b280478ae65e48177cd2cb67e); no event names or adverse meaning invented. This is not a lifetime absence claim."
+      }
+    },
+    {
+      "_order": 1297,
+      "id": "source:c8d285343787934f6adf0354",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://snowscan.xyz/tx/0x2622c3f1216d94ce78343ce693b9d4a009a8ea69cdfc2ecbae9cc40d15c5c0ac",
+        "observedAt": "2026-10-11T06:24:52Z",
+        "location": "Creation tx/block timestamp; predecessor primary anchor retained",
+        "excerpt": "Explorer exact-token creation association/transaction block90379027; UTC2026-07-15T14:23:52Z."
+      }
+    },
+    {
+      "_order": 4163,
+      "id": "source:1caade8cf630ddb138bcf206",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Nest Credit, nOPAL, or BlackOpal matches across all 1,375 records; KelpDAO (2026-04-18) predates Arc/Monad/Robinhood deployments (Sept-Oct 2026)."
+      }
+    },
+    {
+      "_order": 4164,
+      "id": "source:59ff8e31ad6077ead867d578",
+      "value": {
+        "label": "Nest Credit documentation & security hub",
+        "url": "https://docs.nest.credit/",
+        "observedAt": "2026-11-24T00:09:05Z",
+        "location": "Published Nest documentation & security pages",
+        "excerpt": "No security incident, exploit, unbacked mint, or active pause disclosed for nOPAL (Nest BlackOpal LiquidStone II Vault) on Arc, Monad, or Robinhood."
+      }
+    },
+    {
+      "_order": 4165,
+      "id": "source:b02c9970ab19ffa5e1fdf5b4",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Nest Credit or nOPAL entries across 333 published leaderboard entries; KelpDAO (2026-04-18) predates deployments."
+      }
+    },
+    {
+      "_order": 4168,
+      "id": "source:dfd854c3b64164fd64a81ccf",
+      "value": {
+        "label": "Pinned Robinhood nOPAL creation (post-KelpDAO), owner/supply state, and 50k-block log scan",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "observedAt": "2026-11-24T01:34:55Z",
+        "location": "Robinhood blocks 77503515 (creation via Dwellir archive), 121862741 (state via public RPC) and logs [121812742, 121862741]",
+        "excerpt": "Robinhood nOPAL NestShareOFT 0x119dd7da... created at block 77503515 (hash 0x006c8557..., 2026-10-01T16:04:18Z, post-KelpDAO); at block 121862741 (hash 0x24698e2f..., 2026-11-24T01:34:47Z) owner()=TimelockController 0x34e8bb9e..., endpoint()=0x6f475642..., totalSupply=5,868.743420 nOPAL, 0 admin logs across 50,000 blocks [121812742, 121862741]."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 680,
+      "id": "surface:22b3a3ebb336cb5b05ea6e96",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.nest.credit/",
+        "finding": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f0db1ebc6f4b66f5293b bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 681,
+      "id": "surface:777b63ee44df5ced922f85dd",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.nest.credit/blog/arc-is-now-nests-home-for-global-financial-markets",
+        "finding": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f0db1ebc6f4b66f5293b bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 682,
+      "id": "surface:23a7883866e459fdd22ee67b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x119dd7daff816f29d7ee47596ae5e4bdc4299165/logs",
+        "finding": "Exact nOPAL token explorer displays 50 bounded logs, blocks33819265–36139393, with AUTH_OwnershipTransferStarted, AUTH_OwnershipTransferred, Approval, Enter, Exit, OwnershipTransferred and Transfer; pagination remains. Latest displayed timestamp2026-10-10T06:40:25Z. No emergency event among those displayed labels; not a lifetime absence claim. Pinned exact token hook()= 0xb9b833b35640428e09c2d450f36ac4f91f58cb47, implementation=0x9c0ea3cdfed77032fcfa07e9cbd3628a9c5c39bb. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block36173683, hash0x0498e8d19256385163e75d4850df662a243a2cc1c2e474eebd1ce3aef8d72d01, timestamp2026-10-11T01:43:25.000Z, observed2026-10-11T05:33:29.288Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:10.625Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 683,
+      "id": "surface:2040c31befb1f5b1677c0b96",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.nest.credit/",
+        "finding": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f2a684b1f9bda3ffd16a bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 684,
+      "id": "surface:bd85318961968a6bd638bde5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.nest.credit/blog/arc-is-now-nests-home-for-global-financial-markets",
+        "finding": "Inherited scoped Nest asset/bridge/chain announcement searches and current issuer blog/Arc migration pages yielded no exact bridge-meta:nopal-nest:f2a684b1f9bda3ffd16a bridge compromise, supply loss or emergency pause. September16 Arc announcement changes access/integration; current app says Arc exclusively and existing cross-chain positions preserved/viewable on Plume Vaults. This product-interface migration is not evidence of an onchain pause of this exact token/hook. Underlying vault performance is not fanned into bridge incident state; unavailable private status archive is not a standalone Campaign-E blocker."
+      }
+    },
+    {
+      "_order": 685,
+      "id": "surface:515d0089f78bce3e63252102",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowscan.xyz/address/0x119dd7daff816f29d7ee47596ae5e4bdc4299165#events",
+        "finding": "SnowScan exact nOPAL token page displays latest25 of31 transactions, including Approve, Transfer, Send, Set Peer, Set Vault, Set Delegate and truncated ownership/enforced-options labels. Routescan exact-address first100 raw logs (page-limited) decode PeerSet, ownership/admin/upgrades, OFTSent/OFTReceived, enforced options, initialization, VaultUpdate, Transfer/Approval, Enter/Exit. Two topics remain unnamed (0x93c09a290de449db41d63ce4cd5cf996d7e4f706ee68a7c46fec23632a70e9c1 and0xdefab8204f3d7db070ae44700a6ce84f9a66ba6b280478ae65e48177cd2cb67e); no event names or adverse meaning invented. This is not a lifetime absence claim. Pinned exact token hook()= 0xb9b833b35640428e09c2d450f36ac4f91f58cb47, implementation=0x03ff1b3d6c973b9de3f7916b8585a4065c53bb34. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block97244113, hash0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec, timestamp2026-10-11T01:43:21.000Z, observed2026-10-11T05:33:29.769Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:11.584Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 686,
+      "id": "surface:c83052d0df292e9b91e259da",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0x119dd7daff816f29d7ee47596ae5e4bdc4299165&fromBlock=90379027&toBlock=97244113&page=1&offset=100",
+        "finding": "SnowScan exact nOPAL token page displays latest25 of31 transactions, including Approve, Transfer, Send, Set Peer, Set Vault, Set Delegate and truncated ownership/enforced-options labels. Routescan exact-address first100 raw logs (page-limited) decode PeerSet, ownership/admin/upgrades, OFTSent/OFTReceived, enforced options, initialization, VaultUpdate, Transfer/Approval, Enter/Exit. Two topics remain unnamed (0x93c09a290de449db41d63ce4cd5cf996d7e4f706ee68a7c46fec23632a70e9c1 and0xdefab8204f3d7db070ae44700a6ce84f9a66ba6b280478ae65e48177cd2cb67e); no event names or adverse meaning invented. This is not a lifetime absence claim. Pinned exact token hook()= 0xb9b833b35640428e09c2d450f36ac4f91f58cb47, implementation=0x03ff1b3d6c973b9de3f7916b8585a4065c53bb34. Verified BlacklistHook beforeTransfer(from) reverts on isPaused or isBlacklisted(from); exact hook isPaused=false at block97244113, hash0x15904587fc392c4b77f6a8e83d7e3910233ffff8c936ac0eb2339aabb93c48ec, timestamp2026-10-11T01:43:21.000Z, observed2026-10-11T05:33:29.769Z. Additional isBlacklisted(address(0))=false at same pin (observed2026-10-11T06:24:11.584Z); no individual holder blacklist census. Verified NestShareOFT implementation exposes hook/setBeforeTransferHook but no separate token-wide pause/rate-limit getter. This does not certify all separate Tellers or every holder can transfer."
+      }
+    },
+    {
+      "_order": 2160,
+      "id": "surface:6b9649e84d300007ee5775e4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.nest.credit/",
+        "finding": "Nest Credit documentation and security pages (docs.nest.credit) fetched on 2026-11-24 and searched for nOPAL, BlackOpal, LiquidStone, Arc, Monad, Robinhood, pause, exploit, or bridge incidents. Zero nOPAL control compromises or active pauses disclosed on Arc, Monad, or Robinhood (distinct from separate legacy nTBILL LayerZero teller pauses); public docs are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2161,
+      "id": "surface:cd595aef1e58857585b6f6c4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Nest, nOPAL, BlackOpal, Plume, and exact contract addresses. Zero Nest/nOPAL matches; KelpDAO (2026-04-18) predates these three post-exposure deployments."
+      }
+    },
+    {
+      "_order": 2162,
+      "id": "surface:7cb7be8588499f0ebe21e5ba",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Nest, nOPAL, and LayerZero. Zero Nest/nOPAL matches; KelpDAO predates these deployments."
+      }
+    },
+    {
+      "_order": 2163,
+      "id": "surface:968c6f9984c4a21c55d05b39",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06 to 2026-05-20) reviewed; this nOPAL NestShareOFT deployment was created strictly after 2026-05-20 (Sept-Oct 2026), excluding exposure during the KelpDAO window."
+      }
+    },
+    {
+      "_order": 2166,
+      "id": "surface:4f4081360a75bb9a314c8ae4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.mainnet.chain.robinhood.com",
+        "finding": "Robinhood nOPAL NestShareOFT 0x119dd7daff816f29d7ee47596ae5e4bdc4299165 creation pinned via Dwellir Robinhood archive at block 77503515 (2026-10-01T16:04:18Z, hash 0x006c855715ffa6151eaf0838c0644af5a4aaef3d1adae508064d9ec2b8f65891, strictly after KelpDAO exposure). Bounded 50,000-block eth_getLogs over [121812742, 121862741] via Robinhood RPC returned 0 admin/pause/role/upgrade matches (bounded empty result, not lifetime proof). Pinned block 121862741 (2026-11-24T01:34:47Z, hash 0x24698e2f5a99e957058d1384b28e8a53a8bcf58e80f4e89ac5fa36a2553ed63f): owner()=0x34e8bb9e0fa50d63bfca1d8e83ddba0d9fd5c062 (TimelockController), endpoint()=0x6f475642a6e85809b1c36fa62763669b1b48dd5b, totalSupply()=5,868.743420 nOPAL."
+      }
+    }
+  ]
+}

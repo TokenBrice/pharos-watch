@@ -1,0 +1,219 @@
+{
+  "entries": [
+    {
+      "_order": 604,
+      "id": "uw-audm-macropod-4234de6738caf3f1",
+      "assetId": "audm-macropod",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:audm-macropod:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:b94b8b726b9a2e21a1167fb1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea65045a534202cf69797c98",
+        "surface:ef0c0fb681e1251b331aaeb4",
+        "surface:e21fc328ed8793d9f30cfa96",
+        "surface:7da603089db94758d0aa6db0",
+        "surface:301305982b0438c28f31b379",
+        "surface:8f08f8d967bdfbc9fe146e96",
+        "surface:c2de40289c531d6d38e1c7b8"
+      ],
+      "rationale": "The maximum end-to-end AUDM issuer redemption settlement time is undisclosed. Clause 21.17 promises only best endeavours to instruct the ADI by the next Business Day and expressly excludes receiving-bank processing; reviewed FAQ, PDS, trust deed and terms disclose no final bank-credit maximum. This instruction target is not a settlement SLA."
+    },
+    {
+      "_order": 605,
+      "id": "uw-audm-macropod-96490048ab803995",
+      "assetId": "audm-macropod",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c726bff886577505c36bee48",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:7a4608b59e5c2dba99344ed3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ea65045a534202cf69797c98",
+        "surface:ef0c0fb681e1251b331aaeb4",
+        "surface:e21fc328ed8793d9f30cfa96",
+        "surface:7da603089db94758d0aa6db0",
+        "surface:301305982b0438c28f31b379",
+        "surface:8f08f8d967bdfbc9fe146e96",
+        "surface:c2de40289c531d6d38e1c7b8"
+      ],
+      "rationale": "maturityDaysMax for the Westpac AUDM Trust Class A Reserve deposit is not disclosed in the reserve verification, trust deed, legal agreement or PDS. The documents identify cash and the named reserve account but do not publish the account’s deposit tenor or contractual maximum maturity. Existing immediate liquidity is preserved; maturity is not encoded as zero."
+    },
+    {
+      "_order": 1992,
+      "id": "xnd-20261106-audm-macropod-capacity",
+      "assetId": "audm-macropod",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:audm-macropod:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4db53e0a1924970980d45389",
+        "source:a4a2a11885c1786d9fe8a42d",
+        "source:21cc00bbd414dd23a9590971"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3add02cb4d801d18208d0ec5",
+        "surface:ea65045a534202cf69797c98",
+        "surface:e18be625ea70f4bef4d51b8d",
+        "surface:21f22edbae1bd6220e80fdd2",
+        "surface:100c8e9eba150c3f301432de",
+        "surface:373eec1fc04be0adf240c731"
+      ],
+      "rationale": "Macropod documents AUDM burning and AUD bank payout for onboarded clients. Its legal terms disclose best endeavours for bank instructions during manual processing and no duty to fund redemptions from its own money; current API docs describe holds without guaranteed release time. No reviewed surface publishes executable capacity, a quantified funded payout facility or a committed completion bound. Trust reserves and 1:1 entitlement are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 640,
+      "id": "source:b94b8b726b9a2e21a1167fb1",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/689be6f8cea5ca69d2deb530/69cb4b412e40a2f45b5e8607_combined-legal-agreement-for-the-macropod-platform-audm-token.pdf",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": "2026-01-09",
+        "location": "Clause 21.17(b)",
+        "excerpt": "The refund might not appear in your Nominated Bank Account the same day as instructed due to the ADI’s processing times and the processing time for your Nominated Bank Account.",
+        "assertion": "Best endeavours concerns next-business-day bank instructions, not a guaranteed maximum final bank credit."
+      }
+    },
+    {
+      "_order": 641,
+      "id": "source:7a4608b59e5c2dba99344ed3",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/69df87da28d300c1b443a0d6/6abf4aae214c978251192bb2_261001%20Catena%20Digital%20Pty%20Ltd%20Reserve%20Verification%20Report%20as%20at%2030th%20Sept%202026.pdf",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Reserve schedule",
+        "excerpt": "Westpac Banking Corporation (ABN 33 007 457 141) Acc: XXXXX4573",
+        "assertion": "Identifies the exact cash reserve bank/account and value, but no deposit maturity maximum."
+      }
+    },
+    {
+      "_order": 2705,
+      "id": "source:4db53e0a1924970980d45389",
+      "value": {
+        "url": "https://www.macropod.com/audm/",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "From dollars to digital and back again, REDEEM.03",
+        "excerpt": "AUDM is returned to the Macropod Platform and burned. AUD is released back to the client via bank transfer.",
+        "assertion": "Describes the exact AUDM burn-to-bank redemption route without an executable payout amount."
+      }
+    },
+    {
+      "_order": 2706,
+      "id": "source:a4a2a11885c1786d9fe8a42d",
+      "value": {
+        "url": "https://docs.macropod.com/legal/combined-legal-agreement-for-the-macropod-platform-audm-token.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-01-09",
+        "location": "Part B, 21.14 and 21.17, page 15",
+        "excerpt": "Macropod is not obliged to pay any part of the Redemption Amount out of its own funds.",
+        "assertion": "The legal agreement limits funding recourse; manual processing uses best endeavours to instruct the bank next business day rather than guarantee completed payment."
+      }
+    },
+    {
+      "_order": 2707,
+      "id": "source:21cc00bbd414dd23a9590971",
+      "value": {
+        "url": "https://docs.macropod.com/guides/redeeming",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-10-20",
+        "location": "Redeeming and withdrawals, held deposits",
+        "excerpt": "Either way there is no payout; the tokens stay where they landed until the hold is resolved.",
+        "assertion": "The current redemption API guide describes compliance/configuration holds that prevent payout, without quantitative capacity or a guaranteed completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1718,
+      "id": "surface:ea65045a534202cf69797c98",
+      "value": "https://www.macropod.com/transparency/"
+    },
+    {
+      "_order": 1719,
+      "id": "surface:ef0c0fb681e1251b331aaeb4",
+      "value": "https://docs.macropod.com/"
+    },
+    {
+      "_order": 1720,
+      "id": "surface:e21fc328ed8793d9f30cfa96",
+      "value": "https://www.macropod.com/frequently-asked-questions"
+    },
+    {
+      "_order": 1721,
+      "id": "surface:7da603089db94758d0aa6db0",
+      "value": "https://cdn.prod.website-files.com/689be6f8cea5ca69d2deb530/69cb4b412e40a2f45b5e8607_combined-legal-agreement-for-the-macropod-platform-audm-token.pdf"
+    },
+    {
+      "_order": 1722,
+      "id": "surface:301305982b0438c28f31b379",
+      "value": "https://cdn.prod.website-files.com/69df87da28d300c1b443a0d6/6abf4aae214c978251192bb2_261001%20Catena%20Digital%20Pty%20Ltd%20Reserve%20Verification%20Report%20as%20at%2030th%20Sept%202026.pdf"
+    },
+    {
+      "_order": 1723,
+      "id": "surface:8f08f8d967bdfbc9fe146e96",
+      "value": "https://www.macropod.com/legal/combined-financial-services-guide.pdf"
+    },
+    {
+      "_order": 1724,
+      "id": "surface:c2de40289c531d6d38e1c7b8",
+      "value": "https://cdn.prod.website-files.com/689be6f8cea5ca69d2deb530/693103ded831fb7a82568a28_250919%20Macropod%20AUDM%20Trust%20deed%20-%20as%20executed-compressed.pdf"
+    },
+    {
+      "_order": 3481,
+      "id": "surface:3add02cb4d801d18208d0ec5",
+      "value": "https://www.macropod.com/audm/"
+    },
+    {
+      "_order": 3482,
+      "id": "surface:e18be625ea70f4bef4d51b8d",
+      "value": "https://www.macropod.com/knowledge-base/how-to-redeem-audm/"
+    },
+    {
+      "_order": 3483,
+      "id": "surface:21f22edbae1bd6220e80fdd2",
+      "value": "https://docs.macropod.com/legal/combined-legal-agreement-for-the-macropod-platform-audm-token.pdf"
+    },
+    {
+      "_order": 3484,
+      "id": "surface:100c8e9eba150c3f301432de",
+      "value": "https://docs.macropod.com/guides/redeeming"
+    },
+    {
+      "_order": 3485,
+      "id": "surface:373eec1fc04be0adf240c731",
+      "value": "https://docs.macropod.com/guides/fiat-transactions"
+    }
+  ]
+}

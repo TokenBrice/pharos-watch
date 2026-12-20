@@ -1,0 +1,355 @@
+{
+  "entries": [
+    {
+      "_order": 579,
+      "id": "uw-zeusd-zoth-64926c40e7f6e3fc",
+      "assetId": "zeusd-zoth",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:bb4c9741fca322ba06efc96e",
+        "source:e21b75f511ed378b7edfa58e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45a9990b4f07782d2bda20e5",
+        "surface:503425a8f77fcaeabad0bee2",
+        "surface:c7585f8c32adbdcac739bcfc",
+        "surface:41dd9448f10ec97eb53c1a2b",
+        "surface:dea7b293c977a7881e12a998",
+        "surface:6401a29356eccc1ee5163d84",
+        "surface:77a2c4704b99be1088206fc8",
+        "surface:e35632ef2f7c5447161b9f5c",
+        "surface:6cf5936f223d005a2ca18150"
+      ],
+      "rationale": "No current dated measured complete reserve composition or continuing whole-liability supply-to-backing reconciliation is disclosed for tracked ZeUSD V1 0x7dc9748da8e762e569f9269f48f69a1a9f8ea761. Successfully fetched issuer-linked dashboard and original issuer announcement give generic RWA categories. Current zToken NAV/biweekly USDZe attestation descriptions belong to a different product and cannot establish either legacy ZeUSD datum. Failed old-document fetches are not the basis for C."
+    },
+    {
+      "_order": 580,
+      "id": "uw-zeusd-zoth-dae38ca4cb30230a",
+      "assetId": "zeusd-zoth",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:bb4c9741fca322ba06efc96e",
+        "source:e21b75f511ed378b7edfa58e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45a9990b4f07782d2bda20e5",
+        "surface:503425a8f77fcaeabad0bee2",
+        "surface:c7585f8c32adbdcac739bcfc",
+        "surface:41dd9448f10ec97eb53c1a2b",
+        "surface:dea7b293c977a7881e12a998",
+        "surface:6401a29356eccc1ee5163d84",
+        "surface:77a2c4704b99be1088206fc8",
+        "surface:e35632ef2f7c5447161b9f5c",
+        "surface:6cf5936f223d005a2ca18150"
+      ],
+      "rationale": "No current dated measured complete reserve composition or continuing whole-liability supply-to-backing reconciliation is disclosed for tracked ZeUSD V1 0x7dc9748da8e762e569f9269f48f69a1a9f8ea761. Successfully fetched issuer-linked dashboard and original issuer announcement give generic RWA categories. Current zToken NAV/biweekly USDZe attestation descriptions belong to a different product and cannot establish either legacy ZeUSD datum. Failed old-document fetches are not the basis for C."
+    },
+    {
+      "_order": 1491,
+      "id": "rs-029-zeusd-zoth-backstop-20261029",
+      "assetId": "zeusd-zoth",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:backstop",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:backstop"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS029 research sprint 2026-10-29 (RS-029)",
+      "sourcesRefs": [
+        "source:e613b4c5b3540ba51b231b5f",
+        "source:3dc4d5ff10aa7d4987cfc6c7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:946a73cc9f648242e32c0681",
+        "surface:49acd4ea512a89606c7deefe",
+        "surface:fa91428146141ed042d5f16a",
+        "surface:ac9016083cfa600927123093",
+        "surface:45a9990b4f07782d2bda20e5",
+        "surface:ae919a48a0af43801ff7d56a",
+        "surface:b76e2a118b4de841801d7058"
+      ],
+      "rationale": "No committed backstop for tracked ZeUSD V1 is published. The issuer's current documentation index and full text export contain no ZeUSD page at all and the former ZeUSD mechanics page now returns its 'does not exist' page; the website and its 33-URL sitemap publish no ZeUSD, reserve-surplus, insurance-fund or recapitalization disclosure. The only backstop-adjacent statement is an opt-in sZOTH staking pool for zVaults, which states no committed size, no legal obligation and no ZeUSD scope. Verified V1 Router source adds no committed shortfall capital."
+    },
+    {
+      "_order": 1492,
+      "id": "rs-029-zeusd-zoth-shutdown-bad-debt-20261029",
+      "assetId": "zeusd-zoth",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:shutdownAndBadDebt",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:shutdownAndBadDebt"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS029 research sprint 2026-10-29 (RS-029)",
+      "sourcesRefs": [
+        "source:63983acad6ef34ca28fecbad",
+        "source:8e88575bf9e82fcb92c6f211",
+        "source:140ba699209224f477554b55"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:946a73cc9f648242e32c0681",
+        "surface:49acd4ea512a89606c7deefe",
+        "surface:434a95acbb8a0f038aea14fd",
+        "surface:ac9016083cfa600927123093",
+        "surface:fa91428146141ed042d5f16a",
+        "surface:45a9990b4f07782d2bda20e5",
+        "surface:ae919a48a0af43801ff7d56a",
+        "surface:b76e2a118b4de841801d7058"
+      ],
+      "rationale": "No global shutdown, bad-debt waterfall, deficit allocation, socialization or recapitalization procedure is published for tracked ZeUSD V1. The issuer's current docs corpus contains no ZeUSD page (the former deployments and mechanics pages return 'does not exist'), its risk disclosure contemplates partial or total loss of capital without any recovery waterfall, and the verified V1 Router exposes only Active/Paused/Emergency admin states with no shutdown, deficit, socialization or insurance logic. An admin pause switch is not a bad-debt waterfall."
+    },
+    {
+      "_order": 1826,
+      "id": "rs2-018-zeusd-zoth-manta-oft-control-20261030",
+      "assetId": "zeusd-zoth",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:zeusd-zoth:012ba792e0006424494d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:zeusd-zoth:012ba792e0006424494d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-018 research sprint 2026-10-30 (RS2-018)",
+      "sourcesRefs": [
+        "source:34804fb5d4b076bf6fc04352"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2477e21048880193a151f59e",
+        "surface:008273744f137223ed6ad2a2",
+        "surface:1e25c5f6089cbca4207e3f78"
+      ],
+      "rationale": "The controlKey digest resolves to the Manta Pacific route manta:0x7dc9748da8e762e569f9269f48f69a1a9f8ea761, the deprecated 'ZeUSD OFT' that Zoth lists under its retired infrastructure. Zoth's contract-deployments page (live path now 404; archived capture read this run) publishes the contract inventory by name and address - including the ZeUSD token, router, Access Controller, the Layer Zero Adapter 0xBf1060028b212896F799CFbaeA1eD4EEbd060978 and the Manta 'ZeUSD OFT' - but no owner, admin role, proxy-admin, peer or DVN binding for any of them, and no retirement/incident attestation for the Manta representation. The ZeUSD product page is likewise unavailable in the current docs tree. The route's authority and claim semantics therefore rest on on-chain reads only and are not published; existing verified findings (single Zoth admin EOA 0x3604582f56565d7060d73829ffb9ebd579218dca on the Ethereum control chain, the 2025-03 mintWithStable incident) are retained as authored and are not asserted to cover the Manta representation."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 626,
+      "id": "source:bb4c9741fca322ba06efc96e",
+      "value": {
+        "url": "https://dune.com/zoth/zoth",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": null,
+        "location": "Text widget 1951712, About ZeUSD",
+        "excerpt": "It is a fully composable, **RWA-backed Collateralised Debt Position (CDP) stable token**, issued on top of high-quality on-chain RWAs such as:",
+        "assertion": "Issuer-linked dashboard describes eligible RWA categories but no measured legacy ZeUSD reserve composition or aggregate financial reconciliation."
+      }
+    },
+    {
+      "_order": 627,
+      "id": "source:e21b75f511ed378b7edfa58e",
+      "value": {
+        "url": "https://docs.zoth.io/zoth/getting-started-1/glossary.md",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": null,
+        "location": "Zoth Proof of Reserve definition",
+        "excerpt": "**Zoth Proof of Reserve:** A contract demonstrating the reserve of invoices for lenders and the community.",
+        "assertion": "This invoice-reserve concept is not a same-clock backing-to-liability reconciliation for tracked ZeUSD V1."
+      }
+    },
+    {
+      "_order": 1877,
+      "id": "source:140ba699209224f477554b55",
+      "value": {
+        "url": "https://docs.zoth.io/zoth/legal-disclaimer/user-responsibilities-and-risk-disclosure.md",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "No Complete Risk Elimination",
+        "excerpt": "Smart contract vulnerabilities, operational failures, market disruptions, regulatory actions, and other adverse events may occur that result in partial or total loss of user capital.",
+        "assertion": "The current risk disclosure contemplates partial or total loss of capital but publishes no deficit-allocation, socialization, recapitalization or global-shutdown procedure for ZeUSD."
+      }
+    },
+    {
+      "_order": 1878,
+      "id": "source:3dc4d5ff10aa7d4987cfc6c7",
+      "value": {
+        "url": "https://docs.zoth.io/zoth/zoth-token/tokenomics.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Protocol layer utilities table - Staked safety module",
+        "excerpt": "An opt-in sZOTH pool backstops a vault shortfall or a zToken de-peg, for an added share of protocol fees.",
+        "assertion": "The only backstop-adjacent disclosure in the current corpus is an opt-in sZOTH staking module for zVaults with no committed capital size, no contractual recapitalization obligation and no ZeUSD V1 scope; the page contains no ZeUSD mention."
+      }
+    },
+    {
+      "_order": 1879,
+      "id": "source:63983acad6ef34ca28fecbad",
+      "value": {
+        "url": "https://docs.zoth.io/zoth/tech-center/contract-deployments.md",
+        "observedAt": "2026-10-29T18:58:00Z",
+        "datumAsOf": null,
+        "location": "Page Not Found response",
+        "excerpt": "The URL `tech-center/contract-deployments` does not exist. This page may have been moved, renamed, or deleted.",
+        "assertion": "The deployment registry that previously listed the deprecated V1 stack has been removed, and the current corpus publishes no replacement shutdown or bad-debt procedure page."
+      }
+    },
+    {
+      "_order": 1880,
+      "id": "source:8e88575bf9e82fcb92c6f211",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xea25b537209ec4aefbc7252c6a49b132639ea677",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "Verified ZeUSD_Router source - contract header state machine",
+        "excerpt": "State Management: - Active: All operations allowed - Paused: No mints/burns - Emergency: Only admin functions",
+        "assertion": "The verified V1 Router implements only Active/Paused/Emergency admin states; its source contains no shutdown, bad-debt waterfall, deficit-allocation, socialization, recapitalization or insurance logic."
+      }
+    },
+    {
+      "_order": 1881,
+      "id": "source:e613b4c5b3540ba51b231b5f",
+      "value": {
+        "url": "https://docs.zoth.io/zoth/products/zeusd-an-omni-chain-and-composable-stable-token/mechanics-of-zeusd.md",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": null,
+        "location": "Page Not Found response",
+        "excerpt": "The URL `products/zeusd-an-omni-chain-and-composable-stable-token/mechanics-of-zeusd` does not exist. This page may have been moved, renamed, or deleted.",
+        "assertion": "The issuer's docs site no longer serves the ZeUSD mechanics page; the documentation index and the 316 KB llms-full export contain no ZeUSD page at all, so no current backstop commitment is published."
+      }
+    },
+    {
+      "_order": 2495,
+      "id": "source:34804fb5d4b076bf6fc04352",
+      "value": {
+        "url": "https://web.archive.org/web/20260519041844/https://docs.zoth.io/zoth/tech-center/contract-deployments",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Contract Deployments - Ethereum Mainnet 'ZeUSD Infrastructure (Depricated)' and Manta Pacific Mainnet",
+        "excerpt": "Layer Zero Adapter 0xBf1060028b212896F799CFbaeA1eD4EEbd060978 ... Manta Pacific Mainnet - ZeUSD Infrastructure (Depricated) - ZeUSD OFT 0x7DC9748DA8E762e569F9269f48F69A1a9F8Ea761",
+        "assertion": "Issuer lists deployed addresses only; no owner, admin, proxy-admin, peer, DVN or retirement attestation is published for the Manta ZeUSD OFT or the Layer Zero Adapter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1672,
+      "id": "surface:45a9990b4f07782d2bda20e5",
+      "value": "https://www.zoth.io/"
+    },
+    {
+      "_order": 1673,
+      "id": "surface:503425a8f77fcaeabad0bee2",
+      "value": "https://docs.zoth.io/zoth/llms.txt"
+    },
+    {
+      "_order": 1674,
+      "id": "surface:c7585f8c32adbdcac739bcfc",
+      "value": "https://docs.zoth.io/zoth/resources-1/onchain-data.md"
+    },
+    {
+      "_order": 1675,
+      "id": "surface:41dd9448f10ec97eb53c1a2b",
+      "value": "https://docs.zoth.io/zoth/security-and-risk-management-framework/oracle-and-attestation-security.md"
+    },
+    {
+      "_order": 1676,
+      "id": "surface:dea7b293c977a7881e12a998",
+      "value": "https://docs.zoth.io/zoth/legal/risk-disclosure.md"
+    },
+    {
+      "_order": 1677,
+      "id": "surface:6401a29356eccc1ee5163d84",
+      "value": "https://docs.zoth.io/zoth/getting-started-1/glossary.md"
+    },
+    {
+      "_order": 1678,
+      "id": "surface:77a2c4704b99be1088206fc8",
+      "value": "https://dune.com/zoth/zoth"
+    },
+    {
+      "_order": 1679,
+      "id": "surface:e35632ef2f7c5447161b9f5c",
+      "value": "https://eth.blockscout.com/api/v2/addresses/0x7dc9748da8e762e569f9269f48f69a1a9f8ea761"
+    },
+    {
+      "_order": 1680,
+      "id": "surface:6cf5936f223d005a2ca18150",
+      "value": "https://www.prnewswire.com/news-releases/zoths-zeusd-off-to-a-strong-start-reaching-over-27m-in-tvl-within-6-weeks-in-its-beta-launch--public-access-set-for-march-1st-302385678.html"
+    },
+    {
+      "_order": 3011,
+      "id": "surface:434a95acbb8a0f038aea14fd",
+      "value": "https://docs.zoth.io/zoth/tech-center/contract-deployments.md"
+    },
+    {
+      "_order": 3012,
+      "id": "surface:49acd4ea512a89606c7deefe",
+      "value": "https://docs.zoth.io/zoth/llms-full.txt"
+    },
+    {
+      "_order": 3013,
+      "id": "surface:946a73cc9f648242e32c0681",
+      "value": "https://docs.zoth.io/zoth/sitemap.md"
+    },
+    {
+      "_order": 3014,
+      "id": "surface:ac9016083cfa600927123093",
+      "value": "https://docs.zoth.io/zoth/legal-disclaimer/user-responsibilities-and-risk-disclosure.md"
+    },
+    {
+      "_order": 3015,
+      "id": "surface:ae919a48a0af43801ff7d56a",
+      "value": "https://www.zoth.io/sitemap.xml"
+    },
+    {
+      "_order": 3016,
+      "id": "surface:b76e2a118b4de841801d7058",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xea25b537209ec4aefbc7252c6a49b132639ea677"
+    },
+    {
+      "_order": 3017,
+      "id": "surface:fa91428146141ed042d5f16a",
+      "value": "https://docs.zoth.io/zoth/zoth-token/tokenomics.md"
+    },
+    {
+      "_order": 3373,
+      "id": "surface:2477e21048880193a151f59e",
+      "value": "https://docs.zoth.io/zoth/tech-center/contract-deployments"
+    },
+    {
+      "_order": 3374,
+      "id": "surface:008273744f137223ed6ad2a2",
+      "value": "https://web.archive.org/web/20260519041844/https://docs.zoth.io/zoth/tech-center/contract-deployments"
+    },
+    {
+      "_order": 3375,
+      "id": "surface:1e25c5f6089cbca4207e3f78",
+      "value": "https://docs.zoth.io/zoth/products/zeusd-an-omni-chain-and-composable-stable-token"
+    }
+  ]
+}

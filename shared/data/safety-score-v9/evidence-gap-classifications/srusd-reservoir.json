@@ -1,0 +1,125 @@
+{
+  "entries": [
+    {
+      "_order": 306,
+      "id": "uw-srusd-reservoir-4edf2d35926056b4",
+      "assetId": "srusd-reservoir",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:da704feaa0c86c315b6f5b9b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:ba24948c147d6d39e84ab587"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b01ceae954f2a1bfe72a695a",
+        "surface:bc2e3d3c417e648861946e1b",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:18b4d96414ef5a6da3f21fa7",
+        "surface:f07a44cb3a7a946f4666d464",
+        "surface:a7014b7fb6a21a2f2df3ddda",
+        "surface:c0803a48721c62dd6ae39fdd"
+      ],
+      "rationale": "The direct rUSD reserve claim has no maximum whole-position cash-realization horizon. On-demand/anytime PSM marketing is explicitly conditional on liquidity; issuer terms admit a time lag and reserve sales without bounding it. Savings, proof-of-reserves, adapter docs, legal/risk terms and audit archive do not give an unconditional full-slice realization deadline."
+    },
+    {
+      "_order": 841,
+      "id": "uw-srusd-reservoir-5b500b881a0b17e7",
+      "assetId": "srusd-reservoir",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T08:26:58Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (R04)",
+      "sourcesRefs": [
+        "source:1a593cf6c0aee9f888605804",
+        "source:e74fb4801e39c5fb114da702"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:b01ceae954f2a1bfe72a695a",
+        "surface:bc2e3d3c417e648861946e1b",
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:18b4d96414ef5a6da3f21fa7",
+        "surface:f07a44cb3a7a946f4666d464",
+        "surface:f005cfdbf24bfc81cece042c",
+        "surface:a7014b7fb6a21a2f2df3ddda",
+        "surface:1cd1ab379d50079dee22f01a",
+        "surface:1e5554947cc2924cf463bd28",
+        "surface:e022736a310cb0da855533df",
+        "surface:e74c8e9176bf3a4b0b77d599"
+      ],
+      "rationale": "The exact missing datum is the supervisory regime over srUSD native issuance and its whole-supply liability reconciliation. Exhaustive issuer documentation, transparency, legal, audit and contract review discloses governance, balances and smart-contract security audits but no prudential supervisor or independent financial assurance engagement. Regulator-index searches identify no token-specific regime; CIMA interactive register is CAPTCHA-blocked and is not claimed as a negative result. Keep supervision unknown; do not infer none or inherit a reserve asset manager licence."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 359,
+      "id": "source:ba24948c147d6d39e84ab587",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/terms-of-service.md",
+        "observedAt": "2026-10-03T22:56:24Z",
+        "datumAsOf": "2024-08-23",
+        "location": "Generation and Redemption of rUSD",
+        "excerpt": "redemption transactions may be subject to a time lag if there is insufficient USDC in the Peg Stability Model smart contract and other assets held in the Protocol reserves must be sold or redeemed to fund such redemptions.",
+        "assertion": "rUSD cash realization depends on PSM funding and sales/redemptions of other reserve assets."
+      }
+    },
+    {
+      "_order": 951,
+      "id": "source:1a593cf6c0aee9f888605804",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/proof-of-reserves.md",
+        "observedAt": "2026-10-05T08:11:40Z",
+        "datumAsOf": null,
+        "location": "Proof of Reserves / Liabilities / srUSD - Savings",
+        "excerpt": "Users can mint srUSD with rUSD to earn yield from the protocol, which will be determined by Reservoir governance.",
+        "assertion": "Describes native srUSD issuance and balance-sheet governance, but names no srUSD prudential supervisor or independent whole-supply financial assurance engagement."
+      }
+    },
+    {
+      "_order": 952,
+      "id": "source:e74fb4801e39c5fb114da702",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/audits.md",
+        "observedAt": "2026-10-05T08:11:40Z",
+        "datumAsOf": null,
+        "location": "Audits introduction and audit inventory",
+        "excerpt": "The Reservoir protocol has successfully completed four audits by Halborn (a leading security auditing firm).",
+        "assertion": "Disclosed audits are smart-contract security reviews, not an issuer-wide prudential or financial-attestation supervisory regime."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2391,
+      "id": "surface:1cd1ab379d50079dee22f01a",
+      "value": "https://files.gitbook.com/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FuV2CWL0AZicnZxx3SgUP%2Fuploads%2FLNmg84HNDNlNKagf9jLo%2FReservoir%20Protocol%20-%20lz-bridge%20_%20SSC.pdf?alt=media&token=168abe3d-0650-454c-bfa5-592b7c08ad83"
+    },
+    {
+      "_order": 2392,
+      "id": "surface:e022736a310cb0da855533df",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x738d1115b90efa71ae468f1287fc864775e23a31"
+    },
+    {
+      "_order": 2393,
+      "id": "surface:e74c8e9176bf3a4b0b77d599",
+      "value": "https://www.cima.ky/search-entities-cima?search=Reservoir%20Foundation"
+    }
+  ]
+}

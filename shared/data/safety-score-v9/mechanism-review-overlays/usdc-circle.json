@@ -1,0 +1,38 @@
+{
+  "overlays": [
+    {
+      "_order": 23,
+      "assetId": "usdc-circle",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Circle USDC Terms (segregated accounts, holder redemption assignment, and eligibility conditions; updated 2025-12-12)",
+          "url": "https://www.circle.com/legal/usdc-terms"
+        },
+        {
+          "label": "Deloitte USDC examination report for May 2026 (itemized reserve assets, segregated-account definition, and assets/liabilities reconciliation)",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20May%2026.pdf"
+        },
+        {
+          "label": "Circle USDC reserve and custody disclosure (Circle Reserve Fund, BNY Mellon custody, BlackRock management, and regulated-bank cash)",
+          "url": "https://www.circle.com/usdc"
+        },
+        {
+          "label": "Circle Internet Group 2025 Form 10-K (beneficial ownership, bankruptcy-treatment uncertainty, reserve allocation, custodians, and no-encumbrance policy)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1876042/000187604226000062/crcl-20251231.htm"
+        }
+      ],
+      "notes": "Circle Internet Financial, LLC's USDC Terms state that reserves are held in Segregated Accounts apart from corporate funds, on behalf of and for the benefit of users, and transfer to each subsequent holder an eligibility-conditioned right to redeem through Circle Mint. Deloitte's May 2026 examination defines the Circle Reserve Fund NAV and unencumbered Segregated Accounts held on behalf of USDC holders, itemizes the reserve assets, and reconciles them to circulation. Circle's 2025 Form 10-K says holders have absolute beneficial ownership while Circle retains bare legal title and states Circle's position that reserves should remain outside its bankruptcy estate, but also acknowledges that no court has determined this treatment and a court could treat holders as general unsecured creditors. Claim and segregation are therefore adequate rather than strong. The same filing reports approximately 88% of USDC reserves in the BlackRock-managed Circle Reserve Fund custodied by The Bank of New York Mellon, with the remainder distributed across several banks, primarily GSIBs and including six FDIC-insured institutions; it also states that reserves are not lent, borrowed against, or encumbered. Custody continuity is adequate. Individual cash-bank identities and shares, explicit custodian-failure replacement terms, and the concentration at BNY Mellon remain unresolved.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

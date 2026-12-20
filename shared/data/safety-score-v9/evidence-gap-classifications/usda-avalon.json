@@ -1,0 +1,470 @@
+{
+  "entries": [
+    {
+      "_order": 157,
+      "id": "uw-usda-avalon-562277338bc21fa9",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:38cf5076ac470c382d629a6a",
+        "source:14ee5e28bc8f9e45d31dd0bc",
+        "source:7bf9732d4ea3ef59d8d61c67"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8571f769ea7ba3c28d2bbdbd",
+        "surface:8b8d7ef9bba58cfeaa01194c",
+        "surface:8162833a4230750937e7079b",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "No current whole-asset reserve composition is published for USDa. The current CeDeFi risk page discloses LTV/liquidation parameters, the operator liquidation workflow and custody brand names, not a dated holdings split; the terms publish no reserve or transparency disclosure at all. The documentation corpus index lists 33 pages with no reserve, attestation, transparency or proof-of-reserves page, and the issuer's current publication feed adds no composition update. The previously cited cdp-usda risk path now returns Page Not Found, with the Cedefi-lending risk page reviewed here offered as its suggested replacement. On-chain adapter balances do not measure the full CeDeFi book, and no constituent shares are inferred."
+    },
+    {
+      "_order": 1569,
+      "id": "rs-094-usda-avalon-shutdown-bad-debt-20261029",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:shutdownAndBadDebt",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:shutdownAndBadDebt"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:2f3cc7a1f797a0a5acb078b6",
+        "source:abcb949874a35b2480d23ca6",
+        "source:9cedd7002fe4eb9388283dd2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8571f769ea7ba3c28d2bbdbd",
+        "surface:8b8d7ef9bba58cfeaa01194c",
+        "surface:8162833a4230750937e7079b",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "Avalon publishes only the liquidation workflow and LTV ladder, and its terms disclaim liability with a 1,000 SGD cap and no refunds. Neither the current CeDeFi risk page nor the terms state a shutdown/termination waterfall, a residual or bad-debt allocation between holders and the operator, a holder priority, or a global settlement obligation. The documentation corpus index (33 pages, no transparency, reserve, attestation or termination page) and the current publication feed add nothing. The shutdownAndBadDebt input is issuer-unpublished, not a research omission."
+    },
+    {
+      "_order": 1805,
+      "id": "rs2-016-usda-movement-lane-incident-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:54008df63189cca4b4e3",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usda-avalon:54008df63189cca4b4e3"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "USDa's Movement satellite is a LayerZero OFT lane movement:0x48b904a97eafd065ced05168ec44638a63e1e3bcaec49699f6b8dabbd1424650 with a known per-chain OFT owner (movement:0x60e7d2fa84c5231e0fb11021b53edd2da49bfd5f13d1da8bcb7351b6795bdde1), unbounded cap semantics, deployment-scoped economic loss and 25.20% of attributed supply; its sole unresolved factor is deployment-scoped incident state. Avalon's documentation corpus index lists no route, controller-authority, peer/DVN or incident page, the current CeDeFi risk page publishes only LTV/liquidation parameters, the liquidation workflow and custody provider names, and the ten latest posts of the issuer's publication feed add no USDa control or incident disclosure. The deployment-scoped incident disposition is therefore issuer-unpublished, not a research omission."
+    },
+    {
+      "_order": 1806,
+      "id": "rs2-016-usda-bsc-lane-incident-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:00295af547886e62ba74",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usda-avalon:00295af547886e62ba74"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "USDa's BSC satellite is a LayerZero OFT lane bsc:0x9356086146be5158e98ad827e21b5cf944699894 with a known per-chain OFT owner (bsc:0x423e47f9bcb654b4aeac93fb5dbd710850e17ab4), unbounded cap semantics, deployment-scoped economic loss and 7.62% of attributed supply; its sole unresolved factor is deployment-scoped incident state. Avalon's documentation corpus index lists no route, controller-authority, peer/DVN or incident page, the current CeDeFi risk page publishes only LTV/liquidation parameters, the liquidation workflow and custody provider names, and the ten latest posts of the issuer's publication feed add no USDa control or incident disclosure. The deployment-scoped incident disposition is therefore issuer-unpublished, not a research omission."
+    },
+    {
+      "_order": 1807,
+      "id": "rs2-016-usda-klaytn-lane-incident-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:f7a092007881d98071e6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usda-avalon:f7a092007881d98071e6"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "USDa's Klaytn satellite is a LayerZero OFT lane klaytn:0xdc3cf1961b08da169b078f7df6f26676bf6a4ff6 with a known per-chain OFT owner (klaytn:0x8773c75c83d497135cef197bd862930a04da77ff), unbounded cap semantics, deployment-scoped economic loss and 5.16% of attributed supply; its sole unresolved factor is deployment-scoped incident state. Avalon's documentation corpus index lists no route, controller-authority, peer/DVN or incident page, the current CeDeFi risk page publishes only LTV/liquidation parameters, the liquidation workflow and custody provider names, and the ten latest posts of the issuer's publication feed add no USDa control or incident disclosure. The deployment-scoped incident disposition is therefore issuer-unpublished, not a research omission."
+    },
+    {
+      "_order": 1808,
+      "id": "rs2-016-usda-berachain-lane-incident-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:b4f8b5e512f771571a5c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usda-avalon:b4f8b5e512f771571a5c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "USDa's Berachain satellite is a LayerZero OFT lane berachain:0xff12470a969dd362eb6595ffb44c82c959fe9acc with a known per-chain OFT owner (berachain:0x28367d583cc6bdfc7b4657cc3b462b6c8984f01b), unbounded cap semantics, deployment-scoped economic loss and 1.85% of attributed supply; its sole unresolved factor is deployment-scoped incident state. Avalon's documentation corpus index lists no route, controller-authority, peer/DVN or incident page, the current CeDeFi risk page publishes only LTV/liquidation parameters, the liquidation workflow and custody provider names, and the ten latest posts of the issuer's publication feed add no USDa control or incident disclosure. The deployment-scoped incident disposition is therefore issuer-unpublished, not a research omission."
+    },
+    {
+      "_order": 1809,
+      "id": "rs2-016-usda-deployment-controls-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "The USDa aggregate control inventory remains bounded after reviewing the documentation corpus index, the current CeDeFi risk page and the publication feed: seventeen satellite OFT lanes carry a per-chain contract authority but no deployment-scoped incident state, and the issuer publishes no route table, controller or signer semantics, peer/DVN configuration, incident register or aggregate control register. Known authority, unbounded cap semantics and material supply shares are retained; no safe-authority, zero-incident or complete-execution-reach conclusion is inferred."
+    },
+    {
+      "_order": 1810,
+      "id": "rs2-016-usda-movement-lane-incident-state-factor-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:54008df63189cca4b4e3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "movement:0x48b904a97eafd065ced05168ec44638a63e1e3bcaec49699f6b8dabbd1424650",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "The deployment-scoped incidentState factor for the USDa Movement OFT lane movement:0x48b904a97eafd065ced05168ec44638a63e1e3bcaec49699f6b8dabbd1424650 (owner movement:0x60e7d2fa84c5231e0fb11021b53edd2da49bfd5f13d1da8bcb7351b6795bdde1) is unresolved because the issuer publishes no disposition for it: the documentation corpus index lists no route, control or incident page, the current CeDeFi risk page covers only risk parameters, the liquidation workflow and custody provider names, and the current publication feed carries no USDa control or incident disclosure. This is the same researched nondisclosure recorded for the paired deployment-control gap; no zero-incident or safe-authority conclusion is inferred."
+    },
+    {
+      "_order": 1811,
+      "id": "rs2-016-usda-bsc-lane-incident-state-factor-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:00295af547886e62ba74",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "bsc:0x9356086146be5158e98ad827e21b5cf944699894",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "The deployment-scoped incidentState factor for the USDa BSC OFT lane bsc:0x9356086146be5158e98ad827e21b5cf944699894 (owner bsc:0x423e47f9bcb654b4aeac93fb5dbd710850e17ab4) is unresolved because the issuer publishes no disposition for it: the documentation corpus index lists no route, control or incident page, the current CeDeFi risk page covers only risk parameters, the liquidation workflow and custody provider names, and the current publication feed carries no USDa control or incident disclosure. This is the same researched nondisclosure recorded for the paired deployment-control gap; no zero-incident or safe-authority conclusion is inferred."
+    },
+    {
+      "_order": 1812,
+      "id": "rs2-016-usda-klaytn-lane-incident-state-factor-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:f7a092007881d98071e6",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "klaytn:0xdc3cf1961b08da169b078f7df6f26676bf6a4ff6",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "The deployment-scoped incidentState factor for the USDa Klaytn OFT lane klaytn:0xdc3cf1961b08da169b078f7df6f26676bf6a4ff6 (owner klaytn:0x8773c75c83d497135cef197bd862930a04da77ff) is unresolved because the issuer publishes no disposition for it: the documentation corpus index lists no route, control or incident page, the current CeDeFi risk page covers only risk parameters, the liquidation workflow and custody provider names, and the current publication feed carries no USDa control or incident disclosure. This is the same researched nondisclosure recorded for the paired deployment-control gap; no zero-incident or safe-authority conclusion is inferred."
+    },
+    {
+      "_order": 1813,
+      "id": "rs2-016-usda-berachain-lane-incident-state-factor-20261030",
+      "assetId": "usda-avalon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usda-avalon:b4f8b5e512f771571a5c",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "berachain:0xff12470a969dd362eb6595ffb44c82c959fe9acc",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:55Z",
+      "reviewer": "RS2-016 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:8f839c6f00dcfa54ce4a2090",
+        "source:c6a3f78b36e29a6b8f09afb0",
+        "source:5cc51f2630ddfb78ca757d0a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a994bd0e100108869ea39d9",
+        "surface:60472910bd28fdf7ac35d641",
+        "surface:288832437fea31511bdaaadf",
+        "surface:36207002934d5b0da9c66a35"
+      ],
+      "rationale": "The deployment-scoped incidentState factor for the USDa Berachain OFT lane berachain:0xff12470a969dd362eb6595ffb44c82c959fe9acc (owner berachain:0x28367d583cc6bdfc7b4657cc3b462b6c8984f01b) is unresolved because the issuer publishes no disposition for it: the documentation corpus index lists no route, control or incident page, the current CeDeFi risk page covers only risk parameters, the liquidation workflow and custody provider names, and the current publication feed carries no USDa control or incident disclosure. This is the same researched nondisclosure recorded for the paired deployment-control gap; no zero-incident or safe-authority conclusion is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2241,
+      "id": "source:2f3cc7a1f797a0a5acb078b6",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-lending/risk-management.md",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Liquidation Process (CeDeFi Lending > Risk Management)",
+        "excerpt": "In case of a liquidation event, the following steps will take place: 1. Account Restrictions: Users will be temporarily unable to withdraw collateral until the liquidation process is completed. 2. Collateral Liquidation: Collateral is sold on centralized exchanges, minimizing market impact through Avalon's high-frequency trading algorithm. 3. Account Updates: After liquidation, user accounts will be updated to reflect the changes in the collateral and loan amounts.",
+        "assertion": "The complete loss-handling disclosure is an operating liquidation workflow with LTV/liquidation/recovery-LTV parameters; it publishes no shutdown state, no residual-loss allocation and no global settlement obligation."
+      }
+    },
+    {
+      "_order": 2242,
+      "id": "source:abcb949874a35b2480d23ca6",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/resources/terms-and-conditions.md",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "§9 Limitation of Liability (Terms and Conditions, last updated July 17, 2025)",
+        "excerpt": "In no event shall Avalon Finance's aggregate liability arising out of or in connection with the Site or Interface exceed one thousand Singapore Dollars (1,000.00 SGD).",
+        "assertion": "The issuer terms disclaim and cap liability and separately state that transactions are final with no refunds; they publish no residual-loss waterfall, holder priority, or termination settlement terms."
+      }
+    },
+    {
+      "_order": 2243,
+      "id": "source:9cedd7002fe4eb9388283dd2",
+      "value": {
+        "url": "https://medium.com/feed/@avalonlabs",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Publication feed, 10 visible entries dated 2026-10-12 to 2026-10-29",
+        "excerpt": "Regulators Just Defined Stablecoin Redemption. Yield Products Should Too. Thu, 29 Oct 2026 02:53:03 GMT",
+        "assertion": "The issuer's current publication feed carries market commentary and weekly reports only; no visible entry publishes a shutdown, bad-debt, or settlement-allocation design."
+      }
+    },
+    {
+      "_order": 2244,
+      "id": "source:38cf5076ac470c382d629a6a",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-lending/risk-management.md",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "The risk parameters for supported collaterals",
+        "excerpt": "| Assets | Max LTV | Liquidation Threshold | Recovery LTV | | FBTC | 60% | 90% | 80% |",
+        "assertion": "The current risk page publishes collateral eligibility parameters for FBTC and custody provider names only; it states no dated collateral balance, deposit split, or supply-weighted composition."
+      }
+    },
+    {
+      "_order": 2245,
+      "id": "source:14ee5e28bc8f9e45d31dd0bc",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/resources/terms-and-conditions.md",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "§8 Disclosures and Disclaimers",
+        "excerpt": "Avalon Finance does not operate an exchange platform, nor does it provide trade execution, clearing services, or have any oversight, involvement, or control over transactions conducted through the Interface.",
+        "assertion": "The issuer terms contain no reserve, collateral, attestation, or transparency disclosure; they disclaim operating the protocol."
+      }
+    },
+    {
+      "_order": 2246,
+      "id": "source:7bf9732d4ea3ef59d8d61c67",
+      "value": {
+        "url": "https://medium.com/feed/@avalonlabs",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Publication feed, 10 visible entries dated 2026-10-12 to 2026-10-29",
+        "excerpt": "Regulators Just Defined Stablecoin Redemption. Yield Products Should Too. Thu, 29 Oct 2026 02:53:03 GMT",
+        "assertion": "The issuer's current publication feed carries no reserve, collateral or attestation update in its visible entries."
+      }
+    },
+    {
+      "_order": 2477,
+      "id": "source:8f839c6f00dcfa54ce4a2090",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-lending/risk-management.md",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "CeDeFi Lending > Risk Management > risk parameters table, Liquidation Process, Custody Solutions",
+        "excerpt": "Avalon collaborates with industry-leading custody solution providers, such as Cobo, Fireblock, and Coinbase Prime, to safeguard protocol assets. All custody addresses are fully transparent and can be reviewed by users for peace of mind.",
+        "assertion": "Publishes LTV/liquidation parameters, the centralized-exchange liquidation workflow and custody provider brand names; it discloses no route table, controller authority, signer threshold, peer/DVN configuration, incident register or deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2478,
+      "id": "source:c6a3f78b36e29a6b8f09afb0",
+      "value": {
+        "url": "https://docs.avalonfinance.xyz/llms.txt",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": null,
+        "location": "Avalon Labs Documentation corpus index (llms.txt)",
+        "excerpt": "Avalon V4 - Introduction to Avalon Labs - Why Avalon Labs - FAQ ... CeDeFi Lending - How to Use CeDeFi Lending - Risk Management - Interest Rate Model ... On-Chain Lending Audits ... Terms and Conditions ... Disclaimer ... Private Policy",
+        "assertion": "Indexes the whole 33-page documentation corpus with no route/deployment-control, incident, transparency, attestation or proof-of-reserves page for USDa."
+      }
+    },
+    {
+      "_order": 2479,
+      "id": "source:5cc51f2630ddfb78ca757d0a",
+      "value": {
+        "url": "https://medium.com/feed/@avalonlabs",
+        "observedAt": "2026-10-30T11:03:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Avalon Labs Medium feed, ten latest items (16-30 October 2026)",
+        "excerpt": "A Fed That Won't Signal: Planning Yield Without Forward Guidance ... BITCOIN CAPITAL MARKET WEEKLY REPORT ... Regulators Just Defined Stablecoin Redemption. Yield Products Should Too. ... Case by Case: What the OCC's Final Rule Means for Stablecoin Yield",
+        "assertion": "The current publication feed's ten latest posts are market and regulatory commentary; none discloses USDa route controls, controller authority, peer/DVN configuration, an incident register or a deployment-scoped incident disposition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3226,
+      "id": "surface:8571f769ea7ba3c28d2bbdbd",
+      "value": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-lending/risk-management.md"
+    },
+    {
+      "_order": 3227,
+      "id": "surface:8b8d7ef9bba58cfeaa01194c",
+      "value": "https://docs.avalonfinance.xyz/resources/terms-and-conditions.md"
+    },
+    {
+      "_order": 3228,
+      "id": "surface:8162833a4230750937e7079b",
+      "value": "https://docs.avalonfinance.xyz/sitemap.md"
+    },
+    {
+      "_order": 3229,
+      "id": "surface:36207002934d5b0da9c66a35",
+      "value": "https://medium.com/feed/@avalonlabs"
+    },
+    {
+      "_order": 3365,
+      "id": "surface:2a994bd0e100108869ea39d9",
+      "value": "https://docs.avalonfinance.xyz/"
+    },
+    {
+      "_order": 3366,
+      "id": "surface:60472910bd28fdf7ac35d641",
+      "value": "https://docs.avalonfinance.xyz/llms.txt"
+    },
+    {
+      "_order": 3367,
+      "id": "surface:288832437fea31511bdaaadf",
+      "value": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-lending/risk-management"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 32,
+      "assetId": "rlusd-ripple",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Ripple Stablecoin Terms (reserve segregation and denial of holder property interests)",
+          "url": "https://ripple.com/legal/stablecoin/"
+        },
+        {
+          "label": "Deloitte RLUSD examination report for May 2026 (segregated reserve reconciliation)",
+          "url": "https://cdn.sanity.io/files/ior4a5y3/production/00bb3899f244c392ab77e55e65dee33cf271dfce.pdf/RLUSD_Attestation_Report_-_May_2026_Final.pdf"
+        },
+        {
+          "label": "Ripple press release: Ripple Selects BNY to Custody Ripple USD Reserves (2025-07-09)",
+          "url": "https://ripple.com/ripple-press/ripple-selects-bny-to-custody-ripple-usd-reserves/"
+        }
+      ],
+      "notes": "Carried forward from the 2026-07-19 review and re-verified against live sources on 2026-07-20: Ripple's RLUSD User Terms (last updated 2024-10-03) require the reserve to be maintained at no less than 100% of outstanding RLUSD in accounts segregated from SCTC's other assets at depository institutions and securities custodians, but expressly state that RLUSD conveys no direct or indirect property interest in or right to withdraw reserve assets, that no trust or fiduciary services are provided to users, and that the holder redemption right is conditioned on becoming a Ripple Customer; the governing terms therefore contradict the direct reserve-asset claim required for a higher tier, so claim and segregation stays weak. Custody continuity stays limited: Ripple's July 9, 2025 press release names The Bank of New York Mellon as the primary reserve custodian, the terms covenant segregated accounts, and Deloitte's May 2026 examination confirms the reserve is segregated from SCTC's proprietary assets and held in custody with U.S. state or federally chartered depository institutions and custodians approved in advance in writing by the DFS. NOT established: the remaining depository institutions and custodians are not publicly identified, and custody allocation shares, substitute-custodian or failure-recovery arrangements, and reserve-wide non-rehypothecation protections remain undisclosed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

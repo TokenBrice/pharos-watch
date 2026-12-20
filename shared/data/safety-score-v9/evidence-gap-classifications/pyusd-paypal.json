@@ -1,0 +1,85 @@
+{
+  "entries": [
+    {
+      "_order": 717,
+      "id": "uw-pyusd-paypal-81f4dc01be7bf26e",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:78d2dcff04be18da849b2698",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-04T22:03:48Z",
+      "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+      "sourcesRefs": [
+        "source:fe29d59ee36818add46622b5",
+        "source:662a17e6e69851fe9a40507b",
+        "source:064691a71c6ab1e8e16002c5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40b1a2ace1f0d8d880821c44",
+        "surface:e3706288f6e7bd890aa4b79e",
+        "surface:ecef96acf5ebbecde0694e2b",
+        "surface:e07feda363f17dddab9eff72",
+        "surface:7deb8c8abb3f764367005af5",
+        "surface:96441a8c07660c68af13f08d"
+      ],
+      "rationale": "The September 30 report, signed October 23, records USD 100,413,388 cash including USD 100,160,089 uninsured demand deposits, without an all-account numerical maturity maximum. The report-wide applied GENIUS deposit criterion supports the separately authored maturity-not-applicable bound; it does not turn an on-demand bank claim into zero-day debt. The re-read stablecoin terms and deposit-placement disclosures add no numerical tenor schedule. Preserve the bank-deposit class and leave maturityDaysMax absent."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 767,
+      "id": "source:662a17e6e69851fe9a40507b",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions",
+        "observedAt": "2026-10-03T23:46:41Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Section 3.2.1.1, Cash Management",
+        "excerpt": "fiat currency held in FDIC-insured bank accounts",
+        "assertion": "The permitted cash category and segregation terms do not impose an all-account numerical deposit maturity maximum."
+      }
+    },
+    {
+      "_order": 768,
+      "id": "source:064691a71c6ab1e8e16002c5",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/fdic-pass-through-insurance-disclosures",
+        "observedAt": "2026-10-03T23:46:41Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Depositories and deposit placement networks",
+        "excerpt": "Paxos may utilize deposit placement networks operated by IntraFi Network LLC and Reich & Tang Deposit Solutions, LLC",
+        "assertion": "The legal bank/network roster is not a PYUSD-specific account-tenor schedule and does not supply the whole cash-slice maturity maximum."
+      }
+    },
+    {
+      "_order": 2695,
+      "id": "source:fe29d59ee36818add46622b5",
+      "value": {
+        "url": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf",
+        "observedAt": "2026-11-04T22:03:48Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Exhibit B, Cash, p.7",
+        "excerpt": "the uninsured FDIC demand deposits at commercial banks totaled $71,844,794 and $100,160,089, respectively.",
+        "assertion": "The September report identifies USD 100,413,388 total cash and USD 100,160,089 uninsured demand deposits; it gives no numerical contractual maturity maximum for the whole cash category."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2039,
+      "id": "surface:e3706288f6e7bd890aa4b79e",
+      "value": "https://framerusercontent.com/assets/VdMoM8qevL5j7tgTTmLhkemRdY.pdf"
+    },
+    {
+      "_order": 3474,
+      "id": "surface:96441a8c07660c68af13f08d",
+      "value": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 337,
+      "assetId": "jpysc-sbi-startale",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "SBI Shinsei Trust current statutory product and June30 balance disclosure, recovered in browser October1",
+          "url": "https://www.shinseitrust.com/stablecoin/jpysc.html"
+        },
+        {
+          "label": "Current JPYSC governing terms updated June30 2026, sections4,6,13,14",
+          "url": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260630.pdf"
+        },
+        {
+          "label": "September7 primary JPYSC partial JGB investment and issuance disclosure",
+          "url": "https://www.sbigroup.co.jp/news/pdf/group/2026/0907_a.pdf"
+        }
+      ],
+      "notes": "Re-reviewed October1 against the trustee statutory page, its actual current June30 governing terms (26pages), and September7 primary release. Existing limited component grades are retained. The terms document direct holder redemption, trust-property bankruptcy separation, successor appointment by the income beneficiary or court, six-month resignation notice and asset/record handover. Thus successor procedures are not undisclosed. Deposit-bank identities/allocations, JGB custody venue and current full reserve split remain unavailable. Section14 offers trust-property reporting on beneficiary request rather than routine public delivery. The latest public exact deposit/circulation table is June30 (JPY10,008,304,794 deposits against JPY10,008,294,794 issuance); September7 gives only JPY1B short-term JGBs and approximateJPY20.1B issuance, not a full cash/JGB allocation. These are different dates and cannot be combined into current95.02%cash. No independent audit or assurance upgrade is claimed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

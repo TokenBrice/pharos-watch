@@ -1,0 +1,316 @@
+{
+  "entries": [
+    {
+      "_order": 210,
+      "id": "uw-wsrusd-reservoir-8cec754c1ce9146b",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R40)",
+      "sourcesRefs": [
+        "source:80e103a9f22564fb52d01c7a",
+        "source:5505bc9a572cfdfdfcadac88",
+        "source:cb386300abe7b8174a4d14fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:b01ceae954f2a1bfe72a695a",
+        "surface:bc2e3d3c417e648861946e1b",
+        "surface:18b4d96414ef5a6da3f21fa7",
+        "surface:f07a44cb3a7a946f4666d464",
+        "surface:a7014b7fb6a21a2f2df3ddda",
+        "surface:1e5554947cc2924cf463bd28",
+        "surface:fbfffa5877b9f09daacf6b75"
+      ],
+      "rationale": "wsrUSD-specific holder legal segregation and insolvency/bridge-escrow rights are not published on the product, reserve, legal or audit/deployment surfaces. Canonical burn/mint accounting proves no idle rUSD deposit; it does not establish the complete wrapper-local custody dimension across representations. Interface wallet non-custody and upstream Foundation reserve-creditor warnings cannot supply those local rights. Preserve unknown segregation and the existing adverse upstream annotations; no fully-onchain whole-allocation exemption is claimed."
+    },
+    {
+      "_order": 215,
+      "id": "uw-wsrusd-reservoir-0a4187d97561642d",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1f3a917f5d1e57e8cbfaa577",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:05:58Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R76)",
+      "sourcesRefs": [
+        "source:1e8d2224de27d857e40db524",
+        "source:64c8c78aa26fe165313c6a7e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:1646c3bb70a16c9c7d8f414b",
+        "surface:bfed8fdae3060db47cb8114b",
+        "surface:bf2f56c58d93c287ec9f2408",
+        "surface:39d54a41554080c6a5427642",
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:fbfffa5877b9f09daacf6b75"
+      ],
+      "rationale": "The whole rUSD-linked reserve slice has no published unconditional realization maximum. Savingcoin code mints rUSD on withdrawal rather than holding a liquid deposit; issuer product and PoR docs condition redemption on available PSM liquidity, and terms warn of delays to liquidate backing without a maximum. Neither ERC4626 transaction speed nor an available-buffer observation proves whole-position immediate realization."
+    },
+    {
+      "_order": 1838,
+      "id": "rs2021-wsrusd-ethereum-adapter-control-20261030",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:b5a93a9ee285b075678f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:wsrusd-reservoir:b5a93a9ee285b075678f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:feac2cb801c9646a092fc27d",
+        "source:a186d4da4f0fb9c85fca99ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ],
+      "rationale": "The Ethereum wsrUSD bridge control compiles from the disclosed OFT adapter 0xbb431abd156b960e5b77cc45c75f107e3991258a and its owner/Endpoint delegate. Reservoir publishes the adapter address in its contract roster and describes only mint/redeem and PSM-conditional redemption; it publishes no owner or delegate identity, signer roster, key custody, endpoint-library or DVN administration, or per-function execution reach. The remaining control identity therefore cannot be sourced from the issuer, and materiality of the escrowed position is also unadmitted here. This records researched non-disclosure only and leaves the control gap open."
+    },
+    {
+      "_order": 1839,
+      "id": "rs2021-wsrusd-ethereum-adapter-scope-20261030",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:b5a93a9ee285b075678f",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:feac2cb801c9646a092fc27d",
+        "source:a186d4da4f0fb9c85fca99ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ],
+      "rationale": "The required datum is the complete execution scope reachable through the Ethereum adapter control (adapter owner, EndpointV2 configuration delegate and any library/DVN/executor administration). The issuer publishes the adapter address alone; it publishes no delegate identity, no authority model for the endpoint, no message-library, DVN or executor configuration, and no statement bounding what the owner or delegate can reconfigure. Without those disclosures the reachable-path set cannot be closed from issuer evidence, and a partial on-chain view of one delegate would not prove completeness. This records researched non-disclosure of the execution scope; no safe-authority or bypass conclusion is asserted."
+    },
+    {
+      "_order": 1840,
+      "id": "rs2021-wsrusd-monad-scope-20261030",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:3f68e206ff3c73ffab77",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "monad:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:feac2cb801c9646a092fc27d",
+        "source:a186d4da4f0fb9c85fca99ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ],
+      "rationale": "The Monad wsrUSD deployment is a LayerZero OFT whose admin control is the Monad EndpointV2 owner. The issuer's address roster lists the Monad OFT token (0x4809010926aec940b550d34a46a52739f996d75d) but publishes no endpoint owner, signer roster, threshold, delegate, message-library, DVN or executor configuration and no statement of which downstream paths that controller can reach. The complete execution scope therefore cannot be established from issuer disclosure, and a fresh read of the reviewed pin (block 110599874) returned missing-block-header on the registered Monad surface, so no new on-chain observation is asserted. This records researched non-disclosure of the execution scope and leaves the datum open."
+    },
+    {
+      "_order": 1841,
+      "id": "rs2021-wsrusd-pharos-scope-20261030",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wsrusd-reservoir:596db9109c009d14b1d0",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "pharos:0x4809010926aec940b550d34a46a52739f996d75d",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:feac2cb801c9646a092fc27d",
+        "source:a186d4da4f0fb9c85fca99ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ],
+      "rationale": "The Pharos wsrUSD deployment is a LayerZero OFT whose admin control is the Pharos EndpointV2 owner. The issuer's address roster lists the Pharos OFT token (0x4809010926aec940b550d34a46a52739f996d75d) but publishes no endpoint owner, signer roster, threshold, delegate, message-library, DVN or executor configuration and no statement of which downstream paths that controller can reach. The complete execution scope therefore cannot be established from issuer disclosure, and the read helper registers no pin-capable Pharos surface (unsupported-chain-provider), so no new on-chain observation is asserted. This records researched non-disclosure of the execution scope and leaves the datum open."
+    },
+    {
+      "_order": 1842,
+      "id": "rs2021-wsrusd-deployment-controls-20261030",
+      "assetId": "wsrusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:feac2cb801c9646a092fc27d",
+        "source:a186d4da4f0fb9c85fca99ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c6e100a4397b3eee06c92354",
+        "surface:1646c3bb70a16c9c7d8f414b"
+      ],
+      "rationale": "The asset-level deployment-control component aggregates native Ethereum issuance and the twenty catalogued OFT representations. Reservoir publishes an address roster including the Ethereum adapter and twenty chain entries, and nothing on owner/delegate identity, signer sets, thresholds, key custody, endpoint or DVN administration, per-lane rate limits or incident dispositions. With the Ethereum adapter execution scope and incident state and the Monad/Pharos execution scopes unresolved in this shard, the aggregate control identity cannot be certified from public evidence. This is researched non-disclosure of the aggregate deployment-control datum; no safe-controller finding is asserted and the compiled gap stays open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 239,
+      "id": "source:80e103a9f22564fb52d01c7a",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd.md",
+        "observedAt": "2026-10-03T23:49:58Z",
+        "datumAsOf": null,
+        "location": "Savings product / Key features",
+        "excerpt": "Reservoir’s yield bearing token minted via rUSD",
+        "assertion": "Defines the serial rUSD savings claim but no wrapper-holder segregation, trust, insolvency or bridge-escrow legal rights."
+      }
+    },
+    {
+      "_order": 240,
+      "id": "source:5505bc9a572cfdfdfcadac88",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/terms-of-service.md",
+        "observedAt": "2026-10-03T23:49:58Z",
+        "datumAsOf": "2024-08-23",
+        "location": "Wallets / legal scope",
+        "excerpt": "we are not party to any transactions conducted while accessing our Interface, and we do not have possession, custody or control over any digital assets appearing on the Services.",
+        "assertion": "Interface disclaimer is not a wsrUSD token-holder segregation or insolvency safeguard; it does not establish legal rights in bridge escrow."
+      }
+    },
+    {
+      "_order": 241,
+      "id": "source:cb386300abe7b8174a4d14fc",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/proof-of-reserves.md",
+        "observedAt": "2026-10-03T23:49:58Z",
+        "datumAsOf": null,
+        "location": "Liabilities / wsrUSD - Savings",
+        "excerpt": "Users can mint wsrUSD with rUSD to earn yield from the protocol, which will be determined by Reservoir governance.",
+        "assertion": "Discloses the economic claim and upstream allocations, not wrapper-local legal custody segregation or holder insolvency rights."
+      }
+    },
+    {
+      "_order": 247,
+      "id": "source:1e8d2224de27d857e40db524",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd",
+        "observedAt": "2026-10-03T23:05:58Z",
+        "datumAsOf": null,
+        "location": "Key features",
+        "excerpt": "Redemptions will be fulfilled immediately when the PSM has available liquidity",
+        "assertion": "Conditional liquidity does not disclose a full-position realization maximum when PSM liquidity is insufficient."
+      }
+    },
+    {
+      "_order": 248,
+      "id": "source:64c8c78aa26fe165313c6a7e",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/proof-of-reserves",
+        "observedAt": "2026-10-03T23:05:58Z",
+        "datumAsOf": null,
+        "location": "Liabilities / wsrUSD - Savings",
+        "excerpt": "Users can redeem wsrUSD for rUSD anytime up to the amount of liquidity available in the PSM.",
+        "assertion": "Explicit availability condition; no maximum realization horizon for the whole rUSD-linked slice."
+      }
+    },
+    {
+      "_order": 2514,
+      "id": "source:a186d4da4f0fb9c85fca99ae",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": null,
+        "location": "Savings - srUSD & wsrUSD",
+        "excerpt": "wsrUSD accrues interest each block and users can mint and/or redeem at any time; the interest rate is actively maintained by governance and set based on the state of the protocol balance sheet; redemptions are fulfilled immediately when the PSM has available liquidity.",
+        "assertion": "The issuer describes wsrUSD accrual and PSM-conditional redemption but publishes no bridge controller, key-custody, delegate, DVN/executor or oracle-feed topology."
+      }
+    },
+    {
+      "_order": 2516,
+      "id": "source:feac2cb801c9646a092fc27d",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": null,
+        "location": "Smart Contract Addresses - OFT Addresses",
+        "excerpt": "Core contracts (rUSD, srUSD, wsrUSD 0xd3fd63209fa2d55b07a0f6db36c2f43900be3094, PSM, Saving Module) are listed as Ethereum deployments; the OFT table lists wsrUSD on Berachain, Base, Plume, Sonic, World Chain, Arbitrum, Sei, Unichain, HyperEVM, BNB, Avalanche, Katana, Solana, Linea, Monad, Plasma, Megaeth, Tempo, XDC and Pharos, and lists the wsrUSD Ethereum OFT adapter 0xbb431abd156b960e5b77cc45c75f107e3991258a. No owner, delegate, DVN, executor, endpoint or rate-limit configuration is published.",
+        "assertion": "The issuer publishes the address roster (including Monad and Pharos) and the Ethereum adapter address, without controller identities, execution paths or parameter configuration."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 607,
+      "id": "surface:fbfffa5877b9f09daacf6b75",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd3fd63209fa2d55b07a0f6db36c2f43900be3094"
+    },
+    {
+      "_order": 631,
+      "id": "surface:1646c3bb70a16c9c7d8f414b",
+      "value": "https://docs.reservoir.xyz/products/savings-srusd-and-wsrusd"
+    },
+    {
+      "_order": 632,
+      "id": "surface:bfed8fdae3060db47cb8114b",
+      "value": "https://docs.reservoir.xyz/products/proof-of-reserves"
+    },
+    {
+      "_order": 633,
+      "id": "surface:bf2f56c58d93c287ec9f2408",
+      "value": "https://docs.reservoir.xyz/security-and-compliance/terms-of-service"
+    },
+    {
+      "_order": 634,
+      "id": "surface:39d54a41554080c6a5427642",
+      "value": "https://docs.reservoir.xyz/security-and-compliance/risk-factors"
+    },
+    {
+      "_order": 635,
+      "id": "surface:c6e100a4397b3eee06c92354",
+      "value": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses"
+    }
+  ]
+}

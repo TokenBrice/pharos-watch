@@ -1,0 +1,42 @@
+{
+  "overlays": [
+    {
+      "_order": 69,
+      "assetId": "vgbp-vnx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-17",
+      "sources": [
+        {
+          "label": "VNX Global Terms, sections 2.1 and 3.2, current issuer and restricted personal contractual redemption right (retrieved 2026-10-17)",
+          "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf"
+        },
+        {
+          "label": "VNX Global current stablecoin reserves and conditional at-par redemption (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/institutional/products/stablecoins"
+        },
+        {
+          "label": "VNX Global institutional redemption eligibility and controls (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption"
+        },
+        {
+          "label": "Apex August VGBP cash-reserve examination, period end 2026-08-31, signed 2026-09-08",
+          "url": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf"
+        },
+        {
+          "label": "VNX Global VGBP deployment registry, including untracked Ethereum (retrieved 2026-10-17)",
+          "url": "https://vnx.gitbook.io/vnx-global/transparency/standards-and-contracts"
+        }
+      ],
+      "notes": "Pharos VNX correction review (issue #1462), 2026-10-17. VGBP is issued by VNX Global Ltd., Bermuda, registration 202605548, under its BMA Class M DABA licence, not by the historical Liechtenstein FRT issuer. Global Terms section 3.2 establishes personal contractual redemption for verified sophisticated organizations; current docs describe at-par cancellation against the reserve or discretionary liquidity-pool buyback, GBP 100,000 minimum and compliance prerequisites. This documented restricted claim plus named independent reserve evidence supports limited claimAndSegregation, not universal eligibility or proven insolvency priority. Apex's ISAE 3000 reasonable-assurance report covers Solana, Celo and Base VGBP at 2026-08-31 and 2026-08-14, signed 2026-09-08: GBP 126,595.48 liabilities versus GBP 126,596.33 solely cash at Bermuda Commercial Bank account ending 5514 in VNX Global Ltd.'s name, separately maintained from operating accounts. This supports limited named-bank custodyContinuity; no bank-failure, successor-custody or holder-priority terms were established. The issuer registry also lists Ethereum outside the attested table; no unobserved liability amount or historical zero is inferred. assuranceAndReconciliation is omitted so the compiler uses the domain report and its admitted tracked-book scope rather than an overlay whole-token upgrade. Reserve-related delays and in-kind redemption remain permitted by the Global Terms; approximate fiat/crypto processing times are not settlement guarantees. No throughput, stress performance or collateralization ratio is invented.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

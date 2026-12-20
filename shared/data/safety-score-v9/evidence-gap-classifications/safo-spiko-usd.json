@@ -1,0 +1,1030 @@
+{
+  "entries": [
+    {
+      "_order": 87,
+      "id": "uw-safo-spiko-usd-4fcc6e88df68368c",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3203d2a63ab76248c7ea0645",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R30)",
+      "sourcesRefs": [
+        "source:e85146c4dcbcb40c8a940bc1",
+        "source:05bfa2c478edf803230c517f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6fb045aa14b82d9abec2c0a3",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:941e20f77d973e0be7344588",
+        "surface:75b4c2838905966b65d88418",
+        "surface:54b03a3013714e08b67ebf73",
+        "surface:5a8be2a73e0cfc8703f8f7c0"
+      ],
+      "rationale": "No contractual maturityDaysMax of the exact SAFO USD open-ended fund-share claim is published in the governing prospectus, official identity/product and financial-report surfaces. The 3-month recommendation is a minimum holding period; overnight index accrual, D+1 redemptions, a 1-month unhedged-exposure rule and received-collateral bond limits are not a maximum of this claim. The mandate permits perpetual bonds and equities. Corrects wave-1 structural-not-applicable: the admitted other/fund-share class is maturity-applicable."
+    },
+    {
+      "_order": 935,
+      "id": "uw-safo-spiko-usd-cfcefbb68f8468bc",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:2bf10f99ec9b0aea684a:path:approve-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 936,
+      "id": "uw-safo-spiko-usd-175ca4b25afb8cd5",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:2bf10f99ec9b0aea684a:path:cancel-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 937,
+      "id": "uw-safo-spiko-usd-ecd77636a5e7d945",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:6de5504080d47935e511",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 938,
+      "id": "uw-safo-spiko-usd-a7db4da70009ba57",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:77264fc6a2ac11c6d8d5:path:initiate",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 939,
+      "id": "uw-safo-spiko-usd-96c2f1b2fe719c4d",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:937f5001660fea59c40d:path:approve-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 940,
+      "id": "uw-safo-spiko-usd-8d3346316a0336c5",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:937f5001660fea59c40d:path:cancel-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 941,
+      "id": "uw-safo-spiko-usd-3b7670c7aa799cbd",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:a9a897c52af2d64dfb2f:path:approve-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 942,
+      "id": "uw-safo-spiko-usd-6f328e496c665cfa",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:a9a897c52af2d64dfb2f:path:cancel-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 943,
+      "id": "uw-safo-spiko-usd-bfcc6495ed76f262",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:b3112085fb3b09bed3d3:path:approve-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 944,
+      "id": "uw-safo-spiko-usd-ad5d992215c74843",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:b3112085fb3b09bed3d3:path:cancel-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 945,
+      "id": "uw-safo-spiko-usd-88881833e41c3eda",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:d2b666b7ca2876340ad5:path:approve-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 946,
+      "id": "uw-safo-spiko-usd-03c61a79898abc66",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "componentKey": "control:mint-meta:safo-spiko-usd:d2b666b7ca2876340ad5:path:cancel-pending",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:8fa9ce8e1cd8449426617096",
+        "source:27c837638d21d68356fa984c",
+        "source:8661f9bfc3e75de3215f201f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:c9abcf63711370b6668d0a18",
+        "surface:61d1087013cb90c67c70f261",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:ad549bfc71cfb21ed15e7194",
+        "surface:80e63bd4934ad597d1273863",
+        "surface:55124076e7f9db83db33a6ec"
+      ],
+      "rationale": "Exact custody, human/organizational independence and configured signing policy for current Ethereum native initiators/approvers and Solana initiator/upgrader are not disclosed. Issuer/provider disclose relayer DFNS and wallet-policy capability; 2023 audit describes privileged multisigs/hardware wallets without current address bindings. Prospectus/AMF materials concern shareholder register and fund-asset custody. No attestation binds each identified controller to MPC/HSM or independent operators. Address/quorum observability does not reveal off-chain key custody. Keep typed questions."
+    },
+    {
+      "_order": 1126,
+      "id": "campaign-Lane07Spiko-V9G-44c773215d878b2b",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:06707d554bbe1269a390",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:03538707b08b69570b87be49",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1127,
+      "id": "campaign-Lane07Spiko-V9G-1658bcd1cd374faf",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:283e00e51084f0ba674b",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:3b761afc5aaf6d7ca23d9d15",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1128,
+      "id": "campaign-Lane07Spiko-V9G-0842e32642c624fe",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:5f5aa4706e1ca4febbae",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:f16414f5dbbdd0ad8f6bb815",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1129,
+      "id": "campaign-Lane07Spiko-V9G-3924b2bcdcbf5ab2",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:6610676d92c783830171",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:b2d44a4c12869fea9538b84e",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1130,
+      "id": "campaign-Lane07Spiko-V9G-a4174a74583f2b6e",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:6de5504080d47935e511",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:7e35d31e7f0c63d0046fc9b8",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1131,
+      "id": "campaign-Lane07Spiko-V9G-25a39d2b34ac5242",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:7aac08d93fae5935a86b",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:d55c5bff02a2bb278775a1b1",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1132,
+      "id": "campaign-Lane07Spiko-V9G-19564c6a6b8aa6a4",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:eaa7156640152576c4ed",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:2ebc7f421bb4a53d32af5a41",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1133,
+      "id": "campaign-Lane07Spiko-V9G-4a1c5b92b527233c",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:safo-spiko-usd:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:07e4eb36f9b134602de49a80",
+        "source:f7d45c2ec7aca293bec4f606"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3"
+      ],
+      "rationale": "Reviewed exact EURSAFO/SAFO fund and withdrawal terms disclose conditional ordinary D+1 business-day settlement and EURSAFO-only instant eligibility, not an unconditional same-notional final-recipient settlement bound. Existing bounded-terms-gap config is preserved; no T+0/T+1 elapsed-second SLA is invented."
+    },
+    {
+      "_order": 1391,
+      "id": "campaign-L40USDQ-V9G-aeaddd8d96dd045f",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:283e00e51084f0ba674b:path:burn-holders",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L40USDQ)",
+      "sourcesRefs": [
+        "source:2cbdbd5fe5ad4af6b8bf0cb8",
+        "source:a4bc41be957b699f3a99a02d",
+        "source:9e55e8b080d71b88cb36d00f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:572a6a8c19cda5d148b731fe"
+      ],
+      "rationale": "Reviewed public issuer architecture, provider disclosure and verified Minter source. Existing exact-controller execution certificates establish the path identity for 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b; neither role/code observations nor generic DFNS adoption establish its private-key custody and operator approval boundary. The prior controller-wide C classification no longer binds the compiled path-scoped datum. This exact path remains researched non-disclosure, not protective custody credit."
+    },
+    {
+      "_order": 1392,
+      "id": "campaign-L40USDQ-V9G-789153044548b142",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:283e00e51084f0ba674b:path:initiate",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L40USDQ)",
+      "sourcesRefs": [
+        "source:2cbdbd5fe5ad4af6b8bf0cb8",
+        "source:a4bc41be957b699f3a99a02d",
+        "source:9e55e8b080d71b88cb36d00f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:572a6a8c19cda5d148b731fe"
+      ],
+      "rationale": "Reviewed public issuer architecture, provider disclosure and verified Minter source. Existing exact-controller execution certificates establish the path identity for 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b; neither role/code observations nor generic DFNS adoption establish its private-key custody and operator approval boundary. The prior controller-wide C classification no longer binds the compiled path-scoped datum. This exact path remains researched non-disclosure, not protective custody credit."
+    },
+    {
+      "_order": 1393,
+      "id": "campaign-L40USDQ-V9G-a463e2f0a82bd63f",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:7aac08d93fae5935a86b:path:approve-pending",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L40USDQ)",
+      "sourcesRefs": [
+        "source:73a95a44d9866f40900252d2",
+        "source:a4bc41be957b699f3a99a02d",
+        "source:d2f005650eabcbf99dbf75c2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:572a6a8c19cda5d148b731fe"
+      ],
+      "rationale": "Reviewed public issuer architecture, provider disclosure and verified Minter source. Existing exact-controller execution certificates establish the path identity for 0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949; neither role/code observations nor generic DFNS adoption establish its private-key custody and operator approval boundary. The prior controller-wide C classification no longer binds the compiled path-scoped datum. This exact path remains researched non-disclosure, not protective custody credit."
+    },
+    {
+      "_order": 1394,
+      "id": "campaign-L40USDQ-V9G-53026331d38e6c38",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:7aac08d93fae5935a86b:path:cancel-pending",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L40USDQ)",
+      "sourcesRefs": [
+        "source:73a95a44d9866f40900252d2",
+        "source:a4bc41be957b699f3a99a02d",
+        "source:d2f005650eabcbf99dbf75c2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:63da303f26badeeaad8ec37c",
+        "surface:572a6a8c19cda5d148b731fe"
+      ],
+      "rationale": "Reviewed public issuer architecture, provider disclosure and verified Minter source. Existing exact-controller execution certificates establish the path identity for 0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949; neither role/code observations nor generic DFNS adoption establish its private-key custody and operator approval boundary. The prior controller-wide C classification no longer binds the compiled path-scoped datum. This exact path remains researched non-disclosure, not protective custody credit."
+    },
+    {
+      "_order": 1927,
+      "id": "rs2-038-safo-solana-upgrade-authority-custody-20261030",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:safo-spiko-usd:5f5aa4706e1ca4febbae",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": "solana:BYwEFWHUQp7Biqye6TvcjSF1ZYbL1StE5BuFRkKejexo",
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-038 research sprint 2026-10-30 (control-identity)",
+      "sourcesRefs": [
+        "source:c859ee03bf4353f42be74a4b",
+        "source:a255c846bb89c9e30a9c85a2",
+        "source:ffa3e50e01176936879eec72"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:abbda429e644fd61b5adcfb1",
+        "surface:4f7195c7a18476918563f1e4",
+        "surface:9288363671b0911943a4c40c",
+        "surface:b6941ad2693f7706eb8aa7a5"
+      ],
+      "rationale": "The minter program upgrade authority is a single Solana keypair, not a Squads vault: the issuer's own deployment documentation states 'Upgrade authority stays with the deployer keypair', while the 2026-07-10 architecture post assigns Squads wrapping to the immutable token authorities and to the threshold-1 operational squads only. The issuer does disclose that signing is delegated to Dfns, and the provider documents MPC key shares in AWS Nitro Enclaves behind a configurable Wallet Entitlement Management policy engine, but no reviewed surface binds GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h to a custodian, an operator identity set, a signing quorum or an attestation for that exact key. Provider capability plus a public keypair address is not key-custody evidence for this controller, so the datum stays issuer-undisclosed rather than public-but-uncurated."
+    },
+    {
+      "_order": 2049,
+      "id": "xnd-20261106-safo-spiko-usd-capacity",
+      "assetId": "safo-spiko-usd",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:safo-spiko-usd:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:55:23Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:5779f795110c45aac415c41d",
+        "source:d7c5007a03bf0f8f4c7630e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:685932c8782cbe657df24918"
+      ],
+      "rationale": "The current primary prospectus and exact-class KID establish holder redemption at NAV. The published 25% gate is discretionary and can defer requests; it is not an executable capacity commitment. No issuer-wide executable amount, funded facility size, or unconditional same-notional request-to-payment SLA is disclosed. AUM, reserve assets and borrowing permissions are not capacity. The gate is 25%, not the T-bills sub-funds’ 10% trigger; its application may last 20 valuation days over 3 months."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 122,
+      "id": "source:e85146c4dcbcb40c8a940bc1",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-03T23:49:21Z",
+        "datumAsOf": "2026-09-01",
+        "location": "SAFO special provisions, pages 53-54 and 60-61",
+        "excerpt": "The recommended minimum investment period is 3 months.",
+        "assertion": "A recommended holding period and daily redemption terms are not a contractual maximum maturity for the exact SAFO USD fund-share claim."
+      }
+    },
+    {
+      "_order": 123,
+      "id": "source:05bfa2c478edf803230c517f",
+      "value": {
+        "url": "https://public-api.spiko.io/share-classes/SAFO",
+        "observedAt": "2026-10-03T23:49:21Z",
+        "datumAsOf": null,
+        "location": "Exact share-class ISIN and fundId",
+        "excerpt": "\"isin\": \"FR0014015LE1\"",
+        "assertion": "Binds SAFO USD to the fund-share claim covered by the prospectus; no maturity maximum is specified in the share-class metadata."
+      }
+    },
+    {
+      "_order": 1007,
+      "id": "source:8fa9ce8e1cd8449426617096",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Managing Permissions, daily-operator",
+        "excerpt": "The **daily-operator** is an in-house relayer responsible for minting tokens to investor addresses and handling redemptions.",
+        "assertion": "Issuer describes the operator role, not current group-9/10 addresses, their individual custody arrangements or human independence."
+      }
+    },
+    {
+      "_order": 1008,
+      "id": "source:27c837638d21d68356fa984c",
+      "value": {
+        "url": "https://tech.spiko.io/posts/solana-integration/",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2026-07-10",
+        "location": "Operations / Relaying and Squads",
+        "excerpt": "Signing itself is delegated to DFNS.",
+        "assertion": "Solana relayer uses DFNS, but no binding names current mint initiator 5CgAHs1K779jzqgB1K5kgTYozcexBGF9voi9zo2WCPMd or program upgrader GhRFGntEPkDi3ass8HYPqdqWMZQ4F4hs8a3QfNtT622h and their independent key controllers."
+      }
+    },
+    {
+      "_order": 1009,
+      "id": "source:8661f9bfc3e75de3215f201f",
+      "value": {
+        "url": "https://dfns.co/article/announcing-spiko",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2025-08-05",
+        "location": "Wallet access controls and signing policies",
+        "excerpt": "Spiko started using DFNS wallets both for its own treasury and for client-facing activities.",
+        "assertion": "Provider confirms Spiko adoption, not exact current privileged-key mappings, configured approval policies or independent signer principals."
+      }
+    },
+    {
+      "_order": 1597,
+      "id": "source:2cbdbd5fe5ad4af6b8bf0cb8",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-10T23:34:44Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Managing Permissions, daily-operator and permission groups",
+        "excerpt": "The daily-operator is an in-house relayer responsible for minting tokens to investor addresses and handling redemptions.",
+        "assertion": "The issuer describes relayer roles but does not bind Ethereum privileged key 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b to a custody scheme, signing-policy approval boundary or independently secured operator."
+      }
+    },
+    {
+      "_order": 1598,
+      "id": "source:a4bc41be957b699f3a99a02d",
+      "value": {
+        "url": "https://tech.spiko.io/posts/solana-integration/",
+        "observedAt": "2026-10-10T23:34:44Z",
+        "datumAsOf": "2026-07-10",
+        "location": "Operations / Relaying and Squads",
+        "excerpt": "Signing itself is delegated to DFNS.",
+        "assertion": "This statement concerns the Solana relayer and does not establish custody or signing policies for the exact Ethereum controller."
+      }
+    },
+    {
+      "_order": 1599,
+      "id": "source:9e55e8b080d71b88cb36d00f",
+      "value": {
+        "url": "https://dfns.co/article/announcing-spiko",
+        "observedAt": "2026-10-10T23:34:44Z",
+        "datumAsOf": "2025-08-05",
+        "location": "Why Spiko chose DFNS to power its wallet infrastructure",
+        "excerpt": "Spiko started using DFNS wallets both for its own treasury and for client-facing activities.",
+        "assertion": "The provider describes adoption and configurable safeguards, but does not map 0xe582cddcb3d2374adbb34c9afe76683d019c8a2b to a current key-security model or configured approval policy."
+      }
+    },
+    {
+      "_order": 1600,
+      "id": "source:73a95a44d9866f40900252d2",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-10T23:34:44Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Managing Permissions, daily-operator and permission groups",
+        "excerpt": "The daily-operator is an in-house relayer responsible for minting tokens to investor addresses and handling redemptions.",
+        "assertion": "The issuer describes relayer roles but does not bind Ethereum privileged key 0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949 to a custody scheme, signing-policy approval boundary or independently secured operator."
+      }
+    },
+    {
+      "_order": 1601,
+      "id": "source:d2f005650eabcbf99dbf75c2",
+      "value": {
+        "url": "https://dfns.co/article/announcing-spiko",
+        "observedAt": "2026-10-10T23:34:44Z",
+        "datumAsOf": "2025-08-05",
+        "location": "Why Spiko chose DFNS to power its wallet infrastructure",
+        "excerpt": "Spiko started using DFNS wallets both for its own treasury and for client-facing activities.",
+        "assertion": "The provider describes adoption and configurable safeguards, but does not map 0x4896f23ff83242d8d4eb5fa1dedf8c57e9145949 to a current key-security model or configured approval policy."
+      }
+    },
+    {
+      "_order": 2626,
+      "id": "source:c859ee03bf4353f42be74a4b",
+      "value": {
+        "url": "https://github.com/spiko-tech/solana-contracts/tree/afdab14fb1a59bf3abe2f263870023349a560e2e",
+        "observedAt": "2026-10-30T10:46:00Z",
+        "datumAsOf": null,
+        "location": "README: Mainnet Authorities; Deployment Scripts — 1. Setup Minter",
+        "excerpt": "Upgrade authority stays with the deployer keypair.",
+        "assertion": "The issuer's deployment documentation states the program upgrade authority remains a deployer keypair and lists only Squads accounts and vaults plus operational keypairs; it publishes no custody arrangement or signing policy for the upgrader."
+      }
+    },
+    {
+      "_order": 2627,
+      "id": "source:a255c846bb89c9e30a9c85a2",
+      "value": {
+        "url": "https://tech.spiko.io/posts/solana-integration/",
+        "observedAt": "2026-10-30T10:49:30Z",
+        "datumAsOf": "2026-07-10",
+        "location": "Operations — Relaying and Squads",
+        "excerpt": "For the operational squads the relayer drives day to day ... the approval threshold is 1: a single registered operator is enough to act. ... Signing itself is delegated to DFNS.",
+        "assertion": "Issuer assigns threshold-1 Squads wrapping and Dfns signing to the operational squads and the immutable token authorities; the program upgrade authority is not covered by that description."
+      }
+    },
+    {
+      "_order": 2628,
+      "id": "source:ffa3e50e01176936879eec72",
+      "value": {
+        "url": "https://docs.dfns.co/core-concepts/dfns-security-model",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Cryptographic Core: Multi-Party Computation; Governance & Policy Enforcement",
+        "excerpt": "To sign a transaction, these servers collaborate using a cryptographic protocol that produces a valid signature without ever combining the shares or revealing a private key. ... Approval Quorums: Require multiple team members to approve high-value transactions.",
+        "assertion": "Provider documents MPC custody in AWS Nitro Enclaves and a configurable policy engine, not Spiko's configured quorums, whitelists or velocity limits for any exact key."
+      }
+    },
+    {
+      "_order": 2943,
+      "id": "source:5779f795110c45aac415c41d",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-11-06T20:55:23Z",
+        "datumAsOf": "2026-09-01",
+        "location": "pp. 61–63: redemption entitlement, settlement and discretionary gate",
+        "excerpt": "a threshold of 25% of net assets",
+        "assertion": "The exact fund permits holder redemption at NAV and a discretionary 25% net-redemption gate. The trigger is not guaranteed throughput; unexecuted orders carry forward without priority over subsequent requests. No issuer-wide executable payout quantity or funded facility size is published."
+      }
+    },
+    {
+      "_order": 2944,
+      "id": "source:d7c5007a03bf0f8f4c7630e3",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_SAFO_EN.pdf",
+        "observedAt": "2026-11-06T20:55:21Z",
+        "datumAsOf": "2026-09-01",
+        "location": "p. 1: product identity; p. 3: early redemption",
+        "excerpt": "ISIN: FR0014015LE1",
+        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 271,
+      "id": "surface:6fb045aa14b82d9abec2c0a3",
+      "value": "https://www.spiko.io/spiko-dollar"
+    },
+    {
+      "_order": 272,
+      "id": "surface:941e20f77d973e0be7344588",
+      "value": "https://public-api.spiko.io/share-classes/SAFO"
+    },
+    {
+      "_order": 273,
+      "id": "surface:5a8be2a73e0cfc8703f8f7c0",
+      "value": "https://github.com/spiko-tech/contracts"
+    },
+    {
+      "_order": 2500,
+      "id": "surface:61d1087013cb90c67c70f261",
+      "value": "https://docs.spiko.io/documentation/tokenization/tokenization/"
+    },
+    {
+      "_order": 2501,
+      "id": "surface:ad549bfc71cfb21ed15e7194",
+      "value": "https://geco.amf-france.org/produit-d-epargne/c79399"
+    },
+    {
+      "_order": 2502,
+      "id": "surface:55124076e7f9db83db33a6ec",
+      "value": "https://raw.githubusercontent.com/spiko-tech/contracts/main/contracts/permissions/PermissionManager.sol"
+    },
+    {
+      "_order": 2841,
+      "id": "surface:572a6a8c19cda5d148b731fe",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd4f4fb505b8c3c3cf3c39947246b2cafa10fe043"
+    },
+    {
+      "_order": 3619,
+      "id": "surface:685932c8782cbe657df24918",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_SAFO_EN.pdf"
+    }
+  ]
+}

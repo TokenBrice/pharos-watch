@@ -1,0 +1,158 @@
+{
+  "entries": [
+    {
+      "_order": 652,
+      "id": "rs-038-sparkusdtbc-spark-slice-liquidity-20261029",
+      "assetId": "sparkusdtbc-spark",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:bd3db68db6ec7fafad7b38e4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS038 research sprint 2026-10-29 (RS-038)",
+      "sourcesRefs": [
+        "source:e34560716b2d692a04fc214a",
+        "source:e07ccc7548c670e0d200d9be",
+        "source:09524a1cd34296cc2496bd61"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96b5fb03e720f77a9698219f",
+        "surface:80cc5f64cc8fb757244cd9ed",
+        "surface:0ca2ab7db8af1e53716efa05",
+        "surface:0bb74bc20f19522a8ad6e093",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:0991f75539ae5db9fd8883a1",
+        "surface:de5085f426953e7f2a1c6e18",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:4726c17d80d82723612aa759"
+      ],
+      "rationale": "The scoped deployed Morpho lender slice has no published cash realization bound. At Ethereum block 26300435 (0x892b794403b5c54e608c5f0ef8c495fc04b661d0c95323a7ef0f5c3e6f7ed210, 2026-10-29T19:16:59Z) the vault's entire 808,957.570791 USDT of assets sat in its single configured Morpho adapter with zero idle USDT, so a same-notional exit depends on borrower-market liquidity rather than a held buffer. The reviewed VaultV2 exit path draws the designated liquidity adapter only when idle assets fall short, and its unconditional exit is the in-kind forceDeallocate transfer of underlying positions (penalty capped at 2%), which is not a USDT cash completion. The Vault V2 concepts page read today, the Spark USDT strategy page read today and the 2026-06-19 Spark allocator-update post read today state no elapsed-time maximum for the whole lender claim; the retained Spark strategy, isolated-markets and MICA surfaces and the Q2 2026 report contain no such bound either. This replaces uw-sparkusdtbc-spark-e82fe90f4da237a1 with the same scope and cause, now carrying an explicit block pin for its zero-idle claim."
+    },
+    {
+      "_order": 897,
+      "id": "uw-sparkusdtbc-spark-12de2dd94a3b12ff",
+      "assetId": "sparkusdtbc-spark",
+      "scope": {
+        "componentKey": "control:mint-meta:sparkusdtbc-spark:f7a4ed3ff0dd3cf03263",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:01:18Z",
+      "reviewer": "Pharos batch64 review (Rev_SparkusdtbcSpark)",
+      "sourcesRefs": [
+        "source:27f2c1b120e030dd09a6cecb",
+        "source:0a1951d7db413cfb1f599d88"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f95d3c87f20942a88ca36082",
+        "surface:ddeeb8140f19b39c1e774648",
+        "surface:80cc5f64cc8fb757244cd9ed",
+        "surface:a7a63960ce072fe9e0273c13",
+        "surface:0bb74bc20f19522a8ad6e093",
+        "surface:749c3c4e8691b7f4ed709fd9",
+        "surface:543720caf9e084540445936a",
+        "surface:04713d2bad4ea8b082edb722",
+        "surface:da753c0e0eb09cabfefe0ed9"
+      ],
+      "rationale": "The January governance disclosure supports the historical 3-of-5 roster only. Fresh pinned Ethereum block 26197390 (2026-10-15T10:43:11Z) instead resolves the same curator Safe to 2-of-2 with a changed owner roster, empty modules and zero guard. Current verified Safe topology and the exact Spark allocator-governance disclosure still do not identify human operators or attest independent custody/recovery controls. Topology is not signer independence; retain the scoped C keyCustody disposition. Exhaustive historical SubProxy storage-write closure remains uncertified, but it is not an aggregate local mint-resolution gate for this immutable vault under docs/mint-authority-scoring.md:65. The two direct curator owners are themselves SafeProxy contracts, not two individual EOAs: 0x50c770e6dc6cfdee33509273fa9a215bfafff9b2 is 3-of-5 with owners 0xacd204885e9ea069c1cd3e4b12a75ce478de6f1d,0x3126c94c032a1d9be9294cf5be2da99255b00cc8,0x52a8305f29f85bec5fa6ee78b87ddd2218d8e12e,0xf01d0a6f78180c4c9583a848192dd2f250ef4b8f,0x8a714da4cd3ad43442a092227db52860329e0742; 0xab5710211458fc8d7e0be628202f47ddbd3f38eb is 1-of-2 with owners 0xb81b1dd68887e1ef77966d8f60b3448531315330,0x6c36d4e8a5606aaf75655f60307ad73af8d56d8c. Both nested Safes have empty enabled-module lists and zero guard at the same pin; leaf-code responses are empty and do not certify ownership or custody. This is cryptographic topology, not an attestation of independent people, organizations or custody."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 688,
+      "id": "source:e34560716b2d692a04fc214a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+        "observedAt": "2026-10-03T23:00:36Z",
+        "datumAsOf": null,
+        "location": "VaultV2.exit",
+        "excerpt": "deallocateInternal(liquidityAdapter, liquidityData, assets - idleAssets);",
+        "assertion": "Ordinary exit requires selected adapter liquidity; no elapsed-time completion maximum is specified."
+      }
+    },
+    {
+      "_order": 975,
+      "id": "source:0a1951d7db413cfb1f599d88",
+      "value": {
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-15T10:44:12Z",
+        "datumAsOf": "2026-10-15T10:43:11Z",
+        "location": "ethereum@26197390 0x0f963a8a8c01042b69054e787e5763abbb0646a3 getOwners()/getThreshold()/getModulesPaginated and guard storage",
+        "excerpt": "Current Safe quorum=2-of-2; owners=0x50c770e6dc6cfdee33509273fa9a215bfafff9b2,0xab5710211458fc8d7e0be628202f47ddbd3f38eb. Modules empty, guard zero.",
+        "assertion": "Supersedes historical 3-of-5 topology only; the two cryptographic owners do not establish human/operator independence, key custody or recovery policy. Direct owners are Safe contracts: nested thresholds 3-of-5 and 1-of-2, empty modules and zero guards, without human/custody independence proof."
+      }
+    },
+    {
+      "_order": 1922,
+      "id": "source:e07ccc7548c670e0d200d9be",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation; In-Kind Redemptions with forceDeallocate",
+        "excerpt": "Liquidity Adapter: The Allocator can designate a specific, highly liquid adapter as the liquidityAdapter. If idle assets are insufficient to cover a withdrawal, the vault will automatically pull assets from this market. / In-kind redemption in Morpho Vault V2 transfers a user's position from the vault itself to one of its underlying adapters. It does not withdraw assets out of the Morpho protocol",
+        "assertion": "The reviewed framework conditions ordinary cash withdrawal on idle assets plus the selected liquidity adapter, and its unconditional exit is an in-kind transfer of underlying protocol positions (small penalty, up to 2%); no elapsed-time cash-completion maximum for the whole lender claim is published."
+      }
+    },
+    {
+      "_order": 1923,
+      "id": "source:09524a1cd34296cc2496bd61",
+      "value": {
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-10-29T19:18:20Z",
+        "datumAsOf": "2026-10-29T19:16:59Z",
+        "location": "Ethereum block 26300435 (0x892b794403b5c54e608c5f0ef8c495fc04b661d0c95323a7ef0f5c3e6f7ed210); eth_call batch on vault 0xb0c424116172b55cbb6dd3136f5989f7959e5b91",
+        "excerpt": "totalSupply()=794962678845689089656239; totalAssets()=808957570791; asset()=0xdac17f958d2ee523a2206206994597c13d831ec7; liquidityAdapter()=0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a; USDT.balanceOf(vault)=0; liquidityAdapter.realAssets()=808957570791",
+        "assertion": "At block 26300435 (timestamp 2026-10-29T19:16:59Z) every vault asset is deployed in the single reviewed Morpho adapter (realAssets equals totalAssets, 808,957.570791 USDT) with zero idle USDT, so no held cash buffer and no same-notional cash completion bound exist outside that adapter's borrower-market liquidity; totalSupply is 794,962.6788456892 shares."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1840,
+      "id": "surface:0ca2ab7db8af1e53716efa05",
+      "value": "https://docs.morpho.org/curate/tutorials-v2/withdraw/"
+    },
+    {
+      "_order": 1841,
+      "id": "surface:0991f75539ae5db9fd8883a1",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xb0c424116172b55cbb6dd3136f5989f7959e5b91"
+    },
+    {
+      "_order": 1842,
+      "id": "surface:de5085f426953e7f2a1c6e18",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xef4cb7e87f212f128f0b24cf35861e52b3c78a6a"
+    },
+    {
+      "_order": 2430,
+      "id": "surface:749c3c4e8691b7f4ed709fd9",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f963a8a8c01042b69054e787e5763abbb0646a3"
+    },
+    {
+      "_order": 2431,
+      "id": "surface:04713d2bad4ea8b082edb722",
+      "value": "https://forum.skyeco.com/t/june-19-2026-spark-usdt-morpho-v2-vault-allocator-updates/27978.json"
+    },
+    {
+      "_order": 2432,
+      "id": "surface:da753c0e0eb09cabfefe0ed9",
+      "value": "https://forum.skyeco.com/t/28281.json"
+    },
+    {
+      "_order": 3039,
+      "id": "surface:4726c17d80d82723612aa759",
+      "value": "https://forum.skyeco.com/t/june-19-2026-spark-usdt-morpho-v2-vault-allocator-updates/27978"
+    }
+  ]
+}

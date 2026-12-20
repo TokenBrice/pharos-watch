@@ -1,0 +1,81 @@
+{
+  "overlays": [
+    {
+      "_order": 393,
+      "assetId": "sxsrlusd-sentora",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Sentora vault",
+          "url": "https://app.morpho.org/ethereum/vault/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+        },
+        {
+          "label": "Pinned RPC identity, accounting and controls",
+          "url": "https://eth-mainnet.g.alchemy.com/v2"
+        },
+        {
+          "label": "Morpho Vault V2 documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Exact VaultV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+        },
+        {
+          "label": "MorphoMarketV1AdapterV2 source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Ripple RLUSD terms, section 11.5",
+          "url": "https://ripple.com/legal/stablecoin/"
+        },
+        {
+          "label": "Morpho VaultV2 security audit roster, code security only",
+          "url": "https://docs.morpho.org/get-started/resources/audits/"
+        },
+        {
+          "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Immutable VaultV2 loss-accounting source pin, code tree dated 2026-10-01",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Morpho immutable source-tree commit date 2026-10-01T16:21:56Z",
+          "url": "https://github.com/morpho-org/vault-v2/commit/c034336f82b0415f786fa15fc61fa81bf5256e31"
+        },
+        {
+          "label": "Complete accounting and ordinary one-share redemption pin at block 26196664, 2026-10-15T08:17:23Z",
+          "url": "https://etherscan.io/block/26196664"
+        }
+      ],
+      "notes": "At Ethereum block 26196664 (2026-10-15T08:17:23Z; hash 0x1d9a5e0db4037391462bf5be8686b4ad1e0077cb253c7d200e91bfe5e2d39e04), asset() is RLUSD and share/underlying decimals are 18; totalAssets raw 250002437209784679354180777 equals idle 225660145550835413975226982 plus sole adapter assets 24342291658949265378953795, with zero residual. totalSupply raw is 249983429194786753537742203. The sole funded market lends RLUSD against WBTC at 86% LLTV; adapter borrow shares and posted collateral are zero. convertToAssets(1e18) and a one-share ordinary redeem eth_call from positive-balance holder 0x1601843c5e9bc251a3272907010afa41fa18347e both return 1000075796110981091 raw RLUSD. No state override or broadcast transaction was used; this is not same-notional exhaustion proof. Claim, conservation and immediate position custody remain limited-quality operational evidence; no independent whole-vault signed reconciliation, enforceable legal allocation/priority or funded default backstop is established. Raw totalSupply excludes not-yet-accrued fee shares. Morpho code-security audits are not financial assurance. The previously documented limited default-recovery procedures remain source-supported for the refreshed sole-adapter inventory. VaultV2 accrueInterestView aggregates adapter realAssets and books the lower actual totalAssets; after recognized market losses, surviving receipt shares bear the NAV reduction proportionally without burning share balances. The exact scoped priority is equal receipt-share incidence after recognition, not equal realized outcomes through time or enforceable insolvency seniority. For an irrecoverably reverting Morpho market, the documented hard-deprecation procedure zeroes caps, submits and executes adapter burnShares after its configured timelock, then deallocates zero to synchronize accounting: written-off supply shares are lost forever, not recovered. Phantom interest before recognition can favor early exiters and leave remaining holders a larger loss; management fees can continue during losses. Emergency deallocation remains role/configuration/liquidity dependent; forceDeallocate is not bad-debt recovery and grants no guaranteed cash exit. This establishes only the existing limited operational procedure rung, not independently verified funded resources, sponsor support, legal priority, financial assurance or stressed realization value. No default occurrence or recovered amount is asserted. All other component grades and unresolved allocation/encumbrance rights are unchanged.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Complete current lender inventory is visible, but exact-holder enforceable allocation/encumbrance rights and competing-creditor protections are not published in the reviewed vault documents.",
+          "sourceUrl": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

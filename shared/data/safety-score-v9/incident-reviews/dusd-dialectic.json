@@ -1,0 +1,123 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 170,
+      "reviewId": "i23acredb-dusd-dialectic-a2909d218e78b800dbe5-20261011",
+      "assetId": "dusd-dialectic",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1771282681,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5d4ef96a61a7ffe934abb19e",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:543e85f70f7a0e3fbe83893e",
+        "surface:ad76df0abc702ea6eecacf87"
+      ],
+      "sourcesRefs": [
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:fc65f3748d3c510ee9ef45a7",
+        "source:402ba1d586de8d7d81ff0ffd",
+        "source:9c46f770939d1190ddd08db1",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:07d8fc40e3b3e8cd192dfae1",
+        "source:dfc192d5e5621fc56cf1e42d",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 729,
+      "id": "source:fc65f3748d3c510ee9ef45a7",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed50-row token page shows Transfer; exact manager page shows MessageAttested, TransferRedeemed and TransferSent. Neither displayed page establishes an adverse bridge event."
+      }
+    },
+    {
+      "_order": 730,
+      "id": "source:402ba1d586de8d7d81ff0ffd",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x4dda0cb190a23ed98813736ff8ec4f19ee8ac58156bc726ff2ec5b0bee0dee3a",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact NttFactory deployment block37784270 at2026-02-16T22:58:01Z, after January20 Curve LP incident."
+      }
+    },
+    {
+      "_order": 731,
+      "id": "source:9c46f770939d1190ddd08db1",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
+      }
+    },
+    {
+      "_order": 732,
+      "id": "source:07d8fc40e3b3e8cd192dfae1",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://rpc-gel.inkonchain.com",
+        "observedAt": "2026-10-11T05:30:23.438Z",
+        "location": "I23ACREDb-dusd-ink-state.json; block58198134; hash0xb75a45c931110ff116b3495e96af53df9608f0784124bbcf5756d87bff73a043; timestamp2026-10-11T05:29:05.000Z",
+        "excerpt": "Exact NTT manager0xaba79e9b4238e85b75a5812ced64b4f6527e9adb isPaused()=false; token() returns exact packet token; getCurrentOutboundCapacity()=1000000000000000000000000000 raw units. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 733,
+      "id": "source:dfc192d5e5621fc56cf1e42d",
+      "value": {
+        "label": "Provider security disclosure",
+        "url": "https://wormhole.com/docs/protocol/security/",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Primary provider security documentation or KelpDAO incident report",
+        "excerpt": "Wormhole security documentation retrieved; primary February2022 wETH exploit predates this NTT deployment. The prior Makina Curve incident is not an exact-control bridge compromise."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 379,
+      "id": "surface:5d4ef96a61a7ffe934abb19e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://makinafi.substack.com/p/post-mortem-january-20th-2026-incident",
+        "finding": "Makina DUSD/Ink/bridge/Wormhole incident/pause announcements searched. January20 incident affected DUSD/USDC Curve LPs; no Machine funds compromised; temporary native Recovery Mode and restored operations documented. Exact Ink NTT token/manager were created February16 after incident; no fanout to this later exact control."
+      }
+    },
+    {
+      "_order": 380,
+      "id": "surface:543e85f70f7a0e3fbe83893e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://wormhole.com/docs/protocol/security/",
+        "finding": "Wormhole security documentation retrieved; primary February2022 wETH exploit predates this NTT deployment. The prior Makina Curve incident is not an exact-control bridge compromise."
+      }
+    },
+    {
+      "_order": 381,
+      "id": "surface:ad76df0abc702ea6eecacf87",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xa95c8ff7be2a1c898fe01b90fdc9621e8ea5c9fc/logs",
+        "finding": "Displayed50-row token page shows Transfer; exact manager page shows MessageAttested, TransferRedeemed and TransferSent. Neither displayed page establishes an adverse bridge event. Exact NTT manager0xaba79e9b4238e85b75a5812ced64b4f6527e9adb isPaused()=false; token() returns exact packet token; getCurrentOutboundCapacity()=1000000000000000000000000000 raw units. Block58198134 at2026-10-11T05:29:05.000Z viahttps://rpc-gel.inkonchain.com (I23ACREDb-dusd-ink-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 18,
+      "assetId": "sgho-aave",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Aave sGHO documentation",
+          "url": "https://aave.com/docs/aave-v3/guides/sgho"
+        },
+        {
+          "label": "sGHO proxy at the pinned Ethereum deployment",
+          "url": "https://etherscan.io/address/0xe1753f2e00940cc31213dd92013cf019dfe4ca1d#readContract"
+        },
+        {
+          "label": "sGHO implementation source at fixed address",
+          "url": "https://etherscan.io/address/0xff229a0bbb614a284de8ae0e41e5974878fd7c04#code"
+        },
+        {
+          "label": "Aave GHO facilitator documentation",
+          "url": "https://aave.com/help/gho-stablecoin/facilitators"
+        },
+        {
+          "label": "Aave Umbrella deficit-coverage documentation",
+          "url": "https://aave.com/help/umbrella/umbrella"
+        }
+      ],
+      "notes": "Measured at finalized Ethereum block 25536894. sGHO total supply was 146,587,988.821 shares and previewRedeem(totalSupply) returned 147,608,889.611 GHO, an underlying conversion ratio of 1.006964423. The deployed proxy resolved to implementation 0xff229a0bbb614a284de8ae0e41e5974878fd7c04, whose savings-share path converts holders directly into the tracked GHO parent without a separately documented redemption fee. sGHO does not originate collateralized debt or operate a liquidation pool, so CDP collateralization and liquidation metrics and their local mechanism components are structurally N/A. Backstop, branch-isolation, and residual-deficit risk remain serial to the measured GHO facilitator system and inherit its limited quality. The current full-supply previewRedeem path supports adequate local structural redemption into GHO without claiming that GHO itself has an adequate fiat exit.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "sGHO is a savings-share wrapper over GHO and does not originate a separate collateralized debt system.",
+          "sourceUrl": "https://aave.com/docs/aave-v3/guides/sgho"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "sGHO has no dedicated liquidation pool; holder shares convert to the tracked GHO parent.",
+          "sourceUrl": "https://aave.com/docs/aave-v3/guides/sgho"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingGhoConversionRatio": 1.006964423
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "sGHO is an ERC-4626-style savings share and has no local collateralization parameters.",
+          "sourceUrl": "https://aave.com/docs/aave-v3/guides/sgho"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The wrapper does not create borrower positions or liquidate collateral.",
+          "sourceUrl": "https://aave.com/docs/aave-v3/guides/sgho"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

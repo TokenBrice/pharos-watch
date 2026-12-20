@@ -1,0 +1,333 @@
+{
+  "entries": [
+    {
+      "_order": 97,
+      "id": "uw-gtusdcp-gauntlet-ecaeada305cdf4e9",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:52:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R37)",
+      "sourcesRefs": [
+        "source:230c369145c103ac2964c24a",
+        "source:75b0b30497f4e2121afc1cdb",
+        "source:796701663d08a9f1414257e8"
+      ]
+    },
+    {
+      "_order": 422,
+      "id": "uw-gtusdcp-gauntlet-5645f77a228f1912",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c3ae45d0586e5b326ae615c9",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R56)",
+      "sourcesRefs": [
+        "source:fc107057b022a4a31433c0e9",
+        "source:032c5b3e312f00e1d3a5f69b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71bc913ff51f1994b2837a1b",
+        "surface:3c7b4d79dfb0f7158ee3ffb2",
+        "surface:046cb35d790da2b6da86b078",
+        "surface:d99d836635560d0d700c0bbd",
+        "surface:7a7ce1e36e700a4a2ba2e863",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:dc425036ed679cdf41260c30",
+        "surface:10505fb0cd6e91499a3b5fae",
+        "surface:311af26cc7d790a1a2831926",
+        "surface:260515aa48b1dd918a504c02",
+        "surface:50ad2589f3fbfab732c78d2e",
+        "surface:761a93eb59ecd410f8af6aca"
+      ],
+      "rationale": "The exact required datum is a liquidityHorizon for the entire deposited strategy slice, not transaction speed or today's idle fraction. Protocol unwind and liquidity terms, exact V2/V1 implementations, curator surface, risk documentation and governing disclaimer publish utilization-dependent access but no maximum full-slice realization interval. Dynamic liquidity cannot honestly be encoded as immediate, one-day or seven-days."
+    },
+    {
+      "_order": 1538,
+      "id": "rs071-gtusdcp-gauntlet-encumbrance-allocation-20261029",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:encumbranceAndAllocation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:encumbranceAndAllocation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-071 research sprint 2026-10-29 (gtusdcp-gauntlet mechanism review)",
+      "sourcesRefs": [
+        "source:2fb19c96ea0e6cc4e070928e",
+        "source:b09e615c3cbc75ca642af599",
+        "source:01605c6a5e517ecb00405956",
+        "source:2e9724b283d1feb2f921a7e3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6eb178dae3386cc4fc131deb",
+        "surface:10505fb0cd6e91499a3b5fae",
+        "surface:7a7ce1e36e700a4a2ba2e863"
+      ],
+      "rationale": "Required datum is the enforceable encumbrance-and-allocation structure of the vault: what legal claim share holders hold on deployed assets, which competing-creditor claims and liens reach them, whether the curator may repledge or reallocate, and the whole-holder allocation denominator. Re-read on 2026-10-29, Gauntlet's governing disclaimer states none of its branded vaults are depository or custodial products, that assets are not guaranteed, and that it has no contractual obligation to any vault user beyond the underlying platform's Terms of Service. The vaultbook documents curator-configured adapters, supply caps, gates and timelocks and V2 allocation into V1/V2 markets, other vaults and other yield sources, but publishes no allocation shares, legal encumbrance, repledge permission or insolvency priority. Intentional strategy lending is therefore still not legal repledging permission, and the component remains undisclosed and bounded; this entry supersedes the typed review mechanism-review:gtusdcp-gauntlet:encumbranceAndAllocation:2026-10-21 with primary text observed today."
+    },
+    {
+      "_order": 1539,
+      "id": "rs071-gtusdcp-gauntlet-liability-conservation-20261029",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:liabilityConservation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:liabilityConservation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-071 research sprint 2026-10-29 (gtusdcp-gauntlet mechanism review)",
+      "sourcesRefs": [
+        "source:88833494657e6e2eea062299",
+        "source:f44c344b03e3700ac7e812a1",
+        "source:412fb708fff954459662112c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6eb178dae3386cc4fc131deb",
+        "surface:10505fb0cd6e91499a3b5fae",
+        "surface:7a7ce1e36e700a4a2ba2e863"
+      ],
+      "rationale": "Required datum is a reconciled, complete consolidated liability and share-accounting denominator for the catalogued gtUSDCp deployments, sufficient to show share liabilities are conserved against assets rather than inferred from one chain. Re-read on 2026-10-29, Gauntlet publishes allocation targets, curator roles and per-function timelocks but no share-supply-to-asset reconciliation, accounting certificate or consolidated denominator, and its disclaimer guarantees nothing, imposes no contractual obligation on the curator and names withdrawal during a timelock as the holder's only recourse. Morpho's curator documentation describes adapter-based allocation and wind-down mechanics, not liability accounting for a specific vault. An Ethereum-only totalAssets observation therefore still cannot be converted into a three-chain complete accounting certificate, so the component remains undisclosed and bounded; this entry supersedes the typed review mechanism-review:gtusdcp-gauntlet:liabilityConservation:2026-10-21 with primary text observed today."
+    },
+    {
+      "_order": 1629,
+      "id": "rs004-v9g-gtusdcp-oracle-review",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (Gauntlet USDC Prime oracle profile)",
+      "sourcesRefs": [
+        "source:62f27afbb834ae7c02fda1b9",
+        "source:7e71fd9958980cfa7c25fc4f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6eb178dae3386cc4fc131deb",
+        "surface:e6618b9586f36c6bc13976d0",
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:76b2cb89777e753d404799aa"
+      ],
+      "rationale": "The compiled oracle review is not a current known fact because no published oracle tier covers the three USDC Prime lending books. Exact oracle identities for the 18 chain-qualified NAV-accounted market rows are retained as frozen Morpho market parameters, which is an on-chain identity record and not an issuer tier statement. Gauntlet's own parameter book publishes its role model and states that curation covers oracle source, and Morpho documents only that curators choose each market oracle and that the address is immutable. Neither publishes a tier, feed heartbeat, fallback path, aggregation topology or failure-mode classification for these markets. This records issuer non-disclosure only; it asserts no oracle-quality conclusion and leaves the compiled oracle-review gap open."
+    },
+    {
+      "_order": 1630,
+      "id": "rs004-v9g-gtusdcp-oracle-tier",
+      "assetId": "gtusdcp-gauntlet",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (Gauntlet USDC Prime oracle profile)",
+      "sourcesRefs": [
+        "source:62f27afbb834ae7c02fda1b9",
+        "source:7e71fd9958980cfa7c25fc4f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6eb178dae3386cc4fc131deb",
+        "surface:e6618b9586f36c6bc13976d0",
+        "surface:ea1d1feb0ba848dec1613dbb",
+        "surface:76b2cb89777e753d404799aa"
+      ],
+      "rationale": "The missing datum is the oracle tier itself. Gauntlet's parameter book and Morpho's oracle documentation were reviewed and neither publishes a tier classification, a named feed set with heartbeats, a fallback or circuit-breaker path, or a published oracle-topology statement for the Ethereum, Base or Arbitrum USDC Prime books. Existing frozen market-parameter oracle identities establish which contracts price the markets, not how those paths classify under a published tier or how they behave on stale or failed feeds. This records issuer non-disclosure only and leaves the tier datum open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 140,
+      "id": "source:230c369145c103ac2964c24a",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c106eedad96553e64287a5a6839c3cc78afa3d0",
+        "observedAt": "2026-10-03T23:51:19Z",
+        "datumAsOf": null,
+        "location": "VaultV2 canReceiveShares",
+        "excerpt": "return receiveSharesGate == address(0) || IReceiveSharesGate(receiveSharesGate).canReceiveShares(account);",
+        "assertion": "Exact three-deployment transfer posture is public (wave-1 pinned zero/abdicated Ethereum gates and unhooked Base/Arbitrum ERC20). It cannot become a whole-asset KNOWN fact while aggregate supply lacks authoritative material deployment scope."
+      }
+    },
+    {
+      "_order": 141,
+      "id": "source:75b0b30497f4e2121afc1cdb",
+      "value": {
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
+        "observedAt": "2026-10-03T23:52:28Z",
+        "datumAsOf": null,
+        "location": "src/MetaMorpho.sol and inherited OpenZeppelin ERC20",
+        "excerpt": "contract MetaMorpho is ERC4626, ERC20Permit, Ownable2Step, Multicall, IMetaMorphoStaticTyping",
+        "assertion": "Base holder transfers inherit the standard ERC20 path without transfer hooks; scope admission remains blocked by generation-bound material deployment coverage."
+      }
+    },
+    {
+      "_order": 142,
+      "id": "source:796701663d08a9f1414257e8",
+      "value": {
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed",
+        "observedAt": "2026-10-03T23:52:28Z",
+        "datumAsOf": null,
+        "location": "src/MetaMorphoV1_1.sol and inherited OpenZeppelin ERC20",
+        "excerpt": "contract MetaMorphoV1_1 is ERC4626, ERC20Permit, Ownable2Step, Multicall, IMetaMorphoV1_1StaticTyping",
+        "assertion": "Arbitrum holder transfers inherit the standard ERC20 path without transfer hooks; scope admission remains blocked by generation-bound material deployment coverage."
+      }
+    },
+    {
+      "_order": 2046,
+      "id": "source:2fb19c96ea0e6cc4e070928e",
+      "value": {
+        "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Disclaimer, page 1",
+        "excerpt": "None of Gauntlet's branded vaults are depository or custodial products, and none of your digital assets are guaranteed by Gauntlet or any other person.",
+        "assertion": "The curator disclaims any depository, custodial or guarantee role, so no enforceable whole-holder allocation, asset-segregation or priority claim is published."
+      }
+    },
+    {
+      "_order": 2047,
+      "id": "source:b09e615c3cbc75ca642af599",
+      "value": {
+        "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Disclaimer, page 1",
+        "excerpt": "We have no contractual obligation to you, any vault user, or any other third party arising from providing vault services.",
+        "assertion": "No contractual allocation, encumbrance, repledge restriction or insolvency-ranking term binds the curator; the stated terms are the underlying platform's Terms of Service."
+      }
+    },
+    {
+      "_order": 2048,
+      "id": "source:01605c6a5e517ecb00405956",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "V2 Vaults — V1 vs. V2, vault roles",
+        "excerpt": "Curator: risk manager and yield strategist. Configures vault adapters, supply caps, gates, timelocks, and fees.",
+        "assertion": "Allocation and withdrawal are curator-configured timelock controls; the documentation publishes no per-market allocation shares, legal lien or competing-creditor ranking for the vault."
+      }
+    },
+    {
+      "_order": 2049,
+      "id": "source:2e9724b283d1feb2f921a7e3",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "V2 Vaults — V1 vs. V2",
+        "excerpt": "By using adapters, curators can tap into broader liquidity sources, build meta-vaults, or streamline the user experience, while also benefiting from more granular risk-parameter tuning and support for fixed-rate lending.",
+        "assertion": "V2 vaults allocate through curator-configured adapters into broader liquidity sources and meta-vaults, so one tracked USDC dependency does not establish encumbrance or allocation facts."
+      }
+    },
+    {
+      "_order": 2050,
+      "id": "source:88833494657e6e2eea062299",
+      "value": {
+        "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Disclaimer, page 1",
+        "excerpt": "their only recourse to prevent such risks after deploying to a vault is to fully withdraw during the applicable time lock period, which may be as few as twenty-four (24) hours' prior notice.",
+        "assertion": "The only stated holder recourse is withdrawal during a curator-set timelock; no share-supply-to-asset reconciliation, accounting certificate or conservation commitment is published."
+      }
+    },
+    {
+      "_order": 2051,
+      "id": "source:f44c344b03e3700ac7e812a1",
+      "value": {
+        "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Disclaimer, page 1",
+        "excerpt": "none of your digital assets are guaranteed by Gauntlet or any other person",
+        "assertion": "No guarantee, backstop or issuer-level liability conservation commitment covers the vault's deployments."
+      }
+    },
+    {
+      "_order": 2052,
+      "id": "source:412fb708fff954459662112c",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "V2 Vaults — V1 vs. V2",
+        "excerpt": "By using adapters, curators can tap into broader liquidity sources, build meta-vaults, or streamline the user experience, while also benefiting from more granular risk-parameter tuning and support for fixed-rate lending.",
+        "assertion": "Adapter-based allocation across broader liquidity sources and meta-vaults publishes no consolidated liability denominator or reconciliation across the catalogued Ethereum, Base and Arbitrum vaults."
+      }
+    },
+    {
+      "_order": 2328,
+      "id": "source:62f27afbb834ae7c02fda1b9",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "V2 Vaults > Gauntlet's V2 Vaults; V1 vs. V2 (risk management and curation)",
+        "excerpt": "Gauntlet USDC Prime V2 0x8c106EEDAd96553e64287A5A6839c3Cc78afA3D0 Ethereum ... Multidimensional risk parameterization across: Asset type, Oracle source, Protocol, Market configuration",
+        "assertion": "Names the three-chain USDC Prime vaults and states that curation parameterises risk across asset type, oracle source, protocol and market configuration. Publishes no per-market oracle tier, no feed identity, heartbeat, fallback or aggregation disclosure and no tier vocabulary for the lending books these shares hold."
+      }
+    },
+    {
+      "_order": 2329,
+      "id": "source:7e71fd9958980cfa7c25fc4f",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/oracle/",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Oracle > Oracle Implementation in Morpho; Oracle Selection by Market Curators; Key Oracle Characteristics",
+        "excerpt": "Morpho takes an oracle-agnostic approach, allowing market creators to select the most appropriate price feed mechanisms ... Market curators (not Morpho) are responsible for selecting and implementing appropriate oracles for their markets ... Immutable: Once a market is deployed, its oracle address cannot be modified",
+        "assertion": "Documents the generic oracle-agnostic design and that curators choose per-market oracles. Publishes no tier, ex-post classification or failure-mode disclosure for any specific Gauntlet USDC Prime market, so the published record carries no oracle-tier fact for these books."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3159,
+      "id": "surface:6eb178dae3386cc4fc131deb",
+      "value": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/v2-vaults.md"
+    },
+    {
+      "_order": 3273,
+      "id": "surface:e6618b9586f36c6bc13976d0",
+      "value": "https://docs.morpho.org/learn/concepts/oracle/"
+    }
+  ]
+}

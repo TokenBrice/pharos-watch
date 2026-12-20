@@ -1,0 +1,75 @@
+{
+  "entries": [
+    {
+      "_order": 791,
+      "id": "uw-fxsave-f-x-protocol-6e98aa6dbec79939",
+      "assetId": "fxsave-f-x-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:45c8a74a34f217637ae5efe5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:0a7f43dd0f885d63948b39fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2657f61484a843091ed9172c",
+        "surface:db7d5445853322893129015e",
+        "surface:4e1030142ab0c3c29dd58b1e",
+        "surface:73e69a2debbd6e332ccf0046",
+        "surface:b3a70aa7fda4dd734966b6c7",
+        "surface:38adcef1525583280f40a23c",
+        "surface:a8c0a8ef8443c45f0700a046"
+      ],
+      "rationale": "The exact whole-slice liquidityHorizon of fxSAVE deployed strategy positions is not disclosed. Documentation and current contracts specify receipt redemption, cooldown and basket conversions, but no all-position realization horizon at a known USD value. The pinned onchain principal census establishes custody, not market conversion or Aave withdrawal capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 868,
+      "id": "source:0a7f43dd0f885d63948b39fe",
+      "value": {
+        "url": "https://fxprotocol.gitbook.io/fx-docs/developers/integrating-fxsave.md",
+        "observedAt": "2026-10-03T23:02:11Z",
+        "datumAsOf": null,
+        "location": "Method 2, Step 1",
+        "excerpt": "After redeeming, you will receive the corresponding amount of fxSP tokens.",
+        "assertion": "Native redemption returns a pool receipt, not USD. Atomic basket exits and a cooldown exist; no whole strategy-position final-value realization bound is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2200,
+      "id": "surface:db7d5445853322893129015e",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/f-x-protocol-mechanisms/stability-pool.md"
+    },
+    {
+      "_order": 2201,
+      "id": "surface:4e1030142ab0c3c29dd58b1e",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/guides/how-to-unstake-from-the-stability-pool.md"
+    },
+    {
+      "_order": 2202,
+      "id": "surface:73e69a2debbd6e332ccf0046",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/developers/integrating-fxsave.md"
+    },
+    {
+      "_order": 2203,
+      "id": "surface:b3a70aa7fda4dd734966b6c7",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe4031e271809d20074e4bef1caeefec5f710e8a6"
+    },
+    {
+      "_order": 2205,
+      "id": "surface:a8c0a8ef8443c45f0700a046",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd023aac0e2d46c93d4c6e8e2a449bf2d4687804f"
+    }
+  ]
+}

@@ -1,0 +1,679 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 776,
+      "reviewId": "inc6-sfrax-frax-ethereum-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xa663b02cf0a4b149d2ad41910cb81e23e1c41c32",
+        "controlId": "ethereum-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1710884663,
+      "windowEndSec": 1795485551,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:4cd4acf770e3f59a79321888"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:73f9690ceac113c13c2788cb",
+        "source:08253e0ca4245a1007b03ccd"
+      ]
+    },
+    {
+      "_order": 777,
+      "reviewId": "inc6-sfrax-frax-base-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e",
+        "controlId": "base-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1710884663,
+      "windowEndSec": 1795485566,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:1a20c5bd9a47aa5b703a4cf3"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:73f9690ceac113c13c2788cb",
+        "source:f88fe1a70ebff29f84b6d250"
+      ]
+    },
+    {
+      "_order": 778,
+      "reviewId": "inc6-sfrax-frax-arbitrum-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
+        "controlId": "arbitrum-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1699754685,
+      "windowEndSec": 1795485645,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:6f369c80206b5a9542e8d256"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:38cd78df82651cfd62daf818"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-arbitrum-20261206 after Wave 2B bridge-control expansion on arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906."
+      }
+    },
+    {
+      "_order": 779,
+      "reviewId": "inc6-sfrax-frax-optimism-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2dd1b4d4548accea497050619965f91f78b3b532",
+        "controlId": "optimism-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1699755595,
+      "windowEndSec": 1795485657,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:99707a862074ae3830188310"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:08e3d51bc5c17c86b733b279"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-optimism-20261206 after Wave 2B bridge-control expansion on optimism:0x2dd1b4d4548accea497050619965f91f78b3b532."
+      }
+    },
+    {
+      "_order": 780,
+      "reviewId": "inc6-sfrax-frax-bsc-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
+        "controlId": "bsc-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1699755972,
+      "windowEndSec": 1795485670,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:a34029d8d01529d32bc06622"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:ada7e544c87dbf30a3e4dc11"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-bsc-20261206 after Wave 2B bridge-control expansion on bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3."
+      }
+    },
+    {
+      "_order": 781,
+      "reviewId": "inc6-sfrax-frax-avalanche-20261124",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320",
+        "controlId": "avalanche-legacy-sfrax-bridge-governor"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1699755258,
+      "windowEndSec": 1795485681,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9ac1f0690e7e6fd06b3178ce",
+        "surface:ac6f9fa73692385b1daec18b",
+        "surface:c7ba97b72e80ced3270f377b",
+        "surface:f778b2f694d22cade0e0a45d"
+      ],
+      "sourcesRefs": [
+        "source:fa10f87a3fc62ef04149e7f1",
+        "source:1e42566d45bc77229bf0f8c1",
+        "source:a1c1c2b91e7d3eb09136e505",
+        "source:246c1f537758bc3c041c1624"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-sfrax-frax-avalanche-20261206 after Wave 2B bridge-control expansion on avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320."
+      }
+    },
+    {
+      "_order": 825,
+      "reviewId": "w2b-r2-sfrax-frax-arbitrum-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
+        "controlIds": [
+          "arbitrum-legacy-sfrax-bridge-governor",
+          "arbitrum-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699754685,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b287edcce93017f6d8deee93",
+        "surface:c66afc1240e1557274b2904a",
+        "surface:668f2776a59c1e7ad24e5499"
+      ],
+      "sourcesRefs": [
+        "source:c5d6d2bfec1f52a0d4d4df64",
+        "source:d8aa3ff389fcb8caf18eb294"
+      ]
+    },
+    {
+      "_order": 826,
+      "reviewId": "w2b-r2-sfrax-frax-optimism-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2dd1b4d4548accea497050619965f91f78b3b532",
+        "controlIds": [
+          "optimism-legacy-sfrax-bridge-governor",
+          "optimism-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755595,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b440596f3a588913c77b9722",
+        "surface:9aaad8ef7b3d29684857970a",
+        "surface:5f0d4163e0d9ba2e3c626af4"
+      ],
+      "sourcesRefs": [
+        "source:aad3b3b714f5da9f972252e5",
+        "source:bf04814747a64f6b9aefd097"
+      ]
+    },
+    {
+      "_order": 827,
+      "reviewId": "w2b-r2-sfrax-frax-bsc-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
+        "controlIds": [
+          "bsc-legacy-sfrax-bridge-governor",
+          "bsc-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755972,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b348bb36275bbce365c36441",
+        "surface:8fc67b6daed6793bb4d175e0",
+        "surface:3fb662049b249517c8d06fd5"
+      ],
+      "sourcesRefs": [
+        "source:0e0105fdca0d8bbed3bd89ee",
+        "source:ba3f3c65aeb649745bae1423"
+      ]
+    },
+    {
+      "_order": 828,
+      "reviewId": "w2b-r2-sfrax-frax-avalanche-20261206",
+      "assetId": "sfrax-frax",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x3405e88af759992937b84e58f2fe691ef0eea320",
+        "controlIds": [
+          "avalanche-legacy-sfrax-bridge-governor",
+          "avalanche-sfrax-fraxferry-operator"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1699755258,
+      "windowEndSec": 1796591000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4e741ed511205a7e64317794",
+        "surface:aa2572b260418b4e752f69e7",
+        "surface:eff8da58f52a0e6222fe8b95"
+      ],
+      "sourcesRefs": [
+        "source:bb06bf9f11f7b87f63a3bb5c",
+        "source:655fc2d01a6202ea94d9525b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4288,
+      "id": "source:fa10f87a3fc62ef04149e7f1",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Frax / sFRAX (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero sFRAX or Frax bridge-contract exploits across 1,375 records (third-party TempleDAO/Convergence/UwU Lend entries did not compromise sFRAX contracts; KelpDAO 2026-04-18 is excluded on Ethereum and Base sFRAX OFTs by pinned 2-of-2 multi-DVN reads)."
+      }
+    },
+    {
+      "_order": 4289,
+      "id": "source:1e42566d45bc77229bf0f8c1",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Frax / sFRAX (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero Frax or sFRAX entries across 333 entries."
+      }
+    },
+    {
+      "_order": 4290,
+      "id": "source:a1c1c2b91e7d3eb09136e505",
+      "value": {
+        "label": "Frax Finance security overview and sFRAX deployment docs (2026-11-24)",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "Frax Finance security overview (HTTP 200)",
+        "excerpt": "Frax Finance security disclosures and public announcements report no sFRAX OFT or CrossChainCanonicalV2 bridge compromise, unauthorized mint, or active emergency pause on Ethereum, Base, Arbitrum, Optimism, BSC, or Avalanche."
+      }
+    },
+    {
+      "_order": 4291,
+      "id": "source:08253e0ca4245a1007b03ccd",
+      "value": {
+        "label": "Pinned Ethereum sFRAX OFTAdapter creation, state, KelpDAO 3-bracket 2-of-2 DVN reads, and 50k-block log scan",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:59:15.615Z",
+        "location": "Ethereum blocks 19471547, 24601854, 24906616, 25129129, 26481876; eth_getLogs [26431877..26481876]",
+        "excerpt": "Ethereum sFRAX OFTAdapter 0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e created at block 19471547 (2024-03-19T21:44:23.000Z, hash 0xab128ab3...). At block 26481876 (2026-11-24T01:59:11.000Z, hash 0xcb836f55...): sFRAX totalSupply=56,154,306.2528, adapter escrow balance=16,464.0944, owner=0xb1748c79... (Frax Safe), active Base (30184) and Solana (30168) peers, 0 logs in 50,000 blocks. KelpDAO 3-bracket reads (24601854 2026-03-06T23:59:35.000Z, 24906616 2026-04-18T12:00:35.000Z, 25129129 2026-05-19T12:00:35.000Z) prove 2-of-2 required DVNs (Horizen (0x38027580...) + LayerZero Labs (0x589dedbd...)) on every peered EID (Base, Solana, Blast, Metis)."
+      }
+    },
+    {
+      "_order": 4292,
+      "id": "source:f88fe1a70ebff29f84b6d250",
+      "value": {
+        "label": "Pinned Base sFRAX OFT creation, state, KelpDAO 3-bracket 2-of-2 DVN reads, and 50k-block log scan",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:59:27.715Z",
+        "location": "Base blocks 12047658, 43026127, 44862127, 46201327, 61475952; eth_getLogs [61425953..61475952]",
+        "excerpt": "Base StakedFraxOFT 0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e created at block 12047658 (2024-03-19T21:44:23.000Z, hash 0x7c9274c8...). At block 61475952 (2026-11-24T01:59:26.000Z, hash 0x2478c037...): totalSupply=15,579.6424 sFRAX, owner=0xcbfd4ef0... (Frax Safe), active Ethereum peer (30101 -> 0xe4796ccb...), 0 logs in 50,000 blocks. KelpDAO 3-bracket reads (43026127 2026-03-07T00:00:01.000Z, 44862127 2026-04-18T12:00:01.000Z, 46201327 2026-05-19T12:00:01.000Z) all prove 2-of-2 required DVNs (LayerZero Labs (0x9e059a54...) + Horizen (0xa7b5189b...))."
+      }
+    },
+    {
+      "_order": 4293,
+      "id": "source:38cd78df82651cfd62daf818",
+      "value": {
+        "label": "Pinned Arbitrum legacy sFRAX creation, governor state, and 50k-block admin log scan",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:00:47.926Z",
+        "location": "Arbitrum blocks 149540058 and 526983310; eth_getLogs [526933311..526983310]",
+        "excerpt": "Arbitrum legacy sFRAX 0xe3b3fe7bca19ca77ad877a5bebab186becfad906 (CrossChainCanonicalV2, non-LayerZero) created at block 149540058 (2023-11-12T02:04:45.000Z, hash 0xde121adc...). At block 526983310 (2026-11-24T02:00:45.000Z, hash 0x13a3444d...): totalSupply=30,000.0000 sFRAX, owner()=0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10 (Frax Safe). Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    },
+    {
+      "_order": 4294,
+      "id": "source:08e3d51bc5c17c86b733b279",
+      "value": {
+        "label": "Pinned Optimism legacy sFRAX creation, governor state, and 50k-block admin log scan",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:01:00.299Z",
+        "location": "Optimism blocks 112078409 and 159943440; eth_getLogs [159893441..159943440]",
+        "excerpt": "Optimism legacy sFRAX 0x2dd1b4d4548accea497050619965f91f78b3b532 (CrossChainCanonicalV2, non-LayerZero) created at block 112078409 (2023-11-12T02:19:55.000Z, hash 0xc6171833...). At block 159943440 (2026-11-24T02:00:57.000Z, hash 0x68cc21d9...): totalSupply=50,000.0000 sFRAX, owner()=0x0df840dcbf1229262a4125c1fc559bd338ec9491 (Frax Safe). Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    },
+    {
+      "_order": 4295,
+      "id": "source:ada7e544c87dbf30a3e4dc11",
+      "value": {
+        "label": "Pinned BSC legacy sFRAX creation, governor state, and 50k-block admin log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:01:12.413Z",
+        "location": "BSC blocks 33416271 and 135379310; eth_getLogs [135329311..135379310]",
+        "excerpt": "BSC legacy sFRAX 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3 (CrossChainCanonicalV2, non-LayerZero) created at block 33416271 (2023-11-12T02:26:12.000Z, hash 0x810932e6...). At block 135379310 (2026-11-24T02:01:10.000Z, hash 0xe61f699a...): totalSupply=100,000.0000 sFRAX, owner()=0x8811da0385ccf1848b21475a42ea4d07fc5d964a (Frax Safe). Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    },
+    {
+      "_order": 4296,
+      "id": "source:246c1f537758bc3c041c1624",
+      "value": {
+        "label": "Pinned Avalanche legacy sFRAX creation, governor state, and 50k-block admin log scan",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:01:25.015Z",
+        "location": "Avalanche blocks 37647538 and 101216841; eth_getLogs [101166842..101216841]",
+        "excerpt": "Avalanche legacy sFRAX 0x3405e88af759992937b84e58f2fe691ef0eea320 (CrossChainCanonicalV2, non-LayerZero) created at block 37647538 (2023-11-12T02:14:18.000Z, hash 0x298f36b5...). At block 101216841 (2026-11-24T02:01:21.000Z, hash 0xc4ec6f2b...): totalSupply=0.0000 sFRAX, owner()=0xc036caff65c1a31eaa53e60f6e17f1e6689937aa (Frax Safe). Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    },
+    {
+      "_order": 4413,
+      "id": "source:c5d6d2bfec1f52a0d4d4df64",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0xe3b3fe7bca19ca77ad877a5bebab186becfad906",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4414,
+      "id": "source:d8aa3ff389fcb8caf18eb294",
+      "value": {
+        "label": "Pinned Arbitrum sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Arbitrum sFRAX 0xe3b3fe7bca19ca77ad877a5bebab186becfad906 and Fraxferry operator",
+        "excerpt": "Arbitrum sFRAX totalSupply=30,000, Fraxferry balance=24,110.636, legacy governor and Fraxferry operator controls intact with no reported compromise."
+      }
+    },
+    {
+      "_order": 4415,
+      "id": "source:aad3b3b714f5da9f972252e5",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0x2dd1b4d4548accea497050619965f91f78b3b532",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4416,
+      "id": "source:bf04814747a64f6b9aefd097",
+      "value": {
+        "label": "Pinned Optimism sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Optimism sFRAX 0x2dd1b4d4548accea497050619965f91f78b3b532 and Fraxferry operator",
+        "excerpt": "Optimism sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "_order": 4417,
+      "id": "source:0e0105fdca0d8bbed3bd89ee",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4418,
+      "id": "source:ba3f3c65aeb649745bae1423",
+      "value": {
+        "label": "Pinned BSC sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "BSC sFRAX 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3 and Fraxferry operator",
+        "excerpt": "BSC sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "_order": 4419,
+      "id": "source:bb06bf9f11f7b87f63a3bb5c",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (sfrax-frax, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for sFRAX / Fraxferry / 0x3405e88af759992937b84e58f2fe691ef0eea320",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4420,
+      "id": "source:655fc2d01a6202ea94d9525b",
+      "value": {
+        "label": "Pinned Avalanche sFRAX Fraxferry & governor read (2026-12-06)",
+        "url": "https://api-avalanche-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Avalanche sFRAX 0x3405e88af759992937b84e58f2fe691ef0eea320 and Fraxferry operator",
+        "excerpt": "Avalanche sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2267,
+      "id": "surface:9ac1f0690e7e6fd06b3178ce",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://frax.com/blog/security-is-our-product/",
+        "finding": "Frax Finance security overview and documentation reviewed on 2026-11-24 for legacy sFRAX deployments on Ethereum, Base, Arbitrum, Optimism, BSC, and Avalanche. No contract compromise, unbacked mint, or active emergency halt disclosed on these six routes (distinct from de-peered Fraxtal/Blast/Metis OFTs). Bounded public search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2268,
+      "id": "surface:ac6f9fa73692385b1daec18b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for Frax, sFRAX, StakedFrax, and exact contract addresses. Zero sFRAX bridge compromises; KelpDAO (2026-04-18) excluded on Ethereum and Base OFTs by pinned 2-of-2 DVN reads."
+      }
+    },
+    {
+      "_order": 2269,
+      "id": "surface:c7ba97b72e80ced3270f377b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Frax and sFRAX. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2270,
+      "id": "surface:4cd4acf770e3f59a79321888",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Ethereum RPC reads on sFRAX OFTAdapter 0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e: created at block 19471547 (2024-03-19T21:44:23.000Z, hash 0xab128ab3c54f7c838a7d9e4e14b4f8756247e897ec225d000f67af738a1318ca); at block 26481876 (2026-11-24T01:59:11.000Z, hash 0xcb836f55d6d3cb836a29fc164571db1504ab63e7660c69b8cc76b72f9a53d97a) sFRAX totalSupply=56,154,306.2528, escrow=16,464.0944, owner=0xb1748c79..., active Base/Solana peering; bounded 50,000-block eth_getLogs [26431877..26481876] returned 0 logs (bounded window, not lifetime proof). All 3 KelpDAO brackets (24601854, 24906616, 25129129) confirm 2-of-2 required DVNs (Horizen (0x38027580...) + LayerZero Labs (0x589dedbd...)) across all peered EIDs."
+      }
+    },
+    {
+      "_order": 2271,
+      "id": "surface:1a20c5bd9a47aa5b703a4cf3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Base RPC reads on StakedFraxOFT 0xe4796ccb6bb5de2290c417ac337f2b66ca2e770e: created at block 12047658 (2024-03-19T21:44:23.000Z, hash 0x7c9274c895ae4a5b516dbf2c2e726b46df99fd2e43d77b9710b0934662978800); at block 61475952 (2026-11-24T01:59:26.000Z, hash 0x2478c0378d7e79c0252f5d7462cecd0a58554c3d97dfbee6ea7c3aa401c51850) totalSupply=15,579.6424 sFRAX, owner=0xcbfd4ef0..., active bidirectional peering with Ethereum; bounded 50,000-block eth_getLogs [61425953..61475952] returned 0 logs (bounded window, not lifetime proof). All 3 KelpDAO brackets (43026127, 44862127, 46201327) confirm 2-of-2 required DVNs (LayerZero Labs (0x9e059a54...) + Horizen (0xa7b5189b...))."
+      }
+    },
+    {
+      "_order": 2272,
+      "id": "surface:6f369c80206b5a9542e8d256",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Arbitrum Alchemy RPC reads for legacy sFRAX 0xe3b3fe7bca19ca77ad877a5bebab186becfad906 (non-LayerZero CrossChainCanonicalV2): created at block 149540058 (2023-11-12T02:04:45.000Z, hash 0xde121adc0de5ab3068b3b75bdd289087007e6ab7baada2e65b28d8c21b28c5c7); at block 526983310 (2026-11-24T02:00:45.000Z, hash 0x13a3444d903e6765a5bbf2516f6e83c03f3fd84b840381094ea5df294a037d68) totalSupply=30,000.0000 sFRAX and owner()=0xe61d9ed1e5dc261d1e90a99304fadcef2c76fd10; bounded 50,000-block admin-topic eth_getLogs [526933311..526983310] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2273,
+      "id": "surface:99707a862074ae3830188310",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Optimism Alchemy RPC reads for legacy sFRAX 0x2dd1b4d4548accea497050619965f91f78b3b532 (non-LayerZero CrossChainCanonicalV2): created at block 112078409 (2023-11-12T02:19:55.000Z, hash 0xc6171833953f549b493caff5c75b61c43f160997527fa3b7b6db330573b6fd02); at block 159943440 (2026-11-24T02:00:57.000Z, hash 0x68cc21d92ad4dc4f203159ed0c322b4538efc030502e377babaad917c093dd4c) totalSupply=50,000.0000 sFRAX and owner()=0x0df840dcbf1229262a4125c1fc559bd338ec9491; bounded 50,000-block admin-topic eth_getLogs [159893441..159943440] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2274,
+      "id": "surface:a34029d8d01529d32bc06622",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned BSC Alchemy RPC reads for legacy sFRAX 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3 (non-LayerZero CrossChainCanonicalV2): created at block 33416271 (2023-11-12T02:26:12.000Z, hash 0x810932e6f51b6057bdde2b8439a04e9aef305e493250ca6fcff682648a47d2dc); at block 135379310 (2026-11-24T02:01:10.000Z, hash 0xe61f699a9f26232e748aeb17ca7cc85201f67fb9e565edc1a5b34506f1b899d4) totalSupply=100,000.0000 sFRAX and owner()=0x8811da0385ccf1848b21475a42ea4d07fc5d964a; bounded 50,000-block admin-topic eth_getLogs [135329311..135379310] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2275,
+      "id": "surface:f778b2f694d22cade0e0a45d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Avalanche Alchemy RPC reads for legacy sFRAX 0x3405e88af759992937b84e58f2fe691ef0eea320 (non-LayerZero CrossChainCanonicalV2): created at block 37647538 (2023-11-12T02:14:18.000Z, hash 0x298f36b5c641bd6cc06c01bd8894f29d2f2ef0a17a7e270e35139b30b8e9a1a8); at block 101216841 (2026-11-24T02:01:21.000Z, hash 0xc4ec6f2b75f0dd0947d0cb79a683896c7b187c446e334832d6d153027b4319bd) totalSupply=0.0000 sFRAX and owner()=0xc036caff65c1a31eaa53e60f6e17f1e6689937aa; bounded 50,000-block admin-topic eth_getLogs [101166842..101216841] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2396,
+      "id": "surface:b287edcce93017f6d8deee93",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0xe3b3fe7bca19ca77ad877a5bebab186becfad906; zero bridge-control, minter, or upgrade compromise records matched across [arbitrum-legacy-sfrax-bridge-governor, arbitrum-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "_order": 2397,
+      "id": "surface:c66afc1240e1557274b2904a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Arbitrum sFRAX totalSupply=30,000, Fraxferry balance=24,110.636, legacy governor and Fraxferry operator controls intact with no reported compromise."
+      }
+    },
+    {
+      "_order": 2398,
+      "id": "surface:668f2776a59c1e7ad24e5499",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Arbitrum bridge incidents (only unrelated TempleDAO/Convergence/UwU Lend entries, bridgeHack=false)."
+      }
+    },
+    {
+      "_order": 2399,
+      "id": "surface:b440596f3a588913c77b9722",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0x2dd1b4d4548accea497050619965f91f78b3b532; zero bridge-control, minter, or upgrade compromise records matched across [optimism-legacy-sfrax-bridge-governor, optimism-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "_order": 2400,
+      "id": "surface:9aaad8ef7b3d29684857970a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Optimism sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "_order": 2401,
+      "id": "surface:5f0d4163e0d9ba2e3c626af4",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Optimism bridge incidents."
+      }
+    },
+    {
+      "_order": 2402,
+      "id": "surface:b348bb36275bbce365c36441",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0xa63f56985f9c7f3bc9ffc5685535649e0c1a55f3; zero bridge-control, minter, or upgrade compromise records matched across [bsc-legacy-sfrax-bridge-governor, bsc-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "_order": 2403,
+      "id": "surface:8fc67b6daed6793bb4d175e0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "finding": "BSC sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "_order": 2404,
+      "id": "surface:3fb662049b249517c8d06fd5",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX BSC bridge incidents."
+      }
+    },
+    {
+      "_order": 2405,
+      "id": "surface:4e741ed511205a7e64317794",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for sFRAX / Fraxferry / 0x3405e88af759992937b84e58f2fe691ef0eea320; zero bridge-control, minter, or upgrade compromise records matched across [avalanche-legacy-sfrax-bridge-governor, avalanche-sfrax-fraxferry-operator]."
+      }
+    },
+    {
+      "_order": 2406,
+      "id": "surface:aa2572b260418b4e752f69e7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-avalanche-mainnet.n.dwellir.com",
+        "finding": "Avalanche sFRAX legacy governor and Fraxferry operator controls verified on-chain on 2026-12-06 with no reported bridge exploit."
+      }
+    },
+    {
+      "_order": 2407,
+      "id": "surface:eff8da58f52a0e6222fe8b95",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.frax.com/protocol/crosschain/fraxferry",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Fraxferry or sFRAX Avalanche bridge incidents."
+      }
+    }
+  ]
+}

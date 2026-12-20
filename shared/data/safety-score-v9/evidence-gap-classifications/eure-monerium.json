@@ -1,0 +1,169 @@
+{
+  "entries": [
+    {
+      "_order": 503,
+      "id": "uw-eure-monerium-0586410ed083995d",
+      "assetId": "eure-monerium",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:8d3c4db6c1a74b8a4eff11a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8cefe4ce299d3febd00a8b53",
+        "surface:4af3018190530c6e325e480a",
+        "surface:5ff98d3db6b79380cb768245",
+        "surface:e73ea12e4827af8a294215aa",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:b4af5aee15c9be2525860904"
+      ],
+      "rationale": "Current EURe/GBPe whole-asset reserve composition, denominator and provider allocation are not published on the issuer financial/attestation surface, whitepaper or terms. Disclosures identify permitted categories, qualitative EURe bulk-in-fund policy and annual issuer-wide totals only. The registry lists 2025 annual accounts, not a fresh currency-specific holdings schedule; no historic mixed basket refreshed."
+    },
+    {
+      "_order": 1494,
+      "id": "rs031-eure-monerium-assurance-20261029",
+      "assetId": "eure-monerium",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:37Z",
+      "reviewer": "SprintRS031 research sprint 2026-10-29 (RS-031)",
+      "rationale": "The assuranceAndReconciliation component requires a current EURe-specific independently assured reserve-to-total-liability reconciliation. The issuer's financial-information page declares that electronic money institutions are not required to publish public attestations of safeguarded assets and that Monerium is preparing to make regular public attestations, which is a forward-looking statement rather than a published attestation; its audited-statement table lists issuer-wide annual e-money-issued and safeguarded-asset totals only through 2024. The business terms effective 2025-05-20 (§6) define safeguarding account categories, a five-business-day safeguarding deadline and holder priority on insolvency, but state no periodic independent attestation or public reconciliation duty. The EURe product page asserts 100% backing and smart-contract audits without an independent reserve reconciliation, the issuer smart-contracts repository publishes contract audits only, and the developer documentation site served no readable server-rendered text. The fee-schedule page cited by the 2026-07-20 review now returns HTTP 404. No current EURe-specific assured reserve-to-total-liability reconciliation is published; this records unresolved disclosure, not a reserve shortfall or a breached obligation.",
+      "sourcesRefs": [
+        "source:2e92b3780675c9dd3535b359",
+        "source:fddce187fce8e1c1ea9ad05f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5ff98d3db6b79380cb768245",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:583fb64e9af127f84c8a9f98",
+        "surface:c3902fcde6904df4a4c003db"
+      ]
+    },
+    {
+      "_order": 2010,
+      "id": "xnd-20261106-eure-monerium-capacity",
+      "assetId": "eure-monerium",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eure-monerium:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:bbe65f1be42e6b66faede697",
+        "source:1e6454ecf0773205cfced2cc",
+        "source:aa075665356c4c4af33bce1c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e73ea12e4827af8a294215aa",
+        "surface:4851df1b2e5bde9d4eeff968",
+        "surface:025676a691ad861951ac58a6",
+        "surface:d06a40e0744bc641e86377cd"
+      ],
+      "rationale": "The exact EURe issuer rail burns e-money and pays EUR through SEPA after onboarding. White-paper rights, no per-customer limit and full backing disclose no executable aggregate amount, numerical payout limit, committed funded facility or completed-payment SLA. The business terms expressly disclaim third-party execution timing; no capacity is inferred from reserves."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1885,
+      "id": "source:2e92b3780675c9dd3535b359",
+      "value": {
+        "url": "https://monerium.com/financial-information/",
+        "observedAt": "2026-10-29T19:08:10Z",
+        "datumAsOf": null,
+        "location": "Attestations; Financial statements table",
+        "excerpt": "Electronic Money Institutions are not required to provide public attestations of safeguarded assets. Nevertheless we are preparing to make regular public attestations of safeguarded funds as our issuance increases.",
+        "assertion": "The issuer presents public reserve attestations as optional and still being prepared. The page publishes only annual issuer-wide e-money-issued and safeguarded-asset totals through 2024, with no current EURe-specific independently assured assets-and-liabilities reconciliation."
+      }
+    },
+    {
+      "_order": 1886,
+      "id": "source:fddce187fce8e1c1ea9ad05f",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-10-29T19:14:04Z",
+        "datumAsOf": "2025-05-20",
+        "location": "§6 Safeguarding of Funds (terms effective 20 May 2025)",
+        "excerpt": "Funds we receive in exchange for e-money are either: (1) placed into our ring-fenced accounts which are separated from our own funds that we hold with our banking partner or (2) invested in secure, low-risk assets held in separate accounts with financial institutions. Together referred to as \"Safeguarded Accounts\".",
+        "assertion": "Binding terms define the safeguarding account categories, a five-business-day safeguarding deadline and holder priority on insolvency, but impose no periodic independent attestation or public reserve-to-liability reconciliation duty."
+      }
+    },
+    {
+      "_order": 2739,
+      "id": "source:bbe65f1be42e6b66faede697",
+      "value": {
+        "url": "https://monerium.com/whitepapers/eure-whitepaper.xhtml",
+        "observedAt": "2026-11-06T19:10:36Z",
+        "datumAsOf": "2026-02-09",
+        "location": "D.1 redemption rights",
+        "excerpt": "Holders are entitled to request redemption of their EURe at any time and at par value.",
+        "assertion": "Monerium EURe holders may redeem after customer due diligence; recovery-plan daily limits are described without numerical values."
+      }
+    },
+    {
+      "_order": 2740,
+      "id": "source:1e6454ecf0773205cfced2cc",
+      "value": {
+        "url": "https://monerium.com/policies/business-terms-of-service/",
+        "observedAt": "2026-11-06T19:10:35Z",
+        "datumAsOf": "2025-05-20",
+        "location": "4 Issuance and Redemption; 14 Order and IBAN Transaction Limits",
+        "excerpt": "we can not guarantee execution time of transactions through 3rd party service providers.",
+        "assertion": "Business terms promise execution as soon as possible, permit unspecified amount limits and disclaim third-party execution timing."
+      }
+    },
+    {
+      "_order": 2741,
+      "id": "source:aa075665356c4c4af33bce1c",
+      "value": {
+        "url": "https://docs.monerium.com/faq/",
+        "observedAt": "2026-11-06T19:10:35Z",
+        "datumAsOf": null,
+        "location": "Orders and limits",
+        "excerpt": "There are no per-customer limits.",
+        "assertion": "The FAQ disclaims per-customer deposit/withdrawal limits; it does not promise aggregate executable payout capacity or completion timing."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3020,
+      "id": "surface:583fb64e9af127f84c8a9f98",
+      "value": "https://monerium.com/eure/"
+    },
+    {
+      "_order": 3021,
+      "id": "surface:c3902fcde6904df4a4c003db",
+      "value": "https://github.com/monerium/smart-contracts"
+    },
+    {
+      "_order": 3507,
+      "id": "surface:d06a40e0744bc641e86377cd",
+      "value": "https://docs.monerium.com/faq/"
+    }
+  ]
+}

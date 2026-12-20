@@ -1,0 +1,159 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 819,
+      "reviewId": "w2b-extra-busd0-usual-eth-adapter-20261206",
+      "assetId": "busd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x35d8949372d46b7a3d5a56006ae77b215fc69bc0",
+        "controlId": "busd0-ethereum-layerzero-adapter-owner"
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Wave 2B W2B-BRDG-EXTRA negative incident review",
+      "windowStartSec": 1728498395,
+      "windowEndSec": 1796594891,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:0ffbcba6e085dd5db4d9a0b5",
+        "source:d8bf372a9ffef4c3d11f91dd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1830cefb80ace8e12689b0dd",
+        "surface:25a86f409059cb765156a330",
+        "surface:e80b74cdede16a7386ec048b"
+      ]
+    },
+    {
+      "_order": 820,
+      "reviewId": "w2b-extra-busd0-usual-arb-route-20261206",
+      "assetId": "busd0-usual",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
+        "controlIds": [
+          "busd0-arbitrum-layerzero-adapter-owner",
+          "busd0-arbitrum-representation-adapter-minter",
+          "busd0-arbitrum-representation-proxy-admin-safe"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Wave 2B W2B-BRDG-EXTRA negative incident review",
+      "windowStartSec": 1728498476,
+      "windowEndSec": 1796595233,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:70d25c7f2dfcdac2aea9f8ee",
+        "source:d47c1375496ca4809b48f6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9ccdac874aa47a220a14d302",
+        "surface:894f9b8f80fc24054e7f5556",
+        "surface:3f4bab7eb3b9bfddcaa51803"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4401,
+      "id": "source:0ffbcba6e085dd5db4d9a0b5",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:24:00Z",
+        "location": "Full 1,395-row search for Usual / bUSD0 / 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111",
+        "excerpt": "Only Usual entry is 2025-05-27 USD0++ Investment vault $43K arbitrage (bridgeHack=false); 0 bUSD0 LayerZero bridge adapter hits."
+      }
+    },
+    {
+      "_order": 4402,
+      "id": "source:d8bf372a9ffef4c3d11f91dd",
+      "value": {
+        "label": "Pinned Ethereum Dwellir RPC conservation & deployment check (blocks 20929821 and 26574050)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T22:20:48Z",
+        "location": "Ethereum block 26574050 (hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363)",
+        "excerpt": "L1OFTAdapter balance = 2,839.122186 bUSD0, owner = 8-of-15 Safe 0x6e9d65ec... (zero modules, zero guard), 2-of-2 required DVNs."
+      }
+    },
+    {
+      "_order": 4403,
+      "id": "source:70d25c7f2dfcdac2aea9f8ee",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:24:00Z",
+        "location": "Full 1,395-row search for Usual / bUSD0 / 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f",
+        "excerpt": "Zero Arbitrum bUSD0 bridge-route or ProxyAdmin incident hits."
+      }
+    },
+    {
+      "_order": 4404,
+      "id": "source:d47c1375496ca4809b48f6b4",
+      "value": {
+        "label": "Pinned Arbitrum Dwellir Archive RPC conservation & Safe check (blocks 262091056 and 530910750)",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-06T22:19:53Z",
+        "location": "Arbitrum block 530910750 (hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526)",
+        "excerpt": "Arbitrum bUSD0 totalSupply = 2,839.122186 bUSD0, 2-of-2 required DVNs, both 5-of-9 Safes have zero modules and zero guards."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2378,
+      "id": "surface:1830cefb80ace8e12689b0dd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry on 2026-12-06 for Usual, bUSD0, USD0, and exact contract addresses (0xd155d91009cbe9b0204b06ce1b62bf1d793d3111, 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0). The single Usual entry (2025-05-27, $43K USD0++ Investment vault unwrapping input-validation arbitrage, bridgeHack=false) did not involve the LayerZero L1OFTAdapter or bridge escrow; zero bridge-control compromise records matched from deployment (Ethereum block 20929821, 2024-10-09T18:26:35Z) through pin block 26574050 (2026-12-06T22:08:11Z)."
+      }
+    },
+    {
+      "_order": 2379,
+      "id": "surface:25a86f409059cb765156a330",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Pinned Ethereum block 26574050 (2026-12-06T22:08:11Z, hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363) confirms immutable L1OFTAdapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111 holds 2,839.122186 bUSD0 matching Arbitrum supply to the wei, under 8-of-15 Safe 0x6e9d65ec80d69b1f508560bc7aea5003db1f7fb7 (zero modules, zero guard) with 2-of-2 required DVNs."
+      }
+    },
+    {
+      "_order": 2380,
+      "id": "surface:e80b74cdede16a7386ec048b",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments",
+        "finding": "Usual official deployment docs and public security search (2026-12-06) report no compromise, unauthorized unlock, or governance hijack of the bUSD0 Ethereum LayerZero L1OFTAdapter or owner Safe."
+      }
+    },
+    {
+      "_order": 2381,
+      "id": "surface:9ccdac874aa47a220a14d302",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry on 2026-12-06 for Usual, bUSD0, Arbitrum adapter 0xd155d91009cbe9b0204b06ce1b62bf1d793d3111, and representation token 0x2b65f9d2e4b84a2df6ff0525741b75d1276a9c2f; zero Arbitrum bUSD0 bridge or ProxyAdmin compromise records matched from adapter deployment (Arbitrum block 262091056, 2024-10-09T18:27:56Z) through pin block 530910750 (2026-12-06T22:13:53Z)."
+      }
+    },
+    {
+      "_order": 2382,
+      "id": "surface:894f9b8f80fc24054e7f5556",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned Arbitrum block 530910750 (2026-12-06T22:13:53Z, hash 0xb9aa14222cd259fc6d5e3ba2ce15f8963107bb87f28489c5183ee2ab3c5fb526) confirms totalSupply=2,839.122186 bUSD0 matching Ethereum lockbox balance, 2-of-2 required DVNs, 5M/24h outbound rate limit, and both adapter-owner Safe (0x192482...) and ProxyAdmin owner Safe (0xab81df...) remain 5-of-9 SafeL2 1.4.1 with zero enabled modules and zero guards."
+      }
+    },
+    {
+      "_order": 2383,
+      "id": "surface:3f4bab7eb3b9bfddcaa51803",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://tech.usual.money/smart-contracts/contract-deployments",
+        "finding": "Usual official deployment docs and public security search (2026-12-06) report no compromise, unbacked mint, or unauthorized upgrade of the Arbitrum bUSD0 OFTMintAndBurnAdapter or representation token."
+      }
+    }
+  ]
+}

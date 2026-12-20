@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 239,
+      "assetId": "wmxn-ripio",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-29",
+      "sources": [
+        {
+          "label": "Independent Public Accountant's Certification regarding the collateral backing of wMXN tokens as of 2026-06-30, signed 2026-07-28 (Pablo Eduardo Soto, CPA, Professional Council of Economic Sciences of CABA); reconciles 968,789 tokens against on-chain mint/burn reports on seven networks and MXN 2,086,193.01 in a Mexican bank account",
+          "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wMXN%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+        },
+        {
+          "label": "Ripio wFIAT Attestations index (official publication surface; observed 2026-10-29 lists the June 2026 attestations for wARS, wBRL, wMXN, wCOP and wCLP, with no wPEN entry and no September 2026 entry)",
+          "url": "https://action.ripio.com/en/wfiat-attestations"
+        },
+        {
+          "label": "Moonbird Mexico S.A. de C.V. (Ripio) platform terms and conditions (terms.ripio.com/mx/wallet)",
+          "url": "https://terms.ripio.com/mx/wallet"
+        },
+        {
+          "label": "Ripio local stablecoins (wFIAT product page with attestation section)",
+          "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+        }
+      ],
+      "notes": "The original 2026-07-20 claimAndSegregation weak grade is retained. Renewed 2026-10-29 from the wMXN certification for the 2026-06-30 period (signed 2026-07-28), linked from Ripio's official wFIAT Attestations index; it supersedes the 2026-03-31 report cited by the earlier review: it reconciles 968,789 wMXN reported issued against on-chain mint/burn reports on Ethereum, World Chain, Base, Polygon, Gnosis, Binance Smart Chain and Celo, and MXN 2,086,193.01 held in an unnamed Mexican bank account, and it expressly excludes audit, review and professional-opinion assurance. Moonbird Mexico's wallet clauses describe customer platform custody and peso account funds, not the wMXN reserve book's custody-continuity arrangements. The FD14 source-scope correction verified 2026-10-20 remains in force: custodyContinuity is unavailable rather than measured weak because the unnamed reserve bank and the missing provider, failure/replacement, successor-custody and anti-rehypothecation disclosures establish uncertainty, not a measured reserve-custody deficiency. Named reserve providers, account segregation, trust and bankruptcy-remoteness safeguards remain unestablished; this renewal re-bases the cited certification and updates the reported amounts and chain list without changing any component grade, and it does not override proofOfReserves.latestReport or its freshness admission.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Scope correction verified 2026-10-20: the cited Mexico wallet clauses concern Moonbird customer platform assets and peso account funds, not the custody-continuity arrangements of the wMXN reserve book. An unnamed bank and missing safeguards establish uncertainty, not a measured reserve-custody deficiency. Named reserve providers, failure/replacement arrangements, successor custody and anti-rehypothecation protections remain undisclosed.",
+          "sourceUrl": "https://terms.ripio.com/mx/wallet",
+          "review": {
+            "reviewedAt": "2026-07-20",
+            "reviewer": "Original review pin retained; FD14 source-scope correction verified 2026-10-20",
+            "rationale": "Source-scoped correction. Withdraw only the unsupported custody weak grade. The original overlay review start and all sibling adverse facts are preserved; this correction grants no favorable custody credit and does not renew evidence.",
+            "sources": [
+              {
+                "label": "Moonbird Mexico S.A. de C.V. (Ripio) platform terms and conditions (terms.ripio.com/mx/wallet)",
+                "url": "https://terms.ripio.com/mx/wallet"
+              },
+              {
+                "label": "Ripio local stablecoins (wFIAT product page with attestation section)",
+                "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

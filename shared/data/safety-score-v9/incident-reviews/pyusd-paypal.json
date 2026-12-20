@@ -1,0 +1,1747 @@
+{
+  "incidents": [
+    {
+      "_order": 38,
+      "incidentId": "pyusd-paypal-wanchain-cardano-2026-07-unauthorized-release",
+      "assetId": "pyusd-paypal",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-07-20",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:pyusd-paypal:6078a538442f66b11528"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 6)",
+      "primarySources": [
+        {
+          "label": "Cryptopolitan (2026-07-21): signature-reuse flaw in the Wanchain-operated Cardano to BNB Chain bridge drained about 515 million NIGHT (roughly $13 million); exchanges froze NIGHT deposits and withdrawals",
+          "url": "https://www.cryptopolitan.com/wanchain-cardano-bridge-attacker-night/",
+          "publishedAt": "2026-07-21"
+        },
+        {
+          "label": "The Crypto Basic (2026-07-21): four NIGHT transfers into one wallet between 14:46 and 14:55 UTC on 2026-07-20",
+          "url": "https://thecryptobasic.com/2026/07/21/cardano-midnight-crashes-35-after-515m-night-exploit-rocks-wanchain-bridge/",
+          "publishedAt": "2026-07-21"
+        },
+        {
+          "label": "DefiLlama hacks dataset: Wanchain row dated 2026-07-21, Cardano, Input Validation, 10,000,000 USD",
+          "url": "https://api.llama.fi/hacks",
+          "publishedAt": "2026-07-21"
+        }
+      ],
+      "finding": "Unauthorized release on the rail that issues this asset's Cardano representation. On 2026-07-20/21 an attacker exploited the Wanchain-operated Cardano bridge's signed-message handling (reported as a signature-reuse flaw that inflated a NIGHT amount about 65,000x) and roughly 515 million NIGHT was released or drained, reported at about $10 million by the DefiLlama row and the first press reports and about $13 million by Cryptopolitan. The exact subject is the compiled bridge fact whose reviewed risk-review route is the Wanchain Cardano bridge and whose control key is bridge-meta:pyusd-paypal:6078a538442f66b11528 (route cardano:25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff9355059555344); the same operator and message path serve this representation. The sources state no PYUSD loss, no effect on PYUSD backing and no per-lane exposure share, so none is asserted: the row records failure of the lane's own verification control, not a measured PYUSD shortfall. Date note: the incident is reported on 2026-07-21 and one report dates the four transfers 14:46-14:55 UTC on 2026-07-20; occurredAt uses the earliest dated on-chain movement. Unresolved at reviewedAt: the cited sources contain no restoration, reimbursement or reopening statement, and exchanges froze NIGHT deposits.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-07-21",
+        "summary": "Reporting records exchange freezes on NIGHT deposits and withdrawals and the token's drawdown, and the cited sources contain no dated white-hat return, reimbursement or bridge reopening statement. No remediation-complete date is established.",
+        "sources": [
+          {
+            "label": "Cryptopolitan (2026-07-21): Wanchain Cardano bridge NIGHT signature inflation and exchange freezes",
+            "url": "https://www.cryptopolitan.com/wanchain-cardano-bridge-attacker-night/",
+            "publishedAt": "2026-07-21"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 317,
+      "reviewId": "i04usatb-pyusd-paypal-3952cbc93ac5fee5de74-20261011",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "flow:0x99af3eea856556646c98c8b9b2548fe815240750",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1766092245,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75e5abd38fd9af7477675152",
+        "surface:e218fbee9f781183456c6e15",
+        "surface:926bf02916c9497a146a0d6b",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:f54f9255d69b72025f7cdc95",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:3e93bfafaab0fcc97c18aca6",
+        "source:b994bc37a6f6f9ce922faa86",
+        "source:31a2babce614116bbc1a5eea",
+        "source:7cd78714c67a9d0fef758b39",
+        "source:2d3a16e81b81743467c82671",
+        "source:1703ba250c4ed19873470cbd",
+        "source:1f30dd98bbdc4397f1d2921d",
+        "source:fb06521b7a127ff0e3c60d07",
+        "source:80fe818516d947f4ed4b4ddf",
+        "source:e53be4f55f26217e008cb06e",
+        "source:d6e8c9fd4d7139105a208d4d"
+      ]
+    },
+    {
+      "_order": 318,
+      "reviewId": "i04usatb-pyusd-paypal-60fb9286ab31a208f644-20261011",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "stable:0x99af3eea856556646c98c8b9b2548fe815240750",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1765229583,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75e5abd38fd9af7477675152",
+        "surface:0f52cf74ed1755b3689474a9",
+        "surface:18d252b4b5e72548f079fb33",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:00a9936f47fddc7456e990f7",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:1703ba250c4ed19873470cbd",
+        "source:1f30dd98bbdc4397f1d2921d",
+        "source:fb06521b7a127ff0e3c60d07",
+        "source:0f0ded6c562cbd0d66d13178",
+        "source:32df669b05d70cd269edacc0",
+        "source:660ab64d91b43994bce06ef5",
+        "source:f377b411ec570fef2751bb11",
+        "source:2a7148a29f36cdab85ab8aa3",
+        "source:9d0b0bb0da78fffe37c78785",
+        "source:80fe818516d947f4ed4b4ddf",
+        "source:e53be4f55f26217e008cb06e",
+        "source:d6e8c9fd4d7139105a208d4d"
+      ],
+      "retired": {
+        "reviewedAt": "2026-11-27",
+        "reviewer": "Pharos Listing Policy v2 PR-3 review 2026-11-27",
+        "reason": "pyusd-paypal Stable deployment was reconciled from legacy Stargate Hydra PYUSD0 OFT representation (stable:0x99af3eea856556646c98c8b9b2548fe815240750, $1.14 supply) to Paxos native PYUSDUUPS deployment (stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f, $23.96M supply)"
+      }
+    },
+    {
+      "_order": 319,
+      "reviewId": "i04usatb-pyusd-paypal-874bc47dc0d3c2e696da-20261011",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0x99af3eea856556646c98c8b9b2548fe815240750",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1765229705,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75e5abd38fd9af7477675152",
+        "surface:79ecfaf8ad86a4c479ccd68c",
+        "surface:bf56787553ac06ac42be4b39",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:346915922b81816749ba8f3b",
+        "source:57e826fa0d43824a45cdcc37",
+        "source:cf7841818d808222a7298c59",
+        "source:440ebc1cc7afaa4af33cf2a0",
+        "source:7623e1fb4309e6a3508185ef",
+        "source:a7d7cb38c46d152d408daa78",
+        "source:1703ba250c4ed19873470cbd",
+        "source:1f30dd98bbdc4397f1d2921d",
+        "source:fb06521b7a127ff0e3c60d07",
+        "source:c6dabce3323e7f7f86d492aa",
+        "source:80fe818516d947f4ed4b4ddf",
+        "source:e53be4f55f26217e008cb06e",
+        "source:d6e8c9fd4d7139105a208d4d"
+      ]
+    },
+    {
+      "_order": 320,
+      "reviewId": "i04usatb-pyusd-paypal-cc410bfcbc4dc0a3c829-20261011",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x6c3ea9036406852006290770bedfcaba0e23a0e8",
+        "controlId": "pyusd-ethereum-oft-wrapper"
+      },
+      "reviewedAt": "2026-10-11T06:35:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I04USATb)",
+      "windowStartSec": 1731356483,
+      "windowEndSec": 1791700557,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:75e5abd38fd9af7477675152",
+        "surface:5fe41f79bdf573058770c770",
+        "surface:1e7abc653eea0e2fa0bcd45a",
+        "surface:615e616f6fb574f6c0e7f2b0"
+      ],
+      "sourcesRefs": [
+        "source:7be00d449c5d3a12f71408da",
+        "source:40bf01e5ddabfa8bf4f4c069",
+        "source:fe1cd3bd8ed3523660726231",
+        "source:b418c7566b48e605f03f0177",
+        "source:3fa29fb0071f24e9782de7ff",
+        "source:f86f50b33a8a170ad9dd2196",
+        "source:66044d9c2de48e361f91b473",
+        "source:1703ba250c4ed19873470cbd",
+        "source:1f30dd98bbdc4397f1d2921d",
+        "source:fb06521b7a127ff0e3c60d07",
+        "source:80fe818516d947f4ed4b4ddf",
+        "source:e53be4f55f26217e008cb06e",
+        "source:d6e8c9fd4d7139105a208d4d"
+      ]
+    },
+    {
+      "_order": 802,
+      "reviewId": "pr3-pyusd-paypal-stable-native-20261127",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "stable:0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-27T14:41:00Z",
+      "reviewer": "Pharos Listing Policy v2 PR-3 review 2026-11-27",
+      "windowStartSec": 1790812800,
+      "windowEndSec": 1795790460,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:43128f3ddbb9fee4381101c8",
+        "surface:d11a9f881d0a7263dd827421",
+        "surface:a424d2de59b0d3e74960be1f"
+      ],
+      "sourcesRefs": [
+        "source:26463ba95c5faedf75b7a70d",
+        "source:a62f752821ece6a7263c61e5",
+        "source:a8882a40333eecdcf2cd7f26"
+      ]
+    },
+    {
+      "_order": 858,
+      "reviewId": "pyusd-paypal-avalanche-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T12:00:51Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1761888616,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:501ae6a51029838afaabd03b",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:1aa0209d586b3536b189515c",
+        "surface:241f6e36da1e0a01d3a3dce5",
+        "surface:17c851244e9833c40d7ca0ef"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:7cdd2277d0a38304cc0e74f6",
+        "source:870321fbd71884f538b6c988",
+        "source:ef19c7f6f04375feb77d4f77",
+        "source:bbf7b85b3ddb5732a897730c",
+        "source:1df84c2fedac965cddc4c565",
+        "source:bc0164d06287b061b47891e1",
+        "source:2860ac6c63617086e81d8138",
+        "source:76d578cac3e98290af64bafb"
+      ]
+    },
+    {
+      "_order": 859,
+      "reviewId": "pyusd-paypal-ink-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1761887424,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:29678fa20eebdcfb45676a18",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:873885d3263139fe87378d1c",
+        "surface:394f33694250e762485f65b2",
+        "surface:2f447f0b551b7a08f668e059"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:7cdd2277d0a38304cc0e74f6",
+        "source:34cfb93c4adcb0a946748786",
+        "source:4e568e63cd1382a3bb830229",
+        "source:a7c045abea85e539c6b995a2",
+        "source:158ed05eafffcc33abb4f3a8",
+        "source:757132bec180043444996056"
+      ]
+    },
+    {
+      "_order": 860,
+      "reviewId": "pyusd-paypal-optimism-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xa0c9b923f4551f1ec1a49665943160b18704ce06",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T12:00:51Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1778715023,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bf1e9b7d42aa0d04cef4da17",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:79db540b2b2aa5e53deec33b",
+        "surface:66660140ed8a955c9ff7cb66",
+        "surface:a0a8011f5794b5c2696dc6a6"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:24c140af10d707fbca95ba70",
+        "source:ec8f3b321cbcaeb67b588a57",
+        "source:8ef0ca5ff4d40eb971be2f11",
+        "source:7b63ca3e5834e200dcf4f6d2",
+        "source:b9bc0012668c3fca4cddbc1f",
+        "source:9a2b7c0e3c654cbd0f253321",
+        "source:fa00f01b88ad03ff484c2012"
+      ]
+    },
+    {
+      "_order": 861,
+      "reviewId": "pyusd-paypal-plume-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T12:00:51Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1761889123,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2ee8d6f31fa4b9fb64f2a589",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:aa36ada0cbc3c2daf68e6f4d",
+        "surface:933aff30c8dd7bef667e3328",
+        "surface:d5e5bcb3b64fb0ba74e4ad57"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:ff0a57fc9ae683857af2a516",
+        "source:64927623db8f116a390d3f4a",
+        "source:32ce09f1e91561c2040ccc2d",
+        "source:2f22505cec80d005da47549f",
+        "source:328bb87459ce9982f31995b7",
+        "source:bf160e995d910c560d6d488c",
+        "source:f7b88e9ef7b6959331c0a473"
+      ]
+    },
+    {
+      "_order": 862,
+      "reviewId": "pyusd-paypal-polygon-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x99af3eea856556646c98c8b9b2548fe815240750",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1765229639,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9fbed93735815a82f445cb49",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:873885d3263139fe87378d1c",
+        "surface:3a7fe76f00d87ced62baf6ce",
+        "surface:3a07c827ad561aa7f3031ef5"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:e6802e2ea9412df4e5550050",
+        "source:6b04341eabcffb7fce20bc4b",
+        "source:763772eb59c3d7511b8fea7c",
+        "source:f393c2623720069f649f5ea7",
+        "source:e9f20f7e48940e89a3622f49",
+        "source:4e568e63cd1382a3bb830229",
+        "source:1590fb4a454865bcf17aa0ba",
+        "source:ab7354cf035fe79d581c5a06",
+        "source:4215736e35a459960c20716c"
+      ]
+    },
+    {
+      "_order": 863,
+      "reviewId": "pyusd-paypal-sei-oft-20261212",
+      "assetId": "pyusd-paypal",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x142cdc44890978b506e745bb3bd11607b7f7faef",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:42:55Z",
+      "reviewer": "Pharos Safety Score incident research (Codex)",
+      "windowStartSec": 1761887267,
+      "windowEndSec": 1797075775,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bb236bc7d5f057752a1b0575",
+        "surface:07c459b95099e26adde2d05f",
+        "surface:873885d3263139fe87378d1c",
+        "surface:092cfd22a1b4b6d831950724",
+        "surface:93b2b791181688562670e1eb"
+      ],
+      "sourcesRefs": [
+        "source:6e5397b1c9b7c8a30bd31695",
+        "source:a5c2b90cc51719bcde251618",
+        "source:474a920c00da06ea46e54393",
+        "source:450585288706b966fa08ae1a",
+        "source:447dc3cc131c4923935814d7",
+        "source:1c76f62d1715a97b3ae565e1",
+        "source:052142d21aa427d8a07de662",
+        "source:ce7c97e93f680498b1b532c8",
+        "source:b63ce00007a0d6619c7c4e17",
+        "source:9de6c393c28963c7977e826a",
+        "source:7883c5bcdb5ca95f65c60b00",
+        "source:7cdd2277d0a38304cc0e74f6",
+        "source:5049878e5590a14ceec1ef5a",
+        "source:51497c4060a5bf98ff7903cb",
+        "source:0e2184571b5a4d3524476f4b",
+        "source:02456da63af9cd399bc0b421",
+        "source:bcd53e3930e187145216e988"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-12T12:00:51Z",
+        "reviewer": "Pharos Safety Score incident research (Codex)",
+        "reason": "Withhold this route pending historical peer, receive-library, timeout and effective DVN evidence for the March 6–May 20 Kelp exposure. The December 30110 sample cannot establish the earlier threshold. At 2026-12-12T11:55:31.309Z https://evm-rpc.sei-apis.com rejected the pinned read at 205000000 before eth_call (RPC -32000, pruned, earliest reported 236516441). https://seiscan.io/block/205000000 dates the requested block to 2026-04-30T04:01:37Z and https://seiscan.io/block/236516441 dates that floor to 2026-10-09T01:12:09Z (observed 11:58:15.613Z and 11:58:15.902Z UTC on December 12). No finding of compromise."
+      }
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1579,
+      "id": "source:f54f9255d69b72025f7cdc95",
+      "value": {
+        "label": "Current exact token pause | Current exact wrapper emergency state",
+        "url": "https://api-flow-evm-gateway-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:29:15.072Z",
+        "location": "agents/curation-campaign/research/I04USATb-pyusd-flow-paused.json; numbered block 81385684; hash 0x13c0ab091dce13494ee7e1218f1c47ccc17171612cef5f8656d8a3b8ecb90ca4; block timestamp 2026-10-11T05:28:27.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-pyusd-flow-bridge-emergency.json; numbered block 81385684; hash 0x13c0ab091dce13494ee7e1218f1c47ccc17171612cef5f8656d8a3b8ecb90ca4; block timestamp 2026-10-11T05:28:27.000Z; actual helper state ok",
+        "excerpt": "Token paused=false at numbered pin. Ethereum artifact also samples EID30168 positive sendable10^14 raw, window86400 seconds; no total supply or every-channel claim. | Exact token isFrozen(exact wrapper)=false. Flow/Stable/Fraxtal sampled EIDs[30110] rate limit2^192−1/window2592000, current amountInFlight0 and sendable2^192−1."
+      }
+    },
+    {
+      "_order": 1580,
+      "id": "source:3e93bfafaab0fcc97c18aca6",
+      "value": {
+        "label": "Exact bridge wrapper displayed activity",
+        "url": "https://evm.flow.com/api/v2/addresses/0x26d27d5af2f6f1c14f40013c8619d97aaf015509/logs",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed OFT events/transactions",
+        "excerpt": "Token displayed Transfer/Approval81388096/2026-10-11T06:00:36Z; wrapper OFTSent81383897/05:04:37Z toEID30110. Separate times, not one cutoff."
+      }
+    },
+    {
+      "_order": 1581,
+      "id": "source:b994bc37a6f6f9ce922faa86",
+      "value": {
+        "label": "Exact deployed-token displayed activity",
+        "url": "https://evm.flow.com/api/v2/addresses/0x99af3eea856556646c98c8b9b2548fe815240750/logs",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed events/transactions",
+        "excerpt": "Token displayed Transfer/Approval81388096/2026-10-11T06:00:36Z; wrapper OFTSent81383897/05:04:37Z toEID30110. Separate times, not one cutoff."
+      }
+    },
+    {
+      "_order": 1582,
+      "id": "source:31a2babce614116bbc1a5eea",
+      "value": {
+        "label": "Exact wrapper source and ABI",
+        "url": "https://evm.flow.com/api/v2/smart-contracts/0x26d27d5af2f6f1c14f40013c8619d97aaf015509",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain verified OFTWrapper",
+        "excerpt": "rateLimits(uint32)0xab99095d returns amountInFlight,lastUpdated,limit,window; getAmountCanBeSent0xc272198d returns currentAmountInFlight,amountCanBeSent; no global paused getter."
+      }
+    },
+    {
+      "_order": 1583,
+      "id": "source:7cd78714c67a9d0fef758b39",
+      "value": {
+        "label": "Exact token source and ABI",
+        "url": "https://evm.flow.com/api/v2/smart-contracts/0x3cec21673b372cb0ab7fa79668ab6c5f93bfd056",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain proxy implementation verified",
+        "excerpt": "paused()0x5c975abb and isFrozen(address)0xe5839836. No cross-chain ABI copying."
+      }
+    },
+    {
+      "_order": 1584,
+      "id": "source:2d3a16e81b81743467c82671",
+      "value": {
+        "label": "Exact first bridge activity",
+        "url": "https://evm.flow.com/api/v2/transactions/0x0627a29d0028e7c7e3ba2f4b8854b547abcc30d8702757e674428b8c31bd6c5b",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Creation receipt or wrapper creation metadata",
+        "excerpt": "2025-12-18T21:10:45Z; finite search window starts at known deployment creation, not integration announcement."
+      }
+    },
+    {
+      "_order": 1585,
+      "id": "source:1703ba250c4ed19873470cbd",
+      "value": {
+        "label": "LayerZero final KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:56:13Z",
+        "location": "Published2026-05-20 final incident scope",
+        "excerpt": "No other OApps, channels or transactions were compromised. This scopes the known Kelp lead; not a lifetime absence claim."
+      }
+    },
+    {
+      "_order": 1586,
+      "id": "source:fb06521b7a127ff0e3c60d07",
+      "value": {
+        "label": "PYUSD native issuance incident",
+        "url": "https://rekt.news/paxos-300trillion-oopsie",
+        "observedAt": "2026-10-11T05:56:13Z",
+        "location": "Existing2025-10-15 overmint plus owning mint-authority sidecar",
+        "excerpt": "Known native mint incident already curated. No evidence attributing it to this exact bridge wrapper; do not duplicate into bridge history."
+      }
+    },
+    {
+      "_order": 1587,
+      "id": "source:80fe818516d947f4ed4b4ddf",
+      "value": {
+        "label": "Paxos incident-history API",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "observedAt": "2026-10-11T05:56:13Z",
+        "location": "Full fetched response searched for PYUSD/PayPal/LayerZero/OFT/Solana/Ethereum/pause/freeze",
+        "excerpt": "Exact notices below are resolved operational DVN actions; no current exact-control supply failure found in retrieved issuer history."
+      }
+    },
+    {
+      "_order": 1588,
+      "id": "source:e53be4f55f26217e008cb06e",
+      "value": {
+        "label": "Paxos DVN delay",
+        "url": "https://status.paxos.com/incidents/2ld7jynxb5cx",
+        "observedAt": "2026-10-11T05:56:13Z",
+        "location": "2026-09-15 13:05 to13:17UTC; fix13:11",
+        "excerpt": "Resolved Solana possible processing delay; not exact scoped OFT supply damage."
+      }
+    },
+    {
+      "_order": 1589,
+      "id": "source:d6e8c9fd4d7139105a208d4d",
+      "value": {
+        "label": "Paxos precautionary DVN pause",
+        "url": "https://status.paxos.com/incidents/gxvlk9s03vpw",
+        "observedAt": "2026-10-11T05:56:13Z",
+        "location": "2026-04-19 00:25 to01:04UTC",
+        "excerpt": "Resolved; explicitly Paxos not impacted by rsETH issue. Operational pause not proven exact PYUSD bridge failure."
+      }
+    },
+    {
+      "_order": 1590,
+      "id": "source:00a9936f47fddc7456e990f7",
+      "value": {
+        "label": "Current exact token pause | Current exact wrapper emergency state",
+        "url": "https://api-stable-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T06:29:15.312Z",
+        "location": "agents/curation-campaign/research/I04USATb-pyusd-stable-paused.json; numbered block 42612796; hash 0xb68848016ff1df59719df73933566f81f1494b5b5d70880ed5d2dd38276d7031; block timestamp 2026-10-11T05:29:45.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-pyusd-stable-bridge-emergency.json; numbered block 42612796; hash 0xb68848016ff1df59719df73933566f81f1494b5b5d70880ed5d2dd38276d7031; block timestamp 2026-10-11T05:29:45.000Z; actual helper state ok",
+        "excerpt": "Token paused=false at numbered pin. Ethereum artifact also samples EID30168 positive sendable10^14 raw, window86400 seconds; no total supply or every-channel claim. | Exact token isFrozen(exact wrapper)=false. Flow/Stable/Fraxtal sampled EIDs[30336, 30110] rate limit2^192−1/window2592000, current amountInFlight0 and sendable2^192−1."
+      }
+    },
+    {
+      "_order": 1591,
+      "id": "source:0f0ded6c562cbd0d66d13178",
+      "value": {
+        "label": "Exact wrapper source and ABI",
+        "url": "https://stablescan.xyz/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#code",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain verified OFTWrapper",
+        "excerpt": "rateLimits(uint32)0xab99095d returns amountInFlight,lastUpdated,limit,window; getAmountCanBeSent0xc272198d returns currentAmountInFlight,amountCanBeSent; no global paused getter."
+      }
+    },
+    {
+      "_order": 1592,
+      "id": "source:32df669b05d70cd269edacc0",
+      "value": {
+        "label": "Exact bridge wrapper displayed activity",
+        "url": "https://stablescan.xyz/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#events",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed OFT events/transactions",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:12Z; exact successful wrapper send10539403/2026-01-23T11:11:05Z toEID30336, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1593,
+      "id": "source:660ab64d91b43994bce06ef5",
+      "value": {
+        "label": "Exact token source and ABI",
+        "url": "https://stablescan.xyz/address/0x3cec21673b372cb0ab7fa79668ab6c5f93bfd056#code",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain proxy implementation verified",
+        "excerpt": "paused()0x5c975abb and isFrozen(address)0xe5839836. No cross-chain ABI copying."
+      }
+    },
+    {
+      "_order": 1594,
+      "id": "source:f377b411ec570fef2751bb11",
+      "value": {
+        "label": "Exact deployed-token displayed activity",
+        "url": "https://stablescan.xyz/address/0x99af3eea856556646c98c8b9b2548fe815240750#events",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed events/transactions",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:12Z; exact successful wrapper send10539403/2026-01-23T11:11:05Z toEID30336, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1595,
+      "id": "source:2a7148a29f36cdab85ab8aa3",
+      "value": {
+        "label": "Exact first bridge activity",
+        "url": "https://stablescan.xyz/tx/0x78ad45083965d45ccb728daeee7edd1ae664104a5cfd38a92f37591b75863fb6",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Creation receipt or wrapper creation metadata",
+        "excerpt": "2025-12-08T21:33:03Z; finite search window starts at known deployment creation, not integration announcement."
+      }
+    },
+    {
+      "_order": 1596,
+      "id": "source:9d0b0bb0da78fffe37c78785",
+      "value": {
+        "label": "Exact wrapper successful send receipt",
+        "url": "https://stablescan.xyz/tx/0x90b23cae58209a0907522379c9eef8869bd3b2cb97f2be00fa77fba121bceffd",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Decoded burn/OFTSent/PacketSent",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:12Z; exact successful wrapper send10539403/2026-01-23T11:11:05Z toEID30336, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1597,
+      "id": "source:346915922b81816749ba8f3b",
+      "value": {
+        "label": "Exact wrapper source and ABI",
+        "url": "https://fraxscan.com/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#code",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain verified OFTWrapper",
+        "excerpt": "rateLimits(uint32)0xab99095d returns amountInFlight,lastUpdated,limit,window; getAmountCanBeSent0xc272198d returns currentAmountInFlight,amountCanBeSent; no global paused getter."
+      }
+    },
+    {
+      "_order": 1598,
+      "id": "source:57e826fa0d43824a45cdcc37",
+      "value": {
+        "label": "Exact bridge wrapper displayed activity",
+        "url": "https://fraxscan.com/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#events",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed OFT events/transactions",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:09Z; exact successful send33765603/2026-03-24T08:45:17Z toEID30110, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1599,
+      "id": "source:cf7841818d808222a7298c59",
+      "value": {
+        "label": "Exact token source and ABI",
+        "url": "https://fraxscan.com/address/0x3cec21673b372cb0ab7fa79668ab6c5f93bfd056#code",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain proxy implementation verified",
+        "excerpt": "paused()0x5c975abb and isFrozen(address)0xe5839836. No cross-chain ABI copying."
+      }
+    },
+    {
+      "_order": 1600,
+      "id": "source:440ebc1cc7afaa4af33cf2a0",
+      "value": {
+        "label": "Exact deployed-token displayed activity",
+        "url": "https://fraxscan.com/address/0x99af3eea856556646c98c8b9b2548fe815240750#events",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed events/transactions",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:09Z; exact successful send33765603/2026-03-24T08:45:17Z toEID30110, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1601,
+      "id": "source:7623e1fb4309e6a3508185ef",
+      "value": {
+        "label": "Exact wrapper successful send receipt",
+        "url": "https://fraxscan.com/tx/0x09ccd1621a9585093eb6900e12ad15537f2f9aaa237e1939a130e66db3d6d0da",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Decoded burn/OFTSent/PacketSent",
+        "excerpt": "Token latest10of10 asat2026-10-11T06:08:09Z; exact successful send33765603/2026-03-24T08:45:17Z toEID30110, decoded burn/OFTSent/PacketSent."
+      }
+    },
+    {
+      "_order": 1602,
+      "id": "source:a7d7cb38c46d152d408daa78",
+      "value": {
+        "label": "Exact first bridge activity",
+        "url": "https://fraxscan.com/tx/0x379246a5856ddab6111e2faf97e7d79eaa20d4902e1bca8a9fd5095537144bf8",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Creation receipt or wrapper creation metadata",
+        "excerpt": "2025-12-08T21:35:05Z; finite search window starts at known deployment creation, not integration announcement."
+      }
+    },
+    {
+      "_order": 1603,
+      "id": "source:c6dabce3323e7f7f86d492aa",
+      "value": {
+        "label": "Current exact token pause | Current exact wrapper emergency state",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T06:29:15.851Z",
+        "location": "agents/curation-campaign/research/I04USATb-pyusd-fraxtal-paused.json; numbered block 42442937; hash 0x0fbacdf5a3aa155a6aaff416dfe5cbd3f0f4e55a290204b8edda03a6f5fe5e77; block timestamp 2026-10-11T05:29:45.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-pyusd-fraxtal-bridge-emergency.json; numbered block 42442937; hash 0x0fbacdf5a3aa155a6aaff416dfe5cbd3f0f4e55a290204b8edda03a6f5fe5e77; block timestamp 2026-10-11T05:29:45.000Z; actual helper state ok",
+        "excerpt": "Token paused=false at numbered pin. Ethereum artifact also samples EID30168 positive sendable10^14 raw, window86400 seconds; no total supply or every-channel claim. | Exact token isFrozen(exact wrapper)=false. Flow/Stable/Fraxtal sampled EIDs[30110] rate limit2^192−1/window2592000, current amountInFlight0 and sendable2^192−1."
+      }
+    },
+    {
+      "_order": 1604,
+      "id": "source:7be00d449c5d3a12f71408da",
+      "value": {
+        "label": "Current exact token pause | Current exact wrapper emergency state | Ethereum second sampled channel",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T06:29:15.930Z",
+        "location": "agents/curation-campaign/research/I04USATb-pyusd-ethereum-state.json; numbered block 26167122; hash 0xd52638446087893038aa6d11d309d91dc9c037c1f4681caedd8f800ab7e2f145; block timestamp 2026-10-11T05:29:23.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-pyusd-ethereum-bridge-emergency.json; numbered block 26167122; hash 0xd52638446087893038aa6d11d309d91dc9c037c1f4681caedd8f800ab7e2f145; block timestamp 2026-10-11T05:29:23.000Z; actual helper state ok | agents/curation-campaign/research/I04USATb-pyusd-ethereum-arbitrum-state.json; numbered block 26167122; hash 0xd52638446087893038aa6d11d309d91dc9c037c1f4681caedd8f800ab7e2f145; block timestamp 2026-10-11T05:29:23.000Z; actual helper state ok",
+        "excerpt": "Token paused=false at numbered pin. Ethereum artifact also samples EID30168 positive sendable10^14 raw, window86400 seconds; no total supply or every-channel claim. | Exact token isFrozen(exact wrapper)=false. Ethereum token wrapper not frozen; paired existing numbered rate samples EID30168/30110 both sendable10^14 raw. | Exact wrapper EID30110 current amountInFlight0/sendable100000000000000 raw at26167122; positive channel capacity not supply cap."
+      }
+    },
+    {
+      "_order": 1605,
+      "id": "source:fe1cd3bd8ed3523660726231",
+      "value": {
+        "label": "Exact deployed-token displayed activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6c3ea9036406852006290770bedfcaba0e23a0e8/logs",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed events/transactions",
+        "excerpt": "Wrapper OFTReceived26167011/2026-10-11T05:07:11Z fromEID30110 and OFTSent26167320/06:08:59Z toEID30168. Later displayed event does not advance earlier pinned emergency state."
+      }
+    },
+    {
+      "_order": 1606,
+      "id": "source:b418c7566b48e605f03f0177",
+      "value": {
+        "label": "Exact first bridge activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xa2c323fe5a74adffad2bf3e007e36bb029606444",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Creation receipt or wrapper creation metadata",
+        "excerpt": "2024-11-11T20:21:23Z; finite search window starts at known deployment creation, not integration announcement."
+      }
+    },
+    {
+      "_order": 1607,
+      "id": "source:3fa29fb0071f24e9782de7ff",
+      "value": {
+        "label": "Exact bridge wrapper displayed activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xa2c323fe5a74adffad2bf3e007e36bb029606444/logs",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Bounded displayed OFT events/transactions",
+        "excerpt": "Wrapper OFTReceived26167011/2026-10-11T05:07:11Z fromEID30110 and OFTSent26167320/06:08:59Z toEID30168. Later displayed event does not advance earlier pinned emergency state."
+      }
+    },
+    {
+      "_order": 1608,
+      "id": "source:f86f50b33a8a170ad9dd2196",
+      "value": {
+        "label": "Exact token source and ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8c35caa5fd5bdc64b6b11344ad57594a3676256a",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain proxy implementation verified",
+        "excerpt": "paused()0x5c975abb and isFrozen(address)0xe5839836. No cross-chain ABI copying."
+      }
+    },
+    {
+      "_order": 1609,
+      "id": "source:66044d9c2de48e361f91b473",
+      "value": {
+        "label": "Exact wrapper source and ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2c323fe5a74adffad2bf3e007e36bb029606444",
+        "observedAt": "2026-10-11T06:31:11Z",
+        "location": "Own chain verified OFTWrapper",
+        "excerpt": "rateLimits(uint32)0xab99095d returns amountInFlight,lastUpdated,limit,window; getAmountCanBeSent0xc272198d returns currentAmountInFlight,amountCanBeSent; no global paused getter."
+      }
+    },
+    {
+      "_order": 4353,
+      "id": "source:26463ba95c5faedf75b7a70d",
+      "value": {
+        "label": "Pinned StableChain RPC reads for native Paxos PYUSDUUPS proxy 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
+        "url": "https://rpc.stable.xyz",
+        "observedAt": "2026-11-27T13:06:00Z",
+        "location": "Stable blocks 48443477 and 48449828: PYUSDUUPS proxy, SupplyControl 0x4fa5f914c132bef506bc3afb583186211a3c0ea2, and defaultAdmin 0xe9c7cc2da8ce6efee8015c9322e5f9891312ea07",
+        "excerpt": "Point-in-time read confirms unpaused native Paxos PYUSDUUPS implementation 0xe13878e40f845253d06b24e7cd086af347f7c446 ($23.96M totalSupply) and three cap-limited SupplyControl controllers (not a full historical log census)."
+      }
+    },
+    {
+      "_order": 4354,
+      "id": "source:a62f752821ece6a7263c61e5",
+      "value": {
+        "label": "Sourcify exact-match PYUSDUUPS implementation on Stable (chain 988)",
+        "url": "https://sourcify.dev/server/v2/contract/988/0xe13878e40f845253d06b24e7cd086af347f7c446?fields=all",
+        "observedAt": "2026-11-27T13:06:00Z",
+        "location": "Chain 988 exact-match verification for 0xe13878e40f845253d06b24e7cd086af347f7c446",
+        "excerpt": "Verified Paxos PYUSDUUPS contract source on StableChain replacing superseded Stargate Hydra PYUSD0 (0x99af3eea...)."
+      }
+    },
+    {
+      "_order": 4355,
+      "id": "source:a8882a40333eecdcf2cd7f26",
+      "value": {
+        "label": "DefiLlama hacks API query for PYUSD / Paxos / StableChain PYUSDUUPS",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-27T14:40:00Z",
+        "location": "Full 1378-row DefiLlama /hacks JSON query",
+        "excerpt": "0 matching entries for native StableChain PYUSDUUPS (0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f); total pyusd/paxos hits across all chains: 0."
+      }
+    },
+    {
+      "_order": 4632,
+      "id": "source:6e5397b1c9b7c8a30bd31695",
+      "value": {
+        "label": "Paxos incident history",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "observedAt": "2026-12-12T11:32:13.587Z",
+        "location": "All 50 returned notices and updates since May 14, 2026. Searched PYUSD, PayPal, LayerZero, DVN, Stargate, bridge and reviewed network names.",
+        "excerpt": "Resolved processing delays included Avalanche deposits and withdrawals July 8–9 (5xx56dy2k201), Polygon deposits September 10 (tz5stz345ydk) and possible Solana delays September 15 (2ld7jynxb5cx). No PYUSD bridge integrity failure identified in this response."
+      }
+    },
+    {
+      "_order": 4633,
+      "id": "source:a5c2b90cc51719bcde251618",
+      "value": {
+        "label": "Paxos current status",
+        "url": "https://status.paxos.com/api/v2/summary.json",
+        "observedAt": "2026-12-12T11:32:13.448Z",
+        "location": "LayerZero DVN component and active incidents",
+        "excerpt": "LayerZero DVN operational. No open incident listed at retrieval."
+      }
+    },
+    {
+      "_order": 4634,
+      "id": "source:474a920c00da06ea46e54393",
+      "value": {
+        "label": "Paxos precautionary DVN pause",
+        "url": "https://status.paxos.com/incidents/gxvlk9s03vpw",
+        "observedAt": "2026-12-12T11:32:13.790Z",
+        "location": "April 19, 2026, 00:25–01:04 UTC",
+        "excerpt": "Paxos paused verification during the rsETH investigation and reported resolution after receiving confirmation that Paxos was unaffected."
+      }
+    },
+    {
+      "_order": 4635,
+      "id": "source:450585288706b966fa08ae1a",
+      "value": {
+        "label": "Paxos verification delay",
+        "url": "https://status.paxos.com/incidents/2ld7jynxb5cx",
+        "observedAt": "2026-12-12T11:32:13.759Z",
+        "location": "September 15, 2026, 13:05–13:17 UTC",
+        "excerpt": "Potential processing delay on Solana. Fix reported at 13:11 UTC, resolved at 13:17 UTC."
+      }
+    },
+    {
+      "_order": 4636,
+      "id": "source:447dc3cc131c4923935814d7",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-12T11:32:13.618Z",
+        "location": "May 20, 2026, executive summary",
+        "excerpt": "LayerZero Labs describes compromised RPC infrastructure and a forged message accepted by the single-verifier rsETH application. “No other OApps, channels or transactions were compromised.”"
+      }
+    },
+    {
+      "_order": 4637,
+      "id": "source:1c76f62d1715a97b3ae565e1",
+      "value": {
+        "label": "LayerZero service withdrawals",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "observedAt": "2026-12-12T11:32:13.528Z",
+        "location": "Offchain Services and Stargate tables, updated December 7, 2026",
+        "excerpt": "PYUSD0 exit warnings name Abstract, Kite, Codex and iOPN. The OP Mainnet reference in the Mode row is exit guidance for USDT0.s."
+      }
+    },
+    {
+      "_order": 4638,
+      "id": "source:052142d21aa427d8a07de662",
+      "value": {
+        "label": "LayerZero mainnet deployment and verifier metadata",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-12-12T11:39:09.687Z",
+        "location": "tokens, deployments and dvns entries for the exact chains and addresses",
+        "excerpt": "ProxyOFT entries link token addresses to wrappers. Ink and Polygon also retain DEPRECATED PYUSD0 entries. Endpoint 30110 is Arbitrum and 30101 is Ethereum."
+      }
+    },
+    {
+      "_order": 4639,
+      "id": "source:ce7c97e93f680498b1b532c8",
+      "value": {
+        "label": "DefiLlama hacks",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:32:13.284Z",
+        "location": "All 1,403 returned rows searched across fields for PYUSD, BYUSD, PayPal, Paxos, exact token and adapter addresses, chains, Stargate, LayerZero and Wanchain.",
+        "excerpt": "The Stargate Snapshot phishing report is from 2023. Kelp concerns rsETH. Other leads include application-specific Stake DAO, SAND, CYBER and APE events, and the separate Wanchain Cardano incident. No PYUSD token or adapter match found."
+      }
+    },
+    {
+      "_order": 4640,
+      "id": "source:b63ce00007a0d6619c7c4e17",
+      "value": {
+        "label": "Rekt incident leaderboard",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-12T11:34:17.654Z",
+        "location": "338 leaderboard entries in __NEXT_DATA__. Searched asset, issuer, bridge and chain names.",
+        "excerpt": "No PYUSD, BYUSD, PayPal, Paxos or Stargate match. LayerZero mentions include KelpDAO, ApeCoin, GriffinAI and Initia."
+      }
+    },
+    {
+      "_order": 4641,
+      "id": "source:9de6c393c28963c7977e826a",
+      "value": {
+        "label": "Rekt on the Paxos issuance error",
+        "url": "https://rekt.news/paxos-300trillion-oopsie",
+        "observedAt": "2026-12-12T11:32:13.560Z",
+        "location": "October 17, 2025, account of the October 15 transaction",
+        "excerpt": "The erroneous $300 trillion native mint and subsequent burn occurred on Ethereum before the reviewed token deployments."
+      }
+    },
+    {
+      "_order": 4642,
+      "id": "source:7883c5bcdb5ca95f65c60b00",
+      "value": {
+        "label": "Paxos network announcements",
+        "url": "https://docs.paxos.com/changelog",
+        "observedAt": "2026-12-12T11:36:14.801Z",
+        "location": "Changelog searched for PYUSD, PayPal, LayerZero, Stargate and the network names",
+        "excerpt": "July 9, 2026 lists PYUSD support on Polygon PoS and X Layer. The LayerZero OFT release note concerns USDG. No PYUSD bridge suspension identified in the returned changelog."
+      }
+    },
+    {
+      "_order": 4643,
+      "id": "source:7cdd2277d0a38304cc0e74f6",
+      "value": {
+        "label": "LayerZero on PYUSD0 and Stargate Hydra",
+        "url": "https://layerzero.network/blog/layerzero-brings-global-distribution-to-paypal-usd",
+        "observedAt": "2026-12-12T11:32:13.858Z",
+        "location": "September 18, 2025, What is PYUSD0?",
+        "excerpt": "The launch announcement names Avalanche, Ink and Sei among the additional networks. It distinguishes PYUSD0 from existing native deployments."
+      }
+    },
+    {
+      "_order": 4644,
+      "id": "source:870321fbd71884f538b6c988",
+      "value": {
+        "label": "Avalanche PYUSD0 implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168?fields=abi,compilation,deployment,proxyResolution,matchId",
+        "observedAt": "2026-12-12T11:33:30.339Z",
+        "location": "0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168 verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4645,
+      "id": "source:ef19c7f6f04375feb77d4f77",
+      "value": {
+        "label": "Avalanche OFTWrapper ABI",
+        "url": "https://sourcify.dev/server/v2/contract/43114/0x3cd2b89c49d130c08f1d683225b2e5deb63ff876?fields=abi,compilation,deployment,proxyResolution,matchId",
+        "observedAt": "2026-12-12T11:32:13.855Z",
+        "location": "Verified wrapper source and ABI",
+        "excerpt": "token(), peers(uint32), rateLimits(uint32), getAmountCanBeSent(uint32). No global pause getter. Events include OwnershipTransferred, PeerSet, EnforcedOptionSet and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4646,
+      "id": "source:bbf7b85b3ddb5732a897730c",
+      "value": {
+        "label": "Avalanche token logs on Routescan",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0x142cdc44890978b506e745bb3bd11607b7f7faef&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:36:17.812Z",
+        "location": "Blocks 71179617–102921392, page 1, limit 1000",
+        "excerpt": "193 logs. Deployment upgrade and initialization, SupplyControlSet, admin scheduling, cancellation and role changes, then transfer, allowance and supply activity. No Pause, FreezeAddress or FrozenAddressWiped among these rows."
+      }
+    },
+    {
+      "_order": 4649,
+      "id": "source:34cfb93c4adcb0a946748786",
+      "value": {
+        "label": "Ink PYUSDUUPS implementation ABI",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x866FD6aF34bc7C9fb77EeDD90bcfE9Eed1088591",
+        "observedAt": "2026-12-12T11:32:14.320Z",
+        "location": "0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591 verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4650,
+      "id": "source:4e568e63cd1382a3bb830229",
+      "value": {
+        "label": "Ink OFTWrapperUpgradeable ABI",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x8D2C9b45B76A4e0F9BA15C0C6da78d56A8C86309",
+        "observedAt": "2026-12-12T11:32:15.085Z",
+        "location": "Verified wrapper source and ABI",
+        "excerpt": "token(), peers(uint32), rateLimits(uint32), getAmountCanBeSent(uint32), inboundRateLimits(uint32), getAmountCanBeReceived(uint32). No global pause getter. Events include OwnershipTransferred, PeerSet, EnforcedOptionSet and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4651,
+      "id": "source:a7c045abea85e539c6b995a2",
+      "value": {
+        "label": "Ink token explorer logs",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x142cdc44890978b506e745bb3bd11607b7f7faef/logs",
+        "observedAt": "2026-12-12T11:32:13.927Z",
+        "location": "First page, 50 events at blocks 57366428–61621215",
+        "excerpt": "Seven FreezeAddress logs at 57717222, 60133848, 60133850, 60158728, 60158729, 60158731 and 60934754. None targeted the wrapper. The sample also shows transfers and supply changes."
+      }
+    },
+    {
+      "_order": 4652,
+      "id": "source:158ed05eafffcc33abb4f3a8",
+      "value": {
+        "label": "Ink OFT explorer logs",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x2201c64071ebb4da0eac122d8877c7af24bf8d7e/logs",
+        "observedAt": "2026-12-12T11:32:14.766Z",
+        "location": "First page, 13 events at blocks 48986748–59010607",
+        "excerpt": "Deployment upgrade and ownership setup, PeerSet at 50039495, inbound and outbound limits at 50039500, then OFTSent and OFTReceived. Last displayed OFTReceived from EID 30101 for 150000 raw units."
+      }
+    },
+    {
+      "_order": 4653,
+      "id": "source:757132bec180043444996056",
+      "value": {
+        "label": "Ink PYUSD token and OFT numbered RPC evidence",
+        "url": "https://rpc-gel.inkonchain.com",
+        "observedAt": "2026-12-12T11:39:57.956Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x2201c64071ebb4da0eac122d8877c7af24bf8d7e. eth_getStorageAt EIP-1967 token → 0x866fd6af34bc7c9fb77eedd90bcfe9eed1088591 and wrapper → 0x8d2c9b45b76a4e0f9ba15c0c6da78d56a8c86309. eth_call at 63576643 (2026-12-12T11:30:54.000Z, 0x503abcb22043dea21632e9985253189f3fe76a57f53c59e6dc17675bb1b686e3), observed 11:31:59.311Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30101) = 0xa2c323fe5a74adffad2bf3e007e36bb029606444, outbound and inbound limits 5000000000000 raw per 3600 seconds, getAmountCanBeSent and getAmountCanBeReceived both (0, 5000000000000). EID 30110 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Adapter slot, inbound limits and balanceOf for the seven displayed FreezeAddress targets read at 11:33:31.472Z. Each balance was zero. Token creation receipt 0x7a59a020639fa570c3c605a16520a58676c0ade388d560846d95a4ca9c331585 at 28389013 (2025-10-31T05:10:24.000Z, 0xfc855fa717136ea9f02d18674960ff5a5331049b04df7e78e0fa8d888dfda662), observed 11:33:31.949Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x3064e5b5b1742dd678d9f1ec76b92b4153b4073f8c5b3f8fe9e2a8cb242a9cf7 at 48986748 (2026-06-26T14:45:59.000Z, 0x552d1c2fe090befc0ec667e46e002d6456c3ef46bbec004265437080b1a7edae), observed 11:34:17.919Z, status 1. Upgraded, OwnershipTransferred and Initialized.",
+        "excerpt": "eth_getLogs 63526644–63576643 inclusive, both addresses, 100 completed 500-block requests, observed 11:34:40.498Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, InboundRateLimitsChanged, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged, RateLimitsReset. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (5 total), getRemainingMintAmount(wrapper, 1797075054) = 5000000000000 raw at 11:39:57.956Z. Endpoint 0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958 getSendLibrary and getReceiveLibrary for wrapper/EID 30101 differ from blockedLibrary() at 11:38:31.067Z. Receive library 0x473132bb594caef281c68718f4541f73fe14dc89 getUlnConfig at 11:38:31.505Z requires LayerZero Labs, Paxos, Canary for this peer. Current sample only."
+      }
+    },
+    {
+      "_order": 4654,
+      "id": "source:24c140af10d707fbca95ba70",
+      "value": {
+        "label": "Optimism PYUSD0 implementation ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0xCce35596061E5AF8eC268D0473E04a9B4B6DFf14",
+        "observedAt": "2026-12-12T11:32:22.716Z",
+        "location": "0xcce35596061e5af8ec268d0473e04a9b4b6dff14 verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4655,
+      "id": "source:ec8f3b321cbcaeb67b588a57",
+      "value": {
+        "label": "Optimism OFTWrapper ABI",
+        "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x4edc2460b0891955e2d11ee3103cd705a6d6288a",
+        "observedAt": "2026-12-12T11:32:24.996Z",
+        "location": "Verified wrapper source and ABI",
+        "excerpt": "token(), peers(uint32), rateLimits(uint32), getAmountCanBeSent(uint32). No global pause getter. Events include OwnershipTransferred, PeerSet, EnforcedOptionSet and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4656,
+      "id": "source:8ef0ca5ff4d40eb971be2f11",
+      "value": {
+        "label": "Optimism token explorer logs",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0xa0c9b923f4551f1ec1a49665943160b18704ce06/logs",
+        "observedAt": "2026-12-12T11:32:18.380Z",
+        "location": "First page, 27 events at blocks 151558123–157596756",
+        "excerpt": "Upgrade and role initialization, supply controller assignment, default admin scheduling and role turnover. Most recent event is a transfer."
+      }
+    },
+    {
+      "_order": 4659,
+      "id": "source:ff0a57fc9ae683857af2a516",
+      "value": {
+        "label": "Plume PYUSD0 implementation ABI",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x56d7bd2DfEc4AAb05616e63c06767CdC5f0cc168",
+        "observedAt": "2026-12-12T11:32:14.460Z",
+        "location": "0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168 verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4660,
+      "id": "source:64927623db8f116a390d3f4a",
+      "value": {
+        "label": "Plume OFTWrapper ABI",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x3cd2b89c49d130c08f1d683225b2e5deb63ff876",
+        "observedAt": "2026-12-12T11:32:14.977Z",
+        "location": "Verified wrapper source and ABI",
+        "excerpt": "token(), peers(uint32), rateLimits(uint32), getAmountCanBeSent(uint32). No global pause getter. Events include OwnershipTransferred, PeerSet, EnforcedOptionSet and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4661,
+      "id": "source:32ce09f1e91561c2040ccc2d",
+      "value": {
+        "label": "Plume token explorer logs",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x142cdc44890978b506e745bb3bd11607b7f7faef/logs",
+        "observedAt": "2026-12-12T11:32:14.039Z",
+        "location": "First page, 50 events at blocks 88596179–94879172",
+        "excerpt": "Transfers, approvals and supply changes. SupplyIncreased and Transfer at 94877122. The newest displayed event is Approval."
+      }
+    },
+    {
+      "_order": 4664,
+      "id": "source:e6802e2ea9412df4e5550050",
+      "value": {
+        "label": "Paxos PYUSD network designations",
+        "url": "https://www.paxos.com/assets/pyusd",
+        "observedAt": "2026-12-12T11:36:14.620Z",
+        "location": "Supported networks",
+        "excerpt": "Paxos lists Polygon as native. This designation does not determine which bridge controllers remain live."
+      }
+    },
+    {
+      "_order": 4665,
+      "id": "source:6b04341eabcffb7fce20bc4b",
+      "value": {
+        "label": "Paxos PYUSD contract directory",
+        "url": "https://docs.paxos.com/guides/stablecoin/pyusd/mainnet",
+        "observedAt": "2026-12-12T11:32:13.645Z",
+        "location": "Main network addresses, Polygon PoS",
+        "excerpt": "Paxos lists 0x99af3eea856556646c98c8b9b2548fe815240750 as its Polygon PoS PYUSD token."
+      }
+    },
+    {
+      "_order": 4666,
+      "id": "source:763772eb59c3d7511b8fea7c",
+      "value": {
+        "label": "Polygon token creation receipt",
+        "url": "https://polygonscan.com/tx/0xec8a6046b088b1cf5840d02b9f56644a59636132f6c4dbb95fd6b21c4c53ab0c",
+        "observedAt": "2026-12-12T11:34:18.458Z",
+        "location": "2025-12-08T21:33:59Z, block 80062298 and transaction receipt event logs. Linked block hash 0xef58907a8ddef0909827f1e522aa16087e25a1591a1bb591fde9011783bdc513 observed 2026-12-12T11:40:21.368Z.",
+        "excerpt": "Success. Created 0x99af3eea856556646c98c8b9b2548fe815240750. Upgraded, three RoleGranted events and Initialized."
+      }
+    },
+    {
+      "_order": 4667,
+      "id": "source:f393c2623720069f649f5ea7",
+      "value": {
+        "label": "Polygon OFT creation receipt",
+        "url": "https://polygonscan.com/tx/0xba7b19422a8dd436f3eb7ad5d7d9711d84e25e4811e2455201f93fbdfd79e047",
+        "observedAt": "2026-12-12T11:34:18.447Z",
+        "location": "2026-06-26T15:29:37Z, block 89188521 and transaction receipt event logs. Linked block hash 0x66d30a49c060d19fcd3d8f5e9d8e15ab31b17a65f66e049b6fb2329c73df24fe observed 2026-12-12T11:40:21.939Z.",
+        "excerpt": "Success. Created 0x2292e82e7a53b1d055a64e4bdec4e9f91318d377. Upgraded, OwnershipTransferred and Initialized."
+      }
+    },
+    {
+      "_order": 4668,
+      "id": "source:e9f20f7e48940e89a3622f49",
+      "value": {
+        "label": "Polygon PYUSDUUPS implementation ABI",
+        "url": "https://polygonscan.com/address/0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b#code",
+        "observedAt": "2026-12-12T11:33:31.497Z",
+        "location": "0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4669,
+      "id": "source:1590fb4a454865bcf17aa0ba",
+      "value": {
+        "label": "Ink reference wrapper runtime",
+        "url": "https://rpc-gel.inkonchain.com",
+        "observedAt": "2026-12-12T11:36:16.343Z",
+        "location": "eth_getCode(0x8d2c9b45b76a4e0f9ba15c0c6da78d56a8c86309) at 63576643 (2026-12-12T11:30:54.000Z, 0x503abcb22043dea21632e9985253189f3fe76a57f53c59e6dc17675bb1b686e3)",
+        "excerpt": "Verified OFTWrapperUpgradeable reference, 17,396 bytes. Keccak-256 0x7f59dd7b9d7e78a909bdaf55a602a83960ee08d172b2cea1322de103caa63c40."
+      }
+    },
+    {
+      "_order": 4670,
+      "id": "source:ab7354cf035fe79d581c5a06",
+      "value": {
+        "label": "Polygon wrapper implementation",
+        "url": "https://polygonscan.com/address/0x4a0b7569aea44ab5bedad7ed2b97f9a34fa26e24#code",
+        "observedAt": "2026-12-12T11:34:18.774Z",
+        "location": "PolygonScan Contract Code",
+        "excerpt": "Unverified implementation. ABI binding uses the pinned runtime comparison with verified Ink code."
+      }
+    },
+    {
+      "_order": 4671,
+      "id": "source:4215736e35a459960c20716c",
+      "value": {
+        "label": "Polygon PYUSD token and OFT numbered RPC evidence",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:39:59.276Z",
+        "location": "Token 0x99af3eea856556646c98c8b9b2548fe815240750 and OFT 0x2292e82e7a53b1d055a64e4bdec4e9f91318d377. eth_getStorageAt EIP-1967 token → 0xd5d13b5b6c2caac5e8ea1485cec6f690dbfab69b and wrapper → 0x4a0b7569aea44ab5bedad7ed2b97f9a34fa26e24. eth_call at 98913210 (2026-12-12T11:35:28.000Z, 0xbcc3481c7a8506388ed722eeff2eea01ad134ba5d9ae057f568854049a0ba1fe), observed 11:36:15.897Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30101) = 0xa2c323fe5a74adffad2bf3e007e36bb029606444, outbound and inbound limits 5000000000000 raw per 3600 seconds, getAmountCanBeSent and getAmountCanBeReceived both (0, 5000000000000). eth_getCode(0x4a0b7569aea44ab5bedad7ed2b97f9a34fa26e24) Keccak-256 0x6c9844aeb1b0988a6917747f23ac5a5220a962cc1e144c6c9e7bdef382b631da. All 17,396 bytes including metadata match the verified Ink runtime after replacing only PUSH32 address constants for self (5), endpoint (8) and token (4).",
+        "excerpt": "eth_getLogs 98863211–98913210 inclusive, both addresses, 100 completed 500-block requests, observed 11:37:05.441Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, InboundRateLimitsChanged, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged, RateLimitsReset. Bounded search only. At 98913368 (2026-12-12T11:39:25.000Z, 0x67ee67e2a8f6e864765551aeb3f7c53748508fda0e36f345f56fd1766087a28a), supplyControl() = 0x6f607843520585a9aced70e262a36f49b398a8c8, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (5 total), getRemainingMintAmount(wrapper, 1797075565) = 5000000000000 raw at 11:39:58.855Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30101 differ from blockedLibrary() at 11:39:58.855Z. Receive library 0x1322871e4ab09bc7f5717189434f97bbd9546e95 getUlnConfig at 11:39:59.276Z requires Canary, LayerZero Labs, Paxos for this peer. Current sample only."
+      }
+    },
+    {
+      "_order": 4672,
+      "id": "source:5049878e5590a14ceec1ef5a",
+      "value": {
+        "label": "Sei token creation receipt",
+        "url": "https://seiscan.io/tx/0x9c456e719747abf95fcfc169375cd61e01d95c4b6054cad18382d4387d5ad068",
+        "observedAt": "2026-12-12T11:34:17.749Z",
+        "location": "2025-10-31T05:07:47Z, block 176313080 and transaction receipt event logs. Linked block hash 0xef6e94183a5d2273f628f1ff6347761501802c73a8c39463d9cb6bf4631d8ee1 observed 2026-12-12T11:40:21.360Z.",
+        "excerpt": "Success. Created 0x142cdc44890978b506e745bb3bd11607b7f7faef. Upgraded, three RoleGranted events and Initialized."
+      }
+    },
+    {
+      "_order": 4673,
+      "id": "source:51497c4060a5bf98ff7903cb",
+      "value": {
+        "label": "Sei OFT creation receipt",
+        "url": "https://seiscan.io/tx/0x65ca5c47b4c731f466bc5a1c8c2d0f9d2cbbccdf3e553ce954ebec583cbc829c",
+        "observedAt": "2026-12-12T11:34:19.022Z",
+        "location": "2025-10-31T05:07:52Z, block 176313089 and transaction receipt event logs. Linked block hash 0x335e92e0e37036084700f7a76c63273372ff4d7594451b54b50034a65c5135f6 observed 2026-12-12T11:40:21.362Z.",
+        "excerpt": "Success. Created 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. OwnershipTransferred and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4674,
+      "id": "source:0e2184571b5a4d3524476f4b",
+      "value": {
+        "label": "Sei PYUSD0 implementation ABI",
+        "url": "https://seiscan.io/address/0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168#code",
+        "observedAt": "2026-12-12T11:34:18.662Z",
+        "location": "0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168 verified source and ABI",
+        "excerpt": "paused(), isFrozen(address), supplyControl() and events including Pause, Unpause, FreezeAddress, UnfreezeAddress, FrozenAddressWiped, Upgraded, RoleGranted, RoleRevoked and SupplyControlSet."
+      }
+    },
+    {
+      "_order": 4675,
+      "id": "source:02456da63af9cd399bc0b421",
+      "value": {
+        "label": "Sei OFTWrapper ABI",
+        "url": "https://seiscan.io/address/0x3cd2b89c49d130c08f1d683225b2e5deb63ff876#code",
+        "observedAt": "2026-12-12T11:34:18.798Z",
+        "location": "Verified wrapper source and ABI",
+        "excerpt": "token(), peers(uint32), rateLimits(uint32), getAmountCanBeSent(uint32). No global pause getter. Events include OwnershipTransferred, PeerSet, EnforcedOptionSet and RateLimitsChanged."
+      }
+    },
+    {
+      "_order": 4676,
+      "id": "source:bcd53e3930e187145216e988",
+      "value": {
+        "label": "Sei PYUSD token and OFT numbered RPC evidence",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-12-12T11:39:57.913Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 248359106 (2026-12-12T11:30:54.000Z, 0x60287b31bb96528279a1cb172984bd8b73430f81bbd4d57dcf1632b7e16e5f27), observed 11:31:59.234Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample.",
+        "excerpt": "eth_getLogs 248309107–248359106 inclusive, both addresses, 100 completed 500-block requests, observed 11:35:06.172Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075054) = 2^256−1 raw at 11:39:57.913Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:30.964Z. Receive library 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 getUlnConfig at 11:38:31.328Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only."
+      }
+    },
+    {
+      "_order": 4775,
+      "id": "source:1df84c2fedac965cddc4c565",
+      "value": {
+        "label": "Avalanche OFT logs on Routescan",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0x3cd2b89c49d130c08f1d683225b2e5deb63ff876&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:52:27.025Z",
+        "location": "113 logs on page 1, limit 1000 back to wrapper creation, retrieved 11:52:27.025Z",
+        "excerpt": "The 11 peers set by December 19, 2025 remained the only configured peers in the returned logs during the March 6–May 20 exposure. The next PeerSet added 30111 and 30406 on May 22 at 86123922. 113 logs including 33 OFTReceived, 31 OFTSent, 20 PeerSet, 11 RateLimitsChanged and three ownership changes. Last displayed receipt at block 98040489 on October 20, 2026."
+      }
+    },
+    {
+      "_order": 4776,
+      "id": "source:bc0164d06287b061b47891e1",
+      "value": {
+        "label": "Avalanche PYUSD0 SupplyControl events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0xd4704b3f25b929a3d1f4b1721955e049719feb60&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:55:57.948Z",
+        "location": "12 logs from 71179632 to 73424114",
+        "excerpt": "SupplyControllerAdded names 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. Manager and default admin grants moved to 0x96e25fb3734fbb4289d5935aca8c0cb586313d92 before March 2026. No removal in these results."
+      }
+    },
+    {
+      "_order": 4777,
+      "id": "source:2860ac6c63617086e81d8138",
+      "value": {
+        "label": "Avalanche PYUSD0 controller events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=71179617&toBlock=102921392&address=0x96e25fb3734fbb4289d5935aca8c0cb586313d92&page=1&offset=1000",
+        "observedAt": "2026-12-12T11:56:00.475Z",
+        "location": "48 returned logs for 0x96e25fb3734fbb4289d5935aca8c0cb586313d92",
+        "excerpt": "Five initial signers. Threshold changed from five to three at 73182676 before March 6, 2026. April 24 executions checked against both libraries. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "_order": 4778,
+      "id": "source:76d578cac3e98290af64bafb",
+      "value": {
+        "label": "Avalanche PYUSD0 controller and historical verifier checks",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "observedAt": "2026-12-12T11:57:35.721Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 102921392 (2026-12-12T11:30:51.000Z, 0x304ec4231074ce3d6533cc02f483a8037affd2d9d1d2322c5ac8d7bff1878734), observed 11:31:59.190Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0xd1a38578c02ee39a80c4da8397ffd0cdb40ef353153b0a830b39f1b7d9f13503 at 71179617 (2025-10-31T05:30:16.000Z, 0x0ee633ed5170ca0042aef549db502c108a2e472a06a6b07530f425327cb2506b), observed 11:33:30.680Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x2bbd7df2f8abb0db68970e15864abdb6d64f0f0fee12885fc36fd8e9766f462c at 71179622 (2025-10-31T05:30:27.000Z, 0x1e47da07aac4f0decd7213897184d0fce962a4b719f57c0001bb115485c33dc3), observed 11:33:31.025Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call via Multicall3 0xca11bde05977b3631167028862be2a173976ca11 aggregate (returned block numbers matched), observed December 12 UTC. Routing and controller reads respectively at blocks 79710000 (2026-03-06T13:09:32Z, 0x7091f73e36a0593e2e58c5e89264dad9b3030bb32cb90a93066c5dc1c71a20fc) at 11:56:43.989Z and 11:57:26.997Z, 83250000 (2026-04-18T10:29:47Z, 0xadd264930924bb9a24e0209f2fa0916b21755c1b33d08c2706fc6ed823634767) at 11:56:47.121Z and 11:57:32.368Z, 85900000 (2026-05-20T07:13:47Z, 0x21c333eaa7148ab7c450b75f35c282264c1dd626c080453c1e42e72448d9fc04) at 11:56:44.635Z and 11:57:35.721Z. peers(eid) returned 30110, 30280, 30324, 30339, 30370 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, 30109, 30255, 30323, 30336, 30396 → 0x26d27d5af2f6f1c14f40013c8619d97aaf015509 and 30420 → 0x014c40bf880acc63d42ca3f8ef0d6ed448305a27. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0xbf3521d309642fa9b1c91a08609505ba09752c61 and 0x197d1333dea5fe0d6600e9b396c7f1b1cfcc558a respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. App-set receive library throughout these samples. March 6 and April 18 required LayerZero Labs 0x962f502a63f5fbeb44dc9ab932122648e8352959 and Twinstake 0xa59ba433ac34d2927232918ef5b2eaafcf130ba5. May 20 required both plus Canary 0xcc49e6fca014c77e1eb604351cc1e08c84511760. April 24 eth_getLogs for both libraries and controller, 83724295–83724394 (2026-04-24T01:06:49Z, 0x2b634cf3b883c81fb1561248be1805defc70a429b7ff21ed444eed0f23a02206) observed 11:57:00.357Z, 83724395–83724484 (2026-04-24T01:08:24Z, 0x308e1d3d6de47ebc7a2cfb427fe5556a7fde57c437196f3b2392a583bc1d9b37) observed 11:57:00.972Z. All 11 receive and 11 send UlnConfigSet events for this wrapper added Canary to the required set and matched TransactionExecuted on the controller in the same transactions.",
+        "excerpt": "eth_getLogs 102921293–102921392 inclusive, both addresses, 1 completed 100-block request (provider maximum 100 blocks), observed 11:35:17.889Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075051) = 2^256−1 raw at 11:39:57.852Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:30.931Z. Receive library 0xbf3521d309642fa9b1c91a08609505ba09752c61 getUlnConfig at 11:38:31.272Z requires LayerZero Labs, Twinstake, Canary for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner(), endpoint delegates(wrapper) and both defaultAdmin() values were 0x96e25fb3734fbb4289d5935aca8c0cb586313d92 at every pin. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0x96e25fb3734fbb4289d5935aca8c0cb586313d92, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 102921392 observed 11:55:13.778Z (roles, admins and EIP-1967 SupplyControl implementation 0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468) and 11:56:59.715Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
+    },
+    {
+      "_order": 4779,
+      "id": "source:7b63ca3e5834e200dcf4f6d2",
+      "value": {
+        "label": "Optimism OFT explorer logs",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0x4edc2460b0891955e2d11ee3103cd705a6d6288a/logs",
+        "observedAt": "2026-12-12T11:52:30.133Z",
+        "location": "58 logs across two pages back to wrapper creation, retrieved 11:52:29.190Z, 11:52:30.133Z",
+        "excerpt": "At block 151559980 on May 14 the wrapper first set EID 30110. The next PeerSet is at 151946686 on May 22, after the exposure ended. Peer and limit configuration, sends and receipts. OFTReceived from EID 30464 for 10000 raw units at 156375652."
+      }
+    },
+    {
+      "_order": 4780,
+      "id": "source:b9bc0012668c3fca4cddbc1f",
+      "value": {
+        "label": "Optimism PYUSD0 SupplyControl events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0xe132095138e63197c83fc3a3755c3dc7d48d8dcf/logs",
+        "observedAt": "2026-12-12T11:56:02.808Z",
+        "location": "Seven logs at 151558129",
+        "excerpt": "SupplyControllerAdded names 0x4edc2460b0891955e2d11ee3103cd705a6d6288a. The initial manager and default admin grants name 0xe1509b178c3fa9d0c4df3675edbb406a9304de46. No removal in these results."
+      }
+    },
+    {
+      "_order": 4781,
+      "id": "source:9a2b7c0e3c654cbd0f253321",
+      "value": {
+        "label": "Optimism PYUSD0 controller events",
+        "url": "https://optimism.blockscout.com/api/v2/addresses/0xe1509b178c3fa9d0c4df3675edbb406a9304de46/logs",
+        "observedAt": "2026-12-12T11:56:03.107Z",
+        "location": "20 returned logs for 0xe1509b178c3fa9d0c4df3675edbb406a9304de46",
+        "excerpt": "Five signers and threshold three set at 150298916. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "_order": 4782,
+      "id": "source:fa00f01b88ad03ff484c2012",
+      "value": {
+        "label": "Optimism PYUSD0 controller and historical verifier checks",
+        "url": "https://mainnet.optimism.io",
+        "observedAt": "2026-12-12T11:57:29.555Z",
+        "location": "Token 0xa0c9b923f4551f1ec1a49665943160b18704ce06 and OFT 0x4edc2460b0891955e2d11ee3103cd705a6d6288a. eth_getStorageAt EIP-1967 token → 0xcce35596061e5af8ec268d0473e04a9b4b6dff14. eth_call at 160738139 (2026-12-12T11:30:55.000Z, 0x331e835b4cc4a9315a5fd84e9a249718308a7d967d63af2fee822d566a118dbf), observed 11:31:59.331Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0x23e2f7b55e50d2f41cadeb228bf31297f9b879e1a8ed9f53e9728b989394761e at 151558123 (2026-05-13T23:30:23.000Z, 0x1fb3cfa8b70864ad67507caecb3728579bc0aa6e22920367a493ecab868f7d92), observed 11:33:30.616Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x1257efee1cddb28351ef2f4d85b1749aa44f3ec60a4f187daa97acf3181609ce at 151558127 (2026-05-13T23:30:31.000Z, 0xe3e83e690941c3a37db38d2c820328c30018b180a5f095103ca6fee2850d9236), observed 11:33:31.053Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call batches, observed December 12 UTC. Routing and controller reads respectively at blocks 151559980 (2026-05-14T00:32:17Z, 0x00f766462d28730a27f851fb8cc429028af6af232e93d5d3df845891cd1c3d0b) at 11:53:35.530Z and 11:57:25.509Z, 151560086 (2026-05-14T00:35:49Z, 0xd7f6fff8aaa4ae6c68a5d05b53f67360d4e20ddf32f5af32e4a32172072a4752) at 11:54:00.535Z and 11:57:26.864Z, 151700000 (2026-05-17T06:19:37Z, 0xae3fd1be92916fdb7aa2e1e9c5b6c21ec1a51cc6def4581b4cfde91f0ba5a429) at 11:53:37.466Z and 11:57:28.217Z, 151860000 (2026-05-20T23:12:57Z, 0x71c14ba39e92f5cea8f73070d6660fa7e1e4bd84543bd6440b24bbd4b8db27f4) at 11:53:39.402Z and 11:57:29.555Z. peers(eid) returned 30110 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0x3c4962ff6258dcfcafd23a814237b7d6eb712063 and 0x1322871e4ab09bc7f5717189434f97bbd9546e95 respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. At the first PeerSet, the default receive library applied with LayerZero Labs 0x6a02d83e8d433304bba74ef1c427913958187142 and Google 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc required. defaultReceiveLibraryTimeout(30110) was zero (11:53:59.685Z). At all three later pins the app selected the same library and required LayerZero Labs and Twinstake 0xa7b5189bca84cd304d8553977c7c614329750d99. eth_getLogs 151559980–151560086 for wrapper, endpoint and both libraries (observed 11:53:59.246Z). Receive library set at 151559984. UlnConfigSet changed send at 151559985 and receive at 151559986 (0x34656c4edb3f4e943631ead28a66df15f818ebaa5353692170d3398f3a955f9d). Delegate changed at 151559991 and ownership at 151560086.",
+        "excerpt": "eth_getLogs 160688140–160738139 inclusive, both addresses, 100 completed 500-block requests, observed 11:34:40.646Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xe132095138e63197c83fc3a3755c3dc7d48d8dcf, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075055) = 2^256−1 raw at 11:39:57.964Z. Endpoint 0x1a44076050125825900e736c501f859c50fe728c getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:31.091Z. Receive library 0x3c4962ff6258dcfcafd23a814237b7d6eb712063 getUlnConfig at 11:38:31.523Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner() and endpoint delegates(wrapper) moved from 0x8075f6bca81e9df46c0e42b91121ccc87df36507 to 0xe1509b178c3fa9d0c4df3675edbb406a9304de46 between the first two reads. Token defaultAdmin() pointed to the original owner at all May pins and to the successor in December. SupplyControl defaultAdmin() pointed to the successor at all pins. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0xe1509b178c3fa9d0c4df3675edbb406a9304de46, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 160738139 observed 11:55:17.753Z (roles, admins and EIP-1967 SupplyControl implementation 0x193654aef2b39eee244b60c7cccc15165c976ce9) and 11:56:57.666Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
+    },
+    {
+      "_order": 4783,
+      "id": "source:2f22505cec80d005da47549f",
+      "value": {
+        "label": "Plume OFT explorer logs",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x3cd2b89c49d130c08f1d683225b2e5deb63ff876/logs",
+        "observedAt": "2026-12-12T11:52:28.477Z",
+        "location": "113 logs across three pages back to wrapper creation, retrieved 11:52:27.484Z, 11:52:27.982Z, 11:52:28.477Z",
+        "excerpt": "The 11 peers set by December 19, 2025 remained the only configured peers in the returned logs during the March 6–May 20 exposure. The next PeerSet added 30111 and 30406 on May 22 at 69881078. Peer, enforced option and rate changes, sends and receipts. OFTReceived from EID 30110 for 1000000 raw units at 94877122."
+      }
+    },
+    {
+      "_order": 4784,
+      "id": "source:328bb87459ce9982f31995b7",
+      "value": {
+        "label": "Plume PYUSD0 SupplyControl events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0xd4704b3f25b929a3d1f4b1721955e049719feb60/logs",
+        "observedAt": "2026-12-12T11:56:01.665Z",
+        "location": "12 logs from 36217950 to 41873198",
+        "excerpt": "SupplyControllerAdded names 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. Manager and default admin grants moved to 0x69aa01b981123eab9feff3e0657e188214f20e82 before March 2026. No removal in these results."
+      }
+    },
+    {
+      "_order": 4785,
+      "id": "source:bf160e995d910c560d6d488c",
+      "value": {
+        "label": "Plume PYUSD0 controller events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x69aa01b981123eab9feff3e0657e188214f20e82/logs",
+        "observedAt": "2026-12-12T11:56:01.920Z",
+        "location": "49 returned logs for 0x69aa01b981123eab9feff3e0657e188214f20e82",
+        "excerpt": "Five initial signers. Threshold changed from five to three at 41268807 before March 6, 2026. April 24 executions checked against both libraries. No subsequent threshold change in the displayed logs."
+      }
+    },
+    {
+      "_order": 4786,
+      "id": "source:f7b88e9ef7b6959331c0a473",
+      "value": {
+        "label": "Plume PYUSD0 controller and historical verifier checks",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-12-12T11:57:28.805Z",
+        "location": "Token 0x142cdc44890978b506e745bb3bd11607b7f7faef and OFT 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876. eth_getStorageAt EIP-1967 token → 0x56d7bd2dfec4aab05616e63c06767cdc5f0cc168. eth_call at 111810545 (2026-12-12T11:30:54.000Z, 0x19be0e32723195775c24f44de0076ad614f4b2f037fe673ce63bc02abd1a734d), observed 11:31:59.559Z. paused() false, isFrozen(wrapper) false, token() matches. peers(30110) = 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, outbound rateLimits reports 2^192−1 raw over 2592000 seconds, getAmountCanBeSent (0, 2^192−1). EID 30101 returned a zero peer and zero outbound bucket. It was excluded from the configured-peer sample. Token creation receipt 0xe775c0531ec9845feef7b6be43b333c1d09f544e693ab510f6e09135cd4d875f at 36217941 (2025-10-31T05:38:43.000Z, 0xf3a77c7be633080ab4ec063fe7ca4edd6e1d8e43bc38b379c5d901aacb4b9717), observed 11:33:30.921Z, status 1. Upgraded, three RoleGranted events and Initialized. Wrapper creation receipt 0x04ebae25bde2f401c0c9770b66fc1f319602ed3e09988c99e7cae93e34864d9d at 36217944 (2025-10-31T05:38:44.000Z, 0xb0af091a6508a3abd32b549a003c839684958a15a9b76379326996d0f07f07ec), observed 11:33:31.660Z, status 1. OwnershipTransferred and RateLimitsChanged. Historical eth_call batches, observed December 12 UTC. Routing and controller reads respectively at blocks 52900000 (2026-03-06T03:10:54Z, 0x900db4f374a047fb21ce41b2c897a315df189929266ca8d41c0204c6f67c2532) at 11:54:06.746Z and 11:57:25.717Z, 62500000 (2026-04-18T03:04:47Z, 0x0014dba4ffd0f753bf472f80a00064e224d2b08722d2249e3a15351562b794e7) at 11:54:14.883Z and 11:57:27.268Z, 69350000 (2026-05-20T10:50:57Z, 0x56c3623f9710ea16c67077d1b1ddce60d871855f864c1edee84ba353356b521f) at 11:54:23.035Z and 11:57:28.805Z. peers(eid) returned 30106, 30110, 30280, 30324, 30339 → 0x3cd2b89c49d130c08f1d683225b2e5deb63ff876, 30109, 30255, 30323, 30336, 30396 → 0x26d27d5af2f6f1c14f40013c8619d97aaf015509 and 30420 → 0x014c40bf880acc63d42ca3f8ef0d6ed448305a27. For each peer at every historical pin, endpoint getReceiveLibrary and getSendLibrary for this wrapper returned 0x5b19bd330a84c049b62d5b0fc2ba120217a18c1c and 0xfe7c30860d01e28371d40434806f4a8fcdd3a098 respectively. receiveLibraryTimeout returned zero. Both libraries’ getUlnConfig(wrapper,eid) agreed on required DVNs, with no optional DVNs and optional threshold zero. App-set receive library throughout these samples. March 6 and April 18 required LayerZero Labs 0x4208d6e27538189bb48e603d6123a94b8abe0a0b and Twinstake 0x882a1ee8891c7d22310dedf032ef9653785532b8. May 20 required both plus Canary 0x395b14700812cccc38b8e64f0a06ce2045fe9ba3. April 24 eth_getLogs for both libraries and controller, 63822199–63822307 (2026-04-24T01:05:37Z, 0xe72e5eec2f11f862dea05fd9c8240044e2691343b29976b545ccd640e71db683) observed 11:56:56.562Z. All 11 receive and 11 send UlnConfigSet events for this wrapper added Canary to the required set and matched TransactionExecuted on the controller in the same transactions.",
+        "excerpt": "eth_getLogs 111760546–111810545 inclusive, both addresses, 100 completed 500-block requests, observed 11:34:49.473Z. No rows for ABI topics AdminChanged, BeaconUpgraded, DefaultAdminDelayChangeCanceled, DefaultAdminDelayChangeScheduled, DefaultAdminTransferCanceled, DefaultAdminTransferScheduled, FreezeAddress, FrozenAddressWiped, Initialized, Pause, RoleAdminChanged, RoleGranted, RoleRevoked, SanctionedAddressListUpdate, SupplyControlSet, UnfreezeAddress, Unpause, Upgraded, EnforcedOptionSet, MsgInspectorSet, OFTReceived, OFTSent, OwnershipTransferred, PeerSet, PreCrimeSet, RateLimitsChanged. Bounded search only. At the same pin, supplyControl() = 0xd4704b3f25b929a3d1f4b1721955e049719feb60, isFrozen(supplyControl) false. getAllSupplyControllerAddresses() includes the wrapper (1 total), getRemainingMintAmount(wrapper, 1797075054) = 2^256−1 raw at 11:39:58.189Z. Endpoint 0xc1b15d3b262beec0e3565c11c9e0f6134bdacb36 getSendLibrary and getReceiveLibrary for wrapper/EID 30110 differ from blockedLibrary() at 11:38:31.248Z. Receive library 0x5b19bd330a84c049b62d5b0fc2ba120217a18c1c getUlnConfig at 11:38:31.994Z requires Canary, LayerZero Labs, Twinstake for this peer. Current sample only. At each historical block token(), endpoint() and supplyControl() matched the addresses above. getAllSupplyControllerAddresses() listed only the wrapper. paused(), isFrozen(wrapper) and isFrozen(SupplyControl) returned false. The wrapper owner(), endpoint delegates(wrapper) and both defaultAdmin() values were 0x69aa01b981123eab9feff3e0657e188214f20e82 at every pin. Historical and December eth_call checks on SupplyControl confirmed hasRole(SUPPLY_CONTROLLER_ROLE,wrapper) and hasRole(TOKEN_CONTRACT_ROLE,token), getSupplyControllerConfig(wrapper) allowed any mint and burn address and getRemainingMintAmount(wrapper,block timestamp) returned uint256 max. At 0x69aa01b981123eab9feff3e0657e188214f20e82, the OneSig threshold() was 3 for five getSigners() entries with executorRequired() true and one getExecutors() entry. December checks at 111810545 observed 11:55:17.308Z (roles, admins and EIP-1967 SupplyControl implementation 0xcbb2ee2c5592959f6a3a4a60f3948ff100c65468) and 11:56:54.895Z (signing configuration, isFrozen(owner) false, msgInspector and preCrime zero). No signer independence or continuous-history claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 830,
+      "id": "surface:75e5abd38fd9af7477675152",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "No-known-incident for this exact bridge control under practical bar. Known primary Paxos DVN actions resolved; Kelp final report excludes other OApps; native2025 overmint remains native mint history. No unresolved local adverse event or active control pause identified in retrieved issuer/tracker/exact activity and current emergency surfaces. Sampled rates only; not a supply cap or lifetime absence proof."
+      }
+    },
+    {
+      "_order": 831,
+      "id": "surface:e218fbee9f781183456c6e15",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.flow.com/api/v2/addresses/0x99af3eea856556646c98c8b9b2548fe815240750/logs",
+        "finding": "Token displayed Transfer/Approval81388096/2026-10-11T06:00:36Z; wrapper OFTSent81383897/05:04:37Z toEID30110. Separate times, not one cutoff. No exact-control failure found in bounded displayed activity; current token paused=false."
+      }
+    },
+    {
+      "_order": 832,
+      "id": "surface:926bf02916c9497a146a0d6b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm.flow.com/api/v2/addresses/0x26d27d5af2f6f1c14f40013c8619d97aaf015509/logs",
+        "finding": "Exact wrapper activity/source and recent numbered emergency states reviewed. Wrapper account not frozen; sampled active EIDs have positive sendable capacity. No lifetime event census or every-channel/current supply-controller inventory claim."
+      }
+    },
+    {
+      "_order": 833,
+      "id": "surface:0f52cf74ed1755b3689474a9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stablescan.xyz/address/0x99af3eea856556646c98c8b9b2548fe815240750#events",
+        "finding": "Token latest10of10 asat2026-10-11T06:08:12Z; exact successful wrapper send10539403/2026-01-23T11:11:05Z toEID30336, decoded burn/OFTSent/PacketSent. No exact-control failure found in bounded displayed activity; current token paused=false."
+      }
+    },
+    {
+      "_order": 834,
+      "id": "surface:18d252b4b5e72548f079fb33",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stablescan.xyz/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#events",
+        "finding": "Exact wrapper activity/source and recent numbered emergency states reviewed. Wrapper account not frozen; sampled active EIDs have positive sendable capacity. No lifetime event census or every-channel/current supply-controller inventory claim."
+      }
+    },
+    {
+      "_order": 835,
+      "id": "surface:79ecfaf8ad86a4c479ccd68c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/address/0x99af3eea856556646c98c8b9b2548fe815240750#events",
+        "finding": "Token latest10of10 asat2026-10-11T06:08:09Z; exact successful send33765603/2026-03-24T08:45:17Z toEID30110, decoded burn/OFTSent/PacketSent. No exact-control failure found in bounded displayed activity; current token paused=false."
+      }
+    },
+    {
+      "_order": 836,
+      "id": "surface:bf56787553ac06ac42be4b39",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/address/0x26d27d5af2f6f1c14f40013c8619d97aaf015509#events",
+        "finding": "Exact wrapper activity/source and recent numbered emergency states reviewed. Wrapper account not frozen; sampled active EIDs have positive sendable capacity. No lifetime event census or every-channel/current supply-controller inventory claim."
+      }
+    },
+    {
+      "_order": 837,
+      "id": "surface:5fe41f79bdf573058770c770",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6c3ea9036406852006290770bedfcaba0e23a0e8/logs",
+        "finding": "Wrapper OFTReceived26167011/2026-10-11T05:07:11Z fromEID30110 and OFTSent26167320/06:08:59Z toEID30168. Later displayed event does not advance earlier pinned emergency state. No exact-control failure found in bounded displayed activity; current token paused=false."
+      }
+    },
+    {
+      "_order": 838,
+      "id": "surface:1e7abc653eea0e2fa0bcd45a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xa2c323fe5a74adffad2bf3e007e36bb029606444/logs",
+        "finding": "Exact wrapper activity/source and recent numbered emergency states reviewed. Wrapper account not frozen; sampled active EIDs have positive sendable capacity. No lifetime event census or every-channel/current supply-controller inventory claim."
+      }
+    },
+    {
+      "_order": 2332,
+      "id": "surface:43128f3ddbb9fee4381101c8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://stablescan.xyz/token/0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f",
+        "finding": "Point-in-time StableChain state check at blocks 48443477 and 48449828 confirmed native Paxos PYUSDUUPS proxy is unpaused with canonical implementation 0xe13878e4... and cap-limited SupplyControl 0x4fa5f914...; bounded point-in-time read, not an exhaustive event log census."
+      }
+    },
+    {
+      "_order": 2333,
+      "id": "surface:d11a9f881d0a7263dd827421",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.paxos.com/pyusd",
+        "finding": "Checked Paxos PYUSD disclosures as of 2026-11-27; no reported exploit, unauthorized mint, or security incident affecting the native StableChain PYUSDUUPS deployment (0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f) was found."
+      }
+    },
+    {
+      "_order": 2334,
+      "id": "surface:a424d2de59b0d3e74960be1f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full DefiLlama /hacks dataset (1378 entries on 2026-11-27) for pyusd, paxos, and 0x28f1f38a9f7db1f769a71af0a13e8bace2ab0e9f; found 0 matching entries, zero involving StableChain PYUSDUUPS."
+      }
+    },
+    {
+      "_order": 2506,
+      "id": "surface:501ae6a51029838afaabd03b",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Avalanche and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2507,
+      "id": "surface:07c459b95099e26adde2d05f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reviewed the returned hacks dataset and Rekt leaderboard. Kelp, CYBER, SAND, Stake DAO and APE involve other applications. The October 2025 Ethereum mint error and the Wanchain Cardano release remain separate. No report linked these events to the screened token or OFT."
+      }
+    },
+    {
+      "_order": 2508,
+      "id": "surface:873885d3263139fe87378d1c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The provider explicitly limits the April 18 compromise to KelpDAO rsETH. Paxos confirmed it was unaffected. This direct review neither establishes historical DVN configurations nor supplies a provider-wide exemption."
+      }
+    },
+    {
+      "_order": 2509,
+      "id": "surface:241f6e36da1e0a01d3a3dce5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Avalanche as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2511,
+      "id": "surface:29678fa20eebdcfb45676a18",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Ink and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2512,
+      "id": "surface:394f33694250e762485f65b2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Ink as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2513,
+      "id": "surface:2f447f0b551b7a08f668e059",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc-gel.inkonchain.com",
+        "finding": "Ink token and OFT only, starting at token creation 2025-10-31T05:10:24.000Z. Seven FreezeAddress events concern addresses other than the wrapper. Each had balanceOf=0 at the pin. The latest displayed OFTReceived was at block 59010607. The current wrapper remains a supply controller, while the provider marks its predecessor deprecated. At block 63576643 the token was unpaused, the wrapper unfrozen and EID 30101 had positive inbound and outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The search covers a bounded event window and one configured peer."
+      }
+    },
+    {
+      "_order": 2514,
+      "id": "surface:bf1e9b7d42aa0d04cef4da17",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Optimism and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2515,
+      "id": "surface:66660140ed8a955c9ff7cb66",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Optimism as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2517,
+      "id": "surface:2ee8d6f31fa4b9fb64f2a589",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Plume and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2518,
+      "id": "surface:933aff30c8dd7bef667e3328",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Plume as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2520,
+      "id": "surface:9fbed93735815a82f445cb49",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Polygon and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2521,
+      "id": "surface:3a7fe76f00d87ced62baf6ce",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Polygon as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2522,
+      "id": "surface:3a07c827ad561aa7f3031ef5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "finding": "Polygon token and OFT only, starting at token creation 2025-12-08T21:33:59Z. The September 10 deposit delay was resolved. Paxos lists this token as native and LayerZero marks the earlier PYUSD0 adapter deprecated. This review addresses only the current OFT control and does not classify issuance or assess the other supply controllers. At block 98913210 the token was unpaused, the wrapper unfrozen and EID 30101 had positive inbound and outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The search covers a bounded event window and one configured peer."
+      }
+    },
+    {
+      "_order": 2523,
+      "id": "surface:bb236bc7d5f057752a1b0575",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/api/v2/incidents.json",
+        "finding": "Searched Paxos notices, network releases and current status for PYUSD, Sei and LayerZero. The April DVN pause was precautionary and resolved with Paxos confirmed unaffected. The September DVN delay concerned Solana. No current suspension identified for this route."
+      }
+    },
+    {
+      "_order": 2524,
+      "id": "surface:092cfd22a1b4b6d831950724",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/support-update-july-24-2026",
+        "finding": "The December 7 support update does not name Sei as a network losing PYUSD support. Warnings on other networks remain outside this finding."
+      }
+    },
+    {
+      "_order": 2525,
+      "id": "surface:93b2b791181688562670e1eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://evm-rpc.sei-apis.com",
+        "finding": "Sei token and OFT only, starting at token creation 2025-10-31T05:07:47Z. SeiScan receipts show token initialization and role grants, then wrapper ownership and rate-limit setup. The RPC prunes those historical blocks. The recent numbered event and emergency reads succeeded independently. At block 248359106 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The search covers a bounded event window and one configured peer."
+      }
+    },
+    {
+      "_order": 2580,
+      "id": "surface:17c851244e9833c40d7ca0ef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.avax.network/ext/bc/C/rpc",
+        "finding": "Avalanche token and OFT only, starting at token creation 2025-10-31T05:30:16.000Z. The July 8–9 Avalanche processing delay was resolved. Routescan shows role changes through block 73424114 and OFTReceived at 98040489. No pause, freeze or wipe appeared in the displayed logs. At block 102921392 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 100-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "_order": 2581,
+      "id": "surface:1aa0209d586b3536b189515c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Avalanche wrapper, three March 6–May 20 pins for all 11 peers identified in PeerSet history require Twinstake alongside LayerZero Labs. The April 24 changes added Canary. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
+      }
+    },
+    {
+      "_order": 2582,
+      "id": "surface:a0a8011f5794b5c2696dc6a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.optimism.io",
+        "finding": "Optimism token and OFT only, starting at token creation 2026-05-13T23:30:23.000Z. Token roles changed at 151907534 following the admin transfer schedule. The displayed wrapper history includes PeerSet and RateLimitsChanged at 156300985 and a later OFTReceived at 156375652. The Mode wind-down names a different asset. At block 160738139 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "_order": 2583,
+      "id": "surface:79db540b2b2aa5e53deec33b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Optimism wrapper, four May 14–20 pins covering its one observed peer show a second required verifier, initially Google and then Twinstake. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
+      }
+    },
+    {
+      "_order": 2584,
+      "id": "surface:d5e5bcb3b64fb0ba74e4ad57",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Plume token and OFT only, starting at token creation 2025-10-31T05:38:43.000Z. The wrapper shows PeerSet, EnforcedOptionSet and RateLimitsChanged at 90665737. Its OFTReceived at 94877122 coincides with token SupplyIncreased and Transfer. No token freeze or pause appeared on the returned page. At block 111810545 the token was unpaused, the wrapper unfrozen and EID 30110 had positive outbound capacity. The 50,000-block event screen returned no matching rows. No known control incident identified within this scope. The December rate check covers one configured peer. The separate historical verifier review covers the peers identified in the wrapper logs during the exposure window."
+      }
+    },
+    {
+      "_order": 2585,
+      "id": "surface:aa36ada0cbc3c2daf68e6f4d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero identified a single-verifier rsETH failure and Paxos reported no impact. For this Plume wrapper, three March 6–May 20 pins for all 11 peers identified in PeerSet history require Twinstake alongside LayerZero Labs. The April 24 changes added Canary. No sampled inbound path depended on LayerZero Labs alone. This finding covers only this route and these observations."
+      }
+    }
+  ]
+}

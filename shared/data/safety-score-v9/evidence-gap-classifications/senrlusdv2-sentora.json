@@ -1,0 +1,332 @@
+{
+  "entries": [
+    {
+      "_order": 676,
+      "id": "uw-senrlusdv2-sentora-8dfba0c9ae36cdae",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ad708dff0398a5fc610f9af5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R24)",
+      "sourcesRefs": [
+        "source:45f2385bb06e9d5ce55b35d0",
+        "source:e9902fd30b2d60cc32c7e8ca",
+        "source:41b2f51a12fe4f55d051aeca"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:2e22e94234f3a2257d010487",
+        "surface:9f0d58f73cd032902aa77c7d",
+        "surface:98a03bc8c89325be5d5d7efe",
+        "surface:8a8afc07a02347e7fda61283"
+      ],
+      "rationale": "The required liquidityHorizon covers the entire deployed Morpho lender-position slice, not the separately identified idle underlying. Source code, strategy/product disclosures, legal terms and technical/audit archive disclose cash exits constrained by available liquidity and force-deallocation into protocol positions, but no guaranteed whole-slice realization/repayment maximum. An observed liquidity buffer or on-chain transaction speed is not a guarantee for the deployed slice. No per-slice immediate, one-day, seven-day or longer contractual cash horizon can be curated honestly."
+    },
+    {
+      "_order": 677,
+      "id": "uw-senrlusdv2-sentora-26848beaaaff3595",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "contractMutability",
+        "pillar": "backing",
+        "requiredDatum": "contractMutability",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:00:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R24)",
+      "sourcesRefs": [
+        "source:59ce070b57d17f024301acf6",
+        "source:45ae6691d10a8ed8be3b1d39"
+      ]
+    },
+    {
+      "_order": 898,
+      "id": "uw-senrlusdv2-sentora-3c1c7011fc978bab",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senrlusdv2-sentora:6e802d84a80d477e3ec4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:5bb335f75c7b211a991614b5",
+        "source:529d4390f7b7fbf48684f929",
+        "source:24e5a0028815f2f52ae4a566"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:d0cd784e3b12d14a865babc5",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:e462f10b191b605759ffa2e4",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:9f0d58f73cd032902aa77c7d",
+        "surface:84178bb9b1a0c58f5231961e",
+        "surface:8df0bd0a7d159fe91e94be8b"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 899,
+      "id": "uw-senrlusdv2-sentora-adcacc20f9ba0783",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senrlusdv2-sentora:e5ff3e67a87264457270",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:5bb335f75c7b211a991614b5",
+        "source:529d4390f7b7fbf48684f929",
+        "source:24e5a0028815f2f52ae4a566"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:d0cd784e3b12d14a865babc5",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:e462f10b191b605759ffa2e4",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:9f0d58f73cd032902aa77c7d",
+        "surface:84178bb9b1a0c58f5231961e",
+        "surface:8df0bd0a7d159fe91e94be8b"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 1152,
+      "id": "campaign-lane15-v9g-b678ef2e331fe537",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "reviewedAt": "2026-10-09T10:40:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane15Securitize)",
+      "sourcesRefs": [
+        "source:8f1fc71fddb0c1451a15b2da",
+        "source:b0146ddfe53dfeb6953879df",
+        "source:f33ed2be639412af56741644"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:9f0d58f73cd032902aa77c7d"
+      ],
+      "rationale": "The aggregate mint gate retains an unresolved question naming independent human/organizational key custody and asset incident review. Current exact VaultV2 source and issuer terms publish mechanics and user-wallet disclaimers without the independent custody disclosure required to close that question. Classify the surviving aggregate unknown as researched non-disclosure; preserve all bounded-share, maximal-execution, adverse role and separately dated P3 keyCustody facts. No new no-incident or absence-of-control claim is made."
+    },
+    {
+      "_order": 1963,
+      "id": "rs2-048-senrlusdv2-sentora-allocator-execution-scope-20261030",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:senrlusdv2-sentora:9929f5382df5b13f1914",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:senrlusdv2-sentora:9929f5382df5b13f1914"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:46:00Z",
+      "reviewer": "RS2-048 shard review of issuer control surfaces (2026-10-30)",
+      "sourcesRefs": [
+        "source:807a1a8589c02a72436c9163",
+        "source:c62a852043aff589e235e2c3",
+        "source:b859638d03ac738699875f81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9226f4f8d017d35291018ab7",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9"
+      ],
+      "rationale": "The required datum is the full semantic resolution of the reviewer-scoped allocator control (Ethereum 0x13de0cee0b83562cbfd46682e10ffa4e3c5090e1): exhaustive outstanding delegations, EntryPoint paths, root-reauthorization policy, the human or organizational key controller, key custody and signing policy, and a controller-specific incident statement. The pinned technical facts are already reviewed (the account designates EIP-7702 executor 0x63c0c19a282a1b52b07dd5a65b58948a07dae32b and holds allocation authority only; an independent re-read at Ethereum block 26300200, 2026-10-29T18:29:47Z, confirmed the designation). Re-searched on 2026-10-30, the curator's own surfaces name no key holder: the landing page sells strategies and risk analytics, the Risk Radar page describes block-by-block economic risk signals and alerts, and the Terms of Use disclaim custody and key access without naming the Safe signers, the allocator beneficiary, any custody provider (MPC/HSM), an approval policy, or a delegation inventory. No surface publishes a controller-level incident or continuity statement. The Datum therefore remains researched nondisclosure, not a measured capability: nothing here softens the reviewed executor reach, and no exhaustive-enumeration claim is inferred from absence."
+    },
+    {
+      "_order": 1964,
+      "id": "rs2-048-senrlusdv2-sentora-deployment-controls-20261030",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:46:00Z",
+      "reviewer": "RS2-048 shard review of issuer control surfaces (2026-10-30)",
+      "sourcesRefs": [
+        "source:807a1a8589c02a72436c9163",
+        "source:c62a852043aff589e235e2c3",
+        "source:b859638d03ac738699875f81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9226f4f8d017d35291018ab7",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9"
+      ],
+      "rationale": "This aggregate question asks for a reconciled control inventory whose every authority carries known authority, cap, economic-loss and incident semantics. Six of the seven reviewed controls (immutable VaultV2 wrapper, owner 1-of-1 Safe, curator 1-of-1 Safe, sentinel, second allocator, Morpho RegistryList 6-of-10 administrator) are authored with known semantics; the single unresolved entry is the EIP-7702 allocator scoped question recorded separately in this fragment. The datum that would reconcile the inventory is therefore the same undisclosed allocator execution-scope, key-custody and signer-independence material, and the curator publishes none of it on its landing page, its risk-product page or in its Terms of Use. The aggregate is researched nondisclosure; the review does not claim the inventory is incomplete beyond that one authority, and it does not infer an unreviewed extra authority from silence."
+    },
+    {
+      "_order": 1965,
+      "id": "rs2-048-senrlusdv2-sentora-oracle-tier-20261030",
+      "assetId": "senrlusdv2-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:46:00Z",
+      "reviewer": "RS2-048 shard review of issuer control surfaces (2026-10-30)",
+      "sourcesRefs": [
+        "source:807a1a8589c02a72436c9163",
+        "source:c62a852043aff589e235e2c3",
+        "source:b34df51e3ce0170a1cf97730"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9226f4f8d017d35291018ab7",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "The aggregate tier cannot be established from the reviewed inventory: two market branches carry the opaque tier (collateral 0x5a19fa369f2895dcd8d2cee62e4ceae58ef92bbb priced through an immutable PendleChainlinkOracle that reports round zero and sets updatedAt to block.timestamp, and collateral 0xce6170ea245dc8d1f275a710a062b70f125f0110 priced through an upgradeable RedStone XRP proxy), and the runtime lender book cannot bound those branches below deployment materiality. The datum that would lift the opacity is a published pricing-authority commitment for those markets - the authority, controller, freshness budget and failure handling. Re-searched on 2026-10-30, the curator publishes no oracle, feed, freshness or controller policy on its landing page or its risk-product page, which describe analytics and monitoring only, and Morpho's Vault V2 documentation describes adapter aggregation, cap ids and gates without asserting a per-market pricing-authority or freshness standard. The tier is therefore researched nondisclosure; no tier, not even opaque, is inferred as an issuer statement, and the reviewed feed inventory itself is unchanged."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 714,
+      "id": "source:45f2385bb06e9d5ce55b35d0",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T22:59:47Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation; Core Non-Custodial Mechanisms",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "In-kind position exit is disclosed; it does not establish a whole-deployed-slice cash realization bound."
+      }
+    },
+    {
+      "_order": 716,
+      "id": "source:41b2f51a12fe4f55d051aeca",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
+        "observedAt": "2026-10-03T23:00:02Z",
+        "datumAsOf": null,
+        "location": "Verified VaultV2 exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "Ordinary cash withdrawal needs idle assets or a configured liquidity adapter; pinned liquidityAdapter is zero. Full deployed positions are not an immediate cash exit."
+      }
+    },
+    {
+      "_order": 717,
+      "id": "source:59ce070b57d17f024301acf6",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T22:59:47Z",
+        "datumAsOf": null,
+        "location": "Immutable Contracts",
+        "excerpt": "All vault contracts are immutable-no upgrades can change the core noncustodial guarantees after deployment.",
+        "assertion": "Exact catalog vault is source-verified VaultV2, with bytecode matched at block 26114894. Existing immutable upgradeability is already curated but compiler gates wrapper mutability on known aggregate mint review."
+      }
+    },
+    {
+      "_order": 718,
+      "id": "source:45ae6691d10a8ed8be3b1d39",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
+        "observedAt": "2026-10-03T23:00:02Z",
+        "datumAsOf": null,
+        "location": "Verified exact deployed VaultV2 implementation",
+        "excerpt": "contract VaultV2 is IVaultV2 {",
+        "assertion": "Exact immutable runtime has no upgrade entrypoint. Independent immutable-code fact cannot currently clear wrapper contractMutability while unrelated registry/delegated authorization questions keep aggregate mint non-known."
+      }
+    },
+    {
+      "_order": 1201,
+      "id": "source:f33ed2be639412af56741644",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf",
+        "observedAt": "2026-10-09T10:40:25Z",
+        "datumAsOf": null,
+        "location": "Exact VaultV2 source: ROLES STORAGE, enter(), accrueInterest()",
+        "excerpt": "owner and curator are addresses; enter transfers underlying before createShares; accrued fees create fee shares.",
+        "assertion": "Exact verified source establishes accounting mechanics, not human/organizational controller independence or historical incident completeness."
+      }
+    },
+    {
+      "_order": 2677,
+      "id": "source:b34df51e3ce0170a1cf97730",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Morpho Vault V2 concept page: adapter model, ID and cap system, liquidity curation, role system, gates",
+        "excerpt": "Curators can define and cap risk based on abstract identifiers (ids), where each id represents a common risk factor... Max 20% of the vault allocated to any market using a specific, new oracle (relative cap)... Some gate implementations can affect noncustodiality guarantees by preventing certain users from depositing to or withdrawing from the vault.",
+        "assertion": "The vault framework documents adapter aggregation, cap ids and optional timelocked gates, and treats the market oracle as a cap dimension. It asserts no per-market pricing-authority, freshness-budget or fallback standard, so the framework does not establish an aggregate tier for the vault's borrower markets."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1906,
+      "id": "surface:2e22e94234f3a2257d010487",
+      "value": "https://app.morpho.org/ethereum/vault/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf"
+    },
+    {
+      "_order": 1907,
+      "id": "surface:9f0d58f73cd032902aa77c7d",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x6dc58a0fdfc8d694e571dc59b9a52eeea780e6bf"
+    },
+    {
+      "_order": 1908,
+      "id": "surface:98a03bc8c89325be5d5d7efe",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x3c6eab22cfc03fc32ad1bf836f2f886a5015dfff"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 775,
+      "reviewId": "inc6-usdnr-nerona-ethereum-20261124",
+      "assetId": "usdnr-nerona",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd48e565561416de59da1050ed70b8d75e8ef28f9",
+        "controlIds": [
+          "usdnr-ethereum-hub-portal-admin",
+          "usdnr-ethereum-hyperlane-adapter-admin"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1768193003,
+      "windowEndSec": 1795485443,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ab06c0764e61aae9a7915cef",
+        "surface:7b54a8cecb3ea196bc499d6e",
+        "surface:449fcd954ad2f810270eee69",
+        "surface:b4610cfc5d7ec0e425e2840e",
+        "surface:34d5482c7f033d883fdd39be"
+      ],
+      "sourcesRefs": [
+        "source:8f905581dd4c4b083d3b81f1",
+        "source:fa38ee4a8768bf4f00909d96",
+        "source:40d0cb074811016080e6ab73",
+        "source:c1b434c138340c06c48b4de4",
+        "source:f67ea1fb1ac73596c65d297f",
+        "source:c621215f6498f47da1a7af34"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4278,
+      "id": "source:8f905581dd4c4b083d3b81f1",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Nerona / USDnr / M0 / Fluent / Hyperlane (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero matches for Nerona, USDnr, M0 Portal, Fluent, or exact contract addresses across 1,375 records; the 2026-08-31 Radix Hyperlane entry (date 1788134400) was isolated to Radix Engine vault authorization."
+      }
+    },
+    {
+      "_order": 4279,
+      "id": "source:fa38ee4a8768bf4f00909d96",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Nerona / USDnr / M0 / Hyperlane (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero matches for Nerona, USDnr, M0, Fluent, or Hyperlane across 333 entries."
+      }
+    },
+    {
+      "_order": 4280,
+      "id": "source:40d0cb074811016080e6ab73",
+      "value": {
+        "label": "M0 Platform cross-chain portal documentation review for USDnr (2026-11-24)",
+        "url": "https://docs.m0.org/protocol/m-portals",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "M0 Portals architecture documentation (HTTP 200)",
+        "excerpt": "Official M0 Portals documentation describes HubPortal/SpokePortal and Hyperlane bridge adapters with no USDnr or M0 Portal bridge compromise, unbacked mint, or active pause disclosed."
+      }
+    },
+    {
+      "_order": 4281,
+      "id": "source:c621215f6498f47da1a7af34",
+      "value": {
+        "label": "Pinned Ethereum USDnr, M0 HubPortal, and Hyperlane adapter creation, state, and 50k-block log scan",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:03:33.337Z",
+        "location": "Ethereum blocks 24216323, 26456801, and 26481867; eth_getLogs [26431868..26481867]",
+        "excerpt": "Ethereum USDnr 0xd48e565561416de59da1050ed70b8d75e8ef28f9 created at block 24216323 (2026-01-12T04:43:23.000Z, hash 0x2e2a93b6...). At block 26481867 (2026-11-24T01:57:23.000Z, hash 0x4c0457bc...): totalSupply=68,820.6227 USDnr, USDnr paused()=false, 3-of-5 Safe 0x48670b46... retains DEFAULT_ADMIN_ROLE on HubPortal 0xd925c84b... and HyperlaneBridgeAdapter 0xfcc1d596.... Bounded 50,000-block eth_getLogs across token/portal/adapter returned 1142 logs with 0 pauses/upgrades and one routine Safe-executed OPERATOR_ROLE rotation in block 26456801 (2026-11-20T14:07:35.000Z, tx 0x42b922dc..., rotating 0xf2f1acbe... to 0xcfb72f13...)."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2258,
+      "id": "surface:ab06c0764e61aae9a7915cef",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.m0.org/protocol/m-portals",
+        "finding": "M0 Platform portal documentation reviewed on 2026-11-24 for USDnr HubPortal, SpokePortal, and Hyperlane bridge adapter deployments on Ethereum and Fluent. Zero security compromises, unbacked mints, or active suspensions disclosed. Bounded public search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2259,
+      "id": "surface:7b54a8cecb3ea196bc499d6e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for Nerona, USDnr, M0, Fluent, Hyperlane, and exact contract addresses. Zero USDnr/M0/Fluent matches; Radix (2026-08-31) was isolated to Radix Engine."
+      }
+    },
+    {
+      "_order": 2260,
+      "id": "surface:449fcd954ad2f810270eee69",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Nerona, USDnr, M0, and Hyperlane. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2261,
+      "id": "surface:34d5482c7f033d883fdd39be",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned Ethereum RPC reads for USDnr (0xd48e5655...), M0 HubPortal (0xd925c84b...), and HyperlaneBridgeAdapter (0xfcc1d596...): created at block 24216323 (2026-01-12T04:43:23.000Z, hash 0x2e2a93b6a97d1bd58e3eccccdf68469d5da55f81e9c3333cd5830ab126037b1f); at block 26481867 (2026-11-24T01:57:23.000Z, hash 0x4c0457bc16fcdf48027c41343a479f827f37d33d7b7e9944fccf04cefabf2437) totalSupply=68,820.6227 USDnr, paused()=false, and Safe 0x48670b46... holds DEFAULT_ADMIN_ROLE on HubPortal and adapter. Bounded 50,000-block eth_getLogs [26431868..26481867] returned 1142 logs: 0 pause/upgrade events and one routine Safe OPERATOR_ROLE rotation at block 26456801 (tx 0x42b922dc..., 2026-11-20T14:07:35Z) with no integrity failure."
+      }
+    }
+  ]
+}

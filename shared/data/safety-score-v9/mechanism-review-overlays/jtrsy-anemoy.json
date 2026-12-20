@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 87,
+      "assetId": "jtrsy-anemoy",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Anemoy JTRSY fund page (direct fund ownership, legal claim, BVI regulation, bankruptcy-remote vehicle, daily redemption, and maximum six-month bill maturity)",
+          "url": "https://www.anemoy.io/funds/jtrsy"
+        },
+        {
+          "label": "S&P Global Ratings JTRSY report dated 2025-03-11 (segregated-portfolio structure, Pershing custody, StoneX prime brokerage, Trident Trust administration and NAV oversight, Chronicle NAV oracle, T+1 redemption, off-chain recovery, and monthly rating surveillance)",
+          "url": "https://centrifuge.mypinata.cloud/ipfs/QmQ9P1BuH6mBkN9Gs1aBZo34zX6NYigRZ84nu13Wi52CKC"
+        },
+        {
+          "label": "S&P Global Ratings March 2026 rating action upgrading JTRSY to AAAf and affirming S1+",
+          "url": "https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3534006"
+        },
+        {
+          "label": "BVI Financial Services Commission register entry for Anemoy Capital SPC Limited as a currently regulated Professional Fund",
+          "url": "https://www.bvifsc.vg/regulated-entities/anemoy-capital-spc-limited"
+        },
+        {
+          "label": "Chainlink JTRSY NAV v2 feed",
+          "url": "https://data.chain.link/feeds/ethereum/mainnet/jtrsy-nav-v2"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08; no numeric metric or block-based measurement is claimed. Anemoy states that each token is prima facie evidence of a fund ownership share under BVI law, carries legal claims on fund assets, and sits in a bankruptcy-remote structure; the BVI FSC independently lists Anemoy Capital SPC Limited as a currently regulated Professional Fund, and S&P identifies JTRSY as a segregated portfolio under BVI law. Fund claim and seniority is limited because no public offering memorandum, trust deed, creditor waterfall, or holder-priority provision was found, so the evidence establishes the share claim and segregation but not its rank against every fund liability. NAV valuation is adequate: S&P names Trident Trust (Cayman) as the administrator maintaining both tokenized and off-chain registers and overseeing NAV calculation, names Chronicle as the decentralized oracle feeding NAV and token-price data into issuance/redemption contracts, and describes NAV recalculation in the redemption flow; the separate Chainlink JTRSY NAV v2 feed supplies a current independent onchain anchor. Duration and liquidity is adequate: S&P independently evaluated the short-Treasury portfolio and T+1 redemption process, assigned S1+, describes fiat and Ethereum redemption fallbacks, and states that it reviews portfolio reports monthly; Anemoy currently publishes daily redemptions and a maximum six-month bill maturity, while S&P's March 2026 action upgraded the fund to AAAf and affirmed S1+. Loss recovery design is unavailable: the reviewed fund, regulator, rating, and NAV surfaces publish operational recovery for a technology outage but no holder loss waterfall, recapitalization commitment, sponsor support, insurance, or binding procedure for restoring NAV after an economic loss. Technology-outage share replacement is not treated as economic loss recovery.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched the public Anemoy fund page, BVI FSC register entry, S&P fund reports/rating action, and Chainlink NAV surface. They document the fund claim, administration, valuation, custody, and redemption operations but publish no holder loss waterfall, recapitalization commitment, sponsor support, insurance, or binding procedure for restoring NAV after an economic loss.",
+          "sourceUrl": "https://www.anemoy.io/funds/jtrsy"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

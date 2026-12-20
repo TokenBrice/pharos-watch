@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 108,
+      "assetId": "audf-forte",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Forte AUD Terms of Use December 2024 (binding; deny security interest/trust; holder disclaims reserve entitlement)",
+          "url": "https://static1.squarespace.com/static/6545f5553cf9c3606f20f252/t/675fbb6d8867cf4f44974abb/1734327151022/Forte%2BAUD%2BTerms%2Bof%2BUse%2BDecember%2B2024.pdf"
+        },
+        {
+          "label": "MVAB Assurance AUDF Reserves Report December 2025 (single unnamed AUD reserve bank cash)",
+          "url": "https://static1.squarespace.com/static/6545f5553cf9c3606f20f252/t/698d1450eb30d445cd88c7c4/1770853456188/AUDF%2B-%2BReserves%2BReport%2B%28December%2B2025%29.pdf"
+        },
+        {
+          "label": "AUDF seller product disclosure statement (Cointree)",
+          "url": "https://www.cointree.com/company/pds/audf-pds/"
+        },
+        {
+          "label": "Forte AUD transparency page",
+          "url": "https://www.forteaud.com/transparency"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Re-checked 2026-07-30 under the strict evidence standard. The December 2025 MVAB report identifies one segregated, unencumbered AUD reserve bank-account cash balance of $4,132,465.51 but does not name the bank, disclose provider allocations, or document anti-rehypothecation, alternate-custodian, or failure/successor-custody mechanics. Binding Terms of Use (December 2024) state holders have no entitlement to reserves or proceeds, create no security interest, and create no trust or fiduciary relationship. Issuer-undisclosed custody continuity is recorded as unavailable; no weak or failed grade is inferred from the absence.",
+          "sourceUrl": "https://static1.squarespace.com/static/6545f5553cf9c3606f20f252/t/698d1450eb30d445cd88c7c4/1770853456188/AUDF%2B-%2BReserves%2BReport%2B%28December%2B2025%29.pdf"
+        }
+      },
+      "notes": "Binding AUDF terms expressly deny holders a security interest, right to reserves or proceeds, trust, and fiduciary relationship; claim and segregation remains weak. MVAB monthly audit of the single unnamed reserve bank cash balance supports limited assurance and reconciliation. 2026-07-30 evidence delta: custodyContinuity = unavailable (bank identity, provider allocations, anti-rehypothecation, and successor-custody still issuer-undisclosed). Non-score-bearing pending independent review and later curation authorization. Preserves existing claimAndSegregation weak and assuranceAndReconciliation limited."
+    }
+  ]
+}

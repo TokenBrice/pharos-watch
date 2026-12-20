@@ -1,0 +1,455 @@
+{
+  "entries": [
+    {
+      "_order": 778,
+      "id": "uw-fusd-finchain-adafc9459f668d43",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8060242d32eaf62dc30f226b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:00:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R49)",
+      "sourcesRefs": [
+        "source:1b59d90cecde9bbdfa53bc39"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d30a0d2e4c0dd7fb1d81eba0",
+        "surface:7e7ff1e9865989c77db4b4c7",
+        "surface:dce1e861b63085c6f752a205",
+        "surface:af09b860da428357a8bc67f0",
+        "surface:7c1ffc9f094b93eed639261f"
+      ],
+      "rationale": "The exact tokenized fund-share maturityDaysMax is not disclosed in the recovered current manager prospectus, share terms, fund product/factsheet archive or FinChain token mapping. The instrument mandates of 397 days/two years and reported WAM concern portfolio instruments, not the reserve-held open-ended share claim. No finite share maturity is inferred."
+    },
+    {
+      "_order": 1422,
+      "id": "campaign-L57FUSD-v9g-37238034a0b5373e",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:5f54c884c8f238b9cc97442f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L57FUSD)",
+      "sourcesRefs": [
+        "source:126982c32fd9fb63cb8b8fb5",
+        "source:09af9b80fff013045a42d28b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9a47196622a0642202e61c34",
+        "surface:c197a390dbec668f8d68d489",
+        "surface:07ee96680e7d61fef347ca94"
+      ],
+      "rationale": "Retrieved issuer reserve mapping identifies FUIDL-AC. Finloop discloses fastest T+0 subject to actual fund arrival, without a guaranteed maximum or exact-class settlement terms for the FinChain reserve position. FUSD holder redemption terms of up to three business days concern a different claim and do not establish FUIDL-AC reserve liquidity. Preserve liquidityHorizon unknown."
+    },
+    {
+      "_order": 1423,
+      "id": "campaign-L57FUSD-v9g-f99770cdbd344709",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:5f54c884c8f238b9cc97442f",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L57FUSD)",
+      "sourcesRefs": [
+        "source:126982c32fd9fb63cb8b8fb5",
+        "source:09af9b80fff013045a42d28b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9a47196622a0642202e61c34",
+        "surface:c197a390dbec668f8d68d489"
+      ],
+      "rationale": "The exact FUIDL-AC reserve mapping and tokenization-agent disclosure identify the BNY reference fund but provide neither an all-in-scope binding instrument-maturity maximum nor a current underlying maturity roster. Fastest redemption, ratings and money-market labels do not establish maturityDaysMax; no WAM/WAL is converted to a maximum."
+    },
+    {
+      "_order": 1450,
+      "id": "campaign-P7MidasFusdSettlement-fusd-finchain-settlement-c",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:fusd-finchain:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-11T11:54:25Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (P7MidasFusdSettlement)",
+      "sourcesRefs": [
+        "source:17f362990cad45198e5d20a0",
+        "source:f0c11ad68849fc2b7cc3f201"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c8c35b0ef13a2b9ec13a72b2",
+        "surface:37f9b2bba447e9efcdb68d01"
+      ],
+      "rationale": "The public three-Hong-Kong-Business-Day universal FUSD-to-USDT target and 08:00 cutoff/next-business-day rollover are curated without substituting 259200 calendar seconds. Review of the exact redemption and cutoff pages found an operational typically/up-to statement, not an unconditional binding payment guarantee. KYC/KYB and funded order are access prerequisites. The remaining settlement maximum is researched issuer non-disclosure, not a calendar representation gap."
+    },
+    {
+      "_order": 1750,
+      "id": "rs2-012-fusd-finchain-oracle-profile-20261030",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:c646d4769c226a697491acb5",
+        "source:c87c147846dd8cb00ca6744d",
+        "source:a88ba0f24dac33d78ca47b90"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c324800a170df6f70df963a",
+        "surface:2867551b1c910b917ff1dbf1",
+        "surface:efcd61b7771f0d9d4aae7183"
+      ],
+      "rationale": "FUSD publishes collateralisation by tokenized U.S. Treasury bills and money market funds, a daily-rebasing value mechanism and a six-chain deployment table that reuses one ERC-20 address plus one Solana SPL mint; the issuer's version/change log page is an empty placeholder. No issuer surface publishes a price feed, NAV or valuation controller, feed/fallback inventory, oracle tier, liquidation or mark price path, or redemption-price source. FUSD is a fund-share claim whose valuation sits with the issuer and its administrator, so the oracle profile datum is recorded as researched non-disclosure rather than as an oracleless or not-applicable finding: a not-applicable disposition would need an owner-reviewed oracleless determination, which this review does not make."
+    },
+    {
+      "_order": 1751,
+      "id": "rs2-012-fusd-finchain-oracle-tier-20261030",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:c646d4769c226a697491acb5",
+        "source:c87c147846dd8cb00ca6744d",
+        "source:a88ba0f24dac33d78ca47b90"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c324800a170df6f70df963a",
+        "surface:2867551b1c910b917ff1dbf1",
+        "surface:efcd61b7771f0d9d4aae7183"
+      ],
+      "rationale": "The oracle tier datum is not published: no issuer surface states whether FUSD valuation is privileged-internal, feed-based or opaque, and no controller, feed identifier or fallback path is exposed. The empty version-log page and the address-only deployment table confirm the absence of a published valuation-authority inventory. Withholding the tier keeps the gap fail-closed, and no tier is inferred from the mere absence of a public feed."
+    },
+    {
+      "_order": 1752,
+      "id": "rs2-012-fusd-finchain-eth-bridge-control-20261030",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:fusd-finchain:8ecd81d85544e42fc320",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:fusd-finchain:8ecd81d85544e42fc320"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:c646d4769c226a697491acb5",
+        "source:a88ba0f24dac33d78ca47b90"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c324800a170df6f70df963a",
+        "surface:2867551b1c910b917ff1dbf1",
+        "surface:efcd61b7771f0d9d4aae7183"
+      ],
+      "rationale": "Control bridge-meta:fusd-finchain:8ecd81d85544e42fc320 (Ethereum) has a known authority contract 0x425da70e6fde7d5e7f9bd11898fc6c65bfda96c5, raiseable cap semantics, bounded claim impairment, global-claim economic-loss scope and a ~50.0% supply share; only the incident state is unresolved. The issuer publishes no incident, outage, CCIP pool suspension, pauser change or bridge-authority change history: the version log is an empty placeholder and the deployments page lists token addresses only. Retained configuration facts (the configured CCIP pool without mint authority while a legacy authorized pool keeps no supported lanes) are observed setup states, not incident disclosures, and are neither softened nor re-litigated here."
+    },
+    {
+      "_order": 1753,
+      "id": "rs2-012-fusd-finchain-exsat-bridge-control-20261030",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:fusd-finchain:bf56cfb7f209acc89672",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:fusd-finchain:bf56cfb7f209acc89672"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:c646d4769c226a697491acb5",
+        "source:a88ba0f24dac33d78ca47b90"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9c324800a170df6f70df963a",
+        "surface:2867551b1c910b917ff1dbf1",
+        "surface:efcd61b7771f0d9d4aae7183"
+      ],
+      "rationale": "Control bridge-meta:fusd-finchain:bf56cfb7f209acc89672 (exSat) has a known authority 0x29a48097055d6779e6832355680b7c7bf0d43c53, not-applicable cap semantics, unbounded claim impairment, global-claim economic-loss scope and a negligible supply share; only the incident state is unresolved. The exSat deployment's own event surface would have to be read from the chain rather than from the issuer, and the issuer publishes no exSat incident, pause, pauser-signing or upgrade-disclosure history; its change log is a placeholder. The datum is recorded as researched non-disclosure at this control scope and is not asserted incident-free."
+    },
+    {
+      "_order": 2023,
+      "id": "xnd-20261106-fusd-finchain-capacity",
+      "assetId": "fusd-finchain",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:fusd-finchain:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:56:10Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:5596ea3bc0b057dd9c154cfd",
+        "source:fae4335e82ff6bbfe37ad5ee",
+        "source:0096a231d1e9428606bac806"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4bcfae5909d492f9125f2a0a",
+        "surface:c8c35b0ef13a2b9ec13a72b2",
+        "surface:37f9b2bba447e9efcdb68d01"
+      ],
+      "rationale": "Eligible FUSD customers can redeem for USDT after KYC/KYB/account settings and funded order. Universal completion target and08:00 HongKong cutoff are already authored; instant liquidity is limited and depends on pool reserves/processing without quantities. Neither reserves nor the operational three-day target supplies issuer-wide executable capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 847,
+      "id": "source:1b59d90cecde9bbdfa53bc39",
+      "value": {
+        "url": "https://hk.taikangasset.cn/productinformation/7ac3dc4f-394d-4003-9b8b-83cd1c492e63.9).pdf",
+        "observedAt": "2026-10-04T00:00:07Z",
+        "datumAsOf": null,
+        "location": "Governing fund legal structure; tokenized-share appendix",
+        "excerpt": "並按香港法律成立為傘子單位信託 的開放式單位信託基金。",
+        "assertion": "Exact tokenized fund-share class is an open-ended fund interest; underlying instrument term mandates and WAM do not state this share claim’s maturityDaysMax."
+      }
+    },
+    {
+      "_order": 1645,
+      "id": "source:126982c32fd9fb63cb8b8fb5",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/reserve-assets",
+        "observedAt": "2026-10-10T23:32:30Z",
+        "datumAsOf": null,
+        "location": "Reserve Assets: BNY column",
+        "excerpt": "Token Name: Finloop USD Instant Digital Liquidity Token - Acc; Token Symbol: FUIDL-AC; Tokenization Agent: Finloop Finance Technology Services Limited",
+        "assertion": "Exact immediate reserve instrument is FUIDL-AC, not a direct unqualified BNY fund-unit claim."
+      }
+    },
+    {
+      "_order": 1646,
+      "id": "source:09af9b80fff013045a42d28b",
+      "value": {
+        "url": "https://www.finlooprwa.com/news/13",
+        "observedAt": "2026-10-10T23:32:30Z",
+        "datumAsOf": "2026-03-11",
+        "location": "Core strengths and settlement footnote",
+        "excerpt": "FUIDL enables the fastest T+0 subscription and redemption; Subject to the actual fund arrival time.",
+        "assertion": "Fastest conditional settlement is not a binding maximum for the exact FUSD reserve holding."
+      }
+    },
+    {
+      "_order": 1711,
+      "id": "source:17f362990cad45198e5d20a0",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem.md",
+        "observedAt": "2026-10-11T11:54:25Z",
+        "datumAsOf": null,
+        "location": "Universal Redemption, process and completion timing hint",
+        "excerpt": "Redemption is typically completed within 1 business day, but may take up to 3 business days (UTC+8). Redemption may incur fees.",
+        "assertion": "The universal FUSD-to-USDT rail publishes a typically/up-to operational timing statement after KYC/KYB, account settings and FUSD-paid order, not an unconditional binding completion guarantee."
+      }
+    },
+    {
+      "_order": 1712,
+      "id": "source:f0c11ad68849fc2b7cc3f201",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/cut-off-time.md",
+        "observedAt": "2026-10-11T11:54:25Z",
+        "datumAsOf": null,
+        "location": "Daily processing and rollover paragraphs",
+        "excerpt": "Any requests submitted after the deadline will be carried over to the next business day. The daily deadline is 8:00 AM Hong Kong time (UTC+8).",
+        "assertion": "Hong Kong business-day processing and 08:00 rollover are explicit and can be curated with the reviewed Hong Kong banking calendar. The cutoff page does not turn the operational redemption estimate into a binding end-to-end SLA."
+      }
+    },
+    {
+      "_order": 2433,
+      "id": "source:c646d4769c226a697491acb5",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "FUSD Token / Blockchains supported",
+        "excerpt": "This page shows that the blockchains supported by FinChain Dollar (FUSD). … We are actively expanding our network support.",
+        "assertion": "The deployments page lists six blockchains sharing one ERC-20 address plus one Solana SPL mint; it publishes no gateway, CCIP pool, administrator, pauser, ISM/verifier or oracle/valuation control identity, and no incident state."
+      }
+    },
+    {
+      "_order": 2434,
+      "id": "source:c87c147846dd8cb00ca6744d",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "Introduction / Regulated / On-chain Reserves / Native-Yield",
+        "excerpt": "FUSD issuer is a licensed segregated accounts company. … FUSD is collateralized by tokenized U.S. Treasury Bills and money market funds, from which FUSD’s yield is generated. … Earnings are programmatically distributed via a daily rebasing process, requiring no additional steps.",
+        "assertion": "The introduction describes collateralization, daily rebasing and eligibility gating only; it publishes no price feed, valuation or NAV controller, feed/fallback inventory, oracle tier, liquidation path, or redemption-price source."
+      }
+    },
+    {
+      "_order": 2435,
+      "id": "source:a88ba0f24dac33d78ca47b90",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/system-info/version-logs",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": null,
+        "location": "Version Logs",
+        "excerpt": "Comming Soon",
+        "assertion": "The issuer's own version/change log page is an empty placeholder, so no dated release, incident, pause or resolution history is published there."
+      }
+    },
+    {
+      "_order": 2935,
+      "id": "source:5596ea3bc0b057dd9c154cfd",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/structuring.md",
+        "observedAt": "2026-11-06T20:56:10Z",
+        "datumAsOf": null,
+        "location": "Structuring",
+        "excerpt": "FUSD is issued by Finchain Holdings Bermuda Limited",
+        "assertion": "Exact Bermuda issuer and eligible-customer product identity confirmed."
+      }
+    },
+    {
+      "_order": 2936,
+      "id": "source:fae4335e82ff6bbfe37ad5ee",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem.md",
+        "observedAt": "2026-11-06T20:56:10Z",
+        "datumAsOf": null,
+        "location": "Universal Redemption; Instant Redemption",
+        "excerpt": "Redemption is typically completed within 1 business day, but may take up to 3 business days (UTC+8).",
+        "assertion": "Universal FUSD-to-USDT redemption has KYC/account setup, funded order and burn prerequisites; instant route liquidity depends on unquantified pool reserves and processing capacity."
+      }
+    },
+    {
+      "_order": 2937,
+      "id": "source:0096a231d1e9428606bac806",
+      "value": {
+        "url": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/cut-off-time.md",
+        "observedAt": "2026-11-06T20:56:10Z",
+        "datumAsOf": null,
+        "location": "Cut-Off Time",
+        "excerpt": "The daily deadline is 8:00 AM Hong Kong time (UTC+8).",
+        "assertion": "Requests after daily cutoff roll to next Hong Kong business day; no executable redemption amount/facility is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2165,
+      "id": "surface:d30a0d2e4c0dd7fb1d81eba0",
+      "value": "https://hk.taikangasset.cn/productinformation/7ac3dc4f-394d-4003-9b8b-83cd1c492e63.9).pdf"
+    },
+    {
+      "_order": 2166,
+      "id": "surface:7e7ff1e9865989c77db4b4c7",
+      "value": "https://hk.taikangasset.cn/productinformation/3fdc4bdc-28c4-45a0-b1c0-3e62f86189c5.pdf"
+    },
+    {
+      "_order": 2167,
+      "id": "surface:dce1e861b63085c6f752a205",
+      "value": "https://hk.taikangasset.cn/productinformation/07cb003a-7aff-4ae9-801c-72d0b9356876.pdf"
+    },
+    {
+      "_order": 2168,
+      "id": "surface:af09b860da428357a8bc67f0",
+      "value": "https://hk.taikangasset.cn/cn/product_service/productService.html?nav=3"
+    },
+    {
+      "_order": 2169,
+      "id": "surface:7c1ffc9f094b93eed639261f",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/reserve-assets.md"
+    },
+    {
+      "_order": 2378,
+      "id": "surface:4bcfae5909d492f9125f2a0a",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction/structuring.md"
+    },
+    {
+      "_order": 2388,
+      "id": "surface:c8c35b0ef13a2b9ec13a72b2",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem.md"
+    },
+    {
+      "_order": 2856,
+      "id": "surface:9c324800a170df6f70df963a",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token"
+    },
+    {
+      "_order": 2858,
+      "id": "surface:9a47196622a0642202e61c34",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/reserve-assets"
+    },
+    {
+      "_order": 2859,
+      "id": "surface:c197a390dbec668f8d68d489",
+      "value": "https://www.finlooprwa.com/news/13"
+    },
+    {
+      "_order": 2860,
+      "id": "surface:07ee96680e7d61fef347ca94",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/redeem"
+    },
+    {
+      "_order": 2900,
+      "id": "surface:37f9b2bba447e9efcdb68d01",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/fusd-token/cut-off-time.md"
+    },
+    {
+      "_order": 3338,
+      "id": "surface:2867551b1c910b917ff1dbf1",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/fusd/introduction"
+    },
+    {
+      "_order": 3339,
+      "id": "surface:efcd61b7771f0d9d4aae7183",
+      "value": "https://finchain.gitbook.io/finchain-docs/en/system-info/version-logs"
+    }
+  ]
+}

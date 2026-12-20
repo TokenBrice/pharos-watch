@@ -1,0 +1,217 @@
+{
+  "entries": [
+    {
+      "_order": 667,
+      "id": "uw-yousd-yield-optimizer-6b6f122b7fc54510",
+      "assetId": "yousd-yield-optimizer",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:5cae943dc263b0125f41d763",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R30)",
+      "sourcesRefs": [
+        "source:4eaec74500c5b1c014cd85a1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3e349ca82a28fa61d2dcc24e",
+        "surface:5c55bc76782cce4df439b01b",
+        "surface:71bc9476d45978881867064d",
+        "surface:fd843946e57af96945925eb9",
+        "surface:26c9cb8c975b54b434e01860",
+        "surface:f706ec1ac567e2ec2eb90c64",
+        "surface:9cbd0e2001be3d215d4eb3ca",
+        "surface:074a495a0a98003c9152e6b1"
+      ],
+      "rationale": "The maximum asset-realization liquidityHorizon of the complete deployed yoUSD strategy slice is undisclosed. The 24-hour user-withdrawal description is not a bound on all strategy realizations during chain/bridge outages or illiquid pools. Verified fulfillRedeem depends on operator liquidity; neither API publishes per-position enforceable maximum release terms."
+    },
+    {
+      "_order": 1484,
+      "id": "rs025-yousd-oracle-profile-20261029",
+      "assetId": "yousd-yield-optimizer",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "RS-025 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:0a0dd8f85edf01c29a543c8d",
+        "source:ec4750b858a71d5d777a7bbc",
+        "source:de306f29fcf89f5df5ac97d0",
+        "source:2de4ddc7a30b9a92fd3db686"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6f79135388f2046121f6bb8e",
+        "surface:3e349ca82a28fa61d2dcc24e",
+        "surface:5c55bc76782cce4df439b01b",
+        "surface:71bc9476d45978881867064d",
+        "surface:fd843946e57af96945925eb9",
+        "surface:2a2d99c08c82c57e51b0543e",
+        "surface:2aa6ebed570da8334d171466",
+        "surface:38063a8f767e80db38161d42",
+        "surface:1b2452ef0467b1eb711684ad",
+        "surface:90687874e533888616fb4c26",
+        "surface:2f588ca17c31d0b4e68a3121",
+        "surface:246fa3dab5d591164fcd9dc8"
+      ],
+      "rationale": "The complete oracle economic-control profile for yoUSD is not published. The issuer discloses only that share prices are validated against a rolling anchor (\"Oracle Guard: Share prices validated against a rolling anchor; manipulated or zero prices rejected.\") and lists two oracle-related contracts, one of which \"Fetches the onchain price of a specific swap pair from whitelisted oracle sources\", but it publishes no feed or aggregator inventory (provider, feed ID, per-vault or per-market mapping), no heartbeat, staleness or deviation bound, no fallback sequence, no anchor-source or privileged-pricing authority, and no review of which branch (external feed, internal NAV, or not-applicable) applies to the yoUSD Base vault. The risk page treats oracle manipulation as an inherited third-party pool risk, so asserting a feed topology from the published contract names would be inference. This classification binds only to the asset-wide economic-control:oracle profile, not to any single strategy or swap adapter."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 699,
+      "id": "source:4eaec74500c5b1c014cd85a1",
+      "value": {
+        "url": "https://docs.yo.xyz/protocol/risks.md",
+        "observedAt": "2026-10-03T22:53:19Z",
+        "datumAsOf": null,
+        "location": "Liquidity and strategy risk",
+        "excerpt": "Most of the time, you can redeem your assets instantly.",
+        "assertion": "Routine user redemption expectation does not disclose a maximum realization horizon covering every deployed strategy position."
+      }
+    },
+    {
+      "_order": 1841,
+      "id": "source:0a0dd8f85edf01c29a543c8d",
+      "value": {
+        "url": "https://docs.yo.xyz/protocol/yo-v2-security-framework.md",
+        "observedAt": "2026-10-29T19:14:05Z",
+        "datumAsOf": null,
+        "location": "YO V2 Security Framework - Carried forward, now inside the loop: Oracle Guard",
+        "excerpt": "Oracle Guard: Share prices validated against a rolling anchor; manipulated or zero prices rejected.",
+        "assertion": "The issuer names an Oracle Guard and a rolling anchor, but publishes no feed or aggregator identity, provider, feed ID per vault or market, heartbeat or staleness bound, deviation threshold, fallback sequence, or anchor-source authority."
+      }
+    },
+    {
+      "_order": 1842,
+      "id": "source:ec4750b858a71d5d777a7bbc",
+      "value": {
+        "url": "https://docs.yo.xyz/protocol/contract-addresses.md",
+        "observedAt": "2026-10-29T19:14:05Z",
+        "datumAsOf": null,
+        "location": "Core Protocol and Onchain Adapters - YO Oracle and YoChainlinkOracle rows",
+        "excerpt": "YoChainlinkOracle ... Fetches the onchain price of a specific swap pair from whitelisted oracle sources",
+        "assertion": "Two oracle-related contract addresses are published with a generic swap-pair description, but the whitelisted oracle sources, feed identifiers, per-vault mapping, staleness and deviation bounds, and fallback path are not listed."
+      }
+    },
+    {
+      "_order": 1843,
+      "id": "source:de306f29fcf89f5df5ac97d0",
+      "value": {
+        "url": "https://docs.yo.xyz/protocol/yo-protocol.md",
+        "observedAt": "2026-10-29T19:14:05Z",
+        "datumAsOf": null,
+        "location": "YO Protocol - Summary of the yoVaults",
+        "excerpt": "The system's transparency is enhanced by integrating oracle-driven reporting mechanisms that regularly update aggregated balances and asset valuations.",
+        "assertion": "Oracle use is disclosed only as a periodic balance and valuation reporting mechanism; no provider, feed, update cadence, threshold or authority model is published."
+      }
+    },
+    {
+      "_order": 1844,
+      "id": "source:2de4ddc7a30b9a92fd3db686",
+      "value": {
+        "url": "https://docs.yo.xyz/protocol/risks.md",
+        "observedAt": "2026-10-29T19:14:05Z",
+        "datumAsOf": null,
+        "location": "Risks - Protocol risk",
+        "excerpt": "These include things like oracle manipulation, bad debt, and governance exploits.",
+        "assertion": "Oracle manipulation is treated as an inherited third-party pool risk; the issuer publishes no YO-owned feed inventory or manipulation bounds, so a known oracle topology cannot be compiled from issuer disclosure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1874,
+      "id": "surface:3e349ca82a28fa61d2dcc24e",
+      "value": "https://docs.yo.xyz/protocol/risks.md"
+    },
+    {
+      "_order": 1875,
+      "id": "surface:5c55bc76782cce4df439b01b",
+      "value": "https://docs.yo.xyz/protocol/yo-protocol.md"
+    },
+    {
+      "_order": 1876,
+      "id": "surface:71bc9476d45978881867064d",
+      "value": "https://docs.yo.xyz/protocol/yo-v2-security-framework.md"
+    },
+    {
+      "_order": 1877,
+      "id": "surface:fd843946e57af96945925eb9",
+      "value": "https://docs.yo.xyz/protocol/contract-addresses.md"
+    },
+    {
+      "_order": 1878,
+      "id": "surface:26c9cb8c975b54b434e01860",
+      "value": "https://docs.yo.xyz/user-guides/how-to-withdraw-from-yo.md"
+    },
+    {
+      "_order": 1879,
+      "id": "surface:f706ec1ac567e2ec2eb90c64",
+      "value": "https://api.yo.xyz/api/v1/vault/base/0x0000000f2eb9f69274678c76222b35eec7588a65"
+    },
+    {
+      "_order": 1880,
+      "id": "surface:9cbd0e2001be3d215d4eb3ca",
+      "value": "https://risk.yo.xyz/api/v1/public/vault/base/0x0000000f2eb9f69274678c76222b35eec7588a65/exposure"
+    },
+    {
+      "_order": 1881,
+      "id": "surface:074a495a0a98003c9152e6b1",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0xc84a6e01bff58996540f1abc22355a9dfe0d78dc"
+    },
+    {
+      "_order": 2990,
+      "id": "surface:6f79135388f2046121f6bb8e",
+      "value": "https://docs.yo.xyz/llms.txt"
+    },
+    {
+      "_order": 2991,
+      "id": "surface:2a2d99c08c82c57e51b0543e",
+      "value": "https://docs.yo.xyz/protocol/security-audits.md"
+    },
+    {
+      "_order": 2992,
+      "id": "surface:2aa6ebed570da8334d171466",
+      "value": "https://docs.yo.xyz/protocol/yovault-tokens.md"
+    },
+    {
+      "_order": 2993,
+      "id": "surface:38063a8f767e80db38161d42",
+      "value": "https://docs.yo.xyz/welcome-to-yo/faq.md"
+    },
+    {
+      "_order": 2994,
+      "id": "surface:1b2452ef0467b1eb711684ad",
+      "value": "https://docs.yo.xyz/integrations/integration-guides/individual-contracts.md"
+    },
+    {
+      "_order": 2995,
+      "id": "surface:90687874e533888616fb4c26",
+      "value": "https://docs.yo.xyz/yo-risk-graph.md"
+    },
+    {
+      "_order": 2996,
+      "id": "surface:2f588ca17c31d0b4e68a3121",
+      "value": "https://docs.yo.xyz/yo-risk-graph/vault-exposure-api.md"
+    },
+    {
+      "_order": 2997,
+      "id": "surface:246fa3dab5d591164fcd9dc8",
+      "value": "https://www.yo.xyz/"
+    }
+  ]
+}

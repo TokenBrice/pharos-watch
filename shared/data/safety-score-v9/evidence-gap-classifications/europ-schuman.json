@@ -1,0 +1,285 @@
+{
+  "entries": [
+    {
+      "_order": 358,
+      "id": "uw-europ-schuman-47acfb4e764e15ef",
+      "assetId": "europ-schuman",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d106f356c1738a4406cdf97c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:eebaab2c4769e2cde4b69517",
+        "source:8551bf47cac5f0201dc079af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29e11878ce723b4226928971",
+        "surface:167d8da5fc94e43767983e01",
+        "surface:99cbe92bd7f2a7ba5c6026d5",
+        "surface:65d740f39680aedf6fb255d6",
+        "surface:e095fea9ec444fecb979ed09"
+      ],
+      "rationale": "Maximum contractual maturities for the bank-cash and cash-equivalent slices and liquidityHorizon for cash equivalents are not disclosed. Attestation supplies category totals/banks only; whitepaper examples of demand/short-term deposits and general liquid-asset promises cannot establish exact holdings or all-slice realization bounds."
+    },
+    {
+      "_order": 359,
+      "id": "uw-europ-schuman-3cce7356f33aab8f",
+      "assetId": "europ-schuman",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6c283580801cd11650d5f2b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:eebaab2c4769e2cde4b69517",
+        "source:8551bf47cac5f0201dc079af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29e11878ce723b4226928971",
+        "surface:167d8da5fc94e43767983e01",
+        "surface:99cbe92bd7f2a7ba5c6026d5",
+        "surface:65d740f39680aedf6fb255d6",
+        "surface:e095fea9ec444fecb979ed09"
+      ],
+      "rationale": "Maximum contractual maturities for the bank-cash and cash-equivalent slices and liquidityHorizon for cash equivalents are not disclosed. Attestation supplies category totals/banks only; whitepaper examples of demand/short-term deposits and general liquid-asset promises cannot establish exact holdings or all-slice realization bounds."
+    },
+    {
+      "_order": 360,
+      "id": "uw-europ-schuman-1ce5043e0d0b7c70",
+      "assetId": "europ-schuman",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6c283580801cd11650d5f2b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R25)",
+      "sourcesRefs": [
+        "source:eebaab2c4769e2cde4b69517",
+        "source:8551bf47cac5f0201dc079af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29e11878ce723b4226928971",
+        "surface:167d8da5fc94e43767983e01",
+        "surface:99cbe92bd7f2a7ba5c6026d5",
+        "surface:65d740f39680aedf6fb255d6",
+        "surface:e095fea9ec444fecb979ed09"
+      ],
+      "rationale": "Maximum contractual maturities for the bank-cash and cash-equivalent slices and liquidityHorizon for cash equivalents are not disclosed. Attestation supplies category totals/banks only; whitepaper examples of demand/short-term deposits and general liquid-asset promises cannot establish exact holdings or all-slice realization bounds."
+    },
+    {
+      "_order": 1370,
+      "id": "campaign-l22-europ-current-assurance",
+      "assetId": "europ-schuman",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L22BbqUSDC)",
+      "sourcesRefs": [
+        "source:60cfc658c1b8285a5bd71945",
+        "source:e0120ab539e57f08068b23b1",
+        "source:c85d5f92a28a1886584315c4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:29e11878ce723b4226928971",
+        "surface:5dac4991a9cb14e31527f67f",
+        "surface:167d8da5fc94e43767983e01"
+      ],
+      "rationale": "The latest report found on the retrieved official report discovery surfaces is the June 30, 2026 KPMG attestation, signed July 3. The frozen registry marks assuranceAndReconciliation stale; the policy's assuranceReportMaxAgeSec is 8640000 (100 days), and the report period is older than that at the captured clock. No newer period was disclosed in the retrieved media inventory or report index. Preserve the existing report, composition, legacy reconciliation and overlay unchanged: a current report cannot be manufactured by refreshing a review timestamp, and an unavailable overlay must not override the report fallback. Re-review when a new dated primary report is published."
+    },
+    {
+      "_order": 2012,
+      "id": "xnd-20261106-europ-schuman-capacity",
+      "assetId": "europ-schuman",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:europ-schuman:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:56:12Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:a53554899312316881fd9deb",
+        "source:65c4dd560f6b715d8c7f065f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d3e0acbd0f4ebf453cc7919",
+        "surface:4e2a5010548847fe324e871c",
+        "surface:fecff302f6d02ed3dfd14cc2",
+        "surface:ef9b4b7e6f7c61061c82db5b"
+      ],
+      "rationale": "EUROP terms grant holder redemption at par, preserve it despite automation thresholds and document bank transfer. Client-dependent automated/manual tiers are unquantified and can entail longer review/suspension/cancellation; no issuer-wide executable limit or funded capacity is published. Next-Business-Day order execution is expressly conditional on AML/CTF and complete information and is not bank-credit completion."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 417,
+      "id": "source:eebaab2c4769e2cde4b69517",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026/07/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_06_2026.pdf",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Breakdown p.5",
+        "excerpt": "Cash Equivalents Held at Regulated Financial Institutions",
+        "assertion": "Report names cash/cash-equivalent amounts and banks but no instruments, contractual maxima or cash-equivalent realization bound."
+      }
+    },
+    {
+      "_order": 418,
+      "id": "source:8551bf47cac5f0201dc079af",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/EUROP-White-Paper.pdf",
+        "observedAt": "2026-10-03T22:49:27Z",
+        "datumAsOf": "2026-03-23",
+        "location": "F.4 financial-risk mitigation",
+        "excerpt": "such as demand deposit accounts and short-term deposits",
+        "assertion": "Whitepaper gives examples, not exhaustive assignment of actual holdings or terms."
+      }
+    },
+    {
+      "_order": 1558,
+      "id": "source:60cfc658c1b8285a5bd71945",
+      "value": {
+        "url": "https://schuman.io/wp-json/wp/v2/media?search=SALVUS_Attestation&per_page=100",
+        "observedAt": "2026-10-10T23:33:56Z",
+        "datumAsOf": null,
+        "location": "Retrieved issuer media inventory, entries 3975 and 3807",
+        "excerpt": "SALVUS_Attestation_relative_au_nombre_de_jetons_EURØP_30_06_2026; SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_31_03_2026",
+        "assertion": "The retrieved issuer media inventory lists Q2 and Q1 2026 reports and no newer report matching the issuer's attestation filename."
+      }
+    },
+    {
+      "_order": 1559,
+      "id": "source:e0120ab539e57f08068b23b1",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026/07/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_06_2026.pdf",
+        "observedAt": "2026-10-10T23:33:56Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Pages 2-5, engagement scope, signature and reserve report",
+        "excerpt": "Our work, which constitutes neither an audit nor a review ... as of June 30, 2026 ... Paris la Défense, July 3, 2026",
+        "assertion": "KPMG's retrieved report concerns June 30, 2026 reserves and liabilities and is signed July 3, 2026. Reopening it supplies no newer evidence period; the exact captured assurance component is stale."
+      }
+    },
+    {
+      "_order": 1560,
+      "id": "source:c85d5f92a28a1886584315c4",
+      "value": {
+        "url": "https://schuman.io/reserve-attestations/",
+        "observedAt": "2026-10-10T23:33:56Z",
+        "datumAsOf": null,
+        "location": "Quarterly Reserve Attestations by KPMG",
+        "excerpt": "EURØP, our MiCA-compliant euro stablecoin, undergoes independent, quarterly reserve attestations by KPMG.",
+        "assertion": "The retrieved standing quarterly commitment is not a newer dated assurance report."
+      }
+    },
+    {
+      "_order": 2929,
+      "id": "source:a53554899312316881fd9deb",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026.06.03%20B%20Platform%20T%26Cs%20v1.1.pdf",
+        "observedAt": "2026-11-06T20:56:11Z",
+        "datumAsOf": null,
+        "location": "§7.1-7.2 Automated Processing and Operational Limits",
+        "excerpt": "The current applicable limits depend on the client current and expected activity.",
+        "assertion": "Platform terms preserve statutory par redemption rights and use unquantified client-specific automated/manual processing thresholds; these are not guaranteed throughput."
+      }
+    },
+    {
+      "_order": 2930,
+      "id": "source:65c4dd560f6b715d8c7f065f",
+      "value": {
+        "url": "https://schuman.io/wp-content/uploads/2026.06.03%20E%20Payment%20T%26Cs%20v1.0.pdf",
+        "observedAt": "2026-11-06T20:56:12Z",
+        "datumAsOf": null,
+        "location": "§6 Redemption of Electronic Money",
+        "excerpt": "Redemption orders are executed no later than the end of the next Business Day following valid receipt of the Holder’s request, subject to AML/CTF checks and the availability of complete information.",
+        "assertion": "Payment terms establish direct holder par redemption and payout to holder IBAN but the next-day clause binds order execution, not completed bank-account receipt."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1036,
+      "id": "surface:29e11878ce723b4226928971",
+      "value": "https://schuman.io/reserve-attestations/"
+    },
+    {
+      "_order": 1037,
+      "id": "surface:167d8da5fc94e43767983e01",
+      "value": "https://schuman.io/wp-content/uploads/2026/07/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_30_06_2026.pdf"
+    },
+    {
+      "_order": 1038,
+      "id": "surface:99cbe92bd7f2a7ba5c6026d5",
+      "value": "https://schuman.io/wp-content/uploads/EUROP-White-Paper.pdf"
+    },
+    {
+      "_order": 1039,
+      "id": "surface:65d740f39680aedf6fb255d6",
+      "value": "https://schuman.io/"
+    },
+    {
+      "_order": 1040,
+      "id": "surface:e095fea9ec444fecb979ed09",
+      "value": "https://schuman.io/smart-contracts/"
+    },
+    {
+      "_order": 2825,
+      "id": "surface:5dac4991a9cb14e31527f67f",
+      "value": "https://schuman.io/wp-json/wp/v2/media?search=SALVUS_Attestation&per_page=100"
+    },
+    {
+      "_order": 3610,
+      "id": "surface:1d3e0acbd0f4ebf453cc7919",
+      "value": "https://schuman.io/legal-center/"
+    },
+    {
+      "_order": 3611,
+      "id": "surface:4e2a5010548847fe324e871c",
+      "value": "https://schuman.io/wp-content/uploads/2026.06.03%20B%20Platform%20T%26Cs%20v1.1.pdf"
+    },
+    {
+      "_order": 3612,
+      "id": "surface:fecff302f6d02ed3dfd14cc2",
+      "value": "https://schuman.io/wp-content/uploads/2026.06.03%20E%20Payment%20T%26Cs%20v1.0.pdf"
+    },
+    {
+      "_order": 3613,
+      "id": "surface:ef9b4b7e6f7c61061c82db5b",
+      "value": "https://schuman.io/wp-content/uploads/2026.06.03%20A%20EUROP%20T%26Cs%20v1.1.pdf"
+    }
+  ]
+}

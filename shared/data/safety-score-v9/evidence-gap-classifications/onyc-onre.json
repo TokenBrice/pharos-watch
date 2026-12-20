@@ -1,0 +1,641 @@
+{
+  "entries": [
+    {
+      "_order": 375,
+      "id": "uw-onyc-onre-afec61e8de932ba9",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:16b7da85962152dcaf6eb9d5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R47)",
+      "sourcesRefs": [
+        "source:cc55ff540fb54587d85ac4aa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d2e1032b011b98c6088cf130",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:9ee1e99b01174b8b9a21265e",
+        "surface:a67784f7c320475d1ca7b7aa",
+        "surface:d29ee9f8be2ce4c628be6f2a",
+        "surface:3e5c3890fdc1399c9fd00a74"
+      ],
+      "rationale": "OnRe identifies USDC and USDG supplied to Kamino, but provides no slice-specific liquidity horizon. Kamino explicitly conditions withdrawal on available pool liquidity and gives no full-position realization deadline. Source-native conditional availability is not an immediate whole-slice bound."
+    },
+    {
+      "_order": 376,
+      "id": "uw-onyc-onre-67036e1fd616fe30",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cc2850adad80c09884d1cbba",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:50:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R47)",
+      "sourcesRefs": [
+        "source:cc55ff540fb54587d85ac4aa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d2e1032b011b98c6088cf130",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:9ee1e99b01174b8b9a21265e",
+        "surface:a67784f7c320475d1ca7b7aa",
+        "surface:d29ee9f8be2ce4c628be6f2a",
+        "surface:3e5c3890fdc1399c9fd00a74"
+      ],
+      "rationale": "OnRe identifies USDC and USDG supplied to Kamino, but provides no slice-specific liquidity horizon. Kamino explicitly conditions withdrawal on available pool liquidity and gives no full-position realization deadline. Source-native conditional availability is not an immediate whole-slice bound."
+    },
+    {
+      "_order": 377,
+      "id": "uw-onyc-onre-14b6843746f46e76",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8c681fb5ffeb76135fa1384f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:20Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R47)",
+      "sourcesRefs": [
+        "source:6bf5e417dadb6693e4267156"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:811986f406e1fe60fd313491",
+        "surface:063d0050e5ab206c667f7249",
+        "surface:9eec0495aa5ebbc9dd34838e",
+        "surface:e24a65d0c587ce6b681ba07a"
+      ],
+      "rationale": "The scoped USCC holding is a fund share, not the underlying Treasury or futures instruments. Public issuer holdings, structuring and redemption documents do not publish a maximum maturityDaysMax for that share claim. Short duration, dated underlying positions and daily redemption are not a share-maturity covenant."
+    },
+    {
+      "_order": 378,
+      "id": "uw-onyc-onre-f6eebc1b3555f3e9",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2e3053db34e2d87f05122e2f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:20Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R47)",
+      "sourcesRefs": [
+        "source:b7b9bec7f5ed4adc571d7854"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64e18f5e05edd0c4dd8df9fd",
+        "surface:3e7dc3d0d75010c8a71a268f",
+        "surface:aabfd71c964999228d87f019",
+        "surface:2706bf35d13045f312525537",
+        "surface:c55ddcaeefad9eb1daeb856a",
+        "surface:412e7e38836e1dd77f708125"
+      ],
+      "rationale": "The scoped USYC holding is a fund share, not the underlying Treasury or futures instruments. Public issuer holdings, structuring and redemption documents do not publish a maximum maturityDaysMax for that share claim. Short duration, dated underlying positions and daily redemption are not a share-maturity covenant."
+    },
+    {
+      "_order": 379,
+      "id": "uw-onyc-onre-807403c731f0e76f",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fbc58fbcf982e8298134e5b0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:20Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R47)",
+      "sourcesRefs": [
+        "source:b84714b6e21d549e11edf69c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:865413c0a52dccdb9bac6a25",
+        "surface:8b3aec331db2aa837e5a6b4d",
+        "surface:47ec38fd1f7d2cbd5a2765ec",
+        "surface:a98001cdbb74ec68d0a1b0b6",
+        "surface:58b0dafcaaec3d593d5e6c79"
+      ],
+      "rationale": "Exact replacement mint is identified in the issuer docs. The acquisition/redemption terms describe venues and conditional institutional access but no guaranteed full-position realization horizon for OnRe’s held USDv. Liquid/composable marketing is not a maximum time bound."
+    },
+    {
+      "_order": 769,
+      "id": "uw-onyc-onre-6df0a2ffbc90aaf8",
+      "assetId": "onyc-onre",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8c681fb5ffeb76135fa1384f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:918b75e9f05bfe80afbed179"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d510793f6007d050a8d88776",
+        "surface:811986f406e1fe60fd313491",
+        "surface:063d0050e5ab206c667f7249",
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:892b855b4ca2a6891d28cdc7"
+      ],
+      "rationale": "The whole USCC position liquidityHorizon is not publicly disclosed as an unconditional final-cash bound. Wave 2 reviewed current transfer-agent redemption instructions and product risk disclosures: T+1/T+2 refers to market-day processing, and USDC daily liquidity remains subject to fund-document risks/restrictions. No calendar-day whole-position maximum under those restrictions is published. Do not convert business days into a scalar bound."
+    },
+    {
+      "_order": 1717,
+      "id": "pe2026-12-onyc-tbill-maturity-nondisclosure",
+      "assetId": "onyc-onre",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:451db70e0e6203a4864e4017",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-01T23:22:00Z",
+      "reviewer": "Partial-evidence resolution lane 1 (research packet 2026-12-01)",
+      "sourcesRefs": [
+        "source:26f574f6d2a9085fa6c62423",
+        "source:84b7b9dfeacfe68466ee0782",
+        "source:6242c16ed5e5e54e23b780c2",
+        "source:0387f91132f164757bf58506"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a70eb909058964c7d72aa32",
+        "surface:f7fdf31e6b45f9c00626c590",
+        "surface:66ea69e7e8965af111f018af",
+        "surface:ef78f06f649d318bf3499d1e",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:f8f6cb777e8706eddcc0b3bf",
+        "surface:261baf430b87314c32d97b69",
+        "surface:c9ac8635964a1c369bb1968f",
+        "surface:21a76c81e2bdb42c13f76f2e"
+      ],
+      "rationale": "Reviewed the issuer's Treasury-bill page, collateral and reinsurance-framework pages, legal terms, the 30/11/2026 Schedule of Assets, and all 24 published Clarien appraisal reports and BNY Mellon trust statements dated 30 November 2026. The issuer describes a current 3-month strategy, not a binding maximum tenor. The published custody statements identify only USD 11,867,699.04 of Treasury bills against the schedule's same-date USD 179,700,123.25 Treasury-bill category, so no complete dated maturity roster reconciles to the category denominator. Preserve maturityDaysMax unknown; classify only this exact missing reserve factor as researched non-disclosure."
+    },
+    {
+      "_order": 1718,
+      "id": "rs2-010-v9g-b45c7d6c013b12fe",
+      "assetId": "onyc-onre",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9e1f2da1193ec765c9f8895a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:d9d3fea9a8c33a93cea8c510",
+        "source:571c1d54d73f4d9745663824",
+        "source:07075e4ea8a8c36f37fae87d",
+        "source:b2707ef2e63984ae11a0dee3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dae607792aaa440fb5231657",
+        "surface:15ff4c7df94e29f2f6023379",
+        "surface:0e44d777c8919679a10f8622",
+        "surface:f7fdf31e6b45f9c00626c590",
+        "surface:a67784f7c320475d1ca7b7aa"
+      ],
+      "rationale": "The slice is the issuer's USDG position supplied to Loopscale lending (Schedule of Assets row 'USDG (Loopscale Lending)', $1,530,169.61 at the 2026-10-29 snapshot). The issuer publishes only the token account that holds the position; it publishes no vault or market, loan-term mix, liquidity-buffer setting, notice period or queue depth for the position, so the position-specific maximum cash-realization interval is not published. Loopscale's own documentation publishes three conditional exit paths - instant from the vault buffer, an immediate exit at a small fee when liquidity is low, and a FIFO queue that fills when capital returns - with loan durations of 1 day to 3 months, but no maximum interval within which an exit is guaranteed. A maximum realization horizon for the material slice therefore has to be inferred from unstipulated vault parameters, which the classification does not do; the datum stays undisclosed."
+    },
+    {
+      "_order": 2094,
+      "id": "nd2-20261106-onyc-onre-liquidityHorizon-1",
+      "assetId": "onyc-onre",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:451db70e0e6203a4864e4017",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:341f4bef7d487a2795904ea8",
+        "source:5288b7eaca28e71c719d3e59",
+        "source:740a212c5cccc2f6fbe583f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a70eb909058964c7d72aa32",
+        "surface:198eec4da08c85bb6a8d05c1",
+        "surface:6fc140282d6c05f4fca38638"
+      ],
+      "rationale": "The exact reserve source key onre-holdings-csv:us-t-bills identifies the Short-term U.S. Treasury bills slice. Current issuer docs state 3-month Treasury investment tenor, describe release only upon verified claim or run-off of reinsurance liabilities, and distinguish token redemptions funded by a dedicated on-chain liquidity portion. None of these successfully inspected primary surfaces states a maximum whole-Treasury-position sale-to-cash/trust-release horizon. Treasury tenor and token redemption execution cannot substitute for that reserve-slice realization bound."
+    },
+    {
+      "_order": 2132,
+      "id": "onyc-onre-stablecoin-redeem-exit-cost-20261123",
+      "assetId": "onyc-onre",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:onyc-onre:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-0)",
+      "sourcesRefs": [
+        "source:3bcf90f17e5b24434ae9e4e4",
+        "source:0ddf1a59dc4fceb0593af74c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d210a031d74abbc324c811a4",
+        "surface:6fc140282d6c05f4fca38638",
+        "surface:e217cacf3fb2b0e0842e9818",
+        "surface:66ea69e7e8965af111f018af"
+      ],
+      "rationale": "No maximum same-notional redemption fee or convex-curve haircut ceiling is published for OnRe's ONyc-to-USDG on-chain redemption route. Current docs (fees-and-commissions.md and redemptions-and-onchain-liquidity.md, re-read 2026-11-23) specify only a minimum 25 bps fee floor (and typical 20–30 bps target under normal conditions) plus a dynamic convex power-curve liquidity haircut that increases under volatility or elevated Liquidity Layer utilization, without publishing any maximum bps cap or closed-form curve ceiling."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 441,
+      "id": "source:cc55ff540fb54587d85ac4aa",
+      "value": {
+        "url": "https://kamino.com/docs/products/borrow/supplying.md",
+        "observedAt": "2026-10-03T22:50:52Z",
+        "datumAsOf": null,
+        "location": "Issuer/protocol published product terms",
+        "excerpt": "You can withdraw at any time as long as the pool has available liquidity — that is, not all deposited assets are currently borrowed.",
+        "assertion": "Withdrawal depends on liquidity; no guaranteed all-position realization time for OnRe Kamino lending slices."
+      }
+    },
+    {
+      "_order": 442,
+      "id": "source:6bf5e417dadb6693e4267156",
+      "value": {
+        "url": "https://bitwiseinvestments.com/crypto-funds/uscc",
+        "observedAt": "2026-10-03T22:50:52Z",
+        "datumAsOf": null,
+        "location": "Issuer/protocol published product terms",
+        "excerpt": "Ownership in the Fund is via the USCC token or book-entry record keeping.",
+        "assertion": "Fund-share claims are disclosed, but no contractual maximum maturity of the fund share is published."
+      }
+    },
+    {
+      "_order": 443,
+      "id": "source:b7b9bec7f5ed4adc571d7854",
+      "value": {
+        "url": "https://usyc.docs.hashnote.com/overview/product-structuring.md",
+        "observedAt": "2026-10-03T22:50:52Z",
+        "datumAsOf": null,
+        "location": "Issuer/protocol published product terms",
+        "excerpt": "Tokens represent shares in the fund, thus all token holders need to be onboarded and KYC/AML’d to be able to own SDYF shares.",
+        "assertion": "Fund-share claims are disclosed, but no contractual maximum maturity of the fund share is published."
+      }
+    },
+    {
+      "_order": 444,
+      "id": "source:b84714b6e21d549e11edf69c",
+      "value": {
+        "url": "https://docs.solomonlabs.org/usdv/acquiring-and-redeeming",
+        "observedAt": "2026-10-03T22:50:52Z",
+        "datumAsOf": null,
+        "location": "Issuer/protocol published product terms",
+        "excerpt": "Direct redemption is subject to onboarding, available liquidity, operational controls, program terms, and processing windows.",
+        "assertion": "USDv redemption is explicitly conditional; no full-position liquidity-horizon bound is provided."
+      }
+    },
+    {
+      "_order": 831,
+      "id": "source:918b75e9f05bfe80afbed179",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc.md",
+        "observedAt": "2026-10-03T23:49:19Z",
+        "datumAsOf": null,
+        "location": "Redeeming",
+        "excerpt": "Proceeds are delivered T+1 for requests received before 5pm ET, or T+2 after.",
+        "assertion": "Publishes ordinary market-day delivery but does not guarantee whole-position stress recovery under all fund restrictions."
+      }
+    },
+    {
+      "_order": 2396,
+      "id": "source:b2707ef2e63984ae11a0dee3",
+      "value": {
+        "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=1591707661&single=true",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Schedule of Assets rows (snapshot 29/10/2026)",
+        "excerpt": "Short-Term US T-Bills 161,379,341.65 | Short-Term U.S. T-Bills 6,151,628.12 | USDG (Kamino Fixed Rate Lending) 10,015,699.96 | USDG (Loopscale Lending) 1,530,169.61 | USDG 66,300,294.05",
+        "assertion": "The issuer's schedule lists the Treasury-bill sleeve as 'Short-Term US T-Bills' and lists the fixed-rate and Loopscale USDG positions as distinct rows with no maturity, lock-up, notice or withdrawal terms."
+      }
+    },
+    {
+      "_order": 2399,
+      "id": "source:07075e4ea8a8c36f37fae87d",
+      "value": {
+        "url": "https://docs.onre.finance/for-capital-providers/collateral-composition/usdg-or-us-global-dollar.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Proof of Assets tab",
+        "excerpt": "Token Account (Lending): 5Y9qamhwStG9MQUvMWiQqDKD5LWzFcSfQv7dEGxy5D86 | Token Account (Fixed Rate Lending): CwJsg1QXQKXr3HEv9xCMTBUgmx4z94CJZAiuUfogU5om | Token Account (Lending): 6UYJR7eaAynnrmUwDJNdkHiCZHaDJnsKUc6zyMEcm8Vg",
+        "assertion": "The issuer identifies dedicated lending and fixed-rate-lending token accounts for its USDG position but publishes no term, queue position, notice period or withdrawal maximum for either."
+      }
+    },
+    {
+      "_order": 2400,
+      "id": "source:d9d3fea9a8c33a93cea8c510",
+      "value": {
+        "url": "https://docs.loopscale.com/protocol-concepts/loopscale-vaults.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Vault Mechanics",
+        "excerpt": "users retain full control over their funds with the ability to withdraw at any time, subject to liquidity availability. ... Withdrawals are instant when the liquidity buffer is full. Otherwise, users can either join a queue or withdraw instantly with a small fee. ... Fixed-rate durations available on Loopscale are 1 day, 1 week, 1 month, and 3 months.",
+        "assertion": "Loopscale publishes conditional exit paths (instant from the buffer, paid instant exit, or a queue) and loan durations of 1 day to 3 months, but no maximum interval for realizing a lender position."
+      }
+    },
+    {
+      "_order": 2401,
+      "id": "source:571c1d54d73f4d9745663824",
+      "value": {
+        "url": "https://docs.loopscale.com/using-loopscale/lend/lend.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "How Loopscale Vaults Work — Withdrawals",
+        "excerpt": "If a liquidity buffer is set, withdrawals are typically instant. If liquidity is low, you may choose between withdrawing immediately with a small fee or joining a withdrawal queue to exit once capital becomes available.",
+        "assertion": "Loopscale's lending guide conditions queue exit timing on capital becoming available and publishes no maximum realization horizon."
+      }
+    },
+    {
+      "_order": 2967,
+      "id": "source:341f4bef7d487a2795904ea8",
+      "value": {
+        "url": "https://docs.onre.finance/for-capital-providers/collateral-composition/t-bills-or-u.s.-treasury-bills.md",
+        "observedAt": "2026-11-06T21:00:30Z",
+        "datumAsOf": null,
+        "location": "Opening paragraph",
+        "excerpt": "ONyc utilizes 3-month Treasury bills to balance yield capture and liquidity under current market conditions.",
+        "assertion": "Publishes an investment tenor without a whole-position sale-to-cash or trust-release deadline."
+      }
+    },
+    {
+      "_order": 2968,
+      "id": "source:5288b7eaca28e71c719d3e59",
+      "value": {
+        "url": "https://docs.onre.finance/reinsurance-framework/collateralised-reinsurance-structure",
+        "observedAt": "2026-11-06T21:00:30Z",
+        "datumAsOf": null,
+        "location": "Trigger for Release; OnRe Digital Asset Structure",
+        "excerpt": "Release occurs on (i) verified claim, or (ii) run-off of (re)insurance liabilities",
+        "assertion": "Publishes conditional release triggers without an elapsed maximum for the Treasury reserve slice."
+      }
+    },
+    {
+      "_order": 2969,
+      "id": "source:740a212c5cccc2f6fbe583f4",
+      "value": {
+        "url": "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity.md",
+        "observedAt": "2026-11-06T21:00:30Z",
+        "datumAsOf": null,
+        "location": "Redemption Liquidity",
+        "excerpt": "Redemptions are funded from onchain liquidity that OnRe dedicates for this purpose.",
+        "assertion": "Token redemption liquidity is separately dedicated capital, not proof of a whole Treasury-slice realization horizon."
+      }
+    },
+    {
+      "_order": 3041,
+      "id": "source:3bcf90f17e5b24434ae9e4e4",
+      "value": {
+        "url": "https://docs.onre.finance/technical-resources/fees-and-commissions.md",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "Fees and Commissions — 'Fee Structure' and 'Redemption Fee'",
+        "excerpt": "Redemption Fee | Minimum 0.25% (25 bps); variable | Redemption amount, based on PropAMM pricing curve ... ONyc redemptions executed through OnRe's PropAMM are subject to a dynamic fee structure, with a minimum fee of 0.25% (25 basis points). The applicable rate fluctuates along a pricing curve based on liquidity conditions and redemption size.",
+        "assertion": "OnRe's Fees and Commissions documentation publishes only a minimum redemption fee floor (25 bps) and states the applicable rate fluctuates dynamically along a PropAMM pricing curve with no published maximum fee ceiling."
+      }
+    },
+    {
+      "_order": 3042,
+      "id": "source:0ddf1a59dc4fceb0593af74c",
+      "value": {
+        "url": "https://docs.onre.finance/technical-resources/redemptions-and-onchain-liquidity.md",
+        "observedAt": "2026-11-23T23:19:00Z",
+        "datumAsOf": null,
+        "location": "Redemptions and Onchain Liquidity — 'Redemption Pricing'",
+        "excerpt": "Redemptions of ONyc do not execute at the token's unit price in terms of published net asset value (NAV). ... Second, the unit price itself is discounted according to a convex power curve ... output = raw_sell_value x (1 - haircut(utilization, pressure, cadence)) ... The redemption fee is typically targeted at 20-30 bps under normal market conditions. However, fees may increase during periods of unusual market volatility or significant utilization of the Liquidity Layer over a short period.",
+        "assertion": "OnRe's redemption mechanics page confirms quotes apply both a variable service fee and a state-dependent convex power-curve haircut with no published maximum fee or haircut ceiling."
+      }
+    },
+    {
+      "_order": 3212,
+      "id": "source:26f574f6d2a9085fa6c62423",
+      "value": {
+        "url": "https://docs.onre.finance/for-capital-providers/collateral-composition/t-bills-or-u.s.-treasury-bills.md",
+        "observedAt": "2026-12-01T23:05:00Z",
+        "datumAsOf": null,
+        "location": "T-Bills | U.S. Treasury Bills, opening paragraph and Proof of Assets tab",
+        "excerpt": "ONyc utilizes 3-month Treasury bills to balance yield capture and liquidity under current market conditions.",
+        "assertion": "The issuer describes a current 3-month tenor strategy conditioned on market conditions; the page states no maximum permitted maturity, eligibility covenant or binding investment guideline for the Treasury-bill sleeve, and its documentation query endpoint answered that the docs do not specify a maximum permitted maturity or a contractually binding 3-month tenor."
+      }
+    },
+    {
+      "_order": 3213,
+      "id": "source:84b7b9dfeacfe68466ee0782",
+      "value": {
+        "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=649502523&single=true",
+        "observedAt": "2026-12-01T23:12:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Schedule of Assets rows, Snapshot date 30/11/2026",
+        "excerpt": "Short-Term US T-Bills,173544353.16 | Short-Term U.S. T-Bills,6155770.09 | Total,276255486.17",
+        "assertion": "The issuer's dated schedule publishes the Treasury-bill category as two amount rows totalling USD 179,700,123.25 with no CUSIP, maturity date, tenor or per-instrument roster."
+      }
+    },
+    {
+      "_order": 3214,
+      "id": "source:6242c16ed5e5e54e23b780c2",
+      "value": {
+        "url": "https://drive.google.com/drive/folders/1DWxane74PIp3UAst12I-Su55GJmbLyJH",
+        "observedAt": "2026-12-01T23:14:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Clarien Trust Limited Monthly Appraisal Reports as of 11/30/2026 (On Re SAC Ltd and The 004-009 Trusts), Portfolio Appraisal pages",
+        "excerpt": "United States Treas Bills 0% 02/18/2027 6,204,400.00 98.88 6,135,071.90 99.09 6,148,064.05 99.78% 12,992.15",
+        "assertion": "The seven distinct published Clarien accounts hold USD 11,867,699.04 market value of Treasury bills (maturities 2027-01-07 and 2027-02-18) and USD 21,236,538.35 cash. This roster covers about 6.6% of the schedule's same-date Treasury-bill category and cannot be reconciled to it."
+      }
+    },
+    {
+      "_order": 3215,
+      "id": "source:0387f91132f164757bf58506",
+      "value": {
+        "url": "https://drive.google.com/drive/folders/1J35EAotmC_UUzBwHM27ygoBx6GRtQdgU",
+        "observedAt": "2026-12-01T23:18:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Bank of New York Mellon Trust Co. Monthly Account Statements, The 010-025 Trusts, ASSETS HELD November 30, 2026",
+        "excerpt": "13,500,000 BLACKROCK QII TRES TRST 10 13,500,000.00 13,500,000.00 0.00 0.000",
+        "assertion": "The sixteen published BNY Mellon trust statements hold USD 103,836,880.04 entirely as principal cash and BlackRock Treasury Trust money-market shares, with no Treasury bill positions. Together with the Clarien reports, the published proof of assets totals USD 136,941,117.43 and does not itemize the USD 179,700,123.25 Treasury-bill category by instrument or maturity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1083,
+      "id": "surface:d2e1032b011b98c6088cf130",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition"
+    },
+    {
+      "_order": 1085,
+      "id": "surface:9ee1e99b01174b8b9a21265e",
+      "value": "https://docs.onre.finance/security-and-verification/independent-attestations.md"
+    },
+    {
+      "_order": 1086,
+      "id": "surface:a67784f7c320475d1ca7b7aa",
+      "value": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=1591707661&single=true"
+    },
+    {
+      "_order": 1087,
+      "id": "surface:d29ee9f8be2ce4c628be6f2a",
+      "value": "https://kamino.com/docs/llms.txt"
+    },
+    {
+      "_order": 1088,
+      "id": "surface:3e5c3890fdc1399c9fd00a74",
+      "value": "https://kamino.com/docs/products/borrow/supplying.md"
+    },
+    {
+      "_order": 1089,
+      "id": "surface:811986f406e1fe60fd313491",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition/uscc-or-bitwise-crypto-carry-fund.md"
+    },
+    {
+      "_order": 1090,
+      "id": "surface:9eec0495aa5ebbc9dd34838e",
+      "value": "https://s3.us-east-1.amazonaws.com/static.bitwiseinvestments.com/uscc/bitwise-crypto-carry-fund-uscc-fact-sheet.pdf"
+    },
+    {
+      "_order": 1091,
+      "id": "surface:64e18f5e05edd0c4dd8df9fd",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition/usyc-or-us-yield-coin.md"
+    },
+    {
+      "_order": 1092,
+      "id": "surface:3e7dc3d0d75010c8a71a268f",
+      "value": "https://usyc.docs.hashnote.com/llms.txt"
+    },
+    {
+      "_order": 1096,
+      "id": "surface:412e7e38836e1dd77f708125",
+      "value": "https://www.hashnote.com/legal-disclosures"
+    },
+    {
+      "_order": 1097,
+      "id": "surface:865413c0a52dccdb9bac6a25",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition/usdv-or-usdv.md"
+    },
+    {
+      "_order": 1098,
+      "id": "surface:8b3aec331db2aa837e5a6b4d",
+      "value": "https://docs.solomonlabs.org/"
+    },
+    {
+      "_order": 1099,
+      "id": "surface:47ec38fd1f7d2cbd5a2765ec",
+      "value": "https://docs.solomonlabs.org/usdv/"
+    },
+    {
+      "_order": 3323,
+      "id": "surface:dae607792aaa440fb5231657",
+      "value": "https://docs.loopscale.com/protocol-concepts/loopscale-vaults.md"
+    },
+    {
+      "_order": 3324,
+      "id": "surface:15ff4c7df94e29f2f6023379",
+      "value": "https://docs.loopscale.com/using-loopscale/lend/lend.md"
+    },
+    {
+      "_order": 3325,
+      "id": "surface:0e44d777c8919679a10f8622",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition/usdg-or-us-global-dollar.md"
+    },
+    {
+      "_order": 3632,
+      "id": "surface:6a70eb909058964c7d72aa32",
+      "value": "https://docs.onre.finance/for-capital-providers/collateral-composition/t-bills-or-u.s.-treasury-bills.md"
+    },
+    {
+      "_order": 3633,
+      "id": "surface:198eec4da08c85bb6a8d05c1",
+      "value": "https://docs.onre.finance/reinsurance-framework/collateralised-reinsurance-structure"
+    },
+    {
+      "_order": 3701,
+      "id": "surface:d210a031d74abbc324c811a4",
+      "value": "https://docs.onre.finance/technical-resources/fees-and-commissions.md"
+    },
+    {
+      "_order": 3702,
+      "id": "surface:e217cacf3fb2b0e0842e9818",
+      "value": "https://docs.onre.finance/technical-resources/onre-smart-contract-integration.md"
+    },
+    {
+      "_order": 3703,
+      "id": "surface:66ea69e7e8965af111f018af",
+      "value": "https://docs.onre.finance/llms.txt"
+    },
+    {
+      "_order": 3839,
+      "id": "surface:f8f6cb777e8706eddcc0b3bf",
+      "value": "https://docs.onre.finance/reinsurance-framework/collateral-security-and-segregation.md"
+    },
+    {
+      "_order": 3840,
+      "id": "surface:261baf430b87314c32d97b69",
+      "value": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=649502523&single=true"
+    },
+    {
+      "_order": 3841,
+      "id": "surface:c9ac8635964a1c369bb1968f",
+      "value": "https://drive.google.com/drive/folders/1DWxane74PIp3UAst12I-Su55GJmbLyJH"
+    },
+    {
+      "_order": 3842,
+      "id": "surface:21a76c81e2bdb42c13f76f2e",
+      "value": "https://drive.google.com/drive/folders/1J35EAotmC_UUzBwHM27ygoBx6GRtQdgU"
+    }
+  ]
+}

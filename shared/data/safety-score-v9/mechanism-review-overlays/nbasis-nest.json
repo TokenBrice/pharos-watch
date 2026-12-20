@@ -1,0 +1,98 @@
+{
+  "overlays": [
+    {
+      "_order": 151,
+      "assetId": "nbasis-nest",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Nest available vaults nBASIS",
+          "url": "https://docs.nest.credit/about/available-vaults/"
+        },
+        {
+          "label": "Nest vaults hourly NAV",
+          "url": "https://docs.nest.credit/about/vaults/"
+        },
+        {
+          "label": "Nest liquidity and redemptions",
+          "url": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+        },
+        {
+          "label": "Nest Basis positions API (USCC/USTB pin)",
+          "url": "https://api.nest.credit/v1/vaults/nest-basis-vault/positions"
+        },
+        {
+          "label": "Nest Basis price API",
+          "url": "https://api.nest.credit/v1/vaults/nest-basis-vault/price"
+        },
+        {
+          "label": "Superstate USCC product page (redirects to /assets/uscc)",
+          "url": "https://superstate.com/assets/uscc"
+        },
+        {
+          "label": "Superstate USTB product page",
+          "url": "https://superstate.com/ustb"
+        },
+        {
+          "label": "Superstate/Bitwise USCC fund documentation (market-neutral crypto basis strategy, daily 4pm ET NAV marks on Coinbase spot closes and CME futures closes, T+1/T+2 redemptions each market day)",
+          "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc"
+        }
+      ],
+      "notes": "Historical 2026-07-27 packet: Nest Basis NAV $26,361,435.37, price 1.065991, supply 24,729,510.26; USCC approximately $22,703,682, USTB $1,412,092 and liquid assets $46,446. The Ethereum accountant rate was 1065991; the last published price update was July 25. The historical limited venueAndCustody, hedgeReconciliation, fundingBasisStress and unwindCapacity components are unchanged. The August 8 review records marginAndLiquidation and lossAbsorption unavailable because holdings do not establish maintenance-margin thresholds or a funded first-loss mechanism. Correction researched 2026-10-20 in a source review: hedgeCoverageRatio 1.0 was an inferred policy proxy, not a measured hedge ratio. The exact Nest API identifies USCC fund shares, while the USCC disclosure describes a strategy objective and dated unaudited spot/futures holdings; neither establishes a complete nBASIS-scope hedge numerator and denominator. The metric is now unavailable, not zero. The four-day Nest redemption figure remains a conditional estimate, not a final settlement guarantee. Original reviewedAt and every unrelated historical observation remain unchanged; this correction supplies no new favorable review credit.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Correction researched 2026-10-20: the former 1.0 was inferred from the USCC cash-and-carry strategy description rather than measured hedges. Nest's exact positions identify fund shares and the underlying issuer publishes dated unaudited holdings, but neither cited source establishes a complete nBASIS-scope hedge numerator and denominator. A market-neutral objective is not a measured coverage ratio.",
+          "sourceUrl": "https://superstate.com/assets/uscc"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Metric applies (USCC/CME and any residual CEX basis sleeves can require margin) but no exchange maintenance-margin utilization or excess-margin headroom is published. Liquid sleeve ~$46k is redemption buffer, not margin buffer. Searched Nest available-vaults nBASIS, positions API, Superstate USCC page — no marginBufferPct.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "No dual-sourced insurance fund or junior first-loss tranche size relative to nBASIS NAV/supply. Nest docs and positions API disclose composition only.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        }
+      },
+      "analogousMetrics": {
+        "navUsd": 26361435.37,
+        "usccUsd": 22703681.7,
+        "ustbUsd": 1412091.67,
+        "liquidUsd": 46445.66,
+        "usccShareOfNav": 0.8612
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "The Nest nBASIS docs and positions API publish composition but no funded insurance pool, junior tranche, binding treasury backstop, or other quantified first-loss layer; missing evidence is not graded limited.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The Nest nBASIS disclosure, positions API, and Superstate USCC documentation do not publish vault-level or underlying-fund maintenance margin, excess-margin headroom, liquidation thresholds, or venue margin utilization.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        }
+      }
+    }
+  ]
+}

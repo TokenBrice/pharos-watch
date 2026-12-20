@@ -1,0 +1,255 @@
+{
+  "entries": [
+    {
+      "_order": 687,
+      "id": "uw-usdm-monetrix-4666f87fa6422b40",
+      "assetId": "usdm-monetrix",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-monetrix:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:08:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R83)",
+      "sourcesRefs": [
+        "source:22c2ad4966de5da008d8eeb7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2efa9c1e7805aa6daf460299",
+        "surface:c08eda3ae24ea38e8f2b3477",
+        "surface:b4989a49cb0c38492a60a419",
+        "surface:566fd53fa9230d0c58000860",
+        "surface:7186ef411cc954295e6e1623",
+        "surface:027134a0df8f6a75757ab2a4"
+      ],
+      "rationale": "No end-to-end maximum for final delivered USDC is published for queue-redeem. The guide documents governance-adjustable three-day cooldown and claim call; FAQ says liquidity must be realized from positions, and current legal notice expressly denies fixed timing. This does not assert no redemption or zero capacity."
+    },
+    {
+      "_order": 742,
+      "id": "uw-usdm-monetrix-696b6dfe266d6650",
+      "assetId": "usdm-monetrix",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:35:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R24)",
+      "sourcesRefs": [
+        "source:574cdb890936a20c93dae483",
+        "source:ea6e9ee2d1738cd741bdce5f",
+        "source:6ecbe5e5f6ce4b12b538168f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2d8fa29844beec12aaa82175",
+        "surface:a93953ab0997f6205cce2d8d",
+        "surface:9c21a9c12b9c6a56be102538",
+        "surface:027134a0df8f6a75757ab2a4",
+        "surface:7186ef411cc954295e6e1623",
+        "surface:c08eda3ae24ea38e8f2b3477",
+        "surface:edb91424f09715297f53290b",
+        "surface:50ebb14ad2f96038b11f935c",
+        "surface:6b4398eb4bb5c7f1d653f2ac"
+      ],
+      "rationale": "Current issuer API exposes net backing, gross spot/perp positions and negative idle/buffer accounting, but explicitly marks the breakdown unreconciled. Docs, terms, deployed-contract roster and auditor report publish no current USDM-specific whole-book net reserve allocation reconciled to every borrowed balance and redemption liability. The audit explains the missing PM borrow netting; it is not a current holdings report. Neither gross-position normalization nor the old 100% opaque envelope supplies this exact datum."
+    },
+    {
+      "_order": 1444,
+      "id": "campaign-l12usdm-usdm-capacity-20261010",
+      "assetId": "usdm-monetrix",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:usdm-monetrix:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "reviewedAt": "2026-10-10T23:37:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L12USDM)",
+      "sourcesRefs": [
+        "source:0d3ff02d7a3290dd9a95be69",
+        "source:a123dfe74049e0875d0711c6",
+        "source:9d939fdad8e2763775e34405"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:b4989a49cb0c38492a60a419",
+        "surface:03e7d4a65f57b3a408efea28",
+        "surface:4f0f8d11c8f235e9f2fca442",
+        "surface:566fd53fa9230d0c58000860",
+        "surface:7186ef411cc954295e6e1623"
+      ],
+      "rationale": "Researched non-disclosure of new-holder executable capacity: public verified code and issuer docs describe conditional payouts funded by an operator, not a binding guaranteed amount. The diagnostic observer exposes balances and existing obligations, but those samples cannot become a throughput guarantee. This C is not a claim that on-chain balances are unavailable, and it does not exclude or close the capacity gap."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 734,
+      "id": "source:22c2ad4966de5da008d8eeb7",
+      "value": {
+        "url": "https://doc.monetrix.xyz/resources/terms-and-disclaimer.md",
+        "observedAt": "2026-10-03T23:08:53Z",
+        "datumAsOf": null,
+        "location": "Issuer published terms / guide",
+        "excerpt": "Monetrix does not guarantee a fixed yield, fixed return, or fixed redemption timing.",
+        "assertion": "Three-day cooldown is a configurable earliest claim time, not a guaranteed final funded settlement maximum."
+      }
+    },
+    {
+      "_order": 798,
+      "id": "source:574cdb890936a20c93dae483",
+      "value": {
+        "url": "https://api.monetrix.xyz/data/api/collateral",
+        "observedAt": "2026-10-04T00:19:52Z",
+        "datumAsOf": "2026-10-04",
+        "location": "backing.reconciled / backing.breakdown",
+        "excerpt": "false",
+        "assertion": "Public collateral categories are explicitly unreconciled; signed buffer and gross spot/margin are not a whole-USDM net reserve allocation."
+      }
+    },
+    {
+      "_order": 799,
+      "id": "source:ea6e9ee2d1738cd741bdce5f",
+      "value": {
+        "url": "https://api.monetrix.xyz/data/api/positions",
+        "observedAt": "2026-10-04T00:19:52Z",
+        "datumAsOf": "2026-10-04",
+        "location": "totals.idleUsdcUsd",
+        "excerpt": "-1423287.87476849",
+        "assertion": "The negative residual prevents admitting these telemetry values as nonnegative reserve slices; positions expose hedge notional, not reconciled net reserve shares."
+      }
+    },
+    {
+      "_order": 800,
+      "id": "source:6ecbe5e5f6ce4b12b538168f",
+      "value": {
+        "url": "https://code4rena.com/reports/2026-04-monetrix",
+        "observedAt": "2026-10-04T00:35:28Z",
+        "datumAsOf": "2026-05-26",
+        "location": "M-01 summary",
+        "excerpt": "PM borrow liabilities are omitted from backing, allowing phantom surplus settlement",
+        "assertion": "The dated source-code audit explains why gross supply state alone cannot certify net backing. This is not a claim the audited bug remains live."
+      }
+    },
+    {
+      "_order": 1695,
+      "id": "source:0d3ff02d7a3290dd9a95be69",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/999/0x08F69C88C47ef1C5274fc11bfE350561252c77F2?fields=sources,abi,compilation",
+        "observedAt": "2026-10-10T23:37:24Z",
+        "datumAsOf": "2026-10-07",
+        "location": "MonetrixVault requestRedeem, _claimRedeemTo and fundRedemptions",
+        "excerpt": "requestRedeem records an escrow obligation; claim calls escrow payOut; fundRedemptions is operator-only and transfers at most available vault USDC and escrow shortfall.",
+        "assertion": "The verified contract accepts unfunded obligations and does not establish a guaranteed executable amount for a newly arriving holder. Implementations and reciprocal escrow wiring were pinned at block 47935956, 2026-10-07T20:58:46Z."
+      }
+    },
+    {
+      "_order": 1696,
+      "id": "source:a123dfe74049e0875d0711c6",
+      "value": {
+        "url": "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code",
+        "observedAt": "2026-10-10T23:37:24Z",
+        "datumAsOf": "2026-10-07",
+        "location": "RedeemEscrow payOut",
+        "excerpt": "require(usdc.balanceOf(address(this)) >= amount); totalOwed -= amount; usdc.safeTransfer(recipient, amount);",
+        "assertion": "Completion depends on funded escrow, not merely the recorded obligation; no independently callable guaranteed funding amount is established."
+      }
+    },
+    {
+      "_order": 1697,
+      "id": "source:9d939fdad8e2763775e34405",
+      "value": {
+        "url": "https://doc.monetrix.xyz/guide/getting-started/redeem.md",
+        "observedAt": "2026-10-10T23:37:24Z",
+        "datumAsOf": null,
+        "location": "Redemption request and claim steps",
+        "excerpt": "Redeem USDM for USDC at a 1:1 ratio; request redemption and claim after the cooldown period.",
+        "assertion": "The retrieved issuer guide does not disclose a new-holder funded-throughput guarantee or binding executable capacity. The cooldown is not a capacity bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1929,
+      "id": "surface:2efa9c1e7805aa6daf460299",
+      "value": "https://www.monetrix.xyz/app/transparency"
+    },
+    {
+      "_order": 1930,
+      "id": "surface:c08eda3ae24ea38e8f2b3477",
+      "value": "https://api.monetrix.xyz/data/api/collateral"
+    },
+    {
+      "_order": 1931,
+      "id": "surface:b4989a49cb0c38492a60a419",
+      "value": "https://doc.monetrix.xyz/guide/getting-started/redeem.md"
+    },
+    {
+      "_order": 1932,
+      "id": "surface:566fd53fa9230d0c58000860",
+      "value": "https://doc.monetrix.xyz/guide/getting-started/faq.md"
+    },
+    {
+      "_order": 1933,
+      "id": "surface:7186ef411cc954295e6e1623",
+      "value": "https://doc.monetrix.xyz/risk-and-security/audits-and-contracts.md"
+    },
+    {
+      "_order": 1934,
+      "id": "surface:027134a0df8f6a75757ab2a4",
+      "value": "https://doc.monetrix.xyz/resources/terms-and-disclaimer.md"
+    },
+    {
+      "_order": 2091,
+      "id": "surface:2d8fa29844beec12aaa82175",
+      "value": "https://monetrix.xyz/"
+    },
+    {
+      "_order": 2092,
+      "id": "surface:a93953ab0997f6205cce2d8d",
+      "value": "https://doc.monetrix.xyz/llms.txt"
+    },
+    {
+      "_order": 2093,
+      "id": "surface:9c21a9c12b9c6a56be102538",
+      "value": "https://doc.monetrix.xyz/how-it-works/architecture.md"
+    },
+    {
+      "_order": 2094,
+      "id": "surface:edb91424f09715297f53290b",
+      "value": "https://api.monetrix.xyz/data/api/positions"
+    },
+    {
+      "_order": 2095,
+      "id": "surface:50ebb14ad2f96038b11f935c",
+      "value": "https://api.monetrix.xyz/data/api/transparency/overview"
+    },
+    {
+      "_order": 2096,
+      "id": "surface:6b4398eb4bb5c7f1d653f2ac",
+      "value": "https://code4rena.com/reports/2026-04-monetrix"
+    },
+    {
+      "_order": 2891,
+      "id": "surface:03e7d4a65f57b3a408efea28",
+      "value": "https://sourcify.dev/server/v2/contract/999/0x08F69C88C47ef1C5274fc11bfE350561252c77F2?fields=sources,abi,compilation"
+    },
+    {
+      "_order": 2892,
+      "id": "surface:4f0f8d11c8f235e9f2fca442",
+      "value": "https://hyperevmscan.io/address/0x17100f8cafd727550bb32e6f1496d463da6d978f#code"
+    }
+  ]
+}

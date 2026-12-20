@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 409,
+      "assetId": "armusdcs-wintermute",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Wintermute USDC Select exact vault identity and accounting",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 mechanism documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Pinned VaultV2 primary source, gate and loss semantics",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Pinned MorphoMarketV1AdapterV2 primary source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Exact VaultV2 partial source with matching deployed bytecode",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2eaad0d586cf9fd73bb2c09cf6a7e3e187d68cd"
+        },
+        {
+          "label": "Exact adapter partial source with matching deployed bytecode",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x3b9e060a2b05588126fda01b95e9485687fc91d7"
+        },
+        {
+          "label": "Morpho published VaultV2 security audit index (framework scope only)",
+          "url": "https://docs.morpho.org/get-started/resources/audits/"
+        },
+        {
+          "label": "Morpho VaultV2 dated framework audit artifacts; no exact-vault financial assurance",
+          "url": "https://github.com/morpho-org/vault-v2/tree/main/audits"
+        },
+        {
+          "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; complete vault, adapter, market and gate state",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "v-wmtUSDC exact Wildcat4626Wrapper source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf65460b84c13eeb911303336ab0f9d63cc79839f"
+        }
+      ],
+      "notes": "Ethereum block 26197390 (2026-10-15T10:43:11Z): totalSupply=45777319351152393341737589 atomic 18-decimal shares; totalAssets=accrueInterestView assets=46779493778612 atomic 6-decimal USDC; zero pending fee shares, idle USDC=0; one adapter 0x3b9e060a2b05588126fda01b95e9485687fc91d7, seven invested markets, sum expectedSupplyAssets=46779493778612; convertToAssets(1e18)=1021892. Every adapter position has zero borrow shares and posted collateral. Current complete inventory: [{\"id\":\"0x64d65c9a2d91c36d56fbc42d69e979335320169b3df63bf92789e2c8883fcc64\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf\",\"oracle\":\"0xa6d6950c9f177f1de7f7757fb33539e3ec60182a\",\"lltv\":86.0,\"supplyShares\":\"20548775897449898346\",\"unaccruedAssets\":\"22522061587825\",\"expectedSupplyAssets\":\"22522079579271\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":48.145197},{\"id\":\"0x3a85e619751152991742810df6ec69ce473daef99e28a64ab2340d7b7ccfee49\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0x2260fac5e5542a773aa44fbcfedf7c193bc2c599\",\"oracle\":\"0xdddd770badd886df3864029e4b377b5f6a2b6b83\",\"lltv\":86.0,\"supplyShares\":\"5971369716857891979\",\"unaccruedAssets\":\"6849313506638\",\"expectedSupplyAssets\":\"6849318976780\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":14.641712},{\"id\":\"0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0xecfafdc7741323a945a163ed068b5a3c43483957\",\"oracle\":\"0x217d6ddcdb95112c51657f6270e8c079cfdb51f0\",\"lltv\":91.5,\"supplyShares\":\"7818774937989680168\",\"unaccruedAssets\":\"8017706896354\",\"expectedSupplyAssets\":\"8017712569874\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":17.139374},{\"id\":\"0x1d09bf979a167075f5608686642fd3cdb458de742a234175892fa03f23693f6b\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0xf65460b84c13eeb911303336ab0f9d63cc79839f\",\"oracle\":\"0x6969a0296d9fec77e794651469e362105d2307e8\",\"lltv\":86.0,\"supplyShares\":\"4248200170024346495\",\"unaccruedAssets\":\"4355120738706\",\"expectedSupplyAssets\":\"4355776296301\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":9.311294},{\"id\":\"0xc7e49dd404825da16988955201ed22ecf8a7b25f0337db8a698d70d7a9f343ea\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0xba96292ee7673e3b546cc90db6d97111cd9a314f\",\"oracle\":\"0x034f45accb8949e55366bec6d4023d1c1e372dad\",\"lltv\":91.5,\"supplyShares\":\"1029952830371692922\",\"unaccruedAssets\":\"1037901366591\",\"expectedSupplyAssets\":\"1037902596668\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":2.218713},{\"id\":\"0xb323495f7e4148be5643a4ea4a8221eef163e4bccfdedc2a6f4696baacbc86cc\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0\",\"oracle\":\"0x48f7e36eb6b826b2df4b2e630b62cd25e89e40e2\",\"lltv\":86.0,\"supplyShares\":\"2184911970543349669\",\"unaccruedAssets\":\"2507238139028\",\"expectedSupplyAssets\":\"2507240142441\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":5.359699},{\"id\":\"0xe3df58f9d3011b7481ff36b939fa5f8da642f34ea5792d25d3958dbf1efa26d7\",\"loan\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateral\":\"0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc\",\"oracle\":\"0x68b4c2b2b2e245ab54a3bd55dfd5a9d84f029c06\",\"lltv\":91.5,\"supplyShares\":\"1409263296800382029\",\"unaccruedAssets\":\"1489461132366\",\"expectedSupplyAssets\":\"1489463617277\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"allocationPct\":3.18401}]. v-wmtUSDC is a Wildcat debt-token wrapper, not a Morpho V1 vault. Exact root and adapter runtime correspondence to Sourcify verified recompiled outputs independently reproduced at this pin, masking only declared immutables/CBOR, with all immutable occurrences consistent with exact getter bindings. Financial assurance, legal holder priority and guaranteed stressed recovery remain unestablished. Existing component-quality judgments and missing defaultRecovery disposition are retained; these are factual evidence refreshes, not score calibration.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Primary framework code describes pro-rata loss realization and liquidity-dependent withdrawal, but exact-holder legal default priority, funded loss recovery and independently reconciled stressed realization are not disclosed.",
+          "sourceUrl": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        }
+      }
+    }
+  ]
+}

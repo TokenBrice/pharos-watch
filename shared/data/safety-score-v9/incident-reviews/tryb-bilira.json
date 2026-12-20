@@ -1,0 +1,199 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 76,
+      "reviewId": "i37dolab-tryb-bilira-0802b395c7ff348f6536-20261011",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x4fb71290ac171e1d144f7221d882becac7196eb5",
+        "controlIds": [
+          "tryb-ethereum-pos-upgrade",
+          "tryb-polygon-pos-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:33:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I37DOLAb)",
+      "windowStartSec": 1626757910,
+      "windowEndSec": 1791696788,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:16f78d10ce07bac64d047c2f",
+        "surface:609a5916c2d4f466c381f0a8",
+        "surface:5d89b9cec13442eb89fb39c8",
+        "surface:8ef198b3ee2da7ddd9869d1e",
+        "surface:a186c0453cc6449cd603195a",
+        "surface:f3a62643a65580b676d16365"
+      ],
+      "sourcesRefs": [
+        "source:b6c3146657c61ee6f40f6deb",
+        "source:ac32f572694bab4f095b23c7",
+        "source:18341dc212da6632b700afc0",
+        "source:66a2ce9ad2687d586869239a",
+        "source:078f2beba07f56d88078bc3b",
+        "source:fba6bdef03232315d351f650",
+        "source:269d6c0a362a6abde426a4d0",
+        "source:da7eaf2a9d4cae9ec91cdabc",
+        "source:4144d6c7b66a0f011e5c1641"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 235,
+      "id": "source:b6c3146657c61ee6f40f6deb",
+      "value": {
+        "label": "DefiLlama complete hacks API",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Entire retrieved JSON search for BiLira/TRYB/Polygon",
+        "excerpt": "Polygon access-control record is not exact TRYB child-token scope; no direct BiLira/TRYB name record found."
+      }
+    },
+    {
+      "_order": 236,
+      "id": "source:ac32f572694bab4f095b23c7",
+      "value": {
+        "label": "Polygon primary restored state-sync outage",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "March 28 2022 postmortem, Actions Taken",
+        "excerpt": "After state-sync replay bridges were active and web-wallet deposits turned back on; no TRYB mint/supply-integrity failure disclosed."
+      }
+    },
+    {
+      "_order": 237,
+      "id": "source:18341dc212da6632b700afc0",
+      "value": {
+        "label": "Polygon exact TRYB decoded events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x4fb71290ac171e1d144f7221d882becac7196eb5/logs",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "First decoded explorer logs page",
+        "excerpt": "Exact child implementation UChildERC20; latest visible Approval and Transfer records at block 95178737 / 2026-10-08T15:28:32Z."
+      }
+    },
+    {
+      "_order": 238,
+      "id": "source:66a2ce9ad2687d586869239a",
+      "value": {
+        "label": "Polygon TRYB current implementation ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x33044b8f720030489040e028e31eaa92b1104c67",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Verified UChildERC20 ABI",
+        "excerpt": "Exposes role administration, deposit and withdraw; no paused/frozen/rate-limit getter appears in retrieved ABI."
+      }
+    },
+    {
+      "_order": 239,
+      "id": "source:078f2beba07f56d88078bc3b",
+      "value": {
+        "label": "Polygon exact TRYB address/events",
+        "url": "https://polygonscan.com/address/0x4fb71290ac171e1d144f7221d882becac7196eb5#events",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Verified address/events tab",
+        "excerpt": "Exact TRYB verified child proxy page retrieved; embedded events endpoint HTTP 429 was not interpreted as absence."
+      }
+    },
+    {
+      "_order": 240,
+      "id": "source:fba6bdef03232315d351f650",
+      "value": {
+        "label": "Polygon exact TRYB creation transaction",
+        "url": "https://polygonscan.com/tx/0xa7756da85663e82f2e8c05c4c40fb616063333598af06a27fcebadba4b4d6f13",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Contract Created / block 17058918 / timestamp",
+        "excerpt": "Polygon TRYB 0x4fb71290ac171e1d144f7221d882becac7196eb5 created 2021-07-20 at 05:11:50 UTC; constructor points to UChildERC20 implementation 0x33044b8f720030489040e028e31eaa92b1104c67."
+      }
+    },
+    {
+      "_order": 241,
+      "id": "source:269d6c0a362a6abde426a4d0",
+      "value": {
+        "label": "Rekt incident discovery",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Homepage and site-restricted BiLira/TRYB/Polygon bridge query",
+        "excerpt": "No direct BiLira/TRYB result returned; unrelated bridge/transfer and governance articles not attributed to this deployment."
+      }
+    },
+    {
+      "_order": 242,
+      "id": "source:da7eaf2a9d4cae9ec91cdabc",
+      "value": {
+        "label": "BiLira primary November 2022 FTX statement",
+        "url": "https://www.bilira.co/tr/blog/basin-aciklamasi-12-11-2022",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "November 12 2022 press release",
+        "excerpt": "FTX holder-wallet containment involving Ethereum/Solana is disclosed; no Polygon TRYB child-bridge compromise is stated."
+      }
+    },
+    {
+      "_order": 243,
+      "id": "source:4144d6c7b66a0f011e5c1641",
+      "value": {
+        "label": "BiLira Polygon TRYB bridge guide",
+        "url": "https://www.bilira.co/tr/blog/polygon-matic-blokzincir-agini-kesfedin",
+        "observedAt": "2026-10-11T05:33:08Z",
+        "location": "Polygon Uzerinde Adim Adim TRYB Kullanimi",
+        "excerpt": "Issuer describes sending TRYB on Polygon and bridging Ethereum TRYB through Polygon wallet bridge; no exact child-token exploit disclosed on retrieved guide."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 132,
+      "id": "surface:16f78d10ce07bac64d047c2f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.bilira.co/tr/blog/basin-aciklamasi-12-11-2022",
+        "finding": "Reviewed BiLira November 12 2022 primary announcement and issuer Polygon/TRYB bridge guide; site-restricted BiLira TRYB/Polygon/bridge/hack search found no exact child-token bridge incident. Announcement concerns FTX holder-wallet containment on Ethereum/Solana, not compromise or unresolved impairment of Polygon TRYB 0x4fb71290ac171e1d144f7221d882becac7196eb5. This scoped non-attribution does not erase issuer-wide history."
+      }
+    },
+    {
+      "_order": 133,
+      "id": "surface:609a5916c2d4f466c381f0a8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full retrieved hacks JSON searched for BiLira/TRYB/Polygon and bridge/chain names. No BiLira or TRYB name entry found. Polygon December 2021 access-control record alone does not bind this child-token deployment; no exact TRYB bridge mint/theft/lost-supply evidence was identified. No lifetime/rail-wide absence claim."
+      }
+    },
+    {
+      "_order": 134,
+      "id": "surface:5d89b9cec13442eb89fb39c8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved Rekt homepage and site-restricted BiLira/TRYB/Polygon bridge results. No direct BiLira/TRYB result found; governance discussion Burning Bridges and BNB/NEAR/CoinDCX transfer-path results are not evidence of this Polygon child-token bridge failure. Search is bounded."
+      }
+    },
+    {
+      "_order": 135,
+      "id": "surface:8ef198b3ee2da7ddd9869d1e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "finding": "Polygon primary March 2022 state-sync outage postmortem records stopped bridges/deposits and subsequent restored bridges/checkpoints/deposits. This is resolved rail availability history without a disclosed TRYB mint/supply-integrity failure, not an active suspension or a claimed rail-wide incident-free history."
+      }
+    },
+    {
+      "_order": 136,
+      "id": "surface:a186c0453cc6449cd603195a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x4fb71290ac171e1d144f7221d882becac7196eb5#events",
+        "finding": "Retrieved exact PolygonScan address/events page and verified current UChildERC20 implementation binding. Embedded address-events endpoint returned HTTP 429; successful alternate Blockscout exact decoded logs first page inspected, showing ordinary Approval/Transfer activity through block 95178737 at 2026-10-08T15:28:32Z. No Pause/EmergencyStop event identified in this bounded page. Retrieved implementation ABI has roles/deposit/withdraw but no paused/frozen/rate-limit getter, so no emergency-state read was invented."
+      }
+    },
+    {
+      "_order": 137,
+      "id": "surface:f3a62643a65580b676d16365",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x4fb71290ac171e1d144f7221d882becac7196eb5/logs",
+        "finding": "Exact alternate explorer decoded events page retrieved and inspected; bounded recent Approval/Transfer activity, not a complete lifetime implementation/depositor census. No token-level emergency getter is exposed in the retrieved UChildERC20 ABI."
+      }
+    }
+  ]
+}

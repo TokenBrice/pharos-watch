@@ -1,0 +1,109 @@
+{
+  "overlays": [
+    {
+      "_order": 284,
+      "assetId": "alusd-alchemix",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Alchemix Alchemist documentation (2:1 minimum collateralization, self-liquidation, multi-strategy single alAsset debt system)",
+          "url": "https://v2-docs.alchemix.fi/alchemix-ecosystem/alchemist.md"
+        },
+        {
+          "label": "Alchemix Transmuter documentation (1:1 alAsset→underlying conversion from yield/repayments/self-liquidations; flow-rate design)",
+          "url": "https://v2-docs.alchemix.fi/alchemix-ecosystem/transmuter.md"
+        },
+        {
+          "label": "Alchemix product overview (self-repaying loans; no forced liquidations)",
+          "url": "https://v2-docs.alchemix.fi/readme.md"
+        },
+        {
+          "label": "AlchemistV2 alUSD on Etherscan (minimumCollateralization, transmuter, debtToken)",
+          "url": "https://etherscan.io/address/0x5C6374a2ac4EBC38DeA0Fc1F8716e5Ea1AdD94dd"
+        },
+        {
+          "label": "Ethereum PublicNode RPC eth_call at finalized block 25627228",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "alUSD token totalSupply eth_call (0xbc6da0fe9ad5f3b0d58160288917aa56653660e9)",
+          "url": "https://etherscan.io/token/0xbc6da0fe9ad5f3b0d58160288917aa56653660e9"
+        },
+        {
+          "label": "Current Alchemix risk and counterparty disclosure (raw Markdown)",
+          "url": "https://v2-docs.alchemix.fi/resources/guides/risk-and-counterparties.md"
+        },
+        {
+          "label": "Current Alchemix vault-loss and collateral-depeg procedure (raw Markdown)",
+          "url": "https://v2-docs.alchemix.fi/resources/guides/vault-losses-and-collateral-de-pegging.md"
+        },
+        {
+          "label": "Current Alchemix multisig and pause-control documentation (raw Markdown)",
+          "url": "https://v2-docs.alchemix.fi/alchemix-dao/the-alchemix-dao/governance-process/multisig-admin-rights.md"
+        },
+        {
+          "label": "Current V3 migration completed April 2026 (retrieved 2026-10-20)",
+          "url": "https://docs.alchemix.fi/user/v3-migration"
+        },
+        {
+          "label": "Current V3 MYT-loss-triggered liquidation and bad-debt handling (retrieved 2026-10-20)",
+          "url": "https://docs.alchemix.fi/user/concepts/liquidations"
+        },
+        {
+          "label": "Current V3 MYT payout, mutable terms, capacity and bad-debt haircuts (retrieved 2026-10-20)",
+          "url": "https://docs.alchemix.fi/user/concepts/transmuter"
+        }
+      ],
+      "notes": "Source-scoped correction. Reviewed in a source review on 2026-10-20: the original July 29 review start and historical V2 source pins are preserved, but they do not establish current V3 economics after the issuer-documented April 2026 migration. The historical block 25627228 minimumCollateralization=2 and totalSupply=10710494.667779673 observations remain historical V2 evidence only. Current V3 documentation describes 90% maximum borrowing LTV, MYT-loss-triggered liquidation at 95%, a separately funded liquidation-fee vault, and Transmuter MYT payouts subject to bad-debt haircuts and mutable per-chain maturity/caps. No current deployment-complete strategy valuation, global collateral/debt denominator, committed liquidation-capital measurement, recovery allocation or exact redemption execution packet was established in this review. Legacy V2 quality claims and not-applicable metric dispositions are withdrawn rather than carried into V3 or replaced with invented current measurements. The unavailable states retain the open research obligation; they do not assert measured failure, zero collateral or issuer refusal to disclose public contracts.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "The original absence of a V2 global getter does not establish inapplicability for current V3. A current matched MYT collateral, debt, Transmuter and legacy-residual denominator across native deployments has not been reconciled.",
+          "sourceUrl": "https://docs.alchemix.fi/user/v3-migration"
+        },
+        "liquidationCapacityRatio": {
+          "state": "unavailable",
+          "rationale": "Current V3 permits forced liquidations and documents a liquidation-fee vault, unlike the legacy V2 design. Neither the fee vault nor Transmuter collateral establishes committed debt-offset capacity; a current exact-capital and liability review remains required.",
+          "sourceUrl": "https://docs.alchemix.fi/user/concepts/liquidations"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "unavailable",
+          "rationale": "The historical verified 200% V2 collateral floor cannot grade current V3's different borrowing and liquidation parameters. Current deployment correspondence and complete parameter coverage remain to be established.",
+          "sourceUrl": "https://docs.alchemix.fi/user/v3-migration"
+        },
+        "liquidationMechanics": {
+          "applicability": "unavailable",
+          "rationale": "The legacy no-forced-liquidation claim does not apply to V3. Current documentation describes earmarked-debt settlement, partial or full liquidation, and fee-vault payments, without a deployment-complete executable mechanism review in this packet.",
+          "sourceUrl": "https://docs.alchemix.fi/user/concepts/liquidations"
+        },
+        "backstop": {
+          "applicability": "unavailable",
+          "rationale": "Legacy yield-flow and AMO evidence does not establish the current V3 liquidation backstop or a committed funded recovery resource. The documented fee vault is not by itself insurance against debt principal losses.",
+          "sourceUrl": "https://docs.alchemix.fi/user/concepts/liquidations"
+        },
+        "branchIsolation": {
+          "applicability": "unavailable",
+          "rationale": "The old shared AlchemistV2 strategy architecture is not a current deployment-complete V3 branch-isolation review. The native per-chain MYTs and remaining liabilities require exact loss-allocation and strategy coverage.",
+          "sourceUrl": "https://docs.alchemix.fi/user/v3-migration"
+        },
+        "structuralRedemption": {
+          "applicability": "unavailable",
+          "rationale": "The current V3 Transmuter pays MYT at mutable chain-specific maturity and capacity, with bad-debt haircuts and potentially illiquid underlying unwraps. Legacy V2 DAI flow documentation does not establish the current exact redemption mechanism.",
+          "sourceUrl": "https://docs.alchemix.fi/user/concepts/transmuter"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "unavailable",
+          "rationale": "Legacy max-loss pauses and discretionary snap or treasury responses do not establish V3 global loss recovery. Current documentation describes pro-rata Transmuter bad-debt haircuts, but complete deployment-scoped recovery and shutdown obligations remain unreviewed.",
+          "sourceUrl": "https://docs.alchemix.fi/user/concepts/transmuter"
+        }
+      }
+    }
+  ]
+}

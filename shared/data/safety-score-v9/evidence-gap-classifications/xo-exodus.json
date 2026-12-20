@@ -1,0 +1,696 @@
+{
+  "entries": [
+    {
+      "_order": 57,
+      "id": "uw-xo-exodus-43bdf208a4f5aba4",
+      "assetId": "xo-exodus",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R17)",
+      "sourcesRefs": [
+        "source:a61a40be37d09a4ea5cf8f89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:3a51a2983b2afe9cc39b8e84"
+      ],
+      "rationale": "MoonPay discloses segregated reserve accounts, but no XO-specific named custodians, complete provider coverage or statutory insolvency structure. Its contract permits reserve-program changes. These missing legal coverage facts prevent the custody route from establishing the whole local dimension; technical pure-wrapper certification remains separately blocked."
+    },
+    {
+      "_order": 58,
+      "id": "uw-xo-exodus-26ded3e06b517c8a",
+      "assetId": "xo-exodus",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R17)",
+      "sourcesRefs": [
+        "source:a61a40be37d09a4ea5cf8f89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:3a51a2983b2afe9cc39b8e84"
+      ],
+      "rationale": "The Stablecoin Terms disclose reserve segregation and discretionary program changes, but no XO-specific prohibition, permission conditions or complete encumbrance/reuse policy. Marketing full backing and the parent M reserve policy do not settle the local holder-contract reuse rights. No reuse prohibition is inferred."
+    },
+    {
+      "_order": 1208,
+      "id": "campaign-lane30-xo-exodus-reserve-exposure",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc"
+      ],
+      "rationale": "MoonPay terms and the public XO product/launch surfaces disclose a fully reserved dollar claim but no current XO-specific exhaustive reserve instrument and allocation census. M0 eligibility and the generic Treasury-bills/cash adapter label do not establish actual instrument weights or a direct legal obligor for captured exposure reserve:63d6ecb59fa2e77c7c5a7f18. The historical M-vault sidecar pin is not refreshed and is not relabeled as current direct Treasury/cash holdings. Exact-program verification is unresolved. No class, liquidity maximum, maturity maximum or obligor is inferred."
+    },
+    {
+      "_order": 1209,
+      "id": "campaign-lane30-xo-exodus-assetClass",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc"
+      ],
+      "rationale": "MoonPay terms and the public XO product/launch surfaces disclose a fully reserved dollar claim but no current XO-specific exhaustive reserve instrument and allocation census. M0 eligibility and the generic Treasury-bills/cash adapter label do not establish actual instrument weights or a direct legal obligor for captured exposure reserve:63d6ecb59fa2e77c7c5a7f18. The historical M-vault sidecar pin is not refreshed and is not relabeled as current direct Treasury/cash holdings. Exact-program verification is unresolved. No class, liquidity maximum, maturity maximum or obligor is inferred."
+    },
+    {
+      "_order": 1210,
+      "id": "campaign-lane30-xo-exodus-liquidity",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc"
+      ],
+      "rationale": "MoonPay terms and the public XO product/launch surfaces disclose a fully reserved dollar claim but no current XO-specific exhaustive reserve instrument and allocation census. M0 eligibility and the generic Treasury-bills/cash adapter label do not establish actual instrument weights or a direct legal obligor for captured exposure reserve:63d6ecb59fa2e77c7c5a7f18. The historical M-vault sidecar pin is not refreshed and is not relabeled as current direct Treasury/cash holdings. Exact-program verification is unresolved. No class, liquidity maximum, maturity maximum or obligor is inferred."
+    },
+    {
+      "_order": 1211,
+      "id": "campaign-lane30-xo-exodus-maturity",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc"
+      ],
+      "rationale": "MoonPay terms and the public XO product/launch surfaces disclose a fully reserved dollar claim but no current XO-specific exhaustive reserve instrument and allocation census. M0 eligibility and the generic Treasury-bills/cash adapter label do not establish actual instrument weights or a direct legal obligor for captured exposure reserve:63d6ecb59fa2e77c7c5a7f18. The historical M-vault sidecar pin is not refreshed and is not relabeled as current direct Treasury/cash holdings. Exact-program verification is unresolved. No class, liquidity maximum, maturity maximum or obligor is inferred."
+    },
+    {
+      "_order": 1212,
+      "id": "campaign-lane30-xo-exodus-obligorConcentration",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc"
+      ],
+      "rationale": "MoonPay terms and the public XO product/launch surfaces disclose a fully reserved dollar claim but no current XO-specific exhaustive reserve instrument and allocation census. M0 eligibility and the generic Treasury-bills/cash adapter label do not establish actual instrument weights or a direct legal obligor for captured exposure reserve:63d6ecb59fa2e77c7c5a7f18. The historical M-vault sidecar pin is not refreshed and is not relabeled as current direct Treasury/cash holdings. Exact-program verification is unresolved. No class, liquidity maximum, maturity maximum or obligor is inferred."
+    },
+    {
+      "_order": 1213,
+      "id": "campaign-lane30-xo-exodus-leverage",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f",
+        "source:8698335603db045576490c87"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:494f2df8ef57e5e3f0db7afd"
+      ],
+      "rationale": "The reviewed issuer terms and XO product disclose backing and payment functionality but no exhaustive wrapper-local borrowing/capital-reuse restriction or current leverage bound. M0 framework descriptions name a different program and cannot substitute for exact XO executable equivalence; the public exact-program verification status supplies no matched source. Leverage remains unknown, not measured adverse and not proven absent."
+    },
+    {
+      "_order": 1214,
+      "id": "campaign-lane30-xo-exodus-lossAbsorptionEmergencyControls",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "lossAbsorptionEmergencyControls",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "lossAbsorptionEmergencyControls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f",
+        "source:8698335603db045576490c87"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:494f2df8ef57e5e3f0db7afd"
+      ],
+      "rationale": "MoonPay sections 7 and 8 disclose freeze, upgrade, compliance and seizure powers, but these are access/administrative controls. The reviewed terms, launch and product surfaces do not disclose an XO-local loss-absorption capital commitment, complete emergency recovery mandate or guaranteed holder recovery. Existing bridge controls remain intact; none is relabeled as favorable loss absorption."
+    },
+    {
+      "_order": 1215,
+      "id": "campaign-lane30-xo-exodus-shareAccountingNavOracle",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "shareAccountingNavOracle",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "shareAccountingNavOracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:1c627127c464439fb0b16cdb",
+        "source:8f406c8528e60976e9c6ba3f",
+        "source:8698335603db045576490c87"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924",
+        "surface:f4a7416226e04cb1bbac6bdc",
+        "surface:494f2df8ef57e5e3f0db7afd"
+      ],
+      "rationale": "MoonPay states a one-dollar face claim and the XO product describes payment conversions, but these surfaces do not disclose a complete exact-extension accounting/NAV authority and loss-recognition design. Current M0 technical documentation names a different extension program, and the exact XO program remains unverified by the public source-equivalence service. No fixed-face accounting certification or pure-wrapper form is inferred from generic code or issuer marketing."
+    },
+    {
+      "_order": 1216,
+      "id": "campaign-lane30-xo-exodus-settlement",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:xo-exodus:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane30Exodus)",
+      "sourcesRefs": [
+        "source:ab577a1032fc8209e951c412"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924"
+      ],
+      "rationale": "MoonPay section 3.3 promises commercially reasonable efforts and processing according to a redemption schedule after compliance checks, but the reviewed terms publish no schedule or unconditional end-to-end maximum. Bank/pass-through costs and geographic exclusions are documented separately. Consumer payment speed and Solana finality are not fiat redemption settlement guarantees."
+    },
+    {
+      "_order": 1574,
+      "id": "rs-100-xo-exodus-assurance-reconciliation-20261029",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS100 research sprint 2026-10-29 (RS-100)",
+      "sourcesRefs": [
+        "source:71acbdbc5ccf832f05b9a73b",
+        "source:c428dfb93d8b3ad2ef2a2ed5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:feadbd3b93ed7d944d20aaad",
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:c8c1b0ef74e42af58eb7b3db",
+        "surface:3833b674c3367c23f86ac888",
+        "surface:7323c1909c06e012b67c3980",
+        "surface:0c09fa29a0898bf3cdf96924"
+      ],
+      "rationale": "The required mechanism-review:assuranceAndReconciliation datum is an issuer-publishable assurance fact and no current XO-specific examination is public. Observed today: MoonPay’s stablecoin transparency portal states that MoonPay publishes monthly reserve attestations and that an independent accounting firm performs a monthly examination under AICPA attestation standards, but names no accounting firm, no report period, no signed examination, and no XO reserve schedule or asset/liability reconciliation; the only report access is “Approved counterparties only” magic-link sign-in. MoonPay’s legal index lists seven documents and none is an attestation or assurance report; the MoonPay and Exodus launch announcements and the XO product site carry no assurance artifact; Section 5.1 of the stablecoin terms asserts segregated reserve maintenance without an engagement or examined report. A cadence claim cannot substitute for the examination itself, so the component stays bounded and non-scoring. This is consistent with the retained 2026-10-20 overlay observation of the same portal; it records nondisclosure only and does not assert that examinations do not exist."
+    },
+    {
+      "_order": 1575,
+      "id": "rs-100-xo-exodus-reserve-liquidity-20261029",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c27c8699cb7be6008cc5da8e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "SprintRS100 research sprint 2026-10-29 (RS-100)",
+      "sourcesRefs": [
+        "source:e3bc9016c0eae4bf85192e57",
+        "source:6d3dd0af4056b21b235c8059",
+        "source:33a5bdb8fb3b81922a6b1fbe",
+        "source:46338372a74a3df6a087446a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:9bf511ba245d1ff15df18c34",
+        "surface:c30f2f251638d9d8c9fced2c",
+        "surface:74c37050995307b1002d2b8b",
+        "surface:7323c1909c06e012b67c3980"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the captured exposure reserve:c27c8699cb7be6008cc5da8e, the XO extension vault’s Indexed M position that constitutes the whole reserve slice. Observed today: MoonPay Section 5.1 describes segregated custody of reserve assets and reserve-program modification rights but publishes no liquidation deadline or interval within which reserves become the dollars owed to redeemers; Section 3.3 promises only commercially reasonable efforts with no maximum. M0’s protocol documentation publishes atomic extension-to-$M conversion through SwapFacility and validator-gated collateral retrieval, but no maximum interval for converting the M position into fiat cash. No issuer or protocol surface states an interval within which this vault’s Indexed M can be turned into USD, so the horizon stays undisclosed. Atomic 1:1 extension swaps are not fiat settlement and are not used here as an “immediate” inference. This classification binds only to the current exposure identity; the 2026-10-09 review addressed the superseded exposure reserve:63d6ecb59fa2e77c7c5a7f18."
+    },
+    {
+      "_order": 2083,
+      "id": "xnd-20261106-xo-exodus-capacity",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:xo-exodus:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:39cbd0d338fac4bcef524725",
+        "source:680a9e6260acd2e81d43a864"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:3a51a2983b2afe9cc39b8e84"
+      ],
+      "rationale": "The issuer and product match MoonPay-issued XO Cash on Solana. MoonPay documents conditional USD redemption and reasonable efforts under an unspecified schedule. No executable redemption amount/limit, funded facility size or committed completion SLA is published on these surfaces. Reserve backing and separate in-app withdrawal mechanisms are not issuer-route capacity."
+    },
+    {
+      "_order": 2284,
+      "id": "xo-migration-composition-20261219",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T14:11:12Z",
+      "reviewer": "Pharos XO migration review",
+      "sourcesRefs": [
+        "source:5ba920cf3851cc545eb6fbb4",
+        "source:a4e1d67d4952a41ac517ca2c",
+        "source:80e472da3f1991a0d57ab47f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:eea2296b5358351635fd92e6",
+        "surface:feadbd3b93ed7d944d20aaad"
+      ],
+      "rationale": "The December 17 Exodus guide names the types of assets backing XO. The guide, MoonPay terms and public examination portal give no dated, weighted breakdown of assets against outstanding XO after the Solana authority change. This finding concerns the public allocation disclosure. It draws no conclusion about the balance of the former vault or the adequacy of the replacement reserves."
+    },
+    {
+      "_order": 2285,
+      "id": "xo-migration-claim-20261219",
+      "assetId": "xo-exodus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:claimAndSegregation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:claimAndSegregation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-19T14:11:12Z",
+      "reviewer": "Pharos XO migration review",
+      "sourcesRefs": [
+        "source:5ba920cf3851cc545eb6fbb4",
+        "source:a4e1d67d4952a41ac517ca2c",
+        "source:80e472da3f1991a0d57ab47f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:eea2296b5358351635fd92e6",
+        "surface:feadbd3b93ed7d944d20aaad"
+      ],
+      "rationale": "MoonPay promises segregated reserves for holders under its general terms. The public terms, Exodus guide and public examination portal do not identify which segregated accounts or custody agreement secure the holder claim for the migrated Solana XO mint. The former M0 relationship no longer corroborates that connection. The gap concerns the specific claim and account coverage. It does not establish a breach of segregation."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 81,
+      "id": "source:a61a40be37d09a4ea5cf8f89",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-03T23:49:51Z",
+        "datumAsOf": null,
+        "location": "Section 5.1, Reserve Management",
+        "excerpt": "We may modify our reserve management program from time to time.",
+        "assertion": "Reserve segregation is disclosed; exact XO custody coverage and reuse restrictions are not specified."
+      }
+    },
+    {
+      "_order": 1301,
+      "id": "source:1c627127c464439fb0b16cdb",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Sections 1.2 and 5.1, Reserve Management",
+        "excerpt": "We may modify our reserve management program from time to time.",
+        "assertion": "The terms describe segregated USD and other high-quality liquid assets, without a current XO-specific instrument, weight, tenor, liquidity or obligor census."
+      }
+    },
+    {
+      "_order": 1302,
+      "id": "source:8f406c8528e60976e9c6ba3f",
+      "value": {
+        "url": "https://docs.m0.org/protocol/solana",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": null,
+        "location": "Onchain Programs and M Extension Framework",
+        "excerpt": "Unified extension framework (m_ext) compiled with feature flags for NoYield, ScaledUi, and Crank models.",
+        "assertion": "The current framework program is 3C865D264L4NkAm78zfnDzQJJvXuU3fMjRUvRxyPi5da, not the registered XO extension program mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C; generic framework statements do not prove its complete reachable allocation."
+      }
+    },
+    {
+      "_order": 1303,
+      "id": "source:8698335603db045576490c87",
+      "value": {
+        "url": "https://verify.osec.io/status/mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": null,
+        "location": "Exact XO extension verification status",
+        "excerpt": "On chain program not verified",
+        "assertion": "The public verification service does not supply a reproducible source-to-executable match for the exact XO extension. This finding is not an adverse loss or a proof of borrowing."
+      }
+    },
+    {
+      "_order": 1304,
+      "id": "source:ab577a1032fc8209e951c412",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-09T10:33:00Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Section 3.3, Redemption of Stablecoins",
+        "excerpt": "MoonPay will make commercially reasonable efforts to redeem your Stablecoins in a timely manner.",
+        "assertion": "No quantified end-to-end redemption completion maximum is stated."
+      }
+    },
+    {
+      "_order": 2267,
+      "id": "source:71acbdbc5ccf832f05b9a73b",
+      "value": {
+        "url": "https://www.moonpay.com/business/transparency",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Stablecoin Transparency, reserve-attestation section",
+        "excerpt": "MoonPay publishes monthly reserve attestations to ensure transparency into the backing of issued stablecoins. An independent accounting firm performs an examination monthly in accordance with the attestation standards of the American Institute of Certified Public Accountants (AICPA).",
+        "assertion": "The public portal states a monthly AICPA attestation cadence but names no accounting firm, no report period, no signed examination, no reserve schedule and no XO-specific asset/liability reconciliation; every report is behind approved-counterparty magic-link sign-in (“Approved counterparties only”)."
+      }
+    },
+    {
+      "_order": 2268,
+      "id": "source:c428dfb93d8b3ad2ef2a2ed5",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Section 5.1, Reserve Management",
+        "excerpt": "Other reserve assets are held at depository institutions, qualified custodians, and securely held virtual currency wallets, as applicable, and at all times segregated from MoonPay’s other assets.",
+        "assertion": "The governing terms assert segregated reserve maintenance but publish no assurance engagement, examined report or reconciliation of issued XO against specific reserve accounts."
+      }
+    },
+    {
+      "_order": 2269,
+      "id": "source:e3bc9016c0eae4bf85192e57",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Section 5.1, Reserve Management",
+        "excerpt": "Reserve assets are held for the benefit of the Stablecoin Holders with regulated financial institutions in segregated accounts apart from our corporate funds, on behalf of, and for the benefit of, Stablecoin Holders.",
+        "assertion": "The terms describe segregated custody of reserve assets and reserve-program modification rights but publish no liquidation deadline or maximum time to convert reserve assets into the US dollars owed to redeemers."
+      }
+    },
+    {
+      "_order": 2270,
+      "id": "source:6d3dd0af4056b21b235c8059",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Section 3.3, Redemption of Stablecoins",
+        "excerpt": "MoonPay will make commercially reasonable efforts to redeem your Stablecoins in a timely manner.",
+        "assertion": "The only redemption-timing commitment is commercially reasonable efforts; no completed-USD receipt deadline or reserve-realization maximum is stated."
+      }
+    },
+    {
+      "_order": 2271,
+      "id": "source:33a5bdb8fb3b81922a6b1fbe",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/minting-burning.md",
+        "observedAt": "2026-10-29T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Retrieval",
+        "excerpt": "For a pending retrieval to be finalized, it must be explicitly included and approved by Validators in a subsequent updateCollateral transaction.",
+        "assertion": "Collateral retrieval is validator-gated and publishes no maximum interval for converting an M position into cash, so no realization bound exists for the XO vault’s Indexed M slice."
+      }
+    },
+    {
+      "_order": 2272,
+      "id": "source:46338372a74a3df6a087446a",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/extensions.md",
+        "observedAt": "2026-10-29T19:19:00Z",
+        "datumAsOf": null,
+        "location": "SwapFacility Deep Dive, Architecture Overview",
+        "excerpt": "SwapFacility serves as the universal router for the M0 Extension ecosystem, enabling atomic conversions between any approved M0 Extensions.",
+        "assertion": "SwapFacility provides atomic extension-to-$M conversion only; it publishes no fiat redemption or cash-realization bound for an extension position."
+      }
+    },
+    {
+      "_order": 2865,
+      "id": "source:39cbd0d338fac4bcef524725",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": null,
+        "location": "Section 3.3",
+        "excerpt": "Once a redemption order has passed compliance checks, it will be processed according to the redemption schedule.",
+        "assertion": "MoonPay terms document conditional one-for-one USD redemption, but publish no numerical schedule, executable amount, facility size or completion guarantee."
+      }
+    },
+    {
+      "_order": 2866,
+      "id": "source:680a9e6260acd2e81d43a864",
+      "value": {
+        "url": "https://www.exodus.com/support/en/articles/12626651-getting-started-with-exodus-pay",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2026-10-26",
+        "location": "What is XO Cash (XO)?",
+        "excerpt": "XO Cash (XO) is a USD-backed stablecoin issued in partnership with MoonPay.",
+        "assertion": "Confirms XO Cash on Solana and its MoonPay relationship; withdrawal guidance separately describes USDC/USDT conversion without issuer-redemption capacity."
+      }
+    },
+    {
+      "_order": 3284,
+      "id": "source:5ba920cf3851cc545eb6fbb4",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-12-19T14:10:19Z",
+        "datumAsOf": "2026-01-25",
+        "location": "Scope of agreement and sections 1.2 and 5.1",
+        "excerpt": "We may modify our reserve management program from time to time.",
+        "assertion": "MoonPay promises segregated reserves for holders of covered stablecoins. The terms give neither a schedule of XO holdings nor an account designation tying those reserves to the migrated Solana mint."
+      }
+    },
+    {
+      "_order": 3285,
+      "id": "source:a4e1d67d4952a41ac517ca2c",
+      "value": {
+        "url": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay",
+        "observedAt": "2026-12-19T14:11:12Z",
+        "datumAsOf": "2026-12-17",
+        "location": "What is XO Cash (XO)?",
+        "excerpt": "U.S. dollar deposits, U.S. Treasuries, and other cash equivalents held with regulated financial institutions",
+        "assertion": "Exodus identifies XO on Solana and names broad asset classes. It gives no allocation date, weights or custody agreement identifying the accounts held for XO holders."
+      }
+    },
+    {
+      "_order": 3286,
+      "id": "source:80e472da3f1991a0d57ab47f",
+      "value": {
+        "url": "https://www.moonpay.com/business/transparency",
+        "observedAt": "2026-12-19T14:10:34Z",
+        "datumAsOf": null,
+        "location": "Public stablecoin transparency page and report access notice",
+        "excerpt": "Approved counterparties only.",
+        "assertion": "MoonPay describes monthly examinations. Public visitors cannot inspect an XO reserve schedule or an account-level beneficiary designation through this page. No restricted report was accessed."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 151,
+      "id": "surface:7323c1909c06e012b67c3980",
+      "value": "https://www.xocash.com/"
+    },
+    {
+      "_order": 155,
+      "id": "surface:3a51a2983b2afe9cc39b8e84",
+      "value": "https://www.exodus.com/support/en/articles/12626651-getting-started-with-exodus-pay"
+    },
+    {
+      "_order": 2701,
+      "id": "surface:0c09fa29a0898bf3cdf96924",
+      "value": "https://www.exodus.com/investors/news-events/press-releases/detail/112/exodus-launches-xo-cash-as-the-first-stablecoin-built-for-ai-agents"
+    },
+    {
+      "_order": 2702,
+      "id": "surface:494f2df8ef57e5e3f0db7afd",
+      "value": "https://verify.osec.io/status/mexteGyWXgUR65XepNKtLJ2H66MmyLWrDSeA1bqzZ4C"
+    },
+    {
+      "_order": 3243,
+      "id": "surface:feadbd3b93ed7d944d20aaad",
+      "value": "https://www.moonpay.com/business/transparency"
+    },
+    {
+      "_order": 3244,
+      "id": "surface:3833b674c3367c23f86ac888",
+      "value": "https://www.moonpay.com/newsroom/exodus-stablecoin"
+    },
+    {
+      "_order": 3245,
+      "id": "surface:c30f2f251638d9d8c9fced2c",
+      "value": "https://docs.m0.org/raw/protocol/extensions.md"
+    },
+    {
+      "_order": 3898,
+      "id": "surface:eea2296b5358351635fd92e6",
+      "value": "https://www.exodus.com/support/support/en/articles/12626651-getting-started-with-exodus-pay"
+    }
+  ]
+}

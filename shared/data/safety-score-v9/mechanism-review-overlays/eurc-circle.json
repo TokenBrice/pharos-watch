@@ -1,0 +1,42 @@
+{
+  "overlays": [
+    {
+      "_order": 40,
+      "assetId": "eurc-circle",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Circle EURC Terms (regulated issuer, holder scope, and reserve segregation)",
+          "url": "https://www.circle.com/legal/eurc-terms"
+        },
+        {
+          "label": "Deloitte EURC examination report for May 2026 (unencumbered segregated balances)",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/EURC%20Attestations/2026%20EURC_Examination%20Report%20May%2026.pdf"
+        },
+        {
+          "label": "French REGAFI register entry for Circle's electronic-money institution",
+          "url": "https://www.regafi.fr/spip.php?bic=&cat=22-TBR07&cib=&denomination=&id_secteur=1&lang=fr&nom=&num=&page=results&retrait=0&siren=&siren_agent=&type=advanced"
+        },
+        {
+          "label": "Circle EURC reserve disclosure (bankruptcy-remoteness statement)",
+          "url": "https://www.circle.com/eurc"
+        },
+        {
+          "label": "Circle Internet Group 2025 Form 10-K (FBO-titled reserve accounts, all-cash EURC reserves at global banks, no lend/borrow/encumber policy)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1876042/000187604226000062/crcl-20251231.htm"
+        }
+      ],
+      "notes": "Carried forward from the 2026-07-15 review: Circle Internet Financial Europe SAS is an ACPR-supervised electronic-money institution whose EURC terms state that reserves are held in segregated accounts for users' benefit with par redemption subject to eligibility; Circle's product disclosure describes the reserves as bankruptcy remote, and Deloitte's May 2026 examination confirms unencumbered segregated balances including EUR 373,377,679 of cash, supporting strong claim and segregation. New this review: Circle's 2025 Form 10-K states that Circle stablecoin reserves are held in accounts titled FBO holders of USDC and EURC respectively, that Circle does not lend, borrow against, or encumber the reserves, and that all EURC reserves are currently held only in cash at global banks. That documented FBO titling and group-wide no-encumbrance policy, corroborated by the Deloitte examination of segregated unencumbered accounts, supports limited custody continuity. NOT established: the identity of any EURC reserve bank, allocation shares, provider-specific custody terms, custodian concentration, and substitute-custodian or failure-recovery arrangements remain undisclosed; the 10-K's named custodians (BNY for the Circle Reserve Fund, BlackRock as manager) relate to USDC, not EURC.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

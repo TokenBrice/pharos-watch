@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 334,
+      "assetId": "isc-international-stable-currency",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "ISC live reserve dashboard",
+          "url": "https://isc.money/dashboard"
+        },
+        {
+          "label": "ISC reserve-balances API fetched 2026-08-08",
+          "url": "https://isc.money/api/reserve-balances"
+        },
+        {
+          "label": "ISC daily target-price history API through 2026-08-08",
+          "url": "https://isc.money/api/isc-history"
+        },
+        {
+          "label": "ISC reserves whitepaper",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves"
+        },
+        {
+          "label": "ISC reserve key entities (reserve ownership and no user asset ownership)",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/key-entities.md"
+        },
+        {
+          "label": "ISC reserve basic mechanics (issuer loans and market liquidity)",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/basic-mechanics"
+        },
+        {
+          "label": "ISC reserve key concepts (basket valuation and daily rebalance)",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/key-concepts.md"
+        },
+        {
+          "label": "ISC advanced mechanics (continuous daily rebalance and issuer recall)",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/advanced-mechanics.md"
+        },
+        {
+          "label": "ISC oversight page (audit scheme remains under consideration)",
+          "url": "https://wp.isc.money/how-isc-works/the-isc-reserves/oversight.md"
+        },
+        {
+          "label": "ISC Solana token mint external onchain anchor",
+          "url": "https://solscan.io/token/J9BcrQfX4p9D1bvLzRNCbMDv8f44a9LFdeqNE4Yk2WMD"
+        }
+      ],
+      "notes": "Fetched 2026-08-08. The reserve-balances API reported combined Reserve A/B holdings equal to 9.4336% USD, 9.8897% IB01, 11.8305% SGLD, 12.3380% VWRA, 9.7435% AGGU, and 46.7647% reserve-held ISC. Treating almost half the displayed reserve value as the reserve system's own liability is a measured circular-backing weakness, supporting weak credit quality and weak maturity/liquidity rather than an inference from missing data. The key-entities page affirmatively states that the reserves own the assets and users have no direct ownership, supporting weak seniority and legal enforceability in the absence of another holder-priority instrument. The isc-history API contained 1,005 daily rows from 2023-04-11 through 2026-08-08, with a latest target price of 2.19563572665, so valuationCadenceDays is 1 and the issuer-operated valuation process is limited; the whitepaper separately specifies the basket formula and daily rebalance, while the Solana mint is the external onchain anchor. No numeric maturity ladder, named custodian, segregation/insolvency terms, or holder recovery waterfall was published, and the oversight page still describes the audit scheme as under consideration.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The reserve includes the IB01 short-Treasury ETF and AGGU global-bond ETF, so maturity applies, but the dashboard, reserve-balances API, and reserve whitepaper publish no portfolio-level WAM, WAL, position maturities, or maturity ladder for the aggregate ISC reserve.",
+          "sourceUrl": "https://isc.money/api/reserve-balances"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "weak"
+        },
+        "seniority": {
+          "quality": "weak"
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "custody": {
+          "applicability": "unavailable",
+          "rationale": "Searched the reserve dashboard/API and the reserves, key-entities, basic-mechanics, advanced-mechanics, and oversight whitepaper pages. They do not identify the legal entities or asset custodians behind Reserve A and Reserve B, provider allocations, account-control and segregation terms, rehypothecation restrictions, or successor-custody mechanics.",
+          "sourceUrl": "https://wp.isc.money/how-isc-works/the-isc-reserves/key-entities.md"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Searched the reserve basic/advanced mechanics, key-entities, and oversight pages. Issuer loan recall is described, but no enforceable holder loss waterfall, first-loss protection, default workout process, liquidation priority, reserve fund, or recapitalization commitment is published.",
+          "sourceUrl": "https://wp.isc.money/how-isc-works/the-isc-reserves/advanced-mechanics.md"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "overlays": [
+    {
+      "_order": 410,
+      "assetId": "pendleusdc-pendle",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Pendle Ecosystem USDC exact vault identity and accounting",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 mechanism documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Pinned VaultV2 primary source, gate and loss semantics",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Pinned MorphoMarketV1AdapterV2 primary source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "Ethereum block 26107703 replay locator; observed via Alchemy Ethereum RPC (credential omitted)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Exact VaultV2 partial source with matching deployed bytecode",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x55c1b6e461a6334b567baf0feb5d728715446f05"
+        },
+        {
+          "label": "Exact adapter partial source with matching deployed bytecode",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa2f362079dbc570a6df5bd04ad91002d17c0db9a"
+        },
+        {
+          "label": "ChainSecurity VaultV2 code assessment, 2025-09-16 (reference code, not financial assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-09-15-chainsecurity.pdf"
+        },
+        {
+          "label": "Cantina Managed adapter review, report 2025-12-15; final code tag 2025-12-04 (not exact-vault assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-12-04-market-v1-adapter-v2-spearbit.pdf"
+        },
+        {
+          "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        },
+        {
+          "label": "Morpho immutable source-tree commit date 2026-10-01T16:21:56Z",
+          "url": "https://github.com/morpho-org/vault-v2/commit/c034336f82b0415f786fa15fc61fa81bf5256e31"
+        },
+        {
+          "label": "Ethereum block 26197390, hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de, 2026-10-15T10:43:11Z; fresh role, gate, adapter, market and oracle topology census",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        }
+      ],
+      "notes": "At Ethereum block 26197390 (2026-10-15T10:43:11Z), totalSupply=54428789336656703110422943 atomic shares; accrueInterestView assets=55037908277824 atomic USDC, pending performance shares=1632717121445232583 and management shares=0. Idle USDC=0; one adapter enumerates three markets and summed expectedSupplyAssets=55037908277824 exactly. Share decimals=18, asset decimals=6; convertToAssets(1e18)=1011191. Complete inventory: [{\"marketId\":\"0x1e9d614631a7df0ec07fb05b2c8cb2491575fd1a63a33bf187a6afb295a4fc64\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xecfafdc7741323a945a163ed068b5a3c43483957\",\"oracle\":\"0x217d6ddcdb95112c51657f6270e8c079cfdb51f0\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"29060956036789193286\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"29800370819809\"},{\"marketId\":\"0x22fe4c688161863c73571a2b8db65cc11a4a6bceee4f0dea4aa83e4b784f1bd9\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xdc169abe56461a2e0c034da431ac2a3ebf596094\",\"oracle\":\"0x3464a61a68c486241fe07201c913f055bdce35bf\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"16300580023005608457\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"16439548895416\"},{\"marketId\":\"0x5613b170ded221c588b6e9637b910f49e5508680ceede207f44aa72e5c46cb05\",\"loanToken\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"collateralToken\":\"0xb195b618ea52b77cb2a58846f452f59f8dfa9390\",\"oracle\":\"0xf8b29e7e9c00ce531434775f7923cc9fbca01b08\",\"irm\":\"0x870ac11d48b15db9a138cf899d20f13f79ba00bc\",\"lltv\":\"915000000000000000\",\"supplyShares\":\"8756307438858721355\",\"borrowShares\":\"0\",\"postedCollateral\":\"0\",\"expectedSupplyAssets\":\"8797988562599\"}]. HOLDER CLAIM limited: exact deposit-backed pro-rata ERC-4626 share. CONSERVATION limited: complete same-block assets and pending fee-share accounting, without financial assurance. POSITION CUSTODY limited: exact current vault/adapter/Morpho locations only. ALLOCATION limited: complete lender and cap inventory, with zero local borrowing/collateral; no legal encumbrance or ultimate custody assurance. DEFAULT RECOVERY limited: code-enforced recognized-loss socialization and documented write-off procedures, not funded recovery or legal priority. Owner Safe is 4-of-7, curator Safe 3-of-6, sharing six signer addresses. All published allocators/sentinel were pinned; full selector census confirms 7-day adapter changes, 3-day cap increases, zero-delay fee and penalty setters, and irreversible share/withdrawal gate abdication. Individual signer independence, key custody and full fallback execution scope remain undisclosed. Recovery review 2026-10-07 by Sol unknown-resolver wave 2026-10-07 (MECH_2): limited defaultRecovery is established for this exact immutable receipt and its previously pinned October 2 MorphoMarketV1AdapterV2 inventory, not for ultimate borrower-collateral legal claims. Primary code tree c034336f82b0415f786fa15fc61fa81bf5256e31 is dated 2026-10-01T16:21:56Z; the existing chain/accounting observations keep their original source dates and blocks. VaultV2 accrueInterestView aggregates adapter realAssets and books the lower actual totalAssets; after recognized market losses, surviving receipt shares bear the NAV reduction proportionally without burning share balances. The exact scoped priority is equal receipt-share incidence after recognition, not equal realized outcomes through time or enforceable insolvency seniority. For an irrecoverably reverting Morpho market, the documented hard-deprecation procedure zeroes caps, submits and executes adapter burnShares after its configured timelock, then deallocates zero to synchronize accounting: written-off supply shares are lost forever, not recovered. Phantom interest before recognition can favor early exiters and leave remaining holders a larger loss; management fees can continue during losses. Emergency deallocation remains role/configuration/liquidity dependent; forceDeallocate is not bad-debt recovery and grants no guaranteed cash exit. This establishes only the existing limited operational procedure rung, not independently verified funded resources, sponsor support, legal priority, financial assurance or stressed realization value. No default occurrence or recovered amount is asserted. All other component grades and unresolved allocation/encumbrance rights are unchanged.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-10-07",
+            "reviewer": "Sol unknown-resolver wave 2026-10-07 (MECH_2)",
+            "rationale": "Retains the original October 7 limited recovery-procedure review for the exact immutable ERC-4626 receipt and its previously pinned October 2 MorphoMarketV1AdapterV2 inventory. Recognized losses reduce NAV pro rata; documented hard deprecation can write off adapter supply shares after the configured timelock. This is operational loss allocation, not funded recovery, legal seniority, a cash-realization deadline or measured stressed exit. The October 15 accounting and inventory refresh does not renew this component's historical evidence clock or assert new stress verification.",
+            "sources": [
+              {
+                "label": "Morpho Vault V2 actual loss socialization; reviewed 2026-10-07, no guide publication date claimed",
+                "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+              },
+              {
+                "label": "Morpho Vault V2 hard-market write-off and phantom-interest emergency procedure; reviewed 2026-10-07",
+                "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+              },
+              {
+                "label": "Pinned VaultV2 primary source, gate and loss semantics",
+                "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+              },
+              {
+                "label": "Pinned MorphoMarketV1AdapterV2 primary source",
+                "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

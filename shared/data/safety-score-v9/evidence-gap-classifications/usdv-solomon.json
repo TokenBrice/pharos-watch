@@ -1,0 +1,165 @@
+{
+  "entries": [
+    {
+      "_order": 411,
+      "id": "uw-usdv-solomon-eafa6333f01f1224",
+      "assetId": "usdv-solomon",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:18b27d7e2ac8db94d8052e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0e221570a1a89c6397b33ec2",
+        "surface:55b42fdffd21a33bcfcc2858",
+        "surface:b87d9df4dac71a4fd8e40a4e",
+        "surface:c82bba01f49664b8eb508b0b",
+        "surface:58b0dafcaaec3d593d5e6c79",
+        "surface:f48285af34154da88db855ce",
+        "surface:9c59110a23f424fdc2830258",
+        "surface:43d02f15fad39d2b829da081"
+      ],
+      "rationale": "No public complete recurring reconciliation process/cadence covering legacy USDv minted liabilities against all custody, exchange and on-chain backing was found. The archive ends with an April 2026 Ceffu-only snapshot; March's issuer explanation expressly excludes full reconciliation. Wind-down says positions had to remain reconciled without disclosing control cadence or independent whole-book reconciliation. Successor USDv evidence cannot establish legacy reconciliation."
+    },
+    {
+      "_order": 412,
+      "id": "uw-usdv-solomon-116dff134f42785d",
+      "assetId": "usdv-solomon",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:99e3d71c3e2d706c4b2d4d24"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:55b42fdffd21a33bcfcc2858",
+        "surface:b87d9df4dac71a4fd8e40a4e",
+        "surface:c82bba01f49664b8eb508b0b",
+        "surface:3da8b5c8ee1a88db9067e459",
+        "surface:f48285af34154da88db855ce",
+        "surface:58b0dafcaaec3d593d5e6c79",
+        "surface:9c59110a23f424fdc2830258"
+      ],
+      "rationale": "A current complete reserve composition and denominator for the exact legacy Ex5DaKY USDv mint remain undisclosed. Successor documentation describes a separate replacement token. The API still reports inverse perpetuals, Ceffu balances and staking, but publishes no mint identifier: its asset scope is unproven. Archived attestations cover only Ceffu custody. API amounts are neither mint-bound nor reconciled into a complete legacy liability denominator."
+    },
+    {
+      "_order": 413,
+      "id": "uw-usdv-solomon-800cd0e64a265940",
+      "assetId": "usdv-solomon",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdv-solomon:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:6de405e777b61d02a57329af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0e221570a1a89c6397b33ec2",
+        "surface:55b42fdffd21a33bcfcc2858",
+        "surface:15921f42168547f30e56f7b4",
+        "surface:a98001cdbb74ec68d0a1b0b6",
+        "surface:9c59110a23f424fdc2830258",
+        "surface:3da8b5c8ee1a88db9067e459",
+        "surface:43d02f15fad39d2b829da081"
+      ],
+      "rationale": "No public exact all-in fee schedule or complete cost formula for the legacy USDv direct USDC redemption route was found. The legacy announcement describes qualified-holder mint/burn/redeem without a fee schedule; wind-down recommends market swaps without promising a direct-redemption price. Current docs and transaction fee UI concern the separate new token. Interface terms do not define the legacy API/direct-redemption schedule."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 466,
+      "id": "source:18b27d7e2ac8db94d8052e5e",
+      "value": {
+        "url": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Scope of a custodial attestation",
+        "excerpt": "It is not a full reserve report, financial statement audit, or comprehensive reconciliation of all system assets, liabilities, income, or exposures.",
+        "assertion": "Monthly Ceffu reporting is expressly a limited custody snapshot, not comprehensive recurring legacy mint-supply/backing reconciliation."
+      }
+    },
+    {
+      "_order": 467,
+      "id": "source:99e3d71c3e2d706c4b2d4d24",
+      "value": {
+        "url": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Attestation introduction and scope",
+        "excerpt": "Those components are not fully captured by this custodial attestation alone.",
+        "assertion": "The legacy attestation acknowledges omitted exchange and on-chain balances and does not supply a current whole-legacy-denominator composition."
+      }
+    },
+    {
+      "_order": 468,
+      "id": "source:6de405e777b61d02a57329af",
+      "value": {
+        "url": "https://blog.solomonlabs.org/p/winding-down-the-original-usdv",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": "2026-08-28",
+        "location": "Legacy/new token distinction",
+        "excerpt": "There will be no automatic conversion.",
+        "assertion": "Legacy holders must exit separately; successor mint/redeem pricing and venue swap quotes cannot stand in for the legacy direct-redemption fee."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1180,
+      "id": "surface:0e221570a1a89c6397b33ec2",
+      "value": "https://blog.solomonlabs.org/p/introducing-solomon"
+    },
+    {
+      "_order": 1181,
+      "id": "surface:b87d9df4dac71a4fd8e40a4e",
+      "value": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing"
+    },
+    {
+      "_order": 1182,
+      "id": "surface:c82bba01f49664b8eb508b0b",
+      "value": "https://api.github.com/repos/SolomonLabs/attestations/git/trees/main?recursive=1"
+    },
+    {
+      "_order": 1183,
+      "id": "surface:f48285af34154da88db855ce",
+      "value": "https://data.solomonlabs.io/api/solomon-protocol/protocol-data"
+    },
+    {
+      "_order": 1184,
+      "id": "surface:43d02f15fad39d2b829da081",
+      "value": "https://solscan.io/account/D4AiKFxjZBrhd6MeRAAj6wNxFcZJuRMBrXW9UpqeS8Ax"
+    },
+    {
+      "_order": 1185,
+      "id": "surface:15921f42168547f30e56f7b4",
+      "value": "https://docs.solomonlabs.org/usdv/usdv-and-susdv/minting-usdv"
+    }
+  ]
+}

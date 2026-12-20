@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 426,
+      "assetId": "gdlr-doma",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:36:10Z",
+      "sources": [
+        {
+          "label": "Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; clauses 2.4, 5.1-5.6, 7.1-7.2, 8.1-8.2, 12-15, 16.2, 19(e), 25, Schedule A)",
+          "url": "https://doma.io/terms-of-service"
+        },
+        {
+          "label": "Doma Reserve Policy v2.0 (effective 2026-07-21; last updated 2026-10-26; sections 2-8)",
+          "url": "https://doma.io/reserve-policy"
+        },
+        {
+          "label": "Doma Proof of Reserves dashboard retrieved 2026-12-07 (issuer-published ERC-20 supply versus ERC-3643 vault figures; numbered bars in a UAE vault, verified 'from time to time', no report linked)",
+          "url": "https://doma.io/proof-of-reserves"
+        },
+        {
+          "label": "Doma GDollar product page retrieved 2026-12-07 (10 mg fine gold per GDLR; contractual right to redeem against the Issuer with no proprietary, beneficial or trust interest)",
+          "url": "https://doma.io/gdollar"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:10Z against the Doma General Terms and Conditions v4.0 (last updated 2026-12-04, effective 2026-12-11; adding Clause 5.2/8.2 admin disclosures and a 0.1% ERC-20 transfer fee in Schedule A), Reserve Policy v2.0 (last updated 2026-10-26), the GDollar product page and the live Proof of Reserves dashboard; no new on-chain read was taken. titleAndAllocation is weak on published adverse terms: Terms 5.1 and 5.3 define each GDLR as a contractual redemption right against Lumina Secure S.A. for 10 mg of fine gold and state that 'the Customer does not hold any proprietary, beneficial or trust interest in the Physical Metal'; Reserve Policy section 5 repeats that legal and beneficial title is held by KSTN Capital Ltd as its own asset; Terms 2.4 exclude any right in the assets of the Issuer or its Affiliates; and Terms 8.1 and 25 provide that a secondary-market transferee acquires no contractual redemption right until onboarded, KYC-verified and whitelisted. The issuer's own product page states the same denial. The on-chain allocation itself is documented: Terms 5.2 and the dashboard describe ERC-3643 GReserve warehouse-receipt tokens locked in a vault contract at one token per troy ounce against GDLR minted at 10 mg, and the registry's November 27, 2026 addition review pinned 188.448585 troy oz locked against 586,140.620019 GDLR at Ethereum block 26506037; the dashboard retrieved today displays 758,410.40 GDLR (7,584.104 g) against 330.396 toz (10,276.494 g) of vault metal. Documented allocation does not cure the express denial of holder title, so the grade is weak rather than limited. custodyContinuity is limited: Reserve Policy section 4 states that the reserve is held in allocated form in a segregated sub-account at a professional vault operator of international standard through the Issuer's designated custodian and is insured on terms arranged with the custodian and vault operator, section 6 prohibits trading, lending, pledging or other encumbrance, Terms 19(e) acknowledge custodial risk and reliance on segregation, and the dashboard places the numbered bars in a UAE vault reconciled regularly to token supply. Not established: the identity of the custodian and vault operator (Terms 5.5 keep key service providers confidential on request), the vaulting arrangements that Terms 5.3 say provide for release on redemption, insurance terms, insolvency treatment of metal owned by a group entity as its own asset, successor-custody mechanics, and any independent verification, which Reserve Policy section 7 makes discretionary and of which none is published. physicalRedemption is limited: Part IV gives an onboarded Customer a binding right to redeem whole gold bars for collection at the designated vault or for USDT/USDC, with a one-troy-ounce (3,110.35 GDLR) minimum for Digital Redemption, whole available bars for Physical Redemption, a USD 200 application fee plus a 10% physical or 10.7% digital processing fee, processing within ten Business Days subject to suspension for custodial, transportation, regulatory, liquidity or other causes, token surrender within sixty minutes of fee payment, late-collection storage fees and re-mint after sixty days less fees; Terms 16.2 downgrade dormant tokens to Digital Redemption only after ten inactive years and twelve months' notice. The enforceable route supports limited; the fee load, collection-only delivery, suspension rights and dormancy downgrade are retained as adverse terms and no completed delivery is independently evidenced. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (Lumina Secure S.A. self-verification, assets-only, period end and publication 2026-10-26) already auto-resolves that component through the compiler, and a curated row would shadow it; the dashboard reconciles issuer-minted ERC-20 supply to issuer-minted ERC-3643 records only. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

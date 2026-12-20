@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 207,
+      "assetId": "eearn-ember",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ember docs core concepts: users deposit assets and receive receipt tokens (shares); yield accrues via the vault exchange rate following ERC-4626 principles; redemptions return deposit coins at the current rate; curators deploy pooled deposits into DeFi/cross-chain/CeFi strategies",
+          "url": "https://learn.ember.so/ember-protocol/core-concepts"
+        },
+        {
+          "label": "Ember docs FAQs: share prices updated by the curator's operator (usually Tuesdays and Fridays); withdrawals processed within the vault's specified withdrawal period at the share price at processing time; Ottersec smart-contract audit",
+          "url": "https://learn.ember.so/ember-protocol/faqs"
+        },
+        {
+          "label": "Etherscan address page for the eEARN vault 0x9be9294722f8aad37b11a9792be2c782182cafa2 showing live deposit, redeem, withdrawal-processing and vault-rate-update activity",
+          "url": "https://etherscan.io/address/0x9be9294722f8aad37b11a9792be2c782182cafa2"
+        },
+        {
+          "label": "eth_call reads via this public Ethereum RPC endpoint at block 25572158 (method/address/value detail in notes)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Own eth_call reads at Ethereum block 25572158 via https://ethereum-rpc.publicnode.com: eEARN vault (0x9be9294722f8aad37b11a9792be2c782182cafa2, 'Ember Earn', 6 dec) asset() = USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48); totalAssets() = 3,300,453.577406 USDC; totalSupply() = 3,208,832.149103 eEARN; convertToAssets(1000000) = 1,028,552 (share price ~1.028552 USDC, consistent with totalAssets/totalSupply). Segregation vehicle: NONE — no legal wrapper; the claim is purely the on-chain vault share, and Ember docs state the exchange rate is posted on-chain by the curator's operator with withdrawals processed within a vault-specified period (not atomic) -> claimAndSegregation limited (documented on-chain share claim; no legal segregation; rate honesty depends on the curator operator). custodyContinuity uncurated: Ember docs describe curator deployment into DeFi/cross-chain/CeFi strategies generically but name no specific venues for eEARN. assuranceAndReconciliation adequate: onchain-proof — pinned reads above show on-chain accounting fully covering shares at ~1.0286 USDC per share; inherits USDC (Circle) mechanism risk as underlying; Ottersec audit covers contracts, not reserves.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "2026-07-31 review of Ember core concepts, legal terms, eEARN product disclosure, verified vault implementation, and live Ethereum accounting finds no eEARN-specific active custodian/venue set, provider allocations, anti-rehypothecation controls, or failure/replacement/successor-custody mechanics. Record issuer-undisclosed; do not infer weak or failed from absence.",
+          "sourceUrl": "https://learn.ember.so/ember-protocol/core-concepts"
+        }
+      }
+    }
+  ]
+}

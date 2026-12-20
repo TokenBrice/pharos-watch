@@ -1,0 +1,78 @@
+{
+  "overlays": [
+    {
+      "_order": 349,
+      "assetId": "chfsafo-spiko",
+      "archetype": "ucits-trs-fund",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Spiko SICAV prospectus, 1 September 2026",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        {
+          "label": "Exact CHF KID, ISIN FR0014015LG6",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/KID_chfSAFO_EN.pdf"
+        },
+        {
+          "label": "Exact CHF native registers and five share decimals",
+          "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+        },
+        {
+          "label": "CHF NAV and share-class totals valued 14 October 2026, retrieved 15 October",
+          "url": "https://public-api.spiko.io/share-classes/chfSAFO/totals"
+        },
+        {
+          "label": "107 signed equity, swap and cash inventory rows valued 14 October 2026",
+          "url": "https://public-api.spiko.io/fund-assets/?fundId=59c2c924-ebf8-492d-a4b0-72d72ebf61e6"
+        },
+        {
+          "label": "AMF-hosted June 2026 SAFO semiannual report, not an audit opinion",
+          "url": "https://geco.amf-france.org/back-office/document/download/429960"
+        },
+        {
+          "label": "Exact CHF issuer product page: BNP Paribas counterparty and 3 March 2026 launch",
+          "url": "https://www.spiko.io/spiko-swiss-franc"
+        },
+        {
+          "label": "Ethereum block 26197328, 15 October 2026 10:30:47 UTC",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Finalized Solana mint/controller census at slot 457209716, 15 October 2026 10:48:14 UTC",
+          "url": "https://api.mainnet-beta.solana.com"
+        }
+      ],
+      "notes": "Exact CHF share FR0014015LG6 of SAFO fund 59c2c924-ebf8-492d-a4b0-72d72ebf61e6. Reopened exact KID, September prospectus, eight-register API and June financial filing on 15 October. Current inventory has 107 signed equity/swap/cash rows valued 14 October; CHF totals show 10072779.37971 shares, CHF 10074169.42 assets and CHF 1.000138 NAV. Ethereum block 26197328 confirms 6009355.28609 native shares and five decimals; finalized Solana slot 457209716 confirms zero supply and five decimals. Issuer names BNP Paribas; the June filing identifies BNP FINANCE PARIS historically. Limited fund-claim and hedge grades are retained without any upgrade: complete current collateral/netting/reuse, delegated custody, all-class/native-liability reconciliation and funded default recovery remain unavailable. The June report has no CHF share row or financial audit opinion. Signed negative swaps are not positive reserve weights. Technical control observations do not establish financial assurance.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSegregation": {
+          "quality": "limited"
+        },
+        "portfolioHedge": {
+          "quality": "limited"
+        },
+        "navAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Searched exact CHF totals, current signed holdings, prospectus and June SAFO filing. Current complete fund assets-to-all-share-classes/native-liabilities reconciliation with independently verified valuation residuals and circulation exclusions is unavailable. Share totals alone do not close this component.",
+          "sourceUrl": "https://public-api.spiko.io/fund-assets/?fundId=59c2c924-ebf8-492d-a4b0-72d72ebf61e6"
+        },
+        "counterpartyAndCollateral": {
+          "applicability": "unavailable",
+          "rationale": "The exact CHF issuer product page names BNP Paribas, and June SFTR disclosure names BNP FINANCE PARIS historically. Complete current legal-counterparty-by-contract allocations, posted/received collateral, enforceable netting and actual reuse remain unestablished. Naming the bank and publishing signed swap values do not close this component.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "CACEIS and legal segregation are documented. Current complete physical/derivative/collateral immediate custody inventory, suballocations and continuity/replacement protections remain unverified in the reviewed KID and prospectus.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Exact CHF KID documents counterparty-default exposure and potential security/currency losses; complete funded stressed-recovery resources and holder priorities across swap/collateral residuals are unavailable. Ordinary D+1 redemption does not establish default recovery.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/KID_chfSAFO_EN.pdf"
+        }
+      }
+    }
+  ]
+}

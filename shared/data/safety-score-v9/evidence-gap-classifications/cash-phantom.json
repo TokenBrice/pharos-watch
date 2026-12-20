@@ -1,0 +1,325 @@
+{
+  "entries": [
+    {
+      "_order": 639,
+      "id": "uw-cash-phantom-e954dba394b50eb2",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:ad8f3089c8d58cf408e0be9a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:26:59Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4T09Phantom)",
+      "sourcesRefs": [
+        "source:49ba626f0f39afea7685648e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b825798293794414f1be40e8",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:29881a0b524bb7ff134fad1d"
+      ],
+      "rationale": "The October 9 CASH dashboard discloses new cash/Treasury bucket amounts, not a CASH-specific instrument-level maturity schedule. BBI Terms section 02(a) permits only direct Treasury bills maturing in three calendar months, but does not disclose their share of the mixed Treasury/MMF bucket. That sub-instrument covenant cannot bind the entire bucket, and portfolio duration does not establish constituent maximum maturity. The cash/deposit bucket has no published account tenor; immediate liquidity is not a zero-term contract. Scope now binds the current exact compiler exposure, without inventing a maximum maturity."
+    },
+    {
+      "_order": 640,
+      "id": "uw-cash-phantom-b724e6f2daf10430",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:1c4dd3588a3d275a0d87b130",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:26:59Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4T09Phantom)",
+      "sourcesRefs": [
+        "source:49ba626f0f39afea7685648e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b825798293794414f1be40e8",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:29881a0b524bb7ff134fad1d"
+      ],
+      "rationale": "The October 9 CASH dashboard discloses new cash/Treasury bucket amounts, not a CASH-specific instrument-level maturity schedule. BBI Terms section 02(a) permits only direct Treasury bills maturing in three calendar months, but does not disclose their share of the mixed Treasury/MMF bucket. That sub-instrument covenant cannot bind the entire bucket, and portfolio duration does not establish constituent maximum maturity. The cash/deposit bucket has no published account tenor; immediate liquidity is not a zero-term contract. Scope now binds the current exact compiler exposure, without inventing a maximum maturity."
+    },
+    {
+      "_order": 1864,
+      "id": "rs2-025-cash-bridge-program-upgrader-scope-20261030",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:cash-phantom:985561777f25bee55567",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T01:45:00Z",
+      "reviewer": "W4A-CTRL-ALL 2026-12-07 (replacing rs2-025 with exact deployment exposureId)",
+      "sourcesRefs": [
+        "source:ee56afd254c9313b21e9dc68",
+        "source:2fbf0908e621fd3d98b86082",
+        "source:ef2c0acb61b9dc0e6f788542"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:de8919a983fd94acd2e19dcb",
+        "surface:b825798293794414f1be40e8",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:fbf1327f202469379bf4b0ef",
+        "surface:f89ec63adee07079aba40e34"
+      ],
+      "rationale": "Re-verified at finalized Solana slot 478405175 (2026-12-07T01:43:22Z) and corrected scope.exposureId from null to solana:CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH to match the compiled deployment-scoped control gap. The partial executionScope documents the active BPFLoaderUpgradeable::Upgrade path of Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm by system-account keypair 76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (root reach, global-claim, unbounded, zero delay). Complete closure of entrypoints, mutable targets, permissions, bypasses and liability inventory is blocked by issuer non-disclosure of the closed-source Bridge Solana program and off-chain upgrader custody; the documented unbounded zero-delay upgrade reach is retained without softening."
+    },
+    {
+      "_order": 1865,
+      "id": "rs2-025-cash-deployment-controls-20261030",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:12:00Z",
+      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "sourcesRefs": [
+        "source:c42ce49d9a559f7799cc3599",
+        "source:5bb94085a770e408d49ff8d8",
+        "source:9a51819a4a347769dccec513"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b825798293794414f1be40e8",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:f89ec63adee07079aba40e34"
+      ],
+      "rationale": "Reviewed metadata identifies the CASH controls and prices supply and reserve totals, but the aggregate inventory stays bounded by two unpublished determinations: the incident state of the HyperEVM OFT route owner and the complete execution scope of the single-key Bridge program upgrade authority. Bridge's CASH transparency page and Open Issuance documentation publish no controller roster, signer policy, cap semantics, economic-loss scope or incident register, so reconciliation, incident, cap and materiality semantics remain unresolved on issuer surfaces rather than unstudied. The observed single-key zero-delay upgrade reach and the LayerZero external validation domain remain unsoftened."
+    },
+    {
+      "_order": 1866,
+      "id": "rs2-025-cash-hyperevm-oft-owner-incident-20261030",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:cash-phantom:be2fb4ecdd423945f9b3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:12:00Z",
+      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "sourcesRefs": [
+        "source:c42ce49d9a559f7799cc3599",
+        "source:5bb94085a770e408d49ff8d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b825798293794414f1be40e8",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:f89ec63adee07079aba40e34"
+      ],
+      "rationale": "Control identity is established: HyperEVM OFT owner EOA 0x242a7a7f0275c881f5014ea1d6dcc73021807709, no timelock, material supply share 1. The open datum is this control's incident state. Bridge's CASH transparency page, last updated 2026-10-30 10:50 UTC, publishes total supply, reserve assets, overcollateralization and the Solana and HyperEVM deployments only; Bridge's Open Issuance documentation publishes no deployed incident register or control-level incident determination, and no third-party report names this control. This C assertion is limited to incident-state disclosure: it grants no incident-free finding, does not convert missing archive or indexer history into issuer silence, and does not certify the route's historical ingress census."
+    },
+    {
+      "_order": 2003,
+      "id": "xnd-20261106-cash-phantom-capacity",
+      "assetId": "cash-phantom",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:cash-phantom:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:7fcd8b54d302a1c0651a472f",
+        "source:c3606723ad9855cae3bbe077",
+        "source:d89840bf5f2ecea561e0bc15",
+        "source:8dcc2d5bbaa189736ff72017"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3fa7174cf6deb42eec4b9aff",
+        "surface:5d2e1df6790b5a8a2117d42c",
+        "surface:88f84cf1ac96d7edddb3e520",
+        "surface:baec80af71243b9042157315"
+      ],
+      "rationale": "CASH is redeemable to USD via Bridge, whose ACH documentation states \"the same day ACH transaction limit is $1 million\" and publishes bank/cutoff-dependent settlement timing. This payment-rail transaction ceiling and compliant-order processing commitment do not establish CASH-specific issuer-wide funded executable capacity; reserves are not an execution facility."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 676,
+      "id": "source:49ba626f0f39afea7685648e",
+      "value": {
+        "url": "https://reserves.bridge.xyz/cash",
+        "observedAt": "2026-10-09T14:26:59Z",
+        "datumAsOf": "2026-10-09",
+        "location": "Reserve Assets and Investment Allocation; Oct 9, 2026 2:00 PM UTC update",
+        "excerpt": "Cash 5.9%; Treasury 94.1%. Treasuries include money-market funds comprised of T-bill ladders with less than 3-month duration.",
+        "assertion": "The updated two-bucket allocation does not disclose deposit contractual tenor or a maximum maturity covering all direct Treasury and MMF holdings."
+      }
+    },
+    {
+      "_order": 2541,
+      "id": "source:9a51819a4a347769dccec513",
+      "value": {
+        "url": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": null,
+        "location": "Solana Explorer Bridge program page",
+        "excerpt": "Transaction History | BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm - Loading",
+        "assertion": "The page is a client-rendered shell in this read: it serves no server-rendered verified source, upgrade-authority inventory or instruction surface for the closed Bridge program whose ProgramData names the single-key upgrader."
+      }
+    },
+    {
+      "_order": 2542,
+      "id": "source:c42ce49d9a559f7799cc3599",
+      "value": {
+        "url": "https://reserves.bridge.xyz/cash",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Bridge CASH transparency page (page last updated Oct 30, 2026, 10:50 AM UTC)",
+        "excerpt": "CASH Total Supply in Circulation 129,351,956. Reserve Assets $129,973,335. $621,379 overcollateralized (100.48% collateralized). $9,055,702 Cash 7.0%; $120,297,526 Treasury 93.0%. Chains: Solana, HyperEVM.",
+        "assertion": "The transparency page publishes supply, reserve allocation and overcollateralization with an update timestamp. It publishes no incident-state determination, controller roster, program authorization policy or execution-scope inventory."
+      }
+    },
+    {
+      "_order": 2882,
+      "id": "source:7fcd8b54d302a1c0651a472f",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs",
+        "observedAt": "2026-11-06T19:27:18Z",
+        "datumAsOf": "2026-11-06",
+        "location": "Destination rails / USD Same Day ACH",
+        "excerpt": "Please note the same day ACH transaction limit is $1 million and availability depends on the recipient bank.",
+        "assertion": "Bridge publishes a per-transaction ACH ceiling and recipient-bank condition, alongside cutoff-based settlement statements; it does not quantify CASH-specific funded aggregate capacity. The page's own dateModified is 2026-11-06T02:53:09.131Z."
+      }
+    },
+    {
+      "_order": 2883,
+      "id": "source:c3606723ad9855cae3bbe077",
+      "value": {
+        "url": "https://help.phantom.com/articles/cash-general-faq-44800866087443",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": null,
+        "location": "Cash FAQ / Bridge partner",
+        "excerpt": "Bridge is Phantom's payments partner and powers bank deposits and withdrawals.",
+        "assertion": "Phantom identifies Bridge as the partner for the CASH bank deposit and withdrawal workflow."
+      }
+    },
+    {
+      "_order": 2884,
+      "id": "source:d89840bf5f2ecea561e0bc15",
+      "value": {
+        "url": "https://www.usecash.xyz/",
+        "observedAt": "2026-11-06T19:27:24Z",
+        "datumAsOf": null,
+        "location": "CASH / fully backed and regulated",
+        "excerpt": "Every CASH is redeemable ①:① for USD via Bridge",
+        "assertion": "The CASH issuer-linked surface identifies the CASH-to-USD Bridge redemption route; reserves are backing, not a quantified execution facility."
+      }
+    },
+    {
+      "_order": 2885,
+      "id": "source:8dcc2d5bbaa189736ff72017",
+      "value": {
+        "url": "https://withbridge.com/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-11-06T19:31:16Z",
+        "datumAsOf": null,
+        "location": "Stablecoin terms / section 5.11",
+        "excerpt": "the right to redeem Bridge Stablecoins for an equivalent amount of U.S. dollars from Bridge so long as the holder of such Bridge Stablecoins is eligible to, and does, become a User.",
+        "assertion": "The governing issuer terms establish an eligibility-conditioned redemption right; section 3 retains compliant-order processing timing and external-delay qualifications."
+      }
+    },
+    {
+      "_order": 3272,
+      "id": "source:ee56afd254c9313b21e9dc68",
+      "value": {
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-07T01:43:22Z",
+        "datumAsOf": "2026-12-07T01:43:22Z",
+        "location": "Finalized Solana Account Archive slot 478405175 (blockhash ESuisvYx2ABR3onEnLQBEhedGADTzqbXYvThDZbUK662)",
+        "excerpt": "CASH mint mintAuthority=HJT2TXrhbWta2ax7V86vcnmX7ZmAVzua4v2yrGwchXB7; Bridge program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm ProgramData H79WsaPgtctdpmhykRQZ91r8HNr5uqxUWEBe6DZXuhMu (space=1377853) upgradeAuthority=76m8dWSAYTuNWMfZS5tR1Az8sYnCGkEJ8WYWJhxAhQ5Q (System Program-owned, executable=false, space=0).",
+        "assertion": "Pinned exact-slot Solana reads confirm the single-key upgrade authority remains unchanged on the closed-source Bridge program; on-chain account state provides no instruction-surface source or off-chain signer-policy inventory."
+      }
+    },
+    {
+      "_order": 3273,
+      "id": "source:2fbf0908e621fd3d98b86082",
+      "value": {
+        "url": "https://reserves.bridge.xyz/cash",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Bridge CASH reserve transparency page",
+        "excerpt": "HTTP 200 transparency page publishes live reserve totals and chain overview without publishing Bridge Solana program source code, IDL, upgrade-authority policy, or cross-program execution scope.",
+        "assertion": "The issuer transparency surface does not disclose the closed Bridge Solana program instruction surface or upgrade-key reach inventory."
+      }
+    },
+    {
+      "_order": 3274,
+      "id": "source:ef2c0acb61b9dc0e6f788542",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/overview.md",
+        "observedAt": "2026-12-07T01:44:00Z",
+        "datumAsOf": null,
+        "location": "Bridge Open Issuance overview documentation",
+        "excerpt": "Bridge manages the complete token lifecycle through Open Issuance APIs without publishing source code, IDL, or per-program instruction/authority inventories for Solana program BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm.",
+        "assertion": "Issuer documentation does not disclose the instruction surface, mutable targets, or permission closure required for a complete Solana executionScope."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1806,
+      "id": "surface:b825798293794414f1be40e8",
+      "value": "https://reserves.bridge.xyz/cash"
+    },
+    {
+      "_order": 3402,
+      "id": "surface:f89ec63adee07079aba40e34",
+      "value": "https://explorer.solana.com/address/BkP8vo1p69Wj1ZfduswNvyQvKEaMpRtXFY1bYdSmaQVm"
+    },
+    {
+      "_order": 3586,
+      "id": "surface:3fa7174cf6deb42eec4b9aff",
+      "value": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs"
+    },
+    {
+      "_order": 3587,
+      "id": "surface:5d2e1df6790b5a8a2117d42c",
+      "value": "https://help.phantom.com/articles/cash-general-faq-44800866087443"
+    },
+    {
+      "_order": 3588,
+      "id": "surface:88f84cf1ac96d7edddb3e520",
+      "value": "https://www.usecash.xyz/"
+    },
+    {
+      "_order": 3892,
+      "id": "surface:fbf1327f202469379bf4b0ef",
+      "value": "https://www.cashstable.com/"
+    }
+  ]
+}

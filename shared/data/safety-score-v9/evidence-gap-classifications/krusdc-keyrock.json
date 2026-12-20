@@ -1,0 +1,307 @@
+{
+  "entries": [
+    {
+      "_order": 671,
+      "id": "uw-krusdc-keyrock-230b3a57a35af04a",
+      "assetId": "krusdc-keyrock",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f0352c3f9d025c8040c4af93",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:29Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R65)",
+      "sourcesRefs": [
+        "source:f1afc1da04b548776c1b0d7a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dcb14c1887911a14600334ae",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:1d3d0d1f013887f5ea7c96d8",
+        "surface:d70f3f8d5b5cdb569c02dc5e",
+        "surface:307526bb67ce10c1adcbf086",
+        "surface:c76c0c5d54c8e7569d6fb37e"
+      ],
+      "rationale": "The exact protocol-position slice has no published bounded maximum cash liquidity horizon. Ordinary cash withdrawal depends on available USDC in the active Morpho market; borrower demand/repayment is open-ended and full source contains no contractual cash-settlement deadline. forceDeallocate can obtain an underlying position, not a cash-realization SLA. A current liquidity reading cannot be converted to a fixed maximum horizon."
+    },
+    {
+      "_order": 1007,
+      "id": "uw-krusdc-keyrock-3678c9168880036f",
+      "assetId": "krusdc-keyrock",
+      "scope": {
+        "componentKey": "control:mint-meta:krusdc-keyrock:bc03c96530b50307ef7a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:074fa1559a99f335f0ab2996",
+        "source:01fecdd1ccfb301cad4db4eb",
+        "source:77cb601ba6b0dcbaf91ac0fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e70f679dba007eee7c5787b6",
+        "surface:97afd66437357bcb00186bbf",
+        "surface:dcb14c1887911a14600334ae",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:63923716961b72173a204a3a",
+        "surface:a7da377ed9f7d4447556dd99",
+        "surface:3bcd5a20851971f7c98d88d2"
+      ],
+      "rationale": "keyCustody and independent-human/signing policy for Arc owner 0x3ab74ecc..., curator/allocator 0x26a17b96... and sentinel 0x4795276a... are not disclosed. Public roles and general Keyrock/Fordefi MPC association do not bind these exact controller keys. No independence or hardened custody is inferred from labels/EOAs. The missing offchain procedure is distinct from their established onchain role powers; retain typed questions."
+    },
+    {
+      "_order": 1008,
+      "id": "uw-krusdc-keyrock-f702c9134c603b8c",
+      "assetId": "krusdc-keyrock",
+      "scope": {
+        "componentKey": "control:mint-meta:krusdc-keyrock:40da881dd74e60c6b7e4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:074fa1559a99f335f0ab2996",
+        "source:01fecdd1ccfb301cad4db4eb",
+        "source:77cb601ba6b0dcbaf91ac0fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e70f679dba007eee7c5787b6",
+        "surface:97afd66437357bcb00186bbf",
+        "surface:dcb14c1887911a14600334ae",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:63923716961b72173a204a3a",
+        "surface:a7da377ed9f7d4447556dd99",
+        "surface:3bcd5a20851971f7c98d88d2"
+      ],
+      "rationale": "keyCustody and independent-human/signing policy for Arc owner 0x3ab74ecc..., curator/allocator 0x26a17b96... and sentinel 0x4795276a... are not disclosed. Public roles and general Keyrock/Fordefi MPC association do not bind these exact controller keys. No independence or hardened custody is inferred from labels/EOAs. The missing offchain procedure is distinct from their established onchain role powers; retain typed questions."
+    },
+    {
+      "_order": 1009,
+      "id": "uw-krusdc-keyrock-41612c018b6b0a9a",
+      "assetId": "krusdc-keyrock",
+      "scope": {
+        "componentKey": "control:mint-meta:krusdc-keyrock:6b2632d44e91bdda707e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:074fa1559a99f335f0ab2996",
+        "source:01fecdd1ccfb301cad4db4eb",
+        "source:77cb601ba6b0dcbaf91ac0fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e70f679dba007eee7c5787b6",
+        "surface:97afd66437357bcb00186bbf",
+        "surface:dcb14c1887911a14600334ae",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:63923716961b72173a204a3a",
+        "surface:a7da377ed9f7d4447556dd99",
+        "surface:3bcd5a20851971f7c98d88d2"
+      ],
+      "rationale": "keyCustody and independent-human/signing policy for Arc owner 0x3ab74ecc..., curator/allocator 0x26a17b96... and sentinel 0x4795276a... are not disclosed. Public roles and general Keyrock/Fordefi MPC association do not bind these exact controller keys. No independence or hardened custody is inferred from labels/EOAs. The missing offchain procedure is distinct from their established onchain role powers; retain typed questions."
+    },
+    {
+      "_order": 1010,
+      "id": "r2-krusdc-keyrock-additional-sentinel-key-custody",
+      "assetId": "krusdc-keyrock",
+      "scope": {
+        "componentKey": "control:mint-meta:krusdc-keyrock:05daeb147e418c420d59",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T14:09:37Z",
+      "reviewer": "FixR2_KrusdcKeyrock",
+      "sourcesRefs": [
+        "source:4b80f09db4e15581b827c150",
+        "source:cd535e22ee7aa25d7e92b89d",
+        "source:615a2f40ee9e044e72800f6f",
+        "source:ee8733cf1e3742b596f9d28f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c218caca96ec7904ce1571b1",
+        "surface:307526bb67ce10c1adcbf086",
+        "surface:63923716961b72173a204a3a",
+        "surface:97afd66437357bcb00186bbf"
+      ],
+      "rationale": "Actual key custody and independent-human/signing policy for additional Arc sentinel 0x0e6eb8ede1eb2bdabcf7eae00fbf1a6bacc73a30 are not disclosed on the reviewed exact-vault role and general Keyrock/Fordefi surfaces. This matches the separate scoped custody question already retained for this controller. Its restriction-only sentinel powers and lack of mint or cap-increase rights do not disclose offchain custody, just as for the first sentinel. No independence, hardened custody or expanded authority is inferred; the underlying question remains open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 705,
+      "id": "source:f1afc1da04b548776c1b0d7a",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T23:18:29Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "Docs disclose liquidity-dependent cash exits and emergency in-kind positions, but no finite maximum cash realization horizon for the lender position."
+      }
+    },
+    {
+      "_order": 1054,
+      "id": "source:074fa1559a99f335f0ab2996",
+      "value": {
+        "url": "https://app.morpho.org/arc/vault/0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Core roles",
+        "excerpt": "| owner | 0x3ab74ECC34760C0A81F55e0001Be6068Dcf1Cc04 |",
+        "assertion": "Exact vault ownership/curation is published; no key-custody or approval policy accompanies its role addresses."
+      }
+    },
+    {
+      "_order": 1055,
+      "id": "source:01fecdd1ccfb301cad4db4eb",
+      "value": {
+        "url": "https://www.fordefi.com/",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Customer Stories",
+        "excerpt": "Keyrock Chooses Fordefi’s DeFi Wallet & Security Platform",
+        "assertion": "Fordefi discloses a general Keyrock customer relationship, not custody binding for the Arc owner, curator/allocator or sentinel key."
+      }
+    },
+    {
+      "_order": 1056,
+      "id": "source:77cb601ba6b0dcbaf91ac0fc",
+      "value": {
+        "url": "https://keyrock.com/terms-and-conditions/",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Operational Risk",
+        "excerpt": "The security of assets deposited with Keyrock is crucial to Keyrock. Therefore Keyrock takes a range of measures to ensure security.",
+        "assertion": "General security terms do not disclose procedures for this exact vault controller trio."
+      }
+    },
+    {
+      "_order": 1057,
+      "id": "source:4b80f09db4e15581b827c150",
+      "value": {
+        "url": "https://blue-api.morpho.org/graphql",
+        "observedAt": "2026-10-15T14:09:11Z",
+        "datumAsOf": null,
+        "location": "vaultV2ByAddress(address:0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123,chainId:5042).sentinels",
+        "excerpt": "0x0E6eB8eDE1Eb2BdabcF7EAE00fbF1a6bAcc73A30; blockNumber 25933972; timestamp 1791986915",
+        "assertion": "The exact-vault role roster publishes this additional sentinel's identity and appointment, not an exact-key custody or human approval policy."
+      }
+    },
+    {
+      "_order": 1058,
+      "id": "source:cd535e22ee7aa25d7e92b89d",
+      "value": {
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-10-15T14:08:40Z",
+        "datumAsOf": "2026-10-15T13:51:09Z",
+        "location": "Arc block 26102000, hash 0x7a0d7cde9274fe277f2c1555c8400afe34e86376b559331dedbf22e5da26c52a; exact-vault isSentinel and controller eth_getCode",
+        "excerpt": "isSentinel(0x0e6eb8ede1eb2bdabcf7eae00fbf1a6bacc73a30)=true; eth_getCode(0x0e6eb8ede1eb2bdabcf7eae00fbf1a6bacc73a30)=0x",
+        "assertion": "Onchain role identity and empty controller code establish neither actual key custody nor independent human signers or signing procedures."
+      }
+    },
+    {
+      "_order": 1059,
+      "id": "source:615a2f40ee9e044e72800f6f",
+      "value": {
+        "url": "https://www.fordefi.com/",
+        "observedAt": "2026-10-15T14:08:40Z",
+        "datumAsOf": null,
+        "location": "Customer Stories",
+        "excerpt": "Keyrock Chooses Fordefi’s DeFi Wallet & Security Platform",
+        "assertion": "The general Keyrock customer relationship does not bind the additional Arc sentinel key to Fordefi custody or a particular approval policy."
+      }
+    },
+    {
+      "_order": 1060,
+      "id": "source:ee8733cf1e3742b596f9d28f",
+      "value": {
+        "url": "https://keyrock.com/terms-and-conditions/",
+        "observedAt": "2026-10-15T14:08:40Z",
+        "datumAsOf": null,
+        "location": "Terms applicable to the Keyrock Group, 11.3 Operational Risk",
+        "excerpt": "The security of assets deposited with Keyrock is crucial to Keyrock. Therefore Keyrock takes a range of measures to ensure security.",
+        "assertion": "General security terms do not identify custody, human independence or signing procedures for this exact additional sentinel key."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1893,
+      "id": "surface:dcb14c1887911a14600334ae",
+      "value": "https://app.morpho.org/arc/vault/0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123"
+    },
+    {
+      "_order": 1894,
+      "id": "surface:1d3d0d1f013887f5ea7c96d8",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
+    },
+    {
+      "_order": 1895,
+      "id": "surface:d70f3f8d5b5cdb569c02dc5e",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x812b71c33ae5eafebae967c5670e37eca3cab0ac?fields=sources,compilation,runtimeBytecode"
+    },
+    {
+      "_order": 1896,
+      "id": "surface:307526bb67ce10c1adcbf086",
+      "value": "https://rpc.mainnet.arc.io"
+    },
+    {
+      "_order": 1897,
+      "id": "surface:c76c0c5d54c8e7569d6fb37e",
+      "value": "https://docs.morpho.org/learn/resources/risks/"
+    },
+    {
+      "_order": 2571,
+      "id": "surface:e70f679dba007eee7c5787b6",
+      "value": "https://keyrock.com/"
+    },
+    {
+      "_order": 2572,
+      "id": "surface:97afd66437357bcb00186bbf",
+      "value": "https://keyrock.com/terms-and-conditions/"
+    },
+    {
+      "_order": 2574,
+      "id": "surface:a7da377ed9f7d4447556dd99",
+      "value": "https://medium.com/fordefi/keyrock-chooses-fordefis-defi-wallet-security-platform-977a46e39c8a"
+    },
+    {
+      "_order": 2575,
+      "id": "surface:3bcd5a20851971f7c98d88d2",
+      "value": "https://www.amf-france.org/en/warnings/white-lists/casp/keyrock-fr-sas"
+    }
+  ]
+}

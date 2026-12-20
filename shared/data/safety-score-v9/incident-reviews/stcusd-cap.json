@@ -1,0 +1,212 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 713,
+      "reviewId": "inc5-stcusd-cap-megaeth-20261124",
+      "assetId": "stcusd-cap",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0x88887be419578051ff9f4eb6c858a951921d8888",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1767034035,
+      "windowEndSec": 1795479134,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a8444a0b77f1d5b6c06ea5d2",
+        "surface:dcdb0ffcadf3b337169c85d2",
+        "surface:08a113f216844ee0bb3354a7",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:85c243c3bd38f3098c63722f"
+      ],
+      "sourcesRefs": [
+        "source:ca53b9f709be06fc3619c8b5",
+        "source:65e4e4be0d6a6e12794ae94a",
+        "source:2a04135c215e96189ea2c505",
+        "source:73f9690ceac113c13c2788cb",
+        "source:e430dc43f4c6e425d6098aff",
+        "source:3a8428117281ed3f5c0ec225"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-stcusd-cap-megaeth-20261206 after Wave 2B bridge-control expansion on megaeth:0x88887be419578051ff9f4eb6c858a951921d8888."
+      }
+    },
+    {
+      "_order": 830,
+      "reviewId": "w2b-r2-stcusd-cap-megaeth-20261206",
+      "assetId": "stcusd-cap",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0x88887be419578051ff9f4eb6c858a951921d8888",
+        "controlIds": [
+          "stcusd-ethereum-oft-lockbox-timelock",
+          "stcusd-megaeth-oft-delegate-safe",
+          "stcusd-megaeth-oft-timelock"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1767034035,
+      "windowEndSec": 1796595211,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:cd3433fe2b594a28a4721f0e",
+        "surface:2054ff1b81461d76fee1a33f",
+        "surface:c6228e28d80e91bb86997c71"
+      ],
+      "sourcesRefs": [
+        "source:4e4fa573c729534da965455e",
+        "source:08cd92bfaab438e26d1d78fd"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3966,
+      "id": "source:ca53b9f709be06fc3619c8b5",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Cap / stcUSD (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Cap / stcUSD / cUSD matches; KelpDAO (2026-04-18) is excluded on MegaETH and Ethereum by pinned 2-of-2 -> 3-of-3 DVN archive reads."
+      }
+    },
+    {
+      "_order": 3967,
+      "id": "source:65e4e4be0d6a6e12794ae94a",
+      "value": {
+        "label": "Pinned MegaETH stcUSD OFT and Ethereum adapter creation, state, bidirectional KelpDAO 3-bracket DVN reads, and 50k-block log scans",
+        "url": "https://mainnet.megaeth.com/rpc",
+        "observedAt": "2026-11-24T00:13:00Z",
+        "location": "MegaETH blocks 4237024, 10087789, 13716589, 16394989, 32682123 [logs 32632124..32682123] and Ethereum blocks 24601854, 24906616, 25129129, 26481267 [logs 26431268..26481267]",
+        "excerpt": "MegaETH stcUSD OFT 0x88887be419578051ff9f4eb6c858a951921d8888 created at block 4237024 (2025-12-29T18:47:15Z, hash 0x3f22c5d0...). At block 32682123 (2026-11-24T00:12:14Z, hash 0xfce73370...): owner=0x0000000035a7744f94e6949431ce20ea77312a55, supply=1,254,154.2145 stcUSD, active bidirectional peering with Ethereum adapter 0x983aeaaa0d0426839158435c43725ea7f45d4137 (owner 0xd8236031... at Eth block 26481267), 0 admin logs in 50,000 blocks on both chains. KelpDAO 3-bracket reads on BOTH MegaETH and Ethereum confirm 2-of-2 (LayerZero Labs + Twinstake) on Mar 6-7 & Apr 18, hardened to 3-of-3 (+ Canary) by May 19."
+      }
+    },
+    {
+      "_order": 3968,
+      "id": "source:2a04135c215e96189ea2c505",
+      "value": {
+        "label": "Cap Protocol documentation and public disclosures",
+        "url": "https://docs.cap.app/",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Cap Protocol docs",
+        "excerpt": "Public Cap Protocol documentation and announcements disclose no stcUSD MegaETH LayerZero OFT compromise, unauthorized mint, or active bridge pause."
+      }
+    },
+    {
+      "_order": 3969,
+      "id": "source:e430dc43f4c6e425d6098aff",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels for MegaETH and Ethereum",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "megaeth.dvns and ethereum.dvns directories",
+        "excerpt": "Maps LayerZero Labs, Twinstake, and Canary DVN canonical addresses on both MegaETH and Ethereum."
+      }
+    },
+    {
+      "_order": 3970,
+      "id": "source:3a8428117281ed3f5c0ec225",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Cap / stcUSD (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML (333 entries)",
+        "excerpt": "Zero Cap / stcUSD entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 4423,
+      "id": "source:4e4fa573c729534da965455e",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (stcusd-cap, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for stcUSD / Cap / 0x88887be419578051ff9f4eb6c858a951921d8888 / 0x983aeaaa0d0426839158435c43725ea7f45d4137",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4424,
+      "id": "source:08cd92bfaab438e26d1d78fd",
+      "value": {
+        "label": "Pinned MegaETH & Ethereum stcUSD OFT lockbox/delegate reads (2026-12-06)",
+        "url": "https://mainnet.megaeth.com/rpc",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "MegaETH block 33798200 & Ethereum block 26574050 (hash 0x8ceb13724421436158b629797fdb4fbf7d73fbe88952b2056100bfe94fc68363)",
+        "excerpt": "Ethereum OFTLockboxUpgradeable 0x983aeaaa... locks 1,280,829.27 stcUSD under 86,400s TimelockController (3-of-5 Cap Safe); MegaETH OFT enforces 3-of-3 DVNs with 3-of-5 delegate Safe and 86,400s owner Timelock."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2014,
+      "id": "surface:a8444a0b77f1d5b6c06ea5d2",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.cap.app/",
+        "finding": "Cap Protocol documentation (docs.cap.app) and public announcements reviewed on 2026-11-24 for stcUSD, cUSD, MegaETH, LayerZero OFT, pause, exploit, or hack disclosures. Zero adverse bridge control incidents, unauthorized mints, or active halts disclosed; public docs are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2015,
+      "id": "surface:dcdb0ffcadf3b337169c85d2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) searched for Cap, stcUSD, cUSD, MegaETH, LayerZero, and 0x88887be419578051ff9f4eb6c858a951921d8888. Zero Cap/stcUSD matches; KelpDAO (2026-04-18) is excluded by pinned bidirectional multi-DVN archive reads."
+      }
+    },
+    {
+      "_order": 2016,
+      "id": "surface:08a113f216844ee0bb3354a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Cap, stcUSD, and cUSD. Zero matching entries; KelpDAO (2026-04-18) excluded by pinned bidirectional multi-DVN archive reads."
+      }
+    },
+    {
+      "_order": 2017,
+      "id": "surface:85c243c3bd38f3098c63722f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://megaeth.blockscout.com/address/0x88887be419578051ff9f4eb6c858a951921d8888",
+        "finding": "Creation pinned at MegaETH block 4237024 (2025-12-29T18:47:15Z, hash 0x3f22c5d0d55d...). Bounded 50,000-block eth_getLogs over [32632124, 32682123] via https://mainnet.megaeth.com/rpc and Ethereum [26431268, 26481267] via Alchemy returned 0 admin/pause/peer matches on both chains (bounded empty results, not lifetime proof). Pinned MegaETH block 32682123 (2026-11-24T00:12:14Z, hash 0xfce73370b708...): owner=0x0000000035a7744f94e6949431ce20ea77312a55, supply=1,254,154.2145 stcUSD, peered to Ethereum adapter 0x983aeaaa0d0426839158435c43725ea7f45d4137 (confirmed peered back at Eth block 26481267, hash 0x1ece10c1...). KelpDAO 3-bracket archive reads on BOTH MegaETH (10087789, 13716589, 16394989) and Ethereum (24601854, 24906616, 25129129) prove 2-of-2 required DVNs (LayerZero Labs + Twinstake) on Mar 6-7 & Apr 18, hardened to 3-of-3 (+ Canary) by May 19."
+      }
+    },
+    {
+      "_order": 2411,
+      "id": "surface:cd3433fe2b594a28a4721f0e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for stcUSD / Cap / 0x88887be419578051ff9f4eb6c858a951921d8888 / 0x983aeaaa0d0426839158435c43725ea7f45d4137; zero bridge-control, minter, or upgrade compromise records matched across [stcusd-ethereum-oft-lockbox-timelock, stcusd-megaeth-oft-delegate-safe, stcusd-megaeth-oft-timelock]."
+      }
+    },
+    {
+      "_order": 2412,
+      "id": "surface:2054ff1b81461d76fee1a33f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.megaeth.com/rpc",
+        "finding": "Ethereum OFTLockboxUpgradeable 0x983aeaaa... locks 1,280,829.27 stcUSD under 86,400s TimelockController (3-of-5 Cap Safe); MegaETH OFT enforces 3-of-3 DVNs with 3-of-5 delegate Safe and 86,400s owner Timelock."
+      }
+    },
+    {
+      "_order": 2413,
+      "id": "surface:c6228e28d80e91bb86997c71",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.layerzero.network/v2/developers/evm/oapp/overview",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Cap / stcUSD / MegaETH LayerZero OFT bridge incidents."
+      }
+    }
+  ]
+}

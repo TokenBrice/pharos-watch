@@ -1,0 +1,135 @@
+{
+  "overlays": [
+    {
+      "_order": 323,
+      "assetId": "mhyper-midas",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Midas Final Terms mHYPER (11 Aug 2025; re-opened 2026-07-28; market-neutral Underlying; best-efforts NAV redemption; Custodian/Collateral/Security Agent n/a; 0.50% redemption fee)",
+          "url": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/Rh0tXsofDB8UQWaklyuE/Midas_Final_Terms_mHYPER_2025.pdf"
+        },
+        {
+          "label": "Midas KID mHYPER (risk class 7/7; total-loss stress; qualified subordination; no deposit scheme)",
+          "url": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/0mtdYQ1fSELYbNqAP9jd/KID_mHYPER.pdf"
+        },
+        {
+          "label": "Midas legal product documentation index for mHYPER (Final Terms / KID / prospectus links)",
+          "url": "https://docs.midas.app/resources/legal-product-documentation/mhyper"
+        },
+        {
+          "label": "Midas Attestation Engine docs — mHYPER POR feed table (Hyperithm NAV, vLayer, Chainlink CRE, LlamaRisk/Canary; allocation snapshot Planned via 1Token APIs)",
+          "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/midas-attestation-engine"
+        },
+        {
+          "label": "Midas Attestation Engine (docs.midas.app mirror; general SAVE architecture)",
+          "url": "https://docs.midas.app/transparency/the-midas-attestation-engine"
+        },
+        {
+          "label": "Midas blog Introducing the Midas Attestation Engine (2026-03-18; dashboards starting with mHYPER; Chainlink/LlamaRisk/vlayer/Canary)",
+          "url": "https://blog.midas.app/introducing-the-midas-attestation-engine/"
+        },
+        {
+          "label": "midas-apps/midas-por-verifier README (known proofId mhyper-por 0xac9a…da7a; SaveRegistry 0x2D6e…809d)",
+          "url": "https://github.com/midas-apps/midas-por-verifier/blob/main/README.md"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — SaveRegistryWithClaim proofExists/name/latestAttestation/getAllVerifications, mHYPER totalSupply, mHYPER/USD latestRoundData at block 25627252",
+          "url": "https://ethereum.publicnode.com"
+        },
+        {
+          "label": "Midas Wallet and Transaction Security (Fordefi + Fireblocks MPC; policy engine; Blockaid; dual-control whitelist)",
+          "url": "https://docs.midas.app/security/wallet-and-transaction-security"
+        },
+        {
+          "label": "Midas Strategy Rules (MPC Workspace, Approver Quorum, Midas-controlled whitelist, emergency unwind instructions)",
+          "url": "https://docs.midas.app/investment-risk-management/strategy-rules"
+        },
+        {
+          "label": "Midas Risk Monitoring (1Token PMS; IM/MM and market-neutrality surveillance; credit/depeg stress scenarios; platform-level, not mHYPER numeric buffers)",
+          "url": "https://docs.midas.app/investment-risk-management/risk-monitoring"
+        },
+        {
+          "label": "Fordefi customer story — Midas DeFi-native custody (tri-party MPC; Hyperithm named among managers; 2025-08-19)",
+          "url": "https://www.fordefi.com/customer-stories/how-midas-brings-tokenized-investment-opportunities-on-chain-with-fordefis-defi-native-custody-2ti85"
+        },
+        {
+          "label": "Midas Issuance & Redemption (instant vs standard 1–7 business day queue)",
+          "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/issuance-and-redemption"
+        },
+        {
+          "label": "Midas Staked Liquidity (MSL) atomic instant redemption architecture",
+          "url": "https://docs.midas.app/liquidity-and-composability/midas-staked-liquidity-msl"
+        },
+        {
+          "label": "Midas Pricing of the mToken (NAV formula; multi-party checks; Market Disruption Event pause)",
+          "url": "https://docs.midas.app/transparency/pricing-of-the-mtoken"
+        },
+        {
+          "label": "Midas Legal Structure (German Issuer Setup = contractual strategy exposure without Lux statutory compartment ring-fence)",
+          "url": "https://docs.midas.app/legal/legal-structure"
+        },
+        {
+          "label": "Hyperithm Compound DAO TMC RFP response (mHYPER as delta-neutral funding/RWA/IR arbitrage; public wallets/attested NAV claims; proposed srm/jr tranches not used as base-mHYPER metrics)",
+          "url": "https://www.comp.xyz/t/request-for-proposals-rfp-compound-dao-treasury-management-program/7867"
+        },
+        {
+          "label": "DefiLlama RWA asset mHYPER (market-neutral stablecoin strategies; Chainlink PoR note; continuous Attestation Engine)",
+          "url": "https://defillama.com/rwa/asset/mHYPER"
+        },
+        {
+          "label": "LlamaCoins price pin ethereum:0x9b55…91b9 mHYPER ~1.11599565",
+          "url": "https://coins.llama.fi/prices/current/ethereum:0x9b5528528656dbc094765e2abb79f293c21191b9"
+        },
+        {
+          "label": "Midas mHYPER product page (JS/CF-walled at research; Final Terms cite public wallets here)",
+          "url": "https://midas.app/mhyper"
+        }
+      ],
+      "notes": "Wave-8 GROK-RESEARCH phase-1 mechanism packet for mhyper-midas (synthetic-delta-neutral). Write-time re-open 2026-07-28: Final Terms PDF HTTP 200 with market-neutral Underlying and Collateral/Security Agent n/a; Attestation Engine markdown confirms mHYPER POR table; Fordefi case study and wallet/strategy-rules pages re-resolved; eth_call pin at block 25627252 as above. Metrics: all three SDN metrics honestly unavailable (mandate is market-neutral but no measured hedgeCoverageRatio, marginBufferPct, or lossAbsorptionShare). Components graded limited only where dual sources support posture: venueAndCustody (Midas MPC docs + Fordefi third-party case study), hedgeReconciliation (attestation docs + on-chain mhyper-por + por-verifier README; not adequate because allocation still planned and on-chain verification at pin is same-address as attestor), unwindCapacity (Final Terms redemption + MSL/issuance docs). fundingBasisStress, marginAndLiquidation, and lossAbsorption left empty rather than weak-from-missing-evidence (no mHYPER-specific dual-sourced stress/margin design or quantified absorption pool for base token). Coin metadata claiming Security Agent lien is contradicted by product Final Terms n/a and is not used. 2026-07-29 candidate: fundingBasisStress is limited because the product mandate includes funding-rate arbitrage and Midas documents platform surveillance and credit/depeg stress scenarios, without an mHYPER-specific threshold or result. marginAndLiquidation is limited because Midas documents IM/MM and market-neutrality monitoring plus leverage rules, without product-level margin headroom. lossAbsorption is weak from positive binding evidence: the mHYPER Final Terms state Collateral and Security Agent are not applicable, while the KID states the qualified-subordinated debt claim has no deposit protection and can suffer total loss. This does not create a numeric zero; lossAbsorptionShare remains null and unavailable, as do the other required metrics.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Metric applies: Final Terms dated 11 Aug 2025 define the Underlying as a crypto-denominated stablecoin yield strategy dynamically allocating to market-neutral opportunities across on-chain markets (spot, lending, arbitrage, derivatives, token rewards); Hyperithm's Compound DAO RFP response independently describes mHYPER as a delta-neutral yield strategy generating returns via funding-rate, RWA, and interest-rate arbitrage across DeFi and centralized venues. No reconciled hedge notional, net delta, long-vs-short inventory, or independent deltaNeutral/overCollateralized boolean is published for mHYPER. Searched and re-opened: Final Terms PDF (no hedge-ratio field); Midas Attestation Engine docs (mHYPER POR feed anchors Hyperithm-disclosed NAV via vLayer/IPFS/Chainlink CRE with LlamaRisk/Canary listed as verifiers — allocation snapshot still 'Planned via 1Token APIs', not a measured hedge ratio); on-chain SaveRegistryWithClaim mhyper-por (attestation hash only; no decodeable coverage ratio); mHYPER/USD oracle (NAV price only); Midas risk-monitoring and strategy-rules pages (platform IM/MM and market-neutrality monitoring policy, no product-level ratio); Fordefi Midas custody case study; midas.app/mhyper and midas.app/transparency (JS/CF-walled, no scrapeable position table); DefiLlama RWA mHYPER notes; Hyperithm Compound post; CoinGecko midas-mhyper. Do not treat market-neutral mandate prose as measured hedgeCoverageRatio=1.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/Rh0tXsofDB8UQWaklyuE/Midas_Final_Terms_mHYPER_2025.pdf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Metric applies: strategy mandate includes derivatives/lending (Final Terms) and risk-monitoring docs describe platform-level Initial/Maintenance Margin (IM/MM) ratio surveillance and leverage limits across Midas products. No mHYPER-specific published excess-margin headroom, maintenance-margin utilization, exchange margin balances, or system overcollateralization (reserves vs token liability) figure usable as marginBufferPct. On-chain mHYPER/USD is a NAV feed (1.11599565 at pin), not excess collateral over liabilities; Final Terms list Custodian/Collateral/Security Agent as n/a for this product. Same search surfaces as hedgeCoverageRatio plus KID_mHYPER.pdf (risk class 7/7; stress scenario total loss) and risk-monitoring page — none disclose a numeric buffer.",
+          "sourceUrl": "https://docs.midas.app/investment-risk-management/risk-monitoring"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Metric applies: synthetic/market-neutral strategies have funding, liquidation, venue, and credit loss paths. Issuer Final Terms set Collateral = n/a and Security Agent = n/a for mHYPER; tokenholders hold a qualified subordinated debt claim with no deposit-protection scheme (KID). No dedicated insurance fund, reserve-fund USD balance, junior first-loss pool size relative to mHYPER supply, or other quantified loss-absorption layer is published for the base mHYPER certificate. Hyperithm's Compound RFP describes a proposed srmHYPER/jrmHYPER senior/junior tranche structure with manager-seeded junior capital — that is a separate proposed tranche product, not a measured absorption share for outstanding mHYPER supply, and is not used here. Searched Final Terms, KID, legal-structure (German Issuer Setup contractual exposure), attestation engine, risk-monitoring, pricing docs, Fordefi case study, Compound RFP, DefiLlama notes — no numeric lossAbsorptionShare surface.",
+          "sourceUrl": "https://content.gitbook.com/content/MndxFHqGeA4nzBBeKDTV/blobs/Rh0tXsofDB8UQWaklyuE/Midas_Final_Terms_mHYPER_2025.pdf"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

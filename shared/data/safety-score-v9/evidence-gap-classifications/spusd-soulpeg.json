@@ -1,0 +1,246 @@
+{
+  "entries": [
+    {
+      "_order": 461,
+      "id": "uw-spusd-soulpeg-5683d9d3c65d5f8c",
+      "assetId": "spusd-soulpeg",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:beea578aac1916624f3238d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc4456dd2b39ed8e5e02f15a",
+        "surface:60008e1fdf4540c8c5778fe2",
+        "surface:86079423b7eae2338c8bae42",
+        "surface:2ee25c4bbc193ac50dabfb9c",
+        "surface:d95e732169d8e09c8ed7a8c1",
+        "surface:ddc1352b8f13ba48ddd3efa3",
+        "surface:8cd1752bd73ccc8ed746aedb",
+        "surface:87db10b9ff9357252a50f2fb",
+        "surface:baed51873e157f190b9e3c0e",
+        "surface:b3d54c9c3eceea18ba6a2dcc"
+      ],
+      "rationale": "No whole-supply financial reconciliation regime/cadence is published in issuer docs, audit-status page or actual live underlying source. Daily deposit/mint counters and cumulative totalUSDCDeposited are not all-current-reserve reconciliation; getProtocolStats exposes only local USDC balance. At BSC block 125567996/hash 0x649a04431420960519fc04160d723856e2324dd4c6c50b2ecbc095110ac32ecf, ERC1967 slot points to this verified implementation. Documentation's Venus architecture is not itself financial evidence."
+    },
+    {
+      "_order": 840,
+      "id": "uw-spusd-soulpeg-603c636d27d721cc",
+      "assetId": "spusd-soulpeg",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3c132b5a1cb7aeea74e6183d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:23:10Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R48)",
+      "sourcesRefs": [
+        "source:62dc0f39890f02f269d21104",
+        "source:dac3ecae837e276251bfa950",
+        "source:5506d49b9f435e003a349a94"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc4456dd2b39ed8e5e02f15a",
+        "surface:48256acaba61d924cbf7bfea",
+        "surface:fc906f38d3da0f37a9da5ff1",
+        "surface:60008e1fdf4540c8c5778fe2",
+        "surface:f1fbb4ab46c0264a84ad8913",
+        "surface:d95e732169d8e09c8ed7a8c1",
+        "surface:2ee25c4bbc193ac50dabfb9c",
+        "surface:86079423b7eae2338c8bae42",
+        "surface:ddc1352b8f13ba48ddd3efa3",
+        "surface:baed51873e157f190b9e3c0e"
+      ],
+      "rationale": "The exact whole-position liquidityHorizon of the sUSDC receipt backing SPUSD is not disclosed. Wrapper conversion is instant only into the same receipt; it is not final USDC realization. Lifecycle docs and the pinned current implementation restrict USDC redemption to an owner/operator and require sufficient reserves. Terms, strategy/security docs, monitoring and audit surfaces publish no contractual operator SLA or entire-book realization maximum. This C is for that undisclosed service/liquidity bound, not observable code, roles, balances or lock times."
+    },
+    {
+      "_order": 2137,
+      "id": "spusd-soulpeg-exit-output-20261123",
+      "assetId": "spusd-soulpeg",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:spusd-soulpeg:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:60d6ada2d9bc3ef0f0899646",
+        "source:f523531452aea75a7206fa76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:60008e1fdf4540c8c5778fe2",
+        "surface:693e7424e1e85ec3c79dda6c",
+        "surface:f1fbb4ab46c0264a84ad8913",
+        "surface:48256acaba61d924cbf7bfea"
+      ],
+      "rationale": "No same-notional USD output valuation or holder-exercisable USDC payout is published for the SPUSD unwrap route. StUSDCWrapper.unwrap() (0x0e8fB2E774b827711e0F86069931C1321113238e) converts SPUSD 1:1 into soulbound sUSDC (asset:susdc-soulpeg), which is not a tracked or market-priced stablecoin. Per SoulPeg's token-lifecycle documentation, converting sUSDC back to USDC via earlyRedeem() is strictly owner-controlled and contingent on sufficient USDC reserves, with no published NAV, holder redemption right, or executable USD payout valuation."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 515,
+      "id": "source:beea578aac1916624f3238d2",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0x6cb98d3d1a46941aecfa6aa9f048377b985e49df?fields=all",
+        "observedAt": "2026-10-03T22:56:07Z",
+        "datumAsOf": null,
+        "location": "contracts/StakeableAssetImpl.sol getProtocolStats and rewardMint",
+        "excerpt": "contractUSDCBalance = USDC.balanceOf(address(this));",
+        "assertion": "The verified live sUSDC implementation exposes local USDC balance and counters; operator reward minting has no USDC transfer. It discloses no independent whole-SPUSD/sUSDC liability-to-strategy backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 945,
+      "id": "source:62dc0f39890f02f269d21104",
+      "value": {
+        "url": "https://docs.soulpeg.io/docs/protocol/token-lifecycle",
+        "observedAt": "2026-10-05T00:20:00Z",
+        "datumAsOf": null,
+        "location": "5. Redemption",
+        "excerpt": "This process is strictly owner-controlled and requires the protocol to hold sufficient USDC reserves.",
+        "assertion": "sUSDC-to-USDC redemption is discretionary and reserve-dependent; no whole-position completion maximum is stated."
+      }
+    },
+    {
+      "_order": 946,
+      "id": "source:dac3ecae837e276251bfa950",
+      "value": {
+        "url": "https://www.soulpeg.io/terms",
+        "observedAt": "2026-10-05T00:18:49Z",
+        "datumAsOf": "2026-08-17",
+        "location": "2. Description of Service",
+        "excerpt": "SoulPeg is a decentralized staking protocol that allows users to lock USDC tokens and receive sUSDC (soulbound USDC) tokens in return.",
+        "assertion": "The governing service terms describe the receipt, not an enforceable full-receipt realization or reserve-unwind SLA."
+      }
+    },
+    {
+      "_order": 947,
+      "id": "source:5506d49b9f435e003a349a94",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0x6cb98d3d1a46941aecfa6aa9f048377b985e49df?fields=all",
+        "observedAt": "2026-10-05T00:11:35Z",
+        "datumAsOf": null,
+        "location": "contracts/StakeableAssetImpl.sol:252-264; BSC block 125770233",
+        "excerpt": "function earlyRedeem(address user,uint256 amount) external onlyOperatorOrOwner nonReentrant",
+        "assertion": "Current proxy implementation/runtime was pinned and matched; the redemption call is privileged, not a holder-enforceable settlement maximum."
+      }
+    },
+    {
+      "_order": 3051,
+      "id": "source:60d6ada2d9bc3ef0f0899646",
+      "value": {
+        "url": "https://docs.soulpeg.io/docs/spusd/how-to-wrap",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Unwrapping SPUSD to sUSDC / Wrapper Contract Methods",
+        "excerpt": "function unwrap(uint256 amount) external ... Unwrap SPUSD to sUSDC ... Your sUSDC will be returned to your wallet",
+        "assertion": "The public StUSDCWrapper.unwrap() route outputs only the soulbound receipt token sUSDC (asset:susdc-soulpeg), not USDC or a priceable USD asset."
+      }
+    },
+    {
+      "_order": 3052,
+      "id": "source:f523531452aea75a7206fa76",
+      "value": {
+        "url": "https://docs.soulpeg.io/docs/protocol/token-lifecycle",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "Section 5. Redemption",
+        "excerpt": "If early exit is required, admins may invoke earlyRedeem() to burn sUSDC from a user and return an equal amount of USDC. This process is strictly owner-controlled and requires the protocol to hold sufficient USDC reserves.",
+        "assertion": "Conversion from sUSDC to USDC is strictly owner-controlled via admin earlyRedeem() and contingent on undisclosed USDC reserves; SoulPeg publishes no holder-exercisable same-notional USD output or redeemable NAV for sUSDC."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1331,
+      "id": "surface:fc4456dd2b39ed8e5e02f15a",
+      "value": "https://www.soulpeg.io/"
+    },
+    {
+      "_order": 1332,
+      "id": "surface:60008e1fdf4540c8c5778fe2",
+      "value": "https://docs.soulpeg.io/docs/spusd/overview"
+    },
+    {
+      "_order": 1333,
+      "id": "surface:86079423b7eae2338c8bae42",
+      "value": "https://docs.soulpeg.io/docs/whitepaper/security-model"
+    },
+    {
+      "_order": 1334,
+      "id": "surface:2ee25c4bbc193ac50dabfb9c",
+      "value": "https://docs.soulpeg.io/docs/protocol/analytics-monitoring"
+    },
+    {
+      "_order": 1335,
+      "id": "surface:d95e732169d8e09c8ed7a8c1",
+      "value": "https://docs.soulpeg.io/docs/protocol/contract-design"
+    },
+    {
+      "_order": 1336,
+      "id": "surface:ddc1352b8f13ba48ddd3efa3",
+      "value": "https://docs.soulpeg.io/docs/faq/audit-status"
+    },
+    {
+      "_order": 1337,
+      "id": "surface:8cd1752bd73ccc8ed746aedb",
+      "value": "https://github.com/soulpeg-org/soulpeg-docs"
+    },
+    {
+      "_order": 1338,
+      "id": "surface:87db10b9ff9357252a50f2fb",
+      "value": "https://sourcify.dev/server/v2/contract/56/0xc603ef9cab5e4131c52f6b8bcf06cc0568c32a24?fields=all"
+    },
+    {
+      "_order": 1339,
+      "id": "surface:baed51873e157f190b9e3c0e",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x6cb98d3d1a46941aecfa6aa9f048377b985e49df?fields=all"
+    },
+    {
+      "_order": 1340,
+      "id": "surface:b3d54c9c3eceea18ba6a2dcc",
+      "value": "https://bsc-dataseed.bnbchain.org"
+    },
+    {
+      "_order": 2371,
+      "id": "surface:48256acaba61d924cbf7bfea",
+      "value": "https://www.soulpeg.io/terms"
+    },
+    {
+      "_order": 2372,
+      "id": "surface:fc906f38d3da0f37a9da5ff1",
+      "value": "https://www.soulpeg.io/privacy"
+    },
+    {
+      "_order": 2373,
+      "id": "surface:f1fbb4ab46c0264a84ad8913",
+      "value": "https://docs.soulpeg.io/docs/protocol/token-lifecycle"
+    },
+    {
+      "_order": 3711,
+      "id": "surface:693e7424e1e85ec3c79dda6c",
+      "value": "https://docs.soulpeg.io/docs/spusd/how-to-wrap"
+    }
+  ]
+}

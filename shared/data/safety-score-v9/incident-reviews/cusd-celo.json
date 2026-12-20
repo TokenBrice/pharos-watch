@@ -1,0 +1,540 @@
+{
+  "incidents": [
+    {
+      "_order": 4,
+      "incidentId": "cusd-celo-orbit-bridge-2023-12-31",
+      "assetId": "cusd-celo",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2023-12-31",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:cusd-celo:b080f6ebfc8a5d0bfbfd"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 10)",
+      "primarySources": [
+        {
+          "label": "Halborn (2024-01-08): Orbit Bridge hack of 2023-12-31, an estimated $82 million withdrawn from the protocol's wallets, believed to result from compromised private keys",
+          "url": "https://www.halborn.com/blog/post/explained-the-orbit-bridge-hack-december-2023",
+          "publishedAt": "2024-01-08"
+        }
+      ],
+      "finding": "Signer/private-key compromise on the Orbit Bridge rail that issues this Klaytn representation. On 2023-12-31, in the last hours of the year, an estimated $82 million was withdrawn from Orbit Bridge's wallets, which the analysis attributes to compromised private keys while noting other theories exist. Exact subject: the compiled bridge fact for the reviewed Orbit route (bridge-meta:cusd-celo:b080f6ebfc8a5d0bfbfd; route klaytn:0x08745bee17026ed2e0e39a98f81189b9e14ab1b3, 'Orbit Bridge oCUSD (minter identified; route semantics unresolved)'). The route review itself records unresolved route semantics and an unknown disposition, so this row binds only the operator/rail identity and does not assert how much oCUSD the bridge mints. No cUSD loss figure and no exposure share is published, so none is asserted. Unresolved at reviewedAt: the cited source contains no reimbursement, relaunch or reserve-restoration statement.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2024-01-08",
+        "summary": "No dated reimbursement, relaunch or reserve-restoration statement appears in the cited analysis. The latest verification of the remediation state is the 2024-01-08 analysis, which records the theft and the compromised-key explanation only.",
+        "sources": [
+          {
+            "label": "Halborn analysis of the December 2023 Orbit Bridge hack (2024-01-08)",
+            "url": "https://www.halborn.com/blog/post/explained-the-orbit-bridge-hack-december-2023",
+            "publishedAt": "2024-01-08"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 187,
+      "reviewId": "i12usdmb-cusd-celo-846d206e010745bef835-20261011",
+      "assetId": "cusd-celo",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x765de816845861e75a25fca122bb6898b8b1282a",
+        "controlIds": [
+          "cusd-celo-monad-ntt-manager",
+          "cusd-celo-monad-ntt-transceiver",
+          "cusd-celo-ntt-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:03:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I12USDmb)",
+      "windowStartSec": 1587586843,
+      "windowEndSec": 1791698629,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6f70d65af3e2a08a3b0493a4",
+        "surface:48e02cbc6d7e07d4a4f72482",
+        "surface:771f9def0775657a900ea355",
+        "surface:7454f5dc8d573dc41f153b27",
+        "surface:a7d4fc77cabe5ca6ebcd6893"
+      ],
+      "sourcesRefs": [
+        "source:e9a24e0190657e0c6f56bf76",
+        "source:39b0f27f6c726b4e114b09cc",
+        "source:6cbd50541db137dc08c64d6d",
+        "source:f7fa293e1d840aa2be62e09d",
+        "source:8322faa92d6fcadfb3fff8ba",
+        "source:fdc91cfb1e375a0779bb81ee",
+        "source:f18528c0ad15399f6bbaf8cd",
+        "source:338df0265f492df1380a7631",
+        "source:82af703cf3e4130e4476644e",
+        "source:735d2e7536b32dd844ce7893",
+        "source:96f7e0b647685046eefe74f5"
+      ]
+    },
+    {
+      "_order": 455,
+      "reviewId": "j11usd0-cusd-celo-79403d4c06efcbe1d852-20261011",
+      "assetId": "cusd-celo",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xbc69212b8e4d445b2307c9d32dd68e2a4df00115",
+        "controlIds": [
+          "cusd-celo-monad-ntt-manager",
+          "cusd-celo-monad-ntt-transceiver",
+          "cusd-monad-ntt-owner-safe",
+          "cusd-monad-spoke-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:39:29Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J11USD0)",
+      "windowStartSec": 1773075938,
+      "windowEndSec": 1791704369,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2ea9af261b69401f5acbf786",
+        "surface:48e02cbc6d7e07d4a4f72482",
+        "surface:771f9def0775657a900ea355",
+        "surface:7454f5dc8d573dc41f153b27",
+        "surface:84e5a76a4c2db663bdbc252e"
+      ],
+      "sourcesRefs": [
+        "source:dbda17ec537c2d6aae842c98",
+        "source:8b860b7da2fcb750277be538",
+        "source:33d56a0eb22a9476aa9e540f",
+        "source:409d2ca61ed47dd4357943ba",
+        "source:f5a6281b3ef11c6e3bd632b2",
+        "source:c389cd92b53f127c827f4b34",
+        "source:be629437a9634f09a065eca4",
+        "source:a4f7f95f33bb7ee3ad233862",
+        "source:1fba2e5a647b0bafb247fe3f",
+        "source:ced42ad5b363b359cf7efc93",
+        "source:e481bf7d3cf628a44bab4886",
+        "source:0a9fffdd424669c3ed26111b",
+        "source:086a53dee10f4b586b225ecd"
+      ]
+    },
+    {
+      "_order": 764,
+      "reviewId": "night-inc1-cusd-celo-ethereum-moss-20261123",
+      "assetId": "cusd-celo",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x9b9e2de4cb4ca479943f36dffc72c7253bb1f66a",
+        "controlId": "cusd-ethereum-moss-minter"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1625785211,
+      "windowEndSec": 1795475159,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f80dfa88bdde1f80972ab679",
+        "surface:7d5f4ea0af12d87e53a08b45",
+        "surface:d9c7d0ad69df126ca840208c",
+        "surface:a9d9933c31a3b0a480df8c1e"
+      ],
+      "sourcesRefs": [
+        "source:f97fc01d1d42d26ed91d81c8",
+        "source:a1f0292fa69ea9babc2a83d3",
+        "source:76623359a0cb68ba130c95cd",
+        "source:e9a99c09f23fbf60d2c29120",
+        "source:418b35db72e39420a0898ebf"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 820,
+      "id": "source:e9a24e0190657e0c6f56bf76",
+      "value": {
+        "label": "Pinned recent native Celo emergency state",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:34.417Z",
+        "location": "research/I12USDmb-celo-manager-emergency.json; block79797224 hash0x7d0e8978872f08aa7630470c66d30697f27976485c51f4dfd1a172dab64f14df UTC2026-10-11T05:53:02Z",
+        "excerpt": "Exact manager isPaused=false; token()=native cUSD proxy; outbound and Monad-chain48 inbound configured limits/capacities positive. Observation is current exact state, not lifetime proof."
+      }
+    },
+    {
+      "_order": 822,
+      "id": "source:6cbd50541db137dc08c64d6d",
+      "value": {
+        "label": "Exact native token displayed event page",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x765de816845861e75a25fca122bb6898b8b1282a/logs",
+        "observedAt": "2026-10-11T05:57:19.196Z",
+        "location": "Default50 decoded explorer API events, pagination retained",
+        "excerpt": "Retrieved page contains Transfer labels only; bounded display, not all-history census."
+      }
+    },
+    {
+      "_order": 823,
+      "id": "source:f7fa293e1d840aa2be62e09d",
+      "value": {
+        "label": "Exact native NTT manager displayed event page",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xa4096343485a44c0f8d05ae6da311c18d63e38bc/logs",
+        "observedAt": "2026-10-11T05:57:19.413Z",
+        "location": "Default50 decoded explorer API events, pagination retained",
+        "excerpt": "TransferRedeemed, MessageAttestedTo and TransferSent; no decoded pause/emergency label in displayed page. Bounded display."
+      }
+    },
+    {
+      "_order": 824,
+      "id": "source:8322faa92d6fcadfb3fff8ba",
+      "value": {
+        "label": "Exact current NTT manager verified emergency ABI",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "ABI isPaused,token,getOutboundLimitParams,getInboundLimitParams; proxy0xa4096343485a44c0f8d05ae6da311c18d63e38bc",
+        "excerpt": "Source exposes isPaused() rather than paused(); token() binds native cUSD, configured inbound/outbound limits and capacities are available."
+      }
+    },
+    {
+      "_order": 825,
+      "id": "source:fdc91cfb1e375a0779bb81ee",
+      "value": {
+        "label": "Exact native token creation receipt",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0x26a54dbc310f972b9604b2485dcab6c0000ec4f1ddee63f0830ea45be1732b3e",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "created_contract.hash and timestamp, block2957",
+        "excerpt": "Exact native USDm/cUSD proxy0x765de816845861e75a25fca122bb6898b8b1282a created2020-04-22T20:20:43Z. Conservative window includes token history before the newer NTT manager."
+      }
+    },
+    {
+      "_order": 826,
+      "id": "source:f18528c0ad15399f6bbaf8cd",
+      "value": {
+        "label": "Celo Optics recovery primary exact native-asset exclusion",
+        "url": "https://forum.celo.org/t/optics-recovery-mode/2452",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "November2021 recovery discussion",
+        "excerpt": "Optics router takeover is separate from native assets; native cUSD/cEUR were described as not affected. No damage is transplanted from Optics or Orbit wrapped controls to native USDm."
+      }
+    },
+    {
+      "_order": 827,
+      "id": "source:338df0265f492df1380a7631",
+      "value": {
+        "label": "Mento incident disclosure, governance-token-only security review",
+        "url": "https://forum.mento.org/t/mgp-7-transferability-timeline-update-conducting-additional-security-checks/83",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "August4 2025 MGP7 post",
+        "excerpt": "Suspicious deployment infrastructure led to pretransferability $MENTO token checks; disclosure explicitly states no breach or funds at risk. Not an incident of the separately bound USDm/Celo NTT control."
+      }
+    },
+    {
+      "_order": 828,
+      "id": "source:82af703cf3e4130e4476644e",
+      "value": {
+        "label": "NTT provider security disclosure surface",
+        "url": "https://github.com/wormhole-foundation/native-token-transfers/security/advisories",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "Published advisory list",
+        "excerpt": "No published security advisories on retrieved NTT project surface. Legacy 2022 Portal exploit is a distinct product/deployment lead, not automatic current NTT damage."
+      }
+    },
+    {
+      "_order": 830,
+      "id": "source:96f7e0b647685046eefe74f5",
+      "value": {
+        "label": "Mento circuit-breaker incident scope",
+        "url": "https://www.mento.org/blog/defi-security-mento-circuit-breaker-in-action",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "December11 2023 article; CELO/USD and USDC/USD trading breaks",
+        "excerpt": "Temporary market-trading circuit-breaker activations reset in minutes/seconds; not a confirmed unauthorized bridge mint or native Celo NTT compromise."
+      }
+    },
+    {
+      "_order": 2359,
+      "id": "source:dbda17ec537c2d6aae842c98",
+      "value": {
+        "label": "Pinned exact Monad emergency state and implementations",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:18.819Z",
+        "location": "research/J11USD0-mento-monad-emergency-state.json and J11USD0-mento-monad-implementations.json; block112394985 hash0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6 UTC2026-10-11T06:17:53.000Z",
+        "excerpt": "isPaused=false; token() binds exact USDm0xbc69212b8e4d445b2307c9d32dd68e2a4df00115; current Celo14 inbound and outbound capacities500000000000000000000000 each. Pinned token implementation6a8ff60a... and manager0a38143c... bind verified interfaces."
+      }
+    },
+    {
+      "_order": 2360,
+      "id": "source:8b860b7da2fcb750277be538",
+      "value": {
+        "label": "Retained I12USDmb: DefiLlama complete hacks dataset practical name search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:01.511Z",
+        "location": "research/I12USDmb-tracker-fulltext-supplement.json; all row fields, 1299 records",
+        "excerpt": "Issuer/asset/rail/chain name searches distinguish false substring collisions and unrelated chain incidents; no exact reviewed-control adverse match identified."
+      }
+    },
+    {
+      "_order": 2361,
+      "id": "source:33d56a0eb22a9476aa9e540f",
+      "value": {
+        "label": "Issuer official exact Monad USDm implementation deployment map",
+        "url": "https://docs.mento.org/mento-v3/build/deployments/addresses",
+        "observedAt": "2026-10-11T07:39:29Z",
+        "location": "Retrieved current issuer registry, Monad Mainnet143 tab",
+        "excerpt": "USDm0xbc69212b8e4d445b2307c9d32dd68e2a4df00115 and StableTokenSpoke implementation0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e listed; matches exact pinned deployment."
+      }
+    },
+    {
+      "_order": 2362,
+      "id": "source:409d2ca61ed47dd4357943ba",
+      "value": {
+        "label": "Issuer Monad NTT rollout governance disclosure",
+        "url": "https://forum.mento.org/t/mgp-14-mento-v3-deployment-phase-1/103",
+        "observedAt": "2026-10-11T07:39:29Z",
+        "location": "February13–14 2026 MGP14; re-reviewed retrieved issuer announcement",
+        "excerpt": "Proposes USDm/EURm/GBPm Wormhole NTT bridging to Monad and publicly documented temporary operational ownership. Not an emergency compromise disclosure; ordinary custody governance is not incident evidence."
+      }
+    },
+    {
+      "_order": 2363,
+      "id": "source:f5a6281b3ef11c6e3bd632b2",
+      "value": {
+        "label": "Retained I12USDmb: Mento incident disclosure, governance-token-only security review",
+        "url": "https://forum.mento.org/t/mgp-7-transferability-timeline-update-conducting-additional-security-checks/83",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "August4 2025 MGP7 post",
+        "excerpt": "Suspicious deployment infrastructure led to pretransferability $MENTO token checks; disclosure explicitly states no breach or funds at risk. Not an incident of the separately bound USDm/Celo NTT control."
+      }
+    },
+    {
+      "_order": 2364,
+      "id": "source:c389cd92b53f127c827f4b34",
+      "value": {
+        "label": "NTT provider public security advisories",
+        "url": "https://github.com/wormhole-foundation/native-token-transfers/security/advisories",
+        "observedAt": "2026-10-11T07:39:29Z",
+        "location": "Retrieved maintainer published advisory list",
+        "excerpt": "There aren't any published security advisories on retrieved exact NTT project surface; not an exhaustive guarantee or legacy Portal exoneration."
+      }
+    },
+    {
+      "_order": 2365,
+      "id": "source:be629437a9634f09a065eca4",
+      "value": {
+        "label": "Exact Monad current NTT manager verified ABI",
+        "url": "https://monadscan.com/address/0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310#code",
+        "observedAt": "2026-10-11T07:21:50Z",
+        "location": "Verified exact-match ABI; research/J11USD0-mento-monad-implementations.json source correspondence",
+        "excerpt": "Exposes isPaused(),token(),inbound/outbound capacity and limit getters; ABI pause/upgrade/ownership/pauser/rate-limit event topics used. Exact manager implementation pinned at112394985."
+      }
+    },
+    {
+      "_order": 2366,
+      "id": "source:a4f7f95f33bb7ee3ad233862",
+      "value": {
+        "label": "Exact Monad current StableTokenSpoke verified ABI",
+        "url": "https://monadscan.com/address/0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e#code",
+        "observedAt": "2026-10-11T07:21:50Z",
+        "location": "Verified exact-match ABI; research/J11USD0-mento-monad-implementations.json source correspondence",
+        "excerpt": "No token pause/freeze/blacklist getter exposed. ABI MinterUpdated,BurnerUpdated,OwnershipTransferred used for authority-event scan; exact token implementation pinned at112394985."
+      }
+    },
+    {
+      "_order": 2367,
+      "id": "source:1fba2e5a647b0bafb247fe3f",
+      "value": {
+        "label": "Monad exact USDm token creation receipt",
+        "url": "https://monadscan.com/tx/0x178de84680d045c7e08db4aab9697559f2c3cde9b5dd88cfd400a0550fdd6773",
+        "observedAt": "2026-10-11T07:21:50Z",
+        "location": "Successful creation receipt, block60328401",
+        "excerpt": "Exact USDm token0xbc69212b8e4d445b2307c9d32dd68e2a4df00115 created2026-03-09T17:05:38Z; conservative window starts before newer manager deployment."
+      }
+    },
+    {
+      "_order": 2368,
+      "id": "source:ced42ad5b363b359cf7efc93",
+      "value": {
+        "label": "Monad exact NTT manager creation receipt",
+        "url": "https://monadscan.com/tx/0x96d68d5908945134aadaec893104e8823ea2e2b3a8d8f686d1eec1ca5fa884f7",
+        "observedAt": "2026-10-11T07:21:50Z",
+        "location": "Successful creation receipt, block60552092",
+        "excerpt": "Exact manager0xa4096343485a44c0f8d05ae6da311c18d63e38bc and implementation0x0a38143c0cf3432bc66aad5812ae17e8a6ad6310 created2026-03-10T17:56:15Z."
+      }
+    },
+    {
+      "_order": 2369,
+      "id": "source:e481bf7d3cf628a44bab4886",
+      "value": {
+        "label": "Retained I12USDmb: Rekt archive and targeted indexed discovery",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "Current public index and indexed issuer/asset/rail/chain query",
+        "excerpt": "No exact reviewed-control incident lead surfaced in this bounded search; archive/index is not a lifetime absence proof."
+      }
+    },
+    {
+      "_order": 2370,
+      "id": "source:0a9fffdd424669c3ed26111b",
+      "value": {
+        "label": "Pinned exact-deployment bounded emergency and authority events",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T07:21:17.184Z",
+        "location": "research/J11USD0-mento-monad-complete-control-events.json; blocks112394886–112394985; end hash0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6 UTC2026-10-11T06:17:53.000Z; retained provider limit proof agents/curation-campaign/I12USDm-ntt-monad-logs-public.json",
+        "excerpt": "Exact token and manager verified ABI pause/upgrade/ownership/pauser/rate-limit/minter/burner/admin topics returned0 logs over100 blocks. This is the public provider maximum range, established by retained HTTP413/-32614 response. Empty-result-not-proof-of-absence retained; bounded practical observation, not a lifetime census."
+      }
+    },
+    {
+      "_order": 2371,
+      "id": "source:086a53dee10f4b586b225ecd",
+      "value": {
+        "label": "Retained I12USDmb: Mento circuit-breaker incident scope",
+        "url": "https://www.mento.org/blog/defi-security-mento-circuit-breaker-in-action",
+        "observedAt": "2026-10-11T06:02:35Z",
+        "location": "December11 2023 article; CELO/USD and USDC/USD trading breaks",
+        "excerpt": "Temporary market-trading circuit-breaker activations reset in minutes/seconds; not a confirmed unauthorized bridge mint or native Celo NTT compromise."
+      }
+    },
+    {
+      "_order": 4213,
+      "id": "source:f97fc01d1d42d26ed91d81c8",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON search for mento, cusd, ecusd, moss",
+        "excerpt": "0 matches for Mento, cUSD, ecUSD, or Moss across 1,375 records."
+      }
+    },
+    {
+      "_order": 4214,
+      "id": "source:a1f0292fa69ea9babc2a83d3",
+      "value": {
+        "label": "Mento Protocol documentation",
+        "url": "https://docs.mento.org/",
+        "observedAt": "2026-11-23T23:30:15Z",
+        "location": "Overview and protocol documentation",
+        "excerpt": "No security incident, compromise, or pause disclosed for Ethereum Moss ecUSD representation 0x9b9e2de4cb4ca479943f36dffc72c7253bb1f66a."
+      }
+    },
+    {
+      "_order": 4215,
+      "id": "source:76623359a0cb68ba130c95cd",
+      "value": {
+        "label": "Pinned Ethereum finalized state and 50k admin logs for Moss ecUSD token and minter",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:28:33Z",
+        "location": "Ethereum block 26481011 (hash 0x882b7c2e...9ec2b08, 2026-11-23T23:05:59Z); eth_getLogs [26431012..26481011]",
+        "excerpt": "token.minter()=0x9719d81c506c95f92caf970851b22afc88aee574, minter.paused()=false, minter.owner()=0x4195530d44c96875199fb03525dcb0f22e151f97, totalSupply=1,851.661719300379336580; 0 admin logs on both contracts."
+      }
+    },
+    {
+      "_order": 4216,
+      "id": "source:e9a99c09f23fbf60d2c29120",
+      "value": {
+        "label": "Ethereum Moss ecUSD token explorer reference",
+        "url": "https://etherscan.io/address/0x9b9e2de4cb4ca479943f36dffc72c7253bb1f66a",
+        "observedAt": "2026-11-23T23:28:13Z",
+        "location": "Creation Ethereum block 12789575 (2021-07-08T23:00:11Z, hash 0x4966c0db...eff42c6)",
+        "excerpt": "First contract code observed at Ethereum block 12789575 (windowStartSec 1625785211)."
+      }
+    },
+    {
+      "_order": 4217,
+      "id": "source:418b35db72e39420a0898ebf",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Mento, Celo, cUSD, ecUSD, or Moss across 333 entries."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 431,
+      "id": "surface:6f70d65af3e2a08a3b0493a4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.mento.org/blog/defi-security-mento-circuit-breaker-in-action",
+        "finding": "Issuer governance/blog disclosures and targeted native USDm/Celo NTT incident searches reviewed; resolved market trading breaks and $MENTO-only prelaunch checks are not this control compromise."
+      }
+    },
+    {
+      "_order": 434,
+      "id": "surface:7454f5dc8d573dc41f153b27",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/wormhole-foundation/native-token-transfers/security/advisories",
+        "finding": "NTT provider advisory surface retrieved; no published advisories. Legacy Portal is not this NTT manager."
+      }
+    },
+    {
+      "_order": 435,
+      "id": "surface:a7d4fc77cabe5ca6ebcd6893",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x765de816845861e75a25fca122bb6898b8b1282a/logs",
+        "finding": "Exact native token and bound manager default50 decoded displayed event pages inspected. Recent numbered Celo79797224 manager isPaused=false, positive outbound and Monad48 inbound limit/capacity. ABI has correct isPaused getter. No current exact pause or undispositioned exact adverse event established. Not exhaustive history."
+      }
+    },
+    {
+      "_order": 1190,
+      "id": "surface:2ea9af261b69401f5acbf786",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.mento.org/blog/defi-security-mento-circuit-breaker-in-action",
+        "finding": "Retained Mento issuer governance/blog and USDm/Celo/Monad/Wormhole NTT incident searches reviewed. Market-trading circuit-breaker resets and governance-token-only security checks are not this exact USDm/Monad NTT control compromise."
+      }
+    },
+    {
+      "_order": 1191,
+      "id": "surface:84e5a76a4c2db663bdbc252e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.monad.xyz",
+        "finding": "Exact token and manager verified ABI pause/upgrade/ownership/pauser/rate-limit/minter/burner/admin topics returned0 logs over100 blocks. This is the public provider maximum range, established by retained HTTP413/-32614 response. Empty-result-not-proof-of-absence retained; bounded practical observation, not a lifetime census. Same-block isPaused=false, token() binds exact USDm and Celo14 inbound/outbound capacities positive. Both exact creation receipts and verified current ABIs retrieved. No current pause or unresolved adverse event established on this exact deployment."
+      }
+    },
+    {
+      "_order": 2201,
+      "id": "surface:f80dfa88bdde1f80972ab679",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.mento.org/",
+        "finding": "Mento Protocol documentation and Celo/Moss public notices searched on 2026-11-23 for Moss ecUSD (0x9b9e2de4cb4ca479943f36dffc72c7253bb1f66a) and minter 0x9719d81c506c95f92caf970851b22afc88aee574. No exploit, unauthorized mint, theft, or pause on Moss ecUSD is disclosed. Note that legacy Celo Optics bridge is separately deprecated; bounded public search, not a complete historical archive."
+      }
+    },
+    {
+      "_order": 2202,
+      "id": "surface:7d5f4ea0af12d87e53a08b45",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Mento, Celo, cUSD, ecUSD, Moss, and exact Ethereum contract addresses. Zero matches for Mento, cUSD, ecUSD, or Moss bridge."
+      }
+    },
+    {
+      "_order": 2203,
+      "id": "surface:d9c7d0ad69df126ca840208c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Mento, Celo, cUSD, ecUSD, and Moss. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2204,
+      "id": "surface:a9d9933c31a3b0a480df8c1e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Creation pinned at Ethereum block 12789575 (hash 0x4966c0dbd7dc0521d6356f07867a42b13cdf794301d484a8120c09820eff42c6, 2021-07-08T23:00:11Z). Bounded eth_getLogs over [26431012..26481011] (50,000 blocks) on both ecUSD token 0x9b9e2de4cb4ca479943f36dffc72c7253bb1f66a and minter 0x9719d81c506c95f92caf970851b22afc88aee574 filtered for Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked returned 0 matches (bounded empty result, not lifetime proof). Pinned finalized Ethereum block 26481011 (2026-11-23T23:05:59Z, hash 0x882b7c2e54758fe1213956d59510099232e3fa29c2b198bb8462980219ec2b08): token.minter()=0x9719d81c506c95f92caf970851b22afc88aee574, minter.paused()=false, minter.owner()=0x4195530d44c96875199fb03525dcb0f22e151f97, token.totalSupply()=1,851.661719300379336580 ecUSD."
+      }
+    }
+  ]
+}

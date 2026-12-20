@@ -1,0 +1,271 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 203,
+      "reviewId": "i36thusdb-btcusd-btcfi-dd28cab43cdb8802595b-20261011",
+      "assetId": "btcusd-btcfi",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4",
+        "controlIds": [
+          "btcusd-base-bridge-admin-eoa",
+          "btcusd-base-bridge-owner-contract",
+          "btcusd-base-bridge-owner-eoa",
+          "btcusd-base-proxy-admin",
+          "btcusd-base-proxy-admin-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:10:08Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I36THUSDb)",
+      "windowStartSec": 1721622447,
+      "windowEndSec": 1791699008,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6f73420db4cad202be2d77a2",
+        "surface:bda6d8349d08c0c626f402d5",
+        "surface:1497372e9de56e543940028c",
+        "surface:ac6d16df85be4340b88c0ffb",
+        "surface:0bdff03c504d2b74593318cc"
+      ],
+      "sourcesRefs": [
+        "source:d9dd4c43bc46996ee538d845",
+        "source:7f667cd6b81535f47b6e755c",
+        "source:cb5ccd4139078534c7b0a5a1",
+        "source:b5d2b5ac0f7e20cb20cab72e",
+        "source:94734dc1b44a3cd0fe0a8fd4",
+        "source:1b8ded81e2300aac8fa29e88",
+        "source:24277f96c752c93afe2ae51c",
+        "source:d7f6273efe4604485e7b6a32",
+        "source:88369b945b53570972e62d0b",
+        "source:9f11ec632a2d5778c398bfb2"
+      ]
+    },
+    {
+      "_order": 771,
+      "reviewId": "inc6-btcusd-btcfi-bsc-20261124",
+      "assetId": "btcusd-btcfi",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x4f2c996248ed9592e64b59f781a15deb1e2b0d4c",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1737520394,
+      "windowEndSec": 1795485495,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fa80cc6c661513c8b1fa2db9",
+        "surface:04238e50b92bcb8359a79252",
+        "surface:35d502eba67c6404d5f5b2ee",
+        "surface:5e12d5d9c3120c4224dee095"
+      ],
+      "sourcesRefs": [
+        "source:f4df86f19ff3ab133a87b481",
+        "source:94a616be4132029d3d98c50a",
+        "source:7e8a5a19d1a4bfa24054f968",
+        "source:f3677dcdc7d76c2a89752ee6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 896,
+      "id": "source:d9dd4c43bc46996ee538d845",
+      "value": {
+        "label": "BtcUSD exact Base numbered-block paused state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:46.528Z",
+        "location": "Successful pinned eth_call",
+        "excerpt": "paused() false at block52453319,hash0xe9e580e2008d2cbfcc6d882404924ac05fb68aec875ee716e45d83e353a98279,timestamp2026-10-11T05:19:45Z. Artifact I36THUSDb-btcusd-base-paused.json."
+      }
+    },
+    {
+      "_order": 897,
+      "id": "source:cb5ccd4139078534c7b0a5a1",
+      "value": {
+        "label": "BtcUSD Base displayed decoded logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4/logs",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "50 decoded Approval/Transfer logs; continuation present; newest52453319,timestamp2026-10-11T05:19:45Z; no displayed emergency event."
+      }
+    },
+    {
+      "_order": 898,
+      "id": "source:b5d2b5ac0f7e20cb20cab72e",
+      "value": {
+        "label": "BtcUSD Base verified implementation ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x6e9070b8a8dbbc6cad6b6d029a5c6f6a653b74a9",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "ABI paused()->bool and set_pause(bool); get_flag(address) reads authorization field, not an emergency flag."
+      }
+    },
+    {
+      "_order": 899,
+      "id": "source:94734dc1b44a3cd0fe0a8fd4",
+      "value": {
+        "label": "BtcUSD exact Base proxy implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Verified TransparentUpgradeableProxy currently binds implementation0x6e9070b8a8dbbc6cad6b6d029a5c6f6a653b74a9."
+      }
+    },
+    {
+      "_order": 900,
+      "id": "source:1b8ded81e2300aac8fa29e88",
+      "value": {
+        "label": "BtcUSD exact Base creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x3628101ed966a8ab36aaacb9971aca5dfb2b2149117f8c7df222cee530f56fdb",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Success; exact proxy created at17416550,timestamp2024-07-22T04:27:27Z."
+      }
+    },
+    {
+      "_order": 901,
+      "id": "source:d7f6273efe4604485e7b6a32",
+      "value": {
+        "label": "Rekt BTCFi-category identity disposition",
+        "url": "https://rekt.news/bad-math-homework",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Article taggedBTCFi concerns SolvBTC/Solv Protocol; not Bifrost Network BtcUSD bridge."
+      }
+    },
+    {
+      "_order": 902,
+      "id": "source:88369b945b53570972e62d0b",
+      "value": {
+        "label": "Rekt Bifrost-name identity disposition",
+        "url": "https://rekt.news/thorchain-rekt3",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "Article concerns THORChain Asgard/GG20/Bifrost infrastructure; not Bifrost Network BtcUSD."
+      }
+    },
+    {
+      "_order": 903,
+      "id": "source:9f11ec632a2d5778c398bfb2",
+      "value": {
+        "label": "Bifrost BtcUSD Base bridge launch",
+        "url": "https://x.com/Bifrost_Network/status/1816399405068775733",
+        "observedAt": "2026-10-11T06:05:19Z",
+        "location": "Displayed page / bounded review",
+        "excerpt": "July25 2024: BtcUSD is now available on Base and Bifrost; Bridge BtcUSD to Base to maximize yields."
+      }
+    },
+    {
+      "_order": 4247,
+      "id": "source:f4df86f19ff3ab133a87b481",
+      "value": {
+        "label": "Complete DefiLlama hacks search for BTCFi / BtcUSD / Bifrost Bridge (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero matches for BTCFi, BtcUSD, Bifrost Bridge, or BSC address 0x4f2c996248ed9592e64b59f781a15deb1e2b0d4c across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4248,
+      "id": "source:94a616be4132029d3d98c50a",
+      "value": {
+        "label": "Rekt leaderboard incident screen for BTCFi / BtcUSD / Bifrost Bridge (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero matches for BTCFi, BtcUSD, or Bifrost Bridge across 333 entries."
+      }
+    },
+    {
+      "_order": 4249,
+      "id": "source:7e8a5a19d1a4bfa24054f968",
+      "value": {
+        "label": "Bifrost Network official bridge documentation and BTCFi site (2026-11-24)",
+        "url": "https://docs.bifrostnetwork.com/bifrost-network/bridge/bridge-guide",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "Bifrost Bridge Guide (HTTP 200)",
+        "excerpt": "Bifrost bridge documentation and BTCFi portal (https://www.btcfi.one/, HTTP 200) list active Bifrost-to-BSC bridging with no exploit, unbacked mint, or active bridge pause disclosed."
+      }
+    },
+    {
+      "_order": 4250,
+      "id": "source:f3677dcdc7d76c2a89752ee6",
+      "value": {
+        "label": "Pinned BSC BtcUSD creation, emergency state, and 50k-block admin log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:58:16.015Z",
+        "location": "BSC blocks 45979700 and 135378920; eth_getLogs [135328921..135378920]",
+        "excerpt": "BSC BtcUSD 0x4f2c996248ed9592e64b59f781a15deb1e2b0d4c created at block 45979700 (2025-01-22T04:33:14.000Z, hash 0x2666537b...). At block 135378920 (2026-11-24T01:58:15.000Z, hash 0x527a3a0d...): totalSupply=218.3000 BtcUSD, paused()=false. Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 488,
+      "id": "surface:6f73420db4cad202be2d77a2",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/Bifrost_Network/status/1816399405068775733",
+        "finding": "Issuer BtcUSD+Base+BSC+bridge incident/exploit/pause searches and primary bridge launch announcement inspected. No exact-control adverse disclosure found. Older Apr26 2024 never-exploited statement predates Base deployment and is not treated as current absence proof."
+      }
+    },
+    {
+      "_order": 489,
+      "id": "surface:bda6d8349d08c0c626f402d5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xe4b20925d9e9a62f1e492e15a81dc0de62804dd4/logs",
+        "finding": "Exact proxy50 displayed decoded Approval/Transfer logs; page has continuation, newest52453319 Oct11 05:19:45UTC. No displayed Pause event. Verified proxy implementation0x6e9070b8a8dbbc6cad6b6d029a5c6f6a653b74a9 exposes paused() and set_pause; current pause read below. Holder blacklists and authorization flag table are not blanket route-pause getters."
+      }
+    },
+    {
+      "_order": 490,
+      "id": "surface:1497372e9de56e543940028c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exact BtcUSD Base proxy paused()=false at block52453319,hash0xe9e580e2008d2cbfcc6d882404924ac05fb68aec875ee716e45d83e353a98279,timestamp2026-10-11T05:19:45Z. Point-in-time state only; not a lifetime log census."
+      }
+    },
+    {
+      "_order": 2229,
+      "id": "surface:fa80cc6c661513c8b1fa2db9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.bifrostnetwork.com/bifrost-network/bridge/bridge-guide",
+        "finding": "Bifrost Network official bridge guide and BTCFi site (https://www.btcfi.one/) reviewed on 2026-11-24. No Bifrost Bridge or BtcUSD BSC compromise, unauthorized mint, or active suspension is disclosed. Bounded public search, not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2230,
+      "id": "surface:04238e50b92bcb8359a79252",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for BTCFi, BtcUSD, Bifrost Bridge, and BSC address 0x4f2c996248ed9592e64b59f781a15deb1e2b0d4c. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2231,
+      "id": "surface:35d502eba67c6404d5f5b2ee",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for BTCFi, BtcUSD, and Bifrost. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2232,
+      "id": "surface:5e12d5d9c3120c4224dee095",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned BSC Alchemy RPC reads for BtcUSD 0x4f2c996248ed9592e64b59f781a15deb1e2b0d4c: created at block 45979700 (2025-01-22T04:33:14.000Z, hash 0x2666537b874a72ef750252d5e671081f59f535e2770508f4cd0633412e0658c6); at block 135378920 (2026-11-24T01:58:15.000Z, hash 0x527a3a0dbb6f6565f0540b5cde799588a51b2c507828a4a95761dbc9c770e8ff) totalSupply=218.3000 BtcUSD and paused()=false; bounded 50,000-block admin-topic eth_getLogs [135328921..135378920] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    }
+  ]
+}

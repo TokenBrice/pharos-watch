@@ -1,0 +1,693 @@
+{
+  "incidents": [
+    {
+      "_order": 13,
+      "incidentId": "eurc-circle-wanchain-cardano-2026-07-unauthorized-release",
+      "assetId": "eurc-circle",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-07-20",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:eurc-circle:fdd738b6156e918401ac"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 6)",
+      "primarySources": [
+        {
+          "label": "Cryptopolitan (2026-07-21): signature-reuse flaw in the Wanchain-operated Cardano to BNB Chain bridge drained about 515 million NIGHT (roughly $13 million); exchanges froze NIGHT deposits and withdrawals",
+          "url": "https://www.cryptopolitan.com/wanchain-cardano-bridge-attacker-night/",
+          "publishedAt": "2026-07-21"
+        },
+        {
+          "label": "The Crypto Basic (2026-07-21): four NIGHT transfers into one wallet between 14:46 and 14:55 UTC on 2026-07-20",
+          "url": "https://thecryptobasic.com/2026/07/21/cardano-midnight-crashes-35-after-515m-night-exploit-rocks-wanchain-bridge/",
+          "publishedAt": "2026-07-21"
+        },
+        {
+          "label": "DefiLlama hacks dataset: Wanchain row dated 2026-07-21, Cardano, Input Validation, 10,000,000 USD",
+          "url": "https://api.llama.fi/hacks",
+          "publishedAt": "2026-07-21"
+        }
+      ],
+      "finding": "Unauthorized release on the rail that issues this asset's Cardano representation. On 2026-07-20/21 an attacker exploited the Wanchain-operated Cardano bridge's signed-message handling (reported as a signature-reuse flaw that inflated a NIGHT amount about 65,000x) and roughly 515 million NIGHT was released or drained, reported at about $10 million by the DefiLlama row and the first press reports and about $13 million by Cryptopolitan. The exact subject is the compiled bridge fact whose reviewed risk-review route is the Wanchain Cardano bridge and whose control key is bridge-meta:eurc-circle:fdd738b6156e918401ac (route cardano:25c5de5f5b286073c593edfd77b48abc7a48e5a4f3d4cd9d428ff93545555243); the same operator and message path serve this representation. The sources state no loss of EURC, no effect on EURC backing and no per-lane exposure share, so none is asserted: the row records failure of the lane's own verification control, not a measured EURC shortfall. Date note: the incident is reported on 2026-07-21 and one report dates the four transfers 14:46-14:55 UTC on 2026-07-20; occurredAt uses the earliest dated on-chain movement. Unresolved at reviewedAt: the cited sources contain no restoration, reimbursement or reopening statement, and exchanges froze NIGHT deposits.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-07-21",
+        "summary": "Reporting records exchange freezes on NIGHT deposits and withdrawals and the token's drawdown, and the cited sources contain no dated white-hat return, reimbursement or bridge reopening statement. No remediation-complete date is established.",
+        "sources": [
+          {
+            "label": "Cryptopolitan (2026-07-21): Wanchain Cardano bridge NIGHT signature inflation and exchange freezes",
+            "url": "https://www.cryptopolitan.com/wanchain-cardano-bridge-attacker-night/",
+            "publishedAt": "2026-07-21"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 312,
+      "reviewId": "i02eurcb-eurc-circle-634f0ea4f5cba7203523-20261011",
+      "assetId": "eurc-circle",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x8a037dbca8134ffc72c362e394e35e0cad618f85",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1655541585,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ff05718ae7b2a4feabff00ba",
+        "surface:96241dba57ddaff7aece966b",
+        "surface:7a5d721938824fe50ce06807",
+        "surface:75dd22f2c2f4008c3b4da3a3",
+        "surface:1e2393db2a4d201fbe300e41",
+        "surface:774f74a1e60bb9273fef68af"
+      ],
+      "sourcesRefs": [
+        "source:e629c0f9b50cb910e0b7bb7a",
+        "source:d3b89e987a98f8d2e664a7ae",
+        "source:d98a5e768ada4472f4986bd1",
+        "source:769980531a1d8628122f3534",
+        "source:aa1baa1e7914905c7f379e51",
+        "source:1340393971889b53249fd7a3",
+        "source:b23be41a25a73e4b6a76849b",
+        "source:0108e64494468c96736b11a3",
+        "source:57fef71834758b5629e8786c",
+        "source:2dc27b646bedb952bcea7e79"
+      ]
+    },
+    {
+      "_order": 424,
+      "reviewId": "j01bold-eurc-circle-4c9117ce131f8a70898f-20261011",
+      "assetId": "eurc-circle",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000001621e21f71cf12fb",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J01BOLD)",
+      "windowStartSec": 1770655346,
+      "windowEndSec": 1791704053,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b052e114495f99824dc0c94f",
+        "surface:8f597c37272d8f842b57f031",
+        "surface:b04bc6e297c3615d349679eb",
+        "surface:8545fba27b620b6672ef274b",
+        "surface:af153c68d3f959b99d17cea6"
+      ],
+      "sourcesRefs": [
+        "source:fbe0cf29979e31584cdcb094",
+        "source:bbbd11a0f297e92337f57faf",
+        "source:481c2ddab9856b7bf7077a11",
+        "source:4cb40c128af07a11add9343c",
+        "source:0dc9d7014e28cff8267ca587",
+        "source:fb827c4a677d3926cd3ae546",
+        "source:993efbd64f1ce878f0de81ca",
+        "source:123ee16bef5ff4f1979a76ac"
+      ]
+    },
+    {
+      "_order": 425,
+      "reviewId": "j01bold-eurc-circle-d6e6e9ce5bb6c01a617b-20261011",
+      "assetId": "eurc-circle",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0xe715cba7b5ccb33790cebff1436809d36cb17e57",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J01BOLD)",
+      "windowStartSec": 1734451450,
+      "windowEndSec": 1791704053,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:691fecb07b03f67a11d4f22d",
+        "surface:d0d6356a10628a8463d91977",
+        "surface:9798730188163c92b2a85ef7",
+        "surface:58547448ceb375068a01317b",
+        "surface:1430494692fe2275ac6beb2e"
+      ],
+      "sourcesRefs": [
+        "source:aec384e2e1531a51adeb0edd",
+        "source:bbbd11a0f297e92337f57faf",
+        "source:fb827c4a677d3926cd3ae546",
+        "source:799bac50cde7a52490294447",
+        "source:9487bc8c7b9824e0cbd6c960",
+        "source:63ef0073d98f7bc6ade1d32b",
+        "source:66a2916ebad25aa0f73e9ce6",
+        "source:cebac0ba04d546c8f8752cb7",
+        "source:993efbd64f1ce878f0de81ca",
+        "source:152da1325e04c131ac6a8b70"
+      ]
+    },
+    {
+      "_order": 741,
+      "reviewId": "inc4-eurc-circle-optimism-20261124",
+      "assetId": "eurc-circle",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xdcb612005417dc906ff72c87df732e5a90d49e11",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1772654089,
+      "windowEndSec": 1795477385,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b898e299b4f2a93110842d94",
+        "surface:9722e98a43ba4018a722eecc",
+        "surface:209afd756d0c5f72ac97869f",
+        "surface:7b9abd4317fe822d9ae288df",
+        "surface:c643fc4d650903a6332f97d8"
+      ],
+      "sourcesRefs": [
+        "source:efe90290a629a3e4a68a6161",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:c56b7b5b9207be5d34caf4a4",
+        "source:e431b73e788897e9fc228b40",
+        "source:6c41e970f44284368d2cfa7d",
+        "source:02fa678d5871b24cddd4656d"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1537,
+      "id": "source:e629c0f9b50cb910e0b7bb7a",
+      "value": {
+        "label": "Pinned current implementation identities",
+        "url": "https://api-polygon-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T05:31:41.503Z",
+        "location": "implementation() at block 95327622",
+        "excerpt": "Exact EURC UChildERC20Proxy 0x8a037dbca8134ffc72c362e394e35e0cad618f85 and PoS ChildChainManagerProxy 0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa displayed current explorer transaction/event tabs as at 2026-10-11T05:53:21Z: bounded 25-row transaction displays (50 total token and 68 controller transactions), not a lifetime census. No exact EURC control incident or active suspension surfaced in the displayed review. Verified current token and manager implementations expose no pause/freeze/emergency getter; absence of a getter is not paused=false. implementation() values were pinned at block 95327622, hash 0xdf06fc1a36a9278ca52da88744352c19595c99ad8cd3bb5e56c3eaa9bc6f996c, timestamp 2026-10-11T05:31:24.000Z: token 0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a, manager 0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. General mutable role/mapping values are not emergency flags, and are not represented as repinned."
+      }
+    },
+    {
+      "_order": 1538,
+      "id": "source:d3b89e987a98f8d2e664a7ae",
+      "value": {
+        "label": "DefiLlama full tracker review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON retained in tracker-search artifact",
+        "excerpt": "Circle/EURC/Polygon/PoS searches did not identify this exact child-token control incident."
+      }
+    },
+    {
+      "_order": 1539,
+      "id": "source:d98a5e768ada4472f4986bd1",
+      "value": {
+        "label": "Polygon primary March 2022 postmortem",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Retrieved shared polygon-pos--I17TrUSD.md primary postmortem, March 28, 2022",
+        "excerpt": "March 10, 2022 state-sync bug halted chain/bridge; hotfix and restoration. EURC child-token creation is June 18, 2022, after this disclosed outage; no EURC control loss identified."
+      }
+    },
+    {
+      "_order": 1540,
+      "id": "source:769980531a1d8628122f3534",
+      "value": {
+        "label": "Verified current PoS manager implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5",
+        "observedAt": "2026-10-11T06:24:00Z",
+        "location": "Verified ABI/source",
+        "excerpt": "No pause/freeze/emergency getter exposed; ordinary route/authority functions are not emergency flags."
+      }
+    },
+    {
+      "_order": 1541,
+      "id": "source:aa1baa1e7914905c7f379e51",
+      "value": {
+        "label": "Verified current EURC token implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a",
+        "observedAt": "2026-10-11T06:24:00Z",
+        "location": "Verified ABI/source",
+        "excerpt": "No pause/freeze/emergency getter exposed; no fictitious false getter value curated."
+      }
+    },
+    {
+      "_order": 1542,
+      "id": "source:1340393971889b53249fd7a3",
+      "value": {
+        "label": "Exact EURC displayed explorer",
+        "url": "https://polygonscan.com/address/0x8a037dbca8134ffc72c362e394e35e0cad618f85",
+        "observedAt": "2026-10-11T05:53:21Z",
+        "location": "As displayed 2026-10-11T05:53:21Z",
+        "excerpt": "Exact EURC UChildERC20Proxy 0x8a037dbca8134ffc72c362e394e35e0cad618f85 and PoS ChildChainManagerProxy 0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa displayed current explorer transaction/event tabs as at 2026-10-11T05:53:21Z: bounded 25-row transaction displays (50 total token and 68 controller transactions), not a lifetime census. No exact EURC control incident or active suspension surfaced in the displayed review. Verified current token and manager implementations expose no pause/freeze/emergency getter; absence of a getter is not paused=false. implementation() values were pinned at block 95327622, hash 0xdf06fc1a36a9278ca52da88744352c19595c99ad8cd3bb5e56c3eaa9bc6f996c, timestamp 2026-10-11T05:31:24.000Z: token 0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a, manager 0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. General mutable role/mapping values are not emergency flags, and are not represented as repinned."
+      }
+    },
+    {
+      "_order": 1543,
+      "id": "source:b23be41a25a73e4b6a76849b",
+      "value": {
+        "label": "Exact manager displayed explorer",
+        "url": "https://polygonscan.com/address/0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa",
+        "observedAt": "2026-10-11T05:53:21Z",
+        "location": "As displayed 2026-10-11T05:53:21Z",
+        "excerpt": "Exact EURC UChildERC20Proxy 0x8a037dbca8134ffc72c362e394e35e0cad618f85 and PoS ChildChainManagerProxy 0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa displayed current explorer transaction/event tabs as at 2026-10-11T05:53:21Z: bounded 25-row transaction displays (50 total token and 68 controller transactions), not a lifetime census. No exact EURC control incident or active suspension surfaced in the displayed review. Verified current token and manager implementations expose no pause/freeze/emergency getter; absence of a getter is not paused=false. implementation() values were pinned at block 95327622, hash 0xdf06fc1a36a9278ca52da88744352c19595c99ad8cd3bb5e56c3eaa9bc6f996c, timestamp 2026-10-11T05:31:24.000Z: token 0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a, manager 0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. General mutable role/mapping values are not emergency flags, and are not represented as repinned."
+      }
+    },
+    {
+      "_order": 1544,
+      "id": "source:0108e64494468c96736b11a3",
+      "value": {
+        "label": "Exact EURC token creation",
+        "url": "https://polygonscan.com/tx/0x2a8888fec8c102fc2101e1c8cafcdaf9faa232ffaa408aabf3d102286ba77bf3",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation block 29708140 timestamp",
+        "excerpt": "Exact EURC child-token first activity 2022-06-18T08:39:45Z."
+      }
+    },
+    {
+      "_order": 1545,
+      "id": "source:57fef71834758b5629e8786c",
+      "value": {
+        "label": "Rekt exact-control search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Predecessor/shared rail incident research",
+        "excerpt": "No exact named EURC PoS control incident found."
+      }
+    },
+    {
+      "_order": 1546,
+      "id": "source:2dc27b646bedb952bcea7e79",
+      "value": {
+        "label": "Circle detailed primary incidents",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Predecessor polygon-pos--I02EURC.md issuer search",
+        "excerpt": "Retrieved detailed incidents API includes a Polygon Modular Wallet outage, not proof of EURC PoS mint-controller failure; exact EURC issuer/bridge search found no named adverse control event."
+      }
+    },
+    {
+      "_order": 2190,
+      "id": "source:fbe0cf29979e31584cdcb094",
+      "value": {
+        "label": "Pinned exact native and adapter emergency state",
+        "url": "https://api-tempo-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:29:43.411Z",
+        "location": "research/J01BOLD-eurc-tempo-{paused,adapter-code,adapter-state}.json",
+        "excerpt": "Pinned at43597918, hash0x2d640236cdebc3f1bf80c18822d9d03053aa1453567ea753392054d195993bf0, timestamp2026-10-11T06:13:21Z: native token paused=false; exact OFT status=1 (source NOT_ENTERED, PAUSED=3), token() exactEURC.e. Provider exact deployment artifact binds adapter7753, receiptblock4684321 tx9871c5246f3c6c65f224c505e39d259584fc2c4a1fd91b11e84d772c687bfe09. Runtime length18963bytes and compiler metadata match; differences only zero-filled constructor immutables. Current token paused alone was insufficient; exact adapter state now read."
+      }
+    },
+    {
+      "_order": 2191,
+      "id": "source:bbbd11a0f297e92337f57faf",
+      "value": {
+        "label": "DefiLlama full tracker review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "research/I02EURCb-tracker-search.json and incident-rails/{sonic-gateway,stargate}--I02EURC.md",
+        "excerpt": "Full 1299-row dataset searched for EURC/Circle/Sonic/Stargate/Tempo; predecessor rail reports identify no exact Sonic Gateway or Tempo EURC incident. Stargate December 2023 phishing is social engineering, not this control."
+      }
+    },
+    {
+      "_order": 2192,
+      "id": "source:481c2ddab9856b7bf7077a11",
+      "value": {
+        "label": "Primary Stargate advisory substitute",
+        "url": "https://github.com/stargate-protocol/stargate-v2/security",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "Direct advisory page retrieved this pass",
+        "excerpt": "No published security advisories. Stargate docs security URL still times out; no security-snippet assurance used."
+      }
+    },
+    {
+      "_order": 2193,
+      "id": "source:4cb40c128af07a11add9343c",
+      "value": {
+        "label": "Exact indexed token first and recent logs",
+        "url": "https://indexer.tempo.xyz/query?chainId=4217&engine=clickhouse&sql=SELECT+%2A+FROM+logs+WHERE+address+%3D+%270x20c0000000000000000000001621e21f71cf12fb%27+ORDER+BY+block_num+DESC+LIMIT+25",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-eurc-tempo-{first,recent}-events.json",
+        "excerpt": "Official TIDX SELECT * filtered exact token succeeded: oldest25 starts4010656 at2026-02-09T16:42:26Z txb0d0a60bb7089ad825e7c7a25ac005d40ae339f4a8c63b6ec9dfcd4d7e6ee332; latest25 through43366300 Oct9 17:09:35Z, ordinary Transfers. First indexed activity anchors window, not a full lifetime census."
+      }
+    },
+    {
+      "_order": 2194,
+      "id": "source:0dc9d7014e28cff8267ca587",
+      "value": {
+        "label": "Published exact Stargate deployment source",
+        "url": "https://raw.githubusercontent.com/stargate-protocol/stargate-v2/main/packages/stg-evm-v2/deployments/tempo-mainnet/StargateOFTEURC.json",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-eurc-tempo-deployment.json; provider-abi.json",
+        "excerpt": "Exact address, constructor native token, creation receipt and full Solidity source in metadata. StargateBase: NOT_ENTERED=1, PAUSED=3, setPause toggles these states. Runtime metadata/code reconciled with pinned code, with zero-filled immutable substitutions, not byte-for-byte equality."
+      }
+    },
+    {
+      "_order": 2195,
+      "id": "source:fb827c4a677d3926cd3ae546",
+      "value": {
+        "label": "Rekt exact-control search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "research/incident-rails/stargate--I02EURC.md:7-13; sonic-gateway--I02EURC.md:9-11",
+        "excerpt": "Displayed feed and EURC/Stargate/Sonic/Wanchain indexed searches exercised; unrelated exploit transport and stolen/intermediate EURC assets do not identify these exact controls."
+      }
+    },
+    {
+      "_order": 2196,
+      "id": "source:993efbd64f1ce878f0de81ca",
+      "value": {
+        "label": "Circle detailed primary incidents",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "research/incident-rails/stargate--I02EURC.md:7-10; sonic-gateway--I02EURC.md:9-11",
+        "excerpt": "Detailed issuer incident API and EURC rail announcement searches retrieved; USDC on XRP and wallet incidents are not exact EURC Sonic/Tempo failures."
+      }
+    },
+    {
+      "_order": 2197,
+      "id": "source:123ee16bef5ff4f1979a76ac",
+      "value": {
+        "label": "Primary Tempo exact route binding",
+        "url": "https://tempo.xyz/developers/docs/guide/bridge-layerzero",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "Direct provider docs retrieved this pass",
+        "excerpt": "Official guide names exact EURC.e token, StargateOFT7753 and TokenMessaging19ff."
+      }
+    },
+    {
+      "_order": 2198,
+      "id": "source:aec384e2e1531a51adeb0edd",
+      "value": {
+        "label": "Pinned exact Gateway/token emergency state",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:32:00.471Z",
+        "location": "research/J01BOLD-eurc-sonic-{oracle-state,pair-state,withdrawal-pair,adapter-binding,controller-state}.json",
+        "excerpt": "At block 80736349, hash 0x401bf3d69f3e81075c40b83970b8849b44972a96afa3f6fb1e5c796ab3c94bc5 (2026-10-11T07:14:46Z), token paused=false; oracle lastUpdateTime=1791702407 (07:06:47Z), age479s < source-defined 24h offline threshold. EURC Ethereum token 0x1abaea1f7c830bd89acc67ec4af516284b1bc33c maps both regular and terminable routes to adapter 0xfac12d39f830b999d6ebbdf8ce9c7d975b33c59c; adapter token() is exact Sonic EURC and bridge() exact Gateway; reverse adapter mapping correct. Direct token reverse mapping zero is expected adapter design, not broken route. Adapter and Gateway not blacklisted; adapter isMinter=true with positive allowance; masterMinter exact 0x589cfd082b670998f4181cc6007931966f94bec7."
+      }
+    },
+    {
+      "_order": 2199,
+      "id": "source:799bac50cde7a52490294447",
+      "value": {
+        "label": "Current verified Gateway offline condition",
+        "url": "https://sonicscan.org/address/0x0C34438efe0E13ad2a64e9CeD14bf6bb58b4322D#code",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "Source lines2773 and2842-2843; exact deployed address checked this pass",
+        "excerpt": "Verified Bridge checks oracle heartbeat against TIME_UNTIL_OFFLINE=24hours; no independent pause getter."
+      }
+    },
+    {
+      "_order": 2200,
+      "id": "source:9487bc8c7b9824e0cbd6c960",
+      "value": {
+        "label": "Exact Gateway displayed events",
+        "url": "https://sonicscan.org/address/0x9ef7629f9b930168b76283add7120777b3c895b3",
+        "observedAt": "2026-10-11T06:00:24Z",
+        "location": "research/I02EURCb-eurc-gusd-practical-report.md:20-26",
+        "excerpt": "67294 Gateway transactions, latest25 displayed; not lifetime or exact EURC route activity proof."
+      }
+    },
+    {
+      "_order": 2201,
+      "id": "source:63ef0073d98f7bc6ade1d32b",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://sonicscan.org/address/0xe715cba7b5ccb33790cebff1436809d36cb17e57",
+        "observedAt": "2026-10-11T05:53:21Z",
+        "location": "research/I02EURCb-eurc-gusd-practical-report.md:20-26",
+        "excerpt": "FiatTokenProxy/current implementation identified; 9039 transactions, bounded latest display as at05:53:21Z."
+      }
+    },
+    {
+      "_order": 2202,
+      "id": "source:66a2916ebad25aa0f73e9ce6",
+      "value": {
+        "label": "Verified exact adapter source",
+        "url": "https://sonicscan.org/address/0xfac12d39f830b999d6ebbdf8ce9c7d975b33c59c",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "Exact verified source this pass",
+        "excerpt": "CircleTokenAdapter constructor token/Gateway binding; token/bridge getters; only bridge mint/burn; no separate pause."
+      }
+    },
+    {
+      "_order": 2203,
+      "id": "source:cebac0ba04d546c8f8752cb7",
+      "value": {
+        "label": "Exact EURC creation",
+        "url": "https://sonicscan.org/tx/0x7fdc3aac3e85a67b93ebfee19be7d052beefa9653f1689e41b7fd287f591e8ba",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/incident-rails/sonic-gateway--I02EURC.md",
+        "excerpt": "Exact token creation block520690 at2024-12-17T16:04:10Z."
+      }
+    },
+    {
+      "_order": 2204,
+      "id": "source:152da1325e04c131ac6a8b70",
+      "value": {
+        "label": "Primary Sonic infrastructure incident lead",
+        "url": "https://www.soniclabs.com/blog/sonic-labs-post-migration-infrastructure-update/",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/incident-rails/sonic-gateway--I02EURC.md; direct re-read this pass",
+        "excerpt": "Provider states operational multisig/wallet changes leave balances unaffected; S-token infrastructure, not EURC compromise. Retained targeted provider searches identify no exact Gateway EURC incident."
+      }
+    },
+    {
+      "_order": 4138,
+      "id": "source:efe90290a629a3e4a68a6161",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Optimism EURC OFT or Circle matches across all 1,375 records (sibling Cardano/Wanchain bridge incident eurc-circle-wanchain-cardano-2026-07-unauthorized-release is registered separately and out of this Optimism OFT lane's scope); KelpDAO (2026-04-18) excluded by 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 4139,
+      "id": "source:c56b7b5b9207be5d34caf4a4",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels (Optimism)",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:35:00Z",
+        "location": "optimism.dvns directory",
+        "excerpt": "Maps Optimism DVNs 0x5b6735c6... (Canary), 0x6a02d83e... (LayerZero Labs), 0x9e930731... (Horizen), and 0xa7b5189b... (Twinstake)."
+      }
+    },
+    {
+      "_order": 4140,
+      "id": "source:e431b73e788897e9fc228b40",
+      "value": {
+        "label": "Pinned Optimism EURC OFT creation, Safe owner, 3-bracket KelpDAO DVN reads, and 50k-block log scan",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Optimism blocks 148527656, 148621412, 150457412, 151796612, 159939304 and logs [159889305, 159939304]",
+        "excerpt": "EURC OFT 0xdcb61200... (impl 0x861009a5..., owner Safe v1.3.0 threshold=4 0x764682c7...) created blk 148527656 (2026-03-04T19:54:49Z); active peers across 188 LZ V2 EIDs are EID 30101 (ETH) and EID 30214 (Scroll); 3 KelpDAO brackets prove 2-of-2 [LayerZero Labs + Twinstake] on Mar 7 & Apr 18, hardened to 4-of-4 [Canary + LayerZero Labs + Horizen + Twinstake] by May 19; at finalized blk 159939304 totalSupply=2,858,023.326433 EURC, 0 admin logs in 50,000 blocks. Implementation bytecode 0x861009a5... exposes no paused() or OFT rateLimits/outboundRateLimits/inboundRateLimits getters, and direct pinned eth_call probes for those selectors at block 159939304 revert."
+      }
+    },
+    {
+      "_order": 4141,
+      "id": "source:6c41e970f44284368d2cfa7d",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Circle or EURC entries across 333 published leaderboard entries; KelpDAO (2026-04-18) excluded by 3-bracket DVN reads."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 816,
+      "id": "surface:ff05718ae7b2a4feabff00ba",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "finding": "Reused retrieved Circle detailed incident API and EURC/Polygon issuer announcement search. A Circle Modular Wallet outage names Polygon but does not identify this EURC PoS control; no exact EURC bridge adverse incident found."
+      }
+    },
+    {
+      "_order": 817,
+      "id": "surface:96241dba57ddaff7aece966b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text EURC, Circle, Polygon and Polygon PoS search, plus predecessor tracker search, found no exact EURC child-token bridge compromise/unbacked mint/theft/stuck supply. Generic Polygon protocol incidents are not automatically this control."
+      }
+    },
+    {
+      "_order": 818,
+      "id": "surface:7a5d721938824fe50ce06807",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reused targeted EURC/Circle/Polygon PoS incident search found no exact EURC control incident."
+      }
+    },
+    {
+      "_order": 819,
+      "id": "surface:75dd22f2c2f4008c3b4da3a3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "finding": "Reused Polygon primary outage/security disclosure review. The March 2022 PoS liveness outage precedes EURC child-token first activity June 18, 2022; no EURC failure or currently unresolved adverse control event was identified. Do not assert the rail never had an outage."
+      }
+    },
+    {
+      "_order": 820,
+      "id": "surface:1e2393db2a4d201fbe300e41",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x8a037dbca8134ffc72c362e394e35e0cad618f85",
+        "finding": "Exact EURC UChildERC20Proxy 0x8a037dbca8134ffc72c362e394e35e0cad618f85 and PoS ChildChainManagerProxy 0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa displayed current explorer transaction/event tabs as at 2026-10-11T05:53:21Z: bounded 25-row transaction displays (50 total token and 68 controller transactions), not a lifetime census. No exact EURC control incident or active suspension surfaced in the displayed review. Verified current token and manager implementations expose no pause/freeze/emergency getter; absence of a getter is not paused=false. implementation() values were pinned at block 95327622, hash 0xdf06fc1a36a9278ca52da88744352c19595c99ad8cd3bb5e56c3eaa9bc6f996c, timestamp 2026-10-11T05:31:24.000Z: token 0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a, manager 0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. General mutable role/mapping values are not emergency flags, and are not represented as repinned."
+      }
+    },
+    {
+      "_order": 821,
+      "id": "surface:774f74a1e60bb9273fef68af",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa",
+        "finding": "Exact EURC UChildERC20Proxy 0x8a037dbca8134ffc72c362e394e35e0cad618f85 and PoS ChildChainManagerProxy 0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa displayed current explorer transaction/event tabs as at 2026-10-11T05:53:21Z: bounded 25-row transaction displays (50 total token and 68 controller transactions), not a lifetime census. No exact EURC control incident or active suspension surfaced in the displayed review. Verified current token and manager implementations expose no pause/freeze/emergency getter; absence of a getter is not paused=false. implementation() values were pinned at block 95327622, hash 0xdf06fc1a36a9278ca52da88744352c19595c99ad8cd3bb5e56c3eaa9bc6f996c, timestamp 2026-10-11T05:31:24.000Z: token 0xe727ee8b65a3b2344dbcc1e6211085bd841f6c2a, manager 0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5. General mutable role/mapping values are not emergency flags, and are not represented as repinned."
+      }
+    },
+    {
+      "_order": 1116,
+      "id": "surface:b052e114495f99824dc0c94f",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "finding": "Retained detailed Circle incidents and EURC rail announcements: no exact Tempo EURC control incident."
+      }
+    },
+    {
+      "_order": 1117,
+      "id": "surface:8f597c37272d8f842b57f031",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full retained search; December2023 Stargate phishing is not this native EURC.e control."
+      }
+    },
+    {
+      "_order": 1118,
+      "id": "surface:b04bc6e297c3615d349679eb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Exact EURC/Stargate searches exercised; transport/intermediate assets are not exact control compromise."
+      }
+    },
+    {
+      "_order": 1119,
+      "id": "surface:8545fba27b620b6672ef274b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/stargate-protocol/stargate-v2/security",
+        "finding": "Retrieved primary provider advisory substitute: no published advisories, not lifetime assurance."
+      }
+    },
+    {
+      "_order": 1120,
+      "id": "surface:af153c68d3f959b99d17cea6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://indexer.tempo.xyz/query?chainId=4217&engine=clickhouse&sql=SELECT+%2A+FROM+logs+WHERE+address+%3D+%270x20c0000000000000000000001621e21f71cf12fb%27+ORDER+BY+block_num+DESC+LIMIT+25",
+        "finding": "Exact displayed/indexed first and recent token logs recovered using official TIDX; explorer JS loading labels not values. Pinned at43597918, hash0x2d640236cdebc3f1bf80c18822d9d03053aa1453567ea753392054d195993bf0, timestamp2026-10-11T06:13:21Z: native token paused=false; exact OFT status=1 (source NOT_ENTERED, PAUSED=3), token() exactEURC.e. Provider exact deployment artifact binds adapter7753, receiptblock4684321 tx9871c5246f3c6c65f224c505e39d259584fc2c4a1fd91b11e84d772c687bfe09. Runtime length18963bytes and compiler metadata match; differences only zero-filled constructor immutables. Current token paused alone was insufficient; exact adapter state now read."
+      }
+    },
+    {
+      "_order": 1121,
+      "id": "surface:691fecb07b03f67a11d4f22d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "finding": "Detailed issuer incident API and EURC rail announcement searches retrieved; USDC on XRP and wallet incidents are not exact EURC Sonic/Tempo failures."
+      }
+    },
+    {
+      "_order": 1122,
+      "id": "surface:d0d6356a10628a8463d91977",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full retained EURC/Circle/Sonic search: no exact Gateway control incident."
+      }
+    },
+    {
+      "_order": 1123,
+      "id": "surface:9798730188163c92b2a85ef7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retained exact asset/rail search; unrelated similarly named projects and exploit transport excluded."
+      }
+    },
+    {
+      "_order": 1124,
+      "id": "surface:58547448ceb375068a01317b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.soniclabs.com/blog/sonic-labs-post-migration-infrastructure-update/",
+        "finding": "Primary infrastructure disclosure re-read; user balances unaffected; not exact EURC compromise."
+      }
+    },
+    {
+      "_order": 1125,
+      "id": "surface:1430494692fe2275ac6beb2e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0xe715cba7b5ccb33790cebff1436809d36cb17e57",
+        "finding": "Bounded displayed exact token/Gateway transaction pages reused. At block 80736349, hash 0x401bf3d69f3e81075c40b83970b8849b44972a96afa3f6fb1e5c796ab3c94bc5 (2026-10-11T07:14:46Z), token paused=false; oracle lastUpdateTime=1791702407 (07:06:47Z), age479s < source-defined 24h offline threshold. EURC Ethereum token 0x1abaea1f7c830bd89acc67ec4af516284b1bc33c maps both regular and terminable routes to adapter 0xfac12d39f830b999d6ebbdf8ce9c7d975b33c59c; adapter token() is exact Sonic EURC and bridge() exact Gateway; reverse adapter mapping correct. Direct token reverse mapping zero is expected adapter design, not broken route. Adapter and Gateway not blacklisted; adapter isMinter=true with positive allowance; masterMinter exact 0x589cfd082b670998f4181cc6007931966f94bec7."
+      }
+    },
+    {
+      "_order": 2138,
+      "id": "surface:b898e299b4f2a93110842d94",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.circle.com/api/v2/incidents.json",
+        "finding": "Circle status API (50 incidents spanning 2026-08-22 to 2026-11-18) reviewed on 2026-11-23: zero EURC or Optimism OFT control incidents, pauses, or supply impairments disclosed (ongoing Noble USDC/CCTP V1 discontinuation does not affect Optimism EURC OFT). Bounded 50-incident window, not a full lifetime archive."
+      }
+    },
+    {
+      "_order": 2139,
+      "id": "surface:9722e98a43ba4018a722eecc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Circle, EURC, Optimism OFT 0xdcb61200..., and LayerZero. Zero Optimism EURC OFT matches (the sibling Cardano/Wanchain bridge incident eurc-circle-wanchain-cardano-2026-07-unauthorized-release is already registered separately and out of this Optimism OFT lane's scope); KelpDAO (2026-04-18) excluded by pinned 3-bracket Optimism ULN DVN reads."
+      }
+    },
+    {
+      "_order": 2140,
+      "id": "surface:209afd756d0c5f72ac97869f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Circle, EURC, and LayerZero. Zero EURC matches; KelpDAO (2026-04-18) excluded by pinned 3-bracket DVN reads."
+      }
+    },
+    {
+      "_order": 2141,
+      "id": "surface:c643fc4d650903a6332f97d8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://optimistic.etherscan.io/address/0xdcb612005417dc906ff72c87df732e5a90d49e11#events",
+        "finding": "Optimism EURC OFTUpgradeableFiat proxy 0xdcb612005417dc906ff72c87df732e5a90d49e11 (impl 0x861009a515d1083a89b426b70005e3da99a9069b, owner Gnosis Safe v1.3.0 threshold=4 0x764682c769ccb119349d92f1b63ee1c03d6aecff) creation pinned at Optimism block 148527656 (2026-03-04T19:54:49Z, hash 0x9ccfe335...). Bounded 50,000-block eth_getLogs over [159889305, 159939304] via Alchemy Optimism RPC returned 0 admin/pause/upgrade/peer/rate-limit matches (bounded empty result, not lifetime proof). Pinned finalized block 159939304 (2026-11-23T23:43:05Z, hash 0xa5399928...): totalSupply()=2,858,023.326433 EURC, active peers across all 188 LZ V2 EIDs are EID 30101 (Ethereum) and EID 30214 (Scroll). Three KelpDAO bracket reads on Optimism EndpointV2 0x1a440760... / ReceiveUln302 0x3c4962ff... confirm 2-of-2 required DVNs [LayerZero Labs 0x6a02d83e..., Twinstake 0xa7b5189b...] at blocks 148621412 (2026-03-07T00:00:01Z, hash 0xf97eb087...) and 150457412 (2026-04-18T12:00:01Z, hash 0xf878ac73...), hardened to 4-of-4 required DVNs [Canary + LayerZero Labs + Horizen + Twinstake] by block 151796612 (2026-05-19T12:00:01Z, hash 0xd1cc53f7...). Pinned bytecode and eth_call checks at block 159939304 confirm implementation 0x861009a515d1083a89b426b70005e3da99a9069b exposes no paused() or OFT rateLimits/outboundRateLimits/inboundRateLimits emergency getters (direct probes revert)."
+      }
+    }
+  ]
+}

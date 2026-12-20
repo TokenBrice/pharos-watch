@@ -1,0 +1,94 @@
+{
+  "overlays": [
+    {
+      "_order": 307,
+      "assetId": "usn-noon",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-10-27",
+      "sources": [
+        {
+          "label": "Noon real-time proof-of-solvency dashboard operated by Accountable (live reserve, supply, deployment, custody-split, and insurance figures)",
+          "url": "https://noon.accountable.capital/"
+        },
+        {
+          "label": "Accountable Noon dashboard API payload pinned in our reserves sidecar (compositionAsOf 2026-10-27; data timestamp 2026-10-27T08:31:12.450Z; total reserves $38,826,141.09)",
+          "url": "https://cache.accountable.capital/dashboard/noon"
+        },
+        {
+          "label": "Noon independent collateral verification documentation (Accountable engine pulls reserve data directly from custodians and exchanges; feeds bypass Noon)",
+          "url": "https://docs.noon.capital/5.-the-security-framework/independent-collateral-verification.md"
+        },
+        {
+          "label": "Noon liquidity documentation (100% of TVL within T+5 days via a 20% T+0 / 60% T+3 / 100% T+5 waterfall resting on unpublished PLMS agreements; private credit typically takes over 3 months to unwind)",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/liquidity.md"
+        },
+        {
+          "label": "Noon USN and sUSN documentation (USN backed by a USD reserve; sUSN staked USN, 80% of returns)",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/usdusn-and-usdsusn.md"
+        },
+        {
+          "label": "Noon mint and redeem documentation (permissioned institutional mint/redeem; 20% of TVL daily; T+0 settlement)",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/mint-and-redeem.md"
+        },
+        {
+          "label": "Noon binding USN Terms of Service (last updated 2026-07-31, reviewed 2026-10-29): §1 reserves segregated only from corporate operating funds and USN grants no claim on the Company; §6 redemptions processed within 5 Business Days, delay rights with written notice only after 15 Business Days, redemption requests constituting unsecured debt; §29 issuer redemption gating in its absolute and unfettered discretion; §2/§6 allow applicable fees (including applicable swap fees), §7 fee changes need 14 days' publication notice",
+          "url": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-usn-terms-of-service.md"
+        },
+        {
+          "label": "Noon trusted custody documentation (custody by strategy: Alpaca Securities via Dinari for T-bills and JAAA CLOs, Fasanara custody for private credit, MPC/multi-sig wallets for DeFi reserves, Ceffu for funding-rate arbitrage)",
+          "url": "https://docs.noon.capital/5.-the-security-framework/trusted-custody.md"
+        },
+        {
+          "label": "Noon fees documentation (no protocol fee published for mint, redeem, buy, sell, stake or bridge)",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/fees.md"
+        }
+      ],
+      "notes": "Refreshed 2026-10-27 by Claude Noon feedback re-review 2026-10-29 (DeepSeek lane A2): reserve mix, custody split and doc paths re-pinned, superseding the 2026-09-22 mix (61.92% Fasanara FTAC, 13.40% HYPE funding-rate arbitrage, 9.88% US Treasury bills, 5.44% Undeployed; custody ForDefi 22.94%, Alpaca 14.37%). Measured from the Accountable-operated Noon dashboard API (cache.accountable.capital/dashboard/noon) at data timestamp 2026-10-27T08:31:12.450Z: total reserves $38,826,141.09 against USN supply of $38,418,770.17 (collateralization 1.010603), deployed as 64.4% Fasanara FTAC private credit ($25,019,135.66), 22.8% Hyperliquid HYPE funding-rate arbitrage ($8,847,789.24), 4.6% JAAA CLOs ($1,796,979.80), 3.1% Undeployed ($1,198,348.14), 2.5% DeFi lending on Morpho ($980,065.83), 2.5% DeFi lending on Euler ($978,795.65), 0.01% US Treasury bills ($5,025.77) and a $1.00 BTC funding-rate balance, custodied at Fasanara (64.44%, $25,019,135.66), ForDefi (28.87%, $11,208,067.62), Alpaca (4.64%, $1,802,005.57), the on-chain Safe (0.48%, $186,911.85) and an Ethereum wallet row (1.57%, $610,019.38), with Ceffu ($1.00); the venue amounts sum to total reserves within one cent. The US Treasury Bills bucket has fallen from 9.88% to 0.01%: it is not direct T-bill ownership but the same permissioned, rebasing Dinari USD+ position (contract 0xc9e3df3d230980b45adc623c81c3df4a73a5350f, implementation unverified on Etherscan/Sourcify, FULFILLER-role-gated asynchronous requestRedeem queue, transfer-restrictor blacklist), whose 5,026.81 balance sits in the Noon Collateral 2 EOA 0x4fD04553468610e5a88a2cffA38E057C954312Da at Ethereum block 26,299,805 (2026-10-29). The published collateral wallets (the 4-of-5 Safe v1.3.0 with no modules and no guard, and that EOA) held $333,290.24 of USDC+USDT at that block, so the Undeployed bucket is still not the published wallet balances; and the issuer custody page names Ceffu for funding-rate arbitrage while the verified feed places the entire $8.85M HYPE funding-rate book in the ForDefi bucket. Binding terms reviewed 2026-10-29 (USN Terms of Service, last updated 2026-07-31): §6 processes standard redemption requests within five (5) Business Days, permits delay in extraordinary circumstances with written notice only after fifteen (15) Business Days and no obligation to disclose grounds, and provides that any validly submitted redemption request 'shall constitute an unsecured debt owed by the Company'; §1 grants USN holders no claim, participation interest, or economic right in the Company or its Affiliates and segregates reserves only from the Company's corporate operating funds (no trust, SPV, or named custodian terms); §29 reserves the issuer's 'absolute and unfettered discretion' to delay or gate redemptions during market stress or when liquidation of reserve assets is not reasonably practicable; §2/§6 allow 'applicable fees (including applicable swap fees)'; §7 fee changes need 14 days' notice; USN fees stay undisclosed-reviewed. The liquidity page's 20%/60%/100% T+0/T+3/T+5 waterfall rests on unpublished PLMS legal agreements with unnamed counterparties; 64.4% of the book is Fasanara F-TAC, whose positions that page says typically take over three months to unwind. Grade adjudication under docs/process/mechanism-overlay-evidence-standard.md: seniority, legalEnforceability, and maturityAndLiquidity are weak because the binding primary sources document the deficiencies themselves - an unsecured claim with no reserve-asset priority (§1, §6), issuer redemption gating at absolute and unfettered discretion (§29), and a 5-Business-Day settlement term with 15-Business-Day notice-delay rights over a majority-T+3-month book with a waterfall resting on unpublished PLMS agreements - rather than because evidence is missing. creditQuality is limited: composition is third-party-verified at category level by the independent feed, but FTAC borrower identities and loan terms, the Dinari USD+ wrapper terms, the Undeployed wallet composition, and DeFi position detail are undisclosed. valuationCadence is adequate: the independently operated Accountable engine ingests custodian and exchange data without Noon visibility, and the 2026-10-27 payload reports verifiability 100%. custody is limited: the feed publishes an itemized custodian-sourced venue split reconciling to total reserves within one cent and the on-chain Safe share is externally anchored, but custodian legal terms and insolvency treatment are undisclosed, the ToS provides only segregation from corporate operating funds, and the custody page misattributes the funding-rate book to Ceffu. recovery is limited on its own 2026-09-22 component review: that capture reported $2,447,622.38 of insurance cover (6.32% of USN supply then) as insurance NFTs 5350 and 5386 at 0xcafeaca76be547f14d0220482667b42d8e7bc3eb, but cover terms and any recapitalization obligation are undisclosed. weightedAverageMaturityDays is unavailable: the full 2026-10-27 payload (deployment buckets, custody split, attestation bundle), Noon's verification and liquidity docs (category waterfall only), and the product docs publish no position-level maturities, maturity ladder, or portfolio WAM, and deriving one from liquidity windows would be prohibited extrapolation. valuationCadenceDays retains the pinned 2026-07-27 journal measurement (0.0105, consecutive signed attestation snapshots ~15 minutes apart): the 2026-10-27 payload is a single fetch whose attestation-bundle timestamps do not expose consecutive feed refreshes, and re-deriving a cadence from bundle-internal timestamps would be extrapolation.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 0.0105
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The metric applies - 64.4% of reserves sit in the Fasanara FTAC private-credit fund, whose positions Noon's liquidity page says typically take over three months to unwind - but no measurable value is published. Searched the full Accountable dashboard API payload (deployment buckets, custody split, attestation bundle; no maturity fields), Noon's verification and liquidity documentation (category waterfall only), and the USN/sUSN and mint/redeem product docs. No position-level maturity dates, maturity ladder, or portfolio weighted-average maturity is disclosed; the disclosure should live in the Accountable dashboard's position-level reserve detail.",
+          "sourceUrl": "https://noon.accountable.capital/"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-09-22",
+            "reviewer": "Noon feedback verification 2026-09-22",
+            "rationale": "Insurance evidence pin kept at the 2026-09-22 capture: the 2026-10-27 reserve refresh did not re-read the cover, so this component does not inherit the overlay's newer clock and does not renew siblings, metrics or their 2026-10-27 pin. The feed then reported $2,447,622.38 of insurance cover (6.32% of USN supply then) as insurance NFTs 5350 and 5386 at 0xcafeaca76be547f14d0220482667b42d8e7bc3eb, which evidences some cover and keeps the component limited: cover terms, exclusions and any recapitalization obligation are undisclosed. Re-review on a fresh insurance reading.",
+            "sources": [
+              {
+                "label": "Accountable-operated Noon proof-of-solvency dashboard, insurance cover at the 2026-09-22 capture (insurance NFTs 5350 and 5386)",
+                "url": "https://noon.accountable.capital/"
+              }
+            ]
+          }
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 262,
+      "assetId": "a7a5-old-vector",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "A7A5 Terms of Use (live 2026-08-08; high-level reserve-basket claims but no holder reserve claim, segregation, trust, or insolvency priority)",
+          "url": "https://docs.a7a5.io/legal/terms-of-use.md"
+        },
+        {
+          "label": "A7A5 introduction (unnamed banks and overnight-deposit description)",
+          "url": "https://docs.a7a5.io/introduction-to-a7a5/readme.md"
+        },
+        {
+          "label": "A7A5 risk disclosure (generic custodial and liquidity risks without provider or continuity terms)",
+          "url": "https://docs.a7a5.io/additional/information-on-the-risks.md"
+        },
+        {
+          "label": "A7A5 Transparency page (live 2026-08-08; distribution-channel sentence but no reserve schedule or assurance artifact)",
+          "url": "https://docs.a7a5.io/legal/transparency.md"
+        },
+        {
+          "label": "A7A5 roadmap (claims a completed Kreston reserve audit but links only to the unaudited transparency application)",
+          "url": "https://docs.a7a5.io/introduction-to-a7a5/roadmap.md"
+        },
+        {
+          "label": "Former A7A5 audit PDF endpoint (live response is an application HTML shell, not a reserve report)",
+          "url": "https://www.a7a5.io/audit.pdf"
+        }
+      ],
+      "notes": "Reviewed live on 2026-08-08; no numeric metric or block-based measurement is claimed. Claim and segregation is unavailable, replacing the existing weak grade: the current Terms are website-use terms that describe a basket of fiat deposits and short-term assets but grant no token-holder property claim on reserves, trust or segregated-account interest, bankruptcy remoteness, or creditor priority. Under the mechanism-overlay evidence standard, missing legal evidence remains unavailable rather than becoming a measured weakness. Custody continuity is unavailable: the introduction refers only to unnamed top-tier banks and the risk page acknowledges generic custodial and liquidity risks, without bank or custodian identities, allocations, account segregation, reuse restrictions, replacement arrangements, or failure-recovery terms. Assurance and reconciliation is unavailable, replacing the existing weak grade: the live transparency page now contains only a sentence about distribution through licensed brokers and exchanges; the roadmap asserts that a Kreston reserve audit was completed but supplies no dated report, scope, reserve-to-liability reconciliation, or auditor opinion, and its linked transparency application exposes none. The former audit.pdf endpoint returned a 500-byte application HTML shell on 2026-08-08, not a PDF. The separate smart-contract code audit does not assure reserves or liabilities. No missing disclosure is converted into a weak or failed finding.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The live A7A5 Terms were searched for a token-holder property claim on reserves, trust or segregated-account interest, bankruptcy remoteness, and creditor priority. They publish none of those legal terms; the reserve-basket description alone does not establish a holder claim or segregation.",
+          "sourceUrl": "https://docs.a7a5.io/legal/terms-of-use.md"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The live transparency page, roadmap-linked application, and former audit.pdf endpoint were searched for a dated Kreston or other independent report, scope, reserve schedule, liabilities figure, and reconciliation. The transparency page publishes none, and audit.pdf serves an application HTML shell rather than an assurance report.",
+          "sourceUrl": "https://docs.a7a5.io/legal/transparency.md"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The issuer introduction, Terms, transparency page, and risk disclosure were searched for reserve-bank or custodian identities, provider allocations, account segregation, reuse restrictions, substitute-provider arrangements, and failure-recovery terms. They name no provider and publish no continuity controls; the risk page only acknowledges generic custodial risk.",
+          "sourceUrl": "https://docs.a7a5.io/additional/information-on-the-risks.md"
+        }
+      }
+    }
+  ]
+}

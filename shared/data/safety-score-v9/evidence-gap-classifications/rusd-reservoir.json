@@ -1,0 +1,499 @@
+{
+  "entries": [
+    {
+      "_order": 304,
+      "id": "uw-rusd-reservoir-b88a8899f64be564",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2b97ddd7cbbf041c9ef6fe45",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:880295a1656141ff25206afc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:6b8bbd749d7d98a1d6aa5e8d",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:18b4d96414ef5a6da3f21fa7",
+        "surface:f07a44cb3a7a946f4666d464",
+        "surface:a7014b7fb6a21a2f2df3ddda",
+        "surface:7291f923e723ed3b8b9db4a0"
+      ],
+      "rationale": "The whole Agua Global Carry position has no disclosed maximum cash-realization deadline. Exact verified code gives a lockup and fee-paying early redemption, but both ultimately require USDC transfer; ADMIN_ROLE can withdraw assets. A lockup bound is not a whole-position settlement guarantee. Issuer reserve API/app, adapter docs, legal/risk terms and exact contract were reviewed."
+    },
+    {
+      "_order": 305,
+      "id": "uw-rusd-reservoir-9326f0c6818fc989",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c75fd311e23c738d3aeef17d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:b972299f46cb89fefa05e3ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bd05e98c6a680080fd9c6757",
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:bc2e3d3c417e648861946e1b",
+        "surface:18b4d96414ef5a6da3f21fa7",
+        "surface:f07a44cb3a7a946f4666d464",
+        "surface:a7014b7fb6a21a2f2df3ddda",
+        "surface:4fbafb89d59cc0a035c3e791"
+      ],
+      "rationale": "The whole PRIME PYUSD vault position has no disclosed maximum cash-realization deadline. Exact VaultV2 source conditions adapter deallocation on liquid underlying markets; idle assets/adapter liquidity and gates constrain exits. Neither Sentora launch disclosure, Reservoir reserve/app and legal/risk terms nor verified vault source supplies a deadline for realizing the entire scoped position. ERC4626 compatibility is not such a guarantee."
+    },
+    {
+      "_order": 1887,
+      "id": "rs2-028-rusd-reserve-gauntlet-usdg-liquidity-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0dea1428107a74c0434887c2",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:1c7101f97afdd5eec90cba81",
+        "source:a166d574f323e05de40f4cb5",
+        "source:081bae4354e8d73e924096ea",
+        "source:df8155ea12e7f0990dfb5239",
+        "source:8435af6eb93e3e39ba02a9ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:589ec79aa104307d13265fe6",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:fb2e1fe4896d782957a9007d",
+        "surface:1e5554947cc2924cf463bd28"
+      ],
+      "rationale": "The USDG-in-Morpho-Gauntlet-USDG-Premium position (Arbitrum vault 0x390c1bb01F3F627144a40617e287d4cE3D5aBCfa, 5.18% of book) has no published maximum cash-realization horizon. Reservoir's own real-time balance sheet identifies the slice with chain, ERC-4626 type, vault address and Morpho source link but publishes no liquidation deadline, withdrawal queue, lockup or maturity; the protocol's liquidity ratio instead applies a governance-set ~30-day liquid/illiquid classification whose per-position bucket assignment is not published; and Morpho documents that withdrawals are paid from idle assets plus the liquidity adapter, with force-deallocation (penalty) or in-kind exit for the remainder. The hard liquidity-horizon datum therefore cannot be established from issuer or protocol disclosure."
+    },
+    {
+      "_order": 1888,
+      "id": "rs2-028-rusd-reserve-steakhouse-usdg-liquidity-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3e87330f42759fd0be9b2a99",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:1c7101f97afdd5eec90cba81",
+        "source:a166d574f323e05de40f4cb5",
+        "source:081bae4354e8d73e924096ea",
+        "source:df8155ea12e7f0990dfb5239",
+        "source:8435af6eb93e3e39ba02a9ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:589ec79aa104307d13265fe6",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:fb2e1fe4896d782957a9007d",
+        "surface:1e5554947cc2924cf463bd28"
+      ],
+      "rationale": "The Morpho Steakhouse USDG Pro position (Arbitrum vault 0xbeeFf72B77e7584a450E887125F25E8D8819016a, 1.59% of book) has no published maximum cash-realization horizon. The issuer's balance-sheet API names and addresses this vault directly (the sidecar's 'unmapped adapter bucket' label predates that publication), but the disclosure carries no liquidation deadline, queue, lockup or maturity. Reservoir's liquidity ratio applies a governance-set ~30-day liquid/illiquid split without publishing this position's bucket, and Morpho documents that full exit depends on idle plus adapter liquidity, or on force-deallocation or in-kind exit. The hard liquidity-horizon datum is therefore not disclosed."
+    },
+    {
+      "_order": 1889,
+      "id": "rs2-028-rusd-oracle-profile-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:10e5197885655ac528c5b252",
+        "source:081bae4354e8d73e924096ea",
+        "source:915e96064e6c53562ce2566b",
+        "source:a166d574f323e05de40f4cb5",
+        "source:6a2b67fd9636cce2f39eb1ea"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:45683950c0721f3689d722d9",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:589ec79aa104307d13265fe6",
+        "surface:1e5554947cc2924cf463bd28",
+        "surface:f005cfdbf24bfc81cece042c"
+      ],
+      "rationale": "Reservoir publishes no oracle profile for rUSD. rUSD converts 1:1 through the USDC/USDT/USD1 Peg Stability Modules at parity, and collateral value reaches the Credit Enforcer from asset adapters through a standardized net-asset-value interface. Across the documentation index, PSM, Credit Enforcer, asset-adapter, risk-management, contract-address and FAQ pages no external price feed, aggregator, feed address, heartbeat or deviation bound, fallback sequence or manipulation-resistance review is published for rUSD or its collateral. The complete oracle-profile datum is therefore not disclosed."
+    },
+    {
+      "_order": 1890,
+      "id": "rs2-028-rusd-oracle-tier-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:10e5197885655ac528c5b252",
+        "source:081bae4354e8d73e924096ea",
+        "source:915e96064e6c53562ce2566b",
+        "source:a166d574f323e05de40f4cb5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:45683950c0721f3689d722d9",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:a67e133b05a825fcaa8ad859",
+        "surface:589ec79aa104307d13265fe6",
+        "surface:1e5554947cc2924cf463bd28"
+      ],
+      "rationale": "The oracle tier datum cannot be established from issuer disclosure. Because Reservoir documents a 1:1 PSM and adapter-reported net asset value rather than a named feed topology, the issuer publishes neither the feed class, the aggregation and staleness posture, nor the fallback and manipulation-resistance arrangements that a tier records. Recording a tier would require inferring a profile the issuer has not disclosed, so the datum remains undisclosed."
+    },
+    {
+      "_order": 1891,
+      "id": "rs2-028-rusd-berachain-control-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:rusd-reservoir:f38fa9ce22a25d5d80b5",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:rusd-reservoir:f38fa9ce22a25d5d80b5"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:6a2b67fd9636cce2f39eb1ea",
+        "source:15629b4518cbc45b8e7294ee",
+        "source:10e5197885655ac528c5b252"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:1e5554947cc2924cf463bd28",
+        "surface:f005cfdbf24bfc81cece042c",
+        "surface:45683950c0721f3689d722d9",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:c0803a48721c62dd6ae39fdd"
+      ],
+      "rationale": "The Berachain deployment berachain:0x09d4214c03d01f49544c0448dbe3a27f768f2b34 is the material rUSD bridge route (66.3% of attributed deployment supply). Reservoir's contract-address page identifies it only as an 'rUSD' OFT address on Berachain, beside a separate Ethereum RusdOftAdapter; the issuer publishes no OFT owner or administrator, no peer mapping, no DVN/executor configuration, no per-lane rate limit, no pause or upgrade authority and no execution scope for this route. The deployment-scoped control identity required by this datum is therefore not disclosed, and no route control row can be authored from the issuer's own publications."
+    },
+    {
+      "_order": 1892,
+      "id": "rs2-028-rusd-deployment-controls-20261030",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:6a2b67fd9636cce2f39eb1ea",
+        "source:15629b4518cbc45b8e7294ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ab18245fdc63f91a64dc16ed",
+        "surface:1e5554947cc2924cf463bd28",
+        "surface:f005cfdbf24bfc81cece042c",
+        "surface:45683950c0721f3689d722d9",
+        "surface:239bb3b18203b69da37a7422",
+        "surface:589ec79aa104307d13265fe6"
+      ],
+      "rationale": "The whole-asset deployment control envelope remains unresolved at the issuer level. Reservoir publishes an identity-only OFT address table covering rUSD across 21 chains plus a separate Ethereum adapter, but no per-deployment owner, peer set, DVN/executor configuration, rate limit, upgrade authority, pause authority or deployment-scoped incident disposition for any of them, and the same page publishes no control inventory at all. The asset-level deployment-control datum is therefore not disclosed."
+    },
+    {
+      "_order": 2095,
+      "id": "nd2-20261106-rusd-reservoir-liquidityHorizon-1",
+      "assetId": "rusd-reservoir",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0a78cc999ea957108304e8d8",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:866591a7190d3effbacc4a88",
+        "source:d44bea6f4ab4255eb8257733",
+        "source:b4897574b190c5c050a1475d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c0803a48721c62dd6ae39fdd",
+        "surface:fe27adcf55494e4052cded36",
+        "surface:fb84b5546e166dee640db1bb"
+      ],
+      "rationale": "Reservoir’s current primary raw feed binds the named reserve exposure to Arbitrum vault 0xbeeFf72B77e7584a450E887125F25E8D8819016a (Steakhouse USDG Pro), matching the sidecar. The exact Morpho page identifies a Vault V2 USDG/syrupUSDG market and publishes current liquidity, but no maximum whole-position cash-realization interval. Morpho’s V2 withdrawal docs explicitly condition exits on underlying market liquidity. Available liquidity, curator timelocks, and Maple borrower-collateral redemption terms cannot supply this lending-vault horizon."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 357,
+      "id": "source:880295a1656141ff25206afc",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f",
+        "observedAt": "2026-10-03T22:56:24Z",
+        "datumAsOf": null,
+        "location": "OpportunityOVault completeRedemption / redeemEarly",
+        "excerpt": "IERC20(ASSET).safeTransfer(receiver, assets);",
+        "assertion": "Both redemption paths require available USDC; a lockup clock alone does not guarantee full-position settlement."
+      }
+    },
+    {
+      "_order": 358,
+      "id": "source:b972299f46cb89fefa05e3ee",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc21b08c16458202593d4d9b26b9984ee67b38bbd",
+        "observedAt": "2026-10-03T22:56:24Z",
+        "datumAsOf": null,
+        "location": "VaultV2 liveness requirements",
+        "excerpt": "Adapters must not revert on deallocate if the underlying markets are liquid.",
+        "assertion": "Deallocation depends on underlying market liquidity, not a finite full-position deadline."
+      }
+    },
+    {
+      "_order": 2569,
+      "id": "source:1c7101f97afdd5eec90cba81",
+      "value": {
+        "url": "https://app.reservoir.xyz/api/reserves/raw",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "assets[]: Morpho - Gauntlet USDG Premium (chainId 42161, 0x390c1bb01F3F627144a40617e287d4cE3D5aBCfa); Morpho - Steakhouse USDG Pro (chainId 42161, 0xbeeFf72B77e7584a450E887125F25E8D8819016a); totalAssets/totalLiabilities",
+        "excerpt": "\"label\":\"Morpho - Gauntlet USDG Premium\" ... \"type\":\"ERC4626\" ... \"totalBalanceValue\":\"4704478.023406\"; \"label\":\"Morpho - Steakhouse USDG Pro\" ... \"totalBalanceValue\":\"1839371.412141\"",
+        "assertion": "The issuer's own real-time balance sheet identifies both positions with chain, ERC-4626 type, Morpho vault address and source link, and publishes no liquidation deadline, withdrawal queue, maturity or cash-realization horizon for either position."
+      }
+    },
+    {
+      "_order": 2570,
+      "id": "source:a166d574f323e05de40f4cb5",
+      "value": {
+        "url": "https://docs.reservoir.xyz/risk-management/overview.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Overview - Liquidity Ratio; Asset Ratio; Equity Ratio",
+        "excerpt": "This ratio indicates the ability for the rUSD to be redeemed timely by measuring the liquid assets with 30 days against the maximum amount of rUSD redeemable for 30 days.",
+        "assertion": "Defines a governance-set ~30-day liquid/illiquid split used by the Credit Enforcer, but publishes neither which balance-sheet positions occupy which bucket nor any per-position realization horizon."
+      }
+    },
+    {
+      "_order": 2571,
+      "id": "source:081bae4354e8d73e924096ea",
+      "value": {
+        "url": "https://docs.reservoir.xyz/protocol-architecture/credit-enforcer.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Credit Enforcer - ratio definitions and duration classification",
+        "excerpt": "Assets and liabilities are regarded as long or short term (illiquide vs liquid) based on if they would take longer then a set duration to liquidate.",
+        "assertion": "Confirms the liquid/illiquid split is a governance-set duration applied to protocol ratios, not a published per-position settlement deadline."
+      }
+    },
+    {
+      "_order": 2572,
+      "id": "source:df8155ea12e7f0990dfb5239",
+      "value": {
+        "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow/",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Compute deposit and withdrawal limits - Withdrawal liquidity",
+        "excerpt": "A withdrawal is paid from the vault's idle assets first, then from the liquidity adapter. Assets the vault has allocated through other adapters aren't available to a plain withdrawal.",
+        "assertion": "Morpho documents that a vault withdrawal is bounded by idle plus adapter liquidity, with force-deallocation (penalty) or in-kind exit for the remainder; no maximum time to realize a full position is published."
+      }
+    },
+    {
+      "_order": 2573,
+      "id": "source:8435af6eb93e3e39ba02a9ee",
+      "value": {
+        "url": "https://docs.reservoir.xyz/products/proof-of-reserves.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Proof of Reserves - Assets; Liabilities; Equity",
+        "excerpt": "The real-time balance sheet ensures the protocol solvency and establishes trust in that users can rely on the capital being available for redemptions and growth.",
+        "assertion": "Publishes the balance-sheet categories and 1:1 PSM redemption path; publishes no per-position realization horizon, no maturity schedule and no incident register."
+      }
+    },
+    {
+      "_order": 2574,
+      "id": "source:10e5197885655ac528c5b252",
+      "value": {
+        "url": "https://docs.reservoir.xyz/protocol-architecture/peg-stability-module.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Peg Stability Module",
+        "excerpt": "The USDC PSM is automated to maintain a minimum balance of 25 - 50 bps of total assets at all times, automatically refilling every hour.",
+        "assertion": "Publishes the 1:1 PSM conversion path and its automated refill cadence; publishes no price feed, feed identity, heartbeat or deviation bound, fallback sequence or manipulation-resistance review for rUSD or its collateral valuation."
+      }
+    },
+    {
+      "_order": 2575,
+      "id": "source:915e96064e6c53562ce2566b",
+      "value": {
+        "url": "https://docs.reservoir.xyz/protocol-architecture/asset-adapters.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Asset Adapters",
+        "excerpt": "the stablecoins can be transferred to the underlying smart contracts with a standardized interfaces that report a net asset value, in order to track overall solvency within Reservoir.",
+        "assertion": "States collateral valuation is adapter-reported net asset value; no external oracle, aggregator, feed address or oracle governance is published."
+      }
+    },
+    {
+      "_order": 2576,
+      "id": "source:6a2b67fd9636cce2f39eb1ea",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/smart-contract-addresses.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Core; Asset Adapters; OFT Addresses",
+        "excerpt": "The suite of smart contracts that make up the Reservoir protocol.",
+        "assertion": "Lists core contracts, asset adapters and an identity-only OFT address table; publishes no owner/administrator for any OFT route, no peer set, no DVN/executor configuration, no per-lane rate limit, no upgrade authority and no incident register or deployment incident disposition."
+      }
+    },
+    {
+      "_order": 2577,
+      "id": "source:15629b4518cbc45b8e7294ee",
+      "value": {
+        "url": "https://docs.reservoir.xyz/security-and-compliance/faq.md",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "FAQ - peg, custody and balance-sheet positions",
+        "excerpt": "Reservoir uses Gnosis Safe and institutional MPC wallets to custody, transact, and set parameter changes onchain.",
+        "assertion": "Publishes custody model, parity conversion and position notes; publishes no oracle profile and no incident register or deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2970,
+      "id": "source:866591a7190d3effbacc4a88",
+      "value": {
+        "url": "https://app.reservoir.xyz/api/reserves/raw",
+        "observedAt": "2026-11-06T21:00:31Z",
+        "datumAsOf": null,
+        "location": "assets[rollupKey=bbqUSDG-42161]",
+        "excerpt": "\"address\":\"0xbeeFf72B77e7584a450E887125F25E8D8819016a\",\"label\":\"Morpho - Steakhouse USDG Pro\"",
+        "assertion": "Binds the issuer reserve row to the exact Arbitrum vault; no realization deadline is included."
+      }
+    },
+    {
+      "_order": 2971,
+      "id": "source:d44bea6f4ab4255eb8257733",
+      "value": {
+        "url": "https://app.morpho.org/arbitrum/vault/0xbeeFf72B77e7584a450E887125F25E8D8819016a/steakhouse-usdg-pro",
+        "observedAt": "2026-11-06T21:00:31Z",
+        "datumAsOf": null,
+        "location": "Exact vault overview, risk disclosures, and allocation table",
+        "excerpt": "Curator has not submitted a Disclosure.",
+        "assertion": "The exact vault page publishes current market/liquidity and operational facts without a whole-position realization deadline."
+      }
+    },
+    {
+      "_order": 2972,
+      "id": "source:b4897574b190c5c050a1475d",
+      "value": {
+        "url": "https://docs.morpho.org/developers/earn/tutorials/force-deallocate/",
+        "observedAt": "2026-11-06T21:00:31Z",
+        "datumAsOf": null,
+        "location": "Scope of V2 force-deallocation into the underlying asset",
+        "excerpt": "When the underlying markets themselves lack liquidity (all assets are borrowed)",
+        "assertion": "The V2 exit documentation explicitly makes underlying-asset withdrawal conditional on market liquidity rather than a fixed maximum elapsed time."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 876,
+      "id": "surface:6b8bbd749d7d98a1d6aa5e8d",
+      "value": "https://app.reservoir.xyz/vaults/aguaUSDCgc"
+    },
+    {
+      "_order": 878,
+      "id": "surface:7291f923e723ed3b8b9db4a0",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xa98b4a70e17e55045cde4972b95bc2e8cec22a0f"
+    },
+    {
+      "_order": 879,
+      "id": "surface:bd05e98c6a680080fd9c6757",
+      "value": "https://sentora.com/research/articles/sentora-launches-prime-vault-on-morpho"
+    },
+    {
+      "_order": 3418,
+      "id": "surface:589ec79aa104307d13265fe6",
+      "value": "https://docs.reservoir.xyz/risk-management/overview.md"
+    },
+    {
+      "_order": 3419,
+      "id": "surface:239bb3b18203b69da37a7422",
+      "value": "https://docs.reservoir.xyz/protocol-architecture/credit-enforcer.md"
+    },
+    {
+      "_order": 3420,
+      "id": "surface:fb2e1fe4896d782957a9007d",
+      "value": "https://docs.morpho.org/developers/earn/tutorials/assets-flow/"
+    },
+    {
+      "_order": 3421,
+      "id": "surface:45683950c0721f3689d722d9",
+      "value": "https://docs.reservoir.xyz/protocol-architecture/peg-stability-module.md"
+    },
+    {
+      "_order": 3635,
+      "id": "surface:fe27adcf55494e4052cded36",
+      "value": "https://app.morpho.org/arbitrum/vault/0xbeeFf72B77e7584a450E887125F25E8D8819016a/steakhouse-usdg-pro"
+    }
+  ]
+}

@@ -1,0 +1,458 @@
+{
+  "entries": [
+    {
+      "_order": 114,
+      "id": "uw-mre7yield-midas-43d685464770bdad",
+      "assetId": "mre7yield-midas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:93cd53806fdfd0d80e571a66",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R38)",
+      "sourcesRefs": [
+        "source:a9ffb1b4aab8e139b72ef1a0",
+        "source:8635a443f22084805987179a",
+        "source:e16acbf71de2f46317c200cb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:04454cddf0c573aef625dcbd",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:fa1b5571162e169c0a07cf61",
+        "surface:2226549752d6c65a28a3c03c",
+        "surface:998b98b870f4bb1e0e8bf1b4"
+      ],
+      "rationale": "The full current weekly collateral schedule, public strategy/risk documentation and independently hosted governing token terms publish aggregate strategy NAV and a replaceable collateral fund but neither a maturityDaysMax for that fund-share claim nor a liquidityHorizon for realization of its entire NAV. Exact-name fund/mandate searches returned token terms and entity identifiers, not a fund mandate or instrument ladder. Token n/a maturity and the distinct holder redemption timetable are different scopes; neither is copied into collateral factors."
+    },
+    {
+      "_order": 115,
+      "id": "uw-mre7yield-midas-dab891bf955e2ab8",
+      "assetId": "mre7yield-midas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:93cd53806fdfd0d80e571a66",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R38)",
+      "sourcesRefs": [
+        "source:a9ffb1b4aab8e139b72ef1a0",
+        "source:8635a443f22084805987179a",
+        "source:e16acbf71de2f46317c200cb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:04454cddf0c573aef625dcbd",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:fa1b5571162e169c0a07cf61",
+        "surface:2226549752d6c65a28a3c03c",
+        "surface:998b98b870f4bb1e0e8bf1b4"
+      ],
+      "rationale": "The full current weekly collateral schedule, public strategy/risk documentation and independently hosted governing token terms publish aggregate strategy NAV and a replaceable collateral fund but neither a maturityDaysMax for that fund-share claim nor a liquidityHorizon for realization of its entire NAV. Exact-name fund/mandate searches returned token terms and entity identifiers, not a fund mandate or instrument ladder. Token n/a maturity and the distinct holder redemption timetable are different scopes; neither is copied into collateral factors."
+    },
+    {
+      "_order": 1351,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mre7yield-midas",
+      "cause": "C",
+      "id": "rs075-mre7yield-reserve-composition-20261029",
+      "rationale": "A usable current reserve composition is not published. The issuer's transparency index - its own page for data reporting of each token collateral - lists mBASIS, mTBILL, mMEV, mEDGE and mBTC and omits mRE7YIELD, the token documentation describes strategy buckets ('Market-Neutral Stablecoin Deployments', 'Private DeFi Yield Opportunities') without instrument weights, custody allocation or a reserve denominator, and the Re7 transparency API returned HTTP 403 with an empty body. The earlier API observation of an empty reports object, recorded on 2026-10-10, is no longer reproducible because the endpoint now refuses automated reads; the omission from the issuer's transparency index is the reproducible negative. The September 10, 2026 issuer report remains a historical envelope of broad categories.",
+      "reviewedAt": "2026-10-29T19:30:00Z",
+      "reviewer": "SprintRS075 research sprint 2026-10-29 (RS-075)",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:b9bdabf7dbdeb52bff263720",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:6a67fd679f5d1312a7d99dfa",
+        "surface:446d7954ba4f33725e724fc9",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "sourcesRefs": [
+        "source:ea5ae9062ffb8a789eba7aac",
+        "source:e710c9254ce5a0d0ebf10f11",
+        "source:d941fa7fd5cd70d1d6c9250d"
+      ]
+    },
+    {
+      "_order": 1447,
+      "id": "campaign-P7MidasFusdSettlement-mre7yield-midas-settlement-c",
+      "assetId": "mre7yield-midas",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:mre7yield-midas:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-11T11:54:25Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (P7MidasFusdSettlement)",
+      "sourcesRefs": [
+        "source:b66fe89cab92a0ad8cf1339f",
+        "source:d98a15084a233f81eabb7c58"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a6e7b4d0de089dc0bb62e38",
+        "surface:f2a23a5df5c43dedd774de5d"
+      ],
+      "rationale": "Public conditional ten-Business-Day terms are already representable in businessDayTerms and are curated with the Frankfurt calendar plus the exact relevant-bank/clearing-system conditions. The reviewed incorporated base and exact-product Final Terms do not disclose a maximum time to issuer notice or an unconditional settlement bound through market-disruption, underlying-illiquidity and qualified-subordination payment gates. The remaining settlement datum is issuer non-disclosure, not a Pharos schema gap."
+    },
+    {
+      "_order": 1580,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mre7yield-midas",
+      "cause": "C",
+      "id": "rs075-mre7yield-funding-basis-stress-20261029",
+      "rationale": "The quantified funding and basis stress input is not published by the issuer. The reviewed mRE7YIELD corpus describes delta-neutral strategy deployment in qualitative terms, and the issuer's transparency index - its own 'Data Reporting of each Token Collateral' page - lists five other Midas tokens and omits mRE7YIELD, so no report carries a funding/basis stress scenario, tolerance band, historical stress result, or independently tested adverse-funding control for this strategy. The live transparency API refused an automated read (HTTP 403, empty body), which is an access failure and not evidence of zero exposure.",
+      "reviewedAt": "2026-10-29T19:30:00Z",
+      "reviewer": "SprintRS075 research sprint 2026-10-29 (RS-075)",
+      "scope": {
+        "componentKey": "mechanism-review:fundingBasisStress",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:fundingBasisStress",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:b9bdabf7dbdeb52bff263720",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:6a67fd679f5d1312a7d99dfa",
+        "surface:446d7954ba4f33725e724fc9",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "sourcesRefs": [
+        "source:e710c9254ce5a0d0ebf10f11",
+        "source:ea5ae9062ffb8a789eba7aac",
+        "source:d941fa7fd5cd70d1d6c9250d"
+      ]
+    },
+    {
+      "_order": 1581,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mre7yield-midas",
+      "cause": "C",
+      "id": "rs075-mre7yield-hedge-reconciliation-20261029",
+      "rationale": "No hedge reconciliation datum is published. The issuer states only that mRE7YIELD generates yield through delta-hedged positions with a Re7 Capital risk-advisor role; it publishes no current position inventory, hedge notional by venue, net delta, hedge counterparty, or independent reconciliation of the hedge book. The transparency index omits mRE7YIELD, and the product page that the issuer points to as the live disclosure surface returned HTTP 403 to an automated read, so no current position or reconciliation packet could be obtained.",
+      "reviewedAt": "2026-10-29T19:30:00Z",
+      "reviewer": "SprintRS075 research sprint 2026-10-29 (RS-075)",
+      "scope": {
+        "componentKey": "mechanism-review:hedgeReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:hedgeReconciliation",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:b9bdabf7dbdeb52bff263720",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:6a67fd679f5d1312a7d99dfa",
+        "surface:446d7954ba4f33725e724fc9",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "sourcesRefs": [
+        "source:e710c9254ce5a0d0ebf10f11",
+        "source:ea5ae9062ffb8a789eba7aac",
+        "source:d941fa7fd5cd70d1d6c9250d"
+      ]
+    },
+    {
+      "_order": 1582,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mre7yield-midas",
+      "cause": "C",
+      "id": "rs075-mre7yield-margin-liquidation-20261029",
+      "rationale": "The margin and liquidation input is not published. The issuer's risk page acknowledges liquidation risk and refers to an unnamed 'specified threshold' but publishes no maintenance-margin level, liquidation threshold by venue, current venue margin balance, distance-to-liquidation, or tested closeout capacity; no liquidation-severity scenario or historical liquidation event accounting accompanies it. The issuer's transparency index does not list mRE7YIELD, and the live transparency API returned HTTP 403, so no margin or liquidation schedule is obtainable from issuer publication.",
+      "reviewedAt": "2026-10-29T19:30:00Z",
+      "reviewer": "SprintRS075 research sprint 2026-10-29 (RS-075)",
+      "scope": {
+        "componentKey": "mechanism-review:marginAndLiquidation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:marginAndLiquidation",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:b9bdabf7dbdeb52bff263720",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:6a67fd679f5d1312a7d99dfa",
+        "surface:446d7954ba4f33725e724fc9",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "sourcesRefs": [
+        "source:b8927f0f81bc6fba9486a7a2",
+        "source:ea5ae9062ffb8a789eba7aac",
+        "source:d941fa7fd5cd70d1d6c9250d"
+      ]
+    },
+    {
+      "_order": 1583,
+      "assertion": "researched-nondisclosure",
+      "assetId": "mre7yield-midas",
+      "cause": "C",
+      "id": "rs075-mre7yield-venue-custody-20261029",
+      "rationale": "Operational venue and custody control is not published. The reviewed issuer corpus names Re7 Capital as risk advisor and describes counterparty selection and monitoring only in general terms; it publishes no current venue/exchange/protocol inventory, no custodian or account-control arrangement for deployed collateral, no segregation or bankruptcy-remoteness term for the strategy book, and no venue-level operational control or incident record. The transparency index omits mRE7YIELD and the product/API surface refused an automated read (HTTP 403), so the current whole-book custody control remains unestablished.",
+      "reviewedAt": "2026-10-29T19:30:00Z",
+      "reviewer": "SprintRS075 research sprint 2026-10-29 (RS-075)",
+      "scope": {
+        "componentKey": "mechanism-review:venueAndCustody",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:venueAndCustody",
+        "routeKey": null
+      },
+      "searchedSurfacesRefs": [
+        "surface:4d61bc43a3953f4000a9c0c7",
+        "surface:2f865d5e61f5a683340c502d",
+        "surface:b9bdabf7dbdeb52bff263720",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:6a67fd679f5d1312a7d99dfa",
+        "surface:446d7954ba4f33725e724fc9",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "sourcesRefs": [
+        "source:654845335c53027a2889eab2",
+        "source:e710c9254ce5a0d0ebf10f11",
+        "source:ea5ae9062ffb8a789eba7aac",
+        "source:d941fa7fd5cd70d1d6c9250d"
+      ]
+    },
+    {
+      "_order": 2268,
+      "id": "r4-20261124-mre7yield-midas-exit-capacity",
+      "assetId": "mre7yield-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:mre7yield-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:00613bcfc5ed95c97b837252",
+        "source:a1300f73c6574a33e6750413"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f2a23a5df5c43dedd774de5d",
+        "surface:6a6e7b4d0de089dc0bb62e38",
+        "surface:0020641864ec6f3ef44ca230"
+      ],
+      "rationale": "No numeric same-notional executable redemption capacity, funded liquidity buffer, daily limit, or queue depth is published for Midas mRe7YIELD. The signed Final Terms (ISIN CH1423447536, Update 2025) state that the Redemption Amount is calculated \"on the basis of a hypothetical best-efforts liquidation of assets reflecting the number of shares of the Underlying that corresponds to the number of Tokens redeemed\", list Minimum Investment Amount USD 1.00 and Maximum Investment Amount n/a, and publish no committed payout allocation or funded redemption facility. The governing Base Prospectus (Update 2025) likewise publishes no guaranteed executable capacity bound for mRe7YIELD."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 153,
+      "id": "source:a9ffb1b4aab8e139b72ef1a0",
+      "value": {
+        "url": "https://drive.google.com/file/d/1dv8GfJiUsymD8HzQpkIqEHRq-2D97l8N/view",
+        "observedAt": "2026-10-03T23:50:25Z",
+        "datumAsOf": "2026-09-10",
+        "location": "Weekly report, complete one-page collateral schedule (re-read wave-1 PDF)",
+        "excerpt": "Market Neutral Strategy",
+        "assertion": "Complete report identifies $8,070,595.48 strategy NAV plus settlement reserve/in-process amounts, but no fund-share maturity maximum or whole-NAV realization horizon."
+      }
+    },
+    {
+      "_order": 154,
+      "id": "source:8635a443f22084805987179a",
+      "value": {
+        "url": "https://www.mfsa.mt/wp-content/uploads/2025/04/Midas-Software-Final-Terms-Document-dated-18-February-2025-REF-mRE7YIELD.pdf",
+        "observedAt": "2026-10-03T23:50:25Z",
+        "datumAsOf": "2025-02-18",
+        "location": "Part A, Collateral",
+        "excerpt": "Re7 Liquidity Fund managed by Falcon Investment Management Ltd.",
+        "assertion": "Regulator-hosted token terms identify the collateral fund; token Maturity Date n/a and holder put rights do not describe collateral fund-share maturity or realization."
+      }
+    },
+    {
+      "_order": 155,
+      "id": "source:e16acbf71de2f46317c200cb",
+      "value": {
+        "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield/risks.md",
+        "observedAt": "2026-10-03T23:50:25Z",
+        "datumAsOf": null,
+        "location": "Liquidity Risks",
+        "excerpt": "If liquidity is constrained, mRE7YIELD may not be able to exit positions or redeem collateral at the expected price, potentially leading to significant losses.",
+        "assertion": "Issuer discloses constrained realization, rather than a quantified whole-strategy realization horizon."
+      }
+    },
+    {
+      "_order": 1707,
+      "id": "source:d98a15084a233f81eabb7c58",
+      "value": {
+        "url": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media",
+        "observedAt": "2026-10-11T11:54:25Z",
+        "datumAsOf": "2025-07-17",
+        "location": "Part A contractual terms, pp.1-2",
+        "excerpt": "Product-Specific additional prerequisites for Redemption: none",
+        "assertion": "The exact-product Final Terms incorporate the July 17, 2025 Base Prospectus and do not replace its conditional notice-dependent ten-Business-Day payment rule with an unconditional completion maximum."
+      }
+    },
+    {
+      "_order": 2281,
+      "id": "source:d941fa7fd5cd70d1d6c9250d",
+      "value": {
+        "assertion": "An unauthenticated GET returned HTTP 403 with an empty JSON object body; the endpoint refused the request rather than returning a report, so it yields no composition packet.",
+        "datumAsOf": null,
+        "excerpt": "{}",
+        "location": "HTTP response body",
+        "observedAt": "2026-10-29T19:24:54Z",
+        "url": "https://api-prod.midas.app/api/transparency?token=mRE7"
+      }
+    },
+    {
+      "_order": 2282,
+      "id": "source:e710c9254ce5a0d0ebf10f11",
+      "value": {
+        "assertion": "The issuer describes delta-hedged positions qualitatively and publishes no hedge notionals, per-venue position inventory, net delta, or independent hedge reconciliation.",
+        "datumAsOf": null,
+        "excerpt": "Market-Neutral Stablecoin Deployments – Generating yield through delta-hedged positions and liquidity provisioning in DeFi markets, reducing exposure to directional market moves.",
+        "location": "Underlying DeFi Yield",
+        "observedAt": "2026-10-29T19:24:43Z",
+        "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield.md"
+      }
+    },
+    {
+      "_order": 2283,
+      "id": "source:ea5ae9062ffb8a789eba7aac",
+      "value": {
+        "assertion": "The issuer's transparency index lists five tokens and omits mRE7YIELD entirely, so no issuer composition or risk report is indexed for this token.",
+        "datumAsOf": null,
+        "excerpt": "Data Reporting of each Token Collateral. mBASIS mBASIS Transparency Report; mTBILL mTBILL Transparency Report; mMEV mMEV Transparency Report; mEDGE mEDGE Transparency Report; mBTC mBTC Transparency Report",
+        "location": "Transparency - Data Reporting of each Token Collateral",
+        "observedAt": "2026-10-29T19:24:48Z",
+        "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/transparency.md"
+      }
+    },
+    {
+      "_order": 2284,
+      "id": "source:b8927f0f81bc6fba9486a7a2",
+      "value": {
+        "assertion": "The issuer names a liquidation threshold without publishing its level, the venue maintenance-margin requirements, current margin balances, distance to liquidation, or tested closeout capacity.",
+        "datumAsOf": null,
+        "excerpt": "If the value of the underlying collateral falls below a specified threshold, or if a DeFi protocol enforces a liquidation event due to market movements, assets may be liquidated at unfavorable prices, potentially resulting in partial or complete losses.",
+        "location": "Liquidation Risks",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield/risks.md"
+      }
+    },
+    {
+      "_order": 2285,
+      "id": "source:654845335c53027a2889eab2",
+      "value": {
+        "assertion": "Counterparty exposure is described only in general terms; no venue list, account-control arrangement, segregated-custody inventory, or operational custody control is identified for the current book.",
+        "datumAsOf": null,
+        "excerpt": "mRE7YIELD invests in DeFi platforms and protocols that may have their own counterparties. These counterparties may include other users, liquidity providers, or external organizations involved in the DeFi ecosystem.",
+        "location": "Counterparty Risks; Operational Risks",
+        "observedAt": "2026-10-29T19:24:46Z",
+        "url": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield/risks.md"
+      }
+    },
+    {
+      "_order": 3190,
+      "id": "source:00613bcfc5ed95c97b837252",
+      "value": {
+        "url": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media",
+        "observedAt": "2026-11-24T08:32:15Z",
+        "datumAsOf": null,
+        "location": "Midas Final Terms mRE7YIELD Update 2025 (ISIN CH1423447536) — Redemption Amount and Investment Limits",
+        "excerpt": "The Redemption Amount is calculated on the basis of a hypothetical best-efforts liquidation of assets reflecting the number of shares of the Underlying that corresponds to the number of Tokens redeemed by the Tokenholder. ... Minimum Investment Amount USD 1.00 Maximum Investment Amount n/a",
+        "assertion": "The governing mRe7YIELD Final Terms define best-efforts liquidation of underlying Re7 Liquidity Fund shares and publish no numeric redemption capacity bound, daily liquidity floor, or queue limit."
+      }
+    },
+    {
+      "_order": 3191,
+      "id": "source:a1300f73c6574a33e6750413",
+      "value": {
+        "url": "https://3475141875-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FMndxFHqGeA4nzBBeKDTV%2Fuploads%2FhkJf4UxNukH071S6e4GA%2FMidas_Prospectus_Update_2025%20(1).pdf?alt=media",
+        "observedAt": "2026-11-24T08:32:15Z",
+        "datumAsOf": null,
+        "location": "Midas Base Prospectus Update 2025 — Redemption Mechanics",
+        "excerpt": "Redemption Fees are all management fees and all fees hypothetically arising from a liquidation process.",
+        "assertion": "The governing 2025 Base Prospectus defines liquidation-based redemption without disclosing any committed executable USD capacity floor or funded liquidity buffer for mRe7YIELD."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 346,
+      "id": "surface:4d61bc43a3953f4000a9c0c7",
+      "value": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield.md"
+    },
+    {
+      "_order": 347,
+      "id": "surface:2f865d5e61f5a683340c502d",
+      "value": "https://midas-docs.gitbook.io/midas-docs/tokens/mre7yield/risks.md"
+    },
+    {
+      "_order": 350,
+      "id": "surface:2226549752d6c65a28a3c03c",
+      "value": "https://drive.google.com/file/d/1dv8GfJiUsymD8HzQpkIqEHRq-2D97l8N/view"
+    },
+    {
+      "_order": 351,
+      "id": "surface:998b98b870f4bb1e0e8bf1b4",
+      "value": "https://www.mfsa.mt/wp-content/uploads/2025/04/Midas-Software-Final-Terms-Document-dated-18-February-2025-REF-mRE7YIELD.pdf"
+    },
+    {
+      "_order": 2809,
+      "id": "surface:6a67fd679f5d1312a7d99dfa",
+      "value": "https://api-prod.midas.app/api/transparency?token=mRE7"
+    },
+    {
+      "_order": 2898,
+      "id": "surface:f2a23a5df5c43dedd774de5d",
+      "value": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media"
+    },
+    {
+      "_order": 3250,
+      "id": "surface:446d7954ba4f33725e724fc9",
+      "value": "https://midas.app/mre7yield"
+    },
+    {
+      "_order": 3251,
+      "id": "surface:b9bdabf7dbdeb52bff263720",
+      "value": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/transparency.md"
+    }
+  ]
+}

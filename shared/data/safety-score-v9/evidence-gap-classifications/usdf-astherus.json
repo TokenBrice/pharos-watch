@@ -1,0 +1,400 @@
+{
+  "entries": [
+    {
+      "_order": 439,
+      "id": "uw-usdf-astherus-48ff6349cb8f32be",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:501525325525d4cbffbc9693",
+        "source:fcc17e1287ff241d35561e3c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9e41329d76fcebcb123ab76",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:77c109c905f94052009c2556",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:311ae6ea7f759cdd96b6372b",
+        "surface:9051d2c97a3a421b3f32a071",
+        "surface:19c7908681a049cada4450be"
+      ],
+      "rationale": "USDF docs, financial/transparency searches, legal terms, audit index and canonical mint source disclose deposit accounting, weekly yield and custodian security but no dated whole-supply on/off-chain liabilities versus Ceffu/Binance backing reconciliation procedure or cadence. Internal deposit equality and risk monitoring are not that datum."
+    },
+    {
+      "_order": 440,
+      "id": "uw-usdf-astherus-33a3b80ee3dfd05d",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:8c4ddf8d5c315d2fef996bfe",
+        "source:24e009b102af8596d100853e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9e41329d76fcebcb123ab76",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:77c109c905f94052009c2556",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:311ae6ea7f759cdd96b6372b",
+        "surface:9051d2c97a3a421b3f32a071",
+        "surface:19c7908681a049cada4450be",
+        "surface:dd79e1766621156eb0005f83"
+      ],
+      "rationale": "USDF reserve pricing/rebalancing oracle tier is not disclosed: issuer describes offchain hedging and P/L monitoring but not the exact USDF valuation/feed/controller/fallback inventory. Aster perp-trading mark-price docs describe a different product and cannot establish the Binance strategy account topology. Retain opaque tier; no oracleless exemption."
+    },
+    {
+      "_order": 441,
+      "id": "uw-usdf-astherus-48ac8d31e0a17263",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:105e1a00e54703a4d2b907fd",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:dea68a2144fd99e93b208df7",
+        "source:2cd9860b2cdc9b23ef6b1ec5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9e41329d76fcebcb123ab76",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:77c109c905f94052009c2556",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:311ae6ea7f759cdd96b6372b",
+        "surface:9051d2c97a3a421b3f32a071",
+        "surface:19c7908681a049cada4450be"
+      ],
+      "rationale": "The whole USDT-funded spot/short strategy slice has no published complete realization bound. MirrorX T+1 withdrawal settlement and token redemption processing times do not establish liquidation/unwind of every spot and futures position, funding/margin obligations and final available proceeds. No per-slice maximum was located."
+    },
+    {
+      "_order": 442,
+      "id": "uw-usdf-astherus-bcc0f158c5be60b2",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdf-astherus:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:cb3b4e38719a3310bc8cfe7a",
+        "source:165f7eefa3003c81b95c317f",
+        "source:20cb592114aa05ad8dbe0da9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9e41329d76fcebcb123ab76",
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:36212dd2c15c7ca89d8f37ac",
+        "surface:77c109c905f94052009c2556",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:311ae6ea7f759cdd96b6372b",
+        "surface:9051d2c97a3a421b3f32a071",
+        "surface:19c7908681a049cada4450be",
+        "surface:1830117e0380e32146150655"
+      ],
+      "rationale": "No unconditional maximum from accepted request through claimable USDT is disclosed. FAQ gives 1-2/up-to-7-day processing guidance; canonical withdrawal library requires a bot-controlled claimable flag without a forced deadline, and legal terms disclaim availability/performance guarantees. Do not convert this processing target to a guaranteed settlement SLA."
+    },
+    {
+      "_order": 1859,
+      "id": "rs2-024-usdf-astherus-bsc-oft-authority-20261030",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdf-astherus:429cced844529aca191e",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdf-astherus:429cced844529aca191e"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:b431a15c56136942564c491c",
+        "source:de12bb6c1564016111f7d6ef",
+        "source:397d141b87bb3956d8fc4511"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e75215e00e83bee74af11e2",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:eb581fa515bca63c4bbde28e"
+      ],
+      "rationale": "The USDF bridge control is the LayerZero V2 direct-OFT burn/mint surface carried by the canonical BSC token. Aster's contract registry lists only the USDF token and minting contracts, the custody/risk page covers Ceffu and MirrorX, and the complete documentation index contains no page on OFT peers, EndpointV2 delegation, transfer limits, owner or bridge-administration policy. Authority, cap semantics and claim-impairment scope for this control are therefore undisclosed by the issuer; the dormant peer/limit reads recorded elsewhere stay as observed facts, and no active route or safe-authority conclusion is inferred."
+    },
+    {
+      "_order": 1860,
+      "id": "rs2-024-usdf-astherus-deployment-controls-20261030",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-024 research shard 2026-10-30 (control-identity lane)",
+      "sourcesRefs": [
+        "source:b431a15c56136942564c491c",
+        "source:de12bb6c1564016111f7d6ef",
+        "source:397d141b87bb3956d8fc4511"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e75215e00e83bee74af11e2",
+        "surface:7207e2b1ae4665000b262e2c",
+        "surface:f4032ba0df8485c90da20332",
+        "surface:eb581fa515bca63c4bbde28e"
+      ],
+      "rationale": "Aster publishes deployment addresses, the Ceffu/MirrorX custody model and a list of audit reports. It publishes no control inventory with reconciliation duties, incident state, caps, economic-loss scope or materiality, and it never documents the LayerZero OFT machinery that the verified token source and on-chain reads establish. The aggregate deployment-control inventory therefore remains bounded by undocumented authority and approval semantics; existing pinned roles are preserved and no safe-authority or zero-incident conclusion is inferred."
+    },
+    {
+      "_order": 2097,
+      "id": "nd2-20261106-usdf-astherus-reserve-composition-1",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:ad26fe5cea95d83730566634",
+        "source:8f76acabf5fb4661489c9e54"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb581fa515bca63c4bbde28e",
+        "surface:f4032ba0df8485c90da20332"
+      ],
+      "rationale": "Aster USDF identity is explicit. Current issuer mechanism and custody surfaces disclose a delta-neutral process through Ceffu and Binance but no dated whole-book reserve composition or retained-USDT, spot and derivatives/margin amounts. The delegation ratio is a custody relationship rather than reserve composition. Existing review/composition clocks cannot be renewed from these undated descriptions."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 494,
+      "id": "source:501525325525d4cbffbc9693",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Capital flow steps 2-4",
+        "excerpt": "The USDT is transferred to a Ceffu wallet, a custodial solution that securely holds the funds on behalf of Aster.",
+        "assertion": "Describes custodial capital flow, not a common-clock whole-supply-to-reserves reconciliation."
+      }
+    },
+    {
+      "_order": 495,
+      "id": "source:fcc17e1287ff241d35561e3c",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Audit and custodial partner risk",
+        "excerpt": "All smart contracts are audited by reputable security firms, and Aster maintains a robust risk monitoring system.",
+        "assertion": "Security audits and Ceffu SOC reports do not establish financial liability reconciliation."
+      }
+    },
+    {
+      "_order": 496,
+      "id": "source:8c4ddf8d5c315d2fef996bfe",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Delta-neutral strategy",
+        "excerpt": "Funds deposited into Binance are used to simultaneously buy spot (long) and short perpetual positions on a specific asset like Bitcoin (BTC) or Ether (ETH)",
+        "assertion": "Backing is offchain price-sensitive; no complete exact reserve valuation/feed/fallback topology disclosed."
+      }
+    },
+    {
+      "_order": 497,
+      "id": "source:24e009b102af8596d100853e",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Liquidation risk",
+        "excerpt": "The Aster account on Ceffu regularly monitors positions and frequently settles profit/loss to keep liquidation risk minimal.",
+        "assertion": "Monitoring does not identify reserve valuation source, governance or failure topology."
+      }
+    },
+    {
+      "_order": 498,
+      "id": "source:dea68a2144fd99e93b208df7",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "MirrorX operation",
+        "excerpt": "Withdrawals settle on T+1 basis",
+        "assertion": "Ceffu withdrawal settlement alone is not realization of the entire long/short reserve book."
+      }
+    },
+    {
+      "_order": 499,
+      "id": "source:2cd9860b2cdc9b23ef6b1ec5",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Redeem on Aster",
+        "excerpt": "Processing takes 1-2 days for standard amounts, up to 7 days for large amounts",
+        "assertion": "Holder request processing does not disclose per-position liquidation horizon for the whole reserve slice."
+      }
+    },
+    {
+      "_order": 500,
+      "id": "source:cb3b4e38719a3310bc8cfe7a",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/faqs.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "Redeem on Aster",
+        "excerpt": "Processing takes 1-2 days for standard amounts, up to 7 days for large amounts",
+        "assertion": "Publishes processing guidance, followed by a separate claim step, not guaranteed end-to-end completion."
+      }
+    },
+    {
+      "_order": 501,
+      "id": "source:165f7eefa3003c81b95c317f",
+      "value": {
+        "url": "https://raw.githubusercontent.com/astherus-contract/ass-usdf-earn-contract/752903309d775b12d6583c879d1f64db88e051ee/contracts/libraries/Withdrawable.sol",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": null,
+        "location": "_claimWithdraw",
+        "excerpt": "require(requestWithdrawInfo.receiveAmount > 0 && requestWithdrawInfo.claimable, \"not available\");",
+        "assertion": "Claim requires privileged distribution; elapsed time does not force claimability."
+      }
+    },
+    {
+      "_order": 502,
+      "id": "source:20cb592114aa05ad8dbe0da9",
+      "value": {
+        "url": "https://docs.asterdex.com/resources/terms-and-conditions.md",
+        "observedAt": "2026-10-03T22:54:08Z",
+        "datumAsOf": "2026-02-25",
+        "location": "Services 3.1(c)",
+        "excerpt": "The specific features and functionalities of our Services are described on our Platform, but they do not constitute a guarantee of availability or performance.",
+        "assertion": "Terms do not guarantee FAQ processing times."
+      }
+    },
+    {
+      "_order": 2535,
+      "id": "source:b431a15c56136942564c491c",
+      "value": {
+        "url": "https://docs.asterdex.com/llms.txt",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Documentation index",
+        "excerpt": "## Aster - [What is Aster?](...) - [Smart Contracts](https://docs.asterdex.com/overview/smart-contracts.md) - [Audit Reports](https://docs.asterdex.com/overview/audit-reports.md)",
+        "assertion": "The published documentation index enumerates the full page set. None of the indexed pages covers the USDF LayerZero OFT peer set, EndpointV2 delegate, transfer limits, bridge administrator policy or an incident register."
+      }
+    },
+    {
+      "_order": 2536,
+      "id": "source:de12bb6c1564016111f7d6ef",
+      "value": {
+        "url": "https://docs.asterdex.com/overview/smart-contracts.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Smart Contracts / USDF",
+        "excerpt": "USDF Token Contract: 0x5A110fC00474038f6c02E89C707D638602EA44B5 USDF Minting Contract: 0xC271fc70dD9E678ac1AB632f797894fe4BE2C345",
+        "assertion": "The official contract registry identifies only the USDF token and minting contracts. It publishes no OFT peer or transfer-limit configuration, no endpoint delegate, and no owner or bridge-administration policy."
+      }
+    },
+    {
+      "_order": 2537,
+      "id": "source:397d141b87bb3956d8fc4511",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Fund Custody & Risk Management",
+        "excerpt": "Aster partners with Ceffu for the custody of USDF and underlying USDT funds, and to prepare funds for yield strategy execution on behalf of asUSDF holders.",
+        "assertion": "The custody and risk page covers Ceffu custody, MirrorX delegation, audits and exchange/funding risk. It does not describe cross-chain token authority, LayerZero administration, transfer bounds or incident history."
+      }
+    },
+    {
+      "_order": 2977,
+      "id": "source:ad26fe5cea95d83730566634",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/how-usdf-works.md",
+        "observedAt": "2026-11-06T21:00:23Z",
+        "datumAsOf": null,
+        "location": "How It Works in Practice, item 1",
+        "excerpt": "buy spot (long) and short perpetual positions",
+        "assertion": "The issuer describes spot/perpetual example strategies without dated constituent amounts or allocation weights."
+      }
+    },
+    {
+      "_order": 2978,
+      "id": "source:8f76acabf5fb4661489c9e54",
+      "value": {
+        "url": "https://docs.asterdex.com/usdf-stablecoin/overview/fund-custody-and-risk-management.md",
+        "observedAt": "2026-11-06T21:00:23Z",
+        "datumAsOf": null,
+        "location": "MirrorX: Capital Deployment with Security",
+        "excerpt": "Maintains a 1:1 balance delegation",
+        "assertion": "The issuer describes custody delegation and execution but no dated split of retained USDT, spot assets and derivative margin."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1292,
+      "id": "surface:dd79e1766621156eb0005f83",
+      "value": "https://docs.asterdex.com/astherusex-orderbook-perp-guide/mark-price-oracle"
+    }
+  ]
+}

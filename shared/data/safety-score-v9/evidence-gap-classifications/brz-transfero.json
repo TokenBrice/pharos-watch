@@ -1,0 +1,222 @@
+{
+  "entries": [
+    {
+      "_order": 513,
+      "id": "uw-brz-transfero-3eac793dc2bddbe7",
+      "assetId": "brz-transfero",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:48947e7b7aff4c5d1f794b26",
+        "source:f35ff087c277fb90dc26a823",
+        "source:cfaaa67d84e615e817302e13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02304ad5c9230793242bce14",
+        "surface:6bb79c089469f1fd5007ba85",
+        "surface:01c4aec5968bbbb853a86be6",
+        "surface:27a1dfe750edce7d3ab2f6d5",
+        "surface:9c6ded441bdec17036c84688",
+        "surface:719fdc1d9207b300de7581e8"
+      ],
+      "rationale": "The current issuer page links only a 31 March 2024 bank-held aggregate reserve snapshot; no fresh dated reserve composition is disclosed. Its audit claim and historical independent backing checks do not provide current whole-supply financial assurance. The whitepaper describes mint orders after BRL deposits and promises periodical proof of funds, but states no verified recurring reconciliation cadence covering all issued/treasury tokens and Reserve Manager accounts. No report dates are advanced."
+    },
+    {
+      "_order": 514,
+      "id": "uw-brz-transfero-f14034b375f0f2e8",
+      "assetId": "brz-transfero",
+      "scope": {
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:48947e7b7aff4c5d1f794b26",
+        "source:f35ff087c277fb90dc26a823",
+        "source:cfaaa67d84e615e817302e13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02304ad5c9230793242bce14",
+        "surface:6bb79c089469f1fd5007ba85",
+        "surface:01c4aec5968bbbb853a86be6",
+        "surface:27a1dfe750edce7d3ab2f6d5",
+        "surface:9c6ded441bdec17036c84688",
+        "surface:719fdc1d9207b300de7581e8"
+      ],
+      "rationale": "The current issuer page links only a 31 March 2024 bank-held aggregate reserve snapshot; no fresh dated reserve composition is disclosed. Its audit claim and historical independent backing checks do not provide current whole-supply financial assurance. The whitepaper describes mint orders after BRL deposits and promises periodical proof of funds, but states no verified recurring reconciliation cadence covering all issued/treasury tokens and Reserve Manager accounts. No report dates are advanced."
+    },
+    {
+      "_order": 515,
+      "id": "uw-brz-transfero-21c1a9e164ae43e4",
+      "assetId": "brz-transfero",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:48947e7b7aff4c5d1f794b26",
+        "source:f35ff087c277fb90dc26a823",
+        "source:cfaaa67d84e615e817302e13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02304ad5c9230793242bce14",
+        "surface:6bb79c089469f1fd5007ba85",
+        "surface:01c4aec5968bbbb853a86be6",
+        "surface:27a1dfe750edce7d3ab2f6d5",
+        "surface:9c6ded441bdec17036c84688",
+        "surface:719fdc1d9207b300de7581e8"
+      ],
+      "rationale": "The current issuer page links only a 31 March 2024 bank-held aggregate reserve snapshot; no fresh dated reserve composition is disclosed. Its audit claim and historical independent backing checks do not provide current whole-supply financial assurance. The whitepaper describes mint orders after BRL deposits and promises periodical proof of funds, but states no verified recurring reconciliation cadence covering all issued/treasury tokens and Reserve Manager accounts. No report dates are advanced."
+    },
+    {
+      "_order": 1999,
+      "id": "xnd-20261106-brz-transfero-capacity",
+      "assetId": "brz-transfero",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:brz-transfero:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:fa4d0ca19a6a1ce2ed941eff",
+        "source:7cddf0e466c3ebf3071e77c7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02304ad5c9230793242bce14",
+        "surface:154feedc718cecf174c8eb83"
+      ],
+      "rationale": "Transfero’s current BRZ materials establish direct redemption after KYC/KYB, involving an onchain burn and offchain BRL settlement. They publish no executable redemption amount, quantitative limit, funded payout facility size or committed completion SLA for the configured issuer rail. Reserve balances and secondary-market or account-transfer limits are not established capacity for this route."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 568,
+      "id": "source:48947e7b7aff4c5d1f794b26",
+      "value": {
+        "url": "https://transfero.com/brz-stablecoin",
+        "observedAt": "2026-10-03T22:56:03Z",
+        "datumAsOf": null,
+        "location": "Transparency section",
+        "excerpt": "On-chain activity is publicly verifiable, with independent audits conducted by Parsiq.",
+        "assertion": "Nearby audit claim has no current whole-supply reconciliation date/cadence; the linked report is a 31 March 2024 snapshot."
+      }
+    },
+    {
+      "_order": 569,
+      "id": "source:f35ff087c277fb90dc26a823",
+      "value": {
+        "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf",
+        "observedAt": "2026-10-03T22:56:03Z",
+        "datumAsOf": "2024-03-31",
+        "location": "Page 2, reserves composition",
+        "excerpt": "The BRZ reserve is held in custody at a financial institution authorized by the Central Bank of Brazil.",
+        "assertion": "The current issuer-linked reserve report discloses a bank-held aggregate at 31 March 2024, not a fresh reserve composition or current whole-supply assurance procedure."
+      }
+    },
+    {
+      "_order": 570,
+      "id": "source:cfaaa67d84e615e817302e13",
+      "value": {
+        "url": "https://framerusercontent.com/assets/GFtIQP1hPK7HoQ6lvk68orcX3o.pdf",
+        "observedAt": "2026-10-03T23:02:26Z",
+        "datumAsOf": null,
+        "location": "Section 6.2.2 Reserve Managers",
+        "excerpt": "A periodical proof of funds shall be disclosed for checking the existence of enough funds to back the tokens.",
+        "assertion": "Promises periodic proof of funds without stating a verified recurring cadence, whole-liability reconciliation procedure, or a current dated report."
+      }
+    },
+    {
+      "_order": 2721,
+      "id": "source:fa4d0ca19a6a1ce2ed941eff",
+      "value": {
+        "url": "https://transfero.com/brz-stablecoin",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "Why use BRZ, Backed reserves",
+        "excerpt": "with redemption available through regulated partners.",
+        "assertion": "The current BRZ issuer page confirms redemption access but provides no quantified primary-rail capacity."
+      }
+    },
+    {
+      "_order": 2722,
+      "id": "source:7cddf0e466c3ebf3071e77c7",
+      "value": {
+        "url": "https://transfero.com/blog/brz-morpho-polygon-lending",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-10-02",
+        "location": "BRZ description and Operational factors",
+        "excerpt": "Direct mint and redemption go through Transfero with KYC/KYB",
+        "assertion": "The issuer distinguishes direct BRZ burn/offchain BRL settlement from secondary transfers; it provides no numerical redemption amount or maximum processing deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1506,
+      "id": "surface:02304ad5c9230793242bce14",
+      "value": "https://transfero.com/brz-stablecoin"
+    },
+    {
+      "_order": 1507,
+      "id": "surface:6bb79c089469f1fd5007ba85",
+      "value": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+    },
+    {
+      "_order": 1508,
+      "id": "surface:01c4aec5968bbbb853a86be6",
+      "value": "https://framerusercontent.com/assets/GFtIQP1hPK7HoQ6lvk68orcX3o.pdf"
+    },
+    {
+      "_order": 1509,
+      "id": "surface:27a1dfe750edce7d3ab2f6d5",
+      "value": "https://transfero.com/policy-and-terms/privacy"
+    },
+    {
+      "_order": 1510,
+      "id": "surface:9c6ded441bdec17036c84688",
+      "value": "https://transfero.com/policy-and-terms/licenses"
+    },
+    {
+      "_order": 1511,
+      "id": "surface:719fdc1d9207b300de7581e8",
+      "value": "https://panoramacrypto.transfero.com/auditoria-independente-confirma-lastro-do-brz-superior-aos-tokens-emitidos/"
+    },
+    {
+      "_order": 3492,
+      "id": "surface:154feedc718cecf174c8eb83",
+      "value": "https://transfero.com/blog/brz-morpho-polygon-lending"
+    }
+  ]
+}

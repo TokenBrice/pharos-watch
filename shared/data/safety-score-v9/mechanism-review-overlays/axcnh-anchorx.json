@@ -1,0 +1,32 @@
+{
+  "overlays": [
+    {
+      "_order": 133,
+      "assetId": "axcnh-anchorx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "AnchorX About Us (AFSA stablecoin-issuance license claim and AxCNH 1:1 CNH redeemability statement)",
+          "url": "https://www.anchorx.org/about-us"
+        },
+        {
+          "label": "AnchorX official website",
+          "url": "https://www.anchorx.org/"
+        }
+      ],
+      "notes": "AnchorX's own About page states that AxCNH is an offshore-yuan-pegged stablecoin that is always redeemable 1:1 for CNH fiat currency and that AnchorX has received a license from the Astana Financial Services Authority (AFSA) in Kazakhstan to issue stablecoins (the curated coin file records license AFSA-A-LA-2025-0013). This issuer self-disclosure of the redemption commitment and licensing supports only a limited claim-and-segregation rating: no terms of service, trust deed, or reserve-segregation agreement was located on the issuer site, and the AFSA license was not independently verified against the AFSA public register during this pass. NOT established: named reserve custodians (issuer and secondary listing materials describe only 'segregated custody accounts at regulated financial institutions' without naming them), any segregation or bankruptcy-remoteness terms, and any third-party attestation or audit of the CNH reserves — the issuer transparency page is JavaScript-rendered, could not be reviewed, and has no usable archive snapshot. Custody continuity and assurance and reconciliation therefore remain bounded-unknown.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. custodyContinuity = unavailable: The reviewed AxCNH disclosure surface at https://www.anchorx.org/about-us does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources. It is non-score-bearing pending independent review and later curation authorization.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed AxCNH disclosure surface at https://www.anchorx.org/about-us does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://www.anchorx.org/about-us"
+        }
+      }
+    }
+  ]
+}

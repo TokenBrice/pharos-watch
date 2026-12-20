@@ -1,0 +1,131 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 731,
+      "reviewId": "inc3-usdf-astherus-bsc-20261124",
+      "assetId": "usdf-astherus",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x5a110fc00474038f6c02e89c707d638602ea44b5",
+        "controlIds": [
+          "usdf-bsc-endpoint-delegate-safe",
+          "usdf-bsc-oft-burn-mint",
+          "usdf-bsc-oft-owner-timelock"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1731567905,
+      "windowEndSec": 1795478677,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e0e0b14c2497c0f392eff214",
+        "surface:eb17e1672ffddb3fa2b19c09",
+        "surface:d353fa4db765cebc39d02bfb",
+        "surface:33f720207961f349a17ccd99",
+        "surface:bd78acca889999190ea9cebc"
+      ],
+      "sourcesRefs": [
+        "source:34ca6a42d1a59c9da5a62339",
+        "source:78789248b01c1069b46f65bd",
+        "source:b24746e19ad4a8e14d6ea38c",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:4e73f8119dff24034ff27619"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4030,
+      "id": "source:34ca6a42d1a59c9da5a62339",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:15:00Z",
+        "location": "Full JSON array (1,375 records) searched for Astherus, Aster, USDF, LayerZero",
+        "excerpt": "0 matches for Astherus or Aster USDF across all 1,375 records (unrelated Fractal Protocol USDF hit is a separate protocol); KelpDAO (2026-04-18) excluded by pinned KelpDAO bracket and head peers() reads showing zero configured EID peers on BSC USDF."
+      }
+    },
+    {
+      "_order": 4031,
+      "id": "source:78789248b01c1069b46f65bd",
+      "value": {
+        "label": "Pinned BSC USDF OFT state, creation, lifetime PeerSet sweep, KelpDAO peer checks, and 50k-block log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "BSC creation block 43995723, KelpDAO brackets 85193717/92100422/99197147, finalized 135363774 (hash 0x760258a7..., 2026-11-24T00:04:37Z), and admin logs [135313775, 135363774]",
+        "excerpt": "USDF 0x5a110fc0... created block 43995723 (2024-11-14T07:05:05Z); at 135363774 paused()=false, totalSupply=123,148,591.30 USDF, owner=0xe829a87f... (Timelock), EndpointV2.delegates(USDF)=0xa8c0c6ee... (4-of-7 Safe); all checked EID peers=0 at Mar 7/Apr 12/May 19 brackets and head (dormant OFT); 0 admin logs in 50k blocks."
+      }
+    },
+    {
+      "_order": 4032,
+      "id": "source:b24746e19ad4a8e14d6ea38c",
+      "value": {
+        "label": "Aster official smart-contract documentation",
+        "url": "https://docs.asterdex.com/overview/smart-contracts",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Aster/Astherus smart-contract directory",
+        "excerpt": "Publishes BSC USDF contract addresses with zero disclosed LayerZero OFT exploit, unbacked bridge mint, or active token pause."
+      }
+    },
+    {
+      "_order": 4033,
+      "id": "source:4e73f8119dff24034ff27619",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Astherus, Aster, or USDF across 333 published rekt.news entries; KelpDAO (2026-04-18) excluded by pinned KelpDAO bracket and head peers() reads showing zero configured EID peers."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2065,
+      "id": "surface:e0e0b14c2497c0f392eff214",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.asterdex.com/overview/smart-contracts",
+        "finding": "Aster/Astherus smart-contract documentation and public security disclosures reviewed on 2026-11-24. Zero USDF LayerZero OFT compromises, unbacked bridge mints, or active pauses disclosed; bounded public disclosure search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2066,
+      "id": "surface:eb17e1672ffddb3fa2b19c09",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records through 2026-11-22) searched for Astherus, Aster, and USDF. Zero Astherus/Aster matches (Fractal Protocol USDF is an unrelated protocol); KelpDAO (2026-04-18) is excluded because pinned KelpDAO bracket (85193717/92100422/99197147) and head (135363774) reads confirm zero configured EID peers on BSC USDF."
+      }
+    },
+    {
+      "_order": 2067,
+      "id": "surface:d353fa4db765cebc39d02bfb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Astherus, Aster, and USDF. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2068,
+      "id": "surface:33f720207961f349a17ccd99",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06..2026-05-20) reviewed alongside 3 pinned KelpDAO bracket peer reads (blocks 85193717, 92100422, 99197147) and finalized head read (135363774) confirming zero configured LayerZero peers on USDF across the exposure window, so no compromised LayerZero Labs DVN message could ever be authenticated on USDF."
+      }
+    },
+    {
+      "_order": 2069,
+      "id": "surface:bd78acca889999190ea9cebc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x5a110fc00474038f6c02e89c707d638602ea44b5#events",
+        "finding": "Creation pinned at BSC block 43995723 (2024-11-14T07:05:05Z, hash 0xe7e58bb5...). At finalized BSC block 135363774 (2026-11-24T00:04:37Z, hash 0x760258a7...): paused()=false, totalSupply=123,148,591.30 USDF, owner()=0xe829a87f4dfa41b032d8b6feca6c2213d6ee1861 (Timelock), EndpointV2.delegates(USDF)=0xa8c0c6ee62f5ad95730fe23ccf37d1c1ffaa1c3f (4-of-7 Safe), all checked EID peers=0. Pinned KelpDAO bracket reads at BSC blocks 85193717, 92100422, and 99197147 plus head 135363774 all returned empty/zero peers across checked EIDs (dormant OFT). Bounded 50,000-block eth_getLogs [135313775, 135363774] across admin/pause/upgrade/role topics returned 0 matches (bounded empty result, not lifetime proof)."
+      }
+    }
+  ]
+}

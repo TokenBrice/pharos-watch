@@ -1,0 +1,42 @@
+{
+  "overlays": [
+    {
+      "_order": 24,
+      "assetId": "usdt-tether",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-19",
+      "sources": [
+        {
+          "label": "Tether Token Terms of Sale and Service (personal contractual redemption right and eligibility conditions; updated 2026-02-26)",
+          "url": "https://tether.to/en/legal/"
+        },
+        {
+          "label": "Tether International Relevant Information Document (issuer, primary-market obligation, reserve-funded redemption lifecycle, and Safeguarding Arrangements custody disclosure; published 2026-02-20)",
+          "url": "https://tether.to/public/Relevant_Information_Document_-_Tether_International%2C_S.A._de_C.V..pdf"
+        },
+        {
+          "label": "Tether transparency and assurance disclosures (issuer-owned reserve characterization)",
+          "url": "https://tether.to/transparency/?tab=reports"
+        },
+        {
+          "label": "Tether Q1 2026 attestation press release (published 2026-05-01; confirms the 2026-03-31 BDO attestation as the latest, about $141B direct/indirect U.S. Treasury bill exposure and an $8.23B excess reserve buffer; names no custodians)",
+          "url": "https://tether.io/news/tether-posts-1-04b-q1-2026-profit-despite-highly-volatile-global-markets-reaches-all-time-highs-8-23b-reserve-buffer-and-maintains-u-s-treasury-heavy-backing/"
+        },
+        {
+          "label": "BDO ISAE 3000R assurance report on Tether International's Financial Figures and Reserves Report as of 31 March 2026 (reserve composition, bank/depositary confirmation procedures, custodian emphasis of matter; signed 2026-04-30)",
+          "url": "https://assets.ctfassets.net/vyse88cgwfbl/6crn1tXbl6AtWZBWucZnfg/c4ff472d70c1b48c2f689f27b54c84f5/ISAE_3000R_-_Opinion_Tether_International_Financial_Figure_31-03-2026.pdf"
+        }
+      ],
+      "notes": "Tether International, S.A. de C.V.'s Terms make purchase and redemption a personal contractual right available only to verified customers. The 2026-02-20 Relevant Information Document and Tether's transparency disclosures characterize reserves as issuer-held and issuer-owned assets that Tether invests and manages at its sole discretion, while the post-sale obligation is conditional redemption for eligible primary-market customers; the BDO ISAE 3000R report as of 2026-03-31 likewise defines the Reserves as all assets owned by the Company. The reviewed sources establish neither beneficial ownership or a direct reserve-asset claim for holders nor reserve segregation, a holder trust, or bankruptcy-remoteness protection. Claim and segregation are therefore weak. Custody continuity, re-reviewed 2026-07-19 by Kimi rescue lane 1b (2026-07-19): the RID's Safeguarding Arrangements section states Tether primarily holds the Reserves with various third parties including banks and licensed financial institutions, and BDO's 2026-03-31 ISAE 3000R procedures obtained confirmation letters directly from banks and depositaries and sample-tested precious-metals inventory to confirm asset existence, but no reviewed primary source names the USDT reserve custodians, provider shares, custodian-failure continuity or replacement terms, or rehypothecation restrictions, and the report's emphasis of matter excludes key-custodian or counterparty illiquidity from the assured valuation. These are self-reported custody disclosures only, so custody continuity is limited under the D1 mapping (adequate would require a recent attestation naming custodians). The 2026-07-19 re-review re-read the 2026-03-31 BDO report, the 2026-02-20 RID, the Terms, and Tether's 2026-05-01 Q1 2026 attestation press release for custodian names: none names any reserve custodian, and the widely reported Cantor Fitzgerald custody relationship is documented only in secondary press and executive interviews, which are not admissible primary sources under D1, so limited stands. Claim and segregation were likewise re-confirmed weak on 2026-07-19: the Terms still grant only a personal contractual purchase/redemption right to verified customers and document no holder claim on segregated assets, holder trust, or bankruptcy-remoteness protection. Reserve composition re-verified 2026-07-19 against the BDO Financial Figures and Reserves Report as of 31 March 2026 (approved 30 April 2026; still the latest published attestation - Tether's newsroom carries no Q2 2026 report as of 2026-07-19): U.S. Treasury bills $117.04B (61.03%), overnight reverse repurchase agreements $19.33B (10.08%), term reverse repurchase agreements $4.75B (2.47%), cash and bank deposits $0.11B (0.06%), precious metals $19.84B (10.34%), Bitcoin $6.62B (3.45%), public equities $3.41B (1.78%), other investments $4.84B (2.53%), secured loans $15.83B (8.25%); total assets $191.77B against liabilities $183.54B, an $8.23B excess. The attestation's residual corporate-bond category ($3.0M, 0.0016%) is de minimis and not separately sliced. The reserve schema has no per-slice source slot; the per-slice document/date/URL table is recorded in the ANCHOR-EV package-3 packet (schema gap logged there).",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

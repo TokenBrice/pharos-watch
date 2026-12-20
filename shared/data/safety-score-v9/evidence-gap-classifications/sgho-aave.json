@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "_order": 1678,
+      "id": "rs006-sgho-reserve-liquidity-20261030",
+      "assetId": "sgho-aave",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9cc21a477b3b21fd287429f4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:02:21Z",
+      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
+      "sourcesRefs": [
+        "source:2b14feab0f7d35950de50799",
+        "source:7a8b492141e2350a67c271cd"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2345,
+      "id": "source:7a8b492141e2350a67c271cd",
+      "value": {
+        "url": "https://aave.com/docs/ecosystem/gho",
+        "observedAt": "2026-10-30T10:45:00Z",
+        "datumAsOf": null,
+        "location": "Facilitators / GHO Stewards sections",
+        "excerpt": "Facilitators are contract addresses approved by Aave Governance to mint and burn GHO tokens. Each facilitator operates under a specific bucketCapacity, controlling the maximum amount of GHO they can generate. ... The GHO Stewards are four contracts (GhoAaveSteward, GhoBucketSteward, GhoCcipSteward, GhoGsmSteward) controlled by the Risk Council. Within governance-approved limits, and with at least 1 day between updates of the same parameter, they can adjust: ... Facilitator Bucket Capacity",
+        "assertion": "The published model fixes facilitator authorization to Aave Governance, bucket changes to FACILITATOR_MANAGER_ROLE/BUCKET_MANAGER_ROLE holders and steward parameter changes to Risk-Council-controlled contracts under published limits, so a GHO facilitator control's authority semantics are publicly documented."
+      }
+    },
+    {
+      "_order": 2359,
+      "id": "source:2b14feab0f7d35950de50799",
+      "value": {
+        "url": "https://aave.com/docs/ecosystem/gho/sgho",
+        "observedAt": "2026-10-30T10:46:00Z",
+        "datumAsOf": null,
+        "location": "Introduction and deposit/withdrawal terms",
+        "excerpt": "Savings GHO (sGHO) is a savings product for the GHO stablecoin, built as a native ERC-4626 vault and deployed on Ethereum mainnet. Users deposit GHO into the vault and receive sGHO shares that steadily increase in GHO value as yield accrues from an on-chain rate. Deposits and withdrawals are instant, with no cooldown period, no slashing risk, and no rehypothecation of deposited funds.",
+        "assertion": "The vault's accounting asset is GHO and the published terms state instant deposits and withdrawals with no cooldown, so the slice's stablecoin asset class, immediate liquidity horizon and absence of a fixed maturity are publicly determinable."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

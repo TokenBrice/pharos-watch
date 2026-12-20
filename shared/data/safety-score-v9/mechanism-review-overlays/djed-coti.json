@@ -1,0 +1,89 @@
+{
+  "overlays": [
+    {
+      "_order": 141,
+      "assetId": "djed-coti",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "COTI Djed overcollateralization FAQ (exogenous ADA collateral, 400%-800% reserve band, SHEN reserve coin)",
+          "url": "https://faq.coticommunity.com/djed-and-shen/djed/overcollateralization"
+        },
+        {
+          "label": "COTI Djed minting and burning FAQ (band-gated mints and SHEN burns; DJED can always be burned)",
+          "url": "https://faq.coticommunity.com/djed-and-shen/djed/minting-and-burning"
+        },
+        {
+          "label": "IOG Djed design article (autonomous reserve bank; SHEN reserve-coin holders absorb reserve volatility)",
+          "url": "https://www.iog.io/news/djed-implementing-algorithmic-stablecoins-for-proven-price-stability"
+        },
+        {
+          "label": "Koios address_info read of the Djed reserve pool script address (28,984,195.768847 ADA at tip block 13701320)",
+          "url": "https://api.koios.rest/api/v1/address_info"
+        },
+        {
+          "label": "Djed reserve pool script address on Cardanoscan",
+          "url": "https://cardanoscan.io/address/addr1z8mcpc26j64fmhhd6sv5qj5mk9xqnfxgm6k8zmk7h2rlu4qm5kjdmrpmng059yellupyvwgay2v0lz6663swmds7hp0qhxg9gt"
+        },
+        {
+          "label": "DefiLlama stablecoins API (DJED Cardano circulating 2,277,566.52 USD on 2026-07-20)",
+          "url": "https://stablecoins.llama.fi/stablecoins"
+        },
+        {
+          "label": "CoinGecko simple price API (ADA/USD 0.162185 observed at 2026-07-20T06:27Z)",
+          "url": "https://api.coingecko.com/api/v3/simple/price?ids=cardano&vs_currencies=usd"
+        },
+        {
+          "label": "Tweag Djed technical review (January 2023)",
+          "url": "https://raw.githubusercontent.com/tweag/tweag-audit-reports/main/Djed-2023-01.pdf"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. Measured reserve: the Djed reserve pool script address held 28,984,195.768847 ADA per a Koios address_info read at Cardano tip block 13701320 (block_time 2026-07-20), independently visible on Cardanoscan; valued at the observed CoinGecko ADA/USD price of 0.162185 (2026-07-20T06:27Z), that is 4,700,801.79 USD of reserves against 2,277,566.52 USD of circulating DJED (DefiLlama, matching the Pharos canonical supply), giving collateralizationRatio 2.063958. This sits below the documented 400% minting band, so under the band rules DJED minting and SHEN burning are currently gated off while DJED burns remain open. The 400%-800% reserve-ratio band is documented in COTI's overcollateralization FAQ and is enforced by the immutable Plutus V1 minting policy (per the Pharos mint-authority review re-verified 2026-07-20 through Koios script_info), supporting adequate collateralizationParameters; the COTI-operated oracle's provider and failure handling remain undocumented, which caps the tier. SHEN reserve-coin capital absorbs reserve volatility ahead of DJED holders per the IOG design article and COTI FAQ; measured SHEN equity is about 2,423,235.28 USD (reserve value minus DJED liabilities), supporting adequate backstop. Liquidation mechanics and branch isolation are structurally not applicable: Djed is one shared autonomous reserve bank with no borrower collateral positions and no per-collateral branches. DJED can always be burned for ADA from the reserve at the oracle price per the minting-and-burning FAQ, supporting adequate structuralRedemption. No shutdown or recapitalization facility is documented: below the 400% band the system only halts mints, and the below-100% pro-rata redemption outcome described in the Djed design literature was not confirmed against a current official document, so shutdownAndBadDebt is limited. liquidationCapacityRatio is not applicable because there are no positions to liquidate and no committed liquidation pool; redemptions draw directly on the shared ADA reserve. NOT established: the production oracle provider and its failure handling, the dashboard reserve-ratio display methodology, the current SHEN circulating supply (Koios asset_info returned only registry maxima), and any published full-scope audit (COTI's announced pre-launch audit was never published with an auditor name; only the January 2023 Tweag technical review is public).",
+      "metrics": {
+        "collateralizationRatio": 2.063958,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Djed is a single autonomous reserve bank: users mint and burn DJED and SHEN directly against the shared ADA reserve at the oracle price, so there are no borrower collateral positions to liquidate and no dedicated pool committed to debt-offset liquidation; redemptions draw on the reserve itself.",
+          "sourceUrl": "https://faq.coticommunity.com/djed-and-shen/djed/minting-and-burning"
+        }
+      },
+      "analogousMetrics": {
+        "reserveUsd": 4700801.79,
+        "reserveAda": 28984195.768847,
+        "djedCirculatingUsd": 2277566.52,
+        "shenEquityUsd": 2423235.28
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "Djed has no borrower collateral positions: DJED and SHEN are minted and burned directly against one shared ADA reserve contract, so there is nothing to liquidate.",
+          "sourceUrl": "https://faq.coticommunity.com/djed-and-shen/djed/minting-and-burning"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "All DJED is backed by one shared ADA reserve in a single autonomous contract, so there are no per-collateral branches that could transmit losses to one another.",
+          "sourceUrl": "https://faq.coticommunity.com/djed-and-shen/djed/overcollateralization"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

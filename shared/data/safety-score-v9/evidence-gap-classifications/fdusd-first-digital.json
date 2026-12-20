@@ -1,0 +1,87 @@
+{
+  "entries": [
+    {
+      "_order": 2019,
+      "id": "xnd-20261106-fdusd-first-digital-capacity",
+      "assetId": "fdusd-first-digital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:fdusd-first-digital:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:889b4391b088e80615afc40b",
+        "source:e7a7fdc846ee06facc5977d8",
+        "source:3ef9143680d3a8b491163109"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d51eeb4c074889c6571c7160",
+        "surface:748c00abe5d855982e75293a",
+        "surface:f8c015bf67fd30c4b31ba2ba"
+      ],
+      "rationale": "FDUSD issued by FD121 (BVI) Limited is documented as redeemable through an eligible account for USD at par. Current terms allow cancellation, suspension, deferral and unspecified individual/aggregate limits, without an executable amount, funded payout facility size or committed completion SLA. Reserve balances and general 24/7 marketing are not redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2746,
+      "id": "source:889b4391b088e80615afc40b",
+      "value": {
+        "url": "https://www.firstdigitallabs.com/fdusd",
+        "observedAt": "2026-11-06T19:14:53Z",
+        "datumAsOf": null,
+        "location": "FDUSD product introduction",
+        "excerpt": "redeemable on a 1:1 basis for US dollars.",
+        "assertion": "The issuer identifies FD121 (BVI) Limited and direct FDUSD par USD redemption; its reserve/availability statements do not give executable capacity."
+      }
+    },
+    {
+      "_order": 2747,
+      "id": "source:e7a7fdc846ee06facc5977d8",
+      "value": {
+        "url": "https://www.firstdigitallabs.com/legal/fdd-terms",
+        "observedAt": "2026-11-06T19:14:53Z",
+        "datumAsOf": "2025-08-01",
+        "location": "3.8 Holding and Using FDD",
+        "excerpt": "including establishing individual or aggregate transaction limits",
+        "assertion": "The current issuer terms permit discretionary restrictions and individual or aggregate transaction limits without stating their numerical amounts."
+      }
+    },
+    {
+      "_order": 2748,
+      "id": "source:3ef9143680d3a8b491163109",
+      "value": {
+        "url": "https://www.firstdigitallabs.com/legal/fd121-account-user-agreement",
+        "observedAt": "2026-11-06T19:14:53Z",
+        "datumAsOf": "2025-08-01",
+        "location": "Introduction",
+        "excerpt": "your access to the Services is contingent on your maintenance of a FD121 Account and access to the Platform.",
+        "assertion": "The account agreement binds access to an eligible FD121 account and supplies no executable redemption facility or completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3508,
+      "id": "surface:d51eeb4c074889c6571c7160",
+      "value": "https://www.firstdigitallabs.com/fdusd"
+    },
+    {
+      "_order": 3509,
+      "id": "surface:748c00abe5d855982e75293a",
+      "value": "https://www.firstdigitallabs.com/legal/fdd-terms"
+    },
+    {
+      "_order": 3510,
+      "id": "surface:f8c015bf67fd30c4b31ba2ba",
+      "value": "https://www.firstdigitallabs.com/legal/fd121-account-user-agreement"
+    }
+  ]
+}

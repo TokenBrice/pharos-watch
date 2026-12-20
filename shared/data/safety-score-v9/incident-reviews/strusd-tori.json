@@ -1,0 +1,797 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 117,
+      "reviewId": "i17trusdb-strusd-tori-ec270e98932034bcdfd3-20261011",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:strusd-tori:ec270e98932034bcdfd3"
+      },
+      "reviewedAt": "2026-10-11T05:56:05Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I17TrUSDb)",
+      "windowStartSec": 1780953047,
+      "windowEndSec": 1791698165,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:af46b8774013acc68a585e5d",
+        "surface:6dd26a0ec5ba3dc7e76d4199",
+        "surface:567385ccfe3a4adb50e9a921",
+        "surface:9faa32af2a35368fb812a2e3",
+        "surface:5a9e27f569eb07042e9e0d15"
+      ],
+      "sourcesRefs": [
+        "source:bfa0d26ff29f27944b54d45c",
+        "source:61f24d76aaa6cafa20938f32",
+        "source:01e39ad1123286ba35b8ba86",
+        "source:df9d9bc9b05677eecde5361b",
+        "source:f5a2c25e186a35123f6f9b2d",
+        "source:c34d8bdb54384bd8282cdf2e",
+        "source:0d985b699d3d60d668f28436",
+        "source:fa36a6a56c2e98e6b467ef45",
+        "source:edd0b0373016da34d0342965",
+        "source:13813ac87dab074b91c02823"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 516,
+      "reviewId": "j21strusd-strusd-tori-5a39c4f7ebf555b40726-20261011",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:strusd-tori:5a39c4f7ebf555b40726"
+      },
+      "reviewedAt": "2026-10-11T07:24:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J21StrUSD)",
+      "windowStartSec": 1790067345,
+      "windowEndSec": 1791703452,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:060914430c6a11a1c12b9b22",
+        "surface:ef5ec903a3b11001fe258500",
+        "surface:f696eeab2bb565a8b68217ca",
+        "surface:4d3d1b63da0ceddbce6dc141",
+        "surface:df5b90b15f38d6ce3ccdc729",
+        "surface:a45e675d1b7c4f8ee19c8daa"
+      ],
+      "sourcesRefs": [
+        "source:000910d7a9d2a84537e568a6",
+        "source:5ff986ea87990969cadac08e",
+        "source:0a88e5da5a6e026ee731c80a",
+        "source:1acd57d6d27a5f5db6a29666",
+        "source:43e7cac8048d31f91730fc0a",
+        "source:02c5772ac2273add1b169619",
+        "source:9f633d5773b5fae6a6599ff9",
+        "source:5cec938467fbb582fe7849df",
+        "source:63548ee935c831a887bf079c",
+        "source:d12083b1525f65efc2cb4a91",
+        "source:a387d366d9daa3b73656dda0",
+        "source:ffbba307cfe2e6359ff08502",
+        "source:2ec8fd995a5615c4765b0157",
+        "source:b7255a3b56a50a1a714d37ef"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 517,
+      "reviewId": "j21strusd-strusd-tori-76952eacfb618563f1eb-20261011",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:strusd-tori:76952eacfb618563f1eb"
+      },
+      "reviewedAt": "2026-10-11T07:24:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J21StrUSD)",
+      "windowStartSec": 1789150111,
+      "windowEndSec": 1791703452,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:060914430c6a11a1c12b9b22",
+        "surface:ef5ec903a3b11001fe258500",
+        "surface:f696eeab2bb565a8b68217ca",
+        "surface:4d3d1b63da0ceddbce6dc141",
+        "surface:4674baa11e82cac04f92e7f3"
+      ],
+      "sourcesRefs": [
+        "source:9231bb513cd3c998acf43eb8",
+        "source:000910d7a9d2a84537e568a6",
+        "source:63548ee935c831a887bf079c",
+        "source:d12083b1525f65efc2cb4a91",
+        "source:a387d366d9daa3b73656dda0",
+        "source:e0b9141b834f8cc25003df13",
+        "source:204d279ecba01936115da47f",
+        "source:54fafef8639f9bf2f1468c3d",
+        "source:e8a8af2dbeb308addf99f2c3",
+        "source:2ec8fd995a5615c4765b0157",
+        "source:b7255a3b56a50a1a714d37ef"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 628,
+      "reviewId": "incident-refresh-strusd-tori-5a4adaed36806a92a9e5-20261015",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x280839980a7ed0d7717f64125fe241012e5f5815",
+        "controlIds": [
+          "strusd-ethereum-ccip-owner",
+          "strusd-ethereum-ccip-pool",
+          "strusd-ethereum-ccip-rate-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-15T14:46:27.979Z",
+      "reviewer": "IncidentReviewsRefresh independent expanded-controller research (2026-10-15)",
+      "windowStartSec": 1780953047,
+      "windowEndSec": 1792075587,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8355a9d2490d74b36334ba78",
+        "surface:e02876de28e0a350b151fb3a",
+        "surface:97a133c7954304ea4b4c4235"
+      ],
+      "sourcesRefs": [
+        "source:c9838982e87ecee55606eb87",
+        "source:4e8ca71bb7cb8ca8a900104e",
+        "source:ed8cfa02d8c56a174dcfddd5",
+        "source:0d985b699d3d60d668f28436",
+        "source:502b0c1c87b7dac0406b835d",
+        "source:a4fc97ee6191825bff9233cc",
+        "source:cef28c1e83ac7477d0560b3b"
+      ]
+    },
+    {
+      "_order": 629,
+      "reviewId": "incident-refresh-strusd-tori-8d45a5af087c9423d1d2-20261015",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x683fb58ee77172626d5b49087ddac71ef7825d20",
+        "controlIds": [
+          "strusd-monad-ccip-owner",
+          "strusd-monad-ccip-pool",
+          "strusd-monad-ccip-rate-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-15T14:46:27.979Z",
+      "reviewer": "IncidentReviewsRefresh independent expanded-controller research (2026-10-15)",
+      "windowStartSec": 1789150111,
+      "windowEndSec": 1792075587,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8355a9d2490d74b36334ba78",
+        "surface:3fdc4c510a84d5446c4a80a6",
+        "surface:97a133c7954304ea4b4c4235"
+      ],
+      "sourcesRefs": [
+        "source:ed02b40b0911d373ad6fa3c7",
+        "source:4e8ca71bb7cb8ca8a900104e",
+        "source:ed8cfa02d8c56a174dcfddd5",
+        "source:502b0c1c87b7dac0406b835d",
+        "source:e8a8af2dbeb308addf99f2c3",
+        "source:a4fc97ee6191825bff9233cc",
+        "source:cef28c1e83ac7477d0560b3b"
+      ]
+    },
+    {
+      "_order": 639,
+      "reviewId": "fd26-strusd-tori-pharos-bridge-20261020",
+      "assetId": "strusd-tori",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "pharos:0x25419e949b485d481bed4ea0c5a0496f6c7f7c63",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:22:50Z",
+      "reviewer": "FD26 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1790067345,
+      "windowEndSec": 1792534448,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:48a3b44eaa6bdd8cf1aaff2a",
+        "surface:17ad2c0dc3a24831f8e8f27e",
+        "surface:482075cf33c710170ff02575",
+        "surface:cd49c5cb5f7eeb00e0f5e082",
+        "surface:9b79152eff681868d3e4111b",
+        "surface:68bdb466e7c2933ae4eb82d5"
+      ],
+      "sourcesRefs": [
+        "source:84b70fbccb90fce8aa684ee2",
+        "source:260655f9ea7ddb599b6ef4f7",
+        "source:256cb233b587f49df3012a3a",
+        "source:1809ed4d7a27481e3847dec0",
+        "source:3f78cee56a945d9c2d83b4a5",
+        "source:41a9f64b874e95a58d150df0"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 425,
+      "id": "source:bfa0d26ff29f27944b54d45c",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency states",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:54:41.684Z",
+        "location": "I17TrUSDb-ethereum-ccip-chains-rmn.json; I17TrUSDb-ethereum-ccip-emergency-flags.json; strUSD blacklist artifact where applicable; block26167093",
+        "excerpt": "Exact Ethereum token 0x280839980a7ed0d7717f64125fe241012e5f5815 first50 displayed logs decoded as Approval, Deposit, RewardsReceived and Transfer; exact pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b first50 decoded as Locked, Released and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact StakedTrUSD implementation has address-specific FULL_RESTRICTED_STAKER_ROLE, not global paused(). hasRole(FULL_RESTRICTED_STAKER_ROLE, exact LockRelease pool)=false at Ethereum26167093; I17TrUSDb-strusd-pool-blacklist.json observed2026-10-11T05:54:41.684Z. This excludes pool restriction only, not every holder restriction or wrapper-local loss history. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+      }
+    },
+    {
+      "_order": 426,
+      "id": "source:df9d9bc9b05677eecde5361b",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x280839980a7ed0d7717f64125fe241012e5f5815/logs",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "items[].decoded.method_call; next_page_params",
+        "excerpt": "50 displayed records; Approval, Deposit, RewardsReceived and Transfer; pagination present."
+      }
+    },
+    {
+      "_order": 427,
+      "id": "source:f5a2c25e186a35123f6f9b2d",
+      "value": {
+        "label": "Exact pool displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xb12e0794fb2191672ba7a1811edc9713c8c2c38b/logs",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "items[].decoded.method_call; next_page_params",
+        "excerpt": "50 displayed records; Locked, Released and TokensConsumed; pagination present."
+      }
+    },
+    {
+      "_order": 428,
+      "id": "source:c34d8bdb54384bd8282cdf2e",
+      "value": {
+        "label": "Exact current implementation surface",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6561272e3ebc9f2e07cdb12b7c474db9132b977a",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "verified implementation source and ABI",
+        "excerpt": "Exact StakedTrUSD implementation has address-specific FULL_RESTRICTED_STAKER_ROLE, not global paused(). hasRole(FULL_RESTRICTED_STAKER_ROLE, exact LockRelease pool)=false at Ethereum26167093; I17TrUSDb-strusd-pool-blacklist.json observed2026-10-11T05:54:41.684Z. This excludes pool restriction only, not every holder restriction or wrapper-local loss history."
+      }
+    },
+    {
+      "_order": 429,
+      "id": "source:0d985b699d3d60d668f28436",
+      "value": {
+        "label": "Exact token creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x7ef450f4da28e1ae6ba7d6387e9ef1bfad7baa6be8b71a3bb9c44824e31ff102",
+        "observedAt": "2026-10-11T05:56:05Z",
+        "location": "timestamp, block_number, result; creation_transaction_hash identity join",
+        "excerpt": "Successful creation transaction joined from exact address metadata; block25275301, 2026-06-08T21:10:47Z. Earlier canonical token/vault genesis, not later pool genesis."
+      }
+    },
+    {
+      "_order": 2758,
+      "id": "source:000910d7a9d2a84537e568a6",
+      "value": {
+        "label": "Full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:22:29.684943Z",
+        "location": "1299 complete serialized records",
+        "excerpt": "All1299 records searched case-insensitive over every serialized field for Tori/trUSD/strUSD/CCIP/Chainlink/Pharos/Monad and other packet issuer/rail/chain names. No Tori/strUSD/CCIP/Pharos matches. Monad matched Echo Bridge, a different protocol; no exact Tori impact inferred. Tracker omission is not proof of absence."
+      }
+    },
+    {
+      "_order": 2759,
+      "id": "source:5ff986ea87990969cadac08e",
+      "value": {
+        "label": "Exact Pharos token create2 trace",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/internal_transactions",
+        "observedAt": "2026-10-11T07:23:49.038210Z",
+        "location": "Exact internal create2 row",
+        "excerpt": "Data row status1 creates exact token at18257840/time2026-09-22T08:55:45Z, joining the profile creation hash. API total0 despite a nonempty returned data row is not normalized into absence."
+      }
+    },
+    {
+      "_order": 2760,
+      "id": "source:0a88e5da5a6e026ee731c80a",
+      "value": {
+        "label": "Exact Pharos token explorer logs",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/logs",
+        "observedAt": "2026-10-11T07:18:29.475304Z",
+        "location": "25 returned logs",
+        "excerpt": "Transfer,Approval and address-specific AddedToBlackList events; exact pool not among blacklist subjects. No full-holder unrestricted claim."
+      }
+    },
+    {
+      "_order": 2761,
+      "id": "source:1acd57d6d27a5f5db6a29666",
+      "value": {
+        "label": "Exact Pharos token creator profile",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/profile",
+        "observedAt": "2026-10-11T07:18:29.475120Z",
+        "location": "Exact token creator hash/time",
+        "excerpt": "Exact token profile supplies creator transaction0x598c056ff5027cdcf56f5d5eeb72aceb9e6517d8327c22b4d7ab3cc313200835 and2026-09-22T08:55:45Z; verified source unavailable is explicitly retained."
+      }
+    },
+    {
+      "_order": 2762,
+      "id": "source:43e7cac8048d31f91730fc0a",
+      "value": {
+        "label": "Exact Pharos pool explorer logs",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x7305a63323d3171c6311d8f3218c3a7d164f3f0f/logs",
+        "observedAt": "2026-10-11T07:18:29.475733Z",
+        "location": "19 returned logs",
+        "excerpt": "ChainAdded,DynamicConfigSet,ownership/remote-pool updates,LockedOrBurned/ReleasedOrMinted and rate-consumption events. Bounded displayed API history, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2763,
+      "id": "source:02c5772ac2273add1b169619",
+      "value": {
+        "label": "Exact Pharos creation receipt",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/transaction/0x598c056ff5027cdcf56f5d5eeb72aceb9e6517d8327c22b4d7ab3cc313200835",
+        "observedAt": "2026-10-11T07:19:05.819326Z",
+        "location": "Successful transaction receipt",
+        "excerpt": "receipt_status1 at18257840/time2026-09-22T08:55:45Z. Factory performCreate2; exact created address is separately joined by internal trace."
+      }
+    },
+    {
+      "_order": 2764,
+      "id": "source:9f633d5773b5fae6a6599ff9",
+      "value": {
+        "label": "Pinned Pharos emergency state and exact runtime",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "observedAt": "2026-10-11T07:22:12.490Z",
+        "location": "Block19949473/time2026-10-11T07:18:45Z; research/J21StrUSD-pharos-* receipts",
+        "excerpt": "Recovered same-explorer SocialScan JSON API bound by PharosScan client: exact token returns25 logs (Transfer,Approval,AddedToBlackList); exact pool returns19 logs (ChainAdded,DynamicConfigSet,ownership/remote-pool updates and successful mint/burn/rate-consumption). Blacklist events affect named addresses other than pool and are not interpreted as a compromise or global suspension. API exact token profile creator hash joins successful create2 trace to token at18257840,2026-09-22T08:55:45Z. Source endpoints400 remain failed, but full pinned Pharos token runtime equals exact verified Monad StakedTrUSDL2 runtime byte-for-byte: address-specific blackList, no global pause getter. At Pharos19949473,time2026-10-11T07:18:45Z,hash0xc6d0131e36664570f2b193b079b9b699cc320ff8fc7e3ddc402d1b0b99d6cb68, token blackList(pool)=false. Exact pool supported selectors5009297550715157269/8481857512324358265. Generation2.0.0 getCurrentRateLimiterState(uint64,bool): default-finality inbound/outbound enabled with capacity1500000000000000000000000/refill69444444444444444444; fast-finality buckets disabled, not an enabled-zero-capacity pause. Configured RMN0xf4486d70ebed800204898ec99c812661551471dc global/both subject curses=false. API pages bounded; no lifetime/whole-holder/other-channel assurance."
+      }
+    },
+    {
+      "_order": 2765,
+      "id": "source:5cec938467fbb582fe7849df",
+      "value": {
+        "label": "CCIP2.0 rate-limit interface",
+        "url": "https://docs.chain.link/ccip/evm/concepts/cross-chain-token/rate-limits/inspect-current-rate-limits",
+        "observedAt": "2026-10-11T07:22:29.685599Z",
+        "location": "getCurrentRateLimiterState(uint64,bool)",
+        "excerpt": "Official2.0 getter returns outbound/inbound token buckets separately for default/fast finality; enabled flag determines whether zero config is an active limiter."
+      }
+    },
+    {
+      "_order": 2766,
+      "id": "source:63548ee935c831a887bf079c",
+      "value": {
+        "label": "Tori exact deployment mapping",
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-10-11T07:14:58.668514Z",
+        "location": "Monad and Pharos sections",
+        "excerpt": "Issuer binds strUSD Monad0x683fb58ee77172626d5b49087ddac71ef7825d20/pool0x936a28338985b905f7e932af379533666df6d1ec and Pharos0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/pool0x7305a63323d3171c6311d8f3218c3a7d164f3f0f. Monad uses BurnMint pool; Pharos explicitly uses2.0.0 unmodified factory pool generation."
+      }
+    },
+    {
+      "_order": 2767,
+      "id": "source:d12083b1525f65efc2cb4a91",
+      "value": {
+        "label": "Tori security disclosure",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "observedAt": "2026-10-11T07:14:58.668672Z",
+        "location": "Security stack and incident-response context",
+        "excerpt": "Retrieved issuer security/monitoring/key-custody description; architectural safeguards are not treated as incident absence."
+      }
+    },
+    {
+      "_order": 2768,
+      "id": "source:a387d366d9daa3b73656dda0",
+      "value": {
+        "label": "CCIP provider advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T07:22:29.685300Z",
+        "location": "Security advisories",
+        "excerpt": "Retrieved provider security disclosure page: There aren't any published security advisories. This does not certify undisclosed incidents or every channel."
+      }
+    },
+    {
+      "_order": 2769,
+      "id": "source:ffbba307cfe2e6359ff08502",
+      "value": {
+        "label": "Byte-identical verified token implementation ABI",
+        "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code",
+        "observedAt": "2026-10-11T07:14:58.667946Z",
+        "location": "Verified Monad StakedTrUSDL2 source bound by exact runtime equality",
+        "excerpt": "Full pinned Pharos and Monad token deployed runtimes byte-identical, without metadata stripping; verified ABI identifies address-specific blacklist and no global pause getter."
+      }
+    },
+    {
+      "_order": 2770,
+      "id": "source:2ec8fd995a5615c4765b0157",
+      "value": {
+        "label": "Rekt bounded incident search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:29.685128Z",
+        "location": "Current feed plus indexed exact-name query",
+        "excerpt": "Retrieved current incident feed and targeted site search for Tori/trUSD/strUSD plus bridge/CCIP/Monad/Pharos/incident found no exact match. Predecessor March31 Tori audit/blacklist coverage is a code finding, not a reported realized bridge failure. Bounded named-surface search, not exhaustive archive."
+      }
+    },
+    {
+      "_order": 2771,
+      "id": "source:b7255a3b56a50a1a714d37ef",
+      "value": {
+        "label": "Tori official announcements",
+        "url": "https://x.com/tori_finance",
+        "observedAt": "2026-10-11T07:22:29.685447Z",
+        "location": "Retrieved bounded official feed",
+        "excerpt": "Official visible strUSD posts inspected for bridge/chain incident notices; predecessor targeted incident searches reused with original provenance. No exact strUSD bridge failure identified in consulted surfaces."
+      }
+    },
+    {
+      "_order": 2772,
+      "id": "source:9231bb513cd3c998acf43eb8",
+      "value": {
+        "label": "Pinned Monad control events and emergency state",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:17:06.086Z",
+        "location": "Block112406326/time2026-10-11T07:14:56Z; research/J21StrUSD-monad-* receipts",
+        "excerpt": "Exact MonadScan token page displays latest25 of64 transactions (Approve, Transfer and bridge/admin operations); pool page displays1 internal transaction and >10 token transfers. Events iframe challenges are explicitly not counted as readable events. Wave F substitute: verified token/pool ABI-derived21 control/config/blacklist/mint/burn-role topics queried on exact token and pool at112406227–112406326, provider maximum100 blocks documented in retained I19M Dwellir error; zero matching logs in that bounded range, not lifetime absence. Explorer successful creation transaction0x4eccf7f048a7ea86739555a16350d56d195544054eebe64f3a6d68659a88a248 internally creates exact strUSD token at103963391,2026-09-11T18:08:31Z. At112406326 (2026-10-11T07:14:56Z,hash0xe7f6c7be06e7c4c68e79f898290c9e8e283c662bac9186bf2c26e515b31e8504), exact pool supported selectors5009297550715157269/7801139999541420232 have inbound/outbound enabled with capacity1500000000000000000000000 and refill69444444444444444444; configured RMN0x99dfca5d88f4d9c023531f4403966b8d61562acd global and both subject curses=false. Exact token blackList(pool)=false. Verified StakedTrUSDL2 ABI has address-specific blacklist, no global paused/freeze getter; no nonexistent getter or all-holder clearance inferred."
+      }
+    },
+    {
+      "_order": 2773,
+      "id": "source:e0b9141b834f8cc25003df13",
+      "value": {
+        "label": "Exact verified Monad token ABI",
+        "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code",
+        "observedAt": "2026-10-11T07:14:58.667946Z",
+        "location": "Contract StakedTrUSDL2 and exact address page",
+        "excerpt": "Verified StakedTrUSDL2 ABI exposes blacklist mapping/setters, mint/burn roles and ownership; no global paused/freeze getter. Latest25 of64 transactions displayed."
+      }
+    },
+    {
+      "_order": 2774,
+      "id": "source:204d279ecba01936115da47f",
+      "value": {
+        "label": "Exact verified Monad CCIP pool ABI",
+        "url": "https://monadscan.com/address/0x936a28338985b905f7e932af379533666df6d1ec#code",
+        "observedAt": "2026-10-11T07:14:58.667741Z",
+        "location": "Exact pool source and displayed explorer page",
+        "excerpt": "Verified exact pool ABI supplies getSupportedChains/getRmnProxy, inbound/outbound rate limiter getters and relevant control/config events. Displayed1 internal transaction and >10 token transfers."
+      }
+    },
+    {
+      "_order": 2775,
+      "id": "source:54fafef8639f9bf2f1468c3d",
+      "value": {
+        "label": "Exact configured Monad RMN proxy",
+        "url": "https://monadscan.com/address/0x99dfca5d88f4d9c023531f4403966b8d61562acd#code",
+        "observedAt": "2026-10-11T07:16:16.029255Z",
+        "location": "Exact RMN proxy verified page",
+        "excerpt": "Exact configured RMN proxy0x99dfca5d88f4d9c023531f4403966b8d61562acd retrieved; observed curse states separately pinned."
+      }
+    },
+    {
+      "_order": 2776,
+      "id": "source:e8a8af2dbeb308addf99f2c3",
+      "value": {
+        "label": "Exact Monad token creation",
+        "url": "https://monadscan.com/tx/0x4eccf7f048a7ea86739555a16350d56d195544054eebe64f3a6d68659a88a248",
+        "observedAt": "2026-10-11T07:14:58.667588Z",
+        "location": "Successful creation receipt and internal create entries",
+        "excerpt": "Success at block103963391/time2026-09-11T18:08:31Z; exact0x683fb58ee77172626d5b49087ddac71ef7825d20 internally Created."
+      }
+    },
+    {
+      "_order": 3601,
+      "id": "source:c9838982e87ecee55606eb87",
+      "value": {
+        "label": "Expanded exact-controller events and emergency-state census",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-15T14:45:53.691Z",
+        "location": "ethereum block 26197398, 2026-10-15T10:44:47Z, hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87; integration/incident-refresh/strusd-ethereum-{events,emergency-pointers,curse,pool-restriction}.json; pool-creation.json; earlier strusd-ethereum-peers.json",
+        "excerpt": "Expanded ethereum aggregate independently researches token 0x280839980a7ed0d7717f64125fe241012e5f5815, pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 26147399–26197398 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 26197398 (2026-10-15T10:44:47Z; hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. getRebalancer=zero and canAcceptLiquidity=true. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
+      }
+    },
+    {
+      "_order": 3602,
+      "id": "source:4e8ca71bb7cb8ca8a900104e",
+      "value": {
+        "label": "DefiLlama complete independent incident dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-15T14:08:56.720Z",
+        "location": "Complete 1302-row response; common-trackers.json",
+        "excerpt": "All serialized rows searched for strUSD, Tori, CCIP and Chainlink: no matching target incident; generic or other-protocol incidents are not attributed. Non-discovery, not proof of absence."
+      }
+    },
+    {
+      "_order": 3603,
+      "id": "source:ed8cfa02d8c56a174dcfddd5",
+      "value": {
+        "label": "Issuer exact chain token and CCIP pool map",
+        "url": "https://docs.tori.finance/resources/contracts.md",
+        "observedAt": "2026-10-15T14:44:28.650Z",
+        "location": "integration/incident-refresh/tori-contracts-capture.json; retrieved source text",
+        "excerpt": "Issuer binds Ethereum canonical strUSD LockRelease pool and Monad/Pharos BurnMint deployments to Chainlink CCIP; exact token/pool are separate listed addresses. Documentation and announcements searched for strUSD, Tori, bridge and the reviewed chain; no exact bridge incident identified."
+      }
+    },
+    {
+      "_order": 3604,
+      "id": "source:502b0c1c87b7dac0406b835d",
+      "value": {
+        "label": "CCIP provider published security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security/advisories",
+        "observedAt": "2026-10-15T14:44:49.376Z",
+        "location": "integration/incident-refresh/chainlink-advisories-capture.json; retrieved source text",
+        "excerpt": "There aren't any published security advisories. Provider-disclosure search is bounded to published material, not undisclosed failures."
+      }
+    },
+    {
+      "_order": 3605,
+      "id": "source:a4fc97ee6191825bff9233cc",
+      "value": {
+        "label": "Rekt independent current index and indexed search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-15T14:44:49.832Z",
+        "location": "integration/incident-refresh/rekt-capture.json; current index through October14 2026 plus targeted site:rekt.news strUSD/Tori search",
+        "excerpt": "Current index and targeted strUSD/Tori indexed search identify no exact-control bridge incident. March31 Tori code/audit coverage is not a reported realized bridge failure. No exhaustive archive claim."
+      }
+    },
+    {
+      "_order": 3606,
+      "id": "source:cef28c1e83ac7477d0560b3b",
+      "value": {
+        "label": "Issuer incident announcement and unaffected disposition",
+        "url": "https://x.com/tori_finance/status/2091481346849857639",
+        "observedAt": "2026-10-15T14:44:47.381Z",
+        "location": "integration/incident-refresh/tori-unaffected-capture.json; retrieved source text",
+        "excerpt": "August23 statement: Term Finance was exploited; Tori is not affected, trUSD and strUSD had zero exposure and all operations continue as normal. This is an explicit unaffected disposition for another protocol, not an absence guarantee."
+      }
+    },
+    {
+      "_order": 3607,
+      "id": "source:ed02b40b0911d373ad6fa3c7",
+      "value": {
+        "label": "Expanded exact-controller events and emergency-state census",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-15T14:45:54.143Z",
+        "location": "monad block 113592633, 2026-10-15T10:45:00Z, hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68; integration/incident-refresh/strusd-monad-{events,emergency-pointers,curse,pool-restriction}.json; pool-creation-public.json; earlier strusd-monad-peers.json",
+        "excerpt": "Expanded monad aggregate independently researches token 0x683fb58ee77172626d5b49087ddac71ef7825d20, pool 0x936a28338985b905f7e932af379533666df6d1ec, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 113542634–113592633 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 113592633 (2026-10-15T10:45:00Z; hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
+      }
+    },
+    {
+      "_order": 3643,
+      "id": "source:84b70fbccb90fce8aa684ee2",
+      "value": {
+        "label": "Exact Pharos strUSD pool/token/controller bounded event and emergency-state search",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "observedAt": "2026-10-20T22:22:09.511Z",
+        "location": "Pharos blocks 20732606–20782605 (2026-10-20T08:49:44Z–2026-10-20T22:14:08Z); FD26-pharos-events/state/pool/rmn.json research receipts; exact token creation receipt at block 18257840/hash 0xe53b9f97cc51cd964baacab799ca39b536d822de73b63dd44942d8710a740abc, 2026-09-22T08:55:45Z",
+        "excerpt": "The exact token 0x25419e949b485d481bed4ea0c5a0496f6c7f7c63, pool 0x7305a63323d3171c6311d8f3218c3a7d164f3f0f, owner 0x07adfa5e8c7e8e80d1449dac46c3d6e739850e64 and rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7 returned no logs in the bounded 50000-block search. This empty result is not lifetime incident absence. At pin 20782605/hash 0xc06601f83ca1b4e57deed432b90c982c1a63207ef98f1b27762dc01d6d4b75c8, token/pool owner remains the known EOA; pool type is BurnMintTokenPool 2.0.0 and getRmnProxy returns 0xf4486d70ebed800204898ec99c812661551471dc, whose isCursed() is false. Separate static-config probe reverted and supplies no favorable fact. No incident was identified from these bounded event/state observations; ownership, key custody, materiality and other chains remain separate. Fresh creation receipt 0x598c056ff5027cdcf56f5d5eeb72aceb9e6517d8327c22b4d7ab3cc313200835 is successful and emits an event from the exact token. Current blackList(pool) is false; both Ethereum/Monad subject curses are false. Both default-finality inbound/outbound buckets are enabled with capacity 1500000 shares and refill 69.444444444444444444 shares/s; fast-finality buckets are disabled, not an enabled zero-capacity suspension."
+      }
+    },
+    {
+      "_order": 3644,
+      "id": "source:260655f9ea7ddb599b6ef4f7",
+      "value": {
+        "label": "Current Tori issuer announcements",
+        "url": "https://x.com/tori_finance",
+        "observedAt": "2026-10-20T22:16:00Z",
+        "location": "Ten retrieved latest posts, dated 24 September–14 October 2026",
+        "excerpt": "Retrieved issuer posts discuss integrations, institutional custody, transparency and rewards; no exact Pharos strUSD control incident is disclosed in these retrieved posts. This is not an exhaustive historical announcement archive."
+      }
+    },
+    {
+      "_order": 3645,
+      "id": "source:256cb233b587f49df3012a3a",
+      "value": {
+        "label": "Current complete independent incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-20T22:16:32.215512+00:00",
+        "location": "1313 complete serialized records, searched case-insensitively across all fields",
+        "excerpt": "No Tori, trUSD, strUSD, CCIP, Chainlink or Pharos match in all 1313 retrieved records. Tracker omission is corroboration only and does not establish no undisclosed incident."
+      }
+    },
+    {
+      "_order": 3646,
+      "id": "source:1809ed4d7a27481e3847dec0",
+      "value": {
+        "label": "Current Tori security and exact deployment disclosure",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "observedAt": "2026-10-20T22:15:00Z",
+        "location": "Monitoring, operational security and incident process sections",
+        "excerpt": "Issuer describes Hypernative monitoring, incident triage/containment/remediation/communication/post-mortem and reporting to security@tori.finance; no active exact Pharos strUSD incident is disclosed on the retrieved security page. Generic controls and audits alone are not negative incident proof."
+      }
+    },
+    {
+      "_order": 3647,
+      "id": "source:3f78cee56a945d9c2d83b4a5",
+      "value": {
+        "label": "Current CCIP provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-20T22:22:50Z",
+        "location": "Security overview and published advisories section, retrieved this run",
+        "excerpt": "The provider repository states: There aren't any published security advisories. This surface is not proof of undisclosed-event absence or a lane-wide certificate."
+      }
+    },
+    {
+      "_order": 3648,
+      "id": "source:41a9f64b874e95a58d150df0",
+      "value": {
+        "label": "Rekt current feed and indexed exact-asset search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-20T22:22:50Z",
+        "location": "Current feed and indexed site search for Tori/trUSD/strUSD with CCIP/Pharos/incident/hack",
+        "excerpt": "No exact Pharos strUSD/CCIP incident identified in retrieved feed or indexed search. Search locates a March 31 2026 Tori audit brief, not a reported realized bridge compromise; no incident inferred from that audit."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 226,
+      "id": "surface:5a9e27f569eb07042e9e0d15",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x280839980a7ed0d7717f64125fe241012e5f5815/logs",
+        "finding": "Exact Ethereum token 0x280839980a7ed0d7717f64125fe241012e5f5815 first50 displayed logs decoded as Approval, Deposit, RewardsReceived and Transfer; exact pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b first50 decoded as Locked, Released and TokensConsumed. Pagination present; no decoded pause/emergency label in these bounded pages, not a lifetime census. Exact StakedTrUSD implementation has address-specific FULL_RESTRICTED_STAKER_ROLE, not global paused(). hasRole(FULL_RESTRICTED_STAKER_ROLE, exact LockRelease pool)=false at Ethereum26167093; I17TrUSDb-strusd-pool-blacklist.json observed2026-10-11T05:54:41.684Z. This excludes pool restriction only, not every holder restriction or wrapper-local loss history. At Ethereum26167093/hash0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963/time2026-10-11T05:23:35Z, exact pool inbound/outbound enabled=true, capacity1500000000000000000000000/refill69444444444444444444 for selectors8481857512324358265 and7801139999541420232; applicable RMN global and subject isCursed=false. Bounded emergency observations, not permanent authority/caps or bridge-wide uptime."
+      }
+    },
+    {
+      "_order": 1363,
+      "id": "surface:060914430c6a11a1c12b9b22",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/tori_finance",
+        "finding": "Retrieved official Tori announcements and predecessor targeted Tori bridge/CCIP/Monad/Pharos incident search. Bounded visible posts and issuer security/contracts pages disclose no exact strUSD bridge failure or active suspension; not a complete issuer archive."
+      }
+    },
+    {
+      "_order": 1364,
+      "id": "surface:ef5ec903a3b11001fe258500",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299 records searched case-insensitive over every serialized field for Tori/trUSD/strUSD/CCIP/Chainlink/Pharos/Monad and other packet issuer/rail/chain names. No Tori/strUSD/CCIP/Pharos matches. Monad matched Echo Bridge, a different protocol; no exact Tori impact inferred. Tracker omission is not proof of absence."
+      }
+    },
+    {
+      "_order": 1365,
+      "id": "surface:f696eeab2bb565a8b68217ca",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current incident feed and targeted site search for Tori/trUSD/strUSD plus bridge/CCIP/Monad/Pharos/incident found no exact match. Predecessor March31 Tori audit/blacklist coverage is a code finding, not a reported realized bridge failure. Bounded named-surface search, not exhaustive archive."
+      }
+    },
+    {
+      "_order": 1366,
+      "id": "surface:4d3d1b63da0ceddbce6dc141",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved provider security disclosure page: There aren't any published security advisories. This does not certify undisclosed incidents or every channel."
+      }
+    },
+    {
+      "_order": 1367,
+      "id": "surface:df5b90b15f38d6ce3ccdc729",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/logs",
+        "finding": "Recovered same-explorer SocialScan JSON API bound by PharosScan client: exact token returns25 logs (Transfer,Approval,AddedToBlackList); exact pool returns19 logs (ChainAdded,DynamicConfigSet,ownership/remote-pool updates and successful mint/burn/rate-consumption). Blacklist events affect named addresses other than pool and are not interpreted as a compromise or global suspension. API exact token profile creator hash joins successful create2 trace to token at18257840,2026-09-22T08:55:45Z. Source endpoints400 remain failed, but full pinned Pharos token runtime equals exact verified Monad StakedTrUSDL2 runtime byte-for-byte: address-specific blackList, no global pause getter. At Pharos19949473,time2026-10-11T07:18:45Z,hash0xc6d0131e36664570f2b193b079b9b699cc320ff8fc7e3ddc402d1b0b99d6cb68, token blackList(pool)=false. Exact pool supported selectors5009297550715157269/8481857512324358265. Generation2.0.0 getCurrentRateLimiterState(uint64,bool): default-finality inbound/outbound enabled with capacity1500000000000000000000000/refill69444444444444444444; fast-finality buckets disabled, not an enabled-zero-capacity pause. Configured RMN0xf4486d70ebed800204898ec99c812661551471dc global/both subject curses=false. API pages bounded; no lifetime/whole-holder/other-channel assurance."
+      }
+    },
+    {
+      "_order": 1368,
+      "id": "surface:a45e675d1b7c4f8ee19c8daa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x7305a63323d3171c6311d8f3218c3a7d164f3f0f/logs",
+        "finding": "Exact pool explorer API observations and pinned generation-specific current state: Recovered same-explorer SocialScan JSON API bound by PharosScan client: exact token returns25 logs (Transfer,Approval,AddedToBlackList); exact pool returns19 logs (ChainAdded,DynamicConfigSet,ownership/remote-pool updates and successful mint/burn/rate-consumption). Blacklist events affect named addresses other than pool and are not interpreted as a compromise or global suspension. API exact token profile creator hash joins successful create2 trace to token at18257840,2026-09-22T08:55:45Z. Source endpoints400 remain failed, but full pinned Pharos token runtime equals exact verified Monad StakedTrUSDL2 runtime byte-for-byte: address-specific blackList, no global pause getter. At Pharos19949473,time2026-10-11T07:18:45Z,hash0xc6d0131e36664570f2b193b079b9b699cc320ff8fc7e3ddc402d1b0b99d6cb68, token blackList(pool)=false. Exact pool supported selectors5009297550715157269/8481857512324358265. Generation2.0.0 getCurrentRateLimiterState(uint64,bool): default-finality inbound/outbound enabled with capacity1500000000000000000000000/refill69444444444444444444; fast-finality buckets disabled, not an enabled-zero-capacity pause. Configured RMN0xf4486d70ebed800204898ec99c812661551471dc global/both subject curses=false. API pages bounded; no lifetime/whole-holder/other-channel assurance."
+      }
+    },
+    {
+      "_order": 1369,
+      "id": "surface:4674baa11e82cac04f92e7f3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code",
+        "finding": "Exact MonadScan token page displays latest25 of64 transactions (Approve, Transfer and bridge/admin operations); pool page displays1 internal transaction and >10 token transfers. Events iframe challenges are explicitly not counted as readable events. Wave F substitute: verified token/pool ABI-derived21 control/config/blacklist/mint/burn-role topics queried on exact token and pool at112406227–112406326, provider maximum100 blocks documented in retained I19M Dwellir error; zero matching logs in that bounded range, not lifetime absence. Explorer successful creation transaction0x4eccf7f048a7ea86739555a16350d56d195544054eebe64f3a6d68659a88a248 internally creates exact strUSD token at103963391,2026-09-11T18:08:31Z. At112406326 (2026-10-11T07:14:56Z,hash0xe7f6c7be06e7c4c68e79f898290c9e8e283c662bac9186bf2c26e515b31e8504), exact pool supported selectors5009297550715157269/7801139999541420232 have inbound/outbound enabled with capacity1500000000000000000000000 and refill69444444444444444444; configured RMN0x99dfca5d88f4d9c023531f4403966b8d61562acd global and both subject curses=false. Exact token blackList(pool)=false. Verified StakedTrUSDL2 ABI has address-specific blacklist, no global paused/freeze getter; no nonexistent getter or all-holder clearance inferred."
+      }
+    },
+    {
+      "_order": 1727,
+      "id": "surface:8355a9d2490d74b36334ba78",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/tori_finance/status/2091481346849857639",
+        "finding": "Issuer announcements and current official exact-deployment docs searched for strUSD, bridge, CCIP and the reviewed chain. No exact bridge failure established; Term Finance incident explicitly reported unaffected."
+      }
+    },
+    {
+      "_order": 1728,
+      "id": "surface:e02876de28e0a350b151fb3a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Expanded ethereum aggregate independently researches token 0x280839980a7ed0d7717f64125fe241012e5f5815, pool 0xb12e0794fb2191672ba7a1811edc9713c8c2c38b, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 26147399–26197398 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 26197398 (2026-10-15T10:44:47Z; hash 0x6fd1992621fb11dd9599781da3964b4af01610ac03562cc0735ea6dd7cf9ad87), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. getRebalancer=zero and canAcceptLiquidity=true. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
+      }
+    },
+    {
+      "_order": 1729,
+      "id": "surface:97a133c7954304ea4b4c4235",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete1302-row dataset and bounded Rekt index/indexed exact-name searches found no exact Tori/strUSD bridge incident. Published CCIP provider advisories searched; no published advisory."
+      }
+    },
+    {
+      "_order": 1730,
+      "id": "surface:3fdc4c510a84d5446c4a80a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Expanded monad aggregate independently researches token 0x683fb58ee77172626d5b49087ddac71ef7825d20, pool 0x936a28338985b905f7e932af379533666df6d1ec, owner Safe 0x0c6bbfd2d5666d44bf28580edeec0263692c8316 and separate rate administrator 0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7. Exact-address all-event census over 113542634–113592633 inclusive (50,000 blocks) includes token/pool/Safe/rate-admin and contains ordinary token/pool activity, no observed pool ownership/role/admin/peer/rate-limit/emergency change. At block 113592633 (2026-10-15T10:45:00Z; hash 0x2c5bd70d98facb6255ab73f1afe5bfe6766d9038fbc1da72b6543bc1fd208f68), current owner/rate-admin unchanged, rate-admin nonce=0, RMN global isCursed=false and exact pool token-restriction flag=false. Current separately captured lane limiter state remains documented, not an immutable cap. Creation receipt and historical token creation establish the earlier start. Bounded event and current-state evidence is not a lifetime event census; holder-level blacklist, native mint, wrapper, key-custody and other-chain conclusions are excluded."
+      }
+    },
+    {
+      "_order": 1751,
+      "id": "surface:48a3b44eaa6bdd8cf1aaff2a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.zan.top/public/pharos-mainnet",
+        "finding": "Exact Pharos token, pool, owner and rate-administrator logs searched over blocks 20732606–20782605. Empty logs do not independently prove absence; owner bindings and uncursed RMN state corroborate the finite no-known-incident review."
+      }
+    },
+    {
+      "_order": 1752,
+      "id": "surface:17ad2c0dc3a24831f8e8f27e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/tori_finance",
+        "finding": "Ten latest retrieved issuer posts contained no exact Pharos strUSD incident disclosure; the retrieved archive is bounded and not a lifetime announcement census."
+      }
+    },
+    {
+      "_order": 1753,
+      "id": "surface:482075cf33c710170ff02575",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.tori.finance/security/overview.md",
+        "finding": "Current issuer security/incident-response surface contains no disclosed active exact Pharos strUSD incident."
+      }
+    },
+    {
+      "_order": 1754,
+      "id": "surface:cd49c5cb5f7eeb00e0f5e082",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1313 returned records searched across every serialized field for Tori/trUSD/strUSD/CCIP/Chainlink/Pharos; no match. Omission is corroborative, not absence proof."
+      }
+    },
+    {
+      "_order": 1755,
+      "id": "surface:9b79152eff681868d3e4111b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current feed plus exact asset/bridge/chain indexed search finds no exact Pharos strUSD incident. Historical audit coverage is not treated as a realized compromise."
+      }
+    },
+    {
+      "_order": 1756,
+      "id": "surface:68bdb466e7c2933ae4eb82d5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Rail provider security overview has no published advisories; no lane-wide absence claim inferred."
+      }
+    }
+  ]
+}

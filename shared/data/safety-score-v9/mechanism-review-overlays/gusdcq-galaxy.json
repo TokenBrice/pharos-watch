@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 361,
+      "assetId": "gusdcq-galaxy",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Galaxy USDC Quality Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+        },
+        {
+          "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+        },
+        {
+          "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://eth-mainnet.g.alchemy.com"
+        },
+        {
+          "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho gate semantics and irreversible abdication",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Exact current MorphoMarketV1AdapterV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7df529c92b5744b13be10f06e0c0846186a24f79"
+        },
+        {
+          "label": "Ethereum block 26197000, hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d, timestamp 2026-10-15T09:24:59Z; complete vault, adapter, market, role, gate and cap reads",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Galaxy Curation Terms of Use: curator role, variable returns and liquidity constraints",
+          "url": "https://docs.curation.galaxy.com/legal/terms-of-use"
+        }
+      ],
+      "notes": "At Ethereum block 26197000 (2026-10-15T09:24:59Z; hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d), asset() is USDC, totalSupply()=9981619073650174219359686 raw 18-decimal shares and totalAssets()=10183216864889 raw 6-decimal USDC. adaptersLength()=1 and adapters(0)=0x7df529c92b5744b13be10f06e0c0846186a24f79. Its four market IDs reconcile expectedSupplyAssets to realAssets()=10183216864889; idle USDC=0. Lender-claim allocations are WBTC 71.29467103%, cbBTC 26.23508602%, weETH 2.47024295% and wstETH 2 atomic USDC units. These are USDC lender-claim weights by borrower collateral, not holdings of the collateral tokens. All four adapter positions have zero borrow shares and zero posted collateral; immutable market LLTV is 86%. Immediate vault and adapter custody is on-chain. About 97.53% of the lender claims are against custodial WBTC/cbBTC collateral, so whole-book custody is mixed. Coinbase identifies itself as cbBTC backing custodian; WBTC discloses custodial BTC reserves without allocating this vault to named reserve custodians. No custody-provider share, legal segregation, insolvency priority, independent vault financial assurance or guaranteed stressed realization is inferred. The existing limited holderClaim, liabilityConservation and positionCustody qualities remain unchanged and scoped to code-enforced operational redemption, current accounting and immediate on-chain lender positions. Galaxy Terms of Use sections 3.2, 3.6 and 4.3 disclose variable returns, liquidity-dependent withdrawals and a noncustodial curator role. No independently signed financial reconciliation, holder insolvency priority or same-notional executable exit receipt follows from NAV. The historical selected-route liquidity amount is not carried forward as a current observation.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Current complete position inventory is pinned, but complete legal encumbrance, external creditor scope and collateral-custodian reuse/recovery rights are not established by Morpho itemized data.",
+          "sourceUrl": "https://api.morpho.org/graphql"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "VaultV2 loss recognition and ordinary withdrawal are documented; enforceable default priority, external recovery resources and stressed full-book recovery remain undisclosed. Happy-path ERC-4626 redemption is insufficient.",
+          "sourceUrl": "https://eth.blockscout.com/api/v2/smart-contracts/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+        }
+      }
+    }
+  ]
+}

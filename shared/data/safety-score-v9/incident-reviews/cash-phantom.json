@@ -1,0 +1,157 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 438,
+      "reviewId": "j19tgbp-cash-phantom-b30adb1d56e2be7e981f-20261011",
+      "assetId": "cash-phantom",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06",
+        "controlIds": [
+          "cash-bridge-governance-route-policy",
+          "cash-hyperevm-oft-owner",
+          "cash-hyperevm-tokenauthority-admin",
+          "cash-hyperevm-tokenauthority-upgrade",
+          "cash-layerzero-endpoint-validator",
+          "cash-layerzero-v2-validation-domain",
+          "cash-solana-bridge-upgrade-common-mode",
+          "cash-solana-oapp-admin",
+          "cash-solana-oapp-upgrade",
+          "cash-solana-oftstore-bridge-minter",
+          "cash-token-2022-bridge-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1763405815,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:73c497f3a56ff992ff608b4b",
+        "surface:e1f0c89a77664346f10ea87c",
+        "surface:808065a73c64615363369bc6"
+      ],
+      "sourcesRefs": [
+        "source:64c4783177a0ca2fee770379",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:a0da383ab3cf0227418b7039",
+        "source:72840ae904dd227ddf9b814c",
+        "source:80938713e6e82a111b71a9c5",
+        "source:1b251605a95ecdabf485b3bd",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:53b86d172d10fff701651ce9",
+        "source:f861f9efa0b3437deb85787a"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2259,
+      "id": "source:64c4783177a0ca2fee770379",
+      "value": {
+        "label": "Pinned CASH exact emergency/policy state",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:21:16.244Z",
+        "location": "research/J19TGBP-cash-hyperevm-{token-flags,oft-bindings,emergency-policy,bridge-role,bridge-authorized}.json",
+        "excerpt": "Block 48213525, hash 0x993c90252413b8e0f64b0c0ba0935b5b7fe80c0e79244ff74a996fe54b129c35, UTC 2026-10-11T00:50:12.000Z: exact CASH paused()=false; transfer policyId=2 and mint-recipient policyId=4; isBlocked(OFT), isBlocked(TokenAuthority), isBlocked(frozen receiver)=false; OFT isMintRecipient()=true. OFT.token() binds exact CASH, tokenAuthority()=0xd457960ad4a14ab3dd984cb5fb161664afcb7821, peer30168 binds Solana OFTStore 3cQmk45EJhd1WhNU9PP14ihZ27JzKtsFwy3fwXBT7Dty; effectiveMaxMintOnDst(30168)=1000000000000000, positive. Exact TokenAuthority grants OFT BRIDGE_ECOSYSTEM_CONTRACT_ROLE=true, stablecoin mint txn limit=25000000000000. Zero generic minter allowance and inherited immutable minterBurner=zero are not an active freeze: verified _credit uses TokenAuthority.mintBridgeEcosystem, not generic minter mint. No global paused getter in verified OFT or TokenAuthority; no invented getter or unspecified flag clearance."
+      }
+    },
+    {
+      "_order": 2260,
+      "id": "source:a0da383ab3cf0227418b7039",
+      "value": {
+        "label": "Exact CASH token explorer",
+        "url": "https://hyperevmscan.io/address/0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06#events",
+        "observedAt": "2026-10-11T07:27:30.857Z",
+        "location": "Displayed transaction activity and verified StablecoinTemplateV3 ABI",
+        "excerpt": "Exact CASH token explorer displayed 23 transactions with creation, upgrades and approvals; exact OFT verified explorer displayed 13 direct transactions with ownership/config/send operations; TokenAuthority displayed 25 of 83 transactions including current burns and limit-setting. Dynamic Loading is not absence, and displayed pages are bounded. Block 48213525, hash 0x993c90252413b8e0f64b0c0ba0935b5b7fe80c0e79244ff74a996fe54b129c35, UTC 2026-10-11T00:50:12.000Z: exact CASH paused()=false; transfer policyId=2 and mint-recipient policyId=4; isBlocked(OFT), isBlocked(TokenAuthority), isBlocked(frozen receiver)=false; OFT isMintRecipient()=true. OFT.token() binds exact CASH, tokenAuthority()=0xd457960ad4a14ab3dd984cb5fb161664afcb7821, peer30168 binds Solana OFTStore 3cQmk45EJhd1WhNU9PP14ihZ27JzKtsFwy3fwXBT7Dty; effectiveMaxMintOnDst(30168)=1000000000000000, positive. Exact TokenAuthority grants OFT BRIDGE_ECOSYSTEM_CONTRACT_ROLE=true, stablecoin mint txn limit=25000000000000. Zero generic minter allowance and inherited immutable minterBurner=zero are not an active freeze: verified _credit uses TokenAuthority.mintBridgeEcosystem, not generic minter mint. No global paused getter in verified OFT or TokenAuthority; no invented getter or unspecified flag clearance."
+      }
+    },
+    {
+      "_order": 2261,
+      "id": "source:72840ae904dd227ddf9b814c",
+      "value": {
+        "label": "Exact CASH OFT verified implementation",
+        "url": "https://hyperevmscan.io/address/0x1b64c96e52a61504d5f42dfb3b25295d0313afd6#code",
+        "observedAt": "2026-10-11T07:27:30.857Z",
+        "location": "BridgeStablecoin_OFT ABI/source and displayed activity",
+        "excerpt": "_credit mints to self through TokenAuthority.mintBridgeEcosystem then transfers. OFT is mint recipient; blocked recipients are redirected to configured frozenAssetReceiver. Underlying token/authority binding and positive route mint max pinned independently. Displayed activity is bounded."
+      }
+    },
+    {
+      "_order": 2262,
+      "id": "source:80938713e6e82a111b71a9c5",
+      "value": {
+        "label": "Exact TokenAuthority verified implementation",
+        "url": "https://hyperevmscan.io/address/0x551fee301bf463d1be429b002d6053a2dd61fc0d#code",
+        "observedAt": "2026-10-11T07:27:30.857Z",
+        "location": "TokenAuthority ABI/source",
+        "excerpt": "BRIDGE_ECOSYSTEM_CONTRACT_ROLE gates mintBridgeEcosystem; generic getMinterAllowance is not this path. Exposes mint txn limits and handler state, no paused getter."
+      }
+    },
+    {
+      "_order": 2263,
+      "id": "source:1b251605a95ecdabf485b3bd",
+      "value": {
+        "label": "Exact CASH creation",
+        "url": "https://hyperevmscan.io/tx/0xc802f03366ac7a543a0797301737d55a9ea0899ef01b6cd4840e0f66dcf9507a",
+        "observedAt": "2026-10-11T07:27:30.857Z",
+        "location": "Block 19471676",
+        "excerpt": "Success, exact CASH contract created at 2025-11-17T18:56:55Z."
+      }
+    },
+    {
+      "_order": 2264,
+      "id": "source:53b86d172d10fff701651ce9",
+      "value": {
+        "label": "Phantom disclosed incident history",
+        "url": "https://status.phantom.com/incidents",
+        "observedAt": "2026-10-11T07:27:30.857Z",
+        "location": "Displayed first incident-history page, 172 total results",
+        "excerpt": "Page lists CoinGecko, authentication, Ethereum-delay and older Solana-RPC incidents, not an exact CASH OFT mint/supply incident. Wallet/service status is not treated as a bridge incident census."
+      }
+    },
+    {
+      "_order": 2265,
+      "id": "source:f861f9efa0b3437deb85787a",
+      "value": {
+        "label": "CASH official issuer press",
+        "url": "https://www.cashstable.com/press",
+        "observedAt": "2026-10-11T07:27:30.856Z",
+        "location": "Introducing CASH; issuer and native-chain identity",
+        "excerpt": "Phantom CASH uses Bridge/Stripe Open Issuance and launches first on Solana. No exact CASH bridge failure announced on the retrieved product/press surfaces; this does not certify HyperEVM history."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1153,
+      "id": "surface:73c497f3a56ff992ff608b4b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.cashstable.com/press",
+        "finding": "Phantom CASH uses Bridge/Stripe Open Issuance and launches first on Solana. No exact CASH bridge failure announced on the retrieved product/press surfaces; this does not certify HyperEVM history. Phantom status history also checked, with its wallet-service scope explicitly limited."
+      }
+    },
+    {
+      "_order": 1154,
+      "id": "surface:e1f0c89a77664346f10ea87c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All serialized fields searched for asset names, rail providers and local chain names. No exact tGBP, FRNT, ACRDX or Bridge/Phantom CASH control incident identified. Portal 2022 precedes these reviewed ACRDX deployments; Kelp 2026 affects rsETH, not every LayerZero OApp. Cashio, Phantom Galaxies, Echo Bridge and Hyperliquid-name matches do not identify the reviewed deployments. Reused prior CASH/Kelp searches and current ReKt index. LayerZero primary report specifically excludes other compromised OApps for that event."
+      }
+    },
+    {
+      "_order": 1155,
+      "id": "surface:808065a73c64615363369bc6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x061af032ccf1ce35a39b556e0f442bf2dbe1ed06#events",
+        "finding": "Exact CASH token explorer displayed 23 transactions with creation, upgrades and approvals; exact OFT verified explorer displayed 13 direct transactions with ownership/config/send operations; TokenAuthority displayed 25 of 83 transactions including current burns and limit-setting. Dynamic Loading is not absence, and displayed pages are bounded. Block 48213525, hash 0x993c90252413b8e0f64b0c0ba0935b5b7fe80c0e79244ff74a996fe54b129c35, UTC 2026-10-11T00:50:12.000Z: exact CASH paused()=false; transfer policyId=2 and mint-recipient policyId=4; isBlocked(OFT), isBlocked(TokenAuthority), isBlocked(frozen receiver)=false; OFT isMintRecipient()=true. OFT.token() binds exact CASH, tokenAuthority()=0xd457960ad4a14ab3dd984cb5fb161664afcb7821, peer30168 binds Solana OFTStore 3cQmk45EJhd1WhNU9PP14ihZ27JzKtsFwy3fwXBT7Dty; effectiveMaxMintOnDst(30168)=1000000000000000, positive. Exact TokenAuthority grants OFT BRIDGE_ECOSYSTEM_CONTRACT_ROLE=true, stablecoin mint txn limit=25000000000000. Zero generic minter allowance and inherited immutable minterBurner=zero are not an active freeze: verified _credit uses TokenAuthority.mintBridgeEcosystem, not generic minter mint. No global paused getter in verified OFT or TokenAuthority; no invented getter or unspecified flag clearance."
+      }
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+{
+  "entries": [
+    {
+      "_order": 257,
+      "id": "rs-060-a7a5-exit-cost-20261029",
+      "assetId": "a7a5-old-vector",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:a7a5-old-vector:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS060 research sprint 2026-10-29 (RS-060)",
+      "rationale": "The required datum is the same-notional cost of the offchain A7A5-to-RUB issuer redemption. Re-established on 2026-10-29 against the issuer's relocated English corpus: the FAQ routes redemption to listed platforms or accredited agents and states no fee, the Ecosystem page enumerates the channels (Meer Exchange, the A7A5 trade interface) with no commission or tariff, the complete llms.txt index lists 25 documentation pages of which none is a fee, tariff or commission page, and the Terms of Use contain no fee clause at all. The surface that previously carried a fee-permitting clause, www.a7a5.kg/User agreement en.pdf section 5.6, is unreachable today (a7a5.kg does not resolve in DNS) and the legacy docs.a7a5.io host fails the TLS handshake, so no public numeric tariff or evaluable all-in bound exists on any live issuer surface. Replaces uw-a7a5-old-vector-3d3888e98ff54821.",
+      "sourcesRefs": [
+        "source:eee6a2529508791cbe15179d",
+        "source:4129c45c9df8a329f9a70962"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1c181216cc5a2e79adf9ad3f",
+        "surface:3e45b91ecd79955807b87344",
+        "surface:1f71f7e4e2214434b0360d88",
+        "surface:d35f74716ec53b3a6315f4c7",
+        "surface:5c608295703f0b3b250fdd67",
+        "surface:6febc55d68588233476b9031",
+        "surface:ac7a3bac89522a5b9c54d38e"
+      ]
+    },
+    {
+      "_order": 258,
+      "id": "rs-060-a7a5-reserve-composition-20261029",
+      "assetId": "a7a5-old-vector",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS060 research sprint 2026-10-29 (RS-060)",
+      "rationale": "The required datum is the structured reserve composition behind A7A5. Verified on 2026-10-29 across the issuer's live corpus: the introduction holds Roubles 'in top-tier banks with a correspondent network connected to Kyrgyz Republic', the Terms section 4.3 describes 'a diversified basket of real assets' of 'fiat deposits held in leading banks ... as well as high interest rates on short-term assets', the documentation transparency page is a two-sentence distribution statement, and the live a7a5.io transparency page publishes only per-network token supply dated 2026-10-29 while promising audit reviews it does not show. No bank, balance, weight, instrument split or maturity ladder is published on any surface, and the llms.txt index of all 25 pages contains no reserve or attestation page. Legacy citations are dead: docs.a7a5.io fails TLS, www.a7a5.kg does not resolve, and www.a7a5.io/audit.pdf returns an HTML application shell with HTTP 200 instead of a report. Replaces uw-a7a5-old-vector-148c861a22e4f736.",
+      "sourcesRefs": [
+        "source:d1a50dfd0a5c9c7c0475897b",
+        "source:dbf8e6b6721f6406134c8527",
+        "source:db23815ba2ae91c8831858be",
+        "source:45a586a55290866091d9b564"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b00ff9de76e375f74ccb176b",
+        "surface:1f71f7e4e2214434b0360d88",
+        "surface:359816688f0002fa00ce9140",
+        "surface:5c608295703f0b3b250fdd67",
+        "surface:d35f74716ec53b3a6315f4c7",
+        "surface:b605a2d7b242fc32ea6cace2",
+        "surface:b52dff05a0b3a780fbd4419c",
+        "surface:0fb6f4b9fb6786944ed13ffc"
+      ]
+    },
+    {
+      "_order": 1528,
+      "id": "rs-060-a7a5-mint-authority-20261029",
+      "assetId": "a7a5-old-vector",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS060 research sprint 2026-10-29 (RS-060)",
+      "rationale": "The mint economic-control review is bounded on exactly one issuer datum: whether a whole-supply reconciliation regime exists, plus the identity and approval rule of the off-chain issuance backend. The on-chain authority is already reviewed and is not the missing datum (Ethereum owner is a 3-of-5 custom multisig, the Tron owner is a 3-of-5 Multisig contract, and both runtimes are immutable non-proxy deployments). On 2026-10-29 the issuer's own corpus publishes neither element: the Terms state jurisdiction and a VASP-compliance claim with no issuance process, signer set, cap rule or reconciliation obligation; the documentation transparency page is a distribution statement; the live a7a5.io transparency page reports per-network supply only with no auditor, liabilities figure or reserve balance; the tokenomics page's only audit reference is a smart-contract audit; the llms.txt index of all 25 pages has no assurance, reserve-report or reconciliation page; and www.a7a5.io/audit.pdf serves an HTML shell at HTTP 200 rather than a report. The legacy July-2025 ISAE 3000 report is unreachable (docs.a7a5.io fails TLS, a7a5.kg does not resolve), so no current reconciliation regime is evidenced. Residual uncertainty is therefore issuer non-disclosure, not a Pharos producer or census dependency.",
+      "sourcesRefs": [
+        "source:71becbf18441ca227878e96d",
+        "source:0cbb96afc0b4674feee57be6",
+        "source:96d45aa40256a2b49260e06a",
+        "source:3fd6e5640b16ef8e22002638"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1f71f7e4e2214434b0360d88",
+        "surface:359816688f0002fa00ce9140",
+        "surface:5c608295703f0b3b250fdd67",
+        "surface:fed1248a8fef2a937c9d4391",
+        "surface:d35f74716ec53b3a6315f4c7",
+        "surface:b605a2d7b242fc32ea6cace2",
+        "surface:ac7a3bac89522a5b9c54d38e"
+      ]
+    },
+    {
+      "_order": 1986,
+      "id": "xnd-20261106-a7a5-old-vector-capacity",
+      "assetId": "a7a5-old-vector",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:a7a5-old-vector:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:8173bb4496f37a72c21b3955",
+        "source:4f1dfce50a422f309f2ab857",
+        "source:b1590f1df2e94d5e3065dd52"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e9cbe2d4dee3aade074a5a6",
+        "surface:1c667b6e961b167efdc47729",
+        "surface:b2cfe898595d97615ef38523"
+      ],
+      "rationale": "The issuer documents A7A5 corporate sales after compliance and bank-account linkage and publishes \"до 600 тыс/мес в каждую сторону\" for the PSB MIR retail card branch. That retail monthly ceiling (currency unspecified in the bullet) is not the corporate route's issuer-wide funded executable capacity; the searched surfaces publish no such funded amount or guaranteed aggregate throughput."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1994,
+      "id": "source:eee6a2529508791cbe15179d",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/help/faq.md",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": null,
+        "location": "FAQ, How to redeem A7A5?",
+        "excerpt": "You can redeem A7A5 using the available platforms listed on the Ecosystem page. Alternatively, you can redeem it through our accredited agents.",
+        "assertion": "The issuer's only redemption instruction names platforms and accredited agents; it states no fee amount, formula, tier or waiver for the offchain A7A5-to-RUB exit."
+      }
+    },
+    {
+      "_order": 1995,
+      "id": "source:4129c45c9df8a329f9a70962",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/introduction-to-a7a5/ecosystem.md",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "Ecosystem, CEXs and DEXs sections",
+        "excerpt": "A7A5 listings on Centralized Exchanges (CEXs), Decentralized Exchanges (DEXs), Wallets, etc.",
+        "assertion": "The redemption-channel page enumerates one CEX (Meer Exchange) and the A7A5 trade interface and publishes no commission, tariff or all-in cost for the issuer redemption route."
+      }
+    },
+    {
+      "_order": 1996,
+      "id": "source:71becbf18441ca227878e96d",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/legal/terms-of-use.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Terms of Use sections 4.1-4.3",
+        "excerpt": "A7A5 is a stablecoin issued in Kyrgyzstan, fully compliant with Kyrgyz legislation on virtual asset service providers (VASP).",
+        "assertion": "The governing terms name the issuing jurisdiction and state a regulatory-compliance claim, but no issuance-backend operator, signer set, approval rule, cap rule or whole-supply reconciliation obligation."
+      }
+    },
+    {
+      "_order": 1997,
+      "id": "source:0cbb96afc0b4674feee57be6",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/legal/transparency.md",
+        "observedAt": "2026-10-29T19:06:30Z",
+        "datumAsOf": null,
+        "location": "Transparency, full substantive page",
+        "excerpt": "All A7A5 issuances are distributed to the market through licensed brokers and licensed centralized exchanges.",
+        "assertion": "The issuer's transparency page describes distribution channels only; it publishes no issuance process description and no reconciliation of outstanding supply to reserves."
+      }
+    },
+    {
+      "_order": 1998,
+      "id": "source:96d45aa40256a2b49260e06a",
+      "value": {
+        "url": "https://www.a7a5.io/transparency",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Transparency page, live render",
+        "excerpt": "Distribution of A7A5 Tokens by Network on October 29, 2026",
+        "assertion": "The live transparency page reports per-network token distribution; it names no auditor, publishes no reserve balance or liabilities figure, and carries no reconciliation."
+      }
+    },
+    {
+      "_order": 1999,
+      "id": "source:3fd6e5640b16ef8e22002638",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/a7a5-token/tokenomics.md",
+        "observedAt": "2026-10-29T19:07:30Z",
+        "datumAsOf": null,
+        "location": "A7A5 Tokenomics, Smart-Contract Audits",
+        "excerpt": "Smart-Contracts Audits: Smart-contracts have successfully passed audits.",
+        "assertion": "The issuer's only published audit reference is a smart-contract audit; no financial-statement assurance, reserve report or recurring reconciliation is referenced anywhere in the corpus."
+      }
+    },
+    {
+      "_order": 2000,
+      "id": "source:d1a50dfd0a5c9c7c0475897b",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/introduction-to-a7a5/readme.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "What is A7A5?, opening reserve description",
+        "excerpt": "Fiat deposits in Roubles are held in top-tier banks with a correspondent network connected to Kyrgyz Republic and high overnight interest rates.",
+        "assertion": "Identifies a deposit class and a correspondent-banking region only: no bank identity, account, balance, weight, instrument split or residual."
+      }
+    },
+    {
+      "_order": 2001,
+      "id": "source:dbf8e6b6721f6406134c8527",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/legal/terms-of-use.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Terms of Use section 4.3",
+        "excerpt": "A7A5 is a token based on blockchain technology designed to represent a diversified basket of real assets (Real-World Assets, RWA). The primary goal of A7A5 is to create commercial interest and generate returns through the professional allocation of assets in a basket of fiat deposits held in leading banks with a correspondent network linked to Kyrgyzstan, as well as high interest rates on short-term assets.",
+        "assertion": "The governing terms describe the basket qualitatively and publish no composition weights, obligor identities or maturity ladder."
+      }
+    },
+    {
+      "_order": 2002,
+      "id": "source:db23815ba2ae91c8831858be",
+      "value": {
+        "url": "https://docs-en.a7a5.tech/legal/transparency.md",
+        "observedAt": "2026-10-29T19:06:30Z",
+        "datumAsOf": null,
+        "location": "Transparency, full substantive page",
+        "excerpt": "All A7A5 issuances are distributed to the market through licensed brokers and licensed centralized exchanges.",
+        "assertion": "The documentation's transparency page is a distribution statement; it carries no reserve schedule, bank list, balance or assurance reference."
+      }
+    },
+    {
+      "_order": 2003,
+      "id": "source:45a586a55290866091d9b564",
+      "value": {
+        "url": "https://www.a7a5.io/transparency",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Transparency page, live render",
+        "excerpt": "on this page you will find the distribution of tokens across networks and audit reviews",
+        "assertion": "The live transparency page publishes a per-network token supply distribution dated October 29, 2026; its rendered content has no reserve composition, bank or balance table, and no audit review is present despite the intro line."
+      }
+    },
+    {
+      "_order": 2876,
+      "id": "source:8173bb4496f37a72c21b3955",
+      "value": {
+        "url": "https://docs.a7a5.tech/znakomstvo-s-a7a5/ekosistema.md",
+        "observedAt": "2026-11-06T19:27:18Z",
+        "datumAsOf": null,
+        "location": "Ecosystem / official fiat site",
+        "excerpt": "покупка и продажа по картам МИР ПСБ до 600 тыс/мес в каждую сторону",
+        "assertion": "The PSB MIR retail card branch publishes a 600-thousand monthly ceiling in each direction without labeling the currency in this bullet."
+      }
+    },
+    {
+      "_order": 2877,
+      "id": "source:4f1dfce50a422f309f2ab857",
+      "value": {
+        "url": "https://docs.a7a5.tech/kak-prodat-a7a5/yuridicheskim-licam.md",
+        "observedAt": "2026-11-06T19:27:18Z",
+        "datumAsOf": null,
+        "location": "Sale / legal entities",
+        "excerpt": "Юридические лица-**нерезиденты** РФ могут продать токен А7А5 в соответствующей вкладке в личном кабинете на нашем сайте.",
+        "assertion": "Non-resident companies can sell A7A5 through the issuer account after company verification and bank-account linkage; no funded corporate-route capacity is quantified."
+      }
+    },
+    {
+      "_order": 2878,
+      "id": "source:b1590f1df2e94d5e3065dd52",
+      "value": {
+        "url": "https://docs.a7a5.tech/znakomstvo-s-a7a5/adresa-smart-kontraktov.md",
+        "observedAt": "2026-11-06T19:27:18Z",
+        "datumAsOf": null,
+        "location": "Smart-contract addresses / Ethereum A7A5",
+        "excerpt": "0x6fA0BE17e4beA2fCfA22ef89BF8ac9aab0AB0fc9",
+        "assertion": "The issuer separately identifies the tracked Ethereum A7A5 deployment and wA7A5."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 750,
+      "id": "surface:6febc55d68588233476b9031",
+      "value": "https://www.a7a5.kg/User%20agreement%20en.pdf"
+    },
+    {
+      "_order": 753,
+      "id": "surface:ac7a3bac89522a5b9c54d38e",
+      "value": "https://docs.a7a5.io/legal/terms-of-use.md"
+    },
+    {
+      "_order": 755,
+      "id": "surface:5c608295703f0b3b250fdd67",
+      "value": "https://www.a7a5.io/transparency"
+    },
+    {
+      "_order": 756,
+      "id": "surface:0fb6f4b9fb6786944ed13ffc",
+      "value": "https://www.a7a5.kg/transparency?lang=en"
+    },
+    {
+      "_order": 758,
+      "id": "surface:b52dff05a0b3a780fbd4419c",
+      "value": "https://docs.a7a5.io/introduction-to-a7a5/readme.md"
+    },
+    {
+      "_order": 3099,
+      "id": "surface:1c181216cc5a2e79adf9ad3f",
+      "value": "https://docs-en.a7a5.tech/help/faq.md"
+    },
+    {
+      "_order": 3100,
+      "id": "surface:3e45b91ecd79955807b87344",
+      "value": "https://docs-en.a7a5.tech/introduction-to-a7a5/ecosystem.md"
+    },
+    {
+      "_order": 3101,
+      "id": "surface:1f71f7e4e2214434b0360d88",
+      "value": "https://docs-en.a7a5.tech/legal/terms-of-use.md"
+    },
+    {
+      "_order": 3102,
+      "id": "surface:d35f74716ec53b3a6315f4c7",
+      "value": "https://docs-en.a7a5.tech/llms.txt"
+    },
+    {
+      "_order": 3103,
+      "id": "surface:359816688f0002fa00ce9140",
+      "value": "https://docs-en.a7a5.tech/legal/transparency.md"
+    },
+    {
+      "_order": 3104,
+      "id": "surface:fed1248a8fef2a937c9d4391",
+      "value": "https://docs-en.a7a5.tech/a7a5-token/tokenomics.md"
+    },
+    {
+      "_order": 3105,
+      "id": "surface:b605a2d7b242fc32ea6cace2",
+      "value": "https://www.a7a5.io/audit.pdf"
+    },
+    {
+      "_order": 3106,
+      "id": "surface:b00ff9de76e375f74ccb176b",
+      "value": "https://docs-en.a7a5.tech/introduction-to-a7a5/readme.md"
+    },
+    {
+      "_order": 3580,
+      "id": "surface:5e9cbe2d4dee3aade074a5a6",
+      "value": "https://docs.a7a5.tech/znakomstvo-s-a7a5/ekosistema.md"
+    },
+    {
+      "_order": 3581,
+      "id": "surface:1c667b6e961b167efdc47729",
+      "value": "https://docs.a7a5.tech/kak-prodat-a7a5/yuridicheskim-licam.md"
+    },
+    {
+      "_order": 3582,
+      "id": "surface:b2cfe898595d97615ef38523",
+      "value": "https://docs.a7a5.tech/znakomstvo-s-a7a5/adresa-smart-kontraktov.md"
+    }
+  ]
+}

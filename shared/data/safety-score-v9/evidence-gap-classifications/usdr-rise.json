@@ -1,0 +1,255 @@
+{
+  "entries": [
+    {
+      "_order": 426,
+      "id": "uw-usdr-rise-68cc82cb18727d2c",
+      "assetId": "usdr-rise",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:2fdbd1d599402a7145c47e20"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9971ccdca0364a04e138a71b",
+        "surface:becef8692ca5fde0987f08d7",
+        "surface:a5bb41f862b17007838908bd",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:f2db9991ded487c7a0903dbb"
+      ],
+      "rationale": "Exact USDR issuing-entity supervision/authorization is not identified in its native product docs, issuer site or M0 issuer/contract/audit disclosures. M0 generic qualified-institution requirements and unrelated StablR USDR licenses do not establish RISE-USDR supervision. This is missing product-specific disclosure, not an assertion of unlicensed activity."
+    },
+    {
+      "_order": 427,
+      "id": "uw-usdr-rise-9210045a4ceba364",
+      "assetId": "usdr-rise",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9396d6806d766717712c6e25",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:78436b6bf0c3e70bffe39e62"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9971ccdca0364a04e138a71b",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:29716f33a2ac7ac9381576f1",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:37f13902ba1a1dfdf1a7a174"
+      ],
+      "rationale": "Exact full-slice realization horizon of the M token held by USDR is not disclosed. Atomic extension swaps return another M claim; direct M output is approved-swapper gated. Public USDC solver routes permit partial fills/inventory cycling without a published whole-position completion bound. Neither Treasury underlying maturity nor one sampled swap supplies liquidityHorizon."
+    },
+    {
+      "_order": 927,
+      "id": "uw-usdr-rise-913e68eb7d393cbd",
+      "assetId": "usdr-rise",
+      "scope": {
+        "componentKey": "control:mint-meta:usdr-rise:6a7defee9af87be458f4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:9ba430a6aa4e155a33541c68"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:becef8692ca5fde0987f08d7",
+        "surface:9971ccdca0364a04e138a71b",
+        "surface:a0a64dc47015b3a4d9d7bde9",
+        "surface:26985d5c0ef778a86efc3aba",
+        "surface:f1ae28999d479988a6f97f54",
+        "surface:c0ce26d2ea6a4bb2bc5d8bf9",
+        "surface:f2db9991ded487c7a0903dbb"
+      ],
+      "rationale": "Offchain custody, independent beneficial signer control and transaction approval policy are not published for RISE USDR ProxyAdmin-owner Safe 0xc588c10a90c942ee3476877c4bac3d798e724856 or operational DEFAULT_ADMIN Safe 0xb0ea3203b80d67c58f6709779c5fbac641aab769. Product docs identify the M0 relationship/solver flows; parent reserve or framework audit claims do not bind these local control keys. Existing quorum/source facts unchanged and typed questions retained."
+    },
+    {
+      "_order": 928,
+      "id": "uw-usdr-rise-3650e23a1f8f1c0f",
+      "assetId": "usdr-rise",
+      "scope": {
+        "componentKey": "control:mint-meta:usdr-rise:a55ec30feae3f39e36b9",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:9ba430a6aa4e155a33541c68"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:becef8692ca5fde0987f08d7",
+        "surface:9971ccdca0364a04e138a71b",
+        "surface:a0a64dc47015b3a4d9d7bde9",
+        "surface:26985d5c0ef778a86efc3aba",
+        "surface:f1ae28999d479988a6f97f54",
+        "surface:c0ce26d2ea6a4bb2bc5d8bf9",
+        "surface:f2db9991ded487c7a0903dbb"
+      ],
+      "rationale": "Offchain custody, independent beneficial signer control and transaction approval policy are not published for RISE USDR ProxyAdmin-owner Safe 0xc588c10a90c942ee3476877c4bac3d798e724856 or operational DEFAULT_ADMIN Safe 0xb0ea3203b80d67c58f6709779c5fbac641aab769. Product docs identify the M0 relationship/solver flows; parent reserve or framework audit claims do not bind these local control keys. Existing quorum/source facts unchanged and typed questions retained."
+    },
+    {
+      "_order": 1203,
+      "id": "campaign-lane27-usdr-rise-v9g-68ab017b9ffa3943",
+      "assetId": "usdr-rise",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:41:33Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane27Anzens)",
+      "sourcesRefs": [
+        "source:db02bf613c79d28c79dbbe15",
+        "source:44532d2972965c0a96561d94"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9971ccdca0364a04e138a71b",
+        "surface:3d4d391e31d52ab3ff394ba7"
+      ],
+      "rationale": "The exact exposure is M held by USDR, not wM and not a separately held Treasury portfolio. Reviewed RISE and M0 documents describe permissioned issuer access and conditional orchestration without a binding full-exposure USD cash-realization horizon. The existing October 2 local-balance observation is not refreshed; atomic USDR-to-wM conversion establishes neither unrestricted M cash redemption nor guaranteed reserve liquidity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 481,
+      "id": "source:2fdbd1d599402a7145c47e20",
+      "value": {
+        "url": "https://docs.risechain.com/docs/rise-evm/usdr",
+        "observedAt": "2026-10-03T23:00:53Z",
+        "datumAsOf": null,
+        "location": "Minting and redemption, canonical route",
+        "excerpt": "RISE holds a direct minting relationship with M0, enabling 1:1 minting of USDR by RISE from USDC on Ethereum.",
+        "assertion": "Names a product relationship, not the exact USDR legal issuer, supervisory authority or authorization."
+      }
+    },
+    {
+      "_order": 482,
+      "id": "source:78436b6bf0c3e70bffe39e62",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-10-03T23:00:53Z",
+        "datumAsOf": null,
+        "location": "Onchain Orchestration, product capabilities",
+        "excerpt": "Enables any transaction size",
+        "assertion": "The advertised any-size route uses partial fills and solver inventory cycling; no maximum completion horizon for the whole RISE M reserve claim is given."
+      }
+    },
+    {
+      "_order": 994,
+      "id": "source:9ba430a6aa4e155a33541c68",
+      "value": {
+        "url": "https://docs.risechain.com/docs/rise-evm/usdr",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Minting and redemption",
+        "excerpt": "RISE holds a direct minting relationship with M0, enabling 1:1 minting of USDR by RISE from USDC on Ethereum.",
+        "assertion": "Product relationship disclosed, not ProxyAdmin/default-admin signer key custody."
+      }
+    },
+    {
+      "_order": 1289,
+      "id": "source:db02bf613c79d28c79dbbe15",
+      "value": {
+        "url": "https://docs.risechain.com/docs/rise-evm/usdr",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": null,
+        "location": "Backing: M0 and T-bills / Minting and redemption",
+        "excerpt": "USDR derives its backing from `$M`, the base-layer stablecoin issued by the M0 protocol.",
+        "assertion": "The product documentation does not state a contractual whole-reserve M-to-USD realization maximum."
+      }
+    },
+    {
+      "_order": 1290,
+      "id": "source:44532d2972965c0a96561d94",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-10-09T10:36:53Z",
+        "datumAsOf": null,
+        "location": "Primary Market Liquidity / Supported Routes",
+        "excerpt": "This involves an onboarding process with the Issuer of the desired stablecoin.",
+        "assertion": "Direct issuer cash access is permissioned; source/chain coverage varies and requires an actual API quote. General 1:1 language is not a guaranteed liquidation horizon for all M held by the exact USDR extension."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1240,
+      "id": "surface:9971ccdca0364a04e138a71b",
+      "value": "https://docs.risechain.com/docs/rise-evm/usdr"
+    },
+    {
+      "_order": 1241,
+      "id": "surface:becef8692ca5fde0987f08d7",
+      "value": "https://www.risechain.com/"
+    },
+    {
+      "_order": 1242,
+      "id": "surface:a5bb41f862b17007838908bd",
+      "value": "https://docs.m0.org/issuers/overview"
+    },
+    {
+      "_order": 1245,
+      "id": "surface:29716f33a2ac7ac9381576f1",
+      "value": "https://docs.m0.org/api-reference/orchestration/overview"
+    },
+    {
+      "_order": 1246,
+      "id": "surface:37f13902ba1a1dfdf1a7a174",
+      "value": "https://explorer.risechain.com/api/v2/smart-contracts/0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e"
+    },
+    {
+      "_order": 2467,
+      "id": "surface:a0a64dc47015b3a4d9d7bde9",
+      "value": "https://docs.risechain.com/docs/rise-evm"
+    },
+    {
+      "_order": 2468,
+      "id": "surface:26985d5c0ef778a86efc3aba",
+      "value": "https://docs.risechain.com/docs/builders"
+    },
+    {
+      "_order": 2469,
+      "id": "surface:f1ae28999d479988a6f97f54",
+      "value": "https://blog.risechain.com/composable-books-from-high-performance-trading-to-programmable-liquidity"
+    },
+    {
+      "_order": 2470,
+      "id": "surface:c0ce26d2ea6a4bb2bc5d8bf9",
+      "value": "https://explorer.risechain.com/api/v2/smart-contracts/0xf9733d0bf530b02929ab81cf78e7d0befd3a2d7b"
+    }
+  ]
+}

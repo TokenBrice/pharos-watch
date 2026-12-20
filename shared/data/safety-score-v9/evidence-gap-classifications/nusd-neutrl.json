@@ -1,0 +1,207 @@
+{
+  "entries": [
+    {
+      "_order": 564,
+      "id": "uw-nusd-neutrl-64ab1a9cadb9d03a",
+      "assetId": "nusd-neutrl",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:d69bcfc1d8ef5e53751d5467"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e49f12c27621b7cbf7c0f8dc",
+        "surface:2482f0d088b79f9bf1d9c78f",
+        "surface:bca0cb3905f21a63cf1d05f7",
+        "surface:0720298ef2c2dddb56f7a03f",
+        "surface:92bb76b3dd96ed78ec72618d",
+        "surface:1d96156631258aec0cc102b4",
+        "surface:fb29bda5b91463f69785beed",
+        "surface:41c63407e6e264cccdf0cada"
+      ],
+      "rationale": "Current full NUSD reserve composition and a dated common denominator are undisclosed: the accessible issuer allocation, venue, breakdown and solvency panels explicitly say figures are being recalibrated. Documentation/legal terms give eligible strategies and discretion, not present percentages. Legacy Accountable failures corroborate missing coverage but are not the sole basis for C."
+    },
+    {
+      "_order": 565,
+      "id": "uw-nusd-neutrl-d393c0fea96f2f74",
+      "assetId": "nusd-neutrl",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:4f3367926ae79cbe301d115c",
+        "source:981c3c7a40445603f0a463ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e49f12c27621b7cbf7c0f8dc",
+        "surface:2482f0d088b79f9bf1d9c78f",
+        "surface:bca0cb3905f21a63cf1d05f7",
+        "surface:0720298ef2c2dddb56f7a03f",
+        "surface:92bb76b3dd96ed78ec72618d",
+        "surface:1d96156631258aec0cc102b4",
+        "surface:fb29bda5b91463f69785beed",
+        "surface:41c63407e6e264cccdf0cada"
+      ],
+      "rationale": "Whole-liability reconciliation scope/cadence for material offchain OTC/custody positions is undisclosed. FAQ describes eventual offchain proof-of-reserve, audits are contract-security engagements, and current solvency panels withhold measured coverage. Neither historical Dashboard claims nor chain custody movements prove ongoing reconciliation of all reserves to total NUSD liabilities."
+    },
+    {
+      "_order": 1765,
+      "id": "rs2014-nusd-deployment-controls-20261030",
+      "assetId": "nusd-neutrl",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-014 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:24772ab85fb10f9a7f755629",
+        "source:de9781aec42c91a435859ced"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7075f8671663721dd5f369c7",
+        "surface:c4b74b59da2a85573fa1a8fd"
+      ],
+      "rationale": "Required deployment-control inventory for NUSD. Neutrl's published documentation consists of a deployed-contracts address list and an audits page, and the documentation index lists nothing else. The address page names NUSD, sNUSD, Router, AssetReserve, StableMinter, Redeemer, AssetLock, YieldDistributor, both LayerZero OFTAdapters and InstantUnstaking, but states no role holder, signer set, threshold, timelock delay, upgrade authority, per-lane peer/DVN configuration or incident disposition. No issuer surface therefore discloses who controls minting, collateral release, the adapter or the token admin roles, and the deployment-control inventory stays bounded-unknown."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 608,
+      "id": "source:d69bcfc1d8ef5e53751d5467",
+      "value": {
+        "url": "https://www.neutrl.finance/reserves",
+        "observedAt": "2026-10-03T22:58:04Z",
+        "datumAsOf": null,
+        "location": "Allocation, venues, reserve breakdown and solvency panels",
+        "excerpt": "Reserve figures are being recalibrated and will be updated soon.",
+        "assertion": "The current issuer dashboard explicitly withholds every measured allocation/coverage figure; qualitative strategies do not supply full reserve percentages."
+      }
+    },
+    {
+      "_order": 609,
+      "id": "source:4f3367926ae79cbe301d115c",
+      "value": {
+        "url": "https://docs.neutrl.finance/resources-and-ecosystem/faq",
+        "observedAt": "2026-10-03T22:57:49Z",
+        "datumAsOf": null,
+        "location": "Transparency and Governance, accuracy bullets",
+        "excerpt": "Eventual implementation of **proof-of-reserve frameworks** for off-chain holdings",
+        "assertion": "Offchain proof-of-reserve is described as eventual, without a presently delivered whole-liability reconciliation engagement/cadence."
+      }
+    },
+    {
+      "_order": 610,
+      "id": "source:981c3c7a40445603f0a463ff",
+      "value": {
+        "url": "https://www.neutrl.finance/reserves",
+        "observedAt": "2026-10-03T22:58:04Z",
+        "datumAsOf": null,
+        "location": "Solvency / reserve coverage panel",
+        "excerpt": "Reserve figures are being recalibrated and will be updated soon.",
+        "assertion": "Current reserve versus NUSD coverage metrics are not being published."
+      }
+    },
+    {
+      "_order": 2449,
+      "id": "source:24772ab85fb10f9a7f755629",
+      "value": {
+        "url": "https://docs.neutrl.finance/llms.txt",
+        "observedAt": "2026-10-30T10:58:20Z",
+        "datumAsOf": null,
+        "location": "Neutrl Documentation index",
+        "excerpt": "# Neutrl Documentation ... Docs - Neutrl Deployed Contracts - Audits",
+        "assertion": "The published documentation index lists only a deployed-addresses page and an audits page: no roles/access-control, timelock, execution-scope, bridge-configuration or incident-response page is published."
+      }
+    },
+    {
+      "_order": 2450,
+      "id": "source:de9781aec42c91a435859ced",
+      "value": {
+        "url": "https://docs.neutrl.finance/resources-and-ecosystem/addresses",
+        "observedAt": "2026-10-30T10:56:10Z",
+        "datumAsOf": null,
+        "location": "Neutrl Deployed Contracts (Ethereum, Plasma, Arbitrum)",
+        "excerpt": "NUSD ... sNUSD ... Router ... AssetReserve ... StableMinter ... Redeemer ... AssetLock ... YieldDistributor ... NUSD OFTAdapter (Lz) ... sNUSD OFTAdapter (Lz) ... InstantUnstaking",
+        "assertion": "Publishes contract names and addresses only; states no role holder, signer set, threshold, timelock delay, upgrade authority, per-lane peer/DVN configuration or incident disposition for any of them."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1618,
+      "id": "surface:e49f12c27621b7cbf7c0f8dc",
+      "value": "https://www.neutrl.finance"
+    },
+    {
+      "_order": 1619,
+      "id": "surface:2482f0d088b79f9bf1d9c78f",
+      "value": "https://www.neutrl.finance/reserves"
+    },
+    {
+      "_order": 1620,
+      "id": "surface:bca0cb3905f21a63cf1d05f7",
+      "value": "https://www.neutrl.finance/legal/terms-of-use"
+    },
+    {
+      "_order": 1621,
+      "id": "surface:0720298ef2c2dddb56f7a03f",
+      "value": "https://docs.neutrl.finance/resources-and-ecosystem/faq"
+    },
+    {
+      "_order": 1622,
+      "id": "surface:92bb76b3dd96ed78ec72618d",
+      "value": "https://docs.neutrl.finance/resources-and-ecosystem/audits"
+    },
+    {
+      "_order": 1623,
+      "id": "surface:1d96156631258aec0cc102b4",
+      "value": "https://docs.neutrl.finance/protocol-design/backing"
+    },
+    {
+      "_order": 1624,
+      "id": "surface:fb29bda5b91463f69785beed",
+      "value": "https://accountable.neutrl.finance"
+    },
+    {
+      "_order": 1625,
+      "id": "surface:41c63407e6e264cccdf0cada",
+      "value": "https://cache.accountable.capital/dashboard/neutrl"
+    },
+    {
+      "_order": 3349,
+      "id": "surface:7075f8671663721dd5f369c7",
+      "value": "https://docs.neutrl.finance/llms.txt"
+    },
+    {
+      "_order": 3350,
+      "id": "surface:c4b74b59da2a85573fa1a8fd",
+      "value": "https://docs.neutrl.finance/resources-and-ecosystem/addresses"
+    }
+  ]
+}

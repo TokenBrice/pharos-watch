@@ -1,0 +1,53 @@
+{
+  "overlays": [
+    {
+      "_order": 250,
+      "assetId": "autousd-auto-finance",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Auto Finance documentation — Autopool Receipt Tokens (ERC-4626 receipt tokens, no lock-ups, withdraw at any time)",
+          "url": "https://docs.auto.finance/auto-pools-protocol/autopool-receipt-tokens.md"
+        },
+        {
+          "label": "Auto Finance documentation — ERC-4626 compliance and exit mechanics (redeem path, slippage, idle-liquidity sourcing)",
+          "url": "https://docs.auto.finance/developer-docs/integrating/4626-compliance.md"
+        },
+        {
+          "label": "Auto Finance documentation — Contract Addresses (official autoUSD 0xa756...80D35 listing)",
+          "url": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses.md"
+        },
+        {
+          "label": "Auto Finance documentation — Destination Vaults (autopool assets deployed to external DeFi destinations)",
+          "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/destination-vaults.md"
+        },
+        {
+          "label": "Auto Finance documentation — Security and Audits (Hexens autoUSD audit March 2025 plus system audits and bug bounty)",
+          "url": "https://docs.auto.finance/developer-docs/security-and-audits.md"
+        },
+        {
+          "label": "Blockscout verified source of the deployed autoUSD AutopoolETH implementation 0xfb2e...0695 (Solidity 0.8.24, deposit/redeem surface)",
+          "url": "https://eth.blockscout.com/api?module=contract&action=getsourcecode&address=0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+        },
+        {
+          "label": "Ethereum PublicNode RPC (eth_call reads at blocks 25572339 and 25572357)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "autoUSD is Auto Finance's (Tokemak Autopools) USDC autopool share token, officially listed at 0xa7569A44f348d3D70d8ad5889e50F78E33d80D35 in the project's contract-address documentation. The docs establish the holder claim: autopools issue ERC-4626 receipt tokens, deposits carry no lock-ups or cooldowns, and users 'can withdraw their funds at any time'; the 4626-compliance page documents that redeem() exits pull from idle assets or the fewest destinations, with market/timing-dependent slippage. On-chain eth_call reads via https://ethereum-rpc.publicnode.com at block 25572339 confirm the claim mechanically: asset() = USDC 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48, totalAssets() = 8,726,487.396169 USDC against totalSupply() = 7,978,480.7184 shares, convertToAssets(1e18) = 1.093753 USDC (shares x price = 8,726,487.22, reconciling to totalAssets within 0.18 USDC of integer truncation), maxDeposit() and maxRedeem() positive, paused() = false, isShutdown() = false, factory() = Tokemak AutopoolFactory 0x2b2ca9b783a04eba9c220898a6aeed4df81ceb72. claimAndSegregation = limited: a documented, verified, permissionless pro-rata share claim on vault USDC exists, but the Blockscout-verified AutopoolETH implementation (0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695, compiler v0.8.24) gates withdraw() and redeem() behind whenNotPaused, so exits can be halted by protocol pause roles, and there are no holder terms, trust, or bankruptcy-remoteness documents — the claim is purely contractual at smart-contract level. custodyContinuity = limited: reserves are USDC held on-chain, partly idle in the vault and partly deployed into external DeFi destination vaults (Balancer/Curve/Maverick-type destinations per the destination-vaults documentation), so no custodian exists to fail, but the vault is an upgradeable transparent proxy — at block 25572357 its EIP-1967 implementation slot held 0xfb2e...0695 and its admin slot ProxyAdmin 0x84a317a45248d6d3f92f40102680ffeda2ab95c0, whose owner() is Safe 0x6c4D843D9d075c4f8971E64DeA16181b2CFa38F8 returning getThreshold() = 6 over 11 owners with no contract-enforced upgrade delay — and assets carry third-party destination-protocol exposure, with no custodian-diversity or failure framework documented. assuranceAndReconciliation = limited: no reserve attestation or independent examination exists at any cadence; the security-and-audits page lists independent code audits (Hexens autoUSD audit March 2025, Hexens full-system audits May and July 2024, Certora formal verification, Halborn, Sherlock, Hats Finance) plus a live bug bounty, and the ERC-4626 supply-to-NAV reconciliation is permissionlessly verifiable on-chain (performed above), but NAV depends on keeper-updated stats and destination debt reporting rather than any independently published reconciliation. NOT established: legal holder claims or segregation from any issuer estate; attestation/examination cadence or scope; custodian identities (none exist); a timelock or holder opt-out window on proxy upgrades; per-destination allocation limits beyond the strategy's internal constraints.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

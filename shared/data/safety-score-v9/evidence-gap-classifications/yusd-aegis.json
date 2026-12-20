@@ -1,0 +1,908 @@
+{
+  "entries": [
+    {
+      "_order": 265,
+      "id": "uw-yusd-aegis-ab88472dfddf21b0",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:38bfbadd5f7e8541f968c114",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:8714871c0c21aba624eb384f",
+        "source:a7b2d18a4ec462080e634c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "Recovered archived issuer reserve, custody and governing legal disclosures overcome wave-1 legal-page blocker. These disclose custodian storage, BTC hedge mechanics and conversion/liquidity risks, but no maximum whole-position realization horizon for Copper, Fireblocks or the Ethereum Chain bucket. Live signed PoR gives amounts/locations, not liquidation deadlines. No instant USD liquidity is inferred from custody or on-chain execution."
+    },
+    {
+      "_order": 266,
+      "id": "uw-yusd-aegis-e4214fd6704ed46f",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7db3ad2aae359f182f0e3928",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:8714871c0c21aba624eb384f",
+        "source:a7b2d18a4ec462080e634c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "Recovered archived issuer reserve, custody and governing legal disclosures overcome wave-1 legal-page blocker. These disclose custodian storage, BTC hedge mechanics and conversion/liquidity risks, but no maximum whole-position realization horizon for Copper, Fireblocks or the Ethereum Chain bucket. Live signed PoR gives amounts/locations, not liquidation deadlines. No instant USD liquidity is inferred from custody or on-chain execution."
+    },
+    {
+      "_order": 267,
+      "id": "uw-yusd-aegis-ae5f41ccfff3c172",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:dd447b61e7c2cb2dd9fe0825",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:8714871c0c21aba624eb384f",
+        "source:a7b2d18a4ec462080e634c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "Recovered archived issuer reserve, custody and governing legal disclosures overcome wave-1 legal-page blocker. These disclose custodian storage, BTC hedge mechanics and conversion/liquidity risks, but no maximum whole-position realization horizon for Copper, Fireblocks or the Ethereum Chain bucket. Live signed PoR gives amounts/locations, not liquidation deadlines. No instant USD liquidity is inferred from custody or on-chain execution."
+    },
+    {
+      "_order": 268,
+      "id": "uw-yusd-aegis-a8e3e3809b32215f",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7db3ad2aae359f182f0e3928",
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-exposure",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:c789fa8e0182710539b37efc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "The exact Ethereum Chain reserve bucket has no disclosed constituent roster or obligor allocation in the signed Accountable response, archived issuer reserve/custody docs, or governing terms. General BTC-only strategy descriptions do not bind this separate on-chain location bucket (which may contain settlement assets). Therefore its admitted class and issuer/obligor are not disclosed; neither location nor custodian is substituted for an instrument identity."
+    },
+    {
+      "_order": 269,
+      "id": "uw-yusd-aegis-c6df89bcb9268b36",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7db3ad2aae359f182f0e3928",
+        "factorKey": "assetClass",
+        "pillar": "backing",
+        "requiredDatum": "assetClass",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:c789fa8e0182710539b37efc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "The exact Ethereum Chain reserve bucket has no disclosed constituent roster or obligor allocation in the signed Accountable response, archived issuer reserve/custody docs, or governing terms. General BTC-only strategy descriptions do not bind this separate on-chain location bucket (which may contain settlement assets). Therefore its admitted class and issuer/obligor are not disclosed; neither location nor custodian is substituted for an instrument identity."
+    },
+    {
+      "_order": 270,
+      "id": "uw-yusd-aegis-e22ed47fb13584b5",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7db3ad2aae359f182f0e3928",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:c789fa8e0182710539b37efc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79"
+      ],
+      "rationale": "The exact Ethereum Chain reserve bucket has no disclosed constituent roster or obligor allocation in the signed Accountable response, archived issuer reserve/custody docs, or governing terms. General BTC-only strategy descriptions do not bind this separate on-chain location bucket (which may contain settlement assets). Therefore its admitted class and issuer/obligor are not disclosed; neither location nor custodian is substituted for an instrument identity."
+    },
+    {
+      "_order": 1150,
+      "id": "campaign-lane14-yusd-aegis-maturity",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:7db3ad2aae359f182f0e3928",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:26Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane14Avant)",
+      "sourcesRefs": [
+        "source:440c0e921757b53ce881887d",
+        "source:c8ca23b2eecff356a8ee4c33"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The Accountable YUSD disclosure at data.ts 1791534739301 identifies Ethereum Chain only as a reserve deployment bucket. It does not disclose its underlying held claims, contractual maturity maximum, or an exposure-complete applicability proof. Generic BTC/COIN-M strategy descriptions cannot establish N/A maturity for an unidentified on-chain bucket. Existing fresh C classifications for its identity, asset class, liquidity and concentration are preserved without re-dating; only the previously U maturity question receives this researched non-disclosure classification."
+    },
+    {
+      "_order": 1424,
+      "id": "l58-yusd-aegis-queue-settlement-2026-10-10",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:yusd-aegis:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "reviewedAt": "2026-10-10T23:35:50Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L58YUSD)",
+      "sourcesRefs": [
+        "source:705eec4df0b2ebb33008a57e"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:93b86364a0a47f2d0b227e7c",
+        "surface:49506d8d0337723ae2a90898"
+      ],
+      "rationale": "The exact native route locks YUSD in a PENDING request. Funds-manager approval and funded supported collateral are separate prerequisites; expired requests may return the locked YUSD instead of paying the collateral. The verified contract publishes no request-to-completed-collateral-receipt maximum. Atomic approval is not atomic settlement from the original request. This sourced contract non-disclosure does not treat the inaccessible docs or legal portal as evidence of non-disclosure."
+    },
+    {
+      "_order": 1451,
+      "id": "c24-yusd-binance-liquidity-20261020",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c9259960f189ddb88ecce792",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:39:34Z",
+      "reviewer": "C24 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:0e696f0c7ba7b9ebc2bfba93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:92d74fbdf119a8a1e62f1f24"
+      ],
+      "rationale": "Current issuer and Accountable disclosures identify the Binance BTC/COIN-M strategy bucket and its amount, but no binding full-position realization maximum, constituent derivative/margin split or stressed depth/settlement schedule. Class and venue identity can be curated; whole-position liquidity remains researched nondisclosure, not measured illiquidity."
+    },
+    {
+      "_order": 1955,
+      "id": "rs2047-yusd-bnb-chain-slice-envelope-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:337333bb6771b8cd4c48abb2",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:4f9375dd77fe15b00678817d",
+        "source:1ceb18073cf8475753793a3e",
+        "source:662ace306830337b0a1ca1bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "The BNB Smart Chain reserve is a bare location bucket in the signed producer response (USD 6.99 at data.ts 1793357169102; the capture classes its factor gaps as reserve dust below the 0.01% documentation bar) with no constituent roster, token list, obligor or custody split. The issuer's proof-of-reserves page lists dashboard metrics only, and its custody page names providers for the aggregate book without a per-chain allocation, so the bucket's admitted asset class is undisclosed; the same finding holds for the 2026-10-03 Ethereum Chain classification. The slice's factor gaps are separately classified as reserve dust in the published documentation block and are not re-scoped here."
+    },
+    {
+      "_order": 1956,
+      "id": "rs2047-yusd-insurance-fund-usage-envelope-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:61f7e17ed4fb02b1fdbbc253",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5147b2c07aa85d609386ded1",
+        "source:6729e47c33949fa5f1fd1070",
+        "source:1ceb18073cf8475753793a3e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "The current signed Accountable snapshot exposes a sixth reserve bucket, 'Insurance Fund Usage' (USD 30,000 at data.ts 1793357169102; 1.7365% of the book by the 2026-10-30 capture denominator), which is counted inside total_reserves because total_reserves removes only the Insurance Fund balance. No admitted asset-class classification exists for it: the producer response names the bucket and nothing else, the issuer defines the insurance fund only as a buffer for negative funding costs, and the proof-of-reserves page lists no per-bucket constituent or instrument metric. Folding the row into cash, into the insurance fund balance, or into an Aegis obligor claim would be an unsourced inference, so the slice remains an unclassified exposure (fail-closed) rather than a known holding."
+    },
+    {
+      "_order": 1957,
+      "id": "rs2047-yusd-insurance-fund-usage-asset-class-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:61f7e17ed4fb02b1fdbbc253",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5147b2c07aa85d609386ded1",
+        "source:6729e47c33949fa5f1fd1070",
+        "source:1ceb18073cf8475753793a3e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "The admitted asset class of the 'Insurance Fund Usage' bucket is not disclosed. The bucket is a USD-denominated bookkeeping figure whose label describes consumption of the insurance fund, not a named instrument; the issuer publishes no holding, venue or custodian for that amount and its proof-of-reserves documentation lists only aggregate dashboard metrics. Denominating a value in USD, or the fund's role as a funding-rate buffer, does not identify the underlying asset class."
+    },
+    {
+      "_order": 1958,
+      "id": "rs2047-yusd-insurance-fund-usage-obligor-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:61f7e17ed4fb02b1fdbbc253",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5147b2c07aa85d609386ded1",
+        "source:6729e47c33949fa5f1fd1070",
+        "source:662ace306830337b0a1ca1bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "No obligor or counterparty is published for the 'Insurance Fund Usage' amount. The issuer names Copper, Fireblocks and CEFFU for deployed balances and describes the insurance fund's buffer purpose, but neither surface states who holds, owes or guarantees the consumed insurance-fund capital, so an obligor key cannot be admitted without inventing one."
+    },
+    {
+      "_order": 1959,
+      "id": "rs2047-yusd-insurance-fund-usage-liquidity-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:61f7e17ed4fb02b1fdbbc253",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5147b2c07aa85d609386ded1",
+        "source:1ceb18073cf8475753793a3e",
+        "source:662ace306830337b0a1ca1bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "No maximum interval to realize the 'Insurance Fund Usage' bucket as USD is disclosed. The proof-of-reserves documentation publishes verifiability, collateral ratio, neutrality, verification interval, supply, total reserves and the insurance fund balance, and the custody page describes an off-exchange settlement model without any withdrawal or conversion deadline. A bookkeeping usage figure has no publishable redemption schedule in these sources, so liquidityHorizon stays unknown rather than immediate."
+    },
+    {
+      "_order": 1960,
+      "id": "rs2047-yusd-insurance-fund-usage-maturity-20261030",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:61f7e17ed4fb02b1fdbbc253",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:06Z",
+      "reviewer": "SprintRS047 research sprint 2026-10-30 (RS2-047)",
+      "sourcesRefs": [
+        "source:5147b2c07aa85d609386ded1",
+        "source:6729e47c33949fa5f1fd1070"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:bbf71e88c71b9029013908f9",
+        "surface:9326b48cf2484e506b49e2e6",
+        "surface:8c9f4a6a7626a18e0ca4dcb7",
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:7d7ee342c8ed528542fa02aa"
+      ],
+      "rationale": "No contractual maturity and no exposure-complete applicability proof are disclosed for the 'Insurance Fund Usage' bucket: the issuer publishes no instrument terms for insurance-fund capital at all. With no stated tenor and no admission that maturity is not applicable, maturityDaysMax cannot be populated and the datum stays undisclosed."
+    },
+    {
+      "_order": 2189,
+      "id": "night-20261123-yusd-bnb-asset-class",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:337333bb6771b8cd4c48abb2",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "Exact sibling of uw-yusd-aegis-c6df89bcb9268b36 (Ethereum Chain) and companion to rs2047-yusd-bnb-chain-slice-envelope-20261030: the BNB Smart Chain reserve bucket ($7.00 at Accountable ts 1795477567068) is a bare chain-location balance with no disclosed token roster, contract addresses, or obligor allocation, so its admitted assetClass is undisclosed."
+    },
+    {
+      "_order": 2190,
+      "id": "night-20261123-yusd-bnb-obligor",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:337333bb6771b8cd4c48abb2",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "Exact sibling of uw-yusd-aegis-e22ed47fb13584b5 (Ethereum Chain): the BNB Smart Chain reserve bucket ($7.00 at Accountable ts 1795477567068) names only a blockchain network without identifying the held tokens or obligors, so issuerOrObligorKey is undisclosed."
+    },
+    {
+      "_order": 2191,
+      "id": "night-20261123-yusd-bnb-liquidity",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:337333bb6771b8cd4c48abb2",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "Exact sibling of uw-yusd-aegis-e4214fd6704ed46f (Ethereum Chain): because Aegis discloses neither the tokens held in the BNB Smart Chain bucket ($7.00 at Accountable ts 1795477567068) nor any realization SLA, liquidityHorizon is undisclosed."
+    },
+    {
+      "_order": 2192,
+      "id": "night-20261123-yusd-bnb-maturity",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:337333bb6771b8cd4c48abb2",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "Exact sibling of campaign-lane14-yusd-aegis-maturity (Ethereum Chain): because the BNB Smart Chain bucket ($7.00 at Accountable ts 1795477567068) has no disclosed constituent instruments or contractual tenor bounds, maturityDaysMax is undisclosed."
+    },
+    {
+      "_order": 2193,
+      "id": "night-20261123-yusd-unmapped-envelope",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:fc29833eb3536f9e37edfa9a",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The captured Unknown / unmapped Accountable buckets slice (reserve:fc29833eb3536f9e37edfa9a, 0.0289% weight) corresponds to the live Accountable reserves_split entry {\"name\":\"Hyperevm\",\"value\":10011.0121133247} (ts 1795477567068). Exactly like Ethereum Chain and BNB Smart Chain, Aegis reports only a bare chain-location USD balance for Hyperevm with no token roster, contract addresses, obligor allocation, or custody terms, so the slice's admitted asset-class classification is issuer-undisclosed."
+    },
+    {
+      "_order": 2194,
+      "id": "night-20261123-yusd-unmapped-asset-class",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:fc29833eb3536f9e37edfa9a",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The captured Unknown / unmapped Accountable buckets slice (reserve:fc29833eb3536f9e37edfa9a) reflects the live bare chain-location bucket Hyperevm ($10,011.01 at Accountable ts 1795477567068). Aegis publishes no constituent instrument roster for Hyperevm, so assetClass is undisclosed."
+    },
+    {
+      "_order": 2195,
+      "id": "night-20261123-yusd-unmapped-obligor",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:fc29833eb3536f9e37edfa9a",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The captured Unknown / unmapped Accountable buckets slice (reserve:fc29833eb3536f9e37edfa9a) reflects the live bare chain-location bucket Hyperevm ($10,011.01 at Accountable ts 1795477567068). Because neither the Accountable API nor Aegis docs identify held tokens or obligors on Hyperevm, issuerOrObligorKey is undisclosed."
+    },
+    {
+      "_order": 2196,
+      "id": "night-20261123-yusd-unmapped-liquidity",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:fc29833eb3536f9e37edfa9a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The captured Unknown / unmapped Accountable buckets slice (reserve:fc29833eb3536f9e37edfa9a) reflects the live bare chain-location bucket Hyperevm ($10,011.01 at Accountable ts 1795477567068). Because neither held instruments nor realization terms are disclosed for Hyperevm, liquidityHorizon is undisclosed."
+    },
+    {
+      "_order": 2197,
+      "id": "night-20261123-yusd-unmapped-maturity",
+      "assetId": "yusd-aegis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:fc29833eb3536f9e37edfa9a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5f65d2fb6a1f0f42d07ea87b",
+        "source:b50504f35921ad7d64b7322e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:9fad00ad653fcf62f34af0de",
+        "surface:b0acaf0592e9df605b931205",
+        "surface:2c4329278134f5f28dc88f7c"
+      ],
+      "rationale": "The captured Unknown / unmapped Accountable buckets slice (reserve:fc29833eb3536f9e37edfa9a) reflects the live bare chain-location bucket Hyperevm ($10,011.01 at Accountable ts 1795477567068). Because neither held instruments nor contractual tenor bounds are disclosed for Hyperevm, maturityDaysMax is undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 317,
+      "id": "source:c789fa8e0182710539b37efc",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-10-03T23:51:36Z",
+        "datumAsOf": "2026-10-03",
+        "location": "data.reserves.reserves_split",
+        "excerpt": "\"name\":\"Ethereum Chain\"",
+        "assertion": "Ethereum is a location/value bucket, with no published constituent token/address/obligor roster in this reserve response."
+      }
+    },
+    {
+      "_order": 1196,
+      "id": "source:440c0e921757b53ce881887d",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": "2026-10-09T08:32:19Z",
+        "location": "data.reserves.reserves_split; data.ts",
+        "excerpt": "\"name\": \"Ethereum Chain\", \"value\": 76067.36839066443",
+        "assertion": "The current deployment bucket contains an amount and location but no exact held instrument, governing maturity clause, contractual maximum, or whole-bucket applicability determination."
+      }
+    },
+    {
+      "_order": 1197,
+      "id": "source:c8ca23b2eecff356a8ee4c33",
+      "value": {
+        "url": "https://aegis.im/",
+        "observedAt": "2026-10-09T10:36:26Z",
+        "datumAsOf": null,
+        "location": "Diversified Yield Strategies / YUSD",
+        "excerpt": "Backed by Bitcoin spot positions hedged with COIN-M futures",
+        "assertion": "The generic YUSD strategy statement does not identify the instruments in the Ethereum Chain reserve bucket or prove whole-exposure maturity inapplicability."
+      }
+    },
+    {
+      "_order": 1647,
+      "id": "source:705eec4df0b2ebb33008a57e",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0xc4df68e592245ca5202fe8b7c438d2b799820fc2?fields=sources",
+        "observedAt": "2026-10-10T23:35:50Z",
+        "datumAsOf": null,
+        "location": "contracts/AegisMinting.sol: requestRedeem, approveRedeemRequest, withdrawRedeemRequest",
+        "excerpt": "function approveRedeemRequest(string calldata requestId, uint256 amount) external nonReentrant onlyRole(FUNDS_MANAGER_ROLE) whenRedeemUnpaused",
+        "assertion": "Publishes a separate eligibility/approval and payout path without an elapsed request-to-completed-receipt maximum."
+      }
+    },
+    {
+      "_order": 1713,
+      "id": "source:0e696f0c7ba7b9ebc2bfba93",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-10-20T22:29:41Z",
+        "datumAsOf": "2026-10-20T22:16:36Z",
+        "location": "data.reserves.supply_split, total_supply, reserves_split",
+        "excerpt": "Supply split: Ethereum Chain 32830055.27; BNB Smart Chain 1628876.52; Avalanche 83335.24; Arbitrum 10.09. Binance reserve bucket 225361.46306819795.",
+        "assertion": "The report publishes no Base row and no complete ten-deployment liability join. Its Binance reserve bucket does not disclose constituent margin or a complete stressed-realization schedule."
+      }
+    },
+    {
+      "_order": 2665,
+      "id": "source:4f9375dd77fe15b00678817d",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-10-30T11:02:20Z",
+        "datumAsOf": "2026-10-30T10:46:09Z",
+        "location": "data.reserves.reserves_split",
+        "excerpt": "{\"value\": 6.99048990247803, \"name\": \"BNB Smart Chain\"}",
+        "assertion": "The BNB Smart Chain reserve is published as a bare location bucket with an amount and no constituent roster, obligor or instrument."
+      }
+    },
+    {
+      "_order": 2666,
+      "id": "source:1ceb18073cf8475753793a3e",
+      "value": {
+        "url": "http://web.archive.org/web/20251018130854id_/https://docs.aegis.im/overview/real-time-proof-of-reserves",
+        "observedAt": "2026-10-30T11:03:16Z",
+        "datumAsOf": null,
+        "location": "Insurance Fund Tracking / Dashboard Overview",
+        "excerpt": "Insurance Fund Tracking: The Aegis Insurance Fund is monitored in real time. ... Metrics displayed: Verifiability ... Collateral ratio ... Market neutrality ... Verification interval ... Total YUSD supply ... Total reserves ... Insurance fund balance",
+        "assertion": "The proof-of-reserves documentation lists the dashboard's published metrics and none of them is a per-bucket asset class, obligor, custody venue or realization deadline."
+      }
+    },
+    {
+      "_order": 2667,
+      "id": "source:662ace306830337b0a1ca1bd",
+      "value": {
+        "url": "http://web.archive.org/web/20250806022241id_/https://docs.aegis.im/overview/off-exchange-settlement",
+        "observedAt": "2026-10-30T11:03:17Z",
+        "datumAsOf": null,
+        "location": "Our Custodian Partners / How Off-Exchange Settlement Works",
+        "excerpt": "Aegis does not store user funds on exchanges. Instead, we rely on highly secure custodian solutions to manage and safeguard assets. ... With Fireblocks, Copper, and CEFFU safeguarding your assets",
+        "assertion": "Custody is described at the level of named providers and a generic off-exchange model; no chain-level, bucket-level or insurance-fund allocation is published."
+      }
+    },
+    {
+      "_order": 2668,
+      "id": "source:5147b2c07aa85d609386ded1",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-10-30T11:02:20Z",
+        "datumAsOf": "2026-10-30T10:46:09Z",
+        "location": "data.reserves.reserves_split / data.reserves.insurance_fund",
+        "excerpt": "{\"value\": 30000, \"name\": \"Insurance Fund Usage\"} ... \"insurance_fund\": 665231.33 ... \"total_reserves\": {\"value\": 34549017.23}",
+        "assertion": "The signed real-time producer response publishes an 'Insurance Fund Usage' bucket of USD 30,000 inside reserves_split; the seven split values sum to USD 35,214,248.56 and total_reserves of USD 34,549,017.23 excludes only the USD 665,231.33 Insurance Fund, so the usage row is counted inside reported reserves."
+      }
+    },
+    {
+      "_order": 2669,
+      "id": "source:6729e47c33949fa5f1fd1070",
+      "value": {
+        "url": "http://web.archive.org/web/20251030232949id_/https://docs.aegis.im/overview/aegis-insurance-fund",
+        "observedAt": "2026-10-30T11:03:14Z",
+        "datumAsOf": null,
+        "location": "Aegis Insurance Fund",
+        "excerpt": "The Aegis Insurance Fund is an integral part of the Aegis Protocol, providing a financial buffer to ensure the stability of the YUSD stablecoin. It is designed to cover any costs incurred during periods of negative funding rates, ensuring that YUSD is stable even in less favorable market conditions.",
+        "assertion": "The issuer defines the fund only by its buffer purpose for negative funding costs; it publishes no holding instrument, venue, custodian, realization deadline or definition of a 'usage' amount."
+      }
+    },
+    {
+      "_order": 3114,
+      "id": "source:5f65d2fb6a1f0f42d07ea87b",
+      "value": {
+        "url": "https://aegis.accountable.capital:10443/dashboard/YUSD",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T23:46:07Z",
+        "location": "Signed Accountable YUSD dashboard payload (ts 1795477567068), data.reserves.reserves_split",
+        "excerpt": "[{\"name\":\"Copper\",\"value\":24647133.26},{\"name\":\"Fireblocks\",\"value\":10045258.89},{\"name\":\"Insurance Fund\",\"value\":682751.03},{\"name\":\"Hyperevm\",\"value\":10011.0121133247},{\"name\":\"BNB Smart Chain\",\"value\":6.99934414970221},{\"name\":\"Ethereum Chain\",\"value\":4.980928310036},{\"name\":\"Binance\",\"value\":-1249.89788242655}]",
+        "assertion": "The signed Accountable YUSD response reports only bare chain-location USD balances for BNB Smart Chain ($7.00) and unmapped Hyperevm ($10,011.01), with no constituent token list, contract addresses, obligor allocation, realization horizon, or maturity bound."
+      }
+    },
+    {
+      "_order": 3115,
+      "id": "source:b50504f35921ad7d64b7322e",
+      "value": {
+        "url": "https://paragraph.com/@aegis-im-2/transparency-dashboard-guide",
+        "observedAt": "2026-11-23T23:59:35Z",
+        "datumAsOf": null,
+        "location": "Aegis Transparency Dashboard Guide",
+        "excerpt": "On the transparency dashboard, users can verify... Collateral breakdown (composition of BTC collateral and its allocation to custodians through OES)... Reserve fund history.",
+        "assertion": "Aegis's transparency guide describes only aggregate BTC/custodian OES breakdowns and discloses no token roster, obligor key, liquidity horizon, or contractual maturity bound for bare chain-location buckets (BNB Smart Chain or Hyperevm)."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2861,
+      "id": "surface:93b86364a0a47f2d0b227e7c",
+      "value": "https://sourcify.dev/server/v2/contract/1/0xc4df68e592245ca5202fe8b7c438d2b799820fc2?fields=sources"
+    },
+    {
+      "_order": 2901,
+      "id": "surface:b0acaf0592e9df605b931205",
+      "value": "https://paragraph.com/@aegis-im-2/transparency-dashboard-guide"
+    },
+    {
+      "_order": 2902,
+      "id": "surface:92d74fbdf119a8a1e62f1f24",
+      "value": "https://paragraph.com/@aegis-im-2/aegis-x-accountable-redefining-yield"
+    },
+    {
+      "_order": 3465,
+      "id": "surface:bbf71e88c71b9029013908f9",
+      "value": "http://web.archive.org/web/20251030232949id_/https://docs.aegis.im/overview/aegis-insurance-fund"
+    },
+    {
+      "_order": 3466,
+      "id": "surface:9326b48cf2484e506b49e2e6",
+      "value": "http://web.archive.org/web/20251018130854id_/https://docs.aegis.im/overview/real-time-proof-of-reserves"
+    },
+    {
+      "_order": 3467,
+      "id": "surface:8c9f4a6a7626a18e0ca4dcb7",
+      "value": "http://web.archive.org/web/20250806022241id_/https://docs.aegis.im/overview/off-exchange-settlement"
+    },
+    {
+      "_order": 3468,
+      "id": "surface:7d7ee342c8ed528542fa02aa",
+      "value": "https://docs.aegis.im/"
+    },
+    {
+      "_order": 3748,
+      "id": "surface:9fad00ad653fcf62f34af0de",
+      "value": "https://aegis.accountable.capital/"
+    }
+  ]
+}

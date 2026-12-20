@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 348,
+      "assetId": "brsrv-blackrock",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "BlackRock July 31, 2026 OnChain share prospectus",
+          "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf"
+        },
+        {
+          "label": "BlackRock BRSRV fund reporting",
+          "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle"
+        },
+        {
+          "label": "Verified deployed token implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc4ecf0307ff0c45c0546e0debedbbd0e47ac3354"
+        },
+        {
+          "label": "Ethereum token deployment",
+          "url": "https://etherscan.io/address/0x3078bcf707e457d3af2f938a2a478bbeea50a942#code"
+        },
+        {
+          "label": "Exact August 2026 N-MFP3 regulatory filing",
+          "url": "https://www.sec.gov/Archives/edgar/data/844779/000119312526384916/primary_doc.xml"
+        },
+        {
+          "label": "October 14, 2026 primary holdings CSV, accessed October 15",
+          "url": "https://www.blackrock.com/cash/en-us/products/351891/fund/1464253357814.ajax?fileType=csv&fileName=RSVXX_holdings&dataType=fund"
+        },
+        {
+          "label": "BRSRV OnChain share Statement of Additional Information, dated July 31 2026, II-73 General Information",
+          "url": "https://www.blackrock.com/cash/literature/sai/sai-brsrv.pdf"
+        },
+        {
+          "label": "September 30, 2026 N-MFP3: exact series S000106600 and sole class; filed October 7",
+          "url": "https://www.sec.gov/Archives/edgar/data/844779/000119312526416626/primary_doc.xml"
+        },
+        {
+          "label": "Ethereum block 26197405, 2026-10-15T10:46:11Z: exact native identity and 50,355,489.68 shares",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Tempo block 44247376, 2026-10-15T10:46:13Z: exact native identity and zero shares",
+          "url": "https://api-tempo-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Solana atomic finalized slot 457209999, 2026-10-15T10:49:14Z: exact native mint identity and zero shares",
+          "url": "https://solana-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Refine04 October 3 review: July 31 OnChain prospectus establishes a registered Rule 2a-7 government money-market fund, shared Securitize shareholder register and Treasury/cash/overnight-repo mandate. Native stock pins remain Ethereum block26107703:50293722.47 shares; Tempo42323853 and Solana452748384:zero. Exact monthly N-MFP3 XML filed September8 for August31, seriesS000106600/LEI5299008QG0GNZ85LDG98, records one class, WAM16/WAL16 days,100% daily/weekly liquid assets and dated daily NAV observations, including shadow seriesNAV0.9995 on August18. This specific quarterly-or-better regulatory component disclosure admits adequate navValuation and durationAndLiquidity under the canonical evidence standard. FundClaimAndSeniority remains limited legal/operational evidence; named BNY/Deloitte are not current signed whole-token financial assurance. October1 primary holdings total49853218.07:40853218.07 Treasury bills and9000000 overnight repo (BofA5m,CA2m,JPM2m); October1 issuer WAM/WAL28 days and100% daily/weekly liquidity corroborate current portfolio observations without rewriting the August regulatory date. Neither disclosure reconciles October3 token liabilities, establishes seniority/stress liquidation/sponsor support or removes unavailable lossRecoveryDesign. No latestReport is authored. Class operating launchAugust3 is distinct from implementation creationJuly22. October 7 legal wind-up review by Sol unknown-resolver wave 2026-10-07 (MECH_3) supersedes the preceding October 3 unavailable lossRecoveryDesign disposition only. July 31 2026 SAI, incorporated into the exact BRSRV prospectus, identifies RSVXX OnChain Shares and II-73 states each token is a beneficial fund interest entitled to net capital proceeds upon dissolution; the following shares paragraph describes equal participation in liquidation/dissolution net assets after satisfaction of outstanding liabilities. Together with the exact registered token/implementation identity and existing itemized fund holdings/regulatory anchor, this establishes LIMITED residual legal wind-up procedure and scoped post-liability holder priority. It does not establish par recovery, a complete creditor schedule, independently signed current whole-token NAV/liability reconciliation, funded sponsor support or stressed full-book realization. The SAI intro promises financial statements only when available; auditor appointment is not assurance. FundClaimAndSeniority, navValuation, durationAndLiquidity and all historical source dates/observations remain unchanged. October 15, 2026 refresh by Rev_BrsrvBlackrock: the historical August N-MFP3 figures above were re-opened and retained as dated observations. The newer September 30 N-MFP3, filed October 7 for the same series S000106600/LEI5299008QG0GNZ85LDG98 and one class, reports WAM/WAL29 days, portfolio securities market value USD49,948,281.34 and separately reported amortized cost USD49,950,050.58, cash USD347,897.09, other assets USD5,962.37, liabilities USD20,473.24, net assets USD50,283,436.80 and 50,283,481.5600 shares. Amortized-cost securities plus cash and other assets, less liabilities, reconcile exactly to reported net assets of USD50,283,436.80. Using securities market value instead produces USD50,281,667.56, USD1,769.24 lower; the valuation bases are not interchangeable. This fund-level accounting does not reconcile every current on/off-chain token record. October14 issuer reporting gives WAM/WAL23 days,100% daily/weekly liquid assets and USD1 NAV. October14 CSV has eleven bills USD32,476,054.32 and four overnight Treasury repos USD20m, each named counterparty USD5m, totaling USD52,476,054.32 listed securities; its denominator excludes unreported cash and liabilities. Fresh Ethereum26197405 (2026-10-15T10:46:11Z) has50,355,489.68 shares; Tempo44247376 (2026-10-15T10:46:13Z) and atomic finalized Solana457209999 (2026-10-15T10:49:14Z) have zero. No collateralization ratio is inferred from different-date gross securities and token shares. All component qualities remain unchanged; partial legal recovery, unsolved current reconciliation and authority-closure limitations remain. The actual review date is October15; ordinary date-only admission is after that UTC day, not backdated to avoid the existing chronology gate.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

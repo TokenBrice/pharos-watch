@@ -1,0 +1,55 @@
+{
+  "incidents": [
+    {
+      "_order": 54,
+      "incidentId": "usx-solstice-2025-12-26-secondary-market-liquidity-dislocation",
+      "assetId": "usx-solstice",
+      "domain": "peg",
+      "kind": "holder-exit-impairment",
+      "occurredAt": "2025-12-26",
+      "resolvedAt": "2025-12-26",
+      "status": "resolved",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "treatment": "peg-multiplier-only"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; severity rank 1 of broader sweep; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "SolanaFloor: December 26 USX secondary-market discount to USD 0.78, recovery and permissioned redemption limits",
+          "url": "https://solanafloor.com/ko/news/solstice-assures-holders-usx-remains-fully-backed-as-stablecoin-de-pegs-on-secondary",
+          "publishedAt": "2025-12-26"
+        },
+        {
+          "label": "Solstice primary postmortem: Orca/Raydium sell pressure, liquidity injection, intact backing and institutional-only par redemption",
+          "url": "https://x.com/solsticefi/status/2004486619848445978",
+          "publishedAt": "2025-12-26"
+        }
+      ],
+      "finding": "On December 26, 2025, beginning around 01:45 UTC, USX selling on Orca and Raydium exceeded available secondary-market liquidity. SolanaFloor documents a wick to USD 0.78, a roughly 22% discount. The issuer confirms liquidity injection began around 04:30 UTC, primary backing remained above 100% and 1:1 redemption continued for permissioned institutional partners only; retail sellers could realize losses and secondary trades were final. Some lower-quality reports assert USD 0.10, but that figure is not adopted because it conflicts with the independently read SolanaFloor account and no exact-pool executed-trade proof was verified. This is a material secondary holder-exit event, not evidence of an insolvent reserve or failed primary redemptions.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2025-12-26",
+        "summary": "The issuer's December 26 postmortem says liquidity was injected and pricing stabilized near peg; the same-day SolanaFloor report quotes USD 0.9987. Resolution is dated to that observed recovery, not a guarantee of future liquidity or compensation to sellers.",
+        "sources": [
+          {
+            "label": "SolanaFloor same-day USD 0.9987 recovery observation",
+            "url": "https://solanafloor.com/ko/news/solstice-assures-holders-usx-remains-fully-backed-as-stablecoin-de-pegs-on-secondary",
+            "publishedAt": "2025-12-26"
+          },
+          {
+            "label": "Solstice December 26 liquidity and near-peg recovery confirmation",
+            "url": "https://x.com/solsticefi/status/2004486619848445978",
+            "publishedAt": "2025-12-26"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

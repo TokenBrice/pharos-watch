@@ -1,0 +1,1191 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 272,
+      "reviewId": "i43apxusdb-wars-argentine-peso-a8c77c4b68162bfaf38b-20261011",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1755606527,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d796010eed585ab6a27970",
+        "surface:cf954935ea1c2e1f1ccdc63c",
+        "surface:5c767ce237309f8fe6672465",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:284afde721db6eb13bc41a3a",
+        "surface:98deb4cd172229b678e6979e"
+      ],
+      "sourcesRefs": [
+        "source:798616fe13f11397650138d7",
+        "source:71a6e575100b5ad4ce256596",
+        "source:ab0d43f81d0fe7ef645316ec",
+        "source:752b763a1b948378692dcb1d",
+        "source:ae662c5edfd0d6deede47cff",
+        "source:587cab865a4b54c10015ef8e",
+        "source:4d3fd93e99d16174effd35e2",
+        "source:cfff31b1bad86177dbf55030",
+        "source:2d8ae0babafe61a379b07bf8"
+      ]
+    },
+    {
+      "_order": 273,
+      "reviewId": "i43apxusdb-wars-argentine-peso-27ee5cf6cec2351f6f32-20261011",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1751484339,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d796010eed585ab6a27970",
+        "surface:cf954935ea1c2e1f1ccdc63c",
+        "surface:68ecf11fc6fb0c03d95ee11d",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:284afde721db6eb13bc41a3a",
+        "surface:98deb4cd172229b678e6979e"
+      ],
+      "sourcesRefs": [
+        "source:025065c68225f704c16aa791",
+        "source:71a6e575100b5ad4ce256596",
+        "source:7a11b0910f69fbc28bf98eb6",
+        "source:5d238d6598be618b3838234e",
+        "source:587cab865a4b54c10015ef8e",
+        "source:4d3fd93e99d16174effd35e2",
+        "source:cfff31b1bad86177dbf55030",
+        "source:2d8ae0babafe61a379b07bf8"
+      ]
+    },
+    {
+      "_order": 274,
+      "reviewId": "i43apxusdb-wars-argentine-peso-574bfeac647e3fd30627-20261011",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1771526110,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d796010eed585ab6a27970",
+        "surface:cf954935ea1c2e1f1ccdc63c",
+        "surface:50667f1f56d1f01e40d5e7cc",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:284afde721db6eb13bc41a3a",
+        "surface:98deb4cd172229b678e6979e"
+      ],
+      "sourcesRefs": [
+        "source:f64d8d1f48f8cc43b03a91c2",
+        "source:71a6e575100b5ad4ce256596",
+        "source:87512b1e65c59f4c58772397",
+        "source:abb49739fb27df08b778620c",
+        "source:464e160d97260007be579258",
+        "source:587cab865a4b54c10015ef8e",
+        "source:4d3fd93e99d16174effd35e2",
+        "source:cfff31b1bad86177dbf55030",
+        "source:2d8ae0babafe61a379b07bf8"
+      ]
+    },
+    {
+      "_order": 387,
+      "reviewId": "j40wars-wars-argentine-peso-dcbb6f5ff47c8b4cbfc6-20261011",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:27:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J40WARS)",
+      "windowStartSec": 1747785600,
+      "windowEndSec": 1791703662,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d796010eed585ab6a27970",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:284afde721db6eb13bc41a3a",
+        "surface:98deb4cd172229b678e6979e",
+        "surface:393835cb6f39bfe3262cd2b7",
+        "surface:696ef3302fa256d7fa715c48"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:ab0699d81b9fd94af3a0404a",
+        "source:1c9b43f6322b6916dcb952d6",
+        "source:bda5d20acdd2209129e57df3",
+        "source:04e8286fb1705dbf29b8cdc8",
+        "source:09e353cf9904dbd6eb1ca1f0",
+        "source:3fd9e8f33fca7a78f6e50823",
+        "source:83aa95fd7f46e142e075901a",
+        "source:5cf003a1f4557970f9030342",
+        "source:587cab865a4b54c10015ef8e",
+        "source:4d3fd93e99d16174effd35e2",
+        "source:cfff31b1bad86177dbf55030",
+        "source:7cdf8b23ad270f20ae17bf79"
+      ]
+    },
+    {
+      "_order": 388,
+      "reviewId": "j40wars-wars-argentine-peso-ea43b40de83334047889-20261011",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:27:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J40WARS)",
+      "windowStartSec": 1747756421,
+      "windowEndSec": 1791703662,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d796010eed585ab6a27970",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:284afde721db6eb13bc41a3a",
+        "surface:98deb4cd172229b678e6979e",
+        "surface:393835cb6f39bfe3262cd2b7",
+        "surface:d74339e716618270ccca1b04"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:587cab865a4b54c10015ef8e",
+        "source:4d3fd93e99d16174effd35e2",
+        "source:cfff31b1bad86177dbf55030",
+        "source:7f07ab78451772c1572801a8",
+        "source:855dfbabaa358cd33ac57fd4",
+        "source:0aed535211fe78f6631b8b67",
+        "source:bb5c163903c250b645490f0c",
+        "source:9e11337db3643c59ceb9f23e",
+        "source:529068206497bd21ae35e3dc",
+        "source:be734469db89494f33328464",
+        "source:5f666b0861f1c5beac8dcea3",
+        "source:7cdf8b23ad270f20ae17bf79"
+      ]
+    },
+    {
+      "_order": 692,
+      "reviewId": "k-mia-wars-celo-route-negative-20261106",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — k-mia",
+      "windowStartSec": 1780336203,
+      "windowEndSec": 1793989508,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:440d0de89e23460ab0a6fc23",
+        "surface:36fd9cc1d1af95bbe0d43438",
+        "surface:cc168b79c0bf6166721b4b79",
+        "surface:4fabdaa6e7b8077870232e59",
+        "surface:ac45cbc2ffb1bfc707d69e2b",
+        "surface:8189b076557b1e09b0ab3d4c"
+      ],
+      "sourcesRefs": [
+        "source:1cdca65807881768372e0c49",
+        "source:e32d8c745a6a3616dc7f3c08",
+        "source:a9ea5413924cbc0e97bb9e7d",
+        "source:632b39dc1c0dde79ada0d377",
+        "source:03cc8b5bf7ac8ea1f74df077",
+        "source:0c2c06e51b2f917e490a5bb5",
+        "source:47597bc335f32dd9e40618a7",
+        "source:506ca349a564522a02147852",
+        "source:9fe85f9a012ebc887cddb39e",
+        "source:412268c4f44c9452e6f231ba",
+        "source:e8eb42d4ac8be0b91c41b32e",
+        "source:e9827e7231df73c00a6238ec",
+        "source:0f8c787eb417866dbfb619d1",
+        "source:1fc1b0e8dd067e43d757d42d"
+      ]
+    },
+    {
+      "_order": 769,
+      "reviewId": "inc6-wars-argentine-peso-tempo-20261124",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000009ebea3d43a08bad1",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1784909878,
+      "windowEndSec": 1795485474,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d36b1ad2266950893eb5463d",
+        "surface:9ac8fa00a1e7574960c85cbf",
+        "surface:e2a4d97f37ac774edba8e114",
+        "surface:b08e5b1976841219f66cd107",
+        "surface:b778f2bb195c8d4ce357e2db"
+      ],
+      "sourcesRefs": [
+        "source:53c5012b7cb60c062eb153f0",
+        "source:35fd4a6dc9a5ece4ca4ce668",
+        "source:adf79e1ff69d3414d3ff8e97",
+        "source:a8da2f8c2cd24ce5e315b5ae",
+        "source:d64d9cd5ea7d9c69207e1392"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-wars-argentine-peso-tempo-20261206 after Wave 2B bridge-control expansion on tempo:0x20c0000000000000000000009ebea3d43a08bad1."
+      }
+    },
+    {
+      "_order": 770,
+      "reviewId": "inc6-wars-argentine-peso-bsc-20261124",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d",
+        "controlIds": [
+          "wars-bridge-admin-and-fee-eoa",
+          "wars-bridge-admin-safe",
+          "wars-bridge-deposit-contract",
+          "wars-bridge-operator-primary",
+          "wars-bridge-operator-secondary",
+          "wars-celo-bridge-admin-safe",
+          "wars-celo-bridge-deposit",
+          "wars-celo-bridge-fee-eoa",
+          "wars-celo-limited-minter-bridge",
+          "wars-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1771529584,
+      "windowEndSec": 1795485495,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d36b1ad2266950893eb5463d",
+        "surface:9ac8fa00a1e7574960c85cbf",
+        "surface:e2a4d97f37ac774edba8e114",
+        "surface:b08e5b1976841219f66cd107",
+        "surface:56695db9be1b0bf7967377d8"
+      ],
+      "sourcesRefs": [
+        "source:53c5012b7cb60c062eb153f0",
+        "source:35fd4a6dc9a5ece4ca4ce668",
+        "source:adf79e1ff69d3414d3ff8e97",
+        "source:a8da2f8c2cd24ce5e315b5ae",
+        "source:c85cf46a55b576772220038e"
+      ]
+    },
+    {
+      "_order": 831,
+      "reviewId": "w2b-r2-wars-argentine-peso-tempo-20261206",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000009ebea3d43a08bad1",
+        "controlIds": [
+          "wars-tempo-bridge-deposit",
+          "wars-tempo-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1784909878,
+      "windowEndSec": 1796595150,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2f9f42ba12e3646068ea9d1f",
+        "surface:23a617587fd8e5263c74ae9d",
+        "surface:887c878f53f99db592c13ce0"
+      ],
+      "sourcesRefs": [
+        "source:9691b67fc91b14ac4400863a",
+        "source:c7655f0ea49e731626154f11"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1311,
+      "id": "source:798616fe13f11397650138d7",
+      "value": {
+        "label": "Exact pinned current emergency and route state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:40.050Z",
+        "location": "I43ApxUSDb-wars-ethereum-paused/-freeze-config/-route-flags.json and Ethereum/Base -registration-code.json",
+        "excerpt": "At numbered ethereum block26167094, hash0xd3bf679fce53156e633f6ace88eb9fe09e7da8ccb7ffc2953662d84967cd7690, timestamp2026-10-11T05:23:47.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels{\"Transfer\":43,\"Approval\":7}, pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1312,
+      "id": "source:ab0d43f81d0fe7ef645316ec",
+      "value": {
+        "label": "Exact displayed token explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "observedAt": "2026-10-11T05:53:15.473697+00:00",
+        "location": "Displayed first page and pagination retained in I43ApxUSDb-wars-explorer-observations.json",
+        "excerpt": "At numbered ethereum block26167094, hash0xd3bf679fce53156e633f6ace88eb9fe09e7da8ccb7ffc2953662d84967cd7690, timestamp2026-10-11T05:23:47.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels{\"Transfer\":43,\"Approval\":7}, pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1313,
+      "id": "source:752b763a1b948378692dcb1d",
+      "value": {
+        "label": "Exact verified implementation source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Chain-specific verified implementation source; Base runtime equality separately pinned",
+        "excerpt": "Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false."
+      }
+    },
+    {
+      "_order": 1314,
+      "id": "source:ae662c5edfd0d6deede47cff",
+      "value": {
+        "label": "Exact token deployment start",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xb706b573e11857bb6bbf80346603ee658981e810d25529e0a069956d125fb2e1",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Successful exact token creation receipt",
+        "excerpt": "Created exact ethereum token at23175121 /2025-08-19T12:28:47Z; start anchored to actual token deployment not marketing."
+      }
+    },
+    {
+      "_order": 1315,
+      "id": "source:587cab865a4b54c10015ef8e",
+      "value": {
+        "label": "Issuer-hosted potential audit findings",
+        "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md",
+        "observedAt": "2026-10-11T05:58:45Z",
+        "location": "Report header Generated2025-06-18 and findings",
+        "excerpt": "Retrieved issuer-hosted LLM master report generated2025-06-18 documents potential source-code findings; it is not a realized exploit or emergency-suspension report. No code finding is inflated into a confirmed control incident."
+      }
+    },
+    {
+      "_order": 1316,
+      "id": "source:4d3fd93e99d16174effd35e2",
+      "value": {
+        "label": "Retrieved Rekt index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:58:45Z",
+        "location": "Current displayed index plus predecessor targeted searches",
+        "excerpt": "No matched exact Ripio/wARS bridge control incident in returned surfaces; not a lifetime guarantee."
+      }
+    },
+    {
+      "_order": 1317,
+      "id": "source:cfff31b1bad86177dbf55030",
+      "value": {
+        "label": "Issuer status retained complete returned page",
+        "url": "https://status.ripio.com/api/v2/incidents.json",
+        "observedAt": "2026-10-11T01:46:29.592259+00:00",
+        "location": "I43ApxUSD-ripio-status-search.json50 incident objects",
+        "excerpt": "Retained issuer status API observation2026-10-11T01:46:29.592259+00:00 returned50 incidents June17–October1; all returned incident objects searched bridge/puente/wARS/wFIAT/hack/exploit/breach/security/seguridad/token/stablecoin/contract/paus/freeze: no match. Two generic Celo exchange-deposit outages do not name wARS or its exact bridge control. Pre-June status history is not exposed; this limitation is retained, not treated as a clean archive."
+      }
+    },
+    {
+      "_order": 1318,
+      "id": "source:2d8ae0babafe61a379b07bf8",
+      "value": {
+        "label": "Issuer wFIAT release chronology",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-11T05:58:45Z",
+        "location": "Displayed Releases & Updates",
+        "excerpt": "Retrieved issuer Local Stablecoins release chronology includes wFIAT bridge January11 and March3 Gnosis/Polygon/BSC expansion announcements; no exact wARS bridge supply-failure disclosure in the displayed chronology."
+      }
+    },
+    {
+      "_order": 1319,
+      "id": "source:025065c68225f704c16aa791",
+      "value": {
+        "label": "Exact pinned current emergency and route state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:40.047Z",
+        "location": "I43ApxUSDb-wars-base-paused/-freeze-config/-route-flags.json and Ethereum/Base -registration-code.json",
+        "excerpt": "At numbered base block52453750, hash0xc90ef84de62287b9aa0a67424715ba09633e11cd9b785713d9706e923d6d8dae, timestamp2026-10-11T05:34:07.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels[\"Transfer\",\"Approval\"], pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1320,
+      "id": "source:7a11b0910f69fbc28bf98eb6",
+      "value": {
+        "label": "Exact displayed token explorer events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Displayed first page and pagination retained in I43ApxUSDb-wars-explorer-observations.json",
+        "excerpt": "At numbered base block52453750, hash0xc90ef84de62287b9aa0a67424715ba09633e11cd9b785713d9706e923d6d8dae, timestamp2026-10-11T05:34:07.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels[\"Transfer\",\"Approval\"], pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1321,
+      "id": "source:5d238d6598be618b3838234e",
+      "value": {
+        "label": "Exact token deployment start",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xb5a5936aca08a87e47d3c2b0d23d5d617624f350aaee32692a9021b0f98f7344",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Successful exact token creation receipt",
+        "excerpt": "Created exact base token at32347496 /2025-07-02T19:25:39Z; start anchored to actual token deployment not marketing."
+      }
+    },
+    {
+      "_order": 1322,
+      "id": "source:f64d8d1f48f8cc43b03a91c2",
+      "value": {
+        "label": "Exact pinned current emergency and route state",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:40.049Z",
+        "location": "I43ApxUSDb-wars-gnosis-paused/-freeze-config/-route-flags.json and Ethereum/Base -registration-code.json",
+        "excerpt": "At numbered gnosis block48695619, hash0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98, timestamp2026-10-11T04:14:25.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified implementation exposes blocklist getters; pinned enforceBlocklist=false and isBlocked(BridgeDeposit/ LimitedMinterBridge)=false. Seven sampled remote destinations enabled. Exact explorer displayed42-entry page labels{\"Transfer\":23,\"Approval\":1,\"RoleRevoked\":4,\"RoleGranted\":12,\"Initialized\":1,\"Upgraded\":1}, pagination=False; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1323,
+      "id": "source:87512b1e65c59f4c58772397",
+      "value": {
+        "label": "Exact displayed token explorer events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "observedAt": "2026-10-11T05:53:15.379936+00:00",
+        "location": "Displayed first page and pagination retained in I43ApxUSDb-wars-explorer-observations.json",
+        "excerpt": "At numbered gnosis block48695619, hash0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98, timestamp2026-10-11T04:14:25.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified implementation exposes blocklist getters; pinned enforceBlocklist=false and isBlocked(BridgeDeposit/ LimitedMinterBridge)=false. Seven sampled remote destinations enabled. Exact explorer displayed42-entry page labels{\"Transfer\":23,\"Approval\":1,\"RoleRevoked\":4,\"RoleGranted\":12,\"Initialized\":1,\"Upgraded\":1}, pagination=False; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1324,
+      "id": "source:abb49739fb27df08b778620c",
+      "value": {
+        "label": "Exact verified implementation source",
+        "url": "https://gnosisscan.io/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Chain-specific verified implementation source; Base runtime equality separately pinned",
+        "excerpt": "Exact verified implementation exposes blocklist getters; pinned enforceBlocklist=false and isBlocked(BridgeDeposit/ LimitedMinterBridge)=false."
+      }
+    },
+    {
+      "_order": 1325,
+      "id": "source:464e160d97260007be579258",
+      "value": {
+        "label": "Exact token deployment start",
+        "url": "https://gnosisscan.io/api/v2/transactions/0x006cdb94612a82635b9c4802f79d7585965198ebc0bda8d52dd3fd2545f313f1",
+        "observedAt": "2026-10-11T05:56:59Z",
+        "location": "Successful exact token creation receipt",
+        "excerpt": "Created exact gnosis token at44763972 /2026-02-19T18:35:10Z; start anchored to actual token deployment not marketing."
+      }
+    },
+    {
+      "_order": 1960,
+      "id": "source:ab0699d81b9fd94af3a0404a",
+      "value": {
+        "label": "Pinned exact emergency, registration and route configuration",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:20:53.687Z",
+        "location": "research/J40WARS-polygon emergency/paused, registration and route-flags JSON records",
+        "excerpt": "At polygon block 95324670, hash 0xf4c0541f4b9ff7a6d4f9867ea7ee0886db5764c3f7ba2d45b5c14851170bc943, timestamp 2026-10-11T04:17:36.000Z, exact wARS, BridgeDeposit and LimitedMinterBridge paused()=false; token registration true with positive daily mint capacity. Six sampled other-chain destinations enabled; only the same-chain entry is false. Verified BridgeDeposit forbids configuring or sending to block.chainid (InvalidSourceChain), so that default self-entry is not an active suspended cross-chain route. Polygon enforceBlocklist=false; exact BridgeDeposit and LimitedMinterBridge isBlocked=false. Exact token/bridge/minter explorer JSON each returns50 rows with pagination; labels are bounded to the displayed pages, not lifetime absence. Token47 Transfer/3 Approval; bridge19 BridgeMintFulfilled/17 BridgeRoutesUpdated/14 BridgeDepositInitiated; minter44 Minted/2 RoleGranted/2 RoleRevoked/1 TokenRegistered/1 DailyMintLimitUpdated."
+      }
+    },
+    {
+      "_order": 1961,
+      "id": "source:1c9b43f6322b6916dcb952d6",
+      "value": {
+        "label": "Exact token explorer JSON events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "observedAt": "2026-10-11T07:14:58.876321+00:00",
+        "location": "First50 rows; blocks94666058–95259497; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'Transfer': 47, 'Approval': 3}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1962,
+      "id": "source:bda5d20acdd2209129e57df3",
+      "value": {
+        "label": "Exact minter explorer JSON events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6/logs",
+        "observedAt": "2026-10-11T07:14:58.908513+00:00",
+        "location": "First50 rows; blocks83758263–95196093; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'Minted': 44, 'TokenRegistered': 1, 'RoleRevoked': 2, 'RoleGranted': 2, 'DailyMintLimitUpdated': 1}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1963,
+      "id": "source:04e8286fb1705dbf29b8cdc8",
+      "value": {
+        "label": "Exact bridge explorer JSON events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x465e642387d3d73a57cdc1368ffa53a800ba5d47/logs",
+        "observedAt": "2026-10-11T07:14:58.895977+00:00",
+        "location": "First50 rows; blocks90415563–95196093; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'BridgeMintFulfilled': 19, 'BridgeDepositInitiated': 14, 'BridgeRoutesUpdated': 17}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1964,
+      "id": "source:09e353cf9904dbd6eb1ca1f0",
+      "value": {
+        "label": "Polygon exact LimitedMinterBridge verified source",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "observedAt": "2026-10-11T07:23:34.506299+00:00",
+        "location": "Verified source_code and ABI from retained native response19567/19568 consulted at this observation",
+        "excerpt": "paused() and tokenConfigs(address) exposed. TokenConfig is dailyMaxMint uint256,exists bool; registration and daily limit confirmed by pinned read."
+      }
+    },
+    {
+      "_order": 1965,
+      "id": "source:3fd9e8f33fca7a78f6e50823",
+      "value": {
+        "label": "Polygon exact BridgeDeposit verified source",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "observedAt": "2026-10-11T07:23:34.506299+00:00",
+        "location": "Verified source_code and ABI from retained native response19567/19568 consulted at this observation",
+        "excerpt": "setBridgeRoutes rejects destChainIds[i]==block.chainid; depositForBridge rejects destChainId==block.chainid. paused() surface and routeConfigs(address,uint256) exposed."
+      }
+    },
+    {
+      "_order": 1966,
+      "id": "source:83aa95fd7f46e142e075901a",
+      "value": {
+        "label": "Exact token-abi verified ABI/source",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xBa0030Bba7112171A8A5bCc417ee1994051321b9",
+        "observedAt": "2026-10-11T07:14:58.908559+00:00",
+        "location": "Explorer smart-contract ABI/source; preserved in J40WARS-explorer-substitutes.json",
+        "excerpt": "LatamStable exposes paused and blocklist getters."
+      }
+    },
+    {
+      "_order": 1967,
+      "id": "source:5cf003a1f4557970f9030342",
+      "value": {
+        "label": "Exact earliest indexed Polygon token transaction",
+        "url": "https://polygon.blockscout.com/api?module=account&action=txlist&address=0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d&sort=asc&page=1&offset=1",
+        "observedAt": "2026-10-11T07:23:08.376558+00:00",
+        "location": "Retained native earliest tx response; Polygon address metadata creation_transaction_hash=null",
+        "excerpt": "Oldest indexed direct token transaction0x2548bdad45d9113650756c528bd179b55f5b6f7a0c81a699c99caa0a7762801a block83731252 timestamp1772582535 is mint(), not creation. Window conservatively starts earlier issuer May21,2025 first mint; no invented Polygon creation block."
+      }
+    },
+    {
+      "_order": 1968,
+      "id": "source:7cdf8b23ad270f20ae17bf79",
+      "value": {
+        "label": "Issuer release chronology and conservative launch fallback",
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-10-11T07:23:08.376558+00:00",
+        "location": "Releases and updates, May21 first wARS mint; Jan11 bridge; Mar3 expansion; retained native response18545 consulted this review",
+        "excerpt": "21 May, 2025: Hola Argentina: wARS first mint in worldchain. We have completed the first-ever mint of wARS on WorldChain. March3,2026: wFIAT now deployed in Gnosis, Polygon and BSC."
+      }
+    },
+    {
+      "_order": 1969,
+      "id": "source:7f07ab78451772c1572801a8",
+      "value": {
+        "label": "Exact token explorer JSON events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "observedAt": "2026-10-11T07:13:40.701297+00:00",
+        "location": "First50 rows; blocks36183052–36183581; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'Transfer': 40, 'Approval': 10}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1970,
+      "id": "source:855dfbabaa358cd33ac57fd4",
+      "value": {
+        "label": "Exact minter explorer JSON events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6/logs",
+        "observedAt": "2026-10-11T07:13:42.012516+00:00",
+        "location": "First50 rows; blocks35203851–36147785; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'Minted': 50}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1971,
+      "id": "source:0aed535211fe78f6631b8b67",
+      "value": {
+        "label": "Exact bridge explorer JSON events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x465e642387d3d73a57cdc1368ffa53a800ba5d47/logs",
+        "observedAt": "2026-10-11T07:13:41.221561+00:00",
+        "location": "First50 rows; blocks35578492–36151671; next_page_params retained in research/J40WARS-explorer-substitutes.json",
+        "excerpt": "Displayed event labels {'BridgeDepositInitiated': 15, 'BridgeMintFulfilled': 35}; pagination present, no lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1972,
+      "id": "source:bb5c163903c250b645490f0c",
+      "value": {
+        "label": "Exact minter-source verified ABI/source",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "observedAt": "2026-10-11T07:13:42.232649+00:00",
+        "location": "Explorer smart-contract ABI/source; preserved in J40WARS-explorer-substitutes.json",
+        "excerpt": "Verified exact source exposes paused(); BridgeDeposit rejects self-chain configuration/deposit via InvalidSourceChain; tokenConfigs carries registration and daily limit."
+      }
+    },
+    {
+      "_order": 1973,
+      "id": "source:9e11337db3643c59ceb9f23e",
+      "value": {
+        "label": "Exact bridge-source verified ABI/source",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "observedAt": "2026-10-11T07:13:41.551880+00:00",
+        "location": "Explorer smart-contract ABI/source; preserved in J40WARS-explorer-substitutes.json",
+        "excerpt": "Verified exact source exposes paused(); BridgeDeposit rejects self-chain configuration/deposit via InvalidSourceChain; tokenConfigs carries registration and daily limit."
+      }
+    },
+    {
+      "_order": 1974,
+      "id": "source:529068206497bd21ae35e3dc",
+      "value": {
+        "label": "Exact token-abi verified ABI/source",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/smart-contracts/0xBa0030Bba7112171A8A5bCc417ee1994051321b9",
+        "observedAt": "2026-10-11T07:14:58.908563+00:00",
+        "location": "Explorer smart-contract ABI/source; preserved in J40WARS-explorer-substitutes.json",
+        "excerpt": "LatamStable exposes paused(), no blocklist getters."
+      }
+    },
+    {
+      "_order": 1975,
+      "id": "source:be734469db89494f33328464",
+      "value": {
+        "label": "Exact token deployment creation",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0xceb185bed92a505d6bde1c909783319459645a16d01e8f3c8e6ab65993e9da1c",
+        "observedAt": "2026-10-11T07:14:59.138425+00:00",
+        "location": "Successful contract creation receipt block14210391",
+        "excerpt": "Exact wARS created2025-05-20T15:53:41Z before issuer May21 first mint, before bridge/minter December2025 creation."
+      }
+    },
+    {
+      "_order": 1976,
+      "id": "source:5f666b0861f1c5beac8dcea3",
+      "value": {
+        "label": "Pinned exact emergency, registration and route configuration",
+        "url": "https://worldchain-mainnet.g.alchemy.com/public",
+        "observedAt": "2026-10-11T07:20:54.664Z",
+        "location": "research/J40WARS-worldchain emergency/paused, registration and route-flags JSON records",
+        "excerpt": "At worldchain block 36183441, hash 0xb4777291800f8e775d529bce76be0b226a69bb4078fbfb56446d39d297f5fd7a, timestamp 2026-10-11T07:08:41.000Z, exact wARS, BridgeDeposit and LimitedMinterBridge paused()=false; token registration true with positive daily mint capacity. Six sampled other-chain destinations enabled; only the same-chain entry is false. Verified BridgeDeposit forbids configuring or sending to block.chainid (InvalidSourceChain), so that default self-entry is not an active suspended cross-chain route. Worldchain verified token implementation has no enforceBlocklist/isBlocked getters; initial attempted batch reverted and was discarded, then ABI-corresponding paused reads succeeded. Exact token/bridge/minter explorer JSON each returns50 rows with pagination; labels are bounded to the displayed pages, not lifetime absence. Token40 Transfer/10 Approval; bridge35 BridgeMintFulfilled/15 BridgeDepositInitiated; minter50 Minted."
+      }
+    },
+    {
+      "_order": 3808,
+      "id": "source:1cdca65807881768372e0c49",
+      "value": {
+        "label": "Issuer exact Celo wARS deployment launch",
+        "url": "https://action.ripio.com/en/blog/wfiat-stablecoins-now-live-on-celo",
+        "observedAt": "2026-11-06T18:33:14.016Z",
+        "location": "Technical Details, July31,2026 issuer announcement",
+        "excerpt": "The July31,2026 issuer Celo launch announcement names exact wARS Celo token0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d. This independently binds issuer and asset identity; it does not assert absence of later incidents or immutable bridge conservation."
+      }
+    },
+    {
+      "_order": 3809,
+      "id": "source:e32d8c745a6a3616dc7f3c08",
+      "value": {
+        "label": "Issuer issue and pull-request adverse-lead research",
+        "url": "https://api.github.com/repos/ripio/latam-stables/issues?state=all&per_page=100",
+        "observedAt": "2026-11-06T18:36:04.487Z",
+        "location": "All13 returned issue/PR objects; exact PR5/6/8 metadata and PR6 source diff retained",
+        "excerpt": "All13 public issue/PR objects were read. Adverse source-history lead PR6(created and mergedDecember30,2025) describes feeCollector=0 plus a specified fulfillment fee omitting the fee mint. Its exact source diff changes the fee-bearing fulfillment branch. The exact currently deployed Celo runtime/source instead exposes six-argument fulfillBridgeMint without that fee parameter/branch, and current feeCollector is nonzero0x2b839174fe62466067c22e2a4c8054071f9d8d68. No live exploitation, affected Celo deployment or outstanding holder loss is disclosed by that PR. Open PR8 is an unmerged AI-audit draft with design/configuration findings, not a live incident report or assurance proof; open issues10/11 concern deployment-verifier/network-selection tooling and explicitly state no verified live-chain impact. None is silently treated as a clean deployed-security certificate; authority/cap/upgrade/custody uncertainty remains unchanged."
+      }
+    },
+    {
+      "_order": 3810,
+      "id": "source:a9ea5413924cbc0e97bb9e7d",
+      "value": {
+        "label": "Exact source-history fee-conservation adverse lead",
+        "url": "https://api.github.com/repos/ripio/latam-stables/pulls/6/files",
+        "observedAt": "2026-11-06T18:36:46.175Z",
+        "location": "PR6 BridgeDeposit.sol source diff; merged2025-12-30T14:38:04Z",
+        "excerpt": "This diff changes a fee-bearing fulfillBridgeMint branch to mint its fee to a nonzero feeCollector or recipient. The exact Celo runtime-matched verified source has no fulfillment fee argument/branch; current feeCollector is separately pinned nonzero. The PR is retained as an adverse source-history lead, not attributed as an observed Celo incident or used to claim no other flaws."
+      }
+    },
+    {
+      "_order": 3811,
+      "id": "source:632b39dc1c0dde79ada0d377",
+      "value": {
+        "label": "Full incident corpus search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-06T18:26:41.539Z",
+        "location": "All1340 returned rows searched in full; exact aliases and addresses retained",
+        "excerpt": "All1340 returned DefiLlama hacks records were searched across full serialized objects for Ripio, wARS, WARS, wFIAT and the exact token, BridgeDeposit, LimitedMinterBridge, Safe and Celo role-holder addresses. No matching record was returned. This is a searched incident corpus, not proof that every incident is disclosed or that generic chain incidents affected this exact route."
+      }
+    },
+    {
+      "_order": 3812,
+      "id": "source:03cc8b5bf7ac8ea1f74df077",
+      "value": {
+        "label": "Verified exact Celo LimitedMinterBridge source",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x46167cb034fec6cec46caed4f61281f5aa0eb0e6",
+        "observedAt": "2026-11-06T18:27:04.906Z",
+        "location": "LimitedMinterBridge verified source, ABI and deployed_bytecode",
+        "excerpt": "The verified4894-byte deployed runtime exactly matches the pinned Celo runtime (SHA-256 c3de4616cb470f913d6b3cabc3fbda31dd8c5a11fda614ea98fd0ee28220f665). It exposes pause, per-token registration, UTC daily limits and direct MINTER_ROLE mintTo; token default admins can replace the limit. A daily limit is not immutable conservation or no-power proof."
+      }
+    },
+    {
+      "_order": 3813,
+      "id": "source:0c2c06e51b2f917e490a5bb5",
+      "value": {
+        "label": "Verified exact Celo BridgeDeposit source",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x465e642387d3d73a57cdc1368ffa53a800ba5d47",
+        "observedAt": "2026-11-06T18:26:18.821Z",
+        "location": "BridgeDeposit verified source, ABI and deployed_bytecode",
+        "excerpt": "The verified6924-byte deployed runtime exactly matches the pinned Celo runtime (SHA-256 d0ac01d846a5b79f37133521ae1d30b117819043a617b34e193adbd8d0a8b035). Source exposes admin-controlled pause/routes/minter replacement and operator-controlled fulfillment. This is issuer-operated fulfillment, not independently validated conservation."
+      }
+    },
+    {
+      "_order": 3814,
+      "id": "source:47597bc335f32dd9e40618a7",
+      "value": {
+        "label": "Verified exact Celo LatamStable implementation source",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xba0030bba7112171a8a5bcc417ee1994051321b9",
+        "observedAt": "2026-11-06T18:26:18.811Z",
+        "location": "LatamStable verified source and ABI; exact implementation slot read at Celo82088750",
+        "excerpt": "Verified Celo implementation defines role-controlled mint, pause, compliance and UUPS replacement. The current token implementation slot is exactly0xba0030bba7112171a8a5bcc417ee1994051321b9. This source identifies emergency/admin events for the bounded log search; it does not establish independent key custody."
+      }
+    },
+    {
+      "_order": 3815,
+      "id": "source:506ca349a564522a02147852",
+      "value": {
+        "label": "Pinned Celo origin, current route/controller state and bounded event research",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-11-06T18:30:44.246Z",
+        "location": "agents/out/gbpa-wars: wars-celo-creation-block.json, celo-current-batch.json, celo-roster-v2.json, celo-all-logs.json and celo-safe-logs.json; exact methods/params/pins retained",
+        "excerpt": "Numbered Celo block 68435445, hash 0x781b06181ba2a93fab9de35bae06e3623c78c02881e5c6661f5a18ed105b447d, 2026-06-01T17:50:03Z, contains creation transaction 0xb0e485969045835436dfe04afa1f934e2ad794bfdbc5c20f565da481916018a4 from 0xdf202429911c19a517cbf2ff6afc37d3836208dc with nonce1 and to=null. CREATE-address derivation is exactly the reviewed wARS address; init data names implementation 0xba0030bba7112171a8a5bcc417ee1994051321b9. The separate receipt call returned null and is retained as unavailable receipt evidence, not absence proof. The full pinned block body independently authenticates the creation transaction identity and its deployment timestamp. Celo 82038750-82088750 was read in full for the exact wARS token 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6: 1981 logs, all 1900 Transfer and 81 Approval; no admin, upgrade, pause or limiter event was returned in this bounded 50001-block range. A separate same-range Safe query returned an explicitly empty result, which is not absence or completeness proof. At end block hash 0x9bf4a41cd64144ad50e7292ab11d46b135c999606ec60295802d3d2fa9a4c95b, 2026-11-06T18:25:08Z, all three contracts report paused=false and the token reports enforceBlocklist=false. BridgeDeposit points to the exact live minter; the token has granted that minter MINTER_ROLE. Registration exists=true, dailyMaxMint=30000000000000000000000000 raw token units and mintedToday=0. Exact enumerable bridge/minter roles were read; the Safe is 4-of-7 with no modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The Celo minter also authorizes 0x5ca3f8eeba12d83408fc097c2dad79212456f20f directly, so no bridge-only conservation inference is made. These observations do not certify lifetime event completeness or no undiscovered incident."
+      }
+    },
+    {
+      "_order": 3816,
+      "id": "source:9fe85f9a012ebc887cddb39e",
+      "value": {
+        "label": "Exact issuer-owned rail published security advisories",
+        "url": "https://github.com/ripio/latam-stables/security/advisories",
+        "observedAt": "2026-11-06T18:34:18.709Z",
+        "location": "Rendered security-advisory list; matching public API response retained",
+        "excerpt": "The exact issuer-owned latam-stables security-advisories page and public API were both read: no published advisories, API[]. Ripio/security README directs responsible disclosure to HackerOne; the issuer security page contains generic security practices and vulnerability-prevention claims, not a route incident chronology. Private/unpublished reports are unexposed. Source-matched Celo BridgeDeposit implements issuer-operated offchain role-based fulfillment; no external verifier-provider identity is inferred from the analyst planning hint. These searched issuer security surfaces disclose no exact Celo wARS control incident, but do not establish that all security reports are public."
+      }
+    },
+    {
+      "_order": 3817,
+      "id": "source:412268c4f44c9452e6f231ba",
+      "value": {
+        "label": "Issuer security-reporting policy",
+        "url": "https://raw.githubusercontent.com/ripio/security/master/README.md",
+        "observedAt": "2026-11-06T18:34:30.818Z",
+        "location": "Full Security Team Public Repository README",
+        "excerpt": "Read issuer-owned security policy: disclosure is directed to HackerOne and reporters are asked to withhold public disclosure until resolution. This limits public incident-search completeness; no controller-specific signing or no-incident assurance is inferred."
+      }
+    },
+    {
+      "_order": 3818,
+      "id": "source:e8eb42d4ac8be0b91c41b32e",
+      "value": {
+        "label": "Rekt primary published post-index search with scoped generic hits",
+        "url": "https://rekt.news/_next/static/chunks/pages/_app-b28a15efa0a1e32f.js",
+        "observedAt": "2026-11-06T18:35:03.116Z",
+        "location": "Module56426 English index; retained rekt-english-post-index.json; full articles /dystopian-diaries and /curve-wars read",
+        "excerpt": "Primary rekt.news published English index was recovered from module56426 of its actual _app-b28a15efa0a1e32f.js bundle:554 post metadata objects, index timestamp2026-11-06T15:00:23.270Z. All metadata fields were searched for Ripio, wARS/WARS, wFIAT and exact token/bridge/minter addresses. Only generic word wars matched Dystopian Diaries(May7,2025) and Curve Wars(July8,2021); both full articles were read and concern AI/surveillance and Curve governance respectively, not this issuer/token/bridge. No exact relevant indexed lead was found. This is metadata-index coverage, not a full-article-body census. Direct /sitemap.xml and /search?q=Ripio returned500 and are explicitly unavailable, never clean-negative evidence."
+      }
+    },
+    {
+      "_order": 3819,
+      "id": "source:e9827e7231df73c00a6238ec",
+      "value": {
+        "label": "Issuer incident disclosures including resolved generic Celo deposit outage",
+        "url": "https://status.ripio.com/api/v2/incidents.json?page=1",
+        "observedAt": "2026-11-06T18:29:14.536Z",
+        "location": "All50 returned incident objects and updates; page2 duplication retained",
+        "excerpt": "The issuer status API returned50 incident records from2026-06-17 through2026-10-15; page2 duplicated page1, so earlier or later archive completeness is not asserted. Full returned objects were searched for wARS, WARS, wFIAT, Ripio bridge/puente, hack/exploit/breach, security/seguridad, pause/freeze and exact token/controller addresses. The resolved2026-07-11 generic Celo exchange-deposit outage affects Ripio Wallet/Trade send-receive components; it does not disclose a wARS control-integrity failure or still-current token/bridge pause. No exact wARS bridge-control incident was disclosed in the returned records."
+      }
+    },
+    {
+      "_order": 3820,
+      "id": "source:0f8c787eb417866dbfb619d1",
+      "value": {
+        "label": "Issuer local stablecoins release chronology",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-11-06T18:29:15.732Z",
+        "location": "Releases and Updates",
+        "excerpt": "The issuer release chronology identifies its January11,2026 bridge launch and March3,2026 chain expansion; the July31,2026 issuer Celo launch announcement independently names exact wARS Celo token 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d. No control-integrity failure on this exact route was disclosed in those read issuer pages. These announcements are not an exhaustive incident archive."
+      }
+    },
+    {
+      "_order": 3821,
+      "id": "source:1fc1b0e8dd067e43d757d42d",
+      "value": {
+        "label": "Issuer security page searched for route incident disclosures",
+        "url": "https://www.ripio.com/es/seguridad",
+        "observedAt": "2026-11-06T18:34:57.594Z",
+        "location": "Full issuer security page",
+        "excerpt": "The retrieved issuer security page presents security/monitoring practices and routes users to status and support; it supplies no dated Celo wARS route incident postmortem. Generic certification and vulnerability-prevention claims are not controller custody or incident-clearance proof."
+      }
+    },
+    {
+      "_order": 4241,
+      "id": "source:53c5012b7cb60c062eb153f0",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Ripio / wARS (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero matches for Ripio, wARS, WARS, Tempo TIP-20 0x20c000...bad1, or BSC 0x0dc4f9...d90d across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4242,
+      "id": "source:35fd4a6dc9a5ece4ca4ce668",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Ripio / wARS (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero matches for Ripio or wARS across 333 entries."
+      }
+    },
+    {
+      "_order": 4243,
+      "id": "source:adf79e1ff69d3414d3ff8e97",
+      "value": {
+        "label": "Ripio Statuspage incidents API review for wARS (2026-11-24)",
+        "url": "https://ripio.statuspage.io/api/v2/incidents.json",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "50 historical Statuspage incident records through 2026-11-22",
+        "excerpt": "50 historical records show only exchange-level deposit/withdrawal operational degradations (including resolved generic BSC network deposit notices and 2026-11-22 Polkadot Asset Hub); zero wARS smart-contract, authority, or bridge integrity incidents."
+      }
+    },
+    {
+      "_order": 4244,
+      "id": "source:a8da2f8c2cd24ce5e315b5ae",
+      "value": {
+        "label": "Ripio local stablecoins and bridge developer directory (2026-11-24)",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "Ripio local stablecoins overview (HTTP 200)",
+        "excerpt": "Lists wARS among active Ripio local-currency stablecoins with no security compromise, unauthorized mint, or active bridge pause disclosed."
+      }
+    },
+    {
+      "_order": 4245,
+      "id": "source:d64d9cd5ea7d9c69207e1392",
+      "value": {
+        "label": "Pinned Tempo wARS TIP-20 creation, emergency state, and 50k-block log scan",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-11-24T01:57:59.635Z",
+        "location": "Tempo blocks 31521060 and 50519216; eth_getLogs [50469217..50519216]",
+        "excerpt": "wARS TIP-20 0x20c0000000000000000000009ebea3d43a08bad1 created at block 31521060 (2026-07-24T16:17:58.000Z, hash 0x19959cbd...). At block 50519216 (2026-11-24T01:57:54.000Z, hash 0xbd959d76...): paused()=false, totalSupply=86.2000 wARS. Bounded eth_getLogs over 50,000 blocks returned 0 logs."
+      }
+    },
+    {
+      "_order": 4246,
+      "id": "source:c85cf46a55b576772220038e",
+      "value": {
+        "label": "Pinned BSC wARS, BridgeDeposit, and LimitedMinterBridge creation, emergency state, and 50k-block admin log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T02:00:51.377Z",
+        "location": "BSC blocks 82186272 and 135378920; eth_getLogs [135328921..135378920]",
+        "excerpt": "BSC wARS 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d created at block 82186272 (2026-02-19T19:33:04.000Z, hash 0x489381e6...). At block 135378920 (2026-11-24T01:58:15.000Z, hash 0x527a3a0d...): totalSupply=96,944,204.2768 wARS, wARS paused()=false, BridgeDeposit 0x465e6423... paused()=false, LimitedMinterBridge 0x46167cb0... paused()=false. Bounded 50,000-block admin-topic eth_getLogs returned 0 pause/upgrade/role/ownership events."
+      }
+    },
+    {
+      "_order": 4425,
+      "id": "source:9691b67fc91b14ac4400863a",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (wars-argentine-peso, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for wARS / Ripio / 0x20c0000000000000000000009ebea3d43a08bad1 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4426,
+      "id": "source:c7655f0ea49e731626154f11",
+      "value": {
+        "label": "Pinned Tempo wARS Tip20BridgeDeposit & LimitedMinter reads (block 52582024, 2026-12-06)",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Tempo block 52582024",
+        "excerpt": "Tip20BridgeDeposit 0xba370290... paused()=false, DEFAULT_ADMIN_ROLE held solely by Ripio 4-of-7 Safe 0x2b839174...; Tip20LimitedMinterBridge roles verified live."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 696,
+      "id": "surface:f3d796010eed585ab6a27970",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.ripio.com/api/v2/incidents.json",
+        "finding": "Retained issuer status API observation2026-10-11T01:46:29.592259+00:00 returned50 incidents June17–October1; all returned incident objects searched bridge/puente/wARS/wFIAT/hack/exploit/breach/security/seguridad/token/stablecoin/contract/paus/freeze: no match. Two generic Celo exchange-deposit outages do not name wARS or its exact bridge control. Pre-June status history is not exposed; this limitation is retained, not treated as a clean archive."
+      }
+    },
+    {
+      "_order": 697,
+      "id": "surface:cf954935ea1c2e1f1ccdc63c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "finding": "Retrieved issuer Local Stablecoins release chronology includes wFIAT bridge January11 and March3 Gnosis/Polygon/BSC expansion announcements; no exact wARS bridge supply-failure disclosure in the displayed chronology."
+      }
+    },
+    {
+      "_order": 698,
+      "id": "surface:5c767ce237309f8fe6672465",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "finding": "At numbered ethereum block26167094, hash0xd3bf679fce53156e633f6ace88eb9fe09e7da8ccb7ffc2953662d84967cd7690, timestamp2026-10-11T05:23:47.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels{\"Transfer\":43,\"Approval\":7}, pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 699,
+      "id": "surface:284afde721db6eb13bc41a3a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved Rekt current index and predecessor targeted issuer/asset indexed searches; no matched exact Ripio/wARS control incident. Search/index non-discovery is only one of the bounded surfaces, not lifetime absence."
+      }
+    },
+    {
+      "_order": 700,
+      "id": "surface:98deb4cd172229b678e6979e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://raw.githubusercontent.com/ripio/latam-stables/main/audit/audit_381b6be3-9462-47ee-a24e-7d390f856e28/master_report.md",
+        "finding": "Retrieved issuer-hosted LLM master report generated2025-06-18 documents potential source-code findings; it is not a realized exploit or emergency-suspension report. No code finding is inflated into a confirmed control incident."
+      }
+    },
+    {
+      "_order": 701,
+      "id": "surface:68ecf11fc6fb0c03d95ee11d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "finding": "At numbered base block52453750, hash0xc90ef84de62287b9aa0a67424715ba09633e11cd9b785713d9706e923d6d8dae, timestamp2026-10-11T05:34:07.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified Ethereum implementation has no enforceBlocklist/isBlocked surface; Base implementation runtime matches the exact Ethereum implementation byte-for-byte(8746bytes,SHA256854cb195ccee42ab3126d0901be488a7b9eb091c97eeb12b2586e315859ab232). Attempted blocklist getters reverted on these older implementations; failures are retained, not interpreted as false. Seven sampled remote destinations enabled. Exact explorer displayed50-entry page labels[\"Transfer\",\"Approval\"], pagination=True; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 702,
+      "id": "surface:50667f1f56d1f01e40d5e7cc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "finding": "At numbered gnosis block48695619, hash0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98, timestamp2026-10-11T04:14:25.000Z, exact wARS token, BridgeDeposit and LimitedMinterBridge paused()=false; positive per-token daily mint capacity and registration exists=true. Exact verified implementation exposes blocklist getters; pinned enforceBlocklist=false and isBlocked(BridgeDeposit/ LimitedMinterBridge)=false. Seven sampled remote destinations enabled. Exact explorer displayed42-entry page labels{\"Transfer\":23,\"Approval\":1,\"RoleRevoked\":4,\"RoleGranted\":12,\"Initialized\":1,\"Upgraded\":1}, pagination=False; no pause/emergency event in the displayed page, no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 987,
+      "id": "surface:393835cb6f39bfe3262cd2b7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.ripio.com/en/wfiat",
+        "finding": "Retrieved release chronology includes May21,2025 first wARS mint on Worldchain, January11,2026 bridge launch and March3,2026 Polygon/BNB/Gnosis expansion. No exact-control incident or unresolved adverse notice in this bounded displayed release chronology; no full announcement archive asserted."
+      }
+    },
+    {
+      "_order": 988,
+      "id": "surface:696ef3302fa256d7fa715c48",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "finding": "At polygon block 95324670, hash 0xf4c0541f4b9ff7a6d4f9867ea7ee0886db5764c3f7ba2d45b5c14851170bc943, timestamp 2026-10-11T04:17:36.000Z, exact wARS, BridgeDeposit and LimitedMinterBridge paused()=false; token registration true with positive daily mint capacity. Six sampled other-chain destinations enabled; only the same-chain entry is false. Verified BridgeDeposit forbids configuring or sending to block.chainid (InvalidSourceChain), so that default self-entry is not an active suspended cross-chain route. Polygon enforceBlocklist=false; exact BridgeDeposit and LimitedMinterBridge isBlocked=false. Exact token/bridge/minter explorer JSON each returns50 rows with pagination; labels are bounded to the displayed pages, not lifetime absence. Token47 Transfer/3 Approval; bridge19 BridgeMintFulfilled/17 BridgeRoutesUpdated/14 BridgeDepositInitiated; minter44 Minted/2 RoleGranted/2 RoleRevoked/1 TokenRegistered/1 DailyMintLimitUpdated."
+      }
+    },
+    {
+      "_order": 989,
+      "id": "surface:d74339e716618270ccca1b04",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d/logs",
+        "finding": "At worldchain block 36183441, hash 0xb4777291800f8e775d529bce76be0b226a69bb4078fbfb56446d39d297f5fd7a, timestamp 2026-10-11T07:08:41.000Z, exact wARS, BridgeDeposit and LimitedMinterBridge paused()=false; token registration true with positive daily mint capacity. Six sampled other-chain destinations enabled; only the same-chain entry is false. Verified BridgeDeposit forbids configuring or sending to block.chainid (InvalidSourceChain), so that default self-entry is not an active suspended cross-chain route. Worldchain verified token implementation has no enforceBlocklist/isBlocked getters; initial attempted batch reverted and was discarded, then ABI-corresponding paused reads succeeded. Exact token/bridge/minter explorer JSON each returns50 rows with pagination; labels are bounded to the displayed pages, not lifetime absence. Token40 Transfer/10 Approval; bridge35 BridgeMintFulfilled/15 BridgeDepositInitiated; minter50 Minted."
+      }
+    },
+    {
+      "_order": 1898,
+      "id": "surface:440d0de89e23460ab0a6fc23",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.ripio.com/api/v2/incidents.json?page=1",
+        "finding": "The issuer status API returned50 incident records from2026-06-17 through2026-10-15; page2 duplicated page1, so earlier or later archive completeness is not asserted. Full returned objects were searched for wARS, WARS, wFIAT, Ripio bridge/puente, hack/exploit/breach, security/seguridad, pause/freeze and exact token/controller addresses. The resolved2026-07-11 generic Celo exchange-deposit outage affects Ripio Wallet/Trade send-receive components; it does not disclose a wARS control-integrity failure or still-current token/bridge pause. No exact wARS bridge-control incident was disclosed in the returned records."
+      }
+    },
+    {
+      "_order": 1899,
+      "id": "surface:36fd9cc1d1af95bbe0d43438",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "finding": "The issuer release chronology identifies its January11,2026 bridge launch and March3,2026 chain expansion; the July31,2026 issuer Celo launch announcement independently names exact wARS Celo token 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d. No control-integrity failure on this exact route was disclosed in those read issuer pages. These announcements are not an exhaustive incident archive."
+      }
+    },
+    {
+      "_order": 1900,
+      "id": "surface:cc168b79c0bf6166721b4b79",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "Numbered Celo block 68435445, hash 0x781b06181ba2a93fab9de35bae06e3623c78c02881e5c6661f5a18ed105b447d, 2026-06-01T17:50:03Z, contains creation transaction 0xb0e485969045835436dfe04afa1f934e2ad794bfdbc5c20f565da481916018a4 from 0xdf202429911c19a517cbf2ff6afc37d3836208dc with nonce1 and to=null. CREATE-address derivation is exactly the reviewed wARS address; init data names implementation 0xba0030bba7112171a8a5bcc417ee1994051321b9. The separate receipt call returned null and is retained as unavailable receipt evidence, not absence proof. The full pinned block body independently authenticates the creation transaction identity and its deployment timestamp. Celo 82038750-82088750 was read in full for the exact wARS token 0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6: 1981 logs, all 1900 Transfer and 81 Approval; no admin, upgrade, pause or limiter event was returned in this bounded 50001-block range. A separate same-range Safe query returned an explicitly empty result, which is not absence or completeness proof. At end block hash 0x9bf4a41cd64144ad50e7292ab11d46b135c999606ec60295802d3d2fa9a4c95b, 2026-11-06T18:25:08Z, all three contracts report paused=false and the token reports enforceBlocklist=false. BridgeDeposit points to the exact live minter; the token has granted that minter MINTER_ROLE. Registration exists=true, dailyMaxMint=30000000000000000000000000 raw token units and mintedToday=0. Exact enumerable bridge/minter roles were read; the Safe is 4-of-7 with no modules, zero guard and fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. The Celo minter also authorizes 0x5ca3f8eeba12d83408fc097c2dad79212456f20f directly, so no bridge-only conservation inference is made. These observations do not certify lifetime event completeness or no undiscovered incident."
+      }
+    },
+    {
+      "_order": 1901,
+      "id": "surface:4fabdaa6e7b8077870232e59",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1340 returned DefiLlama hacks records were searched across full serialized objects for Ripio, wARS, WARS, wFIAT and the exact token, BridgeDeposit, LimitedMinterBridge, Safe and Celo role-holder addresses. No matching record was returned. This is a searched incident corpus, not proof that every incident is disclosed or that generic chain incidents affected this exact route."
+      }
+    },
+    {
+      "_order": 1902,
+      "id": "surface:ac45cbc2ffb1bfc707d69e2b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/_next/static/chunks/pages/_app-b28a15efa0a1e32f.js",
+        "finding": "Primary rekt.news published English index was recovered from module56426 of its actual _app-b28a15efa0a1e32f.js bundle:554 post metadata objects, index timestamp2026-11-06T15:00:23.270Z. All metadata fields were searched for Ripio, wARS/WARS, wFIAT and exact token/bridge/minter addresses. Only generic word wars matched Dystopian Diaries(May7,2025) and Curve Wars(July8,2021); both full articles were read and concern AI/surveillance and Curve governance respectively, not this issuer/token/bridge. No exact relevant indexed lead was found. This is metadata-index coverage, not a full-article-body census. Direct /sitemap.xml and /search?q=Ripio returned500 and are explicitly unavailable, never clean-negative evidence."
+      }
+    },
+    {
+      "_order": 1903,
+      "id": "surface:8189b076557b1e09b0ab3d4c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/ripio/latam-stables/security/advisories",
+        "finding": "The exact issuer-owned latam-stables security-advisories page and public API were both read: no published advisories, API[]. Ripio/security README directs responsible disclosure to HackerOne; the issuer security page contains generic security practices and vulnerability-prevention claims, not a route incident chronology. Private/unpublished reports are unexposed. Source-matched Celo BridgeDeposit implements issuer-operated offchain role-based fulfillment; no external verifier-provider identity is inferred from the analyst planning hint. These searched issuer security surfaces disclose no exact Celo wARS control incident, but do not establish that all security reports are public. All13 public issue/PR objects were read. Adverse source-history lead PR6(created and mergedDecember30,2025) describes feeCollector=0 plus a specified fulfillment fee omitting the fee mint. Its exact source diff changes the fee-bearing fulfillment branch. The exact currently deployed Celo runtime/source instead exposes six-argument fulfillBridgeMint without that fee parameter/branch, and current feeCollector is nonzero0x2b839174fe62466067c22e2a4c8054071f9d8d68. No live exploitation, affected Celo deployment or outstanding holder loss is disclosed by that PR. Open PR8 is an unmerged AI-audit draft with design/configuration findings, not a live incident report or assurance proof; open issues10/11 concern deployment-verifier/network-selection tooling and explicitly state no verified live-chain impact. None is silently treated as a clean deployed-security certificate; authority/cap/upgrade/custody uncertainty remains unchanged."
+      }
+    },
+    {
+      "_order": 2223,
+      "id": "surface:d36b1ad2266950893eb5463d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "finding": "Ripio local-stablecoins page and bridge developer directory reviewed on 2026-11-24 for wARS across BSC and Tempo. No smart-contract exploit, unauthorized mint, or active bridge halt is disclosed. Bounded public search, not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2224,
+      "id": "surface:9ac8fa00a1e7574960c85cbf",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://ripio.statuspage.io/api/v2/incidents.json",
+        "finding": "Ripio Statuspage API (50 historical incidents through 2026-11-22) reviewed on 2026-11-24. Only exchange-level deposit/withdrawal degradations (including resolved generic BSC deposit notices) appear; zero wARS smart-contract, authority, or bridge integrity incidents."
+      }
+    },
+    {
+      "_order": 2225,
+      "id": "surface:e2a4d97f37ac774edba8e114",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for Ripio, wARS, WARS, and exact BSC/Tempo addresses. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2226,
+      "id": "surface:b08e5b1976841219f66cd107",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Ripio and wARS. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2227,
+      "id": "surface:b778f2bb195c8d4ce357e2db",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Pinned Tempo RPC reads for wARS TIP-20 0x20c0000000000000000000009ebea3d43a08bad1: created at block 31521060 (2026-07-24T16:17:58.000Z, hash 0x19959cbd29c1edc5f565375088d73ad4a000315209e1af7f143e04c4a2cd8bf0); at block 50519216 (2026-11-24T01:57:54.000Z, hash 0xbd959d763af864c435ca7460359d2a35fc07824a6baf6c55e37e73efc3ab3873) paused()=false and totalSupply=86.2000 wARS; bounded 50,000-block eth_getLogs [50469217..50519216] returned 0 logs (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2228,
+      "id": "surface:56695db9be1b0bf7967377d8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned BSC Alchemy RPC reads for wARS (0x0dc4f928...), BridgeDeposit (0x465e6423...), and LimitedMinterBridge (0x46167cb0...): token created at block 82186272 (2026-02-19T19:33:04.000Z, hash 0x489381e652aba7b1082fd06fb9400c342407b631a41ca8a5941f4e3a4851703a); at block 135378920 (2026-11-24T01:58:15.000Z, hash 0x527a3a0dbb6f6565f0540b5cde799588a51b2c507828a4a95761dbc9c770e8ff) totalSupply=96,944,204.2768 wARS and paused()=false on token, BridgeDeposit, and LimitedMinterBridge; bounded 50,000-block admin-topic eth_getLogs [135328921..135378920] returned 0 admin events (bounded empty window, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2414,
+      "id": "surface:2f9f42ba12e3646068ea9d1f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for wARS / Ripio / 0x20c0000000000000000000009ebea3d43a08bad1 / 0xba370290e94af389284fca4afc5dc6fcdbf3a2fc; zero bridge-control, minter, or upgrade compromise records matched across [wars-tempo-bridge-deposit, wars-tempo-limited-minter-bridge]."
+      }
+    },
+    {
+      "_order": 2416,
+      "id": "surface:887c878f53f99db592c13ce0",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://github.com/ripio/latam-stables",
+        "finding": "DefiLlama 1,395-row hacks query (2026-12-06T23:13Z) shows 0 Ripio / wARS / Tempo bridge incidents."
+      }
+    }
+  ]
+}

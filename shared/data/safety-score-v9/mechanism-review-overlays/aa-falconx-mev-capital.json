@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 274,
+      "assetId": "aa-falconx-mev-capital",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Pareto live-vault documentation: FalconX one-month credit cycle, monthly redemption, notice, and early-exit mechanics",
+          "url": "https://docs.pareto.credit/product/credit-vaults/live-vaults"
+        },
+        {
+          "label": "Pareto credit-vault documentation: fixed-duration borrower facilities and epoch accounting",
+          "url": "https://docs.pareto.credit/product/credit-vaults"
+        },
+        {
+          "label": "FalconX issuer announcement for the on-chain structured credit facility",
+          "url": "https://www.falconx.io/newsroom/falconx-launches-the-first-tokenized-structured-credit-facility-in-digital-assets"
+        },
+        {
+          "label": "Pinned Idle/Pareto tranche implementation used to interpret epoch and NAV reads",
+          "url": "https://github.com/Idle-Labs/idle-tranches/tree/d7b98b98328e1506b4322c81d44f0a97f5944852"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for finalized reads of the FalconX credit-vault proxy at block 25575382",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "FalconX and Sygnum regulated tokenized-credit facility announcement",
+          "url": "https://www.falconx.io/newsroom/falconx-and-sygnum-bank-partner-to-bridge-regulated-banking-and-on-chain-tokenized-credit"
+        }
+      ],
+      "notes": "Measured at finalized Ethereum block 25575382 (2026-07-20T17:20:23Z; hash 0x93441c8a17df118958d0f86811ea987a30ebac0511b3feac31f3a1876837a8e6) from the FalconX credit-vault proxy 0x433D5B and AA tranche 0xC26A6Fa2. The current epoch was running and not defaulted; epochDuration was 2,820,960 seconds (32.65 days), epochEndDate was 2026-08-03T14:49:47Z, and 13.895417 days remained. The contract reported getContractValue and lastNAVAA of 159,692,472.893291 USDC, no BB NAV, AA price 1.094752, expected interest 1,158,719.122162 USDC, 8.25% APR, and both ordinary and instant AA withdrawals enabled. weightedAverageMaturityDays uses the remaining term of the single current fixed borrower cycle, not the one-month redemption notice; valuationCadenceDays uses the explicit epoch duration. All reviewed components are limited: the primary packet establishes a current single-obligor facility, senior AA tranche accounting, epoch valuation, and documented exit mechanics, but does not expose the underlying loan tape or legal waterfall. What was NOT established: FalconX borrower entities beneath the facility; instruments, weights, origination dates, or individual maturities inside the facility; the governing master loan agreement; perfected collateral and claim priority; bankruptcy-remoteness or reserve segregation; custodian identities; independent NAV verification; stressed instant-withdraw depth; or the recovery waterfall after default. Re-reviewed 2026-07-29 for the full manifest claim group. Task conclusions: legalEnforceability=limited. Component nondisclosures and access blockers remain outside the overlay; only evidence-supported quality grades are materialized. Every unrelated metric, applicability ruling, component, source URL, profile field, analogous metric, venue share, and optional field is preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": 13.895417,
+        "valuationCadenceDays": 32.65
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "measured"
+        },
+        "valuationCadenceDays": {
+          "state": "measured"
+        }
+      },
+      "analogousMetrics": {
+        "currentEpochContractValueUsd": 159692472.893291,
+        "aaPrice": 1.094752,
+        "currentEpochAprPct": 8.25
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "seniority": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "custody": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

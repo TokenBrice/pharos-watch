@@ -1,0 +1,276 @@
+{
+  "entries": [
+    {
+      "_order": 303,
+      "id": "uw-usdsui-sui-d8bb8f3ef0f68f8a",
+      "assetId": "usdsui-sui",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ad8f3089c8d58cf408e0be9a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R23)",
+      "sourcesRefs": [
+        "source:251184b29c09d0d754a25aee",
+        "source:b23809f0db5b33325640c25c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:14b24b062a23528c6dd7acd7",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:f37928207ec6ccd3dcc40cf7"
+      ],
+      "rationale": "The exact aggregate USDsui Cash slice has no public full-position liquidityHorizon across the whole calendar. Current API discloses only aggregate cash amount; issuer docs condition instant cash liquidity on US banking hours. Legal reserve/redemption terms provide neither a reserve-account calendar maximum nor unrestricted whole-position withdrawal promise. Paid quarterly attestations and private monthly reports are not public Cash-account mandates. This is researched non-disclosure, not immediate cash availability or a failed API."
+    },
+    {
+      "_order": 408,
+      "id": "uw-usdsui-sui-0887556cd31999f8",
+      "assetId": "usdsui-sui",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdsui-sui:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:a643477d9eaba5ee2ecababd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f37928207ec6ccd3dcc40cf7",
+        "surface:7fad00ee6e4a33959e1b77cc",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:14b24b062a23528c6dd7acd7",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:9500953a61c958b193be4571"
+      ],
+      "rationale": "No public numeric all-in cost or complete evaluable fee formula for USDsui direct fiat redemption was found. Bridge leaves a partner's applicable charge and amount to that partner and discloses variable gas, not an exact USDsui schedule. The up-to-1% currency-conversion spread is not a USD-to-USD redemption fee. This is missing cost disclosure, not an unrepresentable complete formula."
+    },
+    {
+      "_order": 409,
+      "id": "uw-usdsui-sui-524c959d309062ba",
+      "assetId": "usdsui-sui",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdsui-sui:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:0669c5d8cc081fa6f943a2a5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:80979ad8741037cd5579c497",
+        "surface:7fad00ee6e4a33959e1b77cc",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:14b24b062a23528c6dd7acd7"
+      ],
+      "rationale": "A maximum final-settlement SLA for USDsui redemption into USD is not disclosed. The two-business-day legal commitment is order processing starting only after compliance determination, and expressly permits external delays. Treasury realization within one business day is a different reserve-side datum. Neither bounds final fiat receipt for the modeled redemption route."
+    },
+    {
+      "_order": 410,
+      "id": "uw-usdsui-sui-44a3944854d7c15a",
+      "assetId": "usdsui-sui",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1c4dd3588a3d275a0d87b130",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:17f51e689ec4024463271e6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:14b24b062a23528c6dd7acd7",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:7bc75a9864421b4627938a4a"
+      ],
+      "rationale": "No maturityDaysMax for the entire current USDsui aggregate Treasury slice is publicly disclosed. Bridge permits bills, overnight repo, government MMFs and tokenized versions; its reserve docs list BlackRock, Fidelity, USTB and BUIDL, while the exact USDsui API supplies only aggregate cash/Treasury amounts. Applying the three-month bill restriction across this opaque mixed basket would invent a whole-slice maximum."
+    },
+    {
+      "_order": 2074,
+      "id": "xnd-20261106-usdsui-sui-capacity",
+      "assetId": "usdsui-sui",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdsui-sui:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4e535cf093fbd162626519cc",
+        "source:6099f6349ee5f15a3f4632aa",
+        "source:8338df14e86878f5a066f325"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:24c4c4a3559ae1aad13f2987",
+        "surface:7fad00ee6e4a33959e1b77cc",
+        "surface:baec80af71243b9042157315",
+        "surface:6257bb077b2bec6f1ebf2757"
+      ],
+      "rationale": "USDsui identity is tied to Bridge Open Issuance, whose burn documentation establishes release of equivalent fiat value. Bridge terms describe conditional two-business-day order processing after compliance determination, with delay exceptions; this does not commit a funded amount or end-to-end payout. No numeric USDsui executable allowance, facility size or completed-payout SLA is published on these re-opened surfaces; reserve allocation and marketing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 355,
+      "id": "source:251184b29c09d0d754a25aee",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management",
+        "observedAt": "2026-10-03T23:57:08Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Reserve Allocation, off-chain USD row",
+        "excerpt": "Instantly redeemable during US banking hours, but offers lower reward than treasuries",
+        "assertion": "Conditional banking-hours availability is disclosed, not a maximum complete Cash-slice realization horizon across weekends, holidays and account restrictions."
+      }
+    },
+    {
+      "_order": 356,
+      "id": "source:b23809f0db5b33325640c25c",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-10-03T23:57:08Z",
+        "datumAsOf": null,
+        "location": "Section 2, Reserve; Section 3, Redemption Rights",
+        "excerpt": "Bridge Stablecoins do not convey to you any direct or indirect property interest in or right to withdraw any assets held in the Reserve.",
+        "assertion": "Holder order processing is separate from complete reserve cash availability; legal terms publish no Cash-slice outer realization bound."
+      }
+    },
+    {
+      "_order": 463,
+      "id": "source:a643477d9eaba5ee2ecababd",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/fee-disclosure-statement/overview",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": null,
+        "location": "Fee Disclosure Statement, section 1",
+        "excerpt": "The decision to impose such a charge, including its amount, is determined solely by the Partner.",
+        "assertion": "The partner charge is not quantified; gas pass-through and currency-conversion spreads do not specify the complete USDsui-to-USD redemption charge."
+      }
+    },
+    {
+      "_order": 464,
+      "id": "source:0669c5d8cc081fa6f943a2a5",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": null,
+        "location": "Section 3, Bridge Stablecoin Redemption Rights",
+        "excerpt": "we will process your sale/redemption Order within two (2) Business Days following our determination that your Order complies with the applicable User Terms",
+        "assertion": "This bounds processing after Bridge determines compliance, not final USD delivery after submission; the sentence additionally excepts factors outside reasonable control."
+      }
+    },
+    {
+      "_order": 465,
+      "id": "source:17f51e689ec4024463271e6b",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": null,
+        "location": "Section 2, permitted reserve asset classes",
+        "excerpt": "(c) U.S. government money-market funds; (d) deposit accounts; (e) tokenized versions of the assets set forth herein",
+        "assertion": "The three-month Treasury-bill limit does not bound every claim in the aggregate Treasury basket; permitted fund shares and tokenized claims are distinct."
+      }
+    },
+    {
+      "_order": 2839,
+      "id": "source:4e535cf093fbd162626519cc",
+      "value": {
+        "url": "https://www.sui.io/blog/sui-dollar-launch-bridge",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": "2026-03-04",
+        "location": "Overview; March 4, 2026",
+        "excerpt": "Built using Bridge’s Open Issuance platform",
+        "assertion": "Identifies USDsui as the Sui Dollar issued through Bridge Open Issuance."
+      }
+    },
+    {
+      "_order": 2840,
+      "id": "source:6099f6349ee5f15a3f4632aa",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/minting-and-burning",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "How Burning Works",
+        "excerpt": "Releases equivalent fiat value from reserve accounts",
+        "assertion": "Describes Bridge issuer redemption by burn and release of fiat or crypto, without a numerical amount commitment."
+      }
+    },
+    {
+      "_order": 2841,
+      "id": "source:8338df14e86878f5a066f325",
+      "value": {
+        "url": "https://withbridge.com/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Section 03; Bridge Stablecoin Redemption Rights",
+        "excerpt": "unless prevented or delayed due to factors outside our reasonable control.",
+        "assertion": "Promises conditional order processing within two Business Days after compliance determination, without a committed end-to-end completed payout or executable monetary capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 873,
+      "id": "surface:14b24b062a23528c6dd7acd7",
+      "value": "https://transparency.bridge.xyz/v0/stablecoins/usd_sui"
+    },
+    {
+      "_order": 874,
+      "id": "surface:f37928207ec6ccd3dcc40cf7",
+      "value": "https://blog.sui.io/sui-dollar-launch-bridge/"
+    },
+    {
+      "_order": 1178,
+      "id": "surface:7fad00ee6e4a33959e1b77cc",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/minting-and-burning"
+    },
+    {
+      "_order": 1179,
+      "id": "surface:80979ad8741037cd5579c497",
+      "value": "https://www.bridge.xyz/legal/overview"
+    },
+    {
+      "_order": 3561,
+      "id": "surface:24c4c4a3559ae1aad13f2987",
+      "value": "https://www.sui.io/blog/sui-dollar-launch-bridge"
+    },
+    {
+      "_order": 3562,
+      "id": "surface:6257bb077b2bec6f1ebf2757",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/overview"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 279,
+      "assetId": "pmusd-precious-metals",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "RAAC RWf(x) documentation (pmUSD/xPM capital structure, collateral-ratio formula, no liquidation or reserve pool, and undercollateralized pro-rata redemption)",
+          "url": "https://docs.raac.io/rw-fx/"
+        },
+        {
+          "label": "Sourcify exact-match verification for the deployed Treasury implementation",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x5fe0f17975819a2c40791e7cf8148c23b902c1d9"
+        },
+        {
+          "label": "Verified pmUSD Treasury proxy read page",
+          "url": "https://eth.blockscout.com/address/0x51c4348af0c6066a2fd31bd968bc0c039fe27342?tab=read_contract"
+        },
+        {
+          "label": "Verified pmUSD token read page",
+          "url": "https://eth.blockscout.com/address/0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf?tab=read_contract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for pinned eth_call reads at finalized block 25575345",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Finalized Ethereum block 25575345",
+          "url": "https://etherscan.io/block/25575345"
+        }
+      ],
+      "notes": "Measured at finalized Ethereum block 25575345 (2026-07-20; hash 0x0317f98d22251ec3d9e2df4792296884511771116b8d1dbed6e7ad3ed5c27c7f). Treasury.collateralRatio() returned 1.130046869526337937, recorded as collateralizationRatio 1.130047. Cross-checking the inputs, totalBaseToken was 26,528.785212665816068303 gold-share tokens, currentBaseTokenPrice was $4,004.17, pmUSD totalSupply was 94,001,203.622222222222222208, and the contract-reported fNAV was $1. The xPM supply was 11,510,159.280758 and xNAV was 1.062067167325317116, reconciling the approximately 13.0047% excess above the senior pmUSD liability; the xPM share of combined protocol capital was 0.115081. The official RWf(x) documentation explicitly states that xPM is the leveraged junior token, that there is no reservePool or registry and no liquidation or self-liquidation mechanism, and that when xNAV reaches zero mint/addBase/liquidation operations are blocked while fToken holders retain pro-rata base-token redemption. Therefore liquidationCapacityRatio and liquidationMechanics are structurally not applicable: xPM is first-loss capital, not a pool committed to debt-offset liquidation. Backstop is adequate because the junior claim and its current size are both explicit and measured on-chain; it is capped below strong because no external recapitalization commitment exists. Collateralization parameters, shutdown/bad-debt handling, and structural redemption remain limited because a manager can mint pmUSD without adding base collateral, the pro-rata path is permissioned through the Market, and no unconditional restoration rule was established. NOT established: legal ownership, custody, or bankruptcy treatment of the ION.au/fractional-gold claim; independent proof that the base-token supply is fully backed by bullion; oracle reporter identity, update cadence, or price freshness; a hard minimum collateral ratio that the manager cannot bypass; permissionless holder redemption; secondary gold-token liquidity; or an unconditional recapitalization source after xPM is exhausted.",
+      "metrics": {
+        "collateralizationRatio": 1.130047,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "RWf(x) explicitly operates without a reservePool, liquidation, or self-liquidation mechanism; xPM absorbs collateral volatility as junior capital and is not a pmUSD-dedicated pool committed to debt offset.",
+          "sourceUrl": "https://docs.raac.io/rw-fx/"
+        }
+      },
+      "analogousMetrics": {
+        "xPmJuniorToSeniorCoverageRatio": 0.130047,
+        "xPmJuniorCapitalShare": 0.115081
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "pmUSD has no borrower-position liquidation path or self-liquidation mechanism; undercollateralization instead zeros xNAV and leaves pro-rata fToken redemption.",
+          "sourceUrl": "https://docs.raac.io/rw-fx/"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "The deployed pmUSD system is one Treasury with one baseToken and one fToken/xToken pair, not a set of borrower or collateral branches.",
+          "sourceUrl": "https://docs.raac.io/rw-fx/"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

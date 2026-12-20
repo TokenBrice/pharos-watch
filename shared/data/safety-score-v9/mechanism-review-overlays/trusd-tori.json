@@ -1,0 +1,112 @@
+{
+  "overlays": [
+    {
+      "_order": 339,
+      "assetId": "trusd-tori",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Tori trUSD backing and Accountable disclosure",
+          "url": "https://docs.tori.finance/solution/backing"
+        },
+        {
+          "label": "Tori strategy overview and risk-control claims",
+          "url": "https://docs.tori.finance/strategy/overview"
+        },
+        {
+          "label": "Tori protocol risk disclosure",
+          "url": "https://docs.tori.finance/resources/risks"
+        },
+        {
+          "label": "Tori reserve-fund disclosure",
+          "url": "https://docs.tori.finance/solution/reserve-fund"
+        },
+        {
+          "label": "Tori custody and security overview",
+          "url": "https://docs.tori.finance/security/overview"
+        },
+        {
+          "label": "Tori trUSD legal terms",
+          "url": "https://docs.tori.finance/legal/trusd-protocol"
+        },
+        {
+          "label": "Tori legal risk disclosure",
+          "url": "https://docs.tori.finance/legal/risk"
+        },
+        {
+          "label": "Tori live Accountable solvency API",
+          "url": "https://app.tori.finance/api/solvency"
+        },
+        {
+          "label": "Tori Accountable reserve dashboard",
+          "url": "https://tori.accountable.capital"
+        },
+        {
+          "label": "Accountable Tori nested reserve and scoped equity hedge disclosure, retrieved 2026-10-20; underlying exposure dated 2026-10-16",
+          "url": "https://cache.accountable.capital/dashboard/tori"
+        }
+      ],
+      "notes": "First overlay review 2026-08-08. The live Accountable API reported $60,870,380.23 of reserves against $60,592,536.38 of trUSD supply (100.4585%), with reserve composition of 60.4036% money-market strategies, 28.9620% delta-neutral futures, 10.2158% cash/equivalents, and 0.4185% on-chain buffer. It also reported custody-category shares of 90.7583% regulated custodian banks and 9.2417% regulated investment banks, but no provider identities. That structured live disclosure plus the documented segregated institutional-custody model supports limited venueAndCustody. No hedge notional/net delta, funding/basis stress output, margin threshold/headroom, or separately measured reserve-fund balance is published, so the three linked metrics and three components are unavailable. The legal terms state that reserves are company property, holders have no ownership, beneficial, trust, or security interest, and repurchase is at the company's sole discretion with no obligation; this affirmative binding weakness makes unwindCapacity weak. A documented but finite reserve fund for extraordinary market, counterparty, and operational events supports limited lossAbsorption, while its size, replenishment, and coverage are undisclosed.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The metric applies. Searched https://app.tori.finance/api/solvency, https://docs.tori.finance/solution/backing, and https://docs.tori.finance/strategy/overview. They publish strategy-category weights and generic market-neutral claims but no gross or net hedge notional, delta, or reproducible hedge-coverage ratio.",
+          "sourceUrl": "https://app.tori.finance/api/solvency"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The metric applies. Searched https://app.tori.finance/api/solvency, https://docs.tori.finance/resources/risks, and https://docs.tori.finance/legal/risk. No venue margin balances, maintenance thresholds, leverage, liquidation-distance data, or measurable margin headroom is published.",
+          "sourceUrl": "https://docs.tori.finance/resources/risks"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The metric applies. Searched https://docs.tori.finance/solution/reserve-fund and https://app.tori.finance/api/solvency. The reserve fund is documented, but neither source identifies a distinct reserve-fund balance or a coverage share; the 0.4585% total reserve surplus is not labeled or committed as the reserve fund and is not used as a proxy.",
+          "sourceUrl": "https://docs.tori.finance/solution/reserve-fund"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Rechecked 2026-10-20: Accountable now publishes a scoped equity_exposure observation dated 2026-10-16: long book 6003886.009266619, short futures -6040273.045303693 and net equity exposure -36387.03603707456. This corrects a blanket current claim that no hedge notional or delta is published. It does not reconcile the whole reserve book's FX, money-market, derivative and on-chain positions or establish whole-book hedge coverage; those remaining obligations keep the component unavailable.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/tori",
+          "review": {
+            "reviewedAt": "2026-10-20",
+            "reviewer": "C25 bottom-up refinement 2026-10-21",
+            "rationale": "The October 16 equity-only disclosure is retained at its own source date without projecting a whole-book hedge result or renewing the August 8 global overlay. Current aggregate assets/liabilities and turnover do not close the remaining hedge, margin or stress facts.",
+            "sources": [
+              {
+                "label": "Accountable Tori equity_exposure and underlying_exposure, retrieved 2026-10-20",
+                "url": "https://cache.accountable.capital/dashboard/tori"
+              }
+            ]
+          }
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://docs.tori.finance/strategy/overview, https://docs.tori.finance/resources/risks, and https://docs.tori.finance/solution/backing. The documents name VaR, stress, correlation, and funding risks but publish no assumptions, scenarios, thresholds, or results for a funding/basis stress test.",
+          "sourceUrl": "https://docs.tori.finance/strategy/overview"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://docs.tori.finance/resources/risks, https://docs.tori.finance/legal/risk, and https://app.tori.finance/api/solvency. They discuss leverage, margin, stop-losses, and liquidation risk generically but publish no margin rules, maintenance thresholds, current headroom, or liquidation trigger data.",
+          "sourceUrl": "https://docs.tori.finance/resources/risks"
+        },
+        "unwindCapacity": {
+          "quality": "weak"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

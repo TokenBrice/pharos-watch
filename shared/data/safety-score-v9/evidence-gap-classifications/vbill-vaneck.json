@@ -1,0 +1,787 @@
+{
+  "entries": [
+    {
+      "_order": 1775,
+      "id": "rs015-vbill-vaneck-oracle-profile-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:e3cc16325595dd157e7eb23b",
+        "source:f8d572672178444ac4f12c04"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a182ceeee8416994f546330",
+        "surface:c6253394967ea12157881648"
+      ],
+      "rationale": "The VBILL NAV/pricing authority is only partly published. Securitize's launch release states that RedStone serves as the oracle network providing daily net asset value (NAV) calculations; the VBILL product page returns only the marketing shell on 2026-10-30. Neither surface publishes the aggregator design, heartbeat/deviation bounds, fallback sequence, or liquidation-branch applicability for VBILL, so the reviewed oracle profile cannot be established from disclosure."
+    },
+    {
+      "_order": 1776,
+      "id": "rs015-vbill-vaneck-oracle-tier-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:e3cc16325595dd157e7eb23b",
+        "source:f8d572672178444ac4f12c04"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a182ceeee8416994f546330",
+        "surface:c6253394967ea12157881648"
+      ],
+      "rationale": "The oracle risk tier is a function of a reviewed feed topology. The launch release names RedStone as the oracle network providing daily NAV calculations, but no reviewed surface publishes the aggregator design, heartbeat/deviation bounds, fallback sequence or liquidation-branch applicability for VBILL (see the parallel oracle-profile review); the tier datum cannot be derived and stays an issuer non-disclosure."
+    },
+    {
+      "_order": 1777,
+      "id": "rs015-vbill-vaneck-bridge-04983d1b041607949b81-parent-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's control review (authority model, claim impairment, economic-loss scope and incident state) for the ethereum DSToken deployment (canonical lockbox/origin chain) Wormhole route ethereum:0x2255718832bc9fd3be1caf75084f4803da14ff01."
+    },
+    {
+      "_order": 1778,
+      "id": "rs015-vbill-vaneck-bridge-04983d1b041607949b81-authority-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's authority datum for the ethereum DSToken deployment (canonical lockbox/origin chain) Wormhole route ethereum:0x2255718832bc9fd3be1caf75084f4803da14ff01."
+    },
+    {
+      "_order": 1779,
+      "id": "rs015-vbill-vaneck-bridge-04983d1b041607949b81-claimimpairment-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's claimImpairment datum for the ethereum DSToken deployment (canonical lockbox/origin chain) Wormhole route ethereum:0x2255718832bc9fd3be1caf75084f4803da14ff01."
+    },
+    {
+      "_order": 1780,
+      "id": "rs015-vbill-vaneck-bridge-04983d1b041607949b81-economiclossscope-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81",
+        "factorKey": "economicLossScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economicLossScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's economicLossScope datum for the ethereum DSToken deployment (canonical lockbox/origin chain) Wormhole route ethereum:0x2255718832bc9fd3be1caf75084f4803da14ff01."
+    },
+    {
+      "_order": 1781,
+      "id": "rs015-vbill-vaneck-bridge-04983d1b041607949b81-incidentstate-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:04983d1b041607949b81",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's incidentState datum for the ethereum DSToken deployment (canonical lockbox/origin chain) Wormhole route ethereum:0x2255718832bc9fd3be1caf75084f4803da14ff01."
+    },
+    {
+      "_order": 1782,
+      "id": "rs015-vbill-vaneck-bridge-46f860e8cd65aa870d73-parent-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's control review (authority model, claim impairment, economic-loss scope and incident state) for the avalanche deployment Wormhole route avalanche:0x7f4546ef315efc65336187fe3765ea779ac90183."
+    },
+    {
+      "_order": 1783,
+      "id": "rs015-vbill-vaneck-bridge-46f860e8cd65aa870d73-authority-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's authority datum for the avalanche deployment Wormhole route avalanche:0x7f4546ef315efc65336187fe3765ea779ac90183."
+    },
+    {
+      "_order": 1784,
+      "id": "rs015-vbill-vaneck-bridge-46f860e8cd65aa870d73-claimimpairment-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's claimImpairment datum for the avalanche deployment Wormhole route avalanche:0x7f4546ef315efc65336187fe3765ea779ac90183."
+    },
+    {
+      "_order": 1785,
+      "id": "rs015-vbill-vaneck-bridge-46f860e8cd65aa870d73-economiclossscope-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73",
+        "factorKey": "economicLossScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economicLossScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's economicLossScope datum for the avalanche deployment Wormhole route avalanche:0x7f4546ef315efc65336187fe3765ea779ac90183."
+    },
+    {
+      "_order": 1786,
+      "id": "rs015-vbill-vaneck-bridge-46f860e8cd65aa870d73-incidentstate-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:46f860e8cd65aa870d73",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's incidentState datum for the avalanche deployment Wormhole route avalanche:0x7f4546ef315efc65336187fe3765ea779ac90183."
+    },
+    {
+      "_order": 1787,
+      "id": "rs015-vbill-vaneck-bridge-c0083d344389a47da224-parent-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's control review (authority model, claim impairment, economic-loss scope and incident state) for the bsc deployment Wormhole route bsc:0x14d72634328c4d03bba184a48081df65f1911279."
+    },
+    {
+      "_order": 1788,
+      "id": "rs015-vbill-vaneck-bridge-c0083d344389a47da224-authority-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's authority datum for the bsc deployment Wormhole route bsc:0x14d72634328c4d03bba184a48081df65f1911279."
+    },
+    {
+      "_order": 1789,
+      "id": "rs015-vbill-vaneck-bridge-c0083d344389a47da224-claimimpairment-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's claimImpairment datum for the bsc deployment Wormhole route bsc:0x14d72634328c4d03bba184a48081df65f1911279."
+    },
+    {
+      "_order": 1790,
+      "id": "rs015-vbill-vaneck-bridge-c0083d344389a47da224-economiclossscope-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224",
+        "factorKey": "economicLossScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economicLossScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's economicLossScope datum for the bsc deployment Wormhole route bsc:0x14d72634328c4d03bba184a48081df65f1911279."
+    },
+    {
+      "_order": 1791,
+      "id": "rs015-vbill-vaneck-bridge-c0083d344389a47da224-incidentstate-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:c0083d344389a47da224",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's incidentState datum for the bsc deployment Wormhole route bsc:0x14d72634328c4d03bba184a48081df65f1911279."
+    },
+    {
+      "_order": 1792,
+      "id": "rs015-vbill-vaneck-bridge-d7c8d0b127e4abc3ead8-parent-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's control review (authority model, claim impairment, economic-loss scope and incident state) for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
+    },
+    {
+      "_order": 1793,
+      "id": "rs015-vbill-vaneck-bridge-d7c8d0b127e4abc3ead8-authority-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's authority datum for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
+    },
+    {
+      "_order": 1794,
+      "id": "rs015-vbill-vaneck-bridge-d7c8d0b127e4abc3ead8-claimimpairment-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8",
+        "factorKey": "claimImpairment",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "claimImpairment"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's claimImpairment datum for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
+    },
+    {
+      "_order": 1795,
+      "id": "rs015-vbill-vaneck-bridge-d7c8d0b127e4abc3ead8-economiclossscope-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8",
+        "factorKey": "economicLossScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economicLossScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's economicLossScope datum for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
+    },
+    {
+      "_order": 1796,
+      "id": "rs015-vbill-vaneck-bridge-d7c8d0b127e4abc3ead8-incidentstate-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:vbill-vaneck:d7c8d0b127e4abc3ead8",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de",
+        "source:e3cc16325595dd157e7eb23b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d",
+        "surface:3a182ceeee8416994f546330"
+      ],
+      "rationale": "The route is announced as Wormhole-powered but its control identity is not published. The Wormhole/Securitize announcement names the four chains and generic near-instant transfers only; the Wormholescan NTT registry that would enumerate a VBILL deployment returns no VBILL entry; the Securitize VBILL page publishes no control information. No reviewed surface therefore publishes this route's incidentState datum for the solana Token-2022 deployment Wormhole route solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1."
+    },
+    {
+      "_order": 1797,
+      "id": "rs015-vbill-vaneck-mint-execscope-solana-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:vbill-vaneck:07407c9568c3df4249a0",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": "solana:34mJztT9am2jybSukvjNqRjgJBZqHJsHnivArx1P4xy1",
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:e3cc16325595dd157e7eb23b",
+        "source:f8d572672178444ac4f12c04"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a182ceeee8416994f546330",
+        "surface:c6253394967ea12157881648"
+      ],
+      "rationale": "The Solana controller program's upgrade governance is not published. The catalogued read establishes only technical mint/freeze authority (a program-derived address of the Securitize DS controller driven by a single issuer signature) and a single upgrade-authority address; neither the Securitize VBILL page nor the launch release describes who controls that key, its signer set, approval policy, timelock or upgrade-path inventory. No reviewed surface publishes an execution-scope certificate for this control, so the datum stays an issuer non-disclosure."
+    },
+    {
+      "_order": 1798,
+      "id": "rs015-vbill-vaneck-deployment-controls-20261030",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:e3cc16325595dd157e7eb23b",
+        "source:56d404e523a02490b37f4a34",
+        "source:d8b37f68f62fdc73b26e46de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a182ceeee8416994f546330",
+        "surface:2a84b8f993dc56d86dd3b584",
+        "surface:83ebb380284ff8478f37723d"
+      ],
+      "rationale": "The asset-level deployment-control posture cannot be completed from disclosure. Every native issuance control is reviewed, but the four Wormhole transfer rails carry unresolved authority, claim-impairment, economic-loss and incident semantics; the issuer publishes no control inventory, and the provider's NTT registry does not enumerate a VBILL deployment. Hence no reviewed surface publishes a complete deployment-control review for VBILL, and no incident, cap or economic-loss disposition for the cross-chain rails."
+    },
+    {
+      "_order": 2081,
+      "id": "xnd-20261106-vbill-vaneck-capacity",
+      "assetId": "vbill-vaneck",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:vbill-vaneck:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:30Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:28158164bbb854aa6c734fb5",
+        "source:19ac9c7a56bd360496943c7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a182ceeee8416994f546330",
+        "surface:c6253394967ea12157881648"
+      ],
+      "rationale": "Administrator documents establish daily direct VBILL fund redemption, permit delays and distinguish third-party swaps. No executable amount, funded redemption facility size or committed final completion bound is published; AUM and indicative liquidity are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2461,
+      "id": "source:e3cc16325595dd157e7eb23b",
+      "value": {
+        "url": "https://securitize.io/primary-market/vaneck-vbill",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "VanEck Treasury Fund product page (rendered public shell)",
+        "excerpt": "Earn stable yield with daily liquidity by investing in short-term U.S. Treasuries via blockchain.",
+        "assertion": "The public Securitize VBILL page returns only the marketing shell on 2026-10-30: it names no NAV oracle, price feed, heartbeat, fallback, control authority, incident register or cross-chain route topology."
+      }
+    },
+    {
+      "_order": 2462,
+      "id": "source:f8d572672178444ac4f12c04",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2025/VanEck-Launches-First-Tokenized-Fund-VBILL-on-Securitize-05-13-2025/default.aspx",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "VanEck/Securitize VBILL launch release",
+        "excerpt": "VBILL is initially available across the Avalanche, BNB Chain, Ethereum, and Solana blockchains, with cross-chain interoperability enabled by Wormhole to facilitate seamless and secure token transfers.",
+        "assertion": "The launch release publishes deployment chains, Securitize service roles and Wormhole interoperability, and the fund's Treasury-only investment policy, but no oracle profile, manager/peer/validator/limit identity or administrative-control topology."
+      }
+    },
+    {
+      "_order": 2463,
+      "id": "source:56d404e523a02490b37f4a34",
+      "value": {
+        "url": "https://wormhole.com/blog/securitize-announces-wormhole-as-official-interoperability-provider-for-vaneck-vbill",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "Wormhole announcement, May 13 2025 (retrieved 2026-10-30)",
+        "excerpt": "Wormhole will power VBILL's multichain accessibility across the Avalanche, BNB Chain, Ethereum, and Solana blockchains, as well as any additional chains added in the future.",
+        "assertion": "The provider announcement names the four chains and generic near-instant transfer capability; it publishes no VBILL-specific NTT manager, peer, rate limit, validator set, pause/upgrade authority or incident disposition."
+      }
+    },
+    {
+      "_order": 2464,
+      "id": "source:d8b37f68f62fdc73b26e46de",
+      "value": {
+        "url": "https://api.wormholescan.io/api/v1/native-token-transfer/token-list",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "Wormholescan NTT token registry (full JSON array)",
+        "excerpt": "The registry returned its token array and contained no entry with symbol VBILL, no VanEck Treasury Fund name and none of the four catalogued VBILL token addresses.",
+        "assertion": "The provider's own NTT registry does not enumerate a VBILL native-token-transfer deployment, so no manager, peer or limit identity for these routes is published there."
+      }
+    },
+    {
+      "_order": 2852,
+      "id": "source:28158164bbb854aa6c734fb5",
+      "value": {
+        "url": "https://securitize.io/primary-market/vaneck-vbill",
+        "observedAt": "2026-11-06T19:15:30Z",
+        "datumAsOf": null,
+        "location": "Liquidity footnotes (4) and (5)",
+        "excerpt": "Redemptions directly through the fund are available on a daily basis.",
+        "assertion": "Distinguishes daily direct fund redemption from third-party swaps and permits liquidity delays; no executable redemption amount or funded capacity is specified."
+      }
+    },
+    {
+      "_order": 2853,
+      "id": "source:19ac9c7a56bd360496943c7d",
+      "value": {
+        "url": "https://investors.securitize.io/news/news-details/2025/VanEck-Launches-First-Tokenized-Fund-VBILL-on-Securitize-05-13-2025/default.aspx",
+        "observedAt": "2026-11-06T19:14:15Z",
+        "datumAsOf": "2025-05-13",
+        "location": "Fund administration and liquidity-risk disclosures",
+        "excerpt": "The fund will be administered by Securitize Fund Services",
+        "assertion": "Identifies VanEck Treasury Fund and its administrator; discloses suspension and liquidity risks without a funded redemption facility or executable amount."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3357,
+      "id": "surface:c6253394967ea12157881648",
+      "value": "https://investors.securitize.io/news/news-details/2025/VanEck-Launches-First-Tokenized-Fund-VBILL-on-Securitize-05-13-2025/default.aspx"
+    },
+    {
+      "_order": 3358,
+      "id": "surface:2a84b8f993dc56d86dd3b584",
+      "value": "https://wormhole.com/blog/securitize-announces-wormhole-as-official-interoperability-provider-for-vaneck-vbill"
+    },
+    {
+      "_order": 3359,
+      "id": "surface:83ebb380284ff8478f37723d",
+      "value": "https://api.wormholescan.io/api/v1/native-token-transfer/token-list"
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "entries": [
+    {
+      "_order": 2000,
+      "id": "xnd-20261106-busd0-usual-capacity",
+      "assetId": "busd0-usual",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:busd0-usual:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:04Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:70de9b6ffec44281a1b6a2c7",
+        "source:3aa0754be539b32dcf3307e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d1f652fd41ee151872a45ac",
+        "surface:acb44b993cc8166cb614145e"
+      ],
+      "rationale": "The matched bUSD0 bond, rather than USD0 Alpha, has a documented USD0 redemption entitlement and fixed maturity. The two inspected current documentation surfaces publish no executable amount/limit, funded redemption facility or committed completed-payout SLA; maturity and conditional instant execution are not throughput."
+    },
+    {
+      "_order": 2001,
+      "id": "busd0-usual-queue-redeem-exit-cost-20261123",
+      "assetId": "busd0-usual",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:busd0-usual:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T22:42:00Z",
+      "reviewer": "Pharos 2026-11-23 unknowns assessment (busd0-usual)",
+      "sourcesRefs": [
+        "source:2d7ad096949821a5d71f2765",
+        "source:048c653455688f061302704d",
+        "source:bf64e01328933ca4095f9ad2",
+        "source:3ac936034d6e53d44ff6fb99"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32344f93dcfd49f7f144f272",
+        "surface:aa3705cd206367e46f354309",
+        "surface:3dec53c15dc152247c616aeb",
+        "surface:e4ae5bb24c525916631546d1",
+        "surface:834dd15b6ff316448da8c12d",
+        "surface:a0b26d43eb09a0aa87cb3440",
+        "surface:8d04a47d716dc455e96ef27d",
+        "surface:85fdae86c9a7f9581e252f40",
+        "surface:9c65a2f26310ef3855321982",
+        "surface:91eccd33e90993e58e1c1f2f",
+        "surface:e9e924550ede844e1250eec6",
+        "surface:4d54d144b87c8b85697c1974"
+      ],
+      "rationale": "No deterministic all-holder pre-maturity exit cost or fee ceiling is published for the modeled bUSD0 par redemption route (redemption:busd0-usual:queue-redeem). Pinned Ethereum reads at block 26480750 (2026-11-23T22:13:35Z, hash 0x6404a0db1b8fd051ed64d619b1592e7ca4e916b5af51daa83e77418d0fb99282) and verified Usd0PP implementation 0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b confirm that standalone _unwrap() at 0 bps reverts BondNotFinished() until getEndTime() = 1844335800 (2028-06-11T11:30:00Z). Pre-maturity par exit via reconstruct() charges 0 bps protocol fee but requires burning equal rt-bUSD0 (0x82dca22b48b14de38ccf83b03330120c4b8acfe9, totalSupply 790,147.11 vs. 498,709,358.08 bUSD0; legacy USD0++ holders migrated without retroactive rt-bUSD0), and Usual does not publish a primary price or fee ceiling for rt-bUSD0 — the bUSD0 fact sheet (2026-02-16) states verbatim: \"The cost of early exit is determined by the secondary market price of rt-bUSD0.\" On the same contract, the permissionless USUAL-burn early-exit leg unlockUSD0ppWithUsual remains live at the pin (getDurationCostFactor() = 730, getUsualDistributionPerUsd0pp() = 2941095890410959, calculateRequiredUsual(1e18) = 2147000000000000070, or ~2.147 USUAL per bUSD0; getAccumulatedFees() = 0), but its cost is USUAL-denominated with governance-set parameters and is described by the fact sheet as replaced under UIP-12, so it publishes no deterministic USD cost bound either; unwrapWithCap (USD0PP_CAPPED_UNWRAP_ROLE) and unwrapPegMaintainer (PEG_MAINTAINER_UNLIMITED_ROLE) are role-gated rather than all-holder routes. The separate governance-set floor leg (unlockUsd0ppFloorPrice, getFloorPrice() = 0.92e18, 800 bps haircut) is excluded from the modeled route. None of the inspected Usual documentation surfaces (bUSD0 fact sheet, bUSD0 product docs, FAQ, deposits and withdrawals, liquidity risk, terms of service, or contract deployments) publishes an all-holder pre-maturity par-exit cost schedule."
+    },
+    {
+      "_order": 2090,
+      "id": "nd2-20261106-busd0-usual-liquidityHorizon-1",
+      "assetId": "busd0-usual",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0f8b70954494609ef030ac95",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:3877eebbfad906e051e47631",
+        "source:c78f540675c5ec315b9f777b",
+        "source:1281b28c7f448a42385c5545"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d1f652fd41ee151872a45ac",
+        "surface:acb44b993cc8166cb614145e",
+        "surface:e0e7b0aaecbaff844fa5430a"
+      ],
+      "rationale": "The exact Locked USD0 exposure is bUSD0's issuer-documented one-for-one USD0 position. Sources publish USD0 delivery at maturity, early recombination and market-dependent exits, but no maximum for realizing the complete position into final USD. The USD0/RWA five-business-day eligibility rule is not the combined bUSD0 path."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2723,
+      "id": "source:70de9b6ffec44281a1b6a2c7",
+      "value": {
+        "url": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": null,
+        "location": "Key Facts, redemption cycle",
+        "excerpt": "Instant on-chain redemption, subject to protocol and liquidity conditions.",
+        "assertion": "The exact bUSD0 product has maturity redemption into USD0 and earlier redemption through recombination; execution remains conditional."
+      }
+    },
+    {
+      "_order": 2724,
+      "id": "source:3aa0754be539b32dcf3307e1",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0",
+        "observedAt": "2026-11-06T19:14:04Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Key Risks, maturity concentration",
+        "excerpt": "mass redemption could create liquidity pressure",
+        "assertion": "The Usual DAO fact sheet identifies bUSD0, June 11, 2028 maturity and redemption-concentration risk without numerical processing capacity."
+      }
+    },
+    {
+      "_order": 2952,
+      "id": "source:3877eebbfad906e051e47631",
+      "value": {
+        "url": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": null,
+        "location": "Redeeming bUSD0; Risks",
+        "excerpt": "Instant on-chain redemption, subject to protocol and liquidity conditions.",
+        "assertion": "Documents the locked USD0 bond and conditional primary exit without a maximum end-to-end final-USD realization interval."
+      }
+    },
+    {
+      "_order": 2953,
+      "id": "source:c78f540675c5ec315b9f777b",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Explicit last-updated date; Minting & Redemption; Key Risks",
+        "excerpt": "2026-02-16",
+        "assertion": "The dated factsheet states maturity redemption into USD0, early recombination, and liquidity pressure; it does not state a whole-position final-USD deadline."
+      }
+    },
+    {
+      "_order": 2954,
+      "id": "source:1281b28c7f448a42385c5545",
+      "value": {
+        "url": "https://help.usual.money/en/articles/14686790-liquidity-risk",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": "2026-04-20",
+        "location": "Liquidity risk by product; bUSD0 and USD0 rows",
+        "excerpt": "Via rt-bUSD0 recombination or at maturity",
+        "assertion": "The April 20 article describes an indirect bUSD0 off-ramp and an exchange-dependent USD0 fiat route without an overall completion bound."
+      }
+    },
+    {
+      "_order": 3021,
+      "id": "source:2d7ad096949821a5d71f2765",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-23T22:39:58Z",
+        "datumAsOf": "2026-11-23T22:13:35Z",
+        "location": "Ethereum block 26480750 (hash 0x6404a0db1b8fd051ed64d619b1592e7ca4e916b5af51daa83e77418d0fb99282): bUSD0 proxy 0x35d8949372d46b7a3d5a56006ae77b215fc69bc0 and rt-bUSD0 0x82dca22b48b14de38ccf83b03330120c4b8acfe9",
+        "excerpt": "impl=0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b; usd0=0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5; rtusd0=0x82dca22b48b14de38ccf83b03330120c4b8acfe9; getStartTime()=1718105400 (2024-06-11T11:30:00Z); getEndTime()=1844335800 (2028-06-11T11:30:00Z); getFloorPrice()=920000000000000000 (0.92e18); paused()=false; bUSD0.totalSupply()=498709358.08; rt-bUSD0.totalSupply()=790147.11",
+        "assertion": "Pinned Ethereum state confirms bUSD0 maturity is 2028-06-11T11:30:00Z (1844335800), floor price is 0.92 USD0 (800 bps haircut on the excluded floor leg), and rt-bUSD0 supply (790,147.11) covers only a small fraction of bUSD0 supply (498,709,358.08)."
+      }
+    },
+    {
+      "_order": 3022,
+      "id": "source:048c653455688f061302704d",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b",
+        "observedAt": "2026-11-23T22:39:58Z",
+        "datumAsOf": null,
+        "location": "Usd0PP.sol: reconstruct, _unwrap, unlockUsd0ppFloorPrice",
+        "excerpt": "function reconstruct(uint256 amountUsd0pp, address assetRecipient) ... _burn(msg.sender, amountUsd0pp); $.rtusd0.burnFrom(msg.sender, amountUsd0pp); $.usd0.safeTransfer(assetRecipient, amountUsd0pp); ... function _unwrap(address assetRecipient) ... if (block.timestamp < $.bondStart + BOND_DURATION_FOUR_YEAR) { revert BondNotFinished(); }",
+        "assertion": "Verified Usd0PP source confirms standalone _unwrap() at 0 bps reverts BondNotFinished() before getEndTime(), pre-maturity par exit via reconstruct() requires burning equal rt-bUSD0 alongside bUSD0, and unlockUsd0ppFloorPrice() applies the separate governance-set floorPrice haircut."
+      }
+    },
+    {
+      "_order": 3023,
+      "id": "source:bf64e01328933ca4095f9ad2",
+      "value": {
+        "url": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0.md",
+        "observedAt": "2026-11-23T22:39:19Z",
+        "datumAsOf": "2026-02-16",
+        "location": "Minting & Redemption (Early Redemption Before Maturity); Fees",
+        "excerpt": "Both the bond position and the early-exit right must be presented together. The cost of early exit is determined by the secondary market price of rt-bUSD0.",
+        "assertion": "The Usual bUSD0 fact sheet explicitly states that early-exit cost is determined by the secondary market price of rt-bUSD0 and publishes no fixed or capped all-holder pre-maturity exit cost schedule."
+      }
+    },
+    {
+      "_order": 3024,
+      "id": "source:3ac936034d6e53d44ff6fb99",
+      "value": {
+        "url": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0.md",
+        "observedAt": "2026-11-23T22:39:19Z",
+        "datumAsOf": null,
+        "location": "UIP-12 migration; Redeeming bUSD0",
+        "excerpt": "Because rt-bUSD0 was not issued retroactively, migrated users can purchase rt-bUSD0 on the secondary market if they want early-exit optionality. ... Combine 1 bUSD0 + 1 rt-bUSD0 to redeem 1:1 into USD0. ... At maturity, you can redeem bUSD0 alone: 1 bUSD0 -> 1 USD0 (rt-bUSD0 not required).",
+        "assertion": "Usual bUSD0 product documentation confirms pre-maturity par exit requires recombining bUSD0 with rt-bUSD0 (which migrated holders must acquire on secondary markets) while standalone par redemption applies only at June 11, 2028 maturity, with no published all-holder early-exit cost bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3493,
+      "id": "surface:6d1f652fd41ee151872a45ac",
+      "value": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0"
+    },
+    {
+      "_order": 3494,
+      "id": "surface:acb44b993cc8166cb614145e",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0"
+    },
+    {
+      "_order": 3622,
+      "id": "surface:e0e7b0aaecbaff844fa5430a",
+      "value": "https://help.usual.money/en/articles/14686790-liquidity-risk"
+    },
+    {
+      "_order": 3679,
+      "id": "surface:aa3705cd206367e46f354309",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x35d8949372d46b7a3d5a56006ae77b215fc69bc0"
+    },
+    {
+      "_order": 3680,
+      "id": "surface:3dec53c15dc152247c616aeb",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x9f2bd21bf8012fce0d5845537c1deff3a89bc85b"
+    },
+    {
+      "_order": 3681,
+      "id": "surface:e4ae5bb24c525916631546d1",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x82dca22b48b14de38ccf83b03330120c4b8acfe9"
+    },
+    {
+      "_order": 3682,
+      "id": "surface:834dd15b6ff316448da8c12d",
+      "value": "https://docs.usual.money/resources-and-ecosystem/fact-sheets/usual-products/busd0.md"
+    },
+    {
+      "_order": 3683,
+      "id": "surface:a0b26d43eb09a0aa87cb3440",
+      "value": "https://docs.usual.money/usual-products/yield-products/usd-products/bond-usd0.md"
+    },
+    {
+      "_order": 3684,
+      "id": "surface:8d04a47d716dc455e96ef27d",
+      "value": "https://docs.usual.money/llms.txt"
+    },
+    {
+      "_order": 3685,
+      "id": "surface:85fdae86c9a7f9581e252f40",
+      "value": "https://docs.usual.money/usual-products/deposits-and-withdrawals.md"
+    },
+    {
+      "_order": 3686,
+      "id": "surface:9c65a2f26310ef3855321982",
+      "value": "https://docs.usual.money/start-here/faq.md"
+    },
+    {
+      "_order": 3687,
+      "id": "surface:91eccd33e90993e58e1c1f2f",
+      "value": "https://docs.usual.money/resources-and-ecosystem/legal-documentation/terms-of-services.md"
+    },
+    {
+      "_order": 3688,
+      "id": "surface:e9e924550ede844e1250eec6",
+      "value": "https://docs.usual.money/resources-and-ecosystem/risk-policy/third-party-risk/liquidity-risk.md"
+    },
+    {
+      "_order": 3689,
+      "id": "surface:4d54d144b87c8b85697c1974",
+      "value": "https://tech.usual.money/smart-contracts/contract-deployments.md"
+    }
+  ]
+}

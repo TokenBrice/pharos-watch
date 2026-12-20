@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 131,
+      "assetId": "cusdo-openeden",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "OpenEden cUSDO documentation (non-rebasing USDO wrapper compounding through price accrual; wrap and unwrap at any time)",
+          "url": "https://docs.openeden.com/usdo/cusdo-token"
+        },
+        {
+          "label": "OpenEden USDO user agreement (holder claims limited to Segregated Account USDO; contractual redemption right)",
+          "url": "https://drive.google.com/file/d/19FbyzUxqMpc7Boh7VtF1Oim_L8SqWlYf/view"
+        },
+        {
+          "label": "OpenEden USDO risk disclosure (reserve loss risk; no deposit insurance)",
+          "url": "https://docs.openeden.com/usdo/risks"
+        },
+        {
+          "label": "OpenEden USDO reserves disclosure",
+          "url": "https://docs.openeden.com/usdo/introduction/usdo-reserves"
+        },
+        {
+          "label": "OpenEden USDO reserve-asset list",
+          "url": "https://docs.openeden.com/usdo/usdo-token/reserve-assets"
+        },
+        {
+          "label": "OpenEden USDO introduction and fixed-value/rebase design",
+          "url": "https://docs.openeden.com/usdo/introduction"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for pinned cUSDO ERC-4626 reads at block 25,638,061",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "lossRecoveryDesign": {
+          "quality": "weak"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        }
+      },
+      "notes": "cUSDO is OpenEden's non-rebasing wrapper of USDO, convertible at any time through the wrapper contract, so its mechanism and recovery design are USDO's. The binding USDO user agreement limits holder claims to Segregated Account USDO, provides no sponsor or general-account recourse after that pool is exhausted, grants a contractual redemption right rather than ownership of reserve assets, fulfills redemptions FIFO by liquidating reserve assets, and the risk disclosure acknowledges reserve loss or inaccessibility with no deposit insurance. Loss recovery design is therefore weak: the segregated pool is the sole recovery source and no recapitalization or protective loss waterfall is promised. Fund claim and seniority, NAV valuation, and duration and liquidity are deliberately left uncurated for cUSDO itself: the wrapper adds no claim or valuation mechanics beyond USDO, the USDO-side review did not establish an independently administered NAV method or a current attested maturity and liquidity table for the USDO reserve, and no newer USDO-side evidence was reviewed in this pass. 2026-07-29 preparation-only candidate: durationAndLiquidity=known/limited, fundClaimAndSeniority=known/limited, navValuation=known/limited. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed."
+    }
+  ]
+}

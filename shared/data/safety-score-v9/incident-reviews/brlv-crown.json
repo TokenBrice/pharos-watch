@@ -1,0 +1,459 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 456,
+      "reviewId": "j18brlv-brlv-crown-4ee9e9e6dc2b96038ddd-20261011",
+      "assetId": "brlv-crown",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c000000000000000000000f4371867ae9754ce",
+        "controlIds": [
+          "brlv-tempo-router-default-admin",
+          "brlv-tempo-tip20-admin",
+          "brlv-tempo-tip20-issuer"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1779904933,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:02fa67c621371ca28bc069cb",
+        "surface:159eb375824524cd13777516",
+        "surface:0a678d5e4dcff7ff938c028c",
+        "surface:5b11f5ef478c52c20e442d83",
+        "surface:fb7eb930d55508482e058dad",
+        "surface:94e7af5bec868bf52830d645"
+      ],
+      "sourcesRefs": [
+        "source:21f9d4cd900db0222312a844",
+        "source:19134cac174cf5e9d29089ea",
+        "source:51dd6f9c146ac8e49c5463aa",
+        "source:592bf63c358d435d2ababdd9",
+        "source:70691adaaf63be1b42d22e71",
+        "source:636c86a323f5d55d57dc9e2d",
+        "source:2618da7cdac92e948cc89177",
+        "source:e37079a928363c98b8bfc46c"
+      ]
+    },
+    {
+      "_order": 457,
+      "reviewId": "j18brlv-brlv-crown-627ab9d3e317f7bf56a4-20261011",
+      "assetId": "brlv-crown",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xd2047ebdb205ee6862b69ae9fb3501652cc97d36",
+        "controlIds": [
+          "brlv-base-canonical-gateway",
+          "brlv-base-canonical-gateway-burner-role",
+          "brlv-base-canonical-gateway-config-role",
+          "brlv-base-canonical-gateway-default-admin",
+          "brlv-base-canonical-gateway-minter-role",
+          "brlv-base-rewards-default-admin",
+          "brlv-base-rewards-remote-claims",
+          "brlv-base-rewards-upgrade-role"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1751558417,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:02fa67c621371ca28bc069cb",
+        "surface:159eb375824524cd13777516",
+        "surface:0a678d5e4dcff7ff938c028c",
+        "surface:5b11f5ef478c52c20e442d83",
+        "surface:f8e5c29c59aedf48c7156fe5",
+        "surface:f15181f1436fefdacc165cfc",
+        "surface:0667ab10fca2c3f3a6e6b2aa",
+        "surface:77d387700b4b9691fa767a8c"
+      ],
+      "sourcesRefs": [
+        "source:21f9d4cd900db0222312a844",
+        "source:56590f7bb6811d540e9cbb68",
+        "source:fe7f7bac572447e8478c5ac3",
+        "source:498d86ae2e7c97f37c522ae2",
+        "source:2feb393cba58f709fbd0fccb",
+        "source:d77ffaba2ad416f1dd9bc798",
+        "source:4cd41f14723e8b48d9f0623a",
+        "source:8fc4a35fe7bff574d14da073",
+        "source:b8819a6dbb761e22aa4877a8",
+        "source:592bf63c358d435d2ababdd9",
+        "source:70691adaaf63be1b42d22e71",
+        "source:e37079a928363c98b8bfc46c"
+      ]
+    },
+    {
+      "_order": 458,
+      "reviewId": "j18brlv-brlv-crown-7731a0249e55f2f8ccc8-20261011",
+      "assetId": "brlv-crown",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd7ca0e2c36d647446b782d1b72308e598373e2f5",
+        "controlIds": [
+          "brlv-ethereum-bridged-burner",
+          "brlv-ethereum-bridged-default-admin",
+          "brlv-ethereum-bridged-minter"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1766162843,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:02fa67c621371ca28bc069cb",
+        "surface:159eb375824524cd13777516",
+        "surface:0a678d5e4dcff7ff938c028c",
+        "surface:5b11f5ef478c52c20e442d83",
+        "surface:f527cf846b643269750a6437",
+        "surface:244c809dcc90d95a482613e1"
+      ],
+      "sourcesRefs": [
+        "source:640eb2f0b71c7adda97f76e9",
+        "source:21f9d4cd900db0222312a844",
+        "source:592bf63c358d435d2ababdd9",
+        "source:76fdca9431186b29eab60695",
+        "source:7c67ec7c6babf3534b014044",
+        "source:1e9e5d7877edf63322032562",
+        "source:70691adaaf63be1b42d22e71",
+        "source:e37079a928363c98b8bfc46c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2372,
+      "id": "source:21f9d4cd900db0222312a844",
+      "value": {
+        "label": "Complete DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "All text fields; issuer/asset/rail and chain terms",
+        "excerpt": "No Crown/BRLV/BRSRV/USSD/Frax exact match. Harmony2022/2026 and Kelp2026 retained as unrelated or unresolved rail leads."
+      }
+    },
+    {
+      "_order": 2373,
+      "id": "source:19134cac174cf5e9d29089ea",
+      "value": {
+        "label": "Tempo exact token transaction API",
+        "url": "https://api.tempo.xyz/v1/tokens/0x20c000000000000000000000f4371867ae9754ce/transactions?order=asc",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Four displayed transactions, nextCursor=null",
+        "excerpt": "Exact TIP20 creation receipt names this token at block22227631, 2026-05-27T18:02:13Z. Bounded exact token transaction API displays four May27 transfer-policy/role configuration transactions, nextCursor=null; address UI remained Loading and its apparent Paused labels were placeholders, not state evidence. Pinned paused()=false and transferPolicyId=549 at Block43604461/hash0x4dd3ebf076d5273a546bbdef1b9b0adb02d4d2e6a4d87d1b2a73e62c67f70477/time2026-10-11T07:16:11Z. TIP403 policyData549 returns blacklist type1/admin0x6eebafd70486f03c17287673f08b79c696ee5f2e; isAuthorized(549,0x239d4a24efa36a8987b86184c080ace26b3a8968)=true. This is bounded current state and named API observations, not proof of all-account authorization or lifetime absence."
+      }
+    },
+    {
+      "_order": 2374,
+      "id": "source:51dd6f9c146ac8e49c5463aa",
+      "value": {
+        "label": "Exact Tempo TIP20 creation receipt",
+        "url": "https://api.tempo.xyz/v1/transactions/0x09af3be53ffd4f423961870136c5b4a2f6739f127a51bb19d939a92fad1908c9/receipt",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Factory TokenCreated and RoleMembershipUpdated logs",
+        "excerpt": "Successful receipt names exact BRLV TIP20; block22227631, timestamp2026-05-27T18:02:13Z."
+      }
+    },
+    {
+      "_order": 2375,
+      "id": "source:592bf63c358d435d2ababdd9",
+      "value": {
+        "label": "Crown BRLV issuer technical disclosure",
+        "url": "https://docs.crown-brlv.com/whitepaper.md",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Sections5.1-5.2",
+        "excerpt": "Issuer lists exact three tokens, Base canonical gateway and rewards; multichain uses issuer-attestor mint/burn."
+      }
+    },
+    {
+      "_order": 2376,
+      "id": "source:70691adaaf63be1b42d22e71",
+      "value": {
+        "label": "Rekt current feed and indexed exact terms",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Home feed and bounded issuer/asset searches",
+        "excerpt": "No exact BRLV incident identified. Search/index bounds are explicit; no lifetime proof claimed."
+      }
+    },
+    {
+      "_order": 2377,
+      "id": "source:636c86a323f5d55d57dc9e2d",
+      "value": {
+        "label": "Pinned Tempo emergency and policy reads",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-10-11T07:21:17.698Z",
+        "location": "Block43604461/hash0x4dd3ebf076d5273a546bbdef1b9b0adb02d4d2e6a4d87d1b2a73e62c67f70477/time2026-10-11T07:16:11Z",
+        "excerpt": "Exact TIP20 creation receipt names this token at block22227631, 2026-05-27T18:02:13Z. Bounded exact token transaction API displays four May27 transfer-policy/role configuration transactions, nextCursor=null; address UI remained Loading and its apparent Paused labels were placeholders, not state evidence. Pinned paused()=false and transferPolicyId=549 at Block43604461/hash0x4dd3ebf076d5273a546bbdef1b9b0adb02d4d2e6a4d87d1b2a73e62c67f70477/time2026-10-11T07:16:11Z. TIP403 policyData549 returns blacklist type1/admin0x6eebafd70486f03c17287673f08b79c696ee5f2e; isAuthorized(549,0x239d4a24efa36a8987b86184c080ace26b3a8968)=true. This is bounded current state and named API observations, not proof of all-account authorization or lifetime absence."
+      }
+    },
+    {
+      "_order": 2378,
+      "id": "source:2618da7cdac92e948cc89177",
+      "value": {
+        "label": "Tempo TIP403 specification",
+        "url": "https://tempo.xyz/developers/docs/protocol/tip403/spec",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Policy types and registry interface",
+        "excerpt": "policyType1=BLACKLIST; policy0 always-reject,1 always-allow; custom policies may restrict individual accounts."
+      }
+    },
+    {
+      "_order": 2379,
+      "id": "source:e37079a928363c98b8bfc46c",
+      "value": {
+        "label": "Crown newsroom searched",
+        "url": "https://www.crown-brlv.com/en/newsroom/",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Newsroom and bounded site-index discovery",
+        "excerpt": "Reader body is only Newsroom/navigation; no complete announcement archive asserted. Indexed exact asset/bridge/incident search disclosed no matching notice."
+      }
+    },
+    {
+      "_order": 2380,
+      "id": "source:56590f7bb6811d540e9cbb68",
+      "value": {
+        "label": "Pinned Base token/controller emergency state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:23:22.031Z",
+        "location": "Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z",
+        "excerpt": "Reused exact token API50 displayed Transfer/TransferWithMultiplier rows with pagination at original observation05:57Z; retrieved gateway events show BridgedMintRequested/BridgedBurnCompleted/ChainConfigSet/RoleGranted/Initialized/Upgraded, no decoded Pause/ChainDisabled label in this bounded page. Rewards page shows ordinary RewardsClaimed; not exhaustive history. At Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z exact canonical token paused()=false (verified implementation includes BRLY pause), gateway paused()=false and rewards paused()=false; underlying BRLY isBlocked(gateway/rewards)=false. isChainEnabled for displayed domains0x12b32041778148c18de6f428fe8f3d8a20d38ba4ed58276f5de2ee45a3128a5b and0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1 is true for both. No all-peer census or timeless absence asserted."
+      }
+    },
+    {
+      "_order": 2381,
+      "id": "source:fe7f7bac572447e8478c5ac3",
+      "value": {
+        "label": "Exact BRLVRewards events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5315c03f8cf027d1b67dac72ef9eec8988d80f88/logs",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Bounded Blockscout event page",
+        "excerpt": "Displayed RewardsClaimed ordinary operations; bounded page only."
+      }
+    },
+    {
+      "_order": 2382,
+      "id": "source:498d86ae2e7c97f37c522ae2",
+      "value": {
+        "label": "Exact BRLVCanonicalGateway events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x7e0d3f1a390209d87d9e1425d03066eb567a9844/logs",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "Bounded Blockscout event page",
+        "excerpt": "Reused exact token API50 displayed Transfer/TransferWithMultiplier rows with pagination at original observation05:57Z; retrieved gateway events show BridgedMintRequested/BridgedBurnCompleted/ChainConfigSet/RoleGranted/Initialized/Upgraded, no decoded Pause/ChainDisabled label in this bounded page. Rewards page shows ordinary RewardsClaimed; not exhaustive history. At Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z exact canonical token paused()=false (verified implementation includes BRLY pause), gateway paused()=false and rewards paused()=false; underlying BRLY isBlocked(gateway/rewards)=false. isChainEnabled for displayed domains0x12b32041778148c18de6f428fe8f3d8a20d38ba4ed58276f5de2ee45a3128a5b and0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1 is true for both. No all-peer census or timeless absence asserted."
+      }
+    },
+    {
+      "_order": 2383,
+      "id": "source:2feb393cba58f709fbd0fccb",
+      "value": {
+        "label": "Base exact token displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Retained I18UKTBLb practical-surfaces",
+        "excerpt": "50 Transfer/TransferWithMultiplier rows; pagination present."
+      }
+    },
+    {
+      "_order": 2384,
+      "id": "source:d77ffaba2ad416f1dd9bc798",
+      "value": {
+        "label": "Canonical BRLV current verified implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1750731729b27cfd00ea55Bc61E9Dcfade2273F3",
+        "observedAt": "2026-10-11T07:23:22.031Z",
+        "location": "paused override",
+        "excerpt": "paused() returns BRLY.paused() OR local Pausable state; transfer checks BRLY account blocklist."
+      }
+    },
+    {
+      "_order": 2385,
+      "id": "source:4cd41f14723e8b48d9f0623a",
+      "value": {
+        "label": "Verified BRLVRewards implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x6818B4b2c3Cc572726aed81A836B5E069519AD0A",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "remote-domain mint branch",
+        "excerpt": "Rewards routes to gateway bridgedSharesMint and is guarded by whenNotPaused; exposes paused()."
+      }
+    },
+    {
+      "_order": 2386,
+      "id": "source:8fc4a35fe7bff574d14da073",
+      "value": {
+        "label": "Verified BRLVCanonicalGateway implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc25F26268C634057611151E76b4E8a3b51A35688",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "pause and destination functions",
+        "excerpt": "Mint/burn protected by whenNotPaused and enabled chain config; exposes paused() and isChainEnabled(bytes32)."
+      }
+    },
+    {
+      "_order": 2387,
+      "id": "source:b8819a6dbb761e22aa4877a8",
+      "value": {
+        "label": "Base BRLV creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xac911f6bf2dbf8165a02cb6af277402311d897cf25b593523f1aec6da7de66dd",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Retained I18UKTBL creation evidence",
+        "excerpt": "Successful exact canonical token creation block32384535,2025-07-03T16:00:17Z."
+      }
+    },
+    {
+      "_order": 2388,
+      "id": "source:640eb2f0b71c7adda97f76e9",
+      "value": {
+        "label": "Pinned exact relayer token emergency reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T07:17:57.818Z",
+        "location": "Block26166573/hash0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc/time2026-10-11T03:39:11Z",
+        "excerpt": "Retained exact token event API42 rows contains BridgedBurnRequested/BridgedMintCompleted/Initialized/RoleGranted/Transfer/Upgraded, no pagination and no decoded pause/blocklist event among displayed rows, observed05:57Z. Verified bridgedBRLV implementation exposes paused() and isBlocked(address). Exact proxy paused()=false and isBlocked(relayer0x039b419dafc801c3e375046efabd00813b0c48b6)=false at Block26166573/hash0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc/time2026-10-11T03:39:11Z. No all-account blocklist or lifetime census claim."
+      }
+    },
+    {
+      "_order": 2389,
+      "id": "source:76fdca9431186b29eab60695",
+      "value": {
+        "label": "Exact Ethereum bridgedBRLV displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd7ca0e2c36d647446b782d1b72308e598373e2f5/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Retained I18UKTBLb practical-surfaces",
+        "excerpt": "Retained exact token event API42 rows contains BridgedBurnRequested/BridgedMintCompleted/Initialized/RoleGranted/Transfer/Upgraded, no pagination and no decoded pause/blocklist event among displayed rows, observed05:57Z. Verified bridgedBRLV implementation exposes paused() and isBlocked(address). Exact proxy paused()=false and isBlocked(relayer0x039b419dafc801c3e375046efabd00813b0c48b6)=false at Block26166573/hash0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc/time2026-10-11T03:39:11Z. No all-account blocklist or lifetime census claim."
+      }
+    },
+    {
+      "_order": 2390,
+      "id": "source:7c67ec7c6babf3534b014044",
+      "value": {
+        "label": "Verified Ethereum bridgedBRLV implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x57323Db6d883811C17877d075e05AD9E2ED41519",
+        "observedAt": "2026-10-11T07:21:24Z",
+        "location": "pause and blocklist hooks",
+        "excerpt": "Mint uses MINTER_ROLE; token transfer hook checks isBlocked(from/to) and paused(). Exposes paused()/isBlocked(address)."
+      }
+    },
+    {
+      "_order": 2391,
+      "id": "source:1e9e5d7877edf63322032562",
+      "value": {
+        "label": "Ethereum bridgedBRLV creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xb661b88706341ee2846330f9e3866bd2715b78f00404d5a7c2568651d219e7c4",
+        "observedAt": "2026-10-11T01:47:57.008Z",
+        "location": "Retained I18UKTBL creation evidence",
+        "excerpt": "Successful exact token creation block24047931,2025-12-19T16:47:23Z."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1192,
+      "id": "surface:02fa67c621371ca28bc069cb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.crown-brlv.com/en/newsroom/",
+        "finding": "Issuer newsroom returned heading/navigation only. Bounded site-indexed BRLV plus bridge/incident/pause/exploit searches found no exact incident notice; retrieved issuer whitepaper confirms all three deployments and custom issuer-attestor model. No complete issuer archive claimed."
+      }
+    },
+    {
+      "_order": 1193,
+      "id": "surface:159eb375824524cd13777516",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.crown-brlv.com/whitepaper.md",
+        "finding": "Retrieved March2026 whitepaper sections5.1-5.2, exact Base/Ethereum/Tempo addresses plus canonical gateway/rewards. Searched bounded issuer disclosures for bridge/chain adverse notices; found no known exact-control incident. Architecture/audit assertions alone do not certify absence."
+      }
+    },
+    {
+      "_order": 1194,
+      "id": "surface:0a678d5e4dcff7ff938c028c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text searched complete DefiLlama feed and bounded Rekt feed/indexed exact-term searches for Crown/BRLV, asset, issuer, custom rail and Ethereum/Base/Tempo. No exact-control incident identified. Chain-name hits concern other protocols; missing labels are not a guarantee of absence."
+      }
+    },
+    {
+      "_order": 1195,
+      "id": "surface:5b11f5ef478c52c20e442d83",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current feed and bounded indexed Crown/BRLV incident searches. No exact BRLV adverse event identified; not an exhaustive Rekt census."
+      }
+    },
+    {
+      "_order": 1196,
+      "id": "surface:fb7eb930d55508482e058dad",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.tempo.xyz/v1/tokens/0x20c000000000000000000000f4371867ae9754ce/transactions?order=asc",
+        "finding": "Exact TIP20 creation receipt names this token at block22227631, 2026-05-27T18:02:13Z. Bounded exact token transaction API displays four May27 transfer-policy/role configuration transactions, nextCursor=null; address UI remained Loading and its apparent Paused labels were placeholders, not state evidence. Pinned paused()=false and transferPolicyId=549 at Block43604461/hash0x4dd3ebf076d5273a546bbdef1b9b0adb02d4d2e6a4d87d1b2a73e62c67f70477/time2026-10-11T07:16:11Z. TIP403 policyData549 returns blacklist type1/admin0x6eebafd70486f03c17287673f08b79c696ee5f2e; isAuthorized(549,0x239d4a24efa36a8987b86184c080ace26b3a8968)=true. This is bounded current state and named API observations, not proof of all-account authorization or lifetime absence."
+      }
+    },
+    {
+      "_order": 1197,
+      "id": "surface:94e7af5bec868bf52830d645",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Exact TIP20 creation receipt names this token at block22227631, 2026-05-27T18:02:13Z. Bounded exact token transaction API displays four May27 transfer-policy/role configuration transactions, nextCursor=null; address UI remained Loading and its apparent Paused labels were placeholders, not state evidence. Pinned paused()=false and transferPolicyId=549 at Block43604461/hash0x4dd3ebf076d5273a546bbdef1b9b0adb02d4d2e6a4d87d1b2a73e62c67f70477/time2026-10-11T07:16:11Z. TIP403 policyData549 returns blacklist type1/admin0x6eebafd70486f03c17287673f08b79c696ee5f2e; isAuthorized(549,0x239d4a24efa36a8987b86184c080ace26b3a8968)=true. This is bounded current state and named API observations, not proof of all-account authorization or lifetime absence."
+      }
+    },
+    {
+      "_order": 1198,
+      "id": "surface:f8e5c29c59aedf48c7156fe5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd2047ebdb205ee6862b69ae9fb3501652cc97d36/logs",
+        "finding": "Reused exact token API50 displayed Transfer/TransferWithMultiplier rows with pagination at original observation05:57Z; retrieved gateway events show BridgedMintRequested/BridgedBurnCompleted/ChainConfigSet/RoleGranted/Initialized/Upgraded, no decoded Pause/ChainDisabled label in this bounded page. Rewards page shows ordinary RewardsClaimed; not exhaustive history. At Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z exact canonical token paused()=false (verified implementation includes BRLY pause), gateway paused()=false and rewards paused()=false; underlying BRLY isBlocked(gateway/rewards)=false. isChainEnabled for displayed domains0x12b32041778148c18de6f428fe8f3d8a20d38ba4ed58276f5de2ee45a3128a5b and0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1 is true for both. No all-peer census or timeless absence asserted."
+      }
+    },
+    {
+      "_order": 1199,
+      "id": "surface:f15181f1436fefdacc165cfc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x7e0d3f1a390209d87d9e1425d03066eb567a9844/logs",
+        "finding": "Reused exact token API50 displayed Transfer/TransferWithMultiplier rows with pagination at original observation05:57Z; retrieved gateway events show BridgedMintRequested/BridgedBurnCompleted/ChainConfigSet/RoleGranted/Initialized/Upgraded, no decoded Pause/ChainDisabled label in this bounded page. Rewards page shows ordinary RewardsClaimed; not exhaustive history. At Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z exact canonical token paused()=false (verified implementation includes BRLY pause), gateway paused()=false and rewards paused()=false; underlying BRLY isBlocked(gateway/rewards)=false. isChainEnabled for displayed domains0x12b32041778148c18de6f428fe8f3d8a20d38ba4ed58276f5de2ee45a3128a5b and0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1 is true for both. No all-peer census or timeless absence asserted."
+      }
+    },
+    {
+      "_order": 1200,
+      "id": "surface:0667ab10fca2c3f3a6e6b2aa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5315c03f8cf027d1b67dac72ef9eec8988d80f88/logs",
+        "finding": "Bounded exact reward event page shows ordinary RewardsClaimed; current pause false pinned with gateway and token."
+      }
+    },
+    {
+      "_order": 1201,
+      "id": "surface:77d387700b4b9691fa767a8c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Reused exact token API50 displayed Transfer/TransferWithMultiplier rows with pagination at original observation05:57Z; retrieved gateway events show BridgedMintRequested/BridgedBurnCompleted/ChainConfigSet/RoleGranted/Initialized/Upgraded, no decoded Pause/ChainDisabled label in this bounded page. Rewards page shows ordinary RewardsClaimed; not exhaustive history. At Block52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z exact canonical token paused()=false (verified implementation includes BRLY pause), gateway paused()=false and rewards paused()=false; underlying BRLY isBlocked(gateway/rewards)=false. isChainEnabled for displayed domains0x12b32041778148c18de6f428fe8f3d8a20d38ba4ed58276f5de2ee45a3128a5b and0xfc75aee1e37da5cf86eb3eb80408060d947f30118a282b71c82ccbec47e090c1 is true for both. No all-peer census or timeless absence asserted."
+      }
+    },
+    {
+      "_order": 1202,
+      "id": "surface:f527cf846b643269750a6437",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd7ca0e2c36d647446b782d1b72308e598373e2f5/logs",
+        "finding": "Retained exact token event API42 rows contains BridgedBurnRequested/BridgedMintCompleted/Initialized/RoleGranted/Transfer/Upgraded, no pagination and no decoded pause/blocklist event among displayed rows, observed05:57Z. Verified bridgedBRLV implementation exposes paused() and isBlocked(address). Exact proxy paused()=false and isBlocked(relayer0x039b419dafc801c3e375046efabd00813b0c48b6)=false at Block26166573/hash0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc/time2026-10-11T03:39:11Z. No all-account blocklist or lifetime census claim."
+      }
+    },
+    {
+      "_order": 1203,
+      "id": "surface:244c809dcc90d95a482613e1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Retained exact token event API42 rows contains BridgedBurnRequested/BridgedMintCompleted/Initialized/RoleGranted/Transfer/Upgraded, no pagination and no decoded pause/blocklist event among displayed rows, observed05:57Z. Verified bridgedBRLV implementation exposes paused() and isBlocked(address). Exact proxy paused()=false and isBlocked(relayer0x039b419dafc801c3e375046efabd00813b0c48b6)=false at Block26166573/hash0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc/time2026-10-11T03:39:11Z. No all-account blocklist or lifetime census claim."
+      }
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "entries": [
+    {
+      "_order": 428,
+      "id": "uw-pusd-plume-bffe4e68ad1f41ae",
+      "assetId": "pusd-plume",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R05)",
+      "sourcesRefs": [
+        "source:5cdb12f4e5d3586f829f9112"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:90470d2f0376996271c353f3",
+        "surface:39b9e73be9d18fbe70932a84",
+        "surface:0354d996e8796b48442d566b",
+        "surface:647ca44be387b7a9f819547b",
+        "surface:2860daa660cad2fed06af5ab",
+        "surface:b3e992f309ffdff3bb0b5da3",
+        "surface:858428aaea4d50640c24459f",
+        "surface:6df5d4b298427e3ccb276f1b",
+        "surface:eb9295723d86ae4a55d962c5",
+        "surface:82a163f038f688e99c4ee106"
+      ],
+      "rationale": "Exact pUSD economic-control asset/liability reconciliation cadence and complete liability inventory are not published in the reviewed issuer, BoringVault/accountant, audit/compliance and EO monitoring disclosures. Real-time collateral/exchange-rate monitoring and token supply readability alone do not establish the continuous whole-book reconciliation required here."
+    },
+    {
+      "_order": 2045,
+      "id": "xnd-20261106-pusd-plume-capacity",
+      "assetId": "pusd-plume",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:pusd-plume:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:6979adea79c5d5e95302684e",
+        "source:0f6f362a519eb06992da2eef"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:90470d2f0376996271c353f3",
+        "surface:39b9e73be9d18fbe70932a84"
+      ],
+      "rationale": "Plume documents its pUSD-to-USDC redemption flow and a descriptive up-to-12-hour timing note. The reviewed surfaces publish no executable amount, queue/epoch allowance or funded facility, and no amount-backed completion commitment. Reserve balances, par redeemability and mint/redeem marketing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 483,
+      "id": "source:5cdb12f4e5d3586f829f9112",
+      "value": {
+        "url": "https://www.plume.org/blog/nexus-eoracle",
+        "observedAt": "2026-10-03T23:00:54Z",
+        "datumAsOf": "2025-03-31",
+        "location": "Driving Innovation in the Plume Ecosystem",
+        "excerpt": "This solution provides real-time verification of backing assets and collateralization levels, ensuring ongoing stability and reliability of the pUSD ecosystem.",
+        "assertion": "Real-time collateral monitoring is disclosed; no exact whole-liability reconciliation procedure/cadence across both canonical deployments is supplied."
+      }
+    },
+    {
+      "_order": 2800,
+      "id": "source:6979adea79c5d5e95302684e",
+      "value": {
+        "url": "https://docs.plume.org/plume/tokens/plume-usd",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Redeem Plume USD",
+        "excerpt": "Redemptions can take upto 12 hours and may show up as pending",
+        "assertion": "Documents requests on Plume and Ethereum followed by USDC delivery; the descriptive timing note gives no executable amount or committed capacity."
+      }
+    },
+    {
+      "_order": 2801,
+      "id": "source:0f6f362a519eb06992da2eef",
+      "value": {
+        "url": "https://www.plume.org/pusd",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Redeem anytime and issuer statement",
+        "excerpt": "pUSD is issued and managed by Plume, redeemable 1:1 for USDC from reserves held transparently onchain.",
+        "assertion": "Identifies the Plume-managed pUSD-to-USDC route; the page discloses no quantified payout amount, facility size or guaranteed completion SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1247,
+      "id": "surface:39b9e73be9d18fbe70932a84",
+      "value": "https://www.plume.org/pusd"
+    },
+    {
+      "_order": 1248,
+      "id": "surface:0354d996e8796b48442d566b",
+      "value": "https://www.plume.org/blog/nexus-eoracle"
+    },
+    {
+      "_order": 1249,
+      "id": "surface:647ca44be387b7a9f819547b",
+      "value": "https://docs.nucleusearn.io/nucleus-architecture/vault-framework"
+    },
+    {
+      "_order": 1250,
+      "id": "surface:2860daa660cad2fed06af5ab",
+      "value": "https://blog.eo.app/eo-deploys-on-plume-mainnet-powering-top-dapps-in-the-rwa-ecosystem/"
+    },
+    {
+      "_order": 1251,
+      "id": "surface:b3e992f309ffdff3bb0b5da3",
+      "value": "https://docs.plume.org/plume/llms.txt"
+    },
+    {
+      "_order": 1252,
+      "id": "surface:858428aaea4d50640c24459f",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b"
+    },
+    {
+      "_order": 1253,
+      "id": "surface:6df5d4b298427e3ccb276f1b",
+      "value": "https://explorer.plume.org/api/v2/smart-contracts/0x16424edf021697e34b800e1d98857536b0f2287b"
+    },
+    {
+      "_order": 1254,
+      "id": "surface:eb9295723d86ae4a55d962c5",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd282fb66e56cf2873a75fbb2e15d785c5901c0b2"
+    },
+    {
+      "_order": 1255,
+      "id": "surface:82a163f038f688e99c4ee106",
+      "value": "https://explorer.plume.org/api/v2/smart-contracts/0x5766a40abfb8802303235a2f5f12a71ed84d4700"
+    }
+  ]
+}

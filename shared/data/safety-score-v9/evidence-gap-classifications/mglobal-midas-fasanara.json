@@ -1,0 +1,214 @@
+{
+  "entries": [
+    {
+      "_order": 813,
+      "id": "rs-095-mglobal-exit-settlement-20261029",
+      "assetId": "mglobal-midas-fasanara",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:mglobal-midas-fasanara:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "RS-095 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:70698a56838be2e7ea291115",
+        "source:786310c9bab9e06c168b75e9",
+        "source:60dcef47cff838582dc85c4e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c23d3da4c729ff04428bcb0a",
+        "surface:5e8aa490b5a34bf7a3b57c60",
+        "surface:233c4f8c11f7ae52e3f65d60",
+        "surface:b8ce99435d3f625e6fe71e45",
+        "surface:efd2b4b5f8e739a1b409ec40",
+        "surface:8591143a82c573b0c5de1056",
+        "surface:7a03655ffe55b0cc568934f4"
+      ],
+      "rationale": "No binding end-to-end maximum for the standard offchain redemption route is published. The issuer's own redemption documentation states a T+2 to T+X range that defers the exact timeframe to per-product offering documentation, and conditions completion on the next NAV price update, whose scheduling 'depends on the specific strategy and can span several days or weeks'. The only dated settlement term the issuer publishes for mGLOBAL governs replenishment of the separate instant-redemption facility and does not bound a standard request. The 2026-10-05 Wave-3 entry (uw-mglobal-midas-fasanara-bd81b8938a7559ef) still binds the retired route id 0db6a449-6523-4957-9f32-394212aff251; this entry supersedes it for the current route scope with observations taken 2026-10-29. No calendar-day SLA is asserted and inaccessible app surfaces are not treated as negative facts."
+    },
+    {
+      "_order": 1570,
+      "id": "rs-095-mglobal-reserve-composition-20261029",
+      "assetId": "mglobal-midas-fasanara",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "RS-095 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:2e9f519f697e65abc28f3c32",
+        "source:18b05e2c0d0cf3df732a95cb",
+        "source:dc081d93bfba64efbfa7c122"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c23d3da4c729ff04428bcb0a",
+        "surface:5e8aa490b5a34bf7a3b57c60",
+        "surface:233c4f8c11f7ae52e3f65d60",
+        "surface:b8ce99435d3f625e6fe71e45",
+        "surface:efd2b4b5f8e739a1b409ec40",
+        "surface:8591143a82c573b0c5de1056",
+        "surface:7a03655ffe55b0cc568934f4"
+      ],
+      "rationale": "The issuer publishes the mGLOBAL strategy envelope but not its constituent composition. The mGLOBAL transparency dashboard exposes an Exposure block that lists dedicated operational wallets rather than holdings, a proof-of-reserve widget with one aggregate gross-AUM figure ($34.24M, 100.00% collateralization at the 2026-10-23 report), and no loan-level weights, obligors, warehouse facilities, or receivables-versus-cash split; documentation only points at that dashboard. The reserves sidecar therefore retains a single unnamed Fasanara private-credit envelope. This records non-disclosure of constituent composition and does not promote the conflicting dashboard API wallet labels (USDT/Aave) to reserve weights."
+    },
+    {
+      "_order": 2036,
+      "id": "xnd-20261106-mglobal-midas-fasanara-capacity",
+      "assetId": "mglobal-midas-fasanara",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:mglobal-midas-fasanara:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:a2f9dc5a203ba1407a26805f",
+        "source:2ab49eb3cc6d0a861189597d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:28b6e6a5e5081420fc0bc61e",
+        "surface:5e8aa490b5a34bf7a3b57c60"
+      ],
+      "rationale": "mGLOBAL standard issuer redemption is monthly at NAV. The reviewed standard-route disclosures publish no executable amount/limit, funded standard-route facility size or committed completion bound. The separately disclosed 10-percent-of-TVL sleeve and MSL facility concern instant redemption; they are not imported into this standard route. AUM and NAV are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2247,
+      "id": "source:70698a56838be2e7ea291115",
+      "value": {
+        "url": "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Standard Redemption footnote (read from the issuer's llms-full corpus)",
+        "excerpt": "It typically takes a few days for your transaction to settle. Your request is processed at the NAV prevailing at the time of fulfilment (which usually ranges from T+2 to T+X, depending on the product). The approximate time to settlement is clearly displayed on the interface before you confirm your withdrawal.",
+        "assertion": "The issuer's standard offchain redemption publishes an open-ended T+2 to T+X range and defers the exact timeframe to per-product documentation instead of stating a binding maximum funded completion deadline."
+      }
+    },
+    {
+      "_order": 2248,
+      "id": "source:786310c9bab9e06c168b75e9",
+      "value": {
+        "url": "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Redemption Method / Standard Redemption",
+        "excerpt": "Redemption requests accumulate and are processed after the next price update, i.e. the next time the Net Asset Value (NAV) of the portfolio is determined in line with our standard processes. The scheduling of the next price update depends on the specific strategy and can span several days or weeks.",
+        "assertion": "Completion of a standard redemption is conditioned on an issuer NAV update whose cadence is product-specific and can span weeks, so no end-to-end settlement bound is derivable from the published cycle."
+      }
+    },
+    {
+      "_order": 2249,
+      "id": "source:60dcef47cff838582dc85c4e",
+      "value": {
+        "url": "https://midas.app/transparency?token=mglobal",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-23",
+        "location": "mGLOBAL dashboard / Instant Redemption Capacity",
+        "excerpt": "mGLOBAL provides access to instant redemptions, with a liquidity target of five million dollars or ten percent of the circulating supply, whichever is lower. Instant redemption capacity is generally replenished within 3 business days.",
+        "assertion": "The only dated settlement-adjacent term the issuer publishes for mGLOBAL governs replenishment of the separate instant-redemption facility; it does not bound completion of a standard offchain redemption request."
+      }
+    },
+    {
+      "_order": 2250,
+      "id": "source:2e9f519f697e65abc28f3c32",
+      "value": {
+        "url": "https://midas.app/transparency?token=mglobal",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-23",
+        "location": "mGLOBAL dashboard / Exposure",
+        "excerpt": "Exposure Dedicated wallets mGLOBAL uses for liquidity, redemptions, proceeds, and fees.",
+        "assertion": "The issuer's mGLOBAL exposure block enumerates dedicated operational wallets (LP, proceeds recipient, request redeemer) rather than underlying portfolio holdings or weights."
+      }
+    },
+    {
+      "_order": 2251,
+      "id": "source:18b05e2c0d0cf3df732a95cb",
+      "value": {
+        "url": "https://midas.app/transparency?token=mglobal",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "datumAsOf": "2026-10-23",
+        "location": "mGLOBAL dashboard / Proof of Reserve (latest report 23/10/2026)",
+        "excerpt": "GROSS AUM $34.24M mGLOBAL TVL at snapshot $34.24M Overcollateralization ratio 100.00% Values are measured at the same point in time and may differ from live portfolio AUM and token TVL.",
+        "assertion": "The proof-of-reserve widget publishes one aggregate gross-AUM figure and a token-TVL comparison, with no constituent or loan-level composition."
+      }
+    },
+    {
+      "_order": 2252,
+      "id": "source:dc081d93bfba64efbfa7c122",
+      "value": {
+        "url": "https://docs.midas.app/transparency/asset-transparency",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Asset Transparency",
+        "excerpt": "Anyone can verify the collateral composition of an mToken through the transparency section on the website.",
+        "assertion": "The issuer delegates composition disclosure to the live dashboard and publishes no constituent weights, obligors, or loan tape for mGLOBAL in its documentation."
+      }
+    },
+    {
+      "_order": 2774,
+      "id": "source:a2f9dc5a203ba1407a26805f",
+      "value": {
+        "url": "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": "2026-06-23",
+        "location": "Instant Liquidity and Midas Open Liquidity Architecture / fourth layer",
+        "excerpt": "Standard redemption, settled monthly at the official NAV with no fee.",
+        "assertion": "Specifically documents mGLOBAL standard redemption, separately from its 10-percent-of-TVL instant sleeve and other instant backstops."
+      }
+    },
+    {
+      "_order": 2775,
+      "id": "source:2ab49eb3cc6d0a861189597d",
+      "value": {
+        "url": "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Redemption Method / Standard Redemption",
+        "excerpt": "Redemption requests accumulate and are  processed after the next price update",
+        "assertion": "Standard requests follow underlying-asset settlement and NAV updates, with product-dependent cycles and possible pauses, without a committed standard-route payout amount or completion maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2260,
+      "id": "surface:efd2b4b5f8e739a1b409ec40",
+      "value": "https://docs.midas.app/resources/legal-product-documentation"
+    },
+    {
+      "_order": 3230,
+      "id": "surface:233c4f8c11f7ae52e3f65d60",
+      "value": "https://docs.midas.app/transparency/pricing-of-the-mtoken"
+    },
+    {
+      "_order": 3231,
+      "id": "surface:8591143a82c573b0c5de1056",
+      "value": "https://docs.midas.app/resources/smart-contracts-registry"
+    },
+    {
+      "_order": 3232,
+      "id": "surface:7a03655ffe55b0cc568934f4",
+      "value": "https://midas.app/transparency?token=mglobal"
+    }
+  ]
+}

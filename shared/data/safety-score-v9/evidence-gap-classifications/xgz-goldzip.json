@@ -1,0 +1,588 @@
+{
+  "entries": [
+    {
+      "_order": 668,
+      "id": "uw-xgz-goldzip-f88fa709e1414227",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T13:07:32Z",
+      "reviewer": "FixR2_XgzGoldzip",
+      "sourcesRefs": [
+        "source:377dd952f7e66a8010b8595b",
+        "source:63b26dbf365fd6ae6011f985"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:21082efa07c2013b7456914a",
+        "surface:956497ca7fd912aacc50a860",
+        "surface:ba178931a1c90f3a10179300",
+        "surface:039d82dceb93b6596b018d84",
+        "surface:b964e92bebcf6fcab4d1473f",
+        "surface:7dbfacb51721e3db47cf6409",
+        "surface:7497662d9fbf2ccd9d8e9312",
+        "surface:4a381502a865fb48ad30a92b",
+        "surface:7f00665dba78b9ff6a3ef8b8"
+      ],
+      "rationale": "The issuer publishes a 5 October 2026 holder-to-bar allocation CSV naming Horsemart Service Limited and 39 Heraeus bar serials. Each serial is allocated 1,000 XGZ, for 39,000 total; that token arithmetic is not independent physical reserve measurement. No independently signed bullion inventory/valuation denominator or gold-to-token liability reconciliation is retrievable; independent report downloads remain coming soon. The researched gap concerns independent physical holdings and reconciliation, not the existence of an allocation lookup."
+    },
+    {
+      "_order": 669,
+      "id": "uw-xgz-goldzip-b8b339aefef12c3b",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T13:07:32Z",
+      "reviewer": "FixR2_XgzGoldzip",
+      "sourcesRefs": [
+        "source:377dd952f7e66a8010b8595b",
+        "source:63b26dbf365fd6ae6011f985"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:21082efa07c2013b7456914a",
+        "surface:956497ca7fd912aacc50a860",
+        "surface:ba178931a1c90f3a10179300",
+        "surface:039d82dceb93b6596b018d84",
+        "surface:b964e92bebcf6fcab4d1473f",
+        "surface:7dbfacb51721e3db47cf6409",
+        "surface:7497662d9fbf2ccd9d8e9312",
+        "surface:4a381502a865fb48ad30a92b",
+        "surface:7f00665dba78b9ff6a3ef8b8"
+      ],
+      "rationale": "The issuer publishes a 5 October 2026 holder-to-bar allocation CSV naming Horsemart Service Limited and 39 Heraeus bar serials. Each serial is allocated 1,000 XGZ, for 39,000 total; that token arithmetic is not independent physical reserve measurement. No independently signed bullion inventory/valuation denominator or gold-to-token liability reconciliation is retrievable; independent report downloads remain coming soon. The researched gap concerns independent physical holdings and reconciliation, not the existence of an allocation lookup."
+    },
+    {
+      "_order": 820,
+      "id": "uw-xgz-goldzip-8a127fc2a06be714",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:11:53Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R43)",
+      "sourcesRefs": [
+        "source:0669032a7c42edffb5b22b31",
+        "source:69fa9d6fe2a3d2523f6cecb4",
+        "source:1a6a14bb952f014ddb683335"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ba178931a1c90f3a10179300",
+        "surface:975b6a68a169228e6e86d5c3",
+        "surface:956497ca7fd912aacc50a860",
+        "surface:21082efa07c2013b7456914a",
+        "surface:039d82dceb93b6596b018d84",
+        "surface:8dcf4f392b8bd811ec2cfde3",
+        "surface:4a381502a865fb48ad30a92b",
+        "surface:4c77964fbd3e7fe29df76e90",
+        "surface:2668ccd07ca07cc41fd12fcd"
+      ],
+      "rationale": "An applicable issuer-level prudential licence, regulated activity and XGZ mint/product-scope join remain undisclosed. The prior MAS outage was overcome: live GoldZip query returns no exact result (only suggested Goldman entities); the longer-name query is broad and is not treated as an exact absence proof. Full litepaper and issuer legal/product disclosures claim only PSPM/MinLaw, whose current official scope expressly excludes other supervision. No prudential scalar or blanket absence of all regimes is inferred."
+    },
+    {
+      "_order": 975,
+      "id": "uw-xgz-goldzip-da2a33d5e5c3c3e6",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "componentKey": "control:mint-meta:xgz-goldzip:65b240a7ea10ee3756cb",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:d127183adc5cac0af17d3b6b",
+        "source:20f696aaf94663e46de7a701"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ba178931a1c90f3a10179300",
+        "surface:21082efa07c2013b7456914a",
+        "surface:f9bb7e225b2737e63982fc3a",
+        "surface:5d76f5949c01d4f18b42066a",
+        "surface:1aa7da12656eea1c671a76e0",
+        "surface:2dcab4c1eea44c8c46f6272e",
+        "surface:039d82dceb93b6596b018d84",
+        "surface:560c40d0358f9ac4c6fe0f66",
+        "surface:749a484f3ec59890d63d3856",
+        "surface:423b802f79af2d86d58f49c1",
+        "surface:f00e032539ae794bd238d6ba",
+        "surface:a9d2b47779fc1b37e33c2036"
+      ],
+      "rationale": "Exact owner-wallet administrative key custody, human independence and signing/recovery safeguards remain unpublished after issuer/docs/transparency/legal/audit/regulatory/source search. Disclosed custody is of physical gold. Preserve the verified one-administrator authorization bypass and its 1-of-3 topology; this C does not claim unknown onchain authorization or infer independence from account labels."
+    },
+    {
+      "_order": 1488,
+      "id": "rs-029-xgz-goldzip-exit-settlement-20261029",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:xgz-goldzip:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS029 research sprint 2026-10-29 (RS-029)",
+      "sourcesRefs": [
+        "source:6a49adedb983aa9143baf570",
+        "source:d59782d231f3e798949ceeb8",
+        "source:53de945a2b71f5e5331e1b3b",
+        "source:c51baa371ff49d8e9cef354e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1aa7da12656eea1c671a76e0",
+        "surface:6d25d337342565d006927cd4",
+        "surface:5d76f5949c01d4f18b42066a",
+        "surface:21082efa07c2013b7456914a",
+        "surface:560c40d0358f9ac4c6fe0f66",
+        "surface:6151153c41658a308d21e536"
+      ],
+      "rationale": "The offchain-issuer redemption route pays physical 1 kg Good Delivery Bars and publishes no unconditional completion deadline. Rules 3.1.3-3.1.4 set only a 72-hour customer deposit deadline and condition collection on an operator confirmation with no stated maximum. The 15 October 2026 notice publishes a 14 Business Days settlement window only for the time-limited whole-balance special exit elected by 5 November 2026, expressly conditional on lawful identity checks, wallet verification and token delivery, so it does not bound the ordinary route. The redemption documentation refers to 'standard settlement timelines' without a number. A settlement bound for this route is therefore not disclosed."
+    },
+    {
+      "_order": 1489,
+      "id": "rs-029-xgz-goldzip-assurance-reconciliation-20261029",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS029 research sprint 2026-10-29 (RS-029)",
+      "sourcesRefs": [
+        "source:12349a3cdec024006c7354c6",
+        "source:45bff8bda7ff123dd68988a3",
+        "source:9c08cef3e3efea9cb9e6e0d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:21082efa07c2013b7456914a",
+        "surface:a78820caad010846fb84966d",
+        "surface:423b802f79af2d86d58f49c1",
+        "surface:5e2f89c87a045a75fe67185c",
+        "surface:560c40d0358f9ac4c6fe0f66",
+        "surface:1aa7da12656eea1c671a76e0",
+        "surface:5d76f5949c01d4f18b42066a",
+        "surface:6d25d337342565d006927cd4"
+      ],
+      "rationale": "No current dated whole-supply assurance and reconciliation report is published. The transparency page still shows 'Full Report Download (Coming Soon)' with three 'Report coming soon' placeholders and describes independent auditor reports as future work; the docs promise 'Periodic attestation reports by accredited auditors' without naming a firm, period or report. No attestor, publication date, physical-reserve-to-token denominator or liability reconciliation is retrievable on any issuer surface, so the assuranceAndReconciliation input remains undisclosed."
+    },
+    {
+      "_order": 1490,
+      "id": "rs-029-xgz-goldzip-custody-continuity-20261029",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS029 research sprint 2026-10-29 (RS-029)",
+      "sourcesRefs": [
+        "source:bf9e82ecee49a3c614f6aa56",
+        "source:bc02eb87faf00e285d54b18b",
+        "source:b1cb8c8ba28b864b0b6a6405",
+        "source:031de335913a792e29a57cfc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5d76f5949c01d4f18b42066a",
+        "surface:21082efa07c2013b7456914a",
+        "surface:1aa7da12656eea1c671a76e0",
+        "surface:423b802f79af2d86d58f49c1",
+        "surface:5e2f89c87a045a75fe67185c",
+        "surface:a78820caad010846fb84966d",
+        "surface:6d25d337342565d006927cd4"
+      ],
+      "rationale": "The 5 October 2026 allocation CSV names Horsemart Service Limited for all 39 bar serials, but no custody continuity terms are published: the terms allow the operator to appoint and sub-delegate custodians and expressly disclaim liability for custodian insolvency, property loss in custody or transit, and the adequacy of custodian insurance, while clause 4.2 denies holders any proprietary interest in the bars. The docs name only HKGX-accredited vaults and a generic 'Regular audits by accredited firms' claim. Segregation, bankruptcy remoteness, an insurance schedule and a custodian failure or replacement procedure remain undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 701,
+      "id": "source:377dd952f7e66a8010b8595b",
+      "value": {
+        "url": "https://goldzip.info/transparency/",
+        "observedAt": "2026-10-15T13:07:32Z",
+        "datumAsOf": null,
+        "location": "XGZ Gold Bar Allocation and Reports & Reserves",
+        "excerpt": "Download Allocation (CSV); Full Report Download (Coming Soon)",
+        "assertion": "A dated issuer allocation is available; independent report downloads remain unavailable."
+      }
+    },
+    {
+      "_order": 702,
+      "id": "source:63b26dbf365fd6ae6011f985",
+      "value": {
+        "url": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv",
+        "observedAt": "2026-10-15T13:07:32Z",
+        "datumAsOf": "2026-10-05",
+        "location": "298 allocation rows; serial_number, vault, brand, allocated_units",
+        "excerpt": "Horsemart Service Limited,Heraeus",
+        "assertion": "39 serials each sum to 1,000 XGZ, 39,000 total across 260 addresses. This holder-balance mapping does not independently verify physical inventory or reserve liabilities."
+      }
+    },
+    {
+      "_order": 912,
+      "id": "source:0669032a7c42edffb5b22b31",
+      "value": {
+        "url": "https://goldzip.info/",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": null,
+        "location": "What is GoldZip?",
+        "excerpt": "GoldZip operates in Singapore by GoldZip Digital Pte. Ltd.",
+        "assertion": "Exact issuer/operator identity is disclosed; the claimed regime is MinLaw, with no issuer prudential licence/activity identity."
+      }
+    },
+    {
+      "_order": 913,
+      "id": "source:69fa9d6fe2a3d2523f6cecb4",
+      "value": {
+        "url": "https://acd.mlaw.gov.sg/regulated-dealers/regulation-coverage/",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": "2026-05-01",
+        "location": "Regulation Coverage",
+        "excerpt": "The Ministry of Law does not audit, supervise or certify the registered dealer for any other purpose.",
+        "assertion": "MinLaw expressly limits the claimed regime to AML/CFT/CPF; it cannot establish prudential mint supervision."
+      }
+    },
+    {
+      "_order": 914,
+      "id": "source:1a6a14bb952f014ddb683335",
+      "value": {
+        "url": "https://eservices.mas.gov.sg/fid/institution?term=GoldZip",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": null,
+        "location": "Search results before suggested Goldman matches",
+        "excerpt": "No result for: goldzip",
+        "assertion": "Previously unavailable live register recovered; no exact GoldZip result, and suggested Goldman entities are unrelated. This does not prove absence of every applicable regime."
+      }
+    },
+    {
+      "_order": 1032,
+      "id": "source:d127183adc5cac0af17d3b6b",
+      "value": {
+        "url": "https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Page 7; Custody",
+        "excerpt": "All physical gold backing GoldZip is:",
+        "assertion": "Custody section covers physical gold in accredited vaults and audits, not operational key custody of the custom owner wallet."
+      }
+    },
+    {
+      "_order": 1033,
+      "id": "source:20f696aaf94663e46de7a701",
+      "value": {
+        "url": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/smart-contract.md",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Smart Contract Audit",
+        "excerpt": "Smart Contract Audit",
+        "assertion": "Linked security audit and token source were reviewed; neither supplies exact wallet-account human identity, private-key custody or operational signing policy."
+      }
+    },
+    {
+      "_order": 1866,
+      "id": "source:53de945a2b71f5e5331e1b3b",
+      "value": {
+        "url": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/",
+        "observedAt": "2026-10-29T19:03:30Z",
+        "datumAsOf": "2026-10-15",
+        "location": "Special Exit - settlement paragraph",
+        "excerpt": "Settlement shall be completed within 14 Business Days after the objection deadline.",
+        "assertion": "A 14-Business-Day window is published only for the whole-balance special exit elected by the 5 November 2026 deadline, and the notice makes settlement conditional on lawful identity checks, wallet verification and token delivery. It is election-scoped and time-limited, so it does not bound the ordinary offchain-issuer route."
+      }
+    },
+    {
+      "_order": 1867,
+      "id": "source:6a49adedb983aa9143baf570",
+      "value": {
+        "url": "https://goldzip.info/goldzip-rules/",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "Rule 3.1.3 (customer's 72-hour deposit and collection-selection deadline)",
+        "excerpt": "within 72 hours from being provided such information in Rule 3.1.2 above, such User must: (a) deposit the requisite number of GoldZip tokens in the specified cryptographic address held by the Operator as described in Rule 3.1.2 above and pay the Redemption Fee in US$, (b) select such User's desired collection date from the list of options provided",
+        "assertion": "The only 72-hour period in the Rules is a customer-side deadline that starts when the operator supplies the deposit address and fee. No operator-side maximum for confirming the deposit, preparing the bar or making it collectible is published."
+      }
+    },
+    {
+      "_order": 1868,
+      "id": "source:c51baa371ff49d8e9cef354e",
+      "value": {
+        "url": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/physical-gold-redemption.md",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "Physical Gold Redemption - Overview bullets",
+        "excerpt": "Standard settlement timelines and handling fees apply.",
+        "assertion": "The issuer documentation asserts that standard settlement timelines exist but publishes no numeric timeline, so the statement is not a disclosed settlement bound."
+      }
+    },
+    {
+      "_order": 1869,
+      "id": "source:d59782d231f3e798949ceeb8",
+      "value": {
+        "url": "https://goldzip.info/goldzip-rules/",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "Rule 3.1.4 (collection after operator confirmation)",
+        "excerpt": "upon confirmation from the Operator that the correct number of GoldZip tokens has been deposited successfully and that all is in order, such User may collect such User's Good Delivery Bar(s) from such User's requested collection site on such User's selected collection date",
+        "assertion": "Ordinary physical redemption remains conditioned on an operator confirmation whose issuance has no published maximum time, so the route has no disclosed end-to-end completion deadline."
+      }
+    },
+    {
+      "_order": 1870,
+      "id": "source:031de335913a792e29a57cfc",
+      "value": {
+        "url": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/backing-and-custody.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Backing & Custody - bullets",
+        "excerpt": "Backed by physical gold stored in licensed gold vaults accredited by HKGX",
+        "assertion": "The docs name HKGX-accredited vaults and a generic 'Regular audits by accredited firms' claim, but publish no custody agreement terms, segregation, bankruptcy-remoteness structure, insurance schedule or custodian failure/replacement procedure."
+      }
+    },
+    {
+      "_order": 1871,
+      "id": "source:12349a3cdec024006c7354c6",
+      "value": {
+        "url": "https://goldzip.info/transparency/",
+        "observedAt": "2026-10-29T19:01:00Z",
+        "datumAsOf": null,
+        "location": "Latest Report Highlights - Full Report Download",
+        "excerpt": "Full Report Download (Coming Soon)",
+        "assertion": "The transparency page still offers no downloadable report: no attestor, reporting period, publication date, report scope or reserve-to-token reconciliation is available."
+      }
+    },
+    {
+      "_order": 1872,
+      "id": "source:45bff8bda7ff123dd68988a3",
+      "value": {
+        "url": "https://goldzip.info/transparency/",
+        "observedAt": "2026-10-29T19:01:00Z",
+        "datumAsOf": null,
+        "location": "Reports & Reserves",
+        "excerpt": "As part of our commitment to transparency, reserve reports and independent auditor's reports will be published regularly to demonstrate that our reserves are fully backed.",
+        "assertion": "Independent reports are stated as a future commitment ('will be published'); the three report slots read 'Report coming soon' and the allocation CSV remains the 5 October 2026 snapshot."
+      }
+    },
+    {
+      "_order": 1873,
+      "id": "source:9c08cef3e3efea9cb9e6e0d2",
+      "value": {
+        "url": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/transparency-and-assurance.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Transparency & Assurance - bullets",
+        "excerpt": "Periodic attestation reports by accredited auditors.",
+        "assertion": "The docs claim periodic attestations by unnamed accredited auditors but name no firm, period, report, scope or liability reconciliation."
+      }
+    },
+    {
+      "_order": 1874,
+      "id": "source:b1cb8c8ba28b864b0b6a6405",
+      "value": {
+        "url": "https://goldzip.info/terms-conditions/",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Clause 4.2 (no proprietary interest in bars)",
+        "excerpt": "No person, including any User, shall have a proprietary interest in any of the Good Delivery Bar(s) held by the Operator or any of the Operator Associates, whether by reason of being a holder of a GoldZip token or otherwise, or shall have any right to any payment reflecting the value of any of the Good Delivery Bar(s) held by the Operator or any of the Operator Associates.",
+        "assertion": "Holders have no proprietary interest in the stored bars, so the allocation CSV naming Horsemart Service Limited as vault does not itself establish custody continuity or an enforceable replacement claim."
+      }
+    },
+    {
+      "_order": 1875,
+      "id": "source:bc02eb87faf00e285d54b18b",
+      "value": {
+        "url": "https://goldzip.info/terms-conditions/",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Clause 10.3 Liability for Agent and Delegates",
+        "excerpt": "In no event shall the Operator or the Operator Associates be liable for any loss or damage resulting from the actions or omissions of, or the insolvency of, any agent or delegate of such Operator or Operator Associate (or sub-agent or sub-delegate) (as the case may be) or any loss or damage to any property while in the possession of, or in transit to or from, any custodian or the amount, validity or adequacy of insurance maintained by any custodian.",
+        "assertion": "The terms expressly disclaim liability for custodian or delegate insolvency, for loss of property while in custody or transit, and for the amount, validity or adequacy of custodian insurance; no bankruptcy-remoteness, account-segregation or insurance schedule is stated."
+      }
+    },
+    {
+      "_order": 1876,
+      "id": "source:bf9e82ecee49a3c614f6aa56",
+      "value": {
+        "url": "https://goldzip.info/terms-conditions/",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Clause 10.2 Agents and Delegates",
+        "excerpt": "The Operator and the Operator Associates may appoint any person to act as agent or delegate of the Operator or Operator Associate (as the case may be) for any purpose whatsoever including the appointment of one or more custodians.",
+        "assertion": "Custodians may be appointed and sub-delegated at the operator's discretion; the terms impose no segregation, trust, SPV or replacement-custodian requirement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1882,
+      "id": "surface:21082efa07c2013b7456914a",
+      "value": "https://goldzip.info/transparency/"
+    },
+    {
+      "_order": 1883,
+      "id": "surface:956497ca7fd912aacc50a860",
+      "value": "https://goldzip.info/faq/"
+    },
+    {
+      "_order": 1884,
+      "id": "surface:ba178931a1c90f3a10179300",
+      "value": "https://goldzip.info/"
+    },
+    {
+      "_order": 1885,
+      "id": "surface:039d82dceb93b6596b018d84",
+      "value": "https://goldzip.info/GZ_UPDATED_LITEPAPER_03.11.pdf"
+    },
+    {
+      "_order": 1886,
+      "id": "surface:b964e92bebcf6fcab4d1473f",
+      "value": "https://goldzip.info/news/"
+    },
+    {
+      "_order": 1887,
+      "id": "surface:7dbfacb51721e3db47cf6409",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x29ed41cb1013a4df63d87b82346b384847db7511?fields=sources,abi"
+    },
+    {
+      "_order": 1888,
+      "id": "surface:7497662d9fbf2ccd9d8e9312",
+      "value": "https://etherscan.io/token/0x69af64f409c08e9076bf7f3ed9db3a7409717161"
+    },
+    {
+      "_order": 1889,
+      "id": "surface:4a381502a865fb48ad30a92b",
+      "value": "https://acd.mlaw.gov.sg/regulated-dealers/regulation-coverage/"
+    },
+    {
+      "_order": 1890,
+      "id": "surface:7f00665dba78b9ff6a3ef8b8",
+      "value": "https://goldzip.info/transparency/XGZ_Bar_Allocation_2026-10-05.csv"
+    },
+    {
+      "_order": 2307,
+      "id": "surface:975b6a68a169228e6e86d5c3",
+      "value": "https://goldzip.info/about/"
+    },
+    {
+      "_order": 2308,
+      "id": "surface:8dcf4f392b8bd811ec2cfde3",
+      "value": "https://acd.mlaw.gov.sg/regulated-dealers/list-of-registered-dealers/"
+    },
+    {
+      "_order": 2309,
+      "id": "surface:4c77964fbd3e7fe29df76e90",
+      "value": "https://eservices.mas.gov.sg/fid/institution?term=GoldZip"
+    },
+    {
+      "_order": 2310,
+      "id": "surface:2668ccd07ca07cc41fd12fcd",
+      "value": "https://eservices.mas.gov.sg/fid/institution?term=GoldZip%20Digital%20Pte.%20Ltd."
+    },
+    {
+      "_order": 2544,
+      "id": "surface:f9bb7e225b2737e63982fc3a",
+      "value": "https://goldzip.info/document/"
+    },
+    {
+      "_order": 2545,
+      "id": "surface:5d76f5949c01d4f18b42066a",
+      "value": "https://goldzip.info/terms-conditions/"
+    },
+    {
+      "_order": 2546,
+      "id": "surface:1aa7da12656eea1c671a76e0",
+      "value": "https://goldzip.info/goldzip-rules/"
+    },
+    {
+      "_order": 2547,
+      "id": "surface:2dcab4c1eea44c8c46f6272e",
+      "value": "https://goldzip.info/legal-policy/"
+    },
+    {
+      "_order": 2548,
+      "id": "surface:560c40d0358f9ac4c6fe0f66",
+      "value": "https://goldzip-1.gitbook.io/goldzip/llms.txt"
+    },
+    {
+      "_order": 2549,
+      "id": "surface:749a484f3ec59890d63d3856",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/smart-contract.md"
+    },
+    {
+      "_order": 2550,
+      "id": "surface:423b802f79af2d86d58f49c1",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/backing-and-custody.md"
+    },
+    {
+      "_order": 2551,
+      "id": "surface:f00e032539ae794bd238d6ba",
+      "value": "https://hkgx.com.hk/cn/marketdata/goldzip"
+    },
+    {
+      "_order": 2552,
+      "id": "surface:a9d2b47779fc1b37e33c2036",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x06b7c1460154a4d0cf79954298d6ba8d5b2d38f7?fields=sources,abi"
+    },
+    {
+      "_order": 3007,
+      "id": "surface:6151153c41658a308d21e536",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/physical-gold-redemption.md"
+    },
+    {
+      "_order": 3008,
+      "id": "surface:6d25d337342565d006927cd4",
+      "value": "https://goldzip.info/news/notice-change-of-issuer-special-redemption-option/"
+    },
+    {
+      "_order": 3009,
+      "id": "surface:5e2f89c87a045a75fe67185c",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/reserves-management.md"
+    },
+    {
+      "_order": 3010,
+      "id": "surface:a78820caad010846fb84966d",
+      "value": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/physical-gold/transparency-and-assurance.md"
+    }
+  ]
+}

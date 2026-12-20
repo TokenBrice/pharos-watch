@@ -1,0 +1,33 @@
+{
+  "overlays": [
+    {
+      "_order": 251,
+      "assetId": "brl1-brl1",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Current BRL1 October1 report or issuer report index",
+          "url": "https://drive.google.com/uc?export=download&id=1BuRUC6u3UTzf17kOChhKby_L9hE5IU73"
+        },
+        {
+          "label": "Current BRL1 October1 report or issuer report index",
+          "url": "https://brl1.io/en/como_funciona"
+        }
+      ],
+      "notes": "Scoped October1,2026 primary report refresh: R$19,354,372 of reserve assets,17,381,384.54 circulatingBRL1 at Polygon94777137,111.35% claimed collateralization. Fully itemized reserve categories and BancoXP segregated account assertion; internal ledger reconciliation, boardapproval, explicitly unaudited. Retain limited component grades: no independent accounting assurance, enforceable bankruptcy-remoteness/successor-custodian instrument or public repo counterparty. This date labels the report evidence, not publication date or any blanket mint-control/supervision refresh.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

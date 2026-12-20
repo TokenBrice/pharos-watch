@@ -1,0 +1,361 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 484,
+      "reviewId": "j16usdf-usdf-falcon-fef77e7d3af911d992b3-20261011",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x8210c0634ab8f273806e4b7866e9db353773c44b",
+        "controlIds": [
+          "usdf-falcon-base-burn-mint-pool",
+          "usdf-falcon-shared-bridge-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:40:48Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J16USDf)",
+      "windowStartSec": 1764307317,
+      "windowEndSec": 1791704448,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e3451bd9303b7905df657734",
+        "surface:3931e5b01f9e079eca3bc64f",
+        "surface:333e3a5875742c48f55220e0",
+        "surface:6d14f5e51ae673a307fb733d",
+        "surface:43f24e9d55b2c17d6f8d3736",
+        "surface:98139aa983747dbc4fd11784"
+      ],
+      "sourcesRefs": [
+        "source:b5607931ff3257b6f0ec808b",
+        "source:a4ad8becd9e3c76c2c45b1d4",
+        "source:4b0b8abc73d10b6e5a8d5cb9",
+        "source:86b703dc5269885d23a18939",
+        "source:d629f89bdd7dbf9452394d42",
+        "source:497edbb2b5400b50031091b0",
+        "source:bf353d314ed9b9664eeac89a",
+        "source:bdb627766e1deeaf896899de"
+      ]
+    },
+    {
+      "_order": 485,
+      "reviewId": "j16usdf-usdf-falcon-54ced09f6b0208eedbe2-20261011",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "kind": "control",
+        "routeId": "xdc:0x8210c0634ab8f273806e4b7866e9db353773c44b",
+        "controlIds": [
+          "usdf-falcon-shared-bridge-safe",
+          "usdf-falcon-xdc-burn-mint-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:40:48Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J16USDf)",
+      "windowStartSec": 1762237355,
+      "windowEndSec": 1791704448,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e3451bd9303b7905df657734",
+        "surface:3931e5b01f9e079eca3bc64f",
+        "surface:333e3a5875742c48f55220e0",
+        "surface:6d14f5e51ae673a307fb733d",
+        "surface:1b985938aecc0adf5d2c271b",
+        "surface:792118781a34f65dbd415935"
+      ],
+      "sourcesRefs": [
+        "source:a91ee63a981638877c6a5cc7",
+        "source:a4ad8becd9e3c76c2c45b1d4",
+        "source:497edbb2b5400b50031091b0",
+        "source:bf353d314ed9b9664eeac89a",
+        "source:bdb627766e1deeaf896899de",
+        "source:185b50d4122b2999511fc248",
+        "source:249bb6df070cdce6488eb9c9",
+        "source:c5b5fdfd595ffc9649e96bc8"
+      ]
+    },
+    {
+      "_order": 581,
+      "reviewId": "h14jtrsy-usdf-falcon-59a4418d3c90ff036323-20261011",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2",
+        "controlIds": [
+          "usdf-falcon-bsc-burn-mint-pool",
+          "usdf-falcon-shared-bridge-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:41:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H14JTRSY)",
+      "windowStartSec": 1750218901,
+      "windowEndSec": 1791715302,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f3d026f47ec199c8c7c92389",
+        "surface:c3222138c1ffbf892892b46a",
+        "surface:079d2bc6657fd69de14b1cc9",
+        "surface:77aeef2ce69b64cb8147d4f7",
+        "surface:e07689d311610165a67c7e46"
+      ],
+      "sourcesRefs": [
+        "source:132c049ab023bacacd8e82f7",
+        "source:b644ccb5d87e3d90d455490e",
+        "source:6712925828d5f5340f247759",
+        "source:a8f6f42442ab31c0f46a266d",
+        "source:1268a9c95a24eaf94cb50efa",
+        "source:443481d134db30b97b9a30a4",
+        "source:ecf424fd47d485414510a717"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2577,
+      "id": "source:b5607931ff3257b6f0ec808b",
+      "value": {
+        "label": "Exact configured pool and RMN emergency witness",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:25.416Z",
+        "location": "base block52454390 hash0xa995d754e6a82ba2b4e30cf9e89e7c4ac6d4f177b2d40e6cc186c1bd3b6cae5e timestamp2026-10-11T05:55:27.000Z; research/J16USDf-base-pool-bindings.json and emergency.json",
+        "excerpt": "Exact verified BurnMintERC20 token has no global pause/freeze/blacklist getter. Token retrieved recent decoded Transfer/Approval page and pool Minted/Burned page. No adverse emergency-labelled event on bounded pages; not complete history. Current pin binds exact token; sole Ethereum selector inbound/outbound limits disabled (not paused), global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2578,
+      "id": "source:a4ad8becd9e3c76c2c45b1d4",
+      "value": {
+        "label": "Retained full incident-tracker text search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:01.511Z",
+        "location": "Original I12USDmb tracker supplement",
+        "excerpt": "Reused original05:53:01.511Z full1299-row DefiLlama hacks text scan: Falcon/USDf/Chainlink/CCIP/XDC0; generic BSC/Base/Ethereum hits are unrelated exact controls. New Rekt targeted Falcon/USDf search has no relevant control-incident result. Non-match is not proof of absence."
+      }
+    },
+    {
+      "_order": 2579,
+      "id": "source:4b0b8abc73d10b6e5a8d5cb9",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x33570299e0d73f07c82d005de75de54cf4582fcc/logs",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified BurnMintERC20 token has no global pause/freeze/blacklist getter. Token retrieved recent decoded Transfer/Approval page and pool Minted/Burned page. No adverse emergency-labelled event on bounded pages; not complete history. Current pin binds exact token; sole Ethereum selector inbound/outbound limits disabled (not paused), global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2580,
+      "id": "source:86b703dc5269885d23a18939",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8210c0634ab8f273806e4b7866e9db353773c44b/logs",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified BurnMintERC20 token has no global pause/freeze/blacklist getter. Token retrieved recent decoded Transfer/Approval page and pool Minted/Burned page. No adverse emergency-labelled event on bounded pages; not complete history. Current pin binds exact token; sole Ethereum selector inbound/outbound limits disabled (not paused), global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2581,
+      "id": "source:d629f89bdd7dbf9452394d42",
+      "value": {
+        "label": "Exact token creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x64beec8d62eb2ed2d7da773b94bb5ea6bef19d26818809b2babfa3a50d783c01",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Success receipt, exact token creation block38758985",
+        "excerpt": "Token first creation2025-11-28T05:21:57Z; used instead of later pool creation for review start. Retained retrieved receipt reviewed at observation clock; no sibling start substitution."
+      }
+    },
+    {
+      "_order": 2582,
+      "id": "source:497edbb2b5400b50031091b0",
+      "value": {
+        "label": "Issuer announcement and incident-surface search",
+        "url": "https://falcon.finance/news",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved issuer surface and targeted issuer incident/pause search",
+        "excerpt": "Retrieved official current news index and targeted official USDf exploit/pause/incident search; no unresolved incident tied to this exact remote control found. July2025 peg lead is not an attributed exact bridge mint/control failure; Ethereum restrictive configuration remains separately U and is not transposed."
+      }
+    },
+    {
+      "_order": 2585,
+      "id": "source:a91ee63a981638877c6a5cc7",
+      "value": {
+        "label": "Exact configured pool and RMN emergency witness",
+        "url": "https://api-xdc-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:23:59.147Z",
+        "location": "xdc block108228604 hash0x45f96a6c759aaec4a41a35387e377de9c932d0baf7e0b895ec468d4c846c3935 timestamp2026-10-11T07:11:40.000Z; research/J16USDf-xdc-pool-bindings.json and emergency.json; state observed07:15 retained unchanged, final complementary event scan observed07:23:59.147Z",
+        "excerpt": "Exact verified BurnMintERC20 token and BurnMintTokenPool. Token16 displayed ordinary/control-role transactions; pool Apply Chain Updates and Transfer Ownership. Token has no global pause/freeze/blacklist getter. ABI-derived token/pool control topics, ownership/roles/CCIPadmin and chain/rate/router/allowlist/remote-pool configuration scanned108178605-108228604 in two100-chunk batches, zero matched logs. Creation receipt succeeded. Current pin binds exact token; sole Ethereum selector limits disabled, global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2586,
+      "id": "source:185b50d4122b2999511fc248",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://xdcscan.com/address/0x33570299e0d73f07c82d005de75de54cf4582fcc#code",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified BurnMintERC20 token and BurnMintTokenPool. Token16 displayed ordinary/control-role transactions; pool Apply Chain Updates and Transfer Ownership. Token has no global pause/freeze/blacklist getter. ABI-derived token/pool control topics, ownership/roles/CCIPadmin and chain/rate/router/allowlist/remote-pool configuration scanned108178605-108228604 in two100-chunk batches, zero matched logs. Creation receipt succeeded. Current pin binds exact token; sole Ethereum selector limits disabled, global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2587,
+      "id": "source:249bb6df070cdce6488eb9c9",
+      "value": {
+        "label": "Exact token or bridge explorer surface",
+        "url": "https://xdcscan.com/address/0x8210c0634ab8f273806e4b7866e9db353773c44b#code",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Retrieved exact verified address or decoded explorer JSON; retained display review",
+        "excerpt": "Exact verified BurnMintERC20 token and BurnMintTokenPool. Token16 displayed ordinary/control-role transactions; pool Apply Chain Updates and Transfer Ownership. Token has no global pause/freeze/blacklist getter. ABI-derived token/pool control topics, ownership/roles/CCIPadmin and chain/rate/router/allowlist/remote-pool configuration scanned108178605-108228604 in two100-chunk batches, zero matched logs. Creation receipt succeeded. Current pin binds exact token; sole Ethereum selector limits disabled, global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 2588,
+      "id": "source:c5b5fdfd595ffc9649e96bc8",
+      "value": {
+        "label": "Exact token creation receipt",
+        "url": "https://xdcscan.com/tx/0x4b0a4c6d0a40dce77ce4a56e8ddced5615b4eefb3f719cbddfb06b0e5087427f",
+        "observedAt": "2026-10-11T07:23:17Z",
+        "location": "Success receipt, exact token creation block95607612",
+        "excerpt": "Token first creation2025-11-04T06:22:35Z; used instead of later pool creation for review start. Retained retrieved receipt reviewed at observation clock; no sibling start substitution."
+      }
+    },
+    {
+      "_order": 3194,
+      "id": "source:b644ccb5d87e3d90d455490e",
+      "value": {
+        "label": "Pinned USDf BSC control topics/state/creation",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:34:49.341Z",
+        "location": "H14JTRSY-usdf-bsc-50000-control-logs/emergency/creation-receipt",
+        "excerpt": "Exact USDf BSC token0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2 and CCIP pool0x4b66431f9e5f5cd026ae48e617902207b43048d4: 50000-block sample126927845..126977844, 100 successful500-block chunks, exact token/pool verified-ABI role/owner/CCIPadmin/chain/rate/router/allowlist/remote-pool topics returns zero matches. Bounded only, not lifetime absence. BSC126977844/hash0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca/time2026-10-11T07:14:16Z binds pool token and RMN0x9e09697842194f77d315e0907f1bda77922e8f84; only configured selector5009297550715157269 has inbound/outbound limits disabled (unlimited, not enabled zero-capacity pause), RMN global and exact subject uncursed. Verified BurnMintERC20 ABI has no token global pause/freeze/blacklist getter. Successful token creation receipt0x82c94165ee9ac00bd2df30331575b784b5e93fc0e0dd44f70aeab3a509a5500e at51649835/hash0x3a602c4be0edb0a9c23326708ddc84e0fd313fa39088e3460eef438bdb6afafd/time2025-06-18T03:55:01Z status0x1 has contractAddress equal to exact token. Ethereum restrictive bucket is a different deployment and is not fanned here."
+      }
+    },
+    {
+      "_order": 3195,
+      "id": "source:6712925828d5f5340f247759",
+      "value": {
+        "label": "Falcon issuer news",
+        "url": "https://falcon.finance/news",
+        "observedAt": "2026-10-11T10:31:57.639835+00:00",
+        "location": "Current issuer news index",
+        "excerpt": "USDf/BNB/CCIP/incident context searched; no exact BSC control disclosure discovered on retrieved listing."
+      }
+    },
+    {
+      "_order": 3196,
+      "id": "source:a8f6f42442ab31c0f46a266d",
+      "value": {
+        "label": "Chainlink CCIP provider disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T10:41:42Z",
+        "location": "Public security-advisories listing",
+        "excerpt": "Recovered primary GitHub Security overview states: There aren't any published security advisories. The original /advisories request failed and is not admitted. No certification about unpublished incidents."
+      }
+    },
+    {
+      "_order": 3197,
+      "id": "source:443481d134db30b97b9a30a4",
+      "value": {
+        "label": "Verified exact USDf BSC CCIP pool",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4b66431f9e5f5cd026ae48e617902207b43048d4?fields=deployment,abi",
+        "observedAt": "2026-10-11T10:31:57.453579+00:00",
+        "location": "Sourcify deployment/ABI",
+        "excerpt": "Pool1.5.1 source supplies supported-chain, directional rate, router/RMN and configuration topics used for the pinned reads."
+      }
+    },
+    {
+      "_order": 3198,
+      "id": "source:ecf424fd47d485414510a717",
+      "value": {
+        "label": "Verified exact USDf BSC token",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2?fields=deployment,abi",
+        "observedAt": "2026-10-11T10:30:34.614968+00:00",
+        "location": "Sourcify deployment/ABI",
+        "excerpt": "Exact creation at51649835, BurnMintERC20 role-based mint/burn. Recovered verified ABI has no global paused/frozen/blacklist getter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1269,
+      "id": "surface:e3451bd9303b7905df657734",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://falcon.finance/news",
+        "finding": "Retrieved official current news index and targeted official USDf exploit/pause/incident search; no unresolved incident tied to this exact remote control found. July2025 peg lead is not an attributed exact bridge mint/control failure; Ethereum restrictive configuration remains separately U and is not transposed."
+      }
+    },
+    {
+      "_order": 1270,
+      "id": "surface:3931e5b01f9e079eca3bc64f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reused original05:53:01.511Z full1299-row DefiLlama hacks text scan: Falcon/USDf/Chainlink/CCIP/XDC0; generic BSC/Base/Ethereum hits are unrelated exact controls. New Rekt targeted Falcon/USDf search has no relevant control-incident result. Non-match is not proof of absence."
+      }
+    },
+    {
+      "_order": 1273,
+      "id": "surface:43f24e9d55b2c17d6f8d3736",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8210c0634ab8f273806e4b7866e9db353773c44b/logs",
+        "finding": "Exact verified BurnMintERC20 token has no global pause/freeze/blacklist getter. Token retrieved recent decoded Transfer/Approval page and pool Minted/Burned page. No adverse emergency-labelled event on bounded pages; not complete history. Current pin binds exact token; sole Ethereum selector inbound/outbound limits disabled (not paused), global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 1274,
+      "id": "surface:98139aa983747dbc4fd11784",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x33570299e0d73f07c82d005de75de54cf4582fcc/logs",
+        "finding": "Exact verified BurnMintERC20 token has no global pause/freeze/blacklist getter. Token retrieved recent decoded Transfer/Approval page and pool Minted/Burned page. No adverse emergency-labelled event on bounded pages; not complete history. Current pin binds exact token; sole Ethereum selector inbound/outbound limits disabled (not paused), global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 1275,
+      "id": "surface:1b985938aecc0adf5d2c271b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://xdcscan.com/address/0x8210c0634ab8f273806e4b7866e9db353773c44b#code",
+        "finding": "Exact verified BurnMintERC20 token and BurnMintTokenPool. Token16 displayed ordinary/control-role transactions; pool Apply Chain Updates and Transfer Ownership. Token has no global pause/freeze/blacklist getter. ABI-derived token/pool control topics, ownership/roles/CCIPadmin and chain/rate/router/allowlist/remote-pool configuration scanned108178605-108228604 in two100-chunk batches, zero matched logs. Creation receipt succeeded. Current pin binds exact token; sole Ethereum selector limits disabled, global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 1276,
+      "id": "surface:792118781a34f65dbd415935",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://xdcscan.com/address/0x33570299e0d73f07c82d005de75de54cf4582fcc#code",
+        "finding": "Exact verified BurnMintERC20 token and BurnMintTokenPool. Token16 displayed ordinary/control-role transactions; pool Apply Chain Updates and Transfer Ownership. Token has no global pause/freeze/blacklist getter. ABI-derived token/pool control topics, ownership/roles/CCIPadmin and chain/rate/router/allowlist/remote-pool configuration scanned108178605-108228604 in two100-chunk batches, zero matched logs. Creation receipt succeeded. Current pin binds exact token; sole Ethereum selector limits disabled, global and subject RMN uncursed."
+      }
+    },
+    {
+      "_order": 1556,
+      "id": "surface:f3d026f47ec199c8c7c92389",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://falcon.finance/news",
+        "finding": "Issuer current news listing searched for USDf/BNB/CCIP/incident; no exact BSC control incident disclosed on this bounded surface."
+      }
+    },
+    {
+      "_order": 1557,
+      "id": "surface:77aeef2ce69b64cb8147d4f7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved provider primary Security overview states: There aren't any published security advisories. Original /advisories transport failed; no unpublished-incident certification."
+      }
+    },
+    {
+      "_order": 1558,
+      "id": "surface:e07689d311610165a67c7e46",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact USDf BSC token0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2 and CCIP pool0x4b66431f9e5f5cd026ae48e617902207b43048d4: 50000-block sample126927845..126977844, 100 successful500-block chunks, exact token/pool verified-ABI role/owner/CCIPadmin/chain/rate/router/allowlist/remote-pool topics returns zero matches. Bounded only, not lifetime absence. BSC126977844/hash0x8dd038df50da9ae3c117ef379aba6a7481db60f0017d7f59dfe37c484e7c13ca/time2026-10-11T07:14:16Z binds pool token and RMN0x9e09697842194f77d315e0907f1bda77922e8f84; only configured selector5009297550715157269 has inbound/outbound limits disabled (unlimited, not enabled zero-capacity pause), RMN global and exact subject uncursed. Verified BurnMintERC20 ABI has no token global pause/freeze/blacklist getter. Successful token creation receipt0x82c94165ee9ac00bd2df30331575b784b5e93fc0e0dd44f70aeab3a509a5500e at51649835/hash0x3a602c4be0edb0a9c23326708ddc84e0fd313fa39088e3460eef438bdb6afafd/time2025-06-18T03:55:01Z status0x1 has contractAddress equal to exact token. Ethereum restrictive bucket is a different deployment and is not fanned here."
+      }
+    }
+  ]
+}

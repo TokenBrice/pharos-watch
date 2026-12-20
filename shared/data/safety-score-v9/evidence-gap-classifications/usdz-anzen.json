@@ -1,0 +1,463 @@
+{
+  "entries": [
+    {
+      "_order": 1443,
+      "id": "curation-2026-10-11-L75USDz-usdz-maturity",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:7e764d01c31cb3938d3102ab",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:36:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L75USDz)",
+      "sourcesRefs": [
+        "source:8a93ae621c41deaabcbdf1d1",
+        "source:74f1d1bf9b3f93fb19eefae3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:214093e2f07c7d5d5f7a6b1b",
+        "surface:531758829db59f6018f37d80",
+        "surface:63e5ef1f9a33fc83b5dc3097",
+        "surface:c63c23ca93ed07afd71ebd25"
+      ],
+      "rationale": "Recovered the public collateral API via the issuer dashboard reader: page 1 enumerates 43 rows and one total page, with note maturity dates and historical payoff dates. Neither that response nor the binding eligibility criteria publishes a hard maximum term covering the complete current SPCT reserve and underlying asset pools. Unpaid records with already elapsed maturities and no dated portfolio checkpoint prevent interpreting the latest displayed note date as a current whole-reserve bound. Promote exact-scope U-to-C research only; no numeric maximum or score credit, and no gap closure claimed."
+    },
+    {
+      "_order": 1571,
+      "id": "rs-098-usdz-anzen-mechanism-recovery-20261029",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:recovery",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:recovery"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:57Z",
+      "reviewer": "Sprint RS-098 issuer-surface review (usdz-anzen)",
+      "rationale": "The required datum is the USDz/SPCT loss-and-recovery design: default servicing, collateral realization, reserve draw, recapitalization and a holder recovery waterfall. The issuer's RWA-partner page attributes default mitigation to underwriting (\"The impact of a defaults on a diversified portfolio is mitigated though Percent's underwriting process and Anzen's curated criteria and risk parameters.\") and reports Percent's historical book (1.6 billion of transaction volume, 2% default rate) without any servicing or realization procedure. The USDz Risks page lists risk classes (custodial, exchange-failure, collateral, funding, liquidation) and the FAQ restates underwriting criteria and a 15% single-asset concentration limit; neither states what a holder receives, in what order, or on what timeline after an issuer or obligor default. The generic private-credit pages on bankruptcy remoteness, credit enhancements and investors describe typical securitization structures in the conditional (\"generally\", \"can be included\", \"typically\") and state no USDz-specific waterfall. No reserve-draw or recapitalization commitment is published. The prior typed review mechanism-review:usdz-anzen:recovery:2026-08-08 is retained; this entry re-records the absence on an expanded issuer corpus observed 2026-10-29.",
+      "sourcesRefs": [
+        "source:aed8d4bb2ba76bb1b2628c8d",
+        "source:8381909ce4a9cb4415d18b2d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:6b610ebe6acc00b5efca4183",
+        "surface:0aace900ee55d95e67f1a118",
+        "surface:3f3c51f1891411c6eb141691",
+        "surface:531758829db59f6018f37d80",
+        "surface:98e59345b97c0f3880f288af",
+        "surface:17c6264478cf432b53ec1c58",
+        "surface:2127f1d91fc7c9e913cf957d",
+        "surface:19ad029cedc5421ca5573df0",
+        "surface:4e900829b670fb8505297123",
+        "surface:c63c23ca93ed07afd71ebd25"
+      ]
+    },
+    {
+      "_order": 1572,
+      "id": "rs-098-usdz-anzen-mechanism-seniority-20261029",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:seniority",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:seniority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:57Z",
+      "reviewer": "Sprint RS-098 issuer-surface review (usdz-anzen)",
+      "rationale": "The required datum is USDz/SPCT holder priority: lien priority, tranche position, collateral-agent rights, capital-stack rank and loss priority. Two issuer surfaces publish adjacent facts and neither answers it. First, the Credit Committee eligibility criteria require that the distinct asset pool carry a perfected security interest \"by a first or second lien in favor of the entity selling the debt instrument purchased by investors\" - pool-level lien perfection of the seller's claim, which expressly admits a second lien and says nothing about where a USDz holder ranks against the issuer's own creditors or about SPCT's tranche position. Second, the issuer's collateral API publishes a per-note preference attribute (34 Senior, 4 Junior, 3 null, 2 n/a across 43 rows on 2026-10-29), which is a note-level capital-stack rank of the underlying collateral with no holder-level waterfall, no collateral-agent terms, no loss-priority sequence and no mapping from note preference to the token claim. The bankruptcy-remoteness, credit-enhancements and investors pages are generic education and state no USDz-specific priority. The prior typed review mechanism-review:usdz-anzen:seniority:2026-08-08 is retained and refined: its finding that no capital-stack rank is published should now be read as no holder-level rank, since note-level preference is public.",
+      "sourcesRefs": [
+        "source:f5663d34c643736609fe89c0",
+        "source:c34457175a996a25c913c823"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:6b610ebe6acc00b5efca4183",
+        "surface:0aace900ee55d95e67f1a118",
+        "surface:3f3c51f1891411c6eb141691",
+        "surface:531758829db59f6018f37d80",
+        "surface:98e59345b97c0f3880f288af",
+        "surface:17c6264478cf432b53ec1c58",
+        "surface:2127f1d91fc7c9e913cf957d",
+        "surface:19ad029cedc5421ca5573df0",
+        "surface:4e900829b670fb8505297123",
+        "surface:c63c23ca93ed07afd71ebd25"
+      ]
+    },
+    {
+      "_order": 1573,
+      "id": "rs-098-usdz-anzen-mechanism-valuation-cadence-20261029",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:valuationCadence",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:valuationCadence"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:57Z",
+      "reviewer": "Sprint RS-098 issuer-surface review (usdz-anzen)",
+      "rationale": "The required datum is the SPCT valuation input: methodology, independent administrator, mark timestamp and recurring NAV or re-appraisal cadence. The issuer's Transparency page states only that issuance and redemption operations are recorded onchain and that holders can \"verify the solvency of USDz at any time\", directing them to https://rwa.anzen.finance/transparency; that host did not resolve from this host on 2026-10-29 (getaddrinfo ENOTFOUND), so no dashboard freshness, NAV methodology or mark timestamp could be observed. No page in the documentation index (llms.txt, 60 pages) names a valuation agent, a NAV publication frequency, a mark-timestamp convention or a re-appraisal trigger. The eligibility criteria require surveillance reporting and overcollateralization testing \"at least biweekly\", but those are requirements imposed on eligible underlying assets rather than a published SPCT NAV cadence, and converting them into valuationCadenceDays would be an inference. The prior typed review mechanism-review:usdz-anzen:valuationCadence:2026-08-08 is retained.",
+      "sourcesRefs": [
+        "source:87897318263d7a54fc190f66",
+        "source:05d18596cdfd4b48b62fda59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:6b610ebe6acc00b5efca4183",
+        "surface:0aace900ee55d95e67f1a118",
+        "surface:3f3c51f1891411c6eb141691",
+        "surface:531758829db59f6018f37d80",
+        "surface:98e59345b97c0f3880f288af",
+        "surface:17c6264478cf432b53ec1c58",
+        "surface:2127f1d91fc7c9e913cf957d",
+        "surface:19ad029cedc5421ca5573df0",
+        "surface:4e900829b670fb8505297123",
+        "surface:c63c23ca93ed07afd71ebd25"
+      ]
+    },
+    {
+      "_order": 1723,
+      "id": "rs2-010-v9g-29be42700b3ad8c1",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:f9eab0ebd62c6e2833143306",
+        "source:33c6c4011949db538ac8a776",
+        "source:197670af591eb740dbe732e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cf46214f02a5d27c29bad31",
+        "surface:c3c211ba40e68f3bf875fbe1",
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Anzen publishes a per-chain contract roster that includes USDz OFT adapters on Arbitrum, Blast and Manta and its bridge is stated to be LayerZero-powered, but the published material stops at addresses: there is no peer mapping between the deployments, no DVN set or quorum, no executor configuration, no transfer or rate limit, no statement of who may mint/burn through the adapters or pause them, and the bridging guide itself names only Ethereum, Base and Blast although the contract page lists five chains. A bridge economic-control review needs route-level counterparty, verifier and authority semantics, none of which the issuer publishes, and the documentation index contains no bridge-configuration page. The datum is therefore undisclosed rather than public."
+    },
+    {
+      "_order": 1724,
+      "id": "rs2-010-v9g-ebaaf95c57decd88",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdz-anzen:9a2f4c1cec84c4cc72a0",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdz-anzen:9a2f4c1cec84c4cc72a0"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:f9eab0ebd62c6e2833143306",
+        "source:33c6c4011949db538ac8a776",
+        "source:197670af591eb740dbe732e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cf46214f02a5d27c29bad31",
+        "surface:c3c211ba40e68f3bf875fbe1",
+        "surface:a6e34006c72af9581a33ea52"
+      ],
+      "rationale": "The Blast USDz deployment 0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6 is listed together with a Blast USDz OFT adapter, but the issuer publishes no route mapping that says whether the Blast token is minted by a local layerzero peer, held against the Ethereum supply through the adapter, or governed by a separate authority, and no control inventory for the Blast deployment: no owner/admin roster, no pause or mint authority, no transfer limit and no incident state. The selected-bridge-route datum for this deployment cannot be resolved from issuer surfaces, and the documentation index carries no bridge-configuration page. The datum stays undisclosed."
+    },
+    {
+      "_order": 1725,
+      "id": "rs2-010-v9g-4f6139882f89799f",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdz-anzen:9a2f4c1cec84c4cc72a0",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "blast:0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:7552d2fbea064c10058eb9a6",
+        "source:f9eab0ebd62c6e2833143306",
+        "source:197670af591eb740dbe732e2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:1cf46214f02a5d27c29bad31",
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:c3c211ba40e68f3bf875fbe1"
+      ],
+      "rationale": "The datum is the deployment-scoped incident disposition of the Blast USDz deployment. Anzen publishes no incident register, no post-mortem index and no incident-state statement for the Blast deployment; the documentation index lists protocol, user-guide, private-credit, audit and oracle pages but no security-history or incident page. The DeFiLlama hacks register contains no record naming Anzen or USDz, which is absence of a reported event rather than a reviewed disposition, and a negative-incident review bound to this deployment is the artifact that would establish the datum. The incident state is therefore not disclosed at deployment scope."
+    },
+    {
+      "_order": 1726,
+      "id": "rs2-010-v9g-69bc3451af7b71e7",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:00Z",
+      "reviewer": "RS2-010 research shard 2026-10-30",
+      "sourcesRefs": [
+        "source:f9eab0ebd62c6e2833143306",
+        "source:197670af591eb740dbe732e2",
+        "source:33c6c4011949db538ac8a776"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cf46214f02a5d27c29bad31",
+        "surface:a6e34006c72af9581a33ea52",
+        "surface:c3c211ba40e68f3bf875fbe1",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The component asks for reconciliation, incident, cap, economic-loss and materiality semantics of the reviewed USDz controls. Anzen publishes contract addresses, a treasury address per chain, audit references and oracle references, but no control register: no owner/admin or upgrade-authority disclosure for USDz, sUSDz, the vaults or the OFT/ITS adapters, no mint or pause authority, no caps or transfer limits, no materiality data and no incident register. The documentation index contains no administrator, upgrade-authority or bridge-configuration page, so the published addresses cannot be bound to authority or economic semantics. The datum remains undisclosed rather than public."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1693,
+      "id": "source:8a93ae621c41deaabcbdf1d1",
+      "value": {
+        "url": "https://docs.anzen.finance/usdz-101/backing-assets-collateral/eligibility-critera.md",
+        "observedAt": "2026-10-10T23:36:19Z",
+        "datumAsOf": "2022-01-31",
+        "location": "Current Eligibility Criteria, items 1-3",
+        "excerpt": "Current Eligibility Criteria for Private Securitizations approved by the Credit Committee as of January 31, 2022",
+        "assertion": "Published criteria specify reporting, credit controls and cash collection terms but no hard maximum eligible asset or SPCT maturity."
+      }
+    },
+    {
+      "_order": 1694,
+      "id": "source:74f1d1bf9b3f93fb19eefae3",
+      "value": {
+        "url": "https://rwa-api.anzen.finance/collaterals?page=1",
+        "observedAt": "2026-10-10T23:36:19Z",
+        "datumAsOf": null,
+        "location": "JSON meta and data[].attributes maturity_date, payoff_date and eligibility_criteria",
+        "excerpt": "\"meta\":{\"current_page\":1,\"total_pages\":1,\"per_page\":50,\"total_count\":43}; id 48 maturity_date 2027-05-21; id 23 maturity_date 2025-03-22 with payoff_date null.",
+        "assertion": "Recovered public endpoint contains note-level historical dates, without a dated whole-current-SPCT denominator or a binding maximum term for the reserve and all underlying pools. A sampled/displayed note maximum cannot serve as maturityDaysMax."
+      }
+    },
+    {
+      "_order": 2257,
+      "id": "source:aed8d4bb2ba76bb1b2628c8d",
+      "value": {
+        "url": "https://docs.anzen.finance/welcome-to-anzen/rwa-partner.md",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": null,
+        "location": "Closing paragraphs on underwriting and default mitigation",
+        "excerpt": "The impact of a defaults on a diversified portfolio is mitigated though Percent's underwriting process and Anzen's curated criteria and risk parameters.",
+        "assertion": "Default impact is attributed to underwriting; no USDz/SPCT default servicing, collateral realization, reserve draw, recapitalization or holder recovery waterfall is published."
+      }
+    },
+    {
+      "_order": 2258,
+      "id": "source:8381909ce4a9cb4415d18b2d",
+      "value": {
+        "url": "https://docs.anzen.finance/usdz-101/risks.md",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": null,
+        "location": "Risk of Synthetic Dollar / risk class list",
+        "excerpt": "Custodial Risk; Exchange Failure Risk; Collateral Risk; Funding Risk; Liquidation Risk",
+        "assertion": "The issuer enumerates risk classes only; it publishes no loss-allocation procedure, priority sequence or funded backstop for USDz holders."
+      }
+    },
+    {
+      "_order": 2259,
+      "id": "source:f5663d34c643736609fe89c0",
+      "value": {
+        "url": "https://docs.anzen.finance/usdz-101/backing-assets-collateral/eligibility-critera.md",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": "2022-01-31",
+        "location": "Current Eligibility Criteria, item 1",
+        "excerpt": "The distinct asset pool has a perfected security interest by a first or second lien in favor of the entity selling the debt instrument purchased by investors",
+        "assertion": "Pool-level lien perfection in favour of the selling entity, expressly admitting a second lien; it states no USDz-holder lien priority, SPCT tranche position or loss sequence."
+      }
+    },
+    {
+      "_order": 2260,
+      "id": "source:c34457175a996a25c913c823",
+      "value": {
+        "url": "https://rwa-api.anzen.finance/collaterals?page=1",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": null,
+        "location": "data[].attributes.preference across all rows (meta.total_count 43, total_pages 1)",
+        "excerpt": "data[].attributes.preference: \"Senior\" x34, \"Junior\" x4, null x3, \"n/a\" x2 over 43 rows; e.g. id 48 ticker HLF20270521ZZZ1300 carries \"preference\": \"Senior\"",
+        "assertion": "Publishes a note-level capital-stack rank of the underlying collateral only; no SPCT/USDz holder priority, collateral-agent terms or recovery waterfall, and no mapping from note preference to the token claim."
+      }
+    },
+    {
+      "_order": 2261,
+      "id": "source:87897318263d7a54fc190f66",
+      "value": {
+        "url": "https://docs.anzen.finance/usdz-101/transparency.md",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": null,
+        "location": "Overview",
+        "excerpt": "All operations related to the issuance and redemption of USDz are recorded transparently on the blockchain. This allows users to verify the solvency of USDz at any time, providing clear visibility into the health of its reserves.",
+        "assertion": "Onchain issuance/redemption recording plus a reserves link only; no SPCT valuation methodology, independent administrator, mark timestamp or NAV/re-appraisal cadence. The linked host rwa.anzen.finance did not resolve on 2026-10-29."
+      }
+    },
+    {
+      "_order": 2262,
+      "id": "source:05d18596cdfd4b48b62fda59",
+      "value": {
+        "url": "https://docs.anzen.finance/usdz-101/backing-assets-collateral/eligibility-critera.md",
+        "observedAt": "2026-10-29T19:24:57Z",
+        "datumAsOf": "2022-01-31",
+        "location": "Current Eligibility Criteria, item 2.1 and 2.4",
+        "excerpt": "Require surveillance reporting at least biweekly that is readily available to investors; Require overcollateralization to be tested at least on a biweekly basis",
+        "assertion": "Biweekly surveillance and overcollateralization testing are requirements imposed on eligible underlying assets, not a published SPCT valuation or NAV cadence."
+      }
+    },
+    {
+      "_order": 2409,
+      "id": "source:f9eab0ebd62c6e2833143306",
+      "value": {
+        "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Mainnet / Arbitrum / Base / Blast / Manta / Treasury tables",
+        "excerpt": "USDz 0xA469B7Ee9ee773642b3e93E842e5D9b5BaA10067 | sUSDz OFT Adapter 0x0c0dfFF29E449B0a84F78cc7CdBbe0E31FdAF1B7 | Base USDz 0x04D5ddf5f3a8939889F11E97f8c4BB48317F1938 | Blast USDz 0x52056ED29Fe015f4Ba2e3b079D10C0B87f46e8c6 with USDz OFT Adapter 0x5A1b8C0e9fE27b9DB4913df6B361deA5e96EA129 | Manta USDz 0x73d23F3778a90Be8846E172354A115543dF2a7E4",
+        "assertion": "Anzen publishes per-chain USDz, sUSDz, vault, OFT-adapter and ITS-adapter addresses and a per-chain treasury address, but no peer mapping, DVN configuration, transfer limit or mint/pause authority."
+      }
+    },
+    {
+      "_order": 2410,
+      "id": "source:33c6c4011949db538ac8a776",
+      "value": {
+        "url": "https://docs.anzen.finance/user-guide/how-to-bridge-usdz-and-susdz.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Bridging USDz",
+        "excerpt": "USDz is available on Ethereum Mainnet, Base, and Blast. ... Anzen's Bridge is powered by LayerZero. This permits a safe and stable USDz on multiple chains.",
+        "assertion": "Anzen's bridging guide names only Ethereum, Base and Blast as USDz chains although its contract page also lists Arbitrum and Manta deployments, and it publishes no bridge control parameters."
+      }
+    },
+    {
+      "_order": 2411,
+      "id": "source:197670af591eb740dbe732e2",
+      "value": {
+        "url": "https://docs.anzen.finance/llms.txt",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Documentation index (page list)",
+        "excerpt": "The index lists protocol, user-guide, private-credit, audit and oracle pages and no page describing administrators, multisig thresholds, upgrade authority, bridge configuration or an incident register.",
+        "assertion": "Anzen's documentation index contains no administrator, upgrade-authority, bridge-configuration or incident-register page."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2887,
+      "id": "surface:214093e2f07c7d5d5f7a6b1b",
+      "value": "https://docs.anzen.finance/usdz-101/backing-assets-collateral.md"
+    },
+    {
+      "_order": 2888,
+      "id": "surface:531758829db59f6018f37d80",
+      "value": "https://docs.anzen.finance/usdz-101/backing-assets-collateral/eligibility-critera.md"
+    },
+    {
+      "_order": 2889,
+      "id": "surface:63e5ef1f9a33fc83b5dc3097",
+      "value": "https://docs.anzen.finance/private-credit/private-securitizations/deal-structures/debt-instrument.md"
+    },
+    {
+      "_order": 2890,
+      "id": "surface:c63c23ca93ed07afd71ebd25",
+      "value": "https://rwa-api.anzen.finance/collaterals?page=1"
+    },
+    {
+      "_order": 3234,
+      "id": "surface:a6e34006c72af9581a33ea52",
+      "value": "https://docs.anzen.finance/llms.txt"
+    },
+    {
+      "_order": 3235,
+      "id": "surface:6b610ebe6acc00b5efca4183",
+      "value": "https://docs.anzen.finance/usdz-101/overview.md"
+    },
+    {
+      "_order": 3236,
+      "id": "surface:0aace900ee55d95e67f1a118",
+      "value": "https://docs.anzen.finance/usdz-101/risks.md"
+    },
+    {
+      "_order": 3237,
+      "id": "surface:3f3c51f1891411c6eb141691",
+      "value": "https://docs.anzen.finance/usdz-101/transparency.md"
+    },
+    {
+      "_order": 3238,
+      "id": "surface:98e59345b97c0f3880f288af",
+      "value": "https://docs.anzen.finance/welcome-to-anzen/faq.md"
+    },
+    {
+      "_order": 3239,
+      "id": "surface:17c6264478cf432b53ec1c58",
+      "value": "https://docs.anzen.finance/welcome-to-anzen/rwa-partner.md"
+    },
+    {
+      "_order": 3240,
+      "id": "surface:2127f1d91fc7c9e913cf957d",
+      "value": "https://docs.anzen.finance/private-credit/private-securitizations/deal-structures/credit-enhancements.md"
+    },
+    {
+      "_order": 3241,
+      "id": "surface:19ad029cedc5421ca5573df0",
+      "value": "https://docs.anzen.finance/private-credit/private-securitizations/deal-structures/bankruptcy-remoteness.md"
+    },
+    {
+      "_order": 3242,
+      "id": "surface:4e900829b670fb8505297123",
+      "value": "https://docs.anzen.finance/private-credit/private-securitizations/transaction-parties/investors.md"
+    },
+    {
+      "_order": 3329,
+      "id": "surface:1cf46214f02a5d27c29bad31",
+      "value": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+    },
+    {
+      "_order": 3330,
+      "id": "surface:c3c211ba40e68f3bf875fbe1",
+      "value": "https://docs.anzen.finance/user-guide/how-to-bridge-usdz-and-susdz.md"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 222,
+      "assetId": "spusd-soulpeg",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "SoulPeg documentation — What is SoulPeg (1:1 USDC-to-sUSDC mint, USDC routed into Venus Protocol lending, SPUSD as freely tradeable 1:1 ERC-20 wrapper around sUSDC)",
+          "url": "https://docs.soulpeg.io/docs/introducing/what-is-soulpeg"
+        },
+        {
+          "label": "SoulPeg whitepaper — Security Model (permissioned onlyOwner minting, pause/emergencyWithdrawUSDC owner controls, immutable wrapper, withdraw-anytime-after-unlock claim, Venus-only integration)",
+          "url": "https://docs.soulpeg.io/docs/whitepaper/security-model"
+        },
+        {
+          "label": "SoulPeg Terms of Service (generic DeFi risk terms; no holder reserve claim, no segregation or trust language; SoulPeg Labs disclaims responsibility for losses)",
+          "url": "https://www.soulpeg.io/terms"
+        },
+        {
+          "label": "SoulPeg FAQ — Audit Status (express statement that the contracts have not undergone a formal third-party audit; AI-assisted review only)",
+          "url": "https://docs.soulpeg.io/docs/faq/audit-status"
+        },
+        {
+          "label": "BSC PublicNode RPC (fixed-block eth_call reads of SPUSD/sUSDC supply and wrapper balance at block 111050679)",
+          "url": "https://bsc-rpc.publicnode.com"
+        }
+      ],
+      "notes": "CLAIM AND SEGREGATION (limited). SoulPeg's own documentation describes the mechanism: users deposit USDC and receive soul-bound sUSDC 1:1, USDC is routed into Venus Protocol lending, and SPUSD is a freely tradeable ERC-20 wrapper convertible 1:1 with sUSDC at the wrapper contract; the security-model page states users can withdraw after their lock expires and describes the wrapper as immutable with no admin functions to drain funds. The claim is therefore a code-described, self-reported 1:1 reserve receipt. It is not adequate because it is permissioned and revocable in places — sUSDC minting flows are onlyOwner, the owner can pause() mint and redeem flows and call emergencyWithdrawUSDC(), and the token contract is described as an upgradeable proxy — and because the Terms of Service contain no holder claim on any reserve, no segregation, trust, or bankruptcy-remoteness language, and expressly disclaim SoulPeg Labs' responsibility for any losses. On-chain at BSC block 111050679 via PublicNode eth_call: SPUSD totalSupply 22,783,844.098, sUSDC totalSupply 41,058,066.0, and the wrapper contract (0x0e8fb2e774b827711e0f86069931c1321113238e) holds 26,575,842.94 sUSDC, i.e. approximately 1.166 sUSDC per outstanding SPUSD — the wrapper's sUSDC coverage of SPUSD supply is directly verifiable on-chain, though no independent party performs this reconciliation. CUSTODY CONTINUITY (limited). The reserve asset is USDC deployed into Venus Protocol lending markets on BNB Chain — a named, on-chain, publicly inspectable venue that the docs describe as battle-tested since 2020 and multiply audited — not an unnamed omnibus account; however there is no custodian in the legal sense, no custodian-failure succession or replacement terms, and the same owner keys that route funds can evacuate USDC via emergencyWithdrawUSDC, so continuity rests on contract admin key security rather than any documented custody arrangement. ASSURANCE AND RECONCILIATION (weak). The protocol's own audit-status FAQ states expressly that 'the SoulPeg smart contracts have not undergone a formal third-party audit' and that review was AI-assisted only; no reserve attestation, proof-of-reserves, or independent reconciliation of any kind is published. That explicit disclaimer of independent assurance, leaving only self-review, maps to weak. NOT ESTABLISHED: any legal holder claim, trust, or segregated account; any third-party audit or attestation; the identity or regulatory status of SoulPeg Labs; a current, holder-exercisable USDC redemption transaction (docs describe withdraw-after-unlock, but redemption flows are owner-pausable and were not executed or verified in this review); Venus-position-level accounting of the sUSDC contract's underlying USDC at a pinned block.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "entries": [
+    {
+      "_order": 770,
+      "id": "uw-usdsc-startale-769a2ad00a23f393",
+      "assetId": "usdsc-startale",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R31)",
+      "sourcesRefs": [
+        "source:31729ac6cfbac55bb1fa70b0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:af3ca0b7b04c8df39ae18a4e",
+        "surface:fc5b824399ec0cb4d4c1f9c4",
+        "surface:446ccb7b02ecfbac63f8286d",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:d34187850852513127ee43ec",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:67d85fc2a38be2479efc8d3d"
+      ],
+      "rationale": "No whole-position liquidityHorizon for Startale-held M to final USD is publicly disclosed. Wave 2 distinguished proprietary user swaps (discretionary rates/availability, no continuing obligation) and USDSC vault withdrawal from reserve M realization. M0 burning reduces minter debt and collateral retrieval requires validator approval; neither establishes a holder cash SLA or Startale-specific full reserve eligibility. Existing unadmitted immediate metadata is not promoted."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 832,
+      "id": "source:31729ac6cfbac55bb1fa70b0",
+      "value": {
+        "url": "https://usd.startale.com/terms",
+        "observedAt": "2026-10-03T23:49:19Z",
+        "datumAsOf": "2025-12-03",
+        "location": "Features, Startale USD Swap",
+        "excerpt": "The Company is the counterparty to you at all times with respect to the Startale USD Swap.",
+        "assertion": "Principal swaps concern user USDSC; they do not disclose the whole Startale M reserve cash-realization horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2131,
+      "id": "surface:af3ca0b7b04c8df39ae18a4e",
+      "value": "https://usd.startale.com/terms"
+    },
+    {
+      "_order": 2132,
+      "id": "surface:fc5b824399ec0cb4d4c1f9c4",
+      "value": "https://usd.startale.com/"
+    },
+    {
+      "_order": 2133,
+      "id": "surface:446ccb7b02ecfbac63f8286d",
+      "value": "https://usd.startale.com/faq"
+    },
+    {
+      "_order": 2134,
+      "id": "surface:67d85fc2a38be2479efc8d3d",
+      "value": "https://github.com/StartaleGroup/stablecoin-vault-contracts/tree/main/audits"
+    }
+  ]
+}

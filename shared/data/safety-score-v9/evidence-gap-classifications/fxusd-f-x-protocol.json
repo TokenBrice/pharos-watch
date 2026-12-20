@@ -1,0 +1,114 @@
+{
+  "entries": [
+    {
+      "_order": 792,
+      "id": "uw-fxusd-f-x-protocol-9a3b142ddcdc37f1",
+      "assetId": "fxusd-f-x-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:0137717dd14ab3c851abe172",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:63d34be9f119e91630b8abde",
+        "source:d0cee82594734a64bad1c214"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2657f61484a843091ed9172c",
+        "surface:324d2be7e4567333ad59b10a",
+        "surface:97b6a4cb33c45ed45be17501",
+        "surface:e97810087b36f68ba2e8ed54",
+        "surface:b974912b4d5f741c2bca41e7",
+        "surface:35869618c7f2c251c3dc157b",
+        "surface:38adcef1525583280f40a23c"
+      ],
+      "rationale": "Neither WBTC nor wstETH collateral exposure has a published whole-slice liquidityHorizon. The protocol documents conditional rebalances/liquidations and credit-note substitution. Redemption, underlying market access and Lido queue finalization do not establish a guaranteed realization horizon for the entire scoped branch."
+    },
+    {
+      "_order": 793,
+      "id": "uw-fxusd-f-x-protocol-e0e863aac7054d55",
+      "assetId": "fxusd-f-x-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:67b0ca334fe4dd4b5475cf7d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:63d34be9f119e91630b8abde",
+        "source:d0cee82594734a64bad1c214"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2657f61484a843091ed9172c",
+        "surface:324d2be7e4567333ad59b10a",
+        "surface:97b6a4cb33c45ed45be17501",
+        "surface:e97810087b36f68ba2e8ed54",
+        "surface:b974912b4d5f741c2bca41e7",
+        "surface:35869618c7f2c251c3dc157b",
+        "surface:38adcef1525583280f40a23c"
+      ],
+      "rationale": "Neither WBTC nor wstETH collateral exposure has a published whole-slice liquidityHorizon. The protocol documents conditional rebalances/liquidations and credit-note substitution. Redemption, underlying market access and Lido queue finalization do not establish a guaranteed realization horizon for the entire scoped branch."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 869,
+      "id": "source:63d34be9f119e91630b8abde",
+      "value": {
+        "url": "https://fxprotocol.gitbook.io/fx-docs/developers/processing-the-rebalances-and-liquidations/long-pool-integration.md",
+        "observedAt": "2026-10-03T23:02:11Z",
+        "datumAsOf": null,
+        "location": "3. CreditNote Received",
+        "excerpt": "If it happens that the long pool does not have enough collateral in the contract",
+        "assertion": "Liquidation can deliver credit notes when collateral is lent to short pools; no full WBTC/wstETH branch realization deadline is stated."
+      }
+    },
+    {
+      "_order": 870,
+      "id": "source:d0cee82594734a64bad1c214",
+      "value": {
+        "url": "https://docs.lido.fi/contracts/withdrawal-queue-erc721/",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": null,
+        "location": "Finalization",
+        "excerpt": "If there is enough ether to fulfill the request.",
+        "assertion": "Lido withdrawal depends on available ETH and oracle finalization, not an unconditional wstETH whole-position deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2206,
+      "id": "surface:324d2be7e4567333ad59b10a",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/risk-management/advanced-peg-protection-mechanisms/understanding-the-redemption-mechanism.md"
+    },
+    {
+      "_order": 2207,
+      "id": "surface:97b6a4cb33c45ed45be17501",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/developers/processing-the-rebalances-and-liquidations/long-pool-integration.md"
+    },
+    {
+      "_order": 2208,
+      "id": "surface:e97810087b36f68ba2e8ed54",
+      "value": "https://fxprotocol.gitbook.io/fx-docs/developers/processing-the-rebalances-and-liquidations/creditnotes.md"
+    },
+    {
+      "_order": 2209,
+      "id": "surface:35869618c7f2c251c3dc157b",
+      "value": "https://docs.lido.fi/contracts/withdrawal-queue-erc721/"
+    }
+  ]
+}

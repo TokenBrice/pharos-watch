@@ -1,0 +1,72 @@
+{
+  "overlays": [
+    {
+      "_order": 249,
+      "assetId": "acrdx-anemoy-apollo",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Anemoy launch announcement: ACRDX is the Anemoy Tokenized Apollo Diversified Credit Fund Segregated Portfolio, a feeder into Apollo Diversified Credit Fund, Anemoy as asset manager, Chronicle oracle, Wormhole cross-chain",
+          "url": "https://www.anemoy.io/news/acrdx-launched"
+        },
+        {
+          "label": "BVI FSC regulated-entities registry: Anemoy Capital SPC Limited, Entity Type 'Professional Funds', status 'Currently Regulated Entities'",
+          "url": "https://www.bvifsc.vg/regulated-entities/anemoy-capital-spc-limited"
+        },
+        {
+          "label": "Apollo Diversified Credit Fund prospectus (SEC 486BPOS, filed 2026-04-29): closed-end interval fund; daily NAV after NYSE close; quarterly repurchase offers of no less than 5% of shares at NAV; adviser Apollo Capital Credit Adviser LLC / sub-adviser Apollo Credit Management LLC (SEC-registered); fair value via independent pricing services under a Rule 2a-5 Valuation Designee; fund may borrow (leverage)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1676197/000119312526192295/d335502d486bpos.htm"
+        },
+        {
+          "label": "Apollo Diversified Credit Fund N-PORT-P (filed 2026-05-28, portfolio as of 2026-03-31): 496 holdings with per-holding maturity dates and pct-of-net-asset values; basis for the WAM and first-lien measurements",
+          "url": "https://www.sec.gov/Archives/edgar/data/1676197/000104916926001344/primary_doc.xml"
+        },
+        {
+          "label": "Apollo Diversified Credit Fund annual report N-CSR (filed 2026-03-06): Bank of New York Mellon Trust Company NA named as the Fund's custodian; audited financial statements (auditor confirmed securities with the custodian)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1676197/000139834426004660/fp0097839-1_ncsr.htm"
+        },
+        {
+          "label": "Chronicle (issuer of the verification service): Proof of Asset continuously verifies ACRDX underlying asset and holdings-level data for on-chain markets",
+          "url": "https://chroniclelabs.org/blog/chronicle-s-proof-of-asset-unlocks-apollo-s-acrdx-curated-by-steakhouse"
+        },
+        {
+          "label": "Centrifuge platform announcement of the ACRDX launch (corroborating issuer statement: feeder-fund structure, Grove $50M anchor, Chronicle oracle, Wormhole interoperability)",
+          "url": "https://centrifuge.io/blog/acrdx-launch-on-centrifuge"
+        }
+      ],
+      "notes": "Structure (Anemoy + Centrifuge announcements, BVI FSC registry): ACRDX is the token of the Anemoy Tokenized Apollo Diversified Credit Fund Segregated Portfolio, a segregated portfolio of Anemoy Capital SPC Limited, which the BVI FSC registry lists as a currently regulated Professional Fund. It is a feeder whose exposure is shares of Apollo Diversified Credit Fund (SEC file 811-23159), a US closed-end interval fund advised by Apollo Capital Credit Adviser LLC and sub-advised by Apollo Credit Management LLC (both SEC-registered per the 2026-04-29 prospectus). creditQuality (adequate): the underlying portfolio is documented in binding SEC filings — the 2026-03-31 N-PORT-P shows 496 holdings, ~127% of net assets in bank loans of which ~76% (96.5/127.35 by pctVal) are titled first-lien, plus debt securities, ABS and ~3% short-term investments, across direct lending, asset-backed and performing/dislocated credit per the prospectus strategy; quality is not rated higher because the fund is levered (long holdings sum ~149% of net assets) and the mandate includes dislocated credit. seniority (limited): the token is a share of the BVI feeder (self-reported by Anemoy/Centrifuge, corroborated by the BVI FSC registration), and the feeder holds common shares of a levered interval fund — but the feeder's offering documents (PPM) are not public, so token-class terms and the absence of senior feeder classes could not be verified; kept at the lower tier on the doubt rule. legalEnforceability (adequate): a BVI FSC-registered professional fund issuing the token, wrapped around an SEC-registered fund with binding prospectus terms — independent regulator evidence exists at both layers; held below strong because the token-holder-level legal documents are private and transfers/redemptions are permissioned through issuer rails. valuationCadence (adequate; metric 1 day): the prospectus states the Fund's NAV is determined daily after the NYSE close (no less frequently than weekly by policy, daily in current practice), computed by administrator ALPS with fair value from independent pricing services and third-party valuation firms; Chronicle Proof of Asset adds continuous independent verification of the on-chain asset data. The on-chain ACRDX token NAV update cadence itself was not independently verified, so strong was not taken. maturityAndLiquidity (adequate): liquidity is structurally limited by the interval-fund design — quarterly repurchase offers of no less than 5% of shares at NAV with possible proration, disclosed in the prospectus with explicit 'no guarantee' language; the measured WAM (see metrics) of ~5 years against quarterly partial tenders is a severe but transparently documented mismatch; the metric, not the tier, carries that signal. custody (adequate): the underlying fund's custodian is named — Bank of New York Mellon Trust Company NA in the audited 2026 annual report (audit confirmed securities with the custodian); feeder-level custody of the ADCF shares is not publicly documented, which caps the tier. recovery (limited): losses are borne by shareholders through NAV with no backstop or recapitalization facility; first-lien collateral supports borrower-default recovery at the loan level (verifiable in the N-PORT), but fund-level recovery is plain equity absorption and leverage amplifies losses. METRICS: weightedAverageMaturityDays = 1840, measured by the reviewer from the N-PORT-P as of 2026-03-31: value-weighted average days to stated maturity across all positive holdings, renormalized over the 97.4% of long exposure with stated maturity dates (raw figure 1,839.6 days; undated positions — equities 0.36%, short-term investments 3.0%, derivatives 0.3% of net assets — excluded; treating them as zero-day would give ~1,791 days, so the figure is robust to the convention). valuationCadenceDays = 1 from the prospectus daily-NAV policy. NOT established: feeder PPM terms (token-class rights, feeder-level gates/fees, feeder custody), the on-chain NAV update cadence of the ACRDX token itself, and any independent audit of the BVI feeder (the audited N-CSR covers only the underlying US fund).",
+      "metrics": {
+        "weightedAverageMaturityDays": 1840,
+        "valuationCadenceDays": 1
+      },
+      "analogousMetrics": {
+        "firstLienShareOfLoanBook": 0.758,
+        "grossLongHoldingsToNetAssets": 1.49
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

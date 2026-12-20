@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 161,
+      "assetId": "susdc-spark",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Spark Savings USDC (spUSDC) documentation: ERC-4626 V2 vault mechanics, full USDS backing, first-loss capital layers, liquidity intents, recovery mode, audits, and transparency dashboards",
+          "url": "https://docs.spark.fi/user-guides/earning-savings/spusdc"
+        },
+        {
+          "label": "Spark documentation portal: Spark Liquidity Layer and savings-vault product structure",
+          "url": "https://docs.spark.fi"
+        },
+        {
+          "label": "Spark address registry: canonical deployment list identifying the vault admin as the Spark DAO SubProxy (SPARK_PROXY) on Ethereum and the cross-chain governance executor (SPARK_EXECUTOR) on Avalanche",
+          "url": "https://github.com/sparkdotfi/spark-address-registry"
+        },
+        {
+          "label": "spUSDC vault on Etherscan: proxy storage and contract reads for the Ethereum deployment",
+          "url": "https://etherscan.io/address/0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d"
+        },
+        {
+          "label": "Spark Savings V2 exact claim, taker and liquidity semantics, retrieved 2026-10-20",
+          "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+        },
+        {
+          "label": "Credora REP-SPARK-20261012-V1, dated 2026-10-12, pp. 2, 6, 16 and 23; analytical rating, not whole-vault reconciliation or custody assurance; retrieved 2026-10-20",
+          "url": "https://reports.credora.io/spark/latest.pdf"
+        }
+      ],
+      "notes": "spUSDC is Spark's Savings V2 ERC-4626 vault over USDC. Spark's own spUSDC documentation establishes the holder claim: vault tokens are ERC-4626 shares redeemable for USDC, the V2 USD vaults are documented as fully backed by USDS with redemption liquidity supported by the Sky balance sheet (idle buffer plus asynchronous Savings Liquidity Intents fulfilled by the Spark Liquidity Layer, typically within minutes), and a documented recovery mode can halt withdrawals to equalize treatment in a loss event. On-chain reads via ethereum-rpc.publicnode.com at block 25572023 (eth_call asset(), totalAssets(), totalSupply(); eth_getStorageAt EIP-1967 slots) returned asset = USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48, totalAssets 273125039782406 (273,125,039.782 USDC), totalSupply 265382449556350 (265,382,449.556 shares, ~1.0292 USDC/share); the vault is a proxy whose EIP-1967 implementation is 0x1b992302652a92611dcd5090d1cb388c6377f455 with a zero admin slot, and the Spark address registry identifies the DEFAULT_ADMIN as the Spark DAO SubProxy (SPARK_PROXY) — protocol governance, not a custodian — so custody continuity rests on on-chain governance-administered vaults with documented operational backstops rather than any third-party custodian. The same documentation provides assurance material: links to savings-vault audit reports, a Credora independent risk rating, real-time backing dashboards (data.spark.fi and Sky financial/backing dashboards), and enumerated first-loss capital layers (junior risk capital, surplus buffer, SKY token backstop). NOT established: any regulator-supervised attestation or examination specific to spUSDC's reserves (the Sky/USDS backing dashboards and the Credora rating are not an itemized attestation of this vault), the full cross-protocol Spark Liquidity Layer allocation behind totalAssets (self-reported via dashboards), and custodian-identities for any off-chain SLL venues, which are not named in the reviewed sources.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "entries": [
+    {
+      "_order": 4,
+      "id": "erc4626-deployed-liquidity-hyperusdca-hyperithm",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9534255b16b59e5e6154a56b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:986b3c8d7d1a696407dba706",
+        "source:262a83b35a1cd1af1260c37b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:a226966491b5676c92303bcd",
+        "surface:9a31e98aa9d4cfa89ff38283",
+        "surface:cff5cb66d5665b9ae59dc6bb",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:b1e87746c2a42f2d2ebf60cf",
+        "surface:c9128c7785379ca0ec429b76",
+        "surface:633ca3077805d27064c04704",
+        "surface:5f2eb9b38cb3ff5357592737"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Hyperithm USDC Apex. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:monad:0x78999cc96d2ba0341588c60ccb0e91c6c33cf371:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 988,
+      "id": "uw-hyperusdca-hyperithm-e40ec8335b4a758a",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "componentKey": "control:mint-meta:hyperusdca-hyperithm:2f2c600d3a77497723a6",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:0de458596344a7ee500b6f91",
+        "source:e9e94f66a7d0cf469765c2d7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e47168936ac3e2f30f71e684",
+        "surface:2264cef157892f5f0950e5de",
+        "surface:f454aac529cde04daaf8626f",
+        "surface:5f2eb9b38cb3ff5357592737",
+        "surface:bb87b901add813eefd456e63",
+        "surface:8643ae7cb392873fcc25b741"
+      ],
+      "rationale": "Owner Safe 0xee7e9b…, curator EOA 0x751781… and allocator EOA 0x345e93… have no exact-controller custody/policy disclosure. General firm adoption of Fordefi MPC or other fund custody cannot be rebound to these three Monad controllers. Independence is not inferred from threshold or labels; the unresolved datum is off-chain, not role topology."
+    },
+    {
+      "_order": 989,
+      "id": "uw-hyperusdca-hyperithm-b345ddc967714cf1",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "componentKey": "control:mint-meta:hyperusdca-hyperithm:a104a71fcd01fefcdb1a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:0de458596344a7ee500b6f91",
+        "source:e9e94f66a7d0cf469765c2d7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e47168936ac3e2f30f71e684",
+        "surface:2264cef157892f5f0950e5de",
+        "surface:f454aac529cde04daaf8626f",
+        "surface:5f2eb9b38cb3ff5357592737",
+        "surface:bb87b901add813eefd456e63",
+        "surface:8643ae7cb392873fcc25b741"
+      ],
+      "rationale": "Owner Safe 0xee7e9b…, curator EOA 0x751781… and allocator EOA 0x345e93… have no exact-controller custody/policy disclosure. General firm adoption of Fordefi MPC or other fund custody cannot be rebound to these three Monad controllers. Independence is not inferred from threshold or labels; the unresolved datum is off-chain, not role topology."
+    },
+    {
+      "_order": 990,
+      "id": "uw-hyperusdca-hyperithm-fa30218f8766429f",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "componentKey": "control:mint-meta:hyperusdca-hyperithm:8dd51b933d90b07dad8e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:0de458596344a7ee500b6f91",
+        "source:e9e94f66a7d0cf469765c2d7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e47168936ac3e2f30f71e684",
+        "surface:2264cef157892f5f0950e5de",
+        "surface:f454aac529cde04daaf8626f",
+        "surface:5f2eb9b38cb3ff5357592737",
+        "surface:bb87b901add813eefd456e63",
+        "surface:8643ae7cb392873fcc25b741"
+      ],
+      "rationale": "Owner Safe 0xee7e9b…, curator EOA 0x751781… and allocator EOA 0x345e93… have no exact-controller custody/policy disclosure. General firm adoption of Fordefi MPC or other fund custody cannot be rebound to these three Monad controllers. Independence is not inferred from threshold or labels; the unresolved datum is off-chain, not role topology."
+    },
+    {
+      "_order": 1221,
+      "id": "lane33-hyperusdca-hyperithm-v9g-05ac22431e2c8ccd",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "custodyEscrow",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "custodyEscrow"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:29:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:15ca29b3ce08b46180fdea68",
+        "source:6302bb1d6ede3940938b4062"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9a31e98aa9d4cfa89ff38283",
+        "surface:e47168936ac3e2f30f71e684",
+        "surface:b1e87746c2a42f2d2ebf60cf"
+      ],
+      "rationale": "The exact vault page identifies a USDC lending strategy; issuer and protocol disclosures do not establish all required contract, immediate-custodian and holder-claim custody protections. Retained onchain position identity and code-enforced redemption do not prove legal segregation or insolvency priority. Only the scoped missing custodyEscrow datum is researched non-disclosure; no whole-allocation or custody credit is asserted."
+    },
+    {
+      "_order": 1222,
+      "id": "lane33-hyperusdca-hyperithm-v9g-1348a59475eb01f4",
+      "assetId": "hyperusdca-hyperithm",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:29:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:15ca29b3ce08b46180fdea68",
+        "source:6302bb1d6ede3940938b4062"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9a31e98aa9d4cfa89ff38283",
+        "surface:e47168936ac3e2f30f71e684",
+        "surface:c9128c7785379ca0ec429b76"
+      ],
+      "rationale": "The issuer describes active collateral integration and firm-level trading but supplies no whole-allocation borrower/lender-of-record financing census or enforceable leverage bound for this exact vault. Generic VaultV2 code and a prior zero-borrow lender observation cannot establish absence of financing at all applicable layers. Existing dated allocation claims and reserve balances are unchanged."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 7,
+      "id": "source:262a83b35a1cd1af1260c37b",
+      "value": {
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-15T10:47:18Z",
+        "datumAsOf": "2026-10-15T10:44:05Z",
+        "location": "monad block 113592449, hash 0xe28608349f55c565f97911ad6364f00301b952fa3749889c07ce8568eed73140; retained exact-vault market observation agents/2026-10-15-batch64-review/hyperusdca-markets.json",
+        "excerpt": "{\"requestedBlock\":\"113592449\",\"block\":{\"number\":\"113592449\",\"hash\":\"0xe28608349f55c565f97911ad6364f00301b952fa3749889c07ce8568eed73140\",\"timestamp\":\"2026-10-15T10:44:05.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    },
+    {
+      "_order": 1041,
+      "id": "source:0de458596344a7ee500b6f91",
+      "value": {
+        "url": "https://prtimes.jp/main/html/rd/p/000000074.000079365.html",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": "2025-12-24",
+        "location": "Fordefiとの連携によるセキュリティ高度化",
+        "excerpt": "Hyperithmは、Hypernativeの検知機能をFordefiのMPC（マルチパーティコンピュテーション）ウォレットと連携させることで、セキュリティ体制をさらに強化しました。",
+        "assertion": "Issuer announces general Fordefi MPC integration, without mapping the Monad vault owner/curator/allocator."
+      }
+    },
+    {
+      "_order": 1042,
+      "id": "source:e9e94f66a7d0cf469765c2d7",
+      "value": {
+        "url": "https://app.morpho.org/monad/vault/0x78999cc96d2Ba0341588C60CcB0E91c6C33CF371/hyperithm-usdc-apex",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Vault controller identity",
+        "excerpt": "0x75178137d3b4b9a0f771e0e149b00fb8167ba325",
+        "assertion": "Exact curator identity does not prove its private-key provider or approval policy."
+      }
+    },
+    {
+      "_order": 1313,
+      "id": "source:15ca29b3ce08b46180fdea68",
+      "value": {
+        "url": "https://app.morpho.org/monad/vault/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371",
+        "observedAt": "2026-10-09T10:29:17Z",
+        "datumAsOf": null,
+        "location": "Exact Hyperithm USDC Apex vault, Key facts and description",
+        "excerpt": "Chain Monad; Version 2.0; Asset USDC; Address 0x78999cc96d2Ba0341588C60CcB0E91c6C33CF371. Vault maximizes yield by swiftly integrating unique collaterals through active optimization.",
+        "assertion": "Exact deployment and strategy are identified; the public page does not establish complete holder-claim legal protections or borrower financing limits."
+      }
+    },
+    {
+      "_order": 1314,
+      "id": "source:6302bb1d6ede3940938b4062",
+      "value": {
+        "url": "https://www.hyperithm.com/",
+        "observedAt": "2026-10-09T10:29:17Z",
+        "datumAsOf": null,
+        "location": "Firm Overview and Business Overview",
+        "excerpt": "We operate across both centralized venues and on-chain markets, focusing on opportunities where our technology and research create structural alpha.",
+        "assertion": "Firm-wide strategy disclosure contains no exact-vault legal custody protection, borrower financing census, or enforceable leverage maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 18,
+      "id": "surface:a226966491b5676c92303bcd",
+      "value": "https://api-monad-mainnet-full.n.dwellir.com"
+    },
+    {
+      "_order": 19,
+      "id": "surface:9a31e98aa9d4cfa89ff38283",
+      "value": "https://app.morpho.org/monad/vault/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
+    },
+    {
+      "_order": 20,
+      "id": "surface:cff5cb66d5665b9ae59dc6bb",
+      "value": "https://monadscan.com/address/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371#code"
+    },
+    {
+      "_order": 21,
+      "id": "surface:633ca3077805d27064c04704",
+      "value": "https://monadscan.com/address/0x068f22739a5f8a5c84619d7f355b678d00707908#code"
+    },
+    {
+      "_order": 22,
+      "id": "surface:5f2eb9b38cb3ff5357592737",
+      "value": "https://accountable.hyperithm.com/"
+    },
+    {
+      "_order": 2557,
+      "id": "surface:e47168936ac3e2f30f71e684",
+      "value": "https://www.hyperithm.com/"
+    },
+    {
+      "_order": 2558,
+      "id": "surface:2264cef157892f5f0950e5de",
+      "value": "https://www.hyperithm.com/news"
+    },
+    {
+      "_order": 2559,
+      "id": "surface:f454aac529cde04daaf8626f",
+      "value": "https://prtimes.jp/main/html/rd/p/000000074.000079365.html"
+    },
+    {
+      "_order": 2560,
+      "id": "surface:bb87b901add813eefd456e63",
+      "value": "https://app.morpho.org/monad/vault/0x78999cc96d2Ba0341588C60CcB0E91c6C33CF371/hyperithm-usdc-apex"
+    },
+    {
+      "_order": 2561,
+      "id": "surface:8643ae7cb392873fcc25b741",
+      "value": "https://www.fsa.go.jp/menkyo/menkyoj/tokurei/012.pdf"
+    }
+  ]
+}

@@ -1,0 +1,1864 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 144,
+      "reviewId": "i21yzusdb-frnt-wyoming-37d0942409d912856f46-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "controlIds": [
+          "frnt-current-ccip-transfer-rail",
+          "frnt-ethereum-ccip-burn-mint-pool",
+          "frnt-ethereum-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1754946611,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e7b6827a3d2e5e56ebf53bbf",
+        "surface:2a087ce19f581dad2e501475",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:10257ebae33084efab46aefb"
+      ],
+      "sourcesRefs": [
+        "source:b578db75dccb1520ab7e242e",
+        "source:7409faf07a6db3c7f32d4cdb",
+        "source:09fe6024582fce0171d67adc",
+        "source:f1ef45ea55402ceaff5048fd",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:473f318cb43caafd7ae158a2"
+      ]
+    },
+    {
+      "_order": 145,
+      "reviewId": "i21yzusdb-frnt-wyoming-4d6e1d0818a8786951a8-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frnt-wyoming:4d6e1d0818a8786951a8"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e7b6827a3d2e5e56ebf53bbf",
+        "surface:8bd3c8f83f4d74523b18a8f7",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:c999c7641ebde319bbb1ebe2"
+      ],
+      "sourcesRefs": [
+        "source:e00cec6029366351d1b35d50",
+        "source:11b589349f8c8af26463e560",
+        "source:0c8b6040bd8528449ce7040d",
+        "source:60a343a952fba32d05996d36",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:473f318cb43caafd7ae158a2"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 146,
+      "reviewId": "i21yzusdb-frnt-wyoming-88b9a814d837bd3e0ad7-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frnt-wyoming:88b9a814d837bd3e0ad7"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1754946666,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e7b6827a3d2e5e56ebf53bbf",
+        "surface:47ef02740341cb7a0e618192",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:fd096e9ce12b45279581a128"
+      ],
+      "sourcesRefs": [
+        "source:8ecb46beb4ba4144bbef823e",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:f7b1662f5e96ecc458b4f652",
+        "source:7bf928ba47b65ca234cbd7d9",
+        "source:d921b9ab17e7048fa3a2cf08",
+        "source:473f318cb43caafd7ae158a2"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 147,
+      "reviewId": "i21yzusdb-frnt-wyoming-f24fed2b41c4100b0120-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frnt-wyoming:f24fed2b41c4100b0120"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1754946631,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e7b6827a3d2e5e56ebf53bbf",
+        "surface:26003ec5b9eedef7884052a7",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:9c3018e8b9c9520d5d92b10b"
+      ],
+      "sourcesRefs": [
+        "source:eb7006141871c16e638543c5",
+        "source:c63b1c77ac790c57f756b720",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:a2d14ff3ed499a134c86811f",
+        "source:e64006c68b2804e1adc107c8",
+        "source:473f318cb43caafd7ae158a2"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 439,
+      "reviewId": "j19tgbp-frnt-wyoming-4c927204737dd291992a-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frnt-wyoming:4c927204737dd291992a"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1754946617,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0de55a241efd2aba47744e27",
+        "surface:cabc1ff2cef78dd05116bfb0",
+        "surface:cb7b02c2e5e4f350c676db33"
+      ],
+      "sourcesRefs": [
+        "source:8535ac58ed92ca427159da68",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:3ade4abac482f7da05c4890b",
+        "source:5f78d25e3ce4f53efb9e7156",
+        "source:be88392158139683fd8d56b2",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:473f318cb43caafd7ae158a2"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 440,
+      "reviewId": "j19tgbp-frnt-wyoming-6c88728c63d66afb3aca-20261011",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:frnt-wyoming:6c88728c63d66afb3aca"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1754946677,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0de55a241efd2aba47744e27",
+        "surface:cabc1ff2cef78dd05116bfb0",
+        "surface:4b72c9c6ddae494b4fdcf03a"
+      ],
+      "sourcesRefs": [
+        "source:1caa33be49a400f039a40bfb",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:b1c035efb37c3e578edf2c60",
+        "source:05345da610ea4559c4ea2a0b",
+        "source:be88392158139683fd8d56b2",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:473f318cb43caafd7ae158a2"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 658,
+      "reviewId": "ir-iss-frnt-wyoming-20261029",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "arbitrum:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "avalanche:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "base:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "ethereum:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "hedera:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "optimism:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "polygon:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+          "solana:FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog"
+        ]
+      },
+      "reviewedAt": "2026-10-29",
+      "reviewer": "IR-ISS-02 issuer-surface review (frnt-wyoming), OP-IR Ruling 4.2 correction",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793232000,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:2938b293b7fc0296de3411ae",
+        "source:484168a58bf305297622f0f8",
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:e26ececab68c384d454976c9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0cd0e2e0e5f602b3500e7d22",
+        "surface:271fa32a2b4e265e1059926b",
+        "surface:409ce1f8d70e9809c4a0f8a2",
+        "surface:41212a1f26d609d831ea5031",
+        "surface:6cb6b065c24915eb1083055b",
+        "surface:fdf345127d406c65cd347892"
+      ]
+    },
+    {
+      "_order": 665,
+      "reviewId": "ir-iss-m-frnt-wyoming-ethereum-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT ethereum native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:4593c3ab7eea0b7eccdc48db"
+      ]
+    },
+    {
+      "_order": 666,
+      "reviewId": "ir-iss-m-frnt-wyoming-ethereum-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT ethereum role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:921db3f136880ed17fe97bac"
+      ]
+    },
+    {
+      "_order": 667,
+      "reviewId": "ir-iss-m-frnt-wyoming-ethereum-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT ethereum UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:50ed6209035aa2cbde73094d"
+      ]
+    },
+    {
+      "_order": 668,
+      "reviewId": "ir-iss-m-frnt-wyoming-polygon-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT polygon native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:f2f181aadfa5c64172d550a7"
+      ]
+    },
+    {
+      "_order": 669,
+      "reviewId": "ir-iss-m-frnt-wyoming-polygon-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT polygon role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:f83c21f992dd6aa99387bc37"
+      ]
+    },
+    {
+      "_order": 670,
+      "reviewId": "ir-iss-m-frnt-wyoming-polygon-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT polygon UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:41229adf39d0bda9fb16b679"
+      ]
+    },
+    {
+      "_order": 671,
+      "reviewId": "ir-iss-m-frnt-wyoming-arbitrum-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT arbitrum native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:6e72f452d814958a357935e8"
+      ]
+    },
+    {
+      "_order": 672,
+      "reviewId": "ir-iss-m-frnt-wyoming-arbitrum-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT arbitrum role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:dac8cb485bb295ff5a78b7cf"
+      ]
+    },
+    {
+      "_order": 673,
+      "reviewId": "ir-iss-m-frnt-wyoming-arbitrum-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT arbitrum UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:8beade2c8ae182715dea09c3"
+      ]
+    },
+    {
+      "_order": 674,
+      "reviewId": "ir-iss-m-frnt-wyoming-optimism-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT optimism native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:3fa5b2ca731ec443a4e4dbac"
+      ]
+    },
+    {
+      "_order": 675,
+      "reviewId": "ir-iss-m-frnt-wyoming-optimism-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT optimism role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:4b4e2e0348e61352a1d05869"
+      ]
+    },
+    {
+      "_order": 676,
+      "reviewId": "ir-iss-m-frnt-wyoming-optimism-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT optimism UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:01e35f1a6861a49aa73e80c3"
+      ]
+    },
+    {
+      "_order": 677,
+      "reviewId": "ir-iss-m-frnt-wyoming-base-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT base native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:535c8cd97430050497998703"
+      ]
+    },
+    {
+      "_order": 678,
+      "reviewId": "ir-iss-m-frnt-wyoming-base-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT base role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:b116b1ec17417a6648428c62"
+      ]
+    },
+    {
+      "_order": 679,
+      "reviewId": "ir-iss-m-frnt-wyoming-base-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT base UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:b1e8876853fb1f7709e4fbc0"
+      ]
+    },
+    {
+      "_order": 680,
+      "reviewId": "ir-iss-m-frnt-wyoming-avalanche-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT avalanche native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:1b063f37f79d77ca998346cb"
+      ]
+    },
+    {
+      "_order": 681,
+      "reviewId": "ir-iss-m-frnt-wyoming-avalanche-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT avalanche role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:54e59581c2cd32d49edeeb64"
+      ]
+    },
+    {
+      "_order": 682,
+      "reviewId": "ir-iss-m-frnt-wyoming-avalanche-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT avalanche UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:c86664441c6868584a3c566d"
+      ]
+    },
+    {
+      "_order": 683,
+      "reviewId": "ir-iss-m-frnt-wyoming-hedera-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT hedera native minter"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:c5c46fda407f00b5f05ea94c"
+      ]
+    },
+    {
+      "_order": 684,
+      "reviewId": "ir-iss-m-frnt-wyoming-hedera-role-administrator-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT hedera role administrator"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:c5c46fda407f00b5f05ea94c"
+      ]
+    },
+    {
+      "_order": 685,
+      "reviewId": "ir-iss-m-frnt-wyoming-hedera-uups-upgrader-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT hedera UUPS upgrader"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:c5c46fda407f00b5f05ea94c"
+      ]
+    },
+    {
+      "_order": 686,
+      "reviewId": "ir-iss-m-frnt-wyoming-solana-native-minter-20261030",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "controlId": "FRNT Solana Token-2022 mint authority"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (frnt-wyoming), 2026-10-30",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4a8a2e29ef9500d7e17d74c5",
+        "source:cb3c3eca66415c1984e79d92",
+        "source:484168a58bf305297622f0f8",
+        "source:2938b293b7fc0296de3411ae",
+        "source:e26ececab68c384d454976c9",
+        "source:686fafc4d1eba22678542ca9",
+        "source:799a138e2eae402fd6d09e5e",
+        "source:9d820713c3492bc398ae1f42"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eec1ba0ff416fb9a3c681a1c",
+        "surface:30579e244cd1c271a04d0f94",
+        "surface:87c32a8a6e7b3eb3b11b7e5a",
+        "surface:cd135418e25bf0a97a811e61",
+        "surface:2c02630ea88416f9b0f1f038"
+      ]
+    },
+    {
+      "_order": 790,
+      "reviewId": "inc7-frnt-wyoming-solana-20261124",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog",
+        "controlId": "frnt-current-ccip-transfer-rail"
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1754946593,
+      "windowEndSec": 1795485101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4969cb823cbb1f130a1b3234",
+        "surface:34917f0e4f6fbb791455fd30",
+        "surface:6780b8a836c2d5c735a54351",
+        "surface:5700063b8db54a12deea444f",
+        "surface:793923a0055af06146b5263c"
+      ],
+      "sourcesRefs": [
+        "source:d3ccc57f4beb94bb13b748d5",
+        "source:5041030254d5dc513cc7eea9",
+        "source:a6653a20e5c122d60c37029d",
+        "source:46dda06161022039ecff4780",
+        "source:5d48e48bdf4b87b6dd38a167",
+        "source:1c81878c61ad71818f474ecf"
+      ]
+    },
+    {
+      "_order": 791,
+      "reviewId": "inc7-frnt-wyoming-polygon-20261124",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "controlIds": [
+          "frnt-current-ccip-transfer-rail",
+          "frnt-polygon-ccip-pool",
+          "frnt-polygon-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1754946666,
+      "windowEndSec": 1795485116,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4969cb823cbb1f130a1b3234",
+        "surface:34917f0e4f6fbb791455fd30",
+        "surface:6780b8a836c2d5c735a54351",
+        "surface:5700063b8db54a12deea444f",
+        "surface:9cc37ecaa87fefab28f956d0"
+      ],
+      "sourcesRefs": [
+        "source:d3ccc57f4beb94bb13b748d5",
+        "source:5041030254d5dc513cc7eea9",
+        "source:a6653a20e5c122d60c37029d",
+        "source:46dda06161022039ecff4780",
+        "source:5d48e48bdf4b87b6dd38a167",
+        "source:7a418865a9daeb38a418a587"
+      ]
+    },
+    {
+      "_order": 792,
+      "reviewId": "inc7-frnt-wyoming-avalanche-20261124",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "controlIds": [
+          "frnt-avalanche-ccip-pool",
+          "frnt-avalanche-ccip-pool-owner",
+          "frnt-current-ccip-transfer-rail"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1754946631,
+      "windowEndSec": 1795485116,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4969cb823cbb1f130a1b3234",
+        "surface:34917f0e4f6fbb791455fd30",
+        "surface:6780b8a836c2d5c735a54351",
+        "surface:5700063b8db54a12deea444f",
+        "surface:0984715ed396de7f43e30355"
+      ],
+      "sourcesRefs": [
+        "source:d3ccc57f4beb94bb13b748d5",
+        "source:5041030254d5dc513cc7eea9",
+        "source:a6653a20e5c122d60c37029d",
+        "source:46dda06161022039ecff4780",
+        "source:5d48e48bdf4b87b6dd38a167",
+        "source:01ea55b1fb82942ae4864d65"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 568,
+      "id": "source:b578db75dccb1520ab7e242e",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:34:36.925Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-ethereum-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0xf077771c2a09ab77678e3945b07db8586d205340 token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81. At ethereum block 26165035, hash 0x4c99fc442509fee9bbad58d3dd0897deedc798a227975f81652bc6a5739c189e, timestamp 2026-10-10T22:30:23.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 569,
+      "id": "source:09fe6024582fce0171d67adc",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 570,
+      "id": "source:f1ef45ea55402ceaff5048fd",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://etherscan.io/tx/0xf8ce1a11cec263214efd6bbcd0cf900b74bf01e0979548632db37bfd5e728d99",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "ethereum:0x5e817f2abccb9095585d26c2a3ce234a440574fc first activity 2025-08-11T21:10:11Z."
+      }
+    },
+    {
+      "_order": 571,
+      "id": "source:473f318cb43caafd7ae158a2",
+      "value": {
+        "label": "Issuer bridge announcement search",
+        "url": "https://x.com/wyostable/status/2089790926642389309",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Retrieved primary issuer announcement and bounded issuer/bridge/chain keyword searches",
+        "excerpt": "Searched Commission/Governor announcements and exact FRNT bridge/CCIP/LayerZero chain terms. August18 Commission notice deprecates LayerZero and confirms exclusive live CCIP after security/access-control review. No exact-control compromise, unbacked mint, theft or stuck/lost supply found in named issuer searches. Routine migration is not a realized supply-integrity incident; no lifetime event census asserted."
+      }
+    },
+    {
+      "_order": 572,
+      "id": "source:e00cec6029366351d1b35d50",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:34:38.167Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-base-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0x792408ecd66c3db361c0fbdd3358846735ce966d token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8. At base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 573,
+      "id": "source:11b589349f8c8af26463e560",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic base matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 574,
+      "id": "source:0c8b6040bd8528449ce7040d",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "BaseScan HTTP403 recovered via exact Base Blockscout displayed logs API: 50 recent events (Transfer, Approval, RoleGranted, RoleRevoked), no Paused/Unpaused/Emergency labels on that returned page; continuation remains, not a lifetime census."
+      }
+    },
+    {
+      "_order": 575,
+      "id": "source:60a343a952fba32d05996d36",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://basescan.org/tx/0xa8cec4d34e46651d6d0837c6c102cc5023571dcc8687e88a8a2a38da5f772ab8",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "base:0x5e817f2abccb9095585d26c2a3ce234a440574fc first activity 2025-08-11T21:09:53Z."
+      }
+    },
+    {
+      "_order": 576,
+      "id": "source:8ecb46beb4ba4144bbef823e",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic polygon matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 577,
+      "id": "source:f7b1662f5e96ecc458b4f652",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:36:32.147Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-polygon-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0x0e861b4e950783b15168c6689eb1051242de876e token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2. At polygon block 95327494, hash 0x03abf278d951f72e2772390a1a2757f215fa470883c6cd46b400e71de7445afe, timestamp 2026-10-11T05:28:12.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 578,
+      "id": "source:7bf928ba47b65ca234cbd7d9",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://polygonscan.com/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 579,
+      "id": "source:d921b9ab17e7048fa3a2cf08",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://polygonscan.com/tx/0x45f2fd9b4d567e6f43e258cb53682be41fc74dc116f3dec931c6aba8211e68fc",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "polygon:0x5e817f2abccb9095585d26c2a3ce234a440574fc first activity 2025-08-11T21:11:06Z."
+      }
+    },
+    {
+      "_order": 580,
+      "id": "source:eb7006141871c16e638543c5",
+      "value": {
+        "label": "Pinned exact control emergency state",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T05:34:38.807Z",
+        "location": "CCIP RMN curse/rate-limit reads; I21YZUSDb-avalanche-emergency.json",
+        "excerpt": "Pinned exact CCIP pool 0x4a3e3ed52b296988d1e4f1ceec020e0d751c567c token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc. At avalanche block 97254293, hash 0xa9f2eccd002c04be9ecda15400704881cb73f64c1e9db86af98fcd9eb610c656, timestamp 2026-10-11T04:53:15.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 581,
+      "id": "source:c63b1c77ac790c57f756b720",
+      "value": {
+        "label": "Complete retrieved independent hacks tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:36Z",
+        "location": "Entire serialized JSON; I21YZUSDb-tracker-search.json",
+        "excerpt": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic avalanche matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 582,
+      "id": "source:a2d14ff3ed499a134c86811f",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://snowscan.xyz/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 583,
+      "id": "source:e64006c68b2804e1adc107c8",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://snowscan.xyz/tx/0x66ab510354893d0129ce767e6f03913787b4f9e14910bc049e635e73f124ad4f",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "avalanche:0x5e817f2abccb9095585d26c2a3ce234a440574fc first activity 2025-08-11T21:10:31Z."
+      }
+    },
+    {
+      "_order": 2266,
+      "id": "source:8535ac58ed92ca427159da68",
+      "value": {
+        "label": "Pinned optimism FRNT pool/RMN/limiter state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:34:01.975Z",
+        "location": "research/J19TGBP-frnt-optimism-{bindings,emergency}.json",
+        "excerpt": "Pinned optimism block 158052330, hash 0xdf10097be93e2b3b18c6b6a1d10725aa569eff04696ed9256bc9854dbdc5a2ca, UTC 2026-10-11T07:23:57.000Z: FRNT token paused()=false. Pool 0xeaa7e1f805747ae29d5618b568d1b044a8b37a01 getToken() equals exact FRNT; getRmnProxy()=0x55b3fca23eddd28b1f5b4a3c7975f63efd2d06ce. All 7 configured remote selectors independently queried: global and each selector isCursed=false; each inbound/outbound limiter enabled with positive capacity/rate. Inbound capacity 825000000000, rate57200000; outbound capacity750000000000, rate52000000. Bucket balances are sampled remaining allowance, not proof of throughput or suspension. Exact selectors 6433500567565415381, 124615329519749607, 15971525489660198786, 3229138320728879060, 4051577828743386545, 4949039107694359620, 5009297550715157269."
+      }
+    },
+    {
+      "_order": 2267,
+      "id": "source:3ade4abac482f7da05c4890b",
+      "value": {
+        "label": "Exact optimism FRNT API activity",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "observedAt": "2026-10-11T07:34:39.082Z",
+        "location": "Scout live exact-address retrieval on 2026-10-11; parent retained report",
+        "excerpt": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:10:17Z, creation 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute."
+      }
+    },
+    {
+      "_order": 2268,
+      "id": "source:5f78d25e3ce4f53efb9e7156",
+      "value": {
+        "label": "Exact optimism FRNT first activity",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6",
+        "observedAt": "2026-10-11T07:34:39.082Z",
+        "location": "Exact address API creation link and corresponding block timestamp",
+        "excerpt": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:10:17Z, creation 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute."
+      }
+    },
+    {
+      "_order": 2269,
+      "id": "source:1caa33be49a400f039a40bfb",
+      "value": {
+        "label": "Pinned arbitrum FRNT pool/RMN/limiter state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:34:04.613Z",
+        "location": "research/J19TGBP-frnt-arbitrum-{bindings,emergency}.json",
+        "excerpt": "Pinned arbitrum block 513752263, hash 0x246e23bca6d5d402c90c4703f89f685d357f57df437a19bf3b70d0b092986fe9, UTC 2026-10-11T07:24:13.000Z: FRNT token paused()=false. Pool 0xd071062d0b99b78c7ce6d036c7c79aa2690ca9a7 getToken() equals exact FRNT; getRmnProxy()=0xc311a21e6fef769344eb1515588b9d535662a145. All 7 configured remote selectors independently queried: global and each selector isCursed=false; each inbound/outbound limiter enabled with positive capacity/rate. Inbound capacity 825000000000, rate57200000; outbound capacity750000000000, rate52000000. Bucket balances are sampled remaining allowance, not proof of throughput or suspension. Exact selectors 124615329519749607, 15971525489660198786, 3229138320728879060, 3734403246176062136, 4051577828743386545, 5009297550715157269, 6433500567565415381."
+      }
+    },
+    {
+      "_order": 2270,
+      "id": "source:b1c035efb37c3e578edf2c60",
+      "value": {
+        "label": "Exact arbitrum FRNT API activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "observedAt": "2026-10-11T07:34:39.082Z",
+        "location": "Scout live exact-address retrieval on 2026-10-11; parent retained report",
+        "excerpt": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:11:17Z, creation 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute."
+      }
+    },
+    {
+      "_order": 2271,
+      "id": "source:05345da610ea4559c4ea2a0b",
+      "value": {
+        "label": "Exact arbitrum FRNT first activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff",
+        "observedAt": "2026-10-11T07:34:39.082Z",
+        "location": "Exact address API creation link and corresponding block timestamp",
+        "excerpt": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:11:17Z, creation 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute."
+      }
+    },
+    {
+      "_order": 3736,
+      "id": "source:2938b293b7fc0296de3411ae",
+      "value": {
+        "label": "Commission transparency dashboard announcement",
+        "url": "https://content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "GovDelivery bulletin referenced by news-feed entry dated 2026-05-13",
+        "excerpt": "FRNT Transparency Dashboard Launched; the Commission's public reporting/notification channel, which carries no incident notice in the review window."
+      }
+    },
+    {
+      "_order": 3737,
+      "id": "source:484168a58bf305297622f0f8",
+      "value": {
+        "label": "Commission bulletin announcing FRNT mainnet launch",
+        "url": "https://content.govdelivery.com/accounts/WYGOV/bulletins/3ee734a",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "GovDelivery bulletin referenced by news-feed entry dated 2025-08-19",
+        "excerpt": "FRNT Mainnet Launched, 2025-08-19; the earliest FRNT issuance evidence and the anchor for this review's window start."
+      }
+    },
+    {
+      "_order": 3738,
+      "id": "source:4a8a2e29ef9500d7e17d74c5",
+      "value": {
+        "label": "Wyoming Stable Token Commission news feed (site data asset, 16 dated entries)",
+        "url": "https://stabletoken.wyo.gov/assets/newsData-dTzxEMpq.js",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "news array, entries 2 and 10-16 (type 'news')",
+        "excerpt": "Wyoming Stable Token Commission Reaches Major Milestone in Transparency and Public Readiness (2025-11-24); FRNT Mainnet Launched (2025-08-19); FRNT Available on Kraken (2026-01-07); FRNT Now available on Hedera (2026-03-12); FRNT Transparency Dashboard Launched (2026-05-13); Wyoming Stable Token Commission Migrates to Chainlink CCIP for Enhanced Operational Security (2026-08-18). No incident, exploit, pause, depeg or outage entry appears in the feed."
+      }
+    },
+    {
+      "_order": 3739,
+      "id": "source:686fafc4d1eba22678542ca9",
+      "value": {
+        "label": "DefiLlama hacks database API",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "all 1,328 rows, newest dated 2026-10-27",
+        "excerpt": "No row names FRNT, Frontier Stable Token or Wyoming; the only 'Frontier' rows are Inverse Finance Frontier (2022), an unrelated protocol."
+      }
+    },
+    {
+      "_order": 3740,
+      "id": "source:799a138e2eae402fd6d09e5e",
+      "value": {
+        "label": "Ethereum exact deployment page for FRNT",
+        "url": "https://etherscan.io/token/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "token page header",
+        "excerpt": "Frontier Stable Token (FRNT); contract verified. Page reachable on review, so the exact Ethereum deployment was confirmed live and identified."
+      }
+    },
+    {
+      "_order": 3741,
+      "id": "source:cb3c3eca66415c1984e79d92",
+      "value": {
+        "label": "Commission announcement of the Chainlink CCIP migration",
+        "url": "https://www.prnewswire.com/news-releases/wyoming-stable-token-commission-migrates-to-chainlink-ccip-for-enhanced-operational-security-302854502.html",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "issuer press release title, dated 2026-08-18 in the Commission news feed",
+        "excerpt": "Wyoming Stable Token Commission Migrates to Chainlink CCIP for Enhanced Operational Security"
+      }
+    },
+    {
+      "_order": 3742,
+      "id": "source:e26ececab68c384d454976c9",
+      "value": {
+        "label": "Issuer GitHub security advisories API",
+        "url": "https://api.github.com/repos/wyostable/frontier-stable-token/security-advisories",
+        "observedAt": "2026-10-29T19:27:46Z",
+        "location": "repository advisory list",
+        "excerpt": "[] - the public repository wyostable/frontier-stable-token publishes no security advisory."
+      }
+    },
+    {
+      "_order": 3787,
+      "id": "source:9d820713c3492bc398ae1f42",
+      "value": {
+        "label": "Solana finalized mint and native Token-2022 multisig read (this run)",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "location": "getAccountInfo at minContextSlot 463256733 (response context slot 463256902–463256903, finalized); mint FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog and authority DsRa7mCpCfcTxdNJvaTzbRe73FuBbrs8U8NEAxFunWnr; getSignaturesForAddress(authority, limit 1000)",
+        "excerpt": "mintAuthority DsRa7mCpCfcTxdNJvaTzbRe73FuBbrs8U8NEAxFunWnr; supply 392247021217 (6 decimals; 392,247.021217); pausableConfig paused=false; freezeAuthority and permanentDelegate CBxsYp2sByWC5AgrEjze7Z8QTdDX56JJRgSEX7BUWady; mintCloseAuthority G15NrcKeqQoPG5ERcTLN1SNWZWv7BqbjvnnyQ1vJyAKf. The authority is a native Token-2022 multisig: numRequiredSigners 1, numValidSigners 2, signers 7VhCbqKQEz3RNLSuAuiRmBVEVWdgcFqGHMiVPPo2KjHy and G15NrcKeqQoPG5ERcTLN1SNWZWv7BqbjvnnyQ1vJyAKf. Authority signature page: 35 signatures, newest slot 457264890 (2026-10-15T…), oldest slot 430383672 (2026-07-04T…), 1 error among them; the mint's creation signature is older than the retrievable page, so the page is a bounded recent range."
+      }
+    },
+    {
+      "_order": 4324,
+      "id": "source:d3ccc57f4beb94bb13b748d5",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for Wyoming / FRNT (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Wyoming Stable Token Commission or FRNT incidents across all 1,375 records (the two 2022 Inverse Finance Frontier entries are an unrelated protocol)."
+      }
+    },
+    {
+      "_order": 4325,
+      "id": "source:5041030254d5dc513cc7eea9",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Wyoming / FRNT (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Wyoming Stable Token Commission or FRNT entries across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4326,
+      "id": "source:a6653a20e5c122d60c37029d",
+      "value": {
+        "label": "Wyoming Stable Token Commission GitHub security advisories API",
+        "url": "https://api.github.com/repos/wyostable/frontier-stable-token/security-advisories",
+        "observedAt": "2026-11-24T02:06:00Z",
+        "location": "wyostable/frontier-stable-token security-advisories JSON",
+        "excerpt": "[] — zero published security advisories on wyostable/frontier-stable-token at review time."
+      }
+    },
+    {
+      "_order": 4327,
+      "id": "source:46dda06161022039ecff4780",
+      "value": {
+        "label": "Wyoming Stable Token Commission public transparency bulletin and CCIP migration notice",
+        "url": "https://content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3",
+        "observedAt": "2026-11-24T02:06:00Z",
+        "location": "WYGOVSTC GovDelivery bulletin and LedgerLens transparency dashboard",
+        "excerpt": "Commission public bulletin channel, LedgerLens liability inventory (dashboard.ledgerlens.io/c/wystc), and 2026-08-18 Chainlink CCIP migration press release disclose no FRNT compromise, unbacked mint, or active emergency pause."
+      }
+    },
+    {
+      "_order": 4328,
+      "id": "source:1c81878c61ad71818f474ecf",
+      "value": {
+        "label": "Pinned Solana FRNT Token-2022 emergency pause state, supply, and finalized account read",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:45Z",
+        "location": "Solana finalized slot 473166769 (2026-11-24T01:51:41.000Z, contextSlot 473166780)",
+        "excerpt": "FRNT Token-2022 mint FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog (window start 2025-08-11T21:09:53Z carried from earlier FRNT review ir-iss-frnt-wyoming-20261029 / ir-iss-m-frnt-wyoming-solana-native-minter-20261030, not re-read on-chain this run; bounded Alchemy signature scan hit 16,000-signature cap back to slot 406307178 on 2026-03-14) at finalized slot 473166769 (2026-11-24T01:51:41.000Z): pausableConfig.paused=false, supply=392,145.021217 FRNT, mintAuthority=DsRa7mCpCfcTxdNJvaTzbRe73FuBbrs8U8NEAxFunWnr, transferFeeBasisPoints=0."
+      }
+    },
+    {
+      "_order": 4329,
+      "id": "source:7a418865a9daeb38a418a587",
+      "value": {
+        "label": "Pinned Polygon FRNT token, CCIP pool, RMN isCursed, and 50k-block log scans",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:54:39Z",
+        "location": "Polygon creation blks 75087692/89545857, pin blk 97853098, and logs [97803099, 97853098]",
+        "excerpt": "Polygon FRNT 0x5e817f2a... created blk 75087692 (2025-08-11T21:11:06.000Z, hash 0xd071037d90fd61c903d8bf58686bb8155387d36681fab1dc7b24b4df0116788d); CCIP pool 0x0e861b4e950783b15168c6689eb1051242de876e created blk 89545857 (2026-07-02T20:23:01.000Z). At finalized blk 97853098 (2026-11-24T01:51:56.000Z, hash 0x9d46c3284ccbb5bb48cbe243eb25aebb3e67f3a24f87b39408503babc6cdcf3a): paused()=false, totalSupply=95,009 FRNT, pool owner()=0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b, RMN 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2 isCursed()=false; 0 admin logs in 50,000 blocks on token and pool."
+      }
+    },
+    {
+      "_order": 4331,
+      "id": "source:01ea55b1fb82942ae4864d65",
+      "value": {
+        "label": "Pinned Avalanche FRNT token, CCIP pool, RMN isCursed, and 50k-block log scans",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:54:39Z",
+        "location": "Avalanche creation blks 66927311/89321773, pin blk 101216241, and logs [101166242, 101216241]",
+        "excerpt": "Avalanche FRNT 0x5e817f2a... created blk 66927311 (2025-08-11T21:10:31.000Z, hash 0x6114b295ce18a31b62574e4bb789a1272dbbea5e1864e7afe3c6f77d23a84d28); CCIP pool 0x4a3e3ed52b296988d1e4f1ceec020e0d751c567c created blk 89321773 (2026-07-02T20:23:18.000Z). At finalized blk 101216241 (2026-11-24T01:51:56.000Z, hash 0x5022037fa34ec61b413c3880a8588aa0035e9717e2cb6c6d6448655f4c2dca3b): paused()=false, totalSupply=98,777.650055 FRNT, pool owner()=0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b, RMN 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc isCursed()=false; 0 admin logs in 50,000 blocks on token and pool."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 302,
+      "id": "surface:e7b6827a3d2e5e56ebf53bbf",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/wyostable/status/2089790926642389309",
+        "finding": "Searched Commission/Governor announcements and exact FRNT bridge/CCIP/LayerZero chain terms. August18 Commission notice deprecates LayerZero and confirms exclusive live CCIP after security/access-control review. No exact-control compromise, unbacked mint, theft or stuck/lost supply found in named issuer searches. Routine migration is not a realized supply-integrity incident; no lifetime event census asserted."
+      }
+    },
+    {
+      "_order": 303,
+      "id": "surface:10257ebae33084efab46aefb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "finding": "Exact ethereum:0x5e817f2abccb9095585d26c2a3ce234a440574fc; first activity 2025-08-11T21:10:11Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0xf077771c2a09ab77678e3945b07db8586d205340 token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81. At ethereum block 26165035, hash 0x4c99fc442509fee9bbad58d3dd0897deedc798a227975f81652bc6a5739c189e, timestamp 2026-10-10T22:30:23.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 304,
+      "id": "surface:8bd3c8f83f4d74523b18a8f7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic base matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 305,
+      "id": "surface:c999c7641ebde319bbb1ebe2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "finding": "Exact base:0x5e817f2abccb9095585d26c2a3ce234a440574fc; first activity 2025-08-11T21:09:53Z. BaseScan HTTP403 recovered via exact Base Blockscout displayed logs API: 50 recent events (Transfer, Approval, RoleGranted, RoleRevoked), no Paused/Unpaused/Emergency labels on that returned page; continuation remains, not a lifetime census. Pinned exact CCIP pool 0x792408ecd66c3db361c0fbdd3358846735ce966d token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8. At base block 52378300, hash 0x1dd7a53476a4e2ed18100fc8c1f7424e535c0df8d078b4d13704bcb5c805d2b3, timestamp 2026-10-09T11:39:07.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 306,
+      "id": "surface:47ef02740341cb7a0e618192",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic polygon matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 307,
+      "id": "surface:fd096e9ce12b45279581a128",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "finding": "Exact polygon:0x5e817f2abccb9095585d26c2a3ce234a440574fc; first activity 2025-08-11T21:11:06Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0x0e861b4e950783b15168c6689eb1051242de876e token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2. At polygon block 95327494, hash 0x03abf278d951f72e2772390a1a2757f215fa470883c6cd46b400e71de7445afe, timestamp 2026-10-11T05:28:12.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 308,
+      "id": "surface:26003ec5b9eedef7884052a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-record retrieved JSON searched case-insensitively for yuzu/yzusd/syzusd/wyoming/frnt/nerona/usdnr/chainlink/ccip/layerzero/hyperlane and all target chain names. No issuer/asset/rail-name matches; generic avalanche matches are unrelated chain records, not exact-control evidence. Bounded rekt.news issuer/asset/rail query returned KelpDAO and other-asset reports, not a confirmed incident on this control. See I21YZUSDb-tracker-search.json; no exhaustive lifetime absence assertion."
+      }
+    },
+    {
+      "_order": 309,
+      "id": "surface:9c3018e8b9c9520d5d92b10b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowscan.xyz/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "finding": "Exact avalanche:0x5e817f2abccb9095585d26c2a3ce234a440574fc; first activity 2025-08-11T21:10:31Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Pinned exact CCIP pool 0x4a3e3ed52b296988d1e4f1ceec020e0d751c567c token binding equals 0x5e817f2abccb9095585d26c2a3ce234a440574fc; RMN proxy 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc. At avalanche block 97254293, hash 0xa9f2eccd002c04be9ecda15400704881cb73f64c1e9db86af98fcd9eb610c656, timestamp 2026-10-11T04:53:15.000Z, isCursed()=false and isCursed(bytes16(selector))=false for all 7 configured lane selectors; inbound/outbound rate-limit states enabled with positive non-minimal capacity/rate pairs [(750000000000, 52000000), (825000000000, 57200000)]. State is a bounded recent witness, not historical absence, current throughput, or professional assurance. Token paused()=false at the same pin (retained pools/paused artifact)."
+      }
+    },
+    {
+      "_order": 1156,
+      "id": "surface:0de55a241efd2aba47744e27",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/wyostable/status/2089790926642389309",
+        "finding": "Reused exact issuer August18 exclusive CCIP migration/deprecation announcement, Governor launch and Chainlink co-issued release. Routine migration does not establish an exploit or erase legacy history; no exact FRNT control incident found in checked issuer/provider disclosures."
+      }
+    },
+    {
+      "_order": 1157,
+      "id": "surface:cabc1ff2cef78dd05116bfb0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All serialized fields searched for asset names, rail providers and local chain names. No exact tGBP, FRNT, ACRDX or Bridge/Phantom CASH control incident identified. Portal 2022 precedes these reviewed ACRDX deployments; Kelp 2026 affects rsETH, not every LayerZero OApp. Cashio, Phantom Galaxies, Echo Bridge and Hyperliquid-name matches do not identify the reviewed deployments. Chainlink CCIP security advisories, retained issuer/rail research and independent ReKt index checked; absence of published advisories is not professional assurance."
+      }
+    },
+    {
+      "_order": 1158,
+      "id": "surface:cb7b02c2e5e4f350c676db33",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "finding": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:10:17Z, creation 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute. Pinned optimism block 158052330, hash 0xdf10097be93e2b3b18c6b6a1d10725aa569eff04696ed9256bc9854dbdc5a2ca, UTC 2026-10-11T07:23:57.000Z: FRNT token paused()=false. Pool 0xeaa7e1f805747ae29d5618b568d1b044a8b37a01 getToken() equals exact FRNT; getRmnProxy()=0x55b3fca23eddd28b1f5b4a3c7975f63efd2d06ce. All 7 configured remote selectors independently queried: global and each selector isCursed=false; each inbound/outbound limiter enabled with positive capacity/rate. Inbound capacity 825000000000, rate57200000; outbound capacity750000000000, rate52000000. Bucket balances are sampled remaining allowance, not proof of throughput or suspension. Exact selectors 6433500567565415381, 124615329519749607, 15971525489660198786, 3229138320728879060, 4051577828743386545, 4949039107694359620, 5009297550715157269."
+      }
+    },
+    {
+      "_order": 1159,
+      "id": "surface:4b72c9c6ddae494b4fdcf03a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5e817f2abccb9095585d26c2a3ce234a440574fc/logs",
+        "finding": "Read-only scout recovered exact token and pool Blockscout transaction/log APIs. Token first activity 2025-08-11T21:11:17Z, creation 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff. Token pages show Transfer/Approval records; pool pages show September 24 ownership transfer and August 19 LockedOrBurned/OutboundRateLimitConsumed. Responses are bounded/paginated, not a lifetime census. The prior UI403 does not override this successful API substitute. Pinned arbitrum block 513752263, hash 0x246e23bca6d5d402c90c4703f89f685d357f57df437a19bf3b70d0b092986fe9, UTC 2026-10-11T07:24:13.000Z: FRNT token paused()=false. Pool 0xd071062d0b99b78c7ce6d036c7c79aa2690ca9a7 getToken() equals exact FRNT; getRmnProxy()=0xc311a21e6fef769344eb1515588b9d535662a145. All 7 configured remote selectors independently queried: global and each selector isCursed=false; each inbound/outbound limiter enabled with positive capacity/rate. Inbound capacity 825000000000, rate57200000; outbound capacity750000000000, rate52000000. Bucket balances are sampled remaining allowance, not proof of throughput or suspension. Exact selectors 124615329519749607, 15971525489660198786, 3229138320728879060, 3734403246176062136, 4051577828743386545, 5009297550715157269, 6433500567565415381."
+      }
+    },
+    {
+      "_order": 1821,
+      "id": "surface:0cd0e2e0e5f602b3500e7d22",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stabletoken.wyo.gov/news/",
+        "finding": "Enumerated the Commission's own news feed (16 entries, 2024-08-29 through 2026-08-18) and every issuer news item in it. FRNT mainnet launch 2025-08-19, Kraken availability 2026-01-07, Hedera availability 2026-03-12, transparency dashboard 2026-05-13, Chainlink CCIP migration 2026-08-18. No incident, exploit, pause, depeg, outage or emergency notice entry. The CCIP migration is recorded as an issuer-announced bridge-rail configuration change, not an incident."
+      }
+    },
+    {
+      "_order": 1822,
+      "id": "surface:271fa32a2b4e265e1059926b",
+      "value": {
+        "kind": "governance",
+        "url": "https://stabletoken.wyo.gov/pages/SelectCommittee",
+        "finding": "Stable Token Commission Select Committee oversight page searched for incident, emergency-action or remediation items in the review window. No such item was surfaced. The page itself returned a TLS chain verification error on this review's fetch path, so its content was reached only through the search index; that access limitation is recorded."
+      }
+    },
+    {
+      "_order": 1823,
+      "id": "surface:409ce1f8d70e9809c4a0f8a2",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3",
+        "finding": "The Commission operates no dedicated status/incident page: status.wyo.gov resolves to no service, and the site exposes only Home, News, Events and Meetings routes with no status route. Its notification/transparency channel is the GovDelivery bulletin list plus the attestation reporting announced 2025-11-24. No incident bulletin exists in the review window; the absence of a status page is recorded here rather than read as 'no incident'."
+      }
+    },
+    {
+      "_order": 1824,
+      "id": "surface:41212a1f26d609d831ea5031",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/token/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Exact-deployment explorer pages opened for the covered routes: the Ethereum token page returns the verified 'Frontier Stable Token' contract. The Solana route's explorer pages were unavailable on review (solscan.io HTTP 403, explorer.solana.com HTTP 429), which is recorded as unavailable, not as absence. This issuer witness makes no per-lane admin-event claim; pinned-log admin-event absence is the lane certificate producer's evidence class. Coverage correction after OP-IR Ruling 4.2: asset:frnt-wyoming is not a bridge route and is not named; coveredRoutes lists exactly the eight Commission-native FRNT bridge facts (ethereum, optimism, arbitrum, solana, base, polygon, hedera, avalanche). Mint and upgrade facts are outside this record kind: after IR-1d the queued mint-meta lanes close only by exact-control authored negative reviews (IR-ISS-M)."
+      }
+    },
+    {
+      "_order": 1825,
+      "id": "surface:6cb6b065c24915eb1083055b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Scanned the DefiLlama hacks database (1,328 rows, newest 2026-10-27) for FRNT, Frontier Stable Token and Wyoming entries: none. The two 'Inverse Finance Frontier' rows are an unrelated 2022 protocol and were not counted as a name match."
+      }
+    },
+    {
+      "_order": 1826,
+      "id": "surface:fdf345127d406c65cd347892",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://api.github.com/repos/wyostable/frontier-stable-token/security-advisories",
+        "finding": "Issuer GitHub security-advisory surface read directly: the repository publishes an empty advisory list ('[]'). No FRNT security advisory was published in the review window."
+      }
+    },
+    {
+      "_order": 1858,
+      "id": "surface:eec1ba0ff416fb9a3c681a1c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stabletoken.wyo.gov/news/",
+        "finding": "Reused observation (2026-10-29T19:27:46Z): the Commission's own news feed lists 16 entries 2024-08-29…2026-08-18 and carries no incident, exploit, pause, outage or emergency notice; the 2026-08-18 Chainlink CCIP migration is an issuer-announced rail configuration change. The FRNT rail is Commission-native (issuer-operated), so this issuer surface is the rail witness under OQ-2; no third-party provider verification sits on the mint path."
+      }
+    },
+    {
+      "_order": 1859,
+      "id": "surface:30579e244cd1c271a04d0f94",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3",
+        "finding": "Reused observation (2026-10-29T19:27:46Z): the Commission operates no dedicated status/incident page (status.wyo.gov resolves to no service); its notification channel is the GovDelivery bulletin list plus the transparency dashboard. No incident bulletin exists in the window, and the absence of a status page is recorded rather than read as clean."
+      }
+    },
+    {
+      "_order": 1860,
+      "id": "surface:87c32a8a6e7b3eb3b11b7e5a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://api.github.com/repos/wyostable/frontier-stable-token/security-advisories",
+        "finding": "Reused observation: the issuer's public repository publishes an empty security-advisory list ('[]'); no FRNT advisory was published in the window."
+      }
+    },
+    {
+      "_order": 1861,
+      "id": "surface:cd135418e25bf0a97a811e61",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200); the full table was searched case-insensitively across every field for Frontier, FRNT and Wyoming. No row names the asset, its issuer or a reviewed control; the feed publishes no control-domain incident on this mint path. Tracker silence is supplementary, not proof of perpetual absence."
+      }
+    },
+    {
+      "_order": 1862,
+      "id": "surface:4593c3ab7eea0b7eccdc48db",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Ethereum: eth_getLogs blocks 26255082–26305081, pinned head 26305081 at 2026-10-30T10:49:47Z (50,000 blocks). Result: 15 log(s) — 5 Issue, 5 Transfer and 5 undecoded topic 0x36fc7423… (custom ERC20F event). No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 23120399 (tx 0xf8ce1a11cec263214efd6bbcd0cf900b74bf01e0979548632db37bfd5e728d99, block timestamp 2025-08-11T21:10:11.000Z). eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. No pause value is claimed for this chain: the paused()/totalSupply() calls recorded for this chain were overwritten by the BRSRV read in the same run, so no FRNT emergency-state value is claimed here. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1863,
+      "id": "surface:921db3f136880ed17fe97bac",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Ethereum: eth_getLogs blocks 26255082–26305081, pinned head 26305081 at 2026-10-30T10:49:47Z (50,000 blocks). Result: 15 log(s) — 5 Issue, 5 Transfer and 5 undecoded topic 0x36fc7423… (custom ERC20F event). No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 23120399 (tx 0xf8ce1a11cec263214efd6bbcd0cf900b74bf01e0979548632db37bfd5e728d99, block timestamp 2025-08-11T21:10:11.000Z). eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. No pause value is claimed for this chain: the paused()/totalSupply() calls recorded for this chain were overwritten by the BRSRV read in the same run, so no FRNT emergency-state value is claimed here. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1864,
+      "id": "surface:50ed6209035aa2cbde73094d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Ethereum: eth_getLogs blocks 26255082–26305081, pinned head 26305081 at 2026-10-30T10:49:47Z (50,000 blocks). Result: 15 log(s) — 5 Issue, 5 Transfer and 5 undecoded topic 0x36fc7423… (custom ERC20F event). No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 23120399 (tx 0xf8ce1a11cec263214efd6bbcd0cf900b74bf01e0979548632db37bfd5e728d99, block timestamp 2025-08-11T21:10:11.000Z). The eth_getCode read of the upgrader address at the pin failed with a transport error (recorded, not a clean result); the creation receipt shows this address as the token's contract creator. No pause value is claimed for this chain: the paused()/totalSupply() calls recorded for this chain were overwritten by the BRSRV read in the same run, so no FRNT emergency-state value is claimed here. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1865,
+      "id": "surface:f2f181aadfa5c64172d550a7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Polygon: eth_getLogs blocks 96384617–96434616, pinned head 96434616 at 2026-10-30T10:49:40Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 75087692 (tx 0x45f2fd9b4d567e6f43e258cb53682be41fc74dc116f3dec931c6aba8211e68fc, block timestamp 2025-08-11T21:11:06.000Z). eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 96434616: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1866,
+      "id": "surface:f83c21f992dd6aa99387bc37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Polygon: eth_getLogs blocks 96384617–96434616, pinned head 96434616 at 2026-10-30T10:49:40Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 75087692 (tx 0x45f2fd9b4d567e6f43e258cb53682be41fc74dc116f3dec931c6aba8211e68fc, block timestamp 2025-08-11T21:11:06.000Z). eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 96434616: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1867,
+      "id": "surface:41229adf39d0bda9fb16b679",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Polygon: eth_getLogs blocks 96384617–96434616, pinned head 96434616 at 2026-10-30T10:49:40Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 75087692 (tx 0x45f2fd9b4d567e6f43e258cb53682be41fc74dc116f3dec931c6aba8211e68fc, block timestamp 2025-08-11T21:11:06.000Z). eth_getCode at the pin returned 0x (no code) for the UUPS upgrader address 0x7f6cc8151ac948429911dab959d9e305501079ba; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 96434616: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1868,
+      "id": "surface:6e72f452d814958a357935e8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Arbitrum: eth_getLogs blocks 519604711–519654710, pinned head 519654710 at 2026-10-30T10:49:42Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 367421735 (tx 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff, block timestamp 2025-08-11T21:11:17.000Z). eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 519654710: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1869,
+      "id": "surface:dac8cb485bb295ff5a78b7cf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Arbitrum: eth_getLogs blocks 519604711–519654710, pinned head 519654710 at 2026-10-30T10:49:42Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 367421735 (tx 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff, block timestamp 2025-08-11T21:11:17.000Z). eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 519654710: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1870,
+      "id": "surface:8beade2c8ae182715dea09c3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Arbitrum: eth_getLogs blocks 519604711–519654710, pinned head 519654710 at 2026-10-30T10:49:42Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 367421735 (tx 0xc8d31ee0f278f758f647ff7045d9126c209b65dac042712a4a91f06ab7f79dff, block timestamp 2025-08-11T21:11:17.000Z). eth_getCode at the pin returned 0x (no code) for the UUPS upgrader address 0x7f6cc8151ac948429911dab959d9e305501079ba; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 519654710: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1871,
+      "id": "surface:3fa5b2ca731ec443a4e4dbac",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Optimism: eth_getLogs blocks 158829304–158879303, pinned head 158879303 at 2026-10-30T10:49:43Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 139673920 (tx 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6, block timestamp 2025-08-11T21:10:17.000Z). eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 158879303: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1872,
+      "id": "surface:4b4e2e0348e61352a1d05869",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Optimism: eth_getLogs blocks 158829304–158879303, pinned head 158879303 at 2026-10-30T10:49:43Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 139673920 (tx 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6, block timestamp 2025-08-11T21:10:17.000Z). eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 158879303: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1873,
+      "id": "surface:01e35f1a6861a49aa73e80c3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Optimism: eth_getLogs blocks 158829304–158879303, pinned head 158879303 at 2026-10-30T10:49:43Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. creation block 139673920 (tx 0xa3ff8978e9352329b2a10dcb408678ea01c940f3d2b8d8160d4c6007c449d3b6, block timestamp 2025-08-11T21:10:17.000Z). eth_getCode at the pin returned 0x (no code) for the UUPS upgrader address 0x7f6cc8151ac948429911dab959d9e305501079ba; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 158879303: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1874,
+      "id": "surface:535c8cd97430050497998703",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Base: eth_getLogs blocks 53234020–53284019, pinned head 53284019 at 2026-10-30T10:49:45Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. the Base creation transaction/block could not be retrieved this run: base.blockscout.com returns an empty address record for the token and Routescan reports 'chain not supported'. Recorded as unavailable, not as absence; the asset-level window start is anchored on the Ethereum creation.. eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 53284019: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1875,
+      "id": "surface:b116b1ec17417a6648428c62",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Base: eth_getLogs blocks 53234020–53284019, pinned head 53284019 at 2026-10-30T10:49:45Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. the Base creation transaction/block could not be retrieved this run: base.blockscout.com returns an empty address record for the token and Routescan reports 'chain not supported'. Recorded as unavailable, not as absence; the asset-level window start is anchored on the Ethereum creation.. eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 53284019: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1876,
+      "id": "surface:b1e8876853fb1f7709e4fbc0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Base: eth_getLogs blocks 53234020–53284019, pinned head 53284019 at 2026-10-30T10:49:45Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. the Base creation transaction/block could not be retrieved this run: base.blockscout.com returns an empty address record for the token and Routescan reports 'chain not supported'. Recorded as unavailable, not as absence; the asset-level window start is anchored on the Ethereum creation.. eth_getCode at the pin returned 0x (no code) for the UUPS upgrader address 0x7f6cc8151ac948429911dab959d9e305501079ba; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 53284019: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1877,
+      "id": "surface:1b063f37f79d77ca998346cb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Avalanche: eth_getLogs blocks 98898128–98948127, pinned head 98948127 at 2026-10-30T10:49:49Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. Routescan returns the Avalanche creation transaction 0x66ab…ad4f (creator 0x7f6cc815…, factory 0x921abc1e…) but no creation block, and the free explorer API does not serve this chain; the creation timestamp/block is therefore bounded as unavailable this run.. eth_getCode at the pin returned 0x (no code) for the native minter address 0x83465b1bac70dc63c0d6b72e9f012af4a1e7138a; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 98948127: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1878,
+      "id": "surface:54e59581c2cd32d49edeeb64",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Avalanche: eth_getLogs blocks 98898128–98948127, pinned head 98948127 at 2026-10-30T10:49:49Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. Routescan returns the Avalanche creation transaction 0x66ab…ad4f (creator 0x7f6cc815…, factory 0x921abc1e…) but no creation block, and the free explorer API does not serve this chain; the creation timestamp/block is therefore bounded as unavailable this run.. eth_getCode at the pin returned 0x (no code) for the role administrator address 0x5e3372f9a1c04e789ef86df9ec35f87e000bb15b; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 98948127: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1879,
+      "id": "surface:c86664441c6868584a3c566d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc",
+        "finding": "Pinned exact-deployment read of the FRNT token 0x5e817f2abccb9095585d26c2a3ce234a440574fc on Avalanche: eth_getLogs blocks 98898128–98948127, pinned head 98948127 at 2026-10-30T10:49:49Z (50,000 blocks). Result: 0 log(s) — no event. No Upgraded, AdminChanged, OwnershipTransferred, RoleAdminChanged, RoleGranted, RoleRevoked, Paused or Unpaused event appears in the range. Routescan returns the Avalanche creation transaction 0x66ab…ad4f (creator 0x7f6cc815…, factory 0x921abc1e…) but no creation block, and the free explorer API does not serve this chain; the creation timestamp/block is therefore bounded as unavailable this run.. eth_getCode at the pin returned 0x (no code) for the UUPS upgrader address 0x7f6cc8151ac948429911dab959d9e305501079ba; it is a codeless role holder, so its authority is expressed only through events emitted by the token. Pinned emergency-state read at block 98948127: paused() returned false. Admin-family filters are taken from the verified FrontierERC20F implementation source (ethereum 0x87b589879ab3e22de54c980396bd944ac2b5dc6c, verified) and the ERC1967 proxy interface; the 50,000-block floor bounds the read, and earlier events are not claimed absent beyond the creation receipt."
+      }
+    },
+    {
+      "_order": 1880,
+      "id": "surface:c5c46fda407f00b5f05ea94c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/0.0.10242248/results/logs",
+        "finding": "Pinned Hedera chain-equivalent read of the FRNT contract 0.0.10242248 (EVM address 0x5e817f2abccb9095585d26c2a3ce234a440574fc): mirror-node contract record shows created_timestamp 1769211800.128115001 (2026-01-23T22:23:20Z) and the ERC1967 proxy runtime. Eight admin-family topic0 queries (Upgraded, AdminChanged, OwnershipTransferred, RoleGranted, RoleRevoked, Paused, Unpaused, Initialized) with timestamp ≥ creation each returned 0 logs; the 100 newest contract logs are Transfer/Approval only. Hedera JSON-RPC eth_call state reads are not served by the pinned helper for this chain, so no paused()/owner() value is claimed. The mirror range is bounded by the creation timestamp and by the 100-log page, not a lifetime census."
+      }
+    },
+    {
+      "_order": 1881,
+      "id": "surface:2c02630ea88416f9b0f1f038",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog",
+        "finding": "Pinned chain-equivalent read for the Solana Token-2022 mint authority control DsRa7mCpCfcTxdNJvaTzbRe73FuBbrs8U8NEAxFunWnr at finalized slot 463,256,902: mint authority is the 1-of-2 native multisig named in the source observation, paused=false, and the mint is initialized with supply 392,247.021217. The authority's own signature history was read (35 signatures; newest 2026-10-15, oldest 2026-07-04; one errored transaction), which is a bounded recent page, not the mint's full history; the creation signature is outside the retrievable page and no lifetime absence is claimed."
+      }
+    },
+    {
+      "_order": 2302,
+      "id": "surface:4969cb823cbb1f130a1b3234",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://api.github.com/repos/wyostable/frontier-stable-token/security-advisories",
+        "finding": "Wyoming Stable Token Commission GitHub security-advisories API ([]), GovDelivery bulletin (content.govdelivery.com/accounts/WYGOVSTC/bulletins/416f9d3), CCIP migration press release, and LedgerLens dashboard (dashboard.ledgerlens.io/c/wystc) verified HTTP 200 on 2026-11-24. Zero FRNT bridge or token control compromises or active pauses disclosed."
+      }
+    },
+    {
+      "_order": 2303,
+      "id": "surface:34917f0e4f6fbb791455fd30",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 DefiLlama hacks records searched for FRNT, Frontier Stable Token, Wyoming, and Chainlink CCIP. Zero FRNT matches (2022 Inverse Finance Frontier entries are unrelated)."
+      }
+    },
+    {
+      "_order": 2304,
+      "id": "surface:6780b8a836c2d5c735a54351",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for FRNT and Wyoming. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2305,
+      "id": "surface:5700063b8db54a12deea444f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "finding": "Chainlink CCIP GitHub security advisories API returned [] (0 published advisories); no adverse CCIP transfer-rail incident affecting FRNT."
+      }
+    },
+    {
+      "_order": 2306,
+      "id": "surface:793923a0055af06146b5263c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/FRNTPi9V3Sw9b9U8d5Q3WY7tNANT6Q394d7dYtv7Jdog",
+        "finding": "Solana FRNT Token-2022 mint FRNTPi9V... (window start 2025-08-11T21:09:53Z carried from earlier FRNT review ir-iss-frnt-wyoming-20261029, not re-read on-chain this run) pinned at finalized slot 473166769 (2026-11-24T01:51:41.000Z): pausableConfig.paused=false, supply=392,145.021217 FRNT, mintAuthority=DsRa7mCpCfcTxdNJvaTzbRe73FuBbrs8U8NEAxFunWnr. Recent 50 finalized signatures show routine activity with no pause or compromise (bounded recent sample; Alchemy getSignaturesForAddress hit 16,000-entry cap back to slot 406307178 on 2026-03-14)."
+      }
+    },
+    {
+      "_order": 2307,
+      "id": "surface:9cc37ecaa87fefab28f956d0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "finding": "Polygon FRNT 0x5e817f2a... (cr blk 75087692, 2025-08-11T21:11:06.000Z) and CCIP pool 0x0e861b4e950783b15168c6689eb1051242de876e (cr blk 89545857) pinned at finalized blk 97853098 (2026-11-24T01:51:56.000Z, hash 0x9d46c3284ccbb5bb48cbe243eb25aebb3e67f3a24f87b39408503babc6cdcf3a): paused()=false, totalSupply=95,009 FRNT, pool owner=0x5e3372f9..., RMN 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2 isCursed()=false. Bounded 50,000-block eth_getLogs [97803099, 97853098] returned 0 admin/pause/upgrade/role events on both token and CCIP pool."
+      }
+    },
+    {
+      "_order": 2309,
+      "id": "surface:0984715ed396de7f43e30355",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowscan.xyz/address/0x5e817f2abccb9095585d26c2a3ce234a440574fc#events",
+        "finding": "Avalanche FRNT 0x5e817f2a... (cr blk 66927311, 2025-08-11T21:10:31.000Z) and CCIP pool 0x4a3e3ed52b296988d1e4f1ceec020e0d751c567c (cr blk 89321773) pinned at finalized blk 101216241 (2026-11-24T01:51:56.000Z, hash 0x5022037fa34ec61b413c3880a8588aa0035e9717e2cb6c6d6448655f4c2dca3b): paused()=false, totalSupply=98,777.650055 FRNT, pool owner=0x5e3372f9..., RMN 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc isCursed()=false. Bounded 50,000-block eth_getLogs [101166242, 101216241] returned 0 admin/pause/upgrade/role events on both token and CCIP pool."
+      }
+    }
+  ]
+}

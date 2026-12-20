@@ -1,0 +1,191 @@
+{
+  "entries": [
+    {
+      "_order": 319,
+      "id": "uw-euro3-3a-dao-321c4878ade1384d",
+      "assetId": "euro3-3a-dao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1f82d40342195bb6a9037804",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:90000015cf9a9b2dedfd9d84",
+        "source:fac9db85c01c13bbceee2236"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:295534b77428dedd61462cef",
+        "surface:f496b9211235770a6ab4ca2e",
+        "surface:a26ded8cde01ae6a6fbcfa34",
+        "surface:58dacaeed29ee2952a10a79d",
+        "surface:6d38b153277c702589e4735e",
+        "surface:22f2daf03b877031a301705b",
+        "surface:85565df19027bfa4e37c0ccc"
+      ],
+      "rationale": "The whole EURO3-held meUSDC, meUSDT, mewETH and mewstETH receipt positions have no published maximum realization horizon. Mendi discloses exchange-rate accounting, redeem interfaces, collateral/reserve factors and market identities, but not a bound on all deposited collateral becoming available. Executable token redemption and partial liquid cash do not prove whole-position liquidity."
+    },
+    {
+      "_order": 320,
+      "id": "uw-euro3-3a-dao-45427e21415a7e6b",
+      "assetId": "euro3-3a-dao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a2ac0d11af44277391411a22",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:90000015cf9a9b2dedfd9d84",
+        "source:fac9db85c01c13bbceee2236"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:295534b77428dedd61462cef",
+        "surface:f496b9211235770a6ab4ca2e",
+        "surface:a26ded8cde01ae6a6fbcfa34",
+        "surface:58dacaeed29ee2952a10a79d",
+        "surface:6d38b153277c702589e4735e",
+        "surface:22f2daf03b877031a301705b",
+        "surface:85565df19027bfa4e37c0ccc"
+      ],
+      "rationale": "The whole EURO3-held meUSDC, meUSDT, mewETH and mewstETH receipt positions have no published maximum realization horizon. Mendi discloses exchange-rate accounting, redeem interfaces, collateral/reserve factors and market identities, but not a bound on all deposited collateral becoming available. Executable token redemption and partial liquid cash do not prove whole-position liquidity."
+    },
+    {
+      "_order": 321,
+      "id": "uw-euro3-3a-dao-bb3b2b8c55111b72",
+      "assetId": "euro3-3a-dao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:be7f7c95ff0dce99dc4c8f85",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:90000015cf9a9b2dedfd9d84",
+        "source:fac9db85c01c13bbceee2236"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:295534b77428dedd61462cef",
+        "surface:f496b9211235770a6ab4ca2e",
+        "surface:a26ded8cde01ae6a6fbcfa34",
+        "surface:58dacaeed29ee2952a10a79d",
+        "surface:6d38b153277c702589e4735e",
+        "surface:22f2daf03b877031a301705b",
+        "surface:85565df19027bfa4e37c0ccc"
+      ],
+      "rationale": "The whole EURO3-held meUSDC, meUSDT, mewETH and mewstETH receipt positions have no published maximum realization horizon. Mendi discloses exchange-rate accounting, redeem interfaces, collateral/reserve factors and market identities, but not a bound on all deposited collateral becoming available. Executable token redemption and partial liquid cash do not prove whole-position liquidity."
+    },
+    {
+      "_order": 322,
+      "id": "uw-euro3-3a-dao-5058a139f9e9303a",
+      "assetId": "euro3-3a-dao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fc2f4cb0eb54c28349375c4e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:31Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R77)",
+      "sourcesRefs": [
+        "source:90000015cf9a9b2dedfd9d84",
+        "source:fac9db85c01c13bbceee2236"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:295534b77428dedd61462cef",
+        "surface:f496b9211235770a6ab4ca2e",
+        "surface:a26ded8cde01ae6a6fbcfa34",
+        "surface:58dacaeed29ee2952a10a79d",
+        "surface:6d38b153277c702589e4735e",
+        "surface:22f2daf03b877031a301705b",
+        "surface:85565df19027bfa4e37c0ccc"
+      ],
+      "rationale": "The whole EURO3-held meUSDC, meUSDT, mewETH and mewstETH receipt positions have no published maximum realization horizon. Mendi discloses exchange-rate accounting, redeem interfaces, collateral/reserve factors and market identities, but not a bound on all deposited collateral becoming available. Executable token redemption and partial liquid cash do not prove whole-position liquidity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 377,
+      "id": "source:90000015cf9a9b2dedfd9d84",
+      "value": {
+        "url": "https://ionian.gitbook.io/mendi-finance/protocol/collateral-and-reserves",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": null,
+        "location": "Issuer disclosure",
+        "excerpt": "meTokens are the primary means of interacting with the Mendi Finance Protocol",
+        "assertion": "Receipt tokens redeem through lending markets; this is not a whole-position realization maximum."
+      }
+    },
+    {
+      "_order": 378,
+      "id": "source:fac9db85c01c13bbceee2236",
+      "value": {
+        "url": "https://ionian.gitbook.io/mendi-finance/other-information/legal-disclaimer",
+        "observedAt": "2026-10-03T23:16:31Z",
+        "datumAsOf": null,
+        "location": "Issuer disclosure",
+        "excerpt": "The Website functionality is not guaranteed and could be disabled fully or in part without prior notice.",
+        "assertion": "No guaranteed whole-slice liquidity horizon is provided."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 929,
+      "id": "surface:295534b77428dedd61462cef",
+      "value": "https://ionian.gitbook.io/mendi-finance/llms.txt"
+    },
+    {
+      "_order": 930,
+      "id": "surface:f496b9211235770a6ab4ca2e",
+      "value": "https://ionian.gitbook.io/mendi-finance/protocol/developer-docs"
+    },
+    {
+      "_order": 931,
+      "id": "surface:a26ded8cde01ae6a6fbcfa34",
+      "value": "https://ionian.gitbook.io/mendi-finance/protocol/collateral-and-reserves"
+    },
+    {
+      "_order": 932,
+      "id": "surface:58dacaeed29ee2952a10a79d",
+      "value": "https://ionian.gitbook.io/mendi-finance/protocol/contract-addresses"
+    },
+    {
+      "_order": 933,
+      "id": "surface:6d38b153277c702589e4735e",
+      "value": "https://ionian.gitbook.io/mendi-finance/other-information/legal-disclaimer"
+    },
+    {
+      "_order": 934,
+      "id": "surface:22f2daf03b877031a301705b",
+      "value": "https://lineascan.build/address/0x333D8b480BDB25eA7Be4Dd87EEB359988CE1b30D#code"
+    },
+    {
+      "_order": 935,
+      "id": "surface:85565df19027bfa4e37c0ccc",
+      "value": "https://docs.3adao.org/3a-protocol/protocol-documentation/euro3-coin"
+    }
+  ]
+}

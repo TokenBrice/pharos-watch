@@ -1,0 +1,30 @@
+{
+  "overlays": [
+    {
+      "_order": 58,
+      "assetId": "gusd-gemini",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Gemini Dollar disclosure (direct Gemini Trust issuance and NYDFS supervision)",
+          "url": "https://www.gemini.com/dollar"
+        },
+        {
+          "label": "BPM GUSD Reserves Report for May 2026 (segregated holder accounts and named reserve banks)",
+          "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/37f7Yx41qkN4XELuRzQrDv/e7d67a902d19e5fbf6a85ee620838d51/Gemini_Trust_Company__LLC_053126_GUSD_Reserves_Report_May_2026_-_Issued.pdf"
+        }
+      ],
+      "notes": "Gemini Trust Company is the NYDFS-supervised direct GUSD issuer. BPM's May 2026 examination reports compliance with NYDFS reserve requirements, including accounts segregated and titled for GUSD holders, supporting strong claim and segregation. The report names State Street Bank and Trust Company and Western Alliance Bank as cash-reserve banks, supporting adequate custody continuity. It does not disclose provider allocations, substitute-custodian or failure-recovery mechanics, or a blanket reserve-wide non-rehypothecation covenant.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

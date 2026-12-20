@@ -1,0 +1,145 @@
+{
+  "overlays": [
+    {
+      "_order": 243,
+      "assetId": "stkgho-umbrella-aave",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Aave Umbrella documentation",
+          "url": "https://aave.com/help/umbrella/umbrella"
+        },
+        {
+          "label": "BGD Umbrella safety-module design proposal",
+          "url": "https://governance.aave.com/t/bgd-aave-safety-module-umbrella/18366"
+        },
+        {
+          "label": "Aave GHO facilitator documentation",
+          "url": "https://aave.com/help/gho-stablecoin/facilitators"
+        },
+        {
+          "label": "stkGHO verified proxy and UmbrellaStakeToken implementation on Blockscout",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f827a63755855cdf3e8f3bcd20265c833f15033"
+        },
+        {
+          "label": "Ethereum finalized block 26491547 (hash 0xbaf20a210a9a7d3c0fda59f36bf500d34c2dbb9e9afb2a771a9a8535dc1a6c35, 2026-11-25T10:17:47Z): pinned Umbrella/stkGHO/RewardsController state, Aave V3 Core Pool 68-reserve collateral and E-Mode census, and GHO-debt LiquidationCall logs",
+          "url": "https://etherscan.io/block/26491547"
+        },
+        {
+          "label": "Verified deployed Umbrella implementation on Sourcify (Umbrella.sol and UmbrellaConfiguration.sol: isReserveSlashable, slash, setDeficitOffset)",
+          "url": "https://sourcify.dev/server/v2/contract/1/0x929e21d24d3f2a529621adc248d227012b72646d?fields=sources,abi"
+        },
+        {
+          "label": "Aave ARFC 25154 (2026-06-16): Umbrella Parameter Update sunsetting GHO Umbrella rewards/target liquidity and raising GHO deficit offset to 3,000,000 GHO",
+          "url": "https://governance.aave.com/t/arfc-umbrella-parameter-update-target-liquidity-and-emission-optimization/25154"
+        },
+        {
+          "label": "Aave Health Factor and Liquidation mechanics documentation",
+          "url": "https://aave.com/help/borrowing/liquidations"
+        },
+        {
+          "label": "Aave V3 Pool smart contract reference (liquidationCall and reserve collateral checks)",
+          "url": "https://aave.com/docs/aave-v3/smart-contracts/pool"
+        }
+      ],
+      "notes": "Measured at finalized Ethereum block 25571938 via public RPC https://ethereum-rpc.publicnode.com (eth_call). The Aave Umbrella documentation establishes that Umbrella is Aave's automated safety module: staked assets are burned/slashed to cover protocol deficits in the same asset-network pair without governance intervention, GHO staking is supported on Ethereum, a governance-configured per-asset deficit offset lets the DAO absorb a first tranche before stakers, and unstaking requires a 20-day cooldown plus a 2-day withdrawal window. The BGD design proposal establishes that stkGHO is the main coverage asset for GHO bad debt inside a GHO-specific Safety Pool, that slashing is automated and precise, that each stk asset defines its exchange rate as a function of slashing, and that multiple staked assets covering GHO would be slashed proportionally. The GHO facilitator documentation establishes that underlying GHO is minted by governance-approved facilitators (Aave V3, CCIP, GSM, flashmint) under governance-set bucket capacities rather than by an stkGHO-local vault system. On-chain at the pinned block: asset() on 0x4f827a63755855cdf3e8f3bcd20265c833f15033 returned GHO 0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f; totalSupply() returned 14,553,497.911194915956083757 stkGHO; convertToAssets(totalSupply) returned exactly the same integer, an underlying conversion ratio of 1.0. Blockscout's verified-contract read names the proxy a TransparentUpgradeableProxy with implementation 0x75e8aC0c063B6966E2A9954adEdf39BdE9370197 (UmbrellaStakeToken), consistent with the staking-receipt design. collateralizationParameters and liquidationMechanics are structurally not applicable: the wrapper originates no borrower debt and runs no collateral liquidation pool, so both CDP ratios are null with cited not-applicable rationales rather than measured numbers. Backstop is limited: the holder's own stake is the first-loss capital for GHO deficits, and the only deeper layer evidenced is the governance-configured deficit offset, which is a sized first-tranche buffer rather than an unconditional recapitalization commitment. Branch isolation is limited: Umbrella documents slashing isolation to the GHO-Ethereum pair, but the GHO deficits it absorbs arise from a shared multi-facilitator issuance system whose bucket caps provide only bounded isolation. Shutdown and bad-debt handling is limited: the documented path is automated slashing and burn of this very token plus emergency mechanisms, with no evidenced facility that recapitalizes stkGHO holders after a deficit. Structural redemption is limited: convertToAssets(totalSupply) is 1:1 and permissionless in design, but redemption is time-gated by the documented 20-day cooldown and 2-day window and remains slash-impaired during that period; this makes no claim about GHO's own exit quality. NOT established: the current deficit-offset size for the GHO pair, any max slashable percentage bound (getter calls reverted at the pinned block), the share of GHO facilitator debt actually covered by the stkGHO stake, and any commitment beyond the documented offset that would absorb deficits ahead of stakers. Look-through correction (component reviews pinned 2026-11-25T10:17:47Z, Ethereum finalized block 26491547): the July statement that collateralizationParameters and liquidationMechanics are structurally not applicable is withdrawn; although Aave sunset GHO Umbrella rewards (ARFC 25154) and raised GHO deficitOffset to 3,000,000 GHO, Umbrella's slashing config for GHO remains active on Aave V3 Ethereum Core Pool (95.30M GHO variable debt), so collateralizationParameters (limited) and liquidationMechanics (limited) now review that insured book under their own dated reviews. The July global review date, metrics, and untouched sibling component grades are preserved.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "stkGHO is a staking receipt over GHO and issues no borrower debt of its own, while underlying Aave V3 Core GHO debt shares multi-debt accounts with no GHO-only system collateralization ratio; the collateralization of the insured Aave V3 Core book is reviewed in the dated collateralizationParameters component.",
+          "sourceUrl": "https://aave.com/help/gho-stablecoin/facilitators"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Aave V3 Core liquidations rely on external liquidators rather than a GHO-dedicated committed liquidation pool, and Umbrella slashing is deficit coverage rather than collateral liquidation; the insured book's liquidation and slashing path is reviewed in the dated liquidationMechanics component.",
+          "sourceUrl": "https://aave.com/help/umbrella/umbrella"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingGhoConversionRatio": 1,
+        "stakedGhoTotalSupply": 14553497.911194917
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-11-25T10:17:47Z",
+            "reviewer": "Risk-absorption look-through review 2026-11-25 (#2344)",
+            "rationale": "Look-through component review: at Ethereum finalized block 26491547 (hash 0xbaf20a210a9a7d3c0fda59f36bf500d34c2dbb9e9afb2a771a9a8535dc1a6c35, 2026-11-25T10:17:47Z), Umbrella 0xd400fc38ed4732893174325693a63c30ee3881a8 (POOL() = Aave V3 Ethereum Core Pool 0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2) retains an active single-asset slashing config for GHO targeting stkGHO (liquidationFee = 0, underlyingOracle = 0xD110cac5d8682A3b045D5524a9903E031d70FCCd; paused = false; totalSupply = totalAssets = 995,414.57 GHO; convertToAssets(1e18) = 1.0; maxSlashableAssets = 995,414.57 GHO). Although ARFC 25154 zeroed GHO Umbrella emissions (RewardsController maxEmissionPerSecond = 0, distributionEnd 2026-07-27T14:40:47Z, targetLiquidity = 1 GHO dust) and raised getDeficitOffset(GHO) to 3,000,000 GHO at block 25624804, removeSlashingConfigs was not executed: any Aave V3 Core GHO reserve deficit above 3,000,000 GHO remains permissionlessly slashable from stkGHO (current GHO deficit = 13.68 GHO, pendingDeficit = 0, 0 historical slashes). The insured book is the 95.30M GHO variable-debt balance in Aave V3 Core (variableDebtGHO 0x786dBff3...; non-Core facilitators are outside Umbrella.POOL()). Across all 68 Core Pool reserves (0 paused, 36 frozen; $21.60B active collateral vs $8.90B pool debt), 55 active collateral assets span LTV 0%-81% (13 borrowable at 0.05%-81%, 42 deposit-only at 0%) and LT 0.1%-85%, plus three GHO-borrowable E-Mode categories (ID 33 syrupUSDT Stablecoins at 90% LTV/92% LT, ID 41 EURC at 75%/78%, ID 43 XAUt at 70%/75%). Graded limited (parity with parent GHO): no GHO collateral shortfall exists today and predominant Core collateral is liquid blue-chip crypto/LST/stablecoin, but parameters are governance-adjustable across a shared multi-debt pool including synthetic/credit-bearing and frozen tail collateral (the same pool holds an isolated 52,964 WETH / $87.14M rsETH-driven deficit), no GHO-only borrower CR or obligor concentration is enumerable on-chain, and Umbrella's 3-of-5 DEFAULT_ADMIN_ROLE Safe can lower deficitOffset down to poolDeficit - pendingDeficit with zero timelock. Re-review if removeSlashingConfigs is executed or GHO deficit/offset changes materially.",
+            "sources": [
+              {
+                "label": "Ethereum finalized block 26491547 (hash 0xbaf20a210a9a7d3c0fda59f36bf500d34c2dbb9e9afb2a771a9a8535dc1a6c35, 2026-11-25T10:17:47Z): pinned Umbrella/stkGHO/RewardsController state, Aave V3 Core Pool 68-reserve collateral and E-Mode census, and GHO-debt LiquidationCall logs",
+                "url": "https://etherscan.io/block/26491547"
+              },
+              {
+                "label": "Verified deployed Umbrella implementation on Sourcify (Umbrella.sol and UmbrellaConfiguration.sol: isReserveSlashable, slash, setDeficitOffset)",
+                "url": "https://sourcify.dev/server/v2/contract/1/0x929e21d24d3f2a529621adc248d227012b72646d?fields=sources,abi"
+              },
+              {
+                "label": "Aave ARFC 25154 (2026-06-16): Umbrella Parameter Update sunsetting GHO Umbrella rewards/target liquidity and raising GHO deficit offset to 3,000,000 GHO",
+                "url": "https://governance.aave.com/t/arfc-umbrella-parameter-update-target-liquidity-and-emission-optimization/25154"
+              },
+              {
+                "label": "Aave V3 Pool smart contract reference (liquidationCall and reserve collateral checks)",
+                "url": "https://aave.com/docs/aave-v3/smart-contracts/pool"
+              }
+            ]
+          }
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-11-25T10:17:47Z",
+            "reviewer": "Risk-absorption look-through review 2026-11-25 (#2344)",
+            "rationale": "Look-through component review: stkGHO absorbs Aave V3 Ethereum Core Pool GHO reserve deficits above the 3,000,000 GHO deficit offset, so Aave V3 Core's liquidation engine is the primary enforcement defense preventing deficits from reaching stkGHO. At Ethereum finalized block 26491547 (2026-11-25T10:17:47Z), Aave V3 Core Pool (0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2) enforces deterministic Health Factor < 1 liquidation triggers and permissionless liquidationCall execution across all 68 reserves (0 paused; GHO reserve active, unfrozen, unpaused, borrowable; liquidation bonuses 4.5%-10% across 55 active collateral reserves, and 4%-6% across the three GHO-borrowable E-Mode categories). Live callability is confirmed on-chain: 22 permissionless LiquidationCall executions covering GHO debt occurred in the 50,000 blocks (~7 days) ending at block 26491547 (most recent at block 26482875), and Umbrella.slash(GHO) is permissionless whenever POOL.getReserveDeficit(GHO) exceeds deficitOffset + pendingDeficit (currently 13.68 <= 3,000,000 GHO, isReserveSlashable = false, 0 historical slashes; unchanged at finalized block 26491610). Graded limited (parity with parent GHO) because Aave V3 liquidations rely entirely on external keepers and secondary-market swap liquidity without a GHO-dedicated committed liquidation pool, so sudden collateral depegs or thin secondary liquidity can produce residual deficits that slash stkGHO once above the governance-adjustable offset. Re-review if GHO slashing is removed or Aave V3 Core liquidation/deficit state changes materially.",
+            "sources": [
+              {
+                "label": "Ethereum finalized block 26491547 (hash 0xbaf20a210a9a7d3c0fda59f36bf500d34c2dbb9e9afb2a771a9a8535dc1a6c35, 2026-11-25T10:17:47Z): pinned Umbrella/stkGHO/RewardsController state, Aave V3 Core Pool 68-reserve collateral and E-Mode census, and GHO-debt LiquidationCall logs",
+                "url": "https://etherscan.io/block/26491547"
+              },
+              {
+                "label": "Verified deployed Umbrella implementation on Sourcify (Umbrella.sol and UmbrellaConfiguration.sol: isReserveSlashable, slash, setDeficitOffset)",
+                "url": "https://sourcify.dev/server/v2/contract/1/0x929e21d24d3f2a529621adc248d227012b72646d?fields=sources,abi"
+              },
+              {
+                "label": "Aave Health Factor and Liquidation mechanics documentation",
+                "url": "https://aave.com/help/borrowing/liquidations"
+              },
+              {
+                "label": "Aave V3 Pool smart contract reference (liquidationCall and reserve collateral checks)",
+                "url": "https://aave.com/docs/aave-v3/smart-contracts/pool"
+              },
+              {
+                "label": "Aave Umbrella documentation",
+                "url": "https://aave.com/help/umbrella/umbrella"
+              }
+            ]
+          }
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

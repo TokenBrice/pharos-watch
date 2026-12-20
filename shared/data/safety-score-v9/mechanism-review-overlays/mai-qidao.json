@@ -1,0 +1,77 @@
+{
+  "overlays": [
+    {
+      "_order": 296,
+      "assetId": "mai-qidao",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "QiDao stablecoin economics documentation (130-150% per-asset minimum collateral ratios, partial liquidations by external third-party liquidators, no stability pool)",
+          "url": "https://docs.mai.finance/stablecoin-economics"
+        },
+        {
+          "label": "DefiLlama QiDao protocol TVL (vault collateral $2,527,913, adapter snapshot 2026-07-26T16:46:11Z)",
+          "url": "https://api.llama.fi/protocol/qidao"
+        },
+        {
+          "label": "CoinGecko MAI (mimatic) circulating supply 11,968,044.19 and price $0.995725 at 2026-07-27T16:54:43Z",
+          "url": "https://api.coingecko.com/api/v3/coins/mimatic"
+        },
+        {
+          "label": "DL News reporting on the QiDao Multichain-era bad-debt settlement",
+          "url": "https://www.dlnews.com/articles/defi/qidao-settles-bad-debt-on-polygon-to-save-stablecoin/"
+        },
+        {
+          "label": "Current QiDao controlled-risks documentation",
+          "url": "https://docs.mai.finance/docs/risks/controlled-risks"
+        },
+        {
+          "label": "Current QiDao chain-risk and deployment-isolation documentation",
+          "url": "https://docs.mai.finance/docs/risks/chain-risk"
+        },
+        {
+          "label": "QiDao transparency accounting surfaces re-read 2026-10-20; not a new historical measurement",
+          "url": "https://app.mai.finance/transparency-dashboard"
+        }
+      ],
+      "notes": "Source-scoped correction (2026-10-20); original review start and historical pins are preserved. The July journal (shared/data/safety-score-v9/mechanism-measurements/mai-qidao/2026-07-27-tvl-supply.json) divides DefiLlama vault-collateral TVL ($2,527,913 at 2026-07-26T16:46:11Z) by CoinGecko global circulating MAI (11,968,044.19 at 2026-07-27T16:54:43Z). That 0.211 proxy is withdrawn as a system collateralization measurement: vault-only TVL and global circulation are not a reconciled whole-liability accounting scope. It neither measures a whole-token reserve shortfall nor proves the omitted legacy supply is unbacked. QiDao's chain-risk documentation separately defines chain debt and circulating-supply exclusions; the current issuer transparency dashboard also separates vault collateral, treasury, DAO debt and isolated Fantom obligations without a common-checkpoint reconciliation. liquidationCapacityRatio remains not-applicable: the docs describe partial liquidations by external third-party liquidators, with no committed pool to measure. Documented 130-150% per-asset minimum collateral ratios, with per-vault ceilings and minimum-collateral percentages verified on-chain 2026-07-20 (Polygon block 90573828), grade collateralizationParameters adequate; documented partial liquidations where external liquidators repay vault debt for collateral at a bonus grade liquidationMechanics adequate. No stability pool or insurance fund exists and the 2023 Multichain-era bad debt required an ad-hoc treasury settlement, grading backstop weak; no structural bad-debt or shutdown mechanism exists and historical bad debt was settled off-mechanism, grading shutdownAndBadDebt limited; no protocol-value holder redemption exists — peg support relies on borrower repayment at par, interest-rate policy, and a documented PSM of unknown current capacity — grading structuralRedemption limited. The July 29 branch-isolation rationale is retained: per-collateral debt ceilings, separate chain deployments, bridge-liquidity containment and optional isolated-chain operation do not establish a branch-local residual-deficit cure for the common MAI liability. All component grades and historical adverse-event evidence are unchanged.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction. The cited vault-TVL/global-circulation quotient is not a same-scope reserve-to-liability measurement. QiDao defines chain debt and circulating-supply exclusions separately; the complete net collateral, treasury, legacy and isolated-liability reconciliation is not established. Historical pins and the original review start are unchanged.",
+          "sourceUrl": "https://docs.mai.finance/docs/risks/chain-risk"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "No stability pool or committed liquidation reserve exists; QiDao documentation describes partial liquidations executed by external third-party liquidators, so there is no measurable committed-capital pool.",
+          "sourceUrl": "https://docs.mai.finance/stablecoin-economics"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "weak"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 162,
+      "assetId": "syrupusdt-maple",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Maple syrupUSDC/syrupUSDT lender documentation: segregated legal entities per product (Maple International Operations SPC for the account of Maple USDT Segregated Portfolio 1), overcollateralized institutional lending plus supporting strategies",
+          "url": "https://docs.maple.finance/syrupusdc-for-lenders/introduction"
+        },
+        {
+          "label": "syrupUSDT Product Disclosures & Disclaimers: issuing entity, and the disclosure that syrupUSDT is not a stablecoin and is not backed by USDT — value derives from the underlying loan pool",
+          "url": "https://docs.maple.finance/legal/syrupusdt-product-disclosures-and-disclaimers.md"
+        },
+        {
+          "label": "Maple Proof of Reserves announcement: recurring independent PoR by The Network Firm under AICPA standards, sourced from custodian feeds and onchain activity",
+          "url": "https://maple.finance/insights/introducing-proof-of-reserves"
+        },
+        {
+          "label": "Maple transparency page: access point for the Proof of Reserves dashboard and latest reports",
+          "url": "https://maple.finance/transparency"
+        },
+        {
+          "label": "syrupUSDT ERC-4626 vault token on Etherscan: immutable non-proxy share accounting over the USDT-denominated pool",
+          "url": "https://etherscan.io/address/0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d"
+        },
+        {
+          "label": "Source-scope correction 2026-10-20: combined syrupUSDC/syrupUSDT collateral dashboard, last verified October 13, 2026 01:00 UTC",
+          "url": "https://dashboard.ledgerlens.io/c/maple"
+        }
+      ],
+      "notes": "syrupUSDT is Maple's ERC-4626 receipt over a USDT-denominated institutional lending pool. Claim and segregation are documented in Maple's lender documentation and product disclosures: syrupUSDT is issued exclusively by Maple International Operations SPC acting for the account of Maple USDT Segregated Portfolio 1, providing full legal separation from Maple's institutional pools and the other syrup products; the disclosures also state plainly that syrupUSDT is not a stablecoin and is not backed by USDT — its value derives from the segregated pool of overcollateralized loans and supporting strategies — so the claim is a contractual claim on a segregated portfolio's NAV rather than a fiat redemption right, and bankruptcy remoteness is contractual-only. Assurance is anchored by Maple's Proof of Reserves program with The Network Firm (announced 2026-05-07): recurring independent reports under AICPA standards confirming full collateralization and that collateral sits with Maple's disclosed approved custodians, sourced from custodian feeds and onchain activity, published via the transparency page; Maple's app additionally provides real-time AUM and loan-collateral monitoring. On-chain reads via ethereum-rpc.publicnode.com at block 25572023 returned totalAssets 400859552811939 (400,859,552.812 USDT) against totalSupply 353000522489253 (353,000,522.489 shares, ~1.1356 USDT/share) for the immutable, non-proxy vault token. Custody continuity is only limited: the documentation asserts rigorous custody controls for supporting strategies and the PoR independently confirms collateral at approved custodians, but the reviewed primary sources do not name the custodians, their shares, or any custodian-failure replacement terms, and the FIFO withdrawal queue depends on Maple-operated loan liquidity. NOT established: custodian identities and failure handling, the current split between institutional loans and supporting strategies (futures basis, DeFi liquidity), and the exact cadence/scope of each dated PoR report beyond the launch announcement.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

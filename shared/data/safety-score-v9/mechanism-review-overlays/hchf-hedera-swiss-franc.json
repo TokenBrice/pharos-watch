@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 188,
+      "assetId": "hchf-hedera-swiss-franc",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "HLiquity overview: Liquity fork on Hedera, HBAR-only collateral, non-custodial, immutable, governance-free",
+          "url": "https://docs.hliquity.org/overview/overview.md"
+        },
+        {
+          "label": "HLiquity borrowing docs: MCR 110%, min debt 1,800 HCHF, 20 HCHF liquidation reserve, 0.5-5% borrowing fee, interest-free loans",
+          "url": "https://docs.hliquity.org/deep-dive/borrowing.md"
+        },
+        {
+          "label": "HLiquity Stability Pool and liquidations: pool offset design, redistribution fallback when pool empty, Supra primary + Pyth fallback oracles",
+          "url": "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations.md"
+        },
+        {
+          "label": "HLiquity redemptions: face-value HCHF-for-HBAR redemption against lowest-CR troves with dynamic fee",
+          "url": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability.md"
+        },
+        {
+          "label": "HLiquity Recovery Mode: CCR 150%, altered liquidation rules under stress",
+          "url": "https://docs.hliquity.org/deep-dive/recovery-mode.md"
+        },
+        {
+          "label": "Omniscia audit of HLiquity (final commit 30f7253f63): Liquity port to Hedera/HTS, oracle integration, 8-decimal precision, all non-informational findings alleviated",
+          "url": "https://omniscia.io/reports/swisscoast-hliquity-implementation-6617b5f16434ec0018fdb844/"
+        },
+        {
+          "label": "Hedera mirror node REST contracts/call: pinned eth_call-equivalent reads of TroveManager 0.0.6070118, StabilityPool 0.0.6070108, PriceFeed 0.0.6070114 at block 97903598",
+          "url": "https://mainnet-public.mirrornode.hedera.com"
+        }
+      ],
+      "notes": "2026-07-20 review. HLiquity is an immutable, governance-free Liquity v1 fork on Hedera with HBAR as the sole collateral, Omniscia-audited (final commit 30f7253f63; all non-informational findings alleviated). Live contract IDs were discovered on-chain from HCHFToken 0.0.6070122 (the contract holding the HCHF token 0.0.6070123 supply key): TroveManager 0.0.6070118, StabilityPool 0.0.6070108, BorrowerOperations 0.0.6070094, PriceFeed 0.0.6070114 (Supra primary, Pyth fallback per docs); the hedera.json deployment file in the GitHub repos is stale (Nov 2023) and was not used. MEASUREMENT (POST https://mainnet-public.mirrornode.hedera.com/api/v1/contracts/call at Hedera block 97903598, 2026-07-20 ~08:17 UTC): TroveManager.getEntireSystemColl() (selector 0x887105d3) = 262327717891224 = 2,623,277.18 HBAR; getEntireSystemDebt() (0x795d26c3) = 6581905358754 = 65,819.05 HCHF; PriceFeed.lastGoodPrice() (0x0490be83) = 5342708 = 0.05342708 CHF per HBAR; StabilityPool.getTotalHCHFDeposits() (0x1985480d) = 4286135685408 = 42,861.36 HCHF. Amounts use 1e8 fixed-point precision, matching the Omniscia audit's note that system accuracy was reduced to 8 decimals for Hedera. collateralizationRatio (TCR) = 2,623,277.18 x 0.05342708 / 65,819.05 = 2.129384; liquidationCapacityRatio = 42,861.36 / 65,819.05 = 0.6512. Parameters verified on-chain: MCR() = 110%, CCR() = 150%; getTroveOwnersCount() = 13 open troves. Documented mechanics: interest-free loans with 0.5-5% borrowing fee, 1,800 HCHF minimum debt, 20 HCHF liquidation reserve, Stability Pool absorbs liquidations (depositors gain collateral at ~110% CR), redistribution to remaining troves when the pool is empty, Recovery Mode below 150% TCR, and face-value HCHF-to-HBAR redemptions with a dynamic fee hitting the lowest-CR troves first. NOT ESTABLISHED: no shutdown/wind-down mechanism exists (protocol is immutable and governance-free by design); redemption throughput under stress is not measurable from current state (only 13 troves); HLQT staking is incentives-only and does not backstop bad debt; independent verification of oracle feed integrity beyond the audit was not performed.",
+      "metrics": {
+        "collateralizationRatio": 2.129384,
+        "liquidationCapacityRatio": 0.6512
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "strong"
+        },
+        "liquidationMechanics": {
+          "quality": "strong"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "Single-collateral (HBAR-only), single-pool Liquity v1 deployment: there are no collateral branches or isolated markets to segregate; risk is uniform across all troves by construction.",
+          "sourceUrl": "https://docs.hliquity.org/overview/overview.md"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

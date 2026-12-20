@@ -1,0 +1,798 @@
+{
+  "entries": [
+    {
+      "_order": 492,
+      "id": "uw-satusd-river-237a5e2b522128b4",
+      "assetId": "satusd-river",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:c5dddb39faf42e7c3c9ab3b5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:46a1232c002dada67a5c5113",
+        "surface:eb2685cb7aee558109e68400",
+        "surface:22fbe54cb93b12552e5c5913",
+        "surface:3f01328897affd373bae2016",
+        "surface:2ea35e0a07d1cae60f643b54",
+        "surface:a593d75409f6d829fccd2dec",
+        "surface:62ce52c65d8cbb6b87968f3e",
+        "surface:ca818432cba8c677e5ef5dc6",
+        "surface:dce622d2db3ca2318a3c66d5",
+        "surface:25d64264716cb7bdf86fdca4"
+      ],
+      "rationale": "Whole-supply reconciliation cadence/process covering circulating and internally minted liabilities, all chains, Prime custody and deployed Smart strategies is not published. Product oracle-triggered rebalancing, Omni-CDP debt synchronization and smart-contract security audits are disclosed but do not establish full supply-to-backing financial reconciliation. Keep explicit unknown, not none/not-applicable."
+    },
+    {
+      "_order": 493,
+      "id": "uw-satusd-river-0c7a092526e2cb3b",
+      "assetId": "satusd-river",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:4fe61791ef59ac52c8c04c5b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:46a1232c002dada67a5c5113",
+        "surface:eb2685cb7aee558109e68400",
+        "surface:22fbe54cb93b12552e5c5913",
+        "surface:3f01328897affd373bae2016",
+        "surface:2ea35e0a07d1cae60f643b54",
+        "surface:a593d75409f6d829fccd2dec",
+        "surface:62ce52c65d8cbb6b87968f3e",
+        "surface:ca818432cba8c677e5ef5dc6",
+        "surface:dce622d2db3ca2318a3c66d5",
+        "surface:25d64264716cb7bdf86fdca4"
+      ],
+      "rationale": "Current whole-token reserve composition/denominator remains undisclosed. Live app shows collateral TVL and circulation; Prime/Smart docs also describe internal minted liabilities and custodial/external strategies without reconciled holdings and obligations. Gross product deposits cannot be normalized into whole-token backing weights. Preserve selected-slices status and historical evidence; no fabricated remainder."
+    },
+    {
+      "_order": 1657,
+      "id": "rs2-005-satusd-river-bridge-incident-bsc-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:199f0619599db84185c2",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the BSC route control bridge-meta:satusd-river:199f0619599db84185c2 (deployment bsc:0xb4818bb69478730ef4e33cc068dd94278e2766cb) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1658,
+      "id": "rs2-005-satusd-river-bridge-incident-base-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:237867dfa03685b2cecb",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Base route control bridge-meta:satusd-river:237867dfa03685b2cecb (deployment base:0x70654aad8b7734dc319d0c3608ec7b32e03fa162) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1659,
+      "id": "rs2-005-satusd-river-bridge-incident-bitlayer-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:340d7cb0054820a85bc9",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Bitlayer route control bridge-meta:satusd-river:340d7cb0054820a85bc9 (deployment bitlayer:0xba50ddac6b2f5482ca064efac621e0c7c0f6a783) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1660,
+      "id": "rs2-005-satusd-river-bridge-incident-arbitrum-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:3d7bb45118f4f7549d39",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Arbitrum route control bridge-meta:satusd-river:3d7bb45118f4f7549d39 (deployment arbitrum:0xb4818bb69478730ef4e33cc068dd94278e2766cb) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1661,
+      "id": "rs2-005-satusd-river-bridge-incident-ethereum-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:4c8b051b10a340017a56",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Ethereum route control bridge-meta:satusd-river:4c8b051b10a340017a56 (deployment ethereum:0x1958853a8be062dc4f401750eb233f5850f0d0d2) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1662,
+      "id": "rs2-005-satusd-river-bridge-incident-bevm-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:7bce1ac789976d29669d",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the BEVM route control bridge-meta:satusd-river:7bce1ac789976d29669d (deployment bevm:0x2031c8848775a5efb7cff2a4edbe3f04c50a1478) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1663,
+      "id": "rs2-005-satusd-river-bridge-incident-xlayer-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:a8425320781bae2c60c9",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the X Layer route control bridge-meta:satusd-river:a8425320781bae2c60c9 (deployment xlayer:0xcef6c74ce218c0e1f48ca2430635d0a65cd3737a) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1664,
+      "id": "rs2-005-satusd-river-bridge-incident-bob-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:b0ef7f83048ed2308a93",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the BOB route control bridge-meta:satusd-river:b0ef7f83048ed2308a93 (deployment bob:0xecf21b335b41f9d5a89f6186a99c19a3c467871f) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1665,
+      "id": "rs2-005-satusd-river-bridge-incident-sonic-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:b4f38b0b6989aa4cb76d",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Sonic route control bridge-meta:satusd-river:b4f38b0b6989aa4cb76d (deployment sonic:0xb4818bb69478730ef4e33cc068dd94278e2766cb) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1666,
+      "id": "rs2-005-satusd-river-bridge-incident-hemi-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:e357a28753fb408563f6",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "The required datum is whether the Hemi route control bridge-meta:satusd-river:e357a28753fb408563f6 (deployment hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb) has a current or historical compromise incident. River's public documentation contains no incident, pause, compromise or post-mortem disclosure for the satUSD OFT routes, and the reviewed public hack registry lists no River/satUSD entry. Absence of a disclosed incident is not evidence that no incident occurred, so incidentState remains researched nondisclosure; no zero-incident, unaffected-route or known-loss claim is made and the unresolved flag stays visible."
+    },
+    {
+      "_order": 1667,
+      "id": "rs2-005-satusd-river-bridge-status-bsc-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:199f0619599db84185c2",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:199f0619599db84185c2"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the BSC LayerZero OFT route control bridge-meta:satusd-river:199f0619599db84185c2 (deployment bsc:0xb4818bb69478730ef4e33cc068dd94278e2766cb). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1668,
+      "id": "rs2-005-satusd-river-bridge-status-base-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:237867dfa03685b2cecb",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:237867dfa03685b2cecb"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Base LayerZero OFT route control bridge-meta:satusd-river:237867dfa03685b2cecb (deployment base:0x70654aad8b7734dc319d0c3608ec7b32e03fa162). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1669,
+      "id": "rs2-005-satusd-river-bridge-status-bitlayer-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:340d7cb0054820a85bc9",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:340d7cb0054820a85bc9"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Bitlayer LayerZero OFT route control bridge-meta:satusd-river:340d7cb0054820a85bc9 (deployment bitlayer:0xba50ddac6b2f5482ca064efac621e0c7c0f6a783). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1670,
+      "id": "rs2-005-satusd-river-bridge-status-arbitrum-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:3d7bb45118f4f7549d39",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:3d7bb45118f4f7549d39"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Arbitrum LayerZero OFT route control bridge-meta:satusd-river:3d7bb45118f4f7549d39 (deployment arbitrum:0xb4818bb69478730ef4e33cc068dd94278e2766cb). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1671,
+      "id": "rs2-005-satusd-river-bridge-status-ethereum-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:4c8b051b10a340017a56",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:4c8b051b10a340017a56"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Ethereum LayerZero OFT route control bridge-meta:satusd-river:4c8b051b10a340017a56 (deployment ethereum:0x1958853a8be062dc4f401750eb233f5850f0d0d2). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1672,
+      "id": "rs2-005-satusd-river-bridge-status-bevm-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:7bce1ac789976d29669d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:7bce1ac789976d29669d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the BEVM LayerZero OFT route control bridge-meta:satusd-river:7bce1ac789976d29669d (deployment bevm:0x2031c8848775a5efb7cff2a4edbe3f04c50a1478). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1673,
+      "id": "rs2-005-satusd-river-bridge-status-xlayer-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:a8425320781bae2c60c9",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:a8425320781bae2c60c9"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the X Layer LayerZero OFT route control bridge-meta:satusd-river:a8425320781bae2c60c9 (deployment xlayer:0xcef6c74ce218c0e1f48ca2430635d0a65cd3737a). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1674,
+      "id": "rs2-005-satusd-river-bridge-status-bob-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:b0ef7f83048ed2308a93",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:b0ef7f83048ed2308a93"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the BOB LayerZero OFT route control bridge-meta:satusd-river:b0ef7f83048ed2308a93 (deployment bob:0xecf21b335b41f9d5a89f6186a99c19a3c467871f). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1675,
+      "id": "rs2-005-satusd-river-bridge-status-sonic-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:b4f38b0b6989aa4cb76d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:b4f38b0b6989aa4cb76d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Sonic LayerZero OFT route control bridge-meta:satusd-river:b4f38b0b6989aa4cb76d (deployment sonic:0xb4818bb69478730ef4e33cc068dd94278e2766cb). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1676,
+      "id": "rs2-005-satusd-river-bridge-status-hemi-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:satusd-river:e357a28753fb408563f6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:satusd-river:e357a28753fb408563f6"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The required datum is a resolved control status for the Hemi LayerZero OFT route control bridge-meta:satusd-river:e357a28753fb408563f6 (deployment hemi:0xb4818bb69478730ef4e33cc068dd94278e2766cb). River's bridging page and its deployed-contract address tables name the OFT burn/mint design and the token/system contract addresses only: they publish no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner/multisig authority, and the documented route table omits most of the compiled deployments. No public source therefore resolves this route's authority and economic semantics, so the datum remains researched nondisclosure rather than a cleared route review; existing pinned EOA-owner, LayerZero dependency and material-supply-share facts are preserved and no safe-authority, instant-settlement or complete-inventory claim is made."
+    },
+    {
+      "_order": 1677,
+      "id": "rs2-005-satusd-river-control-inventory-20261030",
+      "assetId": "satusd-river",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:f02b1357316a1f3ae2c793f1",
+        "source:0c6eac20c225581facafef3c",
+        "source:2a9c9d341898839f6e8e703f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d941204472dc6f743976b86e",
+        "surface:7f7c168e5cd8f1db716c453d",
+        "surface:3f01328897affd373bae2016",
+        "surface:7957706eb7d6d4ecbbe6cff2"
+      ],
+      "rationale": "The aggregate control inventory stays bounded because the ten reviewed-and-compiled bridge-meta satUSD route controls carry unresolved statuses: River's public documentation names the LayerZero OFT design and contract addresses but publishes no per-route control review, peers, rate limits, DVN/executor configuration or route authority, and its route table omits most deployments. The published issuer surfaces therefore do not disclose a complete deployment-control inventory. Existing pinned owner-EOA, LayerZero dependency, route and supply-share facts are preserved; no complete-inventory, safe-authority or cleared-route conclusion is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 547,
+      "id": "source:c5dddb39faf42e7c3c9ab3b5",
+      "value": {
+        "url": "https://docs.riverai.inc/products/smart-vault.md",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Internal satUSD System",
+        "excerpt": "Smart Vault mints satUSD that users never receive.",
+        "assertion": "Internal liabilities are disclosed without a whole-supply/common-clock financial reconciliation cadence."
+      }
+    },
+    {
+      "_order": 548,
+      "id": "source:4fe61791ef59ac52c8c04c5b",
+      "value": {
+        "url": "https://docs.riverai.inc/products/smart-vault.md",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Dual Revenue System, Asset Strategies",
+        "excerpt": "Deposited assets deploy to approved DeFi and CeDeFi strategies in institutional-grade custodian wallets",
+        "assertion": "Publishes strategy categories, not current holdings and liability-weighted whole-token reserve denominator."
+      }
+    },
+    {
+      "_order": 2342,
+      "id": "source:f02b1357316a1f3ae2c793f1",
+      "value": {
+        "url": "https://docs.riverai.inc/products/editor/bridge.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Supported satUSD Bridge Routes / How the satUSD Bridge Works",
+        "excerpt": "This trustless and decentralized process allows satUSD to move freely across chains without third-party bridges, wrapped tokens, or liquidity pools.",
+        "assertion": "River's bridging page names the LayerZero OFT burn/mint design and a four-chain route table (BOB, BEVM, Bitlayer, BSquared) and publishes no OFT peer set, per-route rate limits, message-library/DVN/executor configuration or route owner authority."
+      }
+    },
+    {
+      "_order": 2343,
+      "id": "source:2a9c9d341898839f6e8e703f",
+      "value": {
+        "url": "https://docs.riverai.inc/llms.txt",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "River / Bridge / Deployed Contracts",
+        "excerpt": "- [Bridge](https://docs.riverai.inc/products/editor/bridge.md)",
+        "assertion": "The documentation index exposes one Bridge page plus per-chain Deployed Contracts address pages; no indexed page publishes an OFT route control review, peer/limit set, DVN/executor configuration or incident record."
+      }
+    },
+    {
+      "_order": 2344,
+      "id": "source:0c6eac20c225581facafef3c",
+      "value": {
+        "url": "https://docs.riverai.inc/outro/deployed-contracts/bnb-chain.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Token Contracts / System Contracts",
+        "excerpt": "**satUSD**: `0xb4818BB69478730EF4e33Cc068dD94278e2766cB`",
+        "assertion": "The BNB Chain deployment page publishes the satUSD token and SatoshiXApp system-contract addresses only, with no OFT peer, rate-limit, endpoint-configuration or owner-authority disclosure."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1436,
+      "id": "surface:46a1232c002dada67a5c5113",
+      "value": "https://riverai.inc/"
+    },
+    {
+      "_order": 1437,
+      "id": "surface:eb2685cb7aee558109e68400",
+      "value": "https://app.riverai.inc/"
+    },
+    {
+      "_order": 1438,
+      "id": "surface:22fbe54cb93b12552e5c5913",
+      "value": "https://riverai.inc/terms-of-service"
+    },
+    {
+      "_order": 1439,
+      "id": "surface:3f01328897affd373bae2016",
+      "value": "https://docs.riverai.inc/llms.txt"
+    },
+    {
+      "_order": 1440,
+      "id": "surface:2ea35e0a07d1cae60f643b54",
+      "value": "https://docs.riverai.inc/products/editor/minting.md"
+    },
+    {
+      "_order": 1441,
+      "id": "surface:a593d75409f6d829fccd2dec",
+      "value": "https://docs.riverai.inc/products/prime-vault.md"
+    },
+    {
+      "_order": 1442,
+      "id": "surface:62ce52c65d8cbb6b87968f3e",
+      "value": "https://docs.riverai.inc/products/smart-vault.md"
+    },
+    {
+      "_order": 1443,
+      "id": "surface:ca818432cba8c677e5ef5dc6",
+      "value": "https://docs.riverai.inc/outro/deployed-contracts.md"
+    },
+    {
+      "_order": 1444,
+      "id": "surface:dce622d2db3ca2318a3c66d5",
+      "value": "https://docs.riverai.inc/outro/audit-reports.md"
+    },
+    {
+      "_order": 1445,
+      "id": "surface:25d64264716cb7bdf86fdca4",
+      "value": "https://github.com/Satoshi-Protocol/satoshi-core"
+    },
+    {
+      "_order": 3290,
+      "id": "surface:d941204472dc6f743976b86e",
+      "value": "https://docs.riverai.inc/products/editor/bridge.md"
+    },
+    {
+      "_order": 3291,
+      "id": "surface:7957706eb7d6d4ecbbe6cff2",
+      "value": "https://l2beat.com/interop/protocols/layerzero"
+    },
+    {
+      "_order": 3292,
+      "id": "surface:7f7c168e5cd8f1db716c453d",
+      "value": "https://docs.riverai.inc/outro/deployed-contracts/bnb-chain.md"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "overlays": [
+    {
+      "_order": 407,
+      "assetId": "zaru-blocktower",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-07",
+      "sources": [
+        {
+          "label": "Issuer holder and reserve terms",
+          "url": "https://zaru.network/blog/zar-universal-white-paper"
+        },
+        {
+          "label": "Retrieved independent reserve report",
+          "url": "https://framerusercontent.com/assets/KsEvbTwWi32ctr1xYbVodL5yA8.pdf"
+        },
+        {
+          "label": "Moore AUP2026-10-01, reserve snapshot2026-08-31T14:00UTC; not assurance",
+          "url": "https://framerusercontent.com/assets/Q3LUtjT3Rql8mWBWWS6RfU5c4.pdf"
+        },
+        {
+          "label": "Binding ZARU reserve account terms last updated2026-09-16",
+          "url": "https://blocktower.tech/legal/zaru-terms-of-use"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      },
+      "notes": "Historical July 31 book only: ZAR 23,314,336.68 bank deposits and 30,402,618.53 money-market funds total 53,716,955.21 against 52,946,200.1241 circulating ZARU. Percentages are rounded from those amounts and do not assert current weights. Moore obtained supporting documents directly from Standard Bank and Sanlam; segregation and lack of encumbrance primarily rely on management representations. No assurance opinion is expressed. Claim grade for the rand tokens is limited because specific redemption/reserve terms are corroborated by a named independent report, but legal insolvency priority remains unproved. Custody continuity remains limited, as recorded in the component; no adequate or strong continuity claim is established. Assurance is intentionally left to the structured latestReport fallback, preserving AUP and aggregate-scope qualifications. No current collateralization measurement is asserted from the historical reserve coverage ratio. Review 2026-10-07: newer Moore ISRS4400(Revised) AUP dated2026-10-01 covers2026-08-31T14:00:00Z and exact Solana mint2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN at slot443168748. Procedures2-3 identify all management-listed immediate reserve institutions, Standard Bank of South Africa Limited and Sanlam Investment Management(Pty)Ltd, and independently obtain supporting bank/investment documents directly from both: cash/bank26763587.22ZAR and money-market35911611.64ZAR, total62675198.86ZAR; statements identify Loop South Africa(Pty)Ltd as account holder/investor. Circulation61576130.774140ZARU is matched to all retrieved token accounts, no noncirculating exclusion. Current binding ZARU terms last updated2026-09-16, sections2-3, require reserve accounts kept apart from corporate funds on behalf of users; direct redemption requires an eligible BlockTower account. This supports limited identified externally corroborated custody, not adequate/strong continuity or perfected insolvency protections. AUP expressly is not assurance and independently verifies neither segregation nor nonencumbrance beyond inquiry/document inspection; report supplies no replacement-custodian/failure procedure. Whitepaper partner-redemption fallback is not custody-provider succession. Historical July figures above remain historical only; newer August figures are custody-source observations, not current normalized reserve weights. Assurance remains compiler latestReport fallback; no AUP-to-assurance upgrade."
+    }
+  ]
+}

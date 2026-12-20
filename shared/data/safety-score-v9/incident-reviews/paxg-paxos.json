@@ -1,0 +1,261 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 173,
+      "reviewId": "i03paxgb-paxg-paxos-015fa4d0e0c592fc2636-20261011",
+      "assetId": "paxg-paxos",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78",
+        "controlIds": [
+          "paxg-ethereum-layerzero-adapter",
+          "paxg-solana-layerzero-oft-store"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1566830180,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:97b93670fc07e72c6cd2c487",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:c65c631af7c4e1fed50b50e6",
+        "surface:2125ae021b1ac09f21c3b592"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:58d0929edc76424ae6c81b9a",
+        "source:89b886c856f5c23ed99a924f",
+        "source:f2ac302d02cc38368fbc3f6b",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:e281b2eb41870e3841f39c66",
+        "source:a7ec1f306de4bebe24fc4316"
+      ]
+    },
+    {
+      "_order": 551,
+      "reviewId": "h01bold-paxg-paxos-799a4ce2d1f5b1441d81-20261011",
+      "assetId": "paxg-paxos",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW",
+        "controlIds": [
+          "paxg-ethereum-layerzero-adapter",
+          "paxg-solana-layerzero-oft-store"
+        ]
+      },
+      "reviewedAt": "2026-10-11T11:00:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H01BOLD)",
+      "windowStartSec": 1779300609,
+      "windowEndSec": 1791716445,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a4ba131446c3715c22f16293",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:2125ae021b1ac09f21c3b592",
+        "surface:929a54c18ef3b1928e5daef8",
+        "surface:ba3f3a3cecd00612f2ae1454"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:80c05f74284097863c7f98ed",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:71b70241638b59e57de79a3f",
+        "source:b244ce98dc4fd5493aac0dba",
+        "source:255052acb3d1a067684ef399",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:feea086d709c3f434b25be61",
+        "source:e9c00d0d5ab52292f57e32d8",
+        "source:e281b2eb41870e3841f39c66",
+        "source:7f52123d1cf758aeab9a88d6",
+        "source:a7ec1f306de4bebe24fc4316"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 745,
+      "id": "source:58d0929edc76424ae6c81b9a",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Latest 50 displayed token events were Approval/Transfer; bounded not exhaustive. Adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 proxy and verified OFTWrapper source reviewed. Token paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z). Adapter outbound/inbound rateLimits for Solana EID 30168 at that same pin have limits 4440000000000000000000 and windows 86400, not zero emergency-disable limits; amountInFlight 1195440000000000000 / 1202807000000000000. Records I03PAXGb-ethereum-emergency-state.json and I03PAXGb-paxg-rate-limits.json."
+      }
+    },
+    {
+      "_order": 746,
+      "id": "source:89b886c856f5c23ed99a924f",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x45804880de22913dafe09f4980848ece6ecbaf78/logs",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Latest 50 displayed token events were Approval/Transfer; bounded not exhaustive. Adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 proxy and verified OFTWrapper source reviewed. Token paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z). Adapter outbound/inbound rateLimits for Solana EID 30168 at that same pin have limits 4440000000000000000000 and windows 86400, not zero emergency-disable limits; amountInFlight 1195440000000000000 / 1202807000000000000. Records I03PAXGb-ethereum-emergency-state.json and I03PAXGb-paxg-rate-limits.json."
+      }
+    },
+    {
+      "_order": 747,
+      "id": "source:f2ac302d02cc38368fbc3f6b",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x3ceaedb718a57c595550488ab1320e6d1b8eb0627abd5b8efe25cdff3a37b15f",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "ethereum:0x45804880de22913dafe09f4980848ece6ecbaf78 first activity 2019-08-26T14:36:20Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 750,
+      "id": "source:e281b2eb41870e3841f39c66",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://status.paxos.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Paxos status and issuer announcements for PAXG/Solana/LayerZero incidents. Preserve November 2022 court-directed freeze of selected FTX accounts on the exact token: not a global bridge suspension or mint/supply failure; no assertion that those accounts were unfrozen. Paxos September 2026 DVN/crypto transfer notices are resolved operational notices, not a disclosed PAXG control compromise."
+      }
+    },
+    {
+      "_order": 751,
+      "id": "source:a7ec1f306de4bebe24fc4316",
+      "value": {
+        "label": "PAXG account freeze history retained",
+        "url": "https://www.paxos.com/blog/paxos-freezes-paxg-tokens-related-to-ftx",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "November 12 2022 issuer announcement",
+        "excerpt": "Law-enforcement-directed freeze of 11184.38 PAXG tied to four Ethereum accounts; not a reviewed bridge-wide suspension or supply/mint failure."
+      }
+    },
+    {
+      "_order": 2997,
+      "id": "source:80c05f74284097863c7f98ed",
+      "value": {
+        "label": "Canonical program hash normalization",
+        "url": "https://github.com/otter-sec/solana-verified-programs-api/blob/master/src/onchain/state.rs",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "PROGRAM_DATA_HEADER_SIZE45 and compute_program_hash",
+        "excerpt": "Strip45-byte ProgramData metadata, hash through final nonzero executable byte; source explicitly matches solana-verify get-program-hash. Documented normalization, not arbitrary trimming."
+      }
+    },
+    {
+      "_order": 2998,
+      "id": "source:71b70241638b59e57de79a3f",
+      "value": {
+        "label": "Exact deployed OFTstore layout",
+        "url": "https://raw.githubusercontent.com/paxosglobal/cross-chain-contracts/ada04e7707846afd290407c23a2b7b9004d9a420/solana-oft-deployment/programs/oft/src/state/oft.rs",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "Paxos commitada04e7707846afd290407c23a2b7b9004d9a420; Anchor OFTStore",
+        "excerpt": "OFTStore exposes token_mint,endpoint_program,admin,paused,pauser,unpauser; exact current account/discriminator decoded, no template inference."
+      }
+    },
+    {
+      "_order": 2999,
+      "id": "source:b244ce98dc4fd5493aac0dba",
+      "value": {
+        "label": "Exact deployed peer and rate layout",
+        "url": "https://raw.githubusercontent.com/paxosglobal/cross-chain-contracts/ada04e7707846afd290407c23a2b7b9004d9a420/solana-oft-deployment/programs/oft/src/state/peer_config.rs",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "Same verified Paxos commit; PeerConfig and RateLimiter",
+        "excerpt": "PeerConfig peer_address and inbound/outbound Option<RateLimiter>; each limiter capacity,tokens,refill_per_second,last_refill_time. Current exact Ethereum30101 PDA read and decoded."
+      }
+    },
+    {
+      "_order": 3000,
+      "id": "source:255052acb3d1a067684ef399",
+      "value": {
+        "label": "Native mint extension vocabulary",
+        "url": "https://raw.githubusercontent.com/solana-foundation/solana-com/main/apps/docs/content/docs/en/tokens/extensions/index.mdx",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "ExtensionType repru16 enumeration and TLV contract",
+        "excerpt": "Pausable26,DefaultAccountState6,NonTransferable9; exact current mint IDs3,12,1,4,16,14,18,19 contain none. TransferHook14 current programID all-zeroNone."
+      }
+    },
+    {
+      "_order": 3001,
+      "id": "source:feea086d709c3f434b25be61",
+      "value": {
+        "label": "Exact OApp bounded message API",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30168/CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR?limit=25",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "SolanaEID30168/OFTstore; complete25-message body H01BOLD-paxg-layerzero-messages.json",
+        "excerpt": "Bounded exact Solana OApp history EID30168/OFTstoreCdxPHb..., observed Ethereum30101 adapterd09ede...: complete25-message page nonces567–543 all DELIVERED; config.error=false; no returned failed/stuck/blocked/DVN-mismatch lead. Newest destination455621272 at2026-10-11T10:39:26Z. nextToken present, not all history/admin events/all-peer inventory. Exact successful InitOft/RegisterOapp receipt421037033 establishes control creation2026-05-20T18:10:09Z, earlier than observed nonce1 delivery."
+      }
+    },
+    {
+      "_order": 3002,
+      "id": "source:e9c00d0d5ab52292f57e32d8",
+      "value": {
+        "label": "Pinned native creation and current control state",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:58:54.400Z",
+        "location": "Init421037033/hash7DgPFCceDPCeng5Cu1MndUbuVWpwh6DrQVGJcoayuCjY/time2026-05-20T18:10:09Z/meta.errnull; current455621272/hashCqQDuQwJLe1q64BTJtMRkdBLU5Uo4T2PkyrUkjmXc5Ki/time2026-10-11T10:39:26Z; archive context slots exact; research/H01BOLD-paxg-*.json",
+        "excerpt": "Approved exact-slot Alchemy getAccountInfo finalized455621272,hashCqQDuQwJLe1q64BTJtMRkdBLU5Uo4T2PkyrUkjmXc5Ki,time2026-10-11T10:39:26Z: OFTstore ownerpaxosVk...,mint5GgRA...,pausedfalse,pauserNone,unpauserNone,admin2apBG... still able to configure pause. Ethereum30101 PeerConfigBnmsbNKrwmNWhrX1kmDMExxTGGKefPwZUkyHHw13HTCQ owner/discriminator exact,peer padded d09ede557ef195983c9544a5724046fbd6e8a3c6; inbound/outbound capacities4440000000,refill51389,positive current buckets. Raw current tokens retained in H01BOLD-paxg-current-decoded-state.json. Mint TLV lacks Pausable26,DefaultAccountState6,NonTransferable9; TransferHook14 programNone. Per-account freeze/delegate powers are not global bridge pause or incidents. Exact Paxos—not LayerZero template—layout used; program pointer/ProgramData at455430752 normalized executable hashab795c004f1db2ac6da755dd4eeec83f4f155eac89ee49006be4bcb9ffbd645d matches OSEC source-linked hash,upgrade authorityNone. State covers exact observed Ethereum peer, not exclusivity of all possible EIDs; no unbounded EID/lifetime/admin census claimed."
+      }
+    },
+    {
+      "_order": 3003,
+      "id": "source:7f52123d1cf758aeab9a88d6",
+      "value": {
+        "label": "Source-linked deployed-program verification",
+        "url": "https://verify.osec.io/status/paxosVkYuJBKUQoZGAidRA47Qt4uidqG5fAt5kmr1nR",
+        "observedAt": "2026-10-11T11:00:45Z",
+        "location": "is_verifiedtrue,is_frozentrue,is_closedfalse,commitada04e...; original last_verified_at2025-01-23T04:40:24.043966 preserved; independent pinned current binary-hash match",
+        "excerpt": "on_chain_hash=executable_hash=ab795c004f1db2ac6da755dd4eeec83f4f155eac89ee49006be4bcb9ffbd645d; pinned ProgramData normalized hash identical. No date-bump of 2025 source verification."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 387,
+      "id": "surface:97b93670fc07e72c6cd2c487",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/",
+        "finding": "Searched Paxos status and issuer announcements for PAXG/Solana/LayerZero incidents. Preserve November 2022 court-directed freeze of selected FTX accounts on the exact token: not a global bridge suspension or mint/supply failure; no assertion that those accounts were unfrozen. Paxos September 2026 DVN/crypto transfer notices are resolved operational notices, not a disclosed PAXG control compromise."
+      }
+    },
+    {
+      "_order": 390,
+      "id": "surface:c65c631af7c4e1fed50b50e6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x45804880de22913dafe09f4980848ece6ecbaf78/logs",
+        "finding": "Latest 50 displayed token events were Approval/Transfer; bounded not exhaustive. Adapter 0xd09ede557ef195983c9544a5724046fbd6e8a3c6 proxy and verified OFTWrapper source reviewed. Token paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z). Adapter outbound/inbound rateLimits for Solana EID 30168 at that same pin have limits 4440000000000000000000 and windows 86400, not zero emergency-disable limits; amountInFlight 1195440000000000000 / 1202807000000000000. Records I03PAXGb-ethereum-emergency-state.json and I03PAXGb-paxg-rate-limits.json."
+      }
+    },
+    {
+      "_order": 1465,
+      "id": "surface:a4ba131446c3715c22f16293",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/",
+        "finding": "Reused I03PAXGb Paxos status/issuer searches for PAXG/Solana/LayerZero with original observation times. November2022 court-directed freezes targeted selected FTX Ethereum accounts, not this later Solana OFTstore; no assertion of account unfreezing or global bridge suspension. September2026 DVN/crypto transfer notices are resolved operational notices, not a disclosed exact PAXG Solana OFT compromise."
+      }
+    },
+    {
+      "_order": 1466,
+      "id": "surface:929a54c18ef3b1928e5daef8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.layerzero-api.com/v1/messages/oapp/30168/CdxPHbQjNbxyaDBjA92Bbka3YFC9t3JVyQ2cA1mSbNBR?limit=25",
+        "finding": "Bounded exact Solana OApp history EID30168/OFTstoreCdxPHb..., observed Ethereum30101 adapterd09ede...: complete25-message page nonces567–543 all DELIVERED; config.error=false; no returned failed/stuck/blocked/DVN-mismatch lead. Newest destination455621272 at2026-10-11T10:39:26Z. nextToken present, not all history/admin events/all-peer inventory. Exact successful InitOft/RegisterOapp receipt421037033 establishes control creation2026-05-20T18:10:09Z, earlier than observed nonce1 delivery."
+      }
+    },
+    {
+      "_order": 1467,
+      "id": "surface:ba3f3a3cecd00612f2ae1454",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Approved exact-slot Alchemy getAccountInfo finalized455621272,hashCqQDuQwJLe1q64BTJtMRkdBLU5Uo4T2PkyrUkjmXc5Ki,time2026-10-11T10:39:26Z: OFTstore ownerpaxosVk...,mint5GgRA...,pausedfalse,pauserNone,unpauserNone,admin2apBG... still able to configure pause. Ethereum30101 PeerConfigBnmsbNKrwmNWhrX1kmDMExxTGGKefPwZUkyHHw13HTCQ owner/discriminator exact,peer padded d09ede557ef195983c9544a5724046fbd6e8a3c6; inbound/outbound capacities4440000000,refill51389,positive current buckets. Raw current tokens retained in H01BOLD-paxg-current-decoded-state.json. Mint TLV lacks Pausable26,DefaultAccountState6,NonTransferable9; TransferHook14 programNone. Per-account freeze/delegate powers are not global bridge pause or incidents. Exact Paxos—not LayerZero template—layout used; program pointer/ProgramData at455430752 normalized executable hashab795c004f1db2ac6da755dd4eeec83f4f155eac89ee49006be4bcb9ffbd645d matches OSEC source-linked hash,upgrade authorityNone. State covers exact observed Ethereum peer, not exclusivity of all possible EIDs; no unbounded EID/lifetime/admin census claimed."
+      }
+    }
+  ]
+}

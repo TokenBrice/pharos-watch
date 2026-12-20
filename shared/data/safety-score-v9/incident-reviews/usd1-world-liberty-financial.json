@@ -1,0 +1,899 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 586,
+      "reviewId": "h17usd1-usd1-world-liberty-financial-2b9bccc618a5a6d2b101-20261011",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1763555923,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:48c3aea1c8f1ab49b77a7f4d",
+        "surface:b1a910b178d950250f10f58b",
+        "surface:a72b39bcc412790080518cc3",
+        "surface:a7f0659cd42720562a143baa",
+        "surface:305c1b3cbd31e8e3323b8b27"
+      ],
+      "sourcesRefs": [
+        "source:5ff025c5f6b411520025c25b",
+        "source:4948f9e47f01df14195fa7c3",
+        "source:b53ac05d60766197a449cda4",
+        "source:2c966c526c24f43047c4871f",
+        "source:7fcd4bfe17a7ebb27de4ae89",
+        "source:e9c5a1f1fb99a4d56f2b8044",
+        "source:bcf6bda67334a9966dd91cb8",
+        "source:733b0d7b39f36eb6ea8dae50",
+        "source:ec635bcbb2cb2e5178a50f63",
+        "source:140cc15a77b8e77b0f9d2620",
+        "source:05145d32560380126f2fa6e1",
+        "source:958e54b1caea65ba90d48a83",
+        "source:4dcc627432c8d9bba07cb57b",
+        "source:cf73b70ea12e58a75fec435d",
+        "source:c1751f831083910aaf998a68"
+      ]
+    },
+    {
+      "_order": 587,
+      "reviewId": "h17usd1-usd1-world-liberty-financial-3996bc870954cdba6575-20261011",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "morph-l2:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1758479095,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:509a80dc7dd739bc8750602c",
+        "surface:7cdb5d18f04342b5dc8184a4",
+        "surface:a72b39bcc412790080518cc3",
+        "surface:3440cf9e1ca842c34a35c292",
+        "surface:d909cc46597ec89d922e2098"
+      ],
+      "sourcesRefs": [
+        "source:4948f9e47f01df14195fa7c3",
+        "source:b53ac05d60766197a449cda4",
+        "source:2c966c526c24f43047c4871f",
+        "source:98f2867bf6221c1248749e0f",
+        "source:facb44e68d7067524e8c2a3a",
+        "source:31839a61c26f0c283270cc3c",
+        "source:9ba1cb1c2cbb3dfe59457cca",
+        "source:7fcd4bfe17a7ebb27de4ae89",
+        "source:958e54b1caea65ba90d48a83",
+        "source:4dcc627432c8d9bba07cb57b",
+        "source:62910b2278b4558339a86424",
+        "source:cf73b70ea12e58a75fec435d",
+        "source:c1751f831083910aaf998a68"
+      ]
+    },
+    {
+      "_order": 588,
+      "reviewId": "h17usd1-usd1-world-liberty-financial-7f09e8575427efd294d3-20261011",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1758477790,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7726fda2a43009e2f8cbcbed",
+        "surface:484e26f884e9af28100a283a",
+        "surface:a72b39bcc412790080518cc3",
+        "surface:3440cf9e1ca842c34a35c292",
+        "surface:366eb113bed72861f73c0105"
+      ],
+      "sourcesRefs": [
+        "source:4948f9e47f01df14195fa7c3",
+        "source:730d0f67b44c444c1c7484ba",
+        "source:82b816685752f99ea3024704",
+        "source:d14b71dadb6f35734a46fc0d",
+        "source:7fe7f946d54be4322bf2fe9a",
+        "source:b53ac05d60766197a449cda4",
+        "source:2c966c526c24f43047c4871f",
+        "source:7fcd4bfe17a7ebb27de4ae89",
+        "source:958e54b1caea65ba90d48a83",
+        "source:4dcc627432c8d9bba07cb57b",
+        "source:3afe89e0fcb83eab8c33ee8e",
+        "source:cf73b70ea12e58a75fec435d",
+        "source:c1751f831083910aaf998a68"
+      ]
+    },
+    {
+      "_order": 589,
+      "reviewId": "h17usd1-usd1-world-liberty-financial-e3bccfe6eb8d0dc7f631-20261011",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1751722456,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fca60b8356eefd293d3b2d1f",
+        "surface:cc94307736417bf8b319b9ed",
+        "surface:a72b39bcc412790080518cc3",
+        "surface:3440cf9e1ca842c34a35c292",
+        "surface:acfb349a131635f0a207723a"
+      ],
+      "sourcesRefs": [
+        "source:4948f9e47f01df14195fa7c3",
+        "source:b53ac05d60766197a449cda4",
+        "source:2c966c526c24f43047c4871f",
+        "source:c4301f04627ef43bebe6c950",
+        "source:d9d07a84b19408823b193fa0",
+        "source:b6569c3b21ebd3add612af7a",
+        "source:f3ef7064ac4b584d7ef2b7aa",
+        "source:7fcd4bfe17a7ebb27de4ae89",
+        "source:958e54b1caea65ba90d48a83",
+        "source:4dcc627432c8d9bba07cb57b",
+        "source:073212fea249787688ed1dde",
+        "source:cf73b70ea12e58a75fec435d",
+        "source:c1751f831083910aaf998a68"
+      ]
+    },
+    {
+      "_order": 723,
+      "reviewId": "inc3-usd1-world-liberty-financial-ethereum-20261124",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "controlIds": [
+          "usd1-ethereum-ccip-current-pool",
+          "usd1-ethereum-ccip-legacy-pool"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1738036895,
+      "windowEndSec": 1795477847,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:53837e2b7dd6fede2239b181",
+        "surface:d8aa82a1dffe9eda5ee8dd8e",
+        "surface:9c3c85367d640d37811dedca",
+        "surface:400c9a0e4f92c67a7ddf999e",
+        "surface:b4ff123a607f92088d988b5f"
+      ],
+      "sourcesRefs": [
+        "source:c4fe01a3156ef192afbcd03a",
+        "source:35403062126427d429ba3499",
+        "source:84a28ce9cecbef2bd755d766",
+        "source:7e63b250c9d9b7ba4f0081fd",
+        "source:22c2093918ad78ba1dca9444",
+        "source:84646d19ff61a813e3403dcf"
+      ]
+    },
+    {
+      "_order": 724,
+      "reviewId": "inc3-usd1-world-liberty-financial-bsc-20261124",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d",
+        "controlId": "usd1-bnb-ccip-current-pool"
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1738037021,
+      "windowEndSec": 1795478677,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:53837e2b7dd6fede2239b181",
+        "surface:d8aa82a1dffe9eda5ee8dd8e",
+        "surface:9c3c85367d640d37811dedca",
+        "surface:400c9a0e4f92c67a7ddf999e",
+        "surface:db434a4019d79c8641cde628"
+      ],
+      "sourcesRefs": [
+        "source:c4fe01a3156ef192afbcd03a",
+        "source:cb1fd915a2e6640be67903d5",
+        "source:35403062126427d429ba3499",
+        "source:84a28ce9cecbef2bd755d766",
+        "source:7e63b250c9d9b7ba4f0081fd",
+        "source:22c2093918ad78ba1dca9444",
+        "source:84646d19ff61a813e3403dcf"
+      ]
+    },
+    {
+      "_order": 725,
+      "reviewId": "inc3-usd1-world-liberty-financial-xlayer-20261124",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1758479449,
+      "windowEndSec": 1795477307,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:53837e2b7dd6fede2239b181",
+        "surface:d8aa82a1dffe9eda5ee8dd8e",
+        "surface:9c3c85367d640d37811dedca",
+        "surface:400c9a0e4f92c67a7ddf999e",
+        "surface:f8fb5e2f255bf616979e9e83"
+      ],
+      "sourcesRefs": [
+        "source:c4fe01a3156ef192afbcd03a",
+        "source:35403062126427d429ba3499",
+        "source:84a28ce9cecbef2bd755d766",
+        "source:7e63b250c9d9b7ba4f0081fd",
+        "source:22c2093918ad78ba1dca9444",
+        "source:84646d19ff61a813e3403dcf",
+        "source:1cc850545998f646331e8820"
+      ]
+    },
+    {
+      "_order": 726,
+      "reviewId": "inc3-usd1-world-liberty-financial-abcore-20261124",
+      "assetId": "usd1-world-liberty-financial",
+      "scope": {
+        "kind": "control",
+        "routeId": "abcore:0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1760576689,
+      "windowEndSec": 1795478681,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:53837e2b7dd6fede2239b181",
+        "surface:d8aa82a1dffe9eda5ee8dd8e",
+        "surface:9c3c85367d640d37811dedca",
+        "surface:400c9a0e4f92c67a7ddf999e",
+        "surface:24caae95dc5191813a33ccc7"
+      ],
+      "sourcesRefs": [
+        "source:c4fe01a3156ef192afbcd03a",
+        "source:35403062126427d429ba3499",
+        "source:84a28ce9cecbef2bd755d766",
+        "source:7e63b250c9d9b7ba4f0081fd",
+        "source:22c2093918ad78ba1dca9444",
+        "source:84646d19ff61a813e3403dcf",
+        "source:93d539a6a18f911e20fb8d2b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3238,
+      "id": "source:5ff025c5f6b411520025c25b",
+      "value": {
+        "label": "Pinned Monad control state and bounded events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:53:04.587Z",
+        "location": "H17USD1-usd1-monad-{state,limits,freeze-rmn,control-events,config-events}.json; H17USD1-usd1-monad-implementation.json",
+        "excerpt": "Block112445000/hash0xe676be6feaba720f2b1fed769a64cd56cd6504b75f14bed61b665bc20262150a/time2026-10-11T10:29:31Z. paused=false;frozen(exactpool)=false;soleconfiguredselector5009297550715157269. Inbound enabled=true,tokens/capacity8000000000000,refill92000000;outbound enabled=true,tokens/capacity8800000000000,refill101200000. RMNproxy0x99dfca5d88f4d9c023531f4403966b8d61562acd global/ETHsubjectcursesfalse. Helper observations10:31:55.751Z,10:34:03.222Z,10:36:11.409Z; topic log ranges112395001–112445000 each100chunks, zero matches, observed10:38:48.448Z and10:44:36.462Z. Both stateempty/reasonempty-result-not-proof-of-absence retained; no lifetime absence claim. Same-pin EIP-1967 implementation read observed10:53:04.587Z returns exact0xee9f96d5870c936fc5bac559bcb6b280b12981a1, binding the verifiedcurrentABI."
+      }
+    },
+    {
+      "_order": 3240,
+      "id": "source:b53ac05d60766197a449cda4",
+      "value": {
+        "label": "USD1 exact CCIP directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Mainnet network/token/pool table",
+        "excerpt": "Exact token/pool pairs identified. Monad USD1 has6decimals; BSC USD1 has18decimals; CCIP pool version1.6.0. Directory publication is routing identity evidence, not absence of incidents."
+      }
+    },
+    {
+      "_order": 3241,
+      "id": "source:2c966c526c24f43047c4871f",
+      "value": {
+        "label": "USD1 issuer bridge documentation",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Supported tokens, routes, security and troubleshooting",
+        "excerpt": "Issuer identifies CCIP USD1 routes including Monad, Morph, Mantle and Plume. It describes ordinary rate-limit safeguards and splitting/waiting, not a disposition of the unexplained tiny Ethereum/BSC buckets. This is a retrieved live product page, not a complete incident archive."
+      }
+    },
+    {
+      "_order": 3242,
+      "id": "source:7fcd4bfe17a7ebb27de4ae89",
+      "value": {
+        "label": "CCIP provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Security overview/advisories",
+        "excerpt": "Retrieved security page publishes no advisories; bounded provider disclosure surface, not proof that undisclosed incidents never occurred."
+      }
+    },
+    {
+      "_order": 3243,
+      "id": "source:e9c5a1f1fb99a4d56f2b8044",
+      "value": {
+        "label": "USD1 Monad exact deployment and recent transactions",
+        "url": "https://monadscan.com/address/0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Creator link, current implementation,25 displayed transactions",
+        "excerpt": "Exact USD1 transparent proxy lists creator0x722f96700a69b9710f9857fa100e150ca2310a8edbbd743d78ae55a09e8ae1f7 and current implementation0xee9f96d5870c936fc5bac559bcb6b280b12981a1. Recent displayed transactions are Approve/Transfer, bounded, not a lifetime admin-event census; event iframe loading is not claimed empty."
+      }
+    },
+    {
+      "_order": 3244,
+      "id": "source:bcf6bda67334a9966dd91cb8",
+      "value": {
+        "label": "USD1 Monad exact verified CCIP pool",
+        "url": "https://monadscan.com/address/0x5258d5beb800df857d8a4e808ee0c8c7bf567e0e#code",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "VerifiedBurnMintWithExternalMinterTokenPool, TokenPool validation/getters/events",
+        "excerpt": "Verified pool checks RMN isCursed(bytes16(uint128(remoteChainSelector))) on each transfer; outbound consumes local lockOrBurnIn.amount and inbound consumes localAmount. ABI supplies configured-chain, ratebucket, RMN getters and admin/config events. Source-based semantics are bound to this exactpool."
+      }
+    },
+    {
+      "_order": 3245,
+      "id": "source:733b0d7b39f36eb6ea8dae50",
+      "value": {
+        "label": "USD1 Monad RMN proxy target correspondence",
+        "url": "https://monadscan.com/address/0x99dfca5d88f4d9c023531f4403966b8d61562acd#code",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "VerifiedARMProxy forwarder/getARM",
+        "excerpt": "Verifiedproxy forwards fallback calls to getARM() target; pinned getARM identifies0x45272144fa079bb81c8004f208ab2176e6fe5bed. Targetsource is unverified, which is disclosed; exactpool verifiedIRMN interface grounds usedcurse getters."
+      }
+    },
+    {
+      "_order": 3246,
+      "id": "source:ec635bcbb2cb2e5178a50f63",
+      "value": {
+        "label": "USD1 Monad current verified token implementation",
+        "url": "https://monadscan.com/address/0xee9f96d5870c936fc5bac559bcb6b280b12981a1#code",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "VerifiedStablecoinV2With6Decimals ABI/source",
+        "excerpt": "Exact implementation matches token proxy page and verifiedABI has paused()/frozen(address), freeze/unfreeze and frozen-funds admin events. Six local decimals correspond to officialdirectory."
+      }
+    },
+    {
+      "_order": 3247,
+      "id": "source:140cc15a77b8e77b0f9d2620",
+      "value": {
+        "label": "Monad RMN unrelated subject curse lead",
+        "url": "https://monadscan.com/tx/0x523df986a31605d44461c348f9f8cd65b47697a071c41de6b9952775c73ae547",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Successfultx block93017016,Aug4,2026 input bytes16 array",
+        "excerpt": "August4,2026 successful curse transaction block93017016 encodes only subject0x00000000000000007d7fb61c44d0106a (9043146809313071210), not global or the sole supported Ethereum selector5009297550715157269. Exact pool verified TokenPool source checks bytes16(uint128(remoteChainSelector)) on both directions. Current global and supported-subject getters false. This is a scoped unrelated-subject administrative curse lead, not proof of no incidents on other RMN channels; unverified target source is disclosed, not called verified."
+      }
+    },
+    {
+      "_order": 3248,
+      "id": "source:05145d32560380126f2fa6e1",
+      "value": {
+        "label": "USD1 Monad exact first-activity creation witness",
+        "url": "https://monadscan.com/tx/0x722f96700a69b9710f9857fa100e150ca2310a8edbbd743d78ae55a09e8ae1f7",
+        "observedAt": "2026-10-11T10:55:54.144Z",
+        "location": "Successful creator tx block36614001 and created-contract list",
+        "excerpt": "Explorer dates2025-11-19T12:38:43Z and explicitly names exactUSD1 token among created contracts. Window starts this token activity, not laterCCIP pool creation. Fresh complete receipt event-table inspection also shows5 exact-token logs: Upgraded, OwnershipTransferred twice, Initialized and AdminChanged; normal deployment initialization, not itself a realized integrity failure."
+      }
+    },
+    {
+      "_order": 3249,
+      "id": "source:958e54b1caea65ba90d48a83",
+      "value": {
+        "label": "Rekt current incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Retrieved index and targeted USD1/World Liberty/CCIP/chain searches",
+        "excerpt": "No exact USD1 CCIP deployment lead identified in the retrieved index and targeted searches. Recent NEAR Intents concerns USDT/HOT Bridge, not USD1 CCIP; no complete publication-history claim."
+      }
+    },
+    {
+      "_order": 3250,
+      "id": "source:4dcc627432c8d9bba07cb57b",
+      "value": {
+        "label": "Rekt Resolv/Lista identity-collision disposition",
+        "url": "https://rekt.news/resolv-labs-rekt",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "Resolv compromise and downstream vault/lending exposure",
+        "excerpt": "Reported Lista USD1 vault exposure is to USR and lending debt after Resolv compromise, not to this USD1 CCIP token/pool control. Root economic/backing risk is not cleared by this bridge-only review."
+      }
+    },
+    {
+      "_order": 3251,
+      "id": "source:cf73b70ea12e58a75fec435d",
+      "value": {
+        "label": "USD1 issuer WLFI lockbox clarification",
+        "url": "https://x.com/worldlibertyfi/status/1962949535602266247",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "September2,2025 issuer thread",
+        "excerpt": "Thread describes user private-key compromise and prelaunch WLFI lockbox blacklisting, not a USD1 CCIP token/pool exploit. It is not a general assertion that all USD1 operations were unaffected."
+      }
+    },
+    {
+      "_order": 3252,
+      "id": "source:c1751f831083910aaf998a68",
+      "value": {
+        "label": "USD1 issuer account-compromise clarification",
+        "url": "https://x.com/worldlibertyfi/status/2026036889241751633",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "February23,2026 issuer statement",
+        "excerpt": "Issuer states no WLFI/USD1 contracts or wallets were hacked; unauthorized cofounder X-account access is scoped separately. This statement disposes this reported social-account lead only."
+      }
+    },
+    {
+      "_order": 3253,
+      "id": "source:98f2867bf6221c1248749e0f",
+      "value": {
+        "label": "USD1 morph exact first activity",
+        "url": "https://explorer-api.morph.network/api/v2/addresses/0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact token metadata/creator and transaction primary evidence",
+        "excerpt": "Exact token creation tx 0x04034cb8d79870cc7b361cf6705850ec894d3f174c78927f02cb62e8f7572e32 at 2025-09-21T18:24:55Z. Token first activity, not later pool creation, starts the incident window. Retrieved exact paginated pool logs show LockedOrBurned, outbound limiter consumption and token burn/transfer for Ethereum selector5009297550715157269; disclosed event block26932634/time2026-09-17T17:32:31Z is historical activity, not current state. Creation metadata binds exact USD1 proxy to successful CREATE3 tx/block17146732; transaction created_contract=null is not silently made non-null."
+      }
+    },
+    {
+      "_order": 3254,
+      "id": "source:facb44e68d7067524e8c2a3a",
+      "value": {
+        "label": "USD1 morph exact bounded pool activity",
+        "url": "https://explorer-api.morph.network/api/v2/addresses/0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac/logs",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact explorer logs, freshly inspected in H17 scout pass",
+        "excerpt": "Retrieved exact paginated pool logs show LockedOrBurned, outbound limiter consumption and token burn/transfer for Ethereum selector5009297550715157269; disclosed event block26932634/time2026-09-17T17:32:31Z is historical activity, not current state. Creation metadata binds exact USD1 proxy to successful CREATE3 tx/block17146732; transaction created_contract=null is not silently made non-null. Bounded retrieved table; no lifetime event census."
+      }
+    },
+    {
+      "_order": 3255,
+      "id": "source:31839a61c26f0c283270cc3c",
+      "value": {
+        "label": "USD1 morph verified pool source/ABI",
+        "url": "https://explorer-api.morph.network/api/v2/smart-contracts/0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact address-specific source/ABI, captured after scout handoff",
+        "excerpt": "Verified BurnMintWithExternalMinterTokenPool v1.6.0 exposes configured-chain, both directional buckets and RMN proxy getters; verified TokenPool source requires isCursed for bytes16(uint128(remoteChainSelector)). Source receipt is current H17 retrieval; historical events retain earlier observation separately."
+      }
+    },
+    {
+      "_order": 3256,
+      "id": "source:9ba1cb1c2cbb3dfe59457cca",
+      "value": {
+        "label": "USD1 morph verified token implementation",
+        "url": "https://explorer-api.morph.network/api/v2/smart-contracts/0x694Aa534bdef8eD63244eB902E7914e527891F08",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact StablecoinV2 source/ABI and pinned current proxy correspondence",
+        "excerpt": "Verified implementation has inherited global paused() and frozen(address) mapping getter; pinned EIP-1967 slot confirms exact source identity. No guessed nonexistent getters or stale implementation pointer."
+      }
+    },
+    {
+      "_order": 3257,
+      "id": "source:62910b2278b4558339a86424",
+      "value": {
+        "label": "Pinned morph token/pool/RMN state",
+        "url": "https://rpc.morphl2.io",
+        "observedAt": "2026-10-11T10:50:04.628Z",
+        "location": "H17USD1-usd1-morph-state.json and agents/curation-campaign/research/H17USD1-usd1-morph-limits-rmn-retry.json",
+        "excerpt": "Recent numeric pin 28121573, hash 0xf4ba884efd021f724b81ad53101503fede61534938791a62b3cdd8bd65d4a6be, timestamp 2026-10-11T10:43:34.000Z, keyless endpoint https://rpc.morphl2.io. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x15c03488b29e27d62baf10e30b0c474bf60e0264, getARM now points to 0x2904219fc4e97a34462a4119da4a6838d7b093b3. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[7999999999999999865782272, 1791715414, 1, 7999999999999999865782272, 92000000000000000000]; outbound=[8800000000000000067108864, 1791715414, 1, 8800000000000000067108864, 101200000000000000000], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:17.013Z; limit/RMN observedAt 2026-10-11T10:50:04.628Z. Current state is bounded, not permanent configuration or historic absence. Initial limit batch failed transport-error during block-header lookup, result null; H17USD1-usd1-morph-limits-rmn.json retained. Explicit retry at the same pin succeeded; failure was never treated as false/zero."
+      }
+    },
+    {
+      "_order": 3258,
+      "id": "source:730d0f67b44c444c1c7484ba",
+      "value": {
+        "label": "USD1 mantle exact first activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=contract&action=getcontractcreation&contractaddresses=0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact token metadata/creator and transaction primary evidence",
+        "excerpt": "Exact token creation tx 0xddf36bc1daf6658a2e64fd0bed6a80d3261ccc6e1cce8f680f6a3475d679130b at 2025-09-21T18:03:10Z. Token first activity, not later pool creation, starts the incident window. Exact explorer JSON pool logs show InboundRateLimitConsumed and ReleasedOrMinted for Ethereum selector5009297550715157269; event block100470253/time2026-09-10T20:06:58Z is historical activity, not a fresh state pin. Exact contract-creation API and transaction bind token block85173739; creator/factory exact metadata recovered. H17 scout inspected the previously uninspected address-specific pool/token source/ABI responses."
+      }
+    },
+    {
+      "_order": 3259,
+      "id": "source:82b816685752f99ea3024704",
+      "value": {
+        "label": "USD1 mantle verified token implementation",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=contract&action=getsourcecode&address=0x694aa534bdef8ed63244eb902e7914e527891f08",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact StablecoinV2 source/ABI and pinned current proxy correspondence",
+        "excerpt": "Verified implementation has inherited global paused() and frozen(address) mapping getter; pinned EIP-1967 slot confirms exact source identity. No guessed nonexistent getters or stale implementation pointer."
+      }
+    },
+    {
+      "_order": 3260,
+      "id": "source:d14b71dadb6f35734a46fc0d",
+      "value": {
+        "label": "USD1 mantle verified pool source/ABI",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=contract&action=getsourcecode&address=0xf58a2e303e519f6a1b772137995871967e30391a",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact address-specific source/ABI, captured after scout handoff",
+        "excerpt": "Verified BurnMintWithExternalMinterTokenPool v1.6.0 exposes configured-chain, both directional buckets and RMN proxy getters; verified TokenPool source requires isCursed for bytes16(uint128(remoteChainSelector)). Source receipt is current H17 retrieval; historical events retain earlier observation separately."
+      }
+    },
+    {
+      "_order": 3261,
+      "id": "source:7fe7f946d54be4322bf2fe9a",
+      "value": {
+        "label": "USD1 mantle exact bounded pool activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=logs&action=getLogs&fromBlock=100000000&toBlock=latest&address=0xf58a2e303e519f6a1b772137995871967e30391a",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact explorer logs, freshly inspected in H17 scout pass",
+        "excerpt": "Exact explorer JSON pool logs show InboundRateLimitConsumed and ReleasedOrMinted for Ethereum selector5009297550715157269; event block100470253/time2026-09-10T20:06:58Z is historical activity, not a fresh state pin. Exact contract-creation API and transaction bind token block85173739; creator/factory exact metadata recovered. H17 scout inspected the previously uninspected address-specific pool/token source/ABI responses. Bounded retrieved table; no lifetime event census."
+      }
+    },
+    {
+      "_order": 3262,
+      "id": "source:3afe89e0fcb83eab8c33ee8e",
+      "value": {
+        "label": "Pinned mantle token/pool/RMN state",
+        "url": "https://rpc.mantle.xyz",
+        "observedAt": "2026-10-11T10:49:43.116Z",
+        "location": "H17USD1-usd1-mantle-state.json and agents/curation-campaign/research/H17USD1-usd1-mantle-limits-rmn.json",
+        "excerpt": "Recent numeric pin 101791247, hash 0xd93dc97c753178d78383fc4c6ff8debf9e87278dc3465abcfb386b79864af995, timestamp 2026-10-11T10:00:06.000Z, keyless endpoint https://rpc.mantle.xyz. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0xf58a2e303e519f6a1b772137995871967e30391a)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x91e2186e93f0eceddcdf9850078f104dab085e79, getARM now points to 0xb71513b6c80adf35b43eacc24da7a08a806a7f2c. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[20000000000000001811939328, 1791712806, 1, 20000000000000001811939328, 231000000000000000000]; outbound=[22000000000000004999610368, 1791712806, 1, 22000000000000004999610368, 254100000000000032768], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:16.398Z; limit/RMN observedAt 2026-10-11T10:49:43.116Z. Current state is bounded, not permanent configuration or historic absence."
+      }
+    },
+    {
+      "_order": 3263,
+      "id": "source:c4301f04627ef43bebe6c950",
+      "value": {
+        "label": "USD1 plume exact first activity",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact token metadata/creator and transaction primary evidence",
+        "excerpt": "Exact token creation tx 0xc18a8476b29dace30b6eeb535066b973c0346e741449ec3aa1edb714a94bf228 at 2025-07-05T13:34:16Z. Token first activity, not later pool creation, starts the incident window. Exact paginated pool JSON logs show ReleasedOrMinted and inbound limiter consumption for Ethereum selector5009297550715157269. Latest displayed event block77031086/time2026-06-25T05:04:31Z is a stale event, not a stale current-state assertion: H17 reads actual current state separately. Creator metadata binds exact token to successful CREATE3 block9928072; created_contract=null is disclosed rather than fabricated."
+      }
+    },
+    {
+      "_order": 3264,
+      "id": "source:d9d07a84b19408823b193fa0",
+      "value": {
+        "label": "USD1 plume exact bounded pool activity",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x770318d51052871def5eb5c452f4fd28b7960c4e/logs",
+        "observedAt": "2026-10-11T07:30:21.7525151Z",
+        "location": "Retained J17IUSD exact explorer logs, freshly inspected in H17 scout pass",
+        "excerpt": "Exact paginated pool JSON logs show ReleasedOrMinted and inbound limiter consumption for Ethereum selector5009297550715157269. Latest displayed event block77031086/time2026-06-25T05:04:31Z is a stale event, not a stale current-state assertion: H17 reads actual current state separately. Creator metadata binds exact token to successful CREATE3 block9928072; created_contract=null is disclosed rather than fabricated. Bounded retrieved table; no lifetime event census."
+      }
+    },
+    {
+      "_order": 3265,
+      "id": "source:b6569c3b21ebd3add612af7a",
+      "value": {
+        "label": "USD1 plume verified token implementation",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x694Aa534bdef8eD63244eB902E7914e527891F08",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact StablecoinV2 source/ABI and pinned current proxy correspondence",
+        "excerpt": "Verified implementation has inherited global paused() and frozen(address) mapping getter; pinned EIP-1967 slot confirms exact source identity. No guessed nonexistent getters or stale implementation pointer."
+      }
+    },
+    {
+      "_order": 3266,
+      "id": "source:f3ef7064ac4b584d7ef2b7aa",
+      "value": {
+        "label": "USD1 plume verified pool source/ABI",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x770318d51052871def5eb5c452f4fd28b7960c4e",
+        "observedAt": "2026-10-11T10:51:48.224Z",
+        "location": "H17 exact address-specific source/ABI, captured after scout handoff",
+        "excerpt": "Verified BurnMintWithExternalMinterTokenPool v1.6.0 exposes configured-chain, both directional buckets and RMN proxy getters; verified TokenPool source requires isCursed for bytes16(uint128(remoteChainSelector)). Source receipt is current H17 retrieval; historical events retain earlier observation separately."
+      }
+    },
+    {
+      "_order": 3267,
+      "id": "source:073212fea249787688ed1dde",
+      "value": {
+        "label": "Pinned plume token/pool/RMN state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T10:49:42.816Z",
+        "location": "H17USD1-usd1-plume-state.json and agents/curation-campaign/research/H17USD1-usd1-plume-limits-rmn.json",
+        "excerpt": "Recent numeric pin 98755819, hash 0x9ed88f99254045309ff20d625a3b9b498ff892c90771977f0c04b74883b4db6a, timestamp 2026-10-11T10:43:22.000Z, keyless endpoint https://rpc.plume.org. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0x770318d51052871def5eb5c452f4fd28b7960c4e)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x975b590acc4aad12f69974339b26cce24a380031, getARM now points to 0xabc0f3b9455e308c27c2a6fe0ef82a596c95709f. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[7999999999999999865782272, 1791715402, 1, 7999999999999999865782272, 92000000000000000000]; outbound=[8800000000000000067108864, 1791715402, 1, 8800000000000000067108864, 101200000000000000000], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:15.614Z; limit/RMN observedAt 2026-10-11T10:49:42.816Z. Current state is bounded, not permanent configuration or historic absence."
+      }
+    },
+    {
+      "_order": 4006,
+      "id": "source:c4fe01a3156ef192afbcd03a",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:15:00Z",
+        "location": "Full JSON array (1,375 records) searched for World Liberty, WLFI, USD1, BitGo, Chainlink CCIP",
+        "excerpt": "0 matches for World Liberty Financial, WLFI, USD1, or Chainlink CCIP across all 1,375 DefiLlama hack records."
+      }
+    },
+    {
+      "_order": 4007,
+      "id": "source:35403062126427d429ba3499",
+      "value": {
+        "label": "Chainlink CCIP USD1 mainnet token directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/USD1",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Mainnet USD1 Burn/Mint TokenPool directory",
+        "excerpt": "Lists canonical USD1 CCIP pools across Ethereum (0x36a72eD0...), BNB Chain (0xCe3f7378...), X Layer (0x500e140c...), and AB Core (0xEC1276CA...)."
+      }
+    },
+    {
+      "_order": 4008,
+      "id": "source:84a28ce9cecbef2bd755d766",
+      "value": {
+        "label": "World Liberty Financial USD1 bridge documentation",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "WLFI Bridge documentation and USD1 overview",
+        "excerpt": "Documents Chainlink CCIP cross-chain bridging for USD1 across Ethereum, BNB Chain, X Layer, and AB Core with no disclosed bridge exploit, unbacked mint, or active CCIP pool pause."
+      }
+    },
+    {
+      "_order": 4009,
+      "id": "source:7e63b250c9d9b7ba4f0081fd",
+      "value": {
+        "label": "Pinned Ethereum USD1 token, current & legacy CCIP pool state, creations, and 50k-block log scans",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Ethereum blocks 21720503, 22434309, 23232348, finalized 26481235 (hash 0x107058a882666babc1fb4314edc9160ff5d2a4c14011612b3e3c5f3e89cbe7b2, 2026-11-23T23:50:47Z) and logs [26431236, 26481235]",
+        "excerpt": "USD1 0x8d0d000e... created block 21720503 (2025-01-28T04:01:35Z), legacy pool 0xf9e47d37... block 22434309 (2025-05-07T21:11:23Z), current pool 0x36a72eD0... block 23232348 (2025-08-27T12:06:23Z). At 26481235: paused()=false, totalSupply=852,197,242.78 USD1, current pool supports 13 chains (incl. BSC 11344663589394136015, AB Core 4829375610284793157, X Layer 3016212468291539606), both pools RMNProxy.isCursed()=false, 0 admin logs in 50,000 blocks across token and both pools."
+      }
+    },
+    {
+      "_order": 4010,
+      "id": "source:84646d19ff61a813e3403dcf",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for World Liberty Financial, WLFI, USD1, or Chainlink CCIP across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4011,
+      "id": "source:cb1fd915a2e6640be67903d5",
+      "value": {
+        "label": "Pinned BSC USD1 token and CCIP pool state, creations, and 50k-block log scans",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "BSC blocks 46151905, 49272954, finalized 135363774 (hash 0x760258a71791a6130bff30e0f782ea22712d08996cdc136716b39ddee6a6f40a, 2026-11-24T00:04:37Z) and logs [135313775, 135363774]",
+        "excerpt": "USD1 0x8d0d000e... created block 46151905 (2025-01-28T04:03:41Z), CCIP pool 0xCe3f7378... block 49272954 (2025-05-07T21:15:23Z). At 135363774: paused()=false, totalSupply=1,097,008,575.21 USD1, pool owner 0x0d190b74..., supports Ethereum (5009297550715157269) + 2 chains, RMNProxy.isCursed()=false, 0 admin logs in 50,000 blocks on token and pool."
+      }
+    },
+    {
+      "_order": 4012,
+      "id": "source:1cc850545998f646331e8820",
+      "value": {
+        "label": "Pinned X Layer USD1 token and CCIP pool state, creations, and provider-max 100-block log scans",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "X Layer blocks 36691847, 38490515, finalized 76708271 (hash 0x58c4b276ab0efd2e52ef2fa90f1dca510c6f14123300ee353965b9fc1582330c, 2026-11-23T23:41:47Z) and logs [76708172, 76708271]",
+        "excerpt": "USD1 0x111111d2... created block 36691847 (2025-09-21T18:30:49Z), CCIP pool 0x500e140c... block 38490515 (2025-10-02T12:28:02Z). At 76708271: paused()=false, totalSupply=0.210111 USD1, pool supports Ethereum selector 5009297550715157269 (reciprocal on ETH pool 0x36a72eD0...), RMNProxy.isCursed()=false, 0 admin logs in provider-maximum 100-block span on token and pool."
+      }
+    },
+    {
+      "_order": 4013,
+      "id": "source:93d539a6a18f911e20fb8d2b",
+      "value": {
+        "label": "Pinned AB Core USD1 token and CCIP pool state, creations, and 50k-block log scans",
+        "url": "https://rpc.core.ab.org",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "AB Core blocks 5288971, 5933232, finalized 16922959 (hash 0xdd0f0545afcb597ebf2da768bff96a5f543d5b357ccc5d3f6f8114b21da34611, 2026-11-24T00:04:41Z) and logs [16872960, 16922959]",
+        "excerpt": "USD1 0x111111d2... created block 5288971 (2025-10-16T01:04:49Z), CCIP pool 0xEC1276CA... block 5933232 (2025-11-07T09:57:52Z). At 16922959: paused()=false, totalSupply=18,577,754.42 USD1, pool supports Ethereum selector 5009297550715157269 (reciprocal on ETH pool 0x36a72eD0...), RMNProxy.isCursed()=false, 0 admin logs in 50,000 blocks on token and pool."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1573,
+      "id": "surface:48c3aea1c8f1ab49b77a7f4d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "finding": "Issuer product/route/security documentation, exactissuerXclarifications and targetedUSD1/WorldLiberty/CCIP/Monadincident/pause searches identify no exactMonadUSD1CCIPincident. February23 account-compromise statement scopes contracts/walletsunaffected; September2WLFIlockboxthread is notUSD1. Bounded announcement retrieval, not a completearchive."
+      }
+    },
+    {
+      "_order": 1574,
+      "id": "surface:b1a910b178d950250f10f58b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retainedfull1299-rowevery-fieldsearch at2026-10-11T07:26:19.289Z forUSD1,WorldLiberty,Chainlink,CCIP andMonad; zeroissuer/asset/railhits. MonadEchoBridge hit is differentnamedprotocol, not thisUSD1CCIPcontrol. Originalprovenance retained; not lifetime absence."
+      }
+    },
+    {
+      "_order": 1575,
+      "id": "surface:a72b39bcc412790080518cc3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrievedindex and targetedUSD1/WorldLiberty/CCIP/Monadsurfaces; no exactdeploymentincident identified. Resolv/ListaUSD1vaultlead isUSR/lendingexposure, notUSD1CCIP. RecentNearIntentsisUSDT/HOTBridge. Boundedsearch, not a fullhistoricalarchive."
+      }
+    },
+    {
+      "_order": 1576,
+      "id": "surface:a7f0659cd42720562a143baa",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrievedproviderpage publishesnoadvisories. SharedRMNcurse lead examined inexactMonadtx: onlyunsupportedsubject9043146809313071210, notglobal/soleUSD1routeEthereum5009297550715157269. Exactverifiedpool validates remote-selector subject andcurrentglobal/ETHcursesfalse; no incidentabsenceclaim forotherRMNchannels."
+      }
+    },
+    {
+      "_order": 1577,
+      "id": "surface:305c1b3cbd31e8e3323b8b27",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x111111d2bf19e43c34263401e0cad979ed1cdb61",
+        "finding": "Both successful bounded log queries return zero matching entries over the50,000-block range. Helper state=empty is retained as empty-result-not-proof-of-absence, not evidence of lifetime absence. Exact explorer address page separately displays25 recent Approve/Transfer transactions; events iframe loading is not counted as an empty table. Firstactivity successfulexacttokencreatorblock36614001/time2025-11-19T12:38:43Z. Recentpin112445000/hash0xe676be6feaba720f2b1fed769a64cd56cd6504b75f14bed61b665bc20262150a/time2026-10-11T10:29:31Z,https://api-monad-mainnet-full.n.dwellir.com: paused=false,frozen(pool)=false; soleconfiguredEthereumselector5009297550715157269 hasenabledpositivein/outcapacity8000000000000/8800000000000 andrefill92000000/101200000 in6decimallocalunits. RMNglobal/ETHsubjectfalse. Thisexactcontrolonly; no financial/peg/custodyabsenceorpermanentparameterauthority."
+      }
+    },
+    {
+      "_order": 1578,
+      "id": "surface:509a80dc7dd739bc8750602c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "finding": "Retrieved issuer bridge product/routes and exact issuer-X statements, plus targeted USD1/World Liberty/CCIP/morph incident/pause search. No exact route incident identified; bounded disclosure coverage. Social-account breach and WLFI lockbox statements are separately scoped, not historical USD1 absence."
+      }
+    },
+    {
+      "_order": 1579,
+      "id": "surface:7cdb5d18f04342b5dc8184a4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retained1299-row every-field dataset searched forUSD1/WorldLiberty/Chainlink/CCIP andmorph. Zero exactissuer/asset/raillabelmatches; chain/name matches bind otherprotocols (EchoBridge/Morpho/Others), not thisUSD1CCIPcontrol. Original2026-10-11T07:26:19.289Z provenance kept."
+      }
+    },
+    {
+      "_order": 1580,
+      "id": "surface:3440cf9e1ca842c34a35c292",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved CCIP providersecuritypage publishesnoadvisories. Exact configured-route, rate-limit and RMN state read successfully at a recent numeric block. No assertion about undisclosed provider events or unsupported RMN channels."
+      }
+    },
+    {
+      "_order": 1581,
+      "id": "surface:d909cc46597ec89d922e2098",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer-api.morph.network/api/v2/addresses/0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac/logs",
+        "finding": "Retrieved exact paginated pool logs show LockedOrBurned, outbound limiter consumption and token burn/transfer for Ethereum selector5009297550715157269; disclosed event block26932634/time2026-09-17T17:32:31Z is historical activity, not current state. Creation metadata binds exact USD1 proxy to successful CREATE3 tx/block17146732; transaction created_contract=null is not silently made non-null. Recent numeric pin 28121573, hash 0xf4ba884efd021f724b81ad53101503fede61534938791a62b3cdd8bd65d4a6be, timestamp 2026-10-11T10:43:34.000Z, keyless endpoint https://rpc.morphl2.io. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0x258fc917b8de98b4aa0d38776e95dcce9e7ec8ac)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x15c03488b29e27d62baf10e30b0c474bf60e0264, getARM now points to 0x2904219fc4e97a34462a4119da4a6838d7b093b3. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[7999999999999999865782272, 1791715414, 1, 7999999999999999865782272, 92000000000000000000]; outbound=[8800000000000000067108864, 1791715414, 1, 8800000000000000067108864, 101200000000000000000], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:17.013Z; limit/RMN observedAt 2026-10-11T10:50:04.628Z. Current state is bounded, not permanent configuration or historic absence."
+      }
+    },
+    {
+      "_order": 1582,
+      "id": "surface:7726fda2a43009e2f8cbcbed",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "finding": "Retrieved issuer bridge product/routes and exact issuer-X statements, plus targeted USD1/World Liberty/CCIP/mantle incident/pause search. No exact route incident identified; bounded disclosure coverage. Social-account breach and WLFI lockbox statements are separately scoped, not historical USD1 absence."
+      }
+    },
+    {
+      "_order": 1583,
+      "id": "surface:484e26f884e9af28100a283a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retained1299-row every-field dataset searched forUSD1/WorldLiberty/Chainlink/CCIP andmantle. Zero exactissuer/asset/raillabelmatches; chain/name matches bind otherprotocols (EchoBridge/Morpho/Others), not thisUSD1CCIPcontrol. Original2026-10-11T07:26:19.289Z provenance kept."
+      }
+    },
+    {
+      "_order": 1584,
+      "id": "surface:366eb113bed72861f73c0105",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/5000/etherscan/api?module=logs&action=getLogs&fromBlock=100000000&toBlock=latest&address=0xf58a2e303e519f6a1b772137995871967e30391a",
+        "finding": "Exact explorer JSON pool logs show InboundRateLimitConsumed and ReleasedOrMinted for Ethereum selector5009297550715157269; event block100470253/time2026-09-10T20:06:58Z is historical activity, not a fresh state pin. Exact contract-creation API and transaction bind token block85173739; creator/factory exact metadata recovered. H17 scout inspected the previously uninspected address-specific pool/token source/ABI responses. Recent numeric pin 101791247, hash 0xd93dc97c753178d78383fc4c6ff8debf9e87278dc3465abcfb386b79864af995, timestamp 2026-10-11T10:00:06.000Z, keyless endpoint https://rpc.mantle.xyz. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0xf58a2e303e519f6a1b772137995871967e30391a)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x91e2186e93f0eceddcdf9850078f104dab085e79, getARM now points to 0xb71513b6c80adf35b43eacc24da7a08a806a7f2c. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[20000000000000001811939328, 1791712806, 1, 20000000000000001811939328, 231000000000000000000]; outbound=[22000000000000004999610368, 1791712806, 1, 22000000000000004999610368, 254100000000000032768], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:16.398Z; limit/RMN observedAt 2026-10-11T10:49:43.116Z. Current state is bounded, not permanent configuration or historic absence."
+      }
+    },
+    {
+      "_order": 1585,
+      "id": "surface:fca60b8356eefd293d3b2d1f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "finding": "Retrieved issuer bridge product/routes and exact issuer-X statements, plus targeted USD1/World Liberty/CCIP/plume incident/pause search. No exact route incident identified; bounded disclosure coverage. Social-account breach and WLFI lockbox statements are separately scoped, not historical USD1 absence."
+      }
+    },
+    {
+      "_order": 1586,
+      "id": "surface:cc94307736417bf8b319b9ed",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retained1299-row every-field dataset searched forUSD1/WorldLiberty/Chainlink/CCIP andplume. Zero exactissuer/asset/raillabelmatches; chain/name matches bind otherprotocols (EchoBridge/Morpho/Others), not thisUSD1CCIPcontrol. Original2026-10-11T07:26:19.289Z provenance kept."
+      }
+    },
+    {
+      "_order": 1587,
+      "id": "surface:acfb349a131635f0a207723a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x770318d51052871def5eb5c452f4fd28b7960c4e/logs",
+        "finding": "Exact paginated pool JSON logs show ReleasedOrMinted and inbound limiter consumption for Ethereum selector5009297550715157269. Latest displayed event block77031086/time2026-06-25T05:04:31Z is a stale event, not a stale current-state assertion: H17 reads actual current state separately. Creator metadata binds exact token to successful CREATE3 block9928072; created_contract=null is disclosed rather than fabricated. Recent numeric pin 98755819, hash 0x9ed88f99254045309ff20d625a3b9b498ff892c90771977f0c04b74883b4db6a, timestamp 2026-10-11T10:43:22.000Z, keyless endpoint https://rpc.plume.org. Token EIP-1967 implementation slot binds verified StablecoinV2 0x694aa534bdef8ed63244eb902e7914e527891f08; paused=false and frozen(exact pool 0x770318d51052871def5eb5c452f4fd28b7960c4e)=false. getSupportedChains returns only Ethereum selector5009297550715157269; getRmnProxy binds 0x975b590acc4aad12f69974339b26cce24a380031, getARM now points to 0xabc0f3b9455e308c27c2a6fe0ef82a596c95709f. Inbound [tokens,lastUpdated,isEnabled,capacity,rate]=[7999999999999999865782272, 1791715402, 1, 7999999999999999865782272, 92000000000000000000]; outbound=[8800000000000000067108864, 1791715402, 1, 8800000000000000067108864, 101200000000000000000], exact18-decimal local base units without favorable rounding. Global and sole supported-subject curses=false. Original stage1 observedAt 2026-10-11T10:49:15.614Z; limit/RMN observedAt 2026-10-11T10:49:42.816Z. Current state is bounded, not permanent configuration or historic absence."
+      }
+    },
+    {
+      "_order": 2046,
+      "id": "surface:53837e2b7dd6fede2239b181",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.worldlibertyfinancial.com/wlfi-tools/bridge",
+        "finding": "World Liberty Financial bridge docs, USD1 docs, Chainlink CCIP USD1 directory, and public incident searches reviewed on 2026-11-24. Zero USD1 CCIP bridge exploits, unbacked mints, or active pool pauses are disclosed. Operational compliance freezes (including the Oct 29, 2026 freeze of ~$27M USD1 linked to the external Binance hot-wallet hack) and the Feb 2026 social-media FUD episode did not compromise USD1 CCIP bridge controls or pause pool transfers; bounded public disclosure search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2047,
+      "id": "surface:d8aa82a1dffe9eda5ee8dd8e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records through 2026-11-22) searched across all fields for World Liberty Financial, WLFI, USD1, BitGo, and Chainlink CCIP. Zero matching records."
+      }
+    },
+    {
+      "_order": 2048,
+      "id": "surface:9c3c85367d640d37811dedca",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for World Liberty Financial, WLFI, USD1, and Chainlink CCIP. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2049,
+      "id": "surface:400c9a0e4f92c67a7ddf999e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories API and security page queried on 2026-11-24 returned [] (zero published CCIP advisories or RMN curse disclosures affecting USD1)."
+      }
+    },
+    {
+      "_order": 2050,
+      "id": "surface:b4ff123a607f92088d988b5f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x36a72eD0096B414521C45E3ddC9ed657d1D9c141#events",
+        "finding": "Creation pinned: USD1 token 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d at Ethereum block 21720503 (2025-01-28T04:01:35Z, hash 0x3b3db6b1...), legacy CCIP pool 0xf9e47d3720d5142930444ae6773c7f6d05696228 at block 22434309 (2025-05-07T21:11:23Z), current CCIP pool 0x36a72eD0096B414521C45E3ddC9ed657d1D9c141 at block 23232348 (2025-08-27T12:06:23Z). At finalized Ethereum block 26481235 (2026-11-23T23:50:47Z, hash 0x107058a8...): USD1.paused()=false, totalSupply=852,197,242.78 USD1, current pool owner 0x44835bbb..., legacy pool owner 0x0d190b74..., RMNProxy 0x411dE17f... isCursed()=false on both pools, current pool supports 13 chains with active remote pool bindings. Bounded 50,000-block eth_getLogs [26431236, 26481235] across Paused/Unpaused/Ownership/Upgraded/Role/Chain/RemotePool/RateLimiter topics returned 0 matches on token and both pools (bounded empty result, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2051,
+      "id": "surface:db434a4019d79c8641cde628",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04#events",
+        "finding": "Creation pinned: BSC USD1 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d at block 46151905 (2025-01-28T04:03:41Z, hash 0x59549b07...), BSC CCIP pool 0xCe3f7378aE409e1CE0dD6fFA70ab683326b73f04 at block 49272954 (2025-05-07T21:15:23Z). At finalized BSC block 135363774 (2026-11-24T00:04:37Z, hash 0x760258a7...): USD1.paused()=false, totalSupply=1,097,008,575.21 USD1, pool owner 0x0d190b74..., RMNProxy 0x9e096978... isCursed()=false, supports Ethereum selector 5009297550715157269 (reciprocal on ETH pool 0x36a72eD0...) plus 2 chains. Bounded 50,000-block eth_getLogs [135313775, 135363774] across admin/pause/upgrade/pool topics returned 0 matches on token and pool (bounded empty result, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2052,
+      "id": "surface:f8fb5e2f255bf616979e9e83",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/xlayer/address/0x500e140ccb4ca279acf585cc53c4613a7d7bcf27",
+        "finding": "Creation pinned: X Layer USD1 0x111111d2bf19e43c34263401e0cad979ed1cdb61 at block 36691847 (2025-09-21T18:30:49Z, hash 0x8fe43bbb...), CCIP pool 0x500e140ccb4ca279acf585cc53c4613a7d7bcf27 at block 38490515 (2025-10-02T12:28:02Z). At finalized X Layer block 76708271 (2026-11-23T23:41:47Z, hash 0x58c4b276...): USD1.paused()=false, totalSupply=0.210111 USD1, pool owner 0x17826aee..., RMNProxy 0x326B01f6... isCursed()=false, supports Ethereum selector 5009297550715157269 (reciprocal on ETH pool 0x36a72eD0... under selector 3016212468291539606). Public X Layer RPC (https://rpc.xlayer.tech) enforces a 100-block max eth_getLogs window; bounded scan [76708172, 76708271] returned 0 admin/pause/upgrade/pool logs on token and pool (bounded empty result, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2053,
+      "id": "surface:24caae95dc5191813a33ccc7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.core.ab.org",
+        "finding": "Creation pinned: AB Core USD1 0x111111d2bf19e43c34263401e0cad979ed1cdb61 at block 5288971 (2025-10-16T01:04:49Z, hash 0xd1444e5e...), CCIP pool 0xEC1276CA704c612A28cb2C873dEdCEba97F65cED at block 5933232 (2025-11-07T09:57:52Z). At finalized AB Core block 16922959 (2026-11-24T00:04:41Z, hash 0xdd0f0545...): USD1.paused()=false, totalSupply=18,577,754.42 USD1, pool owner 0x3ec62564..., RMNProxy 0xf09AFe78... isCursed()=false, supports Ethereum selector 5009297550715157269 (reciprocal on ETH pool 0x36a72eD0... under selector 4829375610284793157). Bounded 50,000-block eth_getLogs [16872960, 16922959] (five 10k-block chunks) returned 0 admin/pause/upgrade/pool logs on token and pool (bounded empty result, not lifetime proof)."
+      }
+    }
+  ]
+}

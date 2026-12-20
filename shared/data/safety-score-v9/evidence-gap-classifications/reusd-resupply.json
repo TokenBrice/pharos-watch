@@ -1,0 +1,115 @@
+{
+  "entries": [
+    {
+      "_order": 69,
+      "id": "uw-reusd-resupply-9e42f91c4cab374d",
+      "assetId": "reusd-resupply",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8cea120bb135ceadd42d289b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:925f9be8bf030afd35018587"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b0476cbd62118e2f02ea1add",
+        "surface:fdd1c783d2b2b7283d365da8",
+        "surface:a4b688c7923eb413514303ee",
+        "surface:5465b7ad113d30604518f7e2",
+        "surface:189f9ae316287ce64826df93",
+        "surface:939738c53ffde369aacb635c",
+        "surface:71f95d32fe7e9172727ec3e7"
+      ],
+      "rationale": "Exact liquidityHorizon of the two aggregate Curve Lend and Fraxlend collateral-position slices is not published. Withdrawal depends on collateral/LTV and available liquidity in each underlying market. Docs disclose redeemability and utilization, not a fixed whole-slice horizon or complete liquid-fraction packet. Do not infer immediate from ERC4626 or guess a delay."
+    },
+    {
+      "_order": 70,
+      "id": "uw-reusd-resupply-208e3227bc19411f",
+      "assetId": "reusd-resupply",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a7c7ee296c1d6b7922c8f1b2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:925f9be8bf030afd35018587"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b0476cbd62118e2f02ea1add",
+        "surface:fdd1c783d2b2b7283d365da8",
+        "surface:a4b688c7923eb413514303ee",
+        "surface:5465b7ad113d30604518f7e2",
+        "surface:189f9ae316287ce64826df93",
+        "surface:939738c53ffde369aacb635c",
+        "surface:71f95d32fe7e9172727ec3e7"
+      ],
+      "rationale": "Exact liquidityHorizon of the two aggregate Curve Lend and Fraxlend collateral-position slices is not published. Withdrawal depends on collateral/LTV and available liquidity in each underlying market. Docs disclose redeemability and utilization, not a fixed whole-slice horizon or complete liquid-fraction packet. Do not infer immediate from ERC4626 or guess a delay."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 99,
+      "id": "source:925f9be8bf030afd35018587",
+      "value": {
+        "url": "https://docs.resupply.finance/how-to-guides/using-resupply/repaying-withdrawing-collateral.md",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": null,
+        "location": "Public issuer disclosure",
+        "excerpt": "After repaying above your LTV, you may withdraw the freed collateral.",
+        "assertion": "Repayment releases collateral but does not time-bound full Curve/Fraxlend lending-position unwind."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 214,
+      "id": "surface:b0476cbd62118e2f02ea1add",
+      "value": "https://docs.resupply.finance/how-to-guides/using-resupply/repaying-withdrawing-collateral.md"
+    },
+    {
+      "_order": 215,
+      "id": "surface:fdd1c783d2b2b7283d365da8",
+      "value": "https://docs.resupply.finance/resupply-protocol/collateralized-debt-positions.md"
+    },
+    {
+      "_order": 216,
+      "id": "surface:a4b688c7923eb413514303ee",
+      "value": "https://docs.resupply.finance/faq/risks.md"
+    },
+    {
+      "_order": 217,
+      "id": "surface:5465b7ad113d30604518f7e2",
+      "value": "https://docs.resupply.finance/how-to-guides/using-resupply/selecting-a-lending-market.md"
+    },
+    {
+      "_order": 218,
+      "id": "surface:189f9ae316287ce64826df93",
+      "value": "https://docs.curve.finance/developer/lending/contracts/vault/"
+    },
+    {
+      "_order": 219,
+      "id": "surface:939738c53ffde369aacb635c",
+      "value": "https://docs.frax.finance/fraxlend/key-concepts"
+    },
+    {
+      "_order": 220,
+      "id": "surface:71f95d32fe7e9172727ec3e7",
+      "value": "https://raw.githubusercontent.com/resupplyfi/resupply/main/deployment/contracts.json"
+    }
+  ]
+}

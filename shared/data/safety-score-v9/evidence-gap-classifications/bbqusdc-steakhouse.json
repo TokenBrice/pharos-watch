@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "_order": 32,
+      "id": "uw-bbqusdc-steakhouse-45aeb98e41e9e03f",
+      "assetId": "bbqusdc-steakhouse",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:0abb8181a363e5767453797e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:04Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R38)",
+      "sourcesRefs": [
+        "source:c466bd1e238ceb00daf200c1",
+        "source:7b7cda983454358ddd847f2d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:7c4986d5e9439c60ef054480",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:6369269ab91770640875081f",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:39dbdc158ea04cc06cb85b80",
+        "surface:608e8bdc3b6e07c66387680c",
+        "surface:7be887ab510635dd16a70c97",
+        "surface:5628b0bc061f15a60d7ae53b",
+        "surface:08d22f909e4dcbab346eb112"
+      ],
+      "rationale": "The exact deployed lending-position slice has no published whole-slice maximum realization horizon. Reviewed issuer product/risk documents, legal terms and document archive, protocol withdrawal docs and exact verified source disclose liquidity dependence, not a bounded repayment SLA. Instant branding, atomic execution when liquid, and current idle balances do not prove immediate realizability of the complete position. This is a noncustodial protocol vault, not an attested fund with a regulator-mandated redemption term."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 67,
+      "id": "surface:5628b0bc061f15a60d7ae53b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeefff209270748ddd194831b3fa287a5386f5bc"
+    },
+    {
+      "_order": 68,
+      "id": "surface:08d22f909e4dcbab346eb112",
+      "value": "https://app.morpho.org/ethereum/vault/0xbeefff209270748ddd194831b3fa287a5386f5bc/smokehouse-usdc"
+    }
+  ]
+}

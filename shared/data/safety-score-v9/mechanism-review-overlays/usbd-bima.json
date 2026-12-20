@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 186,
+      "assetId": "usbd-bima",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "BIMA risk management & liquidations: 160% over-collateralization framing, manual external liquidators rewarded 0.5% of collateral + 200 USBD, per-collateral debt ceilings",
+          "url": "https://docs.bima.money/risk-management-+-liquidations"
+        },
+        {
+          "label": "BIMA redeeming USBD: permissionless $1-face redemption for BTC collateral, fee = coreRate + 0.75%, lowest-ICR vaults redeemed first",
+          "url": "https://docs.bima.money/redeeming-usbd"
+        },
+        {
+          "label": "BIMA configuration details: MCR 150% per TroveManager, CCR 160% recovery mode, 200 USBD gas compensation, 0.5% liquidator share, 50% sunset interest rate",
+          "url": "https://docs.bima.money/configuration-details"
+        },
+        {
+          "label": "BIMA Peg Stability Module: permissionless near-1:1 swaps between USBD and approved stablecoins (USDC/USDP/GUSD)",
+          "url": "https://docs.bima.money/risk-management-+-liquidations/the-peg-stability-module"
+        },
+        {
+          "label": "Bima-Labs/bima-v1-core docs/mainnet.md (linked from docs.bima.money/security/mainnet-addresses): deployed contract addresses per chain",
+          "url": "https://github.com/Bima-Labs/bima-v1-core/blob/mainnet-v2/docs/mainnet.md"
+        },
+        {
+          "label": "eth_call reads at pinned blocks via these RPC endpoints (cast): BorrowerOperations.getTCR()/fetchBalances(), StabilityPool.getTotalDebtTokenDeposits(), DebtToken.totalSupply()",
+          "url": "https://rpc.hemi.network/rpc"
+        },
+        {
+          "label": "Ethereum RPC endpoint used for the same eth_call reads (ethereum mainnet instance)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Ethplorer top USBD holders on Ethereum: 4 wallets hold exactly 1B USBD each (99.96% of 4.002B totalSupply) - pre-mint, not circulating",
+          "url": "https://api.ethplorer.io/getTopTokenHolders/0x6bedE1c6009a78c222D9BDb7974bb67847fdB68c?apiKey=freekey"
+        }
+      ],
+      "notes": "BIMA (bima-v1-core, Liquity-style multi-collateral CDP): per-collateral TroveManagers registered behind BorrowerOperations 0x87FED36c032EE7289a1d2f3C48798e4C7fCDfAEc; StabilityPool 0x5F2283c7C8967c5Fb3a959E63ea89865B882d627; DebtToken (USBD) 0x6bedE1c6009a78c222D9BDb7974bb67847fdB68c (same address on every chain); addresses from the official mainnet.md. Reads via cast eth_call at pinned blocks. Hemi block 4888613 (https://rpc.hemi.network/rpc): getTCR() = 1.159446855465023757; fetchBalances() shows 6 registered collaterals, two funded - idx3 0.01726035 and idx5 100.00421028 wrapped-BTC units, all priced $64,087.91 -> $6.41M collateral vs 5,528,642 USBD system debt. Ethereum block 25572229 (https://ethereum-rpc.publicnode.com): getTCR() = 1.731981202183397313; 0.01818855 wrapped WBTC x $63,774.35 = $1,160 vs 669.73 USBD debt. Sonic (block 76222612), Plume (82209576), BSC (111045598), Nibiru (43391769): zero vault debt (BSC getTCR returns uint256 max from zero-debt division; Plume oracle call reverts). Aggregate collateralizationRatio = (6,410,167 + 1,160) / (5,528,642 + 670) = 1.1595, Hemi-dominated. liquidationCapacityRatio = global StabilityPool deposits / global system debt = 11.84 USBD (Ethereum pool only; Hemi/Sonic/Plume/BSC/Nibiru pools = 0) / 5,529,312 USBD = 0.0000021 - the pool is effectively empty, so liquidations rely on external liquidators (0.5% + 200 USBD bounty) with defaulted-debt redistribution as fallback. Measured Hemi TCR 115.9% is BELOW the documented 160% CCR, i.e. the system sits inside its own recovery-mode band. Parameters (configuration-details): MCR 150%, CCR 160%, per-TroveManager debt ceilings, redemption fee coreRate + 0.75%, PSM 1:1 stablecoin swaps. NOT established: (1) Ethereum DebtToken totalSupply is 4.002B USBD but 4 wallets hold exactly 1B each (99.96%, Ethplorer) - pre-minted/non-circulating, while vault debt there is only 670 USBD and DefiLlama counts ~$7.5M circulating globally; issuer has not documented this pre-mint. (2) PSM stablecoin reserves: no PSM address appears in the official address list, so any PSM-minted USBD and its 1:1 stable collateral are EXCLUDED from the aggregate CR (conservative). (3) Which specific BTC LSTs back the funded Hemi branches. (4) Actual liquidation throughput with an empty stability pool.",
+      "metrics": {
+        "collateralizationRatio": 1.1595,
+        "liquidationCapacityRatio": 0.0000021
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

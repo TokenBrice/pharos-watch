@@ -1,0 +1,380 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 535,
+      "reviewId": "j33wbrl-scusd-rings-384ccefcd2ba60c70242-20261011",
+      "assetId": "scusd-rings",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+        "controlIds": [
+          "scusd-ethereum-governance-bridge-admin",
+          "scusd-ethereum-layerzero-teller-bridge",
+          "scusd-ethereum-layerzero-validation",
+          "scusd-ethereum-rolesauthority-bridge-admin",
+          "scusd-sonic-governance-bridge-admin",
+          "scusd-sonic-layerzero-teller-bridge",
+          "scusd-sonic-layerzero-validation",
+          "scusd-sonic-rolesauthority-bridge-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:44:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J33WBRL)",
+      "windowStartSec": 1734540673,
+      "windowEndSec": 1791704664,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f511604397e9921c4701ad25",
+        "surface:ad4933cff530a7ef17d8d21e",
+        "surface:cb4daedb29f8cddd62c050de"
+      ],
+      "sourcesRefs": [
+        "source:26ba05339f575924d06260cc",
+        "source:b50d43ba04944bf294453ab6",
+        "source:ff903f459489b29fc255f377",
+        "source:5dfe688d2e924245f4df9464",
+        "source:7070391d0508f425efefd271",
+        "source:88bc404364493904c8fa402e",
+        "source:0db4a0c6b36d884fa0af6552",
+        "source:799a523c79b29f28a90aed58",
+        "source:029fafe22e19565cce4cf918",
+        "source:6f49496811ef4c8d388bc15d"
+      ]
+    },
+    {
+      "_order": 661,
+      "reviewId": "scusd-rings-issuer-surface-negative-2026-10-29",
+      "assetId": "scusd-rings",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "ethereum:0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+          "sonic:0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae"
+        ]
+      },
+      "reviewedAt": "2026-10-30T10:50:00Z",
+      "reviewer": "IR-ISS-03 issuer-surface review (scusd-rings), re-authored 2026-10-30 per OP-IR Rulings 3/4",
+      "windowStartSec": 1733702400,
+      "windowEndSec": 1793318400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:41e6953b002d986b2a98b6af",
+        "source:56cba9a9b7e916928d951b9b",
+        "source:5f2a73830e3b7e5dde25dba9",
+        "source:85d3f9e450be61b9873c734d",
+        "source:c9a97812d1e2cf75e06721f0",
+        "source:cdc17772775c7213e0c1cdc2",
+        "source:cf10d857fe8e603992d3b662",
+        "source:f1d6e69649f981070666f1a9",
+        "source:fe6a75ad36799507429f648e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:437e8fd39548689524cd1ef0",
+        "surface:5ced55de74f8dfb177518e64",
+        "surface:8d31a662a925e80deda7be8e",
+        "surface:9a794b6e182c8cc5fefc8a27",
+        "surface:a2053d93917110449521566d",
+        "surface:a59a8c9b3f58de6db2d5c32d",
+        "surface:c5f316a3a1da9d13c06087a4"
+      ],
+      "retired": {
+        "reviewedAt": "2026-11-01",
+        "reviewer": "OD-61 LayerZero coverage correction 2026-11-01 (armada lead)",
+        "reason": "OD-61 (owner, 2026-11-01) applies RV-IR-ISS C-1: a lane blocked by an unexempted verifier-compromise exposure is not coverable. Both covered routes (Veda BoringVault native share mints) are among the 22 LayerZero-exposed lanes IR-ISS-FIXES lists for the issuer pilots, through the dual-use LayerZeroTeller control, and LayerZero's exposure has no point-in-time exemption, so this review covers nothing and scusd-rings becomes a zero-review envelope. Retired, not deleted, to keep provenance."
+      }
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2875,
+      "id": "source:26ba05339f575924d06260cc",
+      "value": {
+        "label": "Complete incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "research/J33WBRL-rings-tracker-search.json",
+        "excerpt": "Full1299-row JSON searched Rings/Trevee/scUSD/LayerZero/Sonic/Ethereum; one Rings hit is unrelated2022 Pando Rings/Mixin oracle manipulation. No Trevee/scUSD/LayerZero match. Chain hits not exact bridge proof."
+      }
+    },
+    {
+      "_order": 2876,
+      "id": "source:b50d43ba04944bf294453ab6",
+      "value": {
+        "label": "Issuer current Rings/Trevee identity",
+        "url": "https://docs.trevee.xyz/",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Issuer identifies Trevee Earn as previously Rings; old redirect/private archive is not a mandatory surface."
+      }
+    },
+    {
+      "_order": 2877,
+      "id": "source:ff903f459489b29fc255f377",
+      "value": {
+        "label": "Provider exact unrelated-OApp exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "KelpDAO rsETH security report says no other OApps compromised; do not fan this event onto scUSD."
+      }
+    },
+    {
+      "_order": 2878,
+      "id": "source:5dfe688d2e924245f4df9464",
+      "value": {
+        "label": "Rekt scoped discovery surface",
+        "url": "https://rekt.news/fr/loop-contagion",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Bounded Rekt search finds Trevee Stream/Elixir lending contagion; no exact scUSD Teller compromise identified. Issuer recovery posts govern incident scope."
+      }
+    },
+    {
+      "_order": 2879,
+      "id": "source:7070391d0508f425efefd271",
+      "value": {
+        "label": "Pinned current exact route emergency state",
+        "url": "https://rpc.soniclabs.com",
+        "observedAt": "2026-10-11T07:43:44.510Z",
+        "location": "research/J33WBRL-scusd-sonic-state.json, -route-flags.json, -events.json",
+        "excerpt": "Exact share0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae hook() resolves to LayerZeroTeller0x358cfacf00d0b4634849821bb3d1965b472c776a at Sonic block80736546, hash0x8d68a67c2ac0294c312d6451735911fb4a5918dd6e5587ec7761def4b5a90f77, UTC2026-10-11T07:21:14.000Z; Teller isPaused()false; peers(30101) is exact Ethereum Teller; idToChains(30101) allows inbound and outbound messages with100000 gas. isPaused alone does not cover inbound receive path; both current route flags are separately pinned. Exact Teller eth_getLogs range80686547–80736546 inclusive50000 blocks returns[]; query OR-filter contains verified Paused()/Unpaused() plus administrative candidate topics; only verified pause/unpause topic absence in this bounded window is relied upon. Empty result is not proof of lifetime absence. Creation receipt separately retrieved."
+      }
+    },
+    {
+      "_order": 2880,
+      "id": "source:88bc404364493904c8fa402e",
+      "value": {
+        "label": "Exact bridge verified ABI/explorer",
+        "url": "https://sonicscan.org/address/0x358cfacf00d0b4634849821bb3d1965b472c776a#code",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Exact LayerZeroTeller verified ABI exposes Paused(),Unpaused(),isPaused(),idToChains(uint32),peers(uint32). No claim that a Sonic lifetime pause feed was retrieved."
+      }
+    },
+    {
+      "_order": 2881,
+      "id": "source:0db4a0c6b36d884fa0af6552",
+      "value": {
+        "label": "Exact Sonic factory creation receipt",
+        "url": "https://sonicscan.org/tx/0x4802a793cc019bfcc6d44f4da9e893df49b04c4c25f17960aa78c4a5f909c5a7",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "2024-12-18T16:51:13Z receipt includes exact Sonic USD Boring Vault V0.1 and Trevee Earn scUSD Teller among22 deployed contracts."
+      }
+    },
+    {
+      "_order": 2882,
+      "id": "source:799a523c79b29f28a90aed58",
+      "value": {
+        "label": "Issuer unresolved Stream recovery disclosure",
+        "url": "https://x.com/Trevee_xyz/status/2039390142893285565",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Apr1 2026 yield-product claims and remaining backing tied to Stream legal recoveries; not an exact scUSD bridge failure disclosure."
+      }
+    },
+    {
+      "_order": 2883,
+      "id": "source:029fafe22e19565cce4cf918",
+      "value": {
+        "label": "Issuer latest Stream recovery status",
+        "url": "https://x.com/Trevee_xyz/status/2092234702820348303",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Aug25 2026 ongoing Stream case on behalf of Trevee Sonic users; not evidence of exact Teller compromise."
+      }
+    },
+    {
+      "_order": 2884,
+      "id": "source:6f49496811ef4c8d388bc15d",
+      "value": {
+        "label": "Issuer CrediX scope disclosure",
+        "url": "https://x.com/i/status/1953734797982859669",
+        "observedAt": "2026-10-11T07:44:24Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Aug8 2025 Silo/metaUSD bad debt and suspension scope stkscUSD/veUSD; no direct CrediX exposure and other assets unaffected; no exact Teller bridge failure identified."
+      }
+    },
+    {
+      "_order": 3758,
+      "id": "source:41e6953b002d986b2a98b6af",
+      "value": {
+        "label": "Legacy Rings docs entry (empty GitBook shell)",
+        "url": "https://docs.rings.money/",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "location": "Page body",
+        "excerpt": "GitBook application shell only: title 'GitBook', meta-robots noindex, no documentation content served; the legacy issuer docs surface is no longer readable."
+      }
+    },
+    {
+      "_order": 3759,
+      "id": "source:56cba9a9b7e916928d951b9b",
+      "value": {
+        "label": "Absent issuer status page (DNS lookups)",
+        "url": "https://status.rings.money/",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "location": "DNS resolution",
+        "excerpt": "getaddrinfo ENOTFOUND status.rings.money; the same lookup for status.trevee.xyz returns ENOTFOUND, so no issuer status history exists to search."
+      }
+    },
+    {
+      "_order": 3760,
+      "id": "source:5f2a73830e3b7e5dde25dba9",
+      "value": {
+        "label": "Trevee governance documentation",
+        "url": "https://docs.trevee.xyz/trevee-token/governance",
+        "observedAt": "2026-10-29T19:26:00Z",
+        "location": "Governance page body",
+        "excerpt": "The Trevee Governance Forum is now on Discord. Trevee Improvement Protocol (TIP) ... Trevee Emergency Protocol (TEP), this category aims to prepare the DAO for any potential emergency action. You can find all the OLD governance proposals mentioned above here: https://gov.paladin.vote"
+      }
+    },
+    {
+      "_order": 3761,
+      "id": "source:85d3f9e450be61b9873c734d",
+      "value": {
+        "label": "GitHub Advisory Database query 'rings'",
+        "url": "https://github.com/advisories?query=rings",
+        "observedAt": "2026-10-29T19:25:00Z",
+        "location": "Search results",
+        "excerpt": "119 advisories. First results are unreviewed Linux-kernel CVEs ('io_uring/cancel: don't spin...', CVE-2026-99130 published Oct 28, 2026) matching the substring 'ring'; no advisory names Rings, Trevee or scUSD."
+      }
+    },
+    {
+      "_order": 3762,
+      "id": "source:c9a97812d1e2cf75e06721f0",
+      "value": {
+        "label": "Trevee post-mortem of the Stream Finance exposure, 2025-11-07",
+        "url": "https://x.com/Trevee_xyz/status/1986815227371905223",
+        "observedAt": "2026-10-29T19:23:00Z",
+        "location": "Post body",
+        "excerpt": "Trevee Earn had meaningful exposure to Stream across several products: splUSD: 6.9 % exposure, stkscETH: 53 % exposure, stkscUSD: 92 % exposure. All base assets (non-staked) remain unaffected with redemption live. Trevee's total exposure reached and stagnated at approximately 14.7 million USD. Operationally, the rehypothecation feature will be halted and sunsetted as fast as possible."
+      }
+    },
+    {
+      "_order": 3763,
+      "id": "source:cdc17772775c7213e0c1cdc2",
+      "value": {
+        "label": "Trevee update on stkscUSD exposure to CrediX, 2025-08-08",
+        "url": "https://x.com/Trevee_xyz/status/1953734797982859669",
+        "observedAt": "2026-10-30T10:50:00Z",
+        "location": "Post title and opening line (search index; body not retrievable non-interactively)",
+        "excerpt": "Title: 'Important Update on stkscUSD Exposure to Credix & Next Steps'. Opening line 'Hello everyone, We...'. Retrieved 2026-10-30; the full post body could not be read non-interactively and is not paraphrased beyond its title."
+      }
+    },
+    {
+      "_order": 3764,
+      "id": "source:cf10d857fe8e603992d3b662",
+      "value": {
+        "label": "Trevee Earn scAssets security framework and audits",
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits",
+        "observedAt": "2026-10-29T19:26:00Z",
+        "location": "Safety Measures and Safety Mechanisms",
+        "excerpt": "Veda Boring Vault audited by Spearbit and 0xMacro. Safety Mechanisms: 5-day cooldown for scAsset redemptions; 24h timelock delays for protocol changes. Risk Management: vault deposits capped at 10% of a protocol's TVL on Ethereum and 25% of a protocol's TVL on Sonic."
+      }
+    },
+    {
+      "_order": 3765,
+      "id": "source:fe6a75ad36799507429f648e",
+      "value": {
+        "label": "Etherscan scUSD token page, exact Ethereum deployment",
+        "url": "https://etherscan.io/token/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+        "observedAt": "2026-10-29T19:25:00Z",
+        "location": "Token header, Overview, Market and Contract sections",
+        "excerpt": "Sonic USD (scUSD). Reputation OK. Price: $1.00. Max Total Supply 2,649.573582 scUSD. Holders 52. As at Oct-29-2026 07:25:47 PM (UTC). Contract Name BoringVault."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1410,
+      "id": "surface:f511604397e9921c4701ad25",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.trevee.xyz/",
+        "finding": "Rings→Trevee issuer identity resolved; scoped CrediX and Stream primary announcements searched. Real unresolved lending/backing recovery issues are retained but none identifies this exact Sonic LayerZeroTeller as compromised, suspended or supply-impaired. No issuer archive/lifetime census demanded."
+      }
+    },
+    {
+      "_order": 1411,
+      "id": "surface:ad4933cff530a7ef17d8d21e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full JSON issuer/asset/rail/chain searches plus bounded Rekt discovery. Pando Rings/Mixin oracle match unrelated; Rekt Stream/Elixir scope is lending contagion, not exact Teller failure. LayerZero Kelp primary exclusion says other OApps not compromised."
+      }
+    },
+    {
+      "_order": 1412,
+      "id": "surface:cb4daedb29f8cddd62c050de",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.soniclabs.com",
+        "finding": "WaveF method3 substitute: exact deployed Sonic Teller eth_getLogs80686547–80736546 (50000 inclusive), includes verified Paused()/Unpaused() topics;[] is only bounded non-discovery, not lifetime absence. Extra admin candidate topics are not asserted as ABI-verified or relied upon. Exact creation receipt2024-12-18T16:51:13Z also binds this Teller/share. Exact share0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae hook() resolves to LayerZeroTeller0x358cfacf00d0b4634849821bb3d1965b472c776a at Sonic block80736546, hash0x8d68a67c2ac0294c312d6451735911fb4a5918dd6e5587ec7761def4b5a90f77, UTC2026-10-11T07:21:14.000Z; Teller isPaused()false; peers(30101) is exact Ethereum Teller; idToChains(30101) allows inbound and outbound messages with100000 gas. isPaused alone does not cover inbound receive path; both current route flags are separately pinned. Resolved unexplained Ethereum Teller pause is a different exact-chain control and is not silently fanned to Sonic."
+      }
+    },
+    {
+      "_order": 1839,
+      "id": "surface:437e8fd39548689524cd1ef0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.trevee.xyz/trevee-earn/sonic-scassets/security-framework-and-audits",
+        "finding": "Issuer documentation read 2026-10-29 publishes audits and safety mechanisms (Veda BoringVault audited by Spearbit and 0xMacro; 5-day scAsset redemption cooldown; 24h protocol-change timelock; vault deposit caps) but no security-advisory feed, incident page or post-mortem index. No advisory was issued in the window."
+      }
+    },
+    {
+      "_order": 1840,
+      "id": "surface:5ced55de74f8dfb177518e64",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.trevee.xyz/",
+        "finding": "No issuer status page exists: status.trevee.xyz DNS lookup fails (2026-10-30), as does status.rings.money, and the legacy docs host docs.rings.money serves an empty GitBook shell. Status history is recorded as an absent surface, not as evidence of no incident over the widened window."
+      }
+    },
+    {
+      "_order": 1841,
+      "id": "surface:8d31a662a925e80deda7be8e",
+      "value": {
+        "kind": "governance",
+        "url": "https://docs.trevee.xyz/trevee-token/governance",
+        "finding": "Issuer governance runs on Discord, not a public forum archive (docs direct readers to Discord; legacy proposals live at gov.paladin.vote). The documented Trevee Emergency Protocol (TEP) category exists but publishes no emergency action for scUSD in the window; governance-channel disclosure is effectively absent."
+      }
+    },
+    {
+      "_order": 1842,
+      "id": "surface:9a794b6e182c8cc5fefc8a27",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://defillama.com/hacks",
+        "finding": "Read 2026-10-29: the tracker's current table (newest entry 2026-10-28) contains no Rings, Trevee or scUSD entry, and the GitHub Advisory Database query 'rings' returns only unrelated Linux-kernel CVEs. No scUSD depeg, exploit or emergency action is listed for the window. Re-read 2026-10-30 over the widened window: 1,330 rows, no Rings, Trevee or scUSD entry. In-window Sonic-chain rows recorded: CrediX 2025-08-04 (USD 4.5m), Vicuna Lending, LND, dTRINITY, Balancer V2. Tracker omissions are not proof of absence."
+      }
+    },
+    {
+      "_order": 1843,
+      "id": "surface:a2053d93917110449521566d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/token/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+        "finding": "Etherscan read 2026-10-29 for the exact Ethereum deployment: token 'Sonic USD (scUSD)', reputation OK, price USD 1.00, on-chain supply 2,649.573582, 52 holders, contract verified as BoringVault. The ABI exposes setAuthority/transferOwnership and manage(...) admin capability, but the explorer publishes no admin-event history view; the exact-lane admin-event certificate for the aggregate lane remains the IR-3 screening producer's obligation and is not claimed here."
+      }
+    },
+    {
+      "_order": 1844,
+      "id": "surface:a59a8c9b3f58de6db2d5c32d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/Trevee_xyz/status/1953734797982859669",
+        "finding": "The issuer's 2025-08-08 update 'Important Update on stkscUSD Exposure to Credix & Next Steps' discloses stkscUSD exposure to the CrediX exploit on Sonic and sets out next steps. The post body is not retrievable non-interactively beyond its opening line, so only the disclosed exposure and its date are recorded here; the independent tracker row (CrediX, Sonic, USD 4.5m, 2025-08-04) is carried above. This is a lending-protocol loss in a staked wrapper inside the window, not an scUSD mint, burn, admin or verification failure on either bridge lane, so it is disclosed and does not disqualify the lanes."
+      }
+    },
+    {
+      "_order": 1845,
+      "id": "surface:c5f316a3a1da9d13c06087a4",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/Trevee_xyz/status/1986815227371905223",
+        "finding": "The issuer's own 2025-11-07 post-mortem (Trevee, formerly Rings Protocol) discloses the Stream Finance losses: stkscUSD 92%, stkscETH 53% and splUSD 6.9% exposure, about USD 14.7m outstanding. It states that all base (non-staked) assets remain unaffected with redemption live and that rehypothecation would be halted and sunset. The incident is recorded here as found, not softened. It is in the review window (windowStartSec is the asset's own launch, 2024-12-09) and is a borrower-default exposure in the staked wrappers, not an scUSD mint, redemption, admin or verification failure, so it does not disqualify either covered lane: OP-IR Ruling 1.2/1.4 test is integrity failure on the covered lane, and the issuer states base assets are unaffected."
+      }
+    }
+  ]
+}

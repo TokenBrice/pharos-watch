@@ -1,0 +1,124 @@
+{
+  "entries": [
+    {
+      "_order": 271,
+      "id": "uw-syusd-aegis-bd72864ed057c50c",
+      "assetId": "syusd-aegis",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8cc906906fee2a579214a119",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R02)",
+      "sourcesRefs": [
+        "source:98d42301add4effedbcdc726",
+        "source:8714871c0c21aba624eb384f",
+        "source:a7b2d18a4ec462080e634c0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c4329278134f5f28dc88f7c",
+        "surface:079fe55ba5686ac60dac6e3d",
+        "surface:36753270ca08e856b803acfc",
+        "surface:6daf906cc92bea26fe3c28cd",
+        "surface:f7eb8bb26c8c35bc9de21a76",
+        "surface:f25da946ca6d941443d0d43e",
+        "surface:0ec51e3661ebffc7ed97af99",
+        "surface:51a68ceda1670058b5ee8193",
+        "surface:6e150c550bd5c29738a7fc58",
+        "surface:81acbef1dfa38bd8df41ef79",
+        "surface:625c67a07cbd38e901d11b37",
+        "surface:49506d8d0337723ae2a90898",
+        "surface:020887e73995581d75020e5a",
+        "surface:d4079a41e439a2340cdf70a9"
+      ],
+      "rationale": "Recovered issuer staking documentation and governing legal disclosures. Seven-day cooldown converts sYUSD to YUSD; wave-1 pinned Ethereum/BSC reads independently show different current local cooldowns and mutable bounds. Neither these token-output mechanics nor issuer terms publish a maximum whole-position final-value realization horizon for the YUSD staking-vault-share reserve slice. Exact reserve liquidityHorizon remains undisclosed, not seven-days or immediate."
+    },
+    {
+      "_order": 1425,
+      "id": "l58-syusd-aegis-queue-settlement-2026-10-10",
+      "assetId": "syusd-aegis",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:syusd-aegis:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "reviewedAt": "2026-10-10T23:35:50Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L58YUSD)",
+      "sourcesRefs": [
+        "source:757d0357868344ddeddcfaa7",
+        "source:6622ad15243d2816600dcacc"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:020887e73995581d75020e5a",
+        "surface:49506d8d0337723ae2a90898"
+      ],
+      "rationale": "The issuer guide publishes withdrawal eligibility after a seven-day cooldown; the verified implementation records cooldownEnd and requires a later caller-initiated unstake transaction into the YUSD silo payout. Its 90-day maximum configurable cooldown bounds eligibility, not completed receipt for an exact request. Neither the retrieved guide nor implementation publishes an elapsed request-to-completed-receipt maximum. The Ethereum instant-fee redemption is a distinct path and cannot replace the exact configured zero-fee queue route without producer/route review."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 318,
+      "id": "source:98d42301add4effedbcdc726",
+      "value": {
+        "url": "https://web.archive.org/web/20251018134844id_/https://docs.aegis.im/tokens/syusd-yield-bearing-token",
+        "observedAt": "2026-10-03T23:46:20Z",
+        "datumAsOf": null,
+        "location": "Staking Flow",
+        "excerpt": "Initiating unstaking triggers a 7-day cooldown before it is converted to YUSD.",
+        "assertion": "Published timing ends at YUSD conversion, not full-position final-dollar realization; parent liquidity and transfer risks remain."
+      }
+    },
+    {
+      "_order": 1648,
+      "id": "source:757d0357868344ddeddcfaa7",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources,abi",
+        "observedAt": "2026-10-10T23:35:50Z",
+        "datumAsOf": null,
+        "location": "contracts/sYUSD.sol: cooldownShares, cooldownAssets and unstake; contracts/sYUSDSilo.sol: withdraw",
+        "excerpt": "if (block.timestamp >= cooldown.cooldownEnd || cooldownDuration == 0)",
+        "assertion": "Publishes a separate eligibility/approval and payout path without an elapsed request-to-completed-receipt maximum."
+      }
+    },
+    {
+      "_order": 1649,
+      "id": "source:6622ad15243d2816600dcacc",
+      "value": {
+        "url": "https://paragraph.com/@aegis-im-2/aegis-yusd-and-syusd-income-guide",
+        "observedAt": "2026-10-10T23:35:50Z",
+        "datumAsOf": "2025-04-30",
+        "location": "sYUSD: Your Self-Improving Asset / Flexible Liquidity",
+        "excerpt": "After a 7-day cooldown, you are free to unstake any amount of sYUSD at any time",
+        "assertion": "Documents eligibility after cooldown, not a maximum timestamp for completed receipt."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 783,
+      "id": "surface:625c67a07cbd38e901d11b37",
+      "value": "https://web.archive.org/web/20251018134844id_/https://docs.aegis.im/tokens/syusd-yield-bearing-token"
+    },
+    {
+      "_order": 785,
+      "id": "surface:020887e73995581d75020e5a",
+      "value": "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources,abi"
+    },
+    {
+      "_order": 786,
+      "id": "surface:d4079a41e439a2340cdf70a9",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x42940c329e2a4d0bd0e828b7815c90111065415e?fields=sources,abi"
+    }
+  ]
+}

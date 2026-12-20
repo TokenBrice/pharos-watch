@@ -1,0 +1,66 @@
+{
+  "overlays": [
+    {
+      "_order": 5,
+      "assetId": "reusd-resupply",
+      "archetype": "cdp",
+      "reviewedAt": "2026-10-02",
+      "sources": [
+        {
+          "label": "Resupply Stability Mechanics (communal redemption, ~1% fee, price floor)",
+          "url": "https://docs.resupply.finance/resupply-protocol/stability-mechanics.md"
+        },
+        {
+          "label": "Resupply Insurance Pool (liquidation buy, bad-debt absorption, 7-day unstake cooldown)",
+          "url": "https://docs.resupply.finance/resupply-protocol/insurance-pool.md"
+        },
+        {
+          "label": "Resupply Registry on Etherscan (pairs, insurancePool)",
+          "url": "https://etherscan.io/address/0x10101010E0C3171D894B71B3400668aF311e7D94#readContract"
+        },
+        {
+          "label": "reUSD token on Etherscan",
+          "url": "https://etherscan.io/token/0x57ab1e0003f623289cd798b1824be09a793e4bec"
+        },
+        {
+          "label": "Ethereum PublicNode RPC eth_call journal at finalized block 25627260",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Fresh pinned full Resupply enumeration and collateral measurement, Ethereum block0x18e5205",
+          "url": "https://eth.blockscout.com/block/26104325"
+        }
+      ],
+      "notes": "Re-measured 2026-10-02 at Ethereum block0x18e5205. Enumerated all22registeredpairs;18havepositiveborrow. Each active pair collateral is valued with its ERC4626 convertToAssets, over totalBorrow49994424.24561783reUSD. Par-value CR1.0871595135954255, insurance balance2098994.006816931reUSD, funded liquidation capacity0.04198456204845513. Supply49988021.38319672reUSD; relative absolute supply/debt divergence0.012807153033003222%. All22underlyings are canonical crvUSD/frxUSD. Re-fetched current communal redemption and insurance/bad-debt docs; existing limiteddesign grades retained. These are layered-par-value collateral measurements, not immediate exit/liquidation market values, a current asset shortfall allegation, or a historicalhack remediation assertion. Exact raw reads: agents/2026-10-01-curation-pass/nr/scratch/reusd-resupply/df09-current-backing.json and df09-current-capacity.json.",
+      "metrics": {
+        "collateralizationRatio": 1.08716,
+        "liquidationCapacityRatio": 0.041985
+      },
+      "analogousMetrics": {
+        "activePairCount": 18,
+        "pairCount": 22,
+        "supplyDebtDivergencePct": 0.012807
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

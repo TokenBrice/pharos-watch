@@ -1,0 +1,59 @@
+{
+  "overlays": [
+    {
+      "_order": 282,
+      "assetId": "ebusd-ebisu",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Ebisu Money documentation (Liquity-v2 credit-market mechanics and per-chain contract address tables for Ethereum and Plasma branches)",
+          "url": "https://ebisu.gitbook.io/ebisu-money"
+        },
+        {
+          "label": "ebUSD Ethereum token and CollateralRegistry (Etherscan)",
+          "url": "https://etherscan.io/token/0x09fd37d9aa613789c517e76df1c53aece2b60df4"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 via journaled eth_call. Ethereum (block 25576235, https://ethereum-rpc.publicnode.com): ebUSD 0x09fd37d9aa613789c517e76df1c53aece2b60df4, CollateralRegistry 0x5e159fac2d137f7b83a12b9f30ac6ab2ba6d45e7, 5 active branches (weETH, sUSDe, WBTC, LBTC, stcUSD) with measured collateral value $53,773 combined... per-branch getEntireBranchColl/getEntireBranchDebt and BranchManager.getUnbackedPortionPriceAndRedeemability price. Plasma (chainId 9745, block 27638683, https://rpc.plasma.to): ebUSD 0xef7b1a03e0897c33b63159e38d779e3970c0e2fc, CollateralRegistry 0x602096a2f43b43d11dcb3713702dda963c45adc6, 7 branches. System-wide across both chains: total collateral value $53,773, total branch debt $32,079, total StabilityPool deposits $6,026, total supply $32,023 (ETH $30,589 + Plasma $1,434; total debt reconciles to total supply within 0.2%). collateralizationRatio 1.6763 = totalCollateralValue / totalBranchDebt. liquidationCapacityRatio 0.1882 = totalStabilityPoolDeposits / totalSupply. Per-branch MCR() measured 1.10-1.35 (weETH/WBTC 1.20, sUSDe/stcUSD 1.15, LBTC 1.35); all branches shutdownTime()=0 (none shut down). The contract graph, getters, and CollateralRegistry match canonical Liquity v2 exactly, confirming a faithful fork. What I could NOT establish: an independent audit of THIS fork's deployed bytecode versus canonical Liquity v2, and the depth/robustness of the StabilityPools (liqCap 0.188 is thin and total supply is only ~$32k, so the mechanism is structurally sound but operates at trivial scale). liquidationMechanics/backstop/shutdownAndBadDebt are held at limited on that basis.",
+      "metrics": {
+        "collateralizationRatio": 1.6763,
+        "liquidationCapacityRatio": 0.1882
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

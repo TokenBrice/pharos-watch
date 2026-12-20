@@ -1,0 +1,59 @@
+{
+  "incidents": [
+    {
+      "_order": 37,
+      "incidentId": "parallel-2026-failed-exploit-attempt",
+      "assetId": "usdp-parallel",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-05-11",
+      "status": "mitigated",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint",
+          "upgrade"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-08-24",
+      "reviewer": "Safety Score V9 C-grade remediation review",
+      "primarySources": [
+        {
+          "label": "Parallel governance PIP-69",
+          "url": "https://gov.parallel.best/t/pip-69-usdp-parallelizer-bridging-modules-parameters-updates/541",
+          "publishedAt": "2026-05-11"
+        },
+        {
+          "label": "Parallel governance PGP-43",
+          "url": "https://gov.parallel.best/t/pgp-43-l-additional-parallel-v3-2-security-audit/542",
+          "publishedAt": "2026-07-02"
+        }
+      ],
+      "finding": "A failed exploit attempt exposed a critical Parallelizer bug. Governance tightened mint, burn, and bridge limits; the July follow-up reported fix audits 95% complete.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-07-02",
+        "summary": "The exploit attempt failed, limits were tightened, affected collateral was being phased out, and audits of the deployed fix were reported 95% complete.",
+        "sources": [
+          {
+            "label": "Parallel governance PIP-69",
+            "url": "https://gov.parallel.best/t/pip-69-usdp-parallelizer-bridging-modules-parameters-updates/541",
+            "publishedAt": "2026-05-11"
+          },
+          {
+            "label": "Parallel governance PGP-43",
+            "url": "https://gov.parallel.best/t/pgp-43-l-additional-parallel-v3-2-security-audit/542",
+            "publishedAt": "2026-07-02"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

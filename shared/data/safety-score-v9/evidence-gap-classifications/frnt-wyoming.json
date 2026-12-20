@@ -1,0 +1,2469 @@
+{
+  "entries": [
+    {
+      "_order": 847,
+      "id": "uw-frnt-wyoming-d719c274eb0e90d2",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:0005b17855869f52be3a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 848,
+      "id": "uw-frnt-wyoming-7eec78caafb6134b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:0048429b36319d3ec954",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 849,
+      "id": "uw-frnt-wyoming-6797581fb743645a",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:097bda40247fc794042d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 850,
+      "id": "uw-frnt-wyoming-fd7de03b511a415a",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:0d6294d5f64a042d7552",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 851,
+      "id": "uw-frnt-wyoming-bc7034615467bd20",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:20ff5ce3482010131f16",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 852,
+      "id": "uw-frnt-wyoming-bed46a8f73a6350d",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:317c9b0cf01c12dba069",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 853,
+      "id": "uw-frnt-wyoming-ab3ddc380b6bc669",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:472f1197c50460fae7ca",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 854,
+      "id": "uw-frnt-wyoming-8d50ba6bc98ceaa6",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:549f4e8ebdbd207a5145",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 855,
+      "id": "uw-frnt-wyoming-6780eb18fedbe84e",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:6270622987abd9431f8f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 856,
+      "id": "uw-frnt-wyoming-4fc27f3da4d3cead",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:7abe4e40dc35fb7223bf",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 857,
+      "id": "uw-frnt-wyoming-7a768a85b38b0037",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:7ea57785ca1bb4ddb4f6",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 858,
+      "id": "uw-frnt-wyoming-9bedba524409546f",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:8780760bd65d25c02e6d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 859,
+      "id": "uw-frnt-wyoming-d43f369c92ebc4cf",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:8a0f3db8b126a4950d3f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 860,
+      "id": "uw-frnt-wyoming-f157d79724bd2046",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:8d65a753985c6bc4eb64",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 861,
+      "id": "uw-frnt-wyoming-7f6997ba9cf98dfb",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:9b6fef703deb52ed7586",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 862,
+      "id": "uw-frnt-wyoming-3c65356ad0438359",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:a99dbc86bc4160c3d986",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 863,
+      "id": "uw-frnt-wyoming-fc2e642bd274fef9",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:bdd1130e7eebcc5be927",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 864,
+      "id": "uw-frnt-wyoming-7ebfdd79ac477107",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:c5a7a194e8a06d3b552a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 865,
+      "id": "uw-frnt-wyoming-141af47a4ebafa9e",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:cd04ad7748b9e6f8bc8a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 866,
+      "id": "uw-frnt-wyoming-29c82e41474a8fb1",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:df8172106c2fc2a4b21f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 867,
+      "id": "uw-frnt-wyoming-801751a2d9e806b6",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "componentKey": "control:mint-meta:frnt-wyoming:f885f3aaa10b68fe366e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:3b3dae66c94bd1b0ad4fe2d5",
+        "source:03e5d124db815e6d59ab87e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:17729df2d491b0d2af071943",
+        "surface:8fed5cf2f52b784402f3482d",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:ecc3ce7a32649b214d575c1e",
+        "surface:62942a6009edcf2f47b5feef"
+      ],
+      "rationale": "The 22 exact native minter/admin/upgrader questions ask for deployed HSM signing quorum, independent operators and recovery policy. Public token rules require internal thresholds and redundant recovery keys; technical/provider disclosures describe HSM/MPC but publish no controller-specific production threshold, independence or recovery authorization. Contract role gating cannot expose backend policy. These indispensable safeguards remain undisclosed. This does not assert incident absence or resolve the separate Hedera/Solana census."
+    },
+    {
+      "_order": 1053,
+      "id": "campaign-Lane01Wyoming-V9G-6204f00ab99bee11",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0005b17855869f52be3a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1054,
+      "id": "campaign-Lane01Wyoming-V9G-8765c573db2599eb",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0048429b36319d3ec954",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1055,
+      "id": "campaign-Lane01Wyoming-V9G-7d5e8b362a72528a",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:097bda40247fc794042d",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1056,
+      "id": "campaign-Lane01Wyoming-V9G-57690d22b56f0997",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0d6294d5f64a042d7552",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1057,
+      "id": "campaign-Lane01Wyoming-V9G-c953d1fe5b688dae",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:20ff5ce3482010131f16",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1058,
+      "id": "campaign-Lane01Wyoming-V9G-e545c3c282044acc",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:317c9b0cf01c12dba069",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1059,
+      "id": "campaign-Lane01Wyoming-V9G-b38d79a4de94d61b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:472f1197c50460fae7ca",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1060,
+      "id": "campaign-Lane01Wyoming-V9G-51838cbd7cd735d0",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:549f4e8ebdbd207a5145",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1061,
+      "id": "campaign-Lane01Wyoming-V9G-8a406664b8e5ff1a",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:6270622987abd9431f8f",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1062,
+      "id": "campaign-Lane01Wyoming-V9G-57148aa6b0a6156f",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:7abe4e40dc35fb7223bf",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1063,
+      "id": "campaign-Lane01Wyoming-V9G-9ba968af5a1ad6dc",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:7ea57785ca1bb4ddb4f6",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1064,
+      "id": "campaign-Lane01Wyoming-V9G-d3b4f44d5e205d0e",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8780760bd65d25c02e6d",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1065,
+      "id": "campaign-Lane01Wyoming-V9G-be0bde1350c52d5b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8a0f3db8b126a4950d3f",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1066,
+      "id": "campaign-Lane01Wyoming-V9G-f93a8b03618d34bd",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8d65a753985c6bc4eb64",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1067,
+      "id": "campaign-Lane01Wyoming-V9G-8e97eaafa2eaf383",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:9b6fef703deb52ed7586",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1068,
+      "id": "campaign-Lane01Wyoming-V9G-5ee45c8b3ca337a7",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:a99dbc86bc4160c3d986",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1069,
+      "id": "campaign-Lane01Wyoming-V9G-decb6e73b97fb8ec",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:bbb96471937f91b897ed",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1070,
+      "id": "campaign-Lane01Wyoming-V9G-4d124869f634c136",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:bdd1130e7eebcc5be927",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1071,
+      "id": "campaign-Lane01Wyoming-V9G-69f155e3c50b8a18",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:c5a7a194e8a06d3b552a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1072,
+      "id": "campaign-Lane01Wyoming-V9G-d4e38644571bdd42",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:cd04ad7748b9e6f8bc8a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1073,
+      "id": "campaign-Lane01Wyoming-V9G-bc3056fee4b99b39",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:df8172106c2fc2a4b21f",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1074,
+      "id": "campaign-Lane01Wyoming-V9G-1e3b41da0b00320f",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:f885f3aaa10b68fe366e",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:602448927fddc199329ec981",
+        "source:6464de833cfc8e29ce503c59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "The issuer publicly alleges a failed production authorization handover and critical-private-key control failure without identifying the affected native control or dated resolution. The provider names and disputes a scaled-UI-only authority issue. Public standing incident-response rules do not reconcile those accounts to this exact native control. Thus the exact incidentState datum is researched non-disclosure, not incident-free, active, or resolved. No unrelated KelpDAO loss or display-authority transfer is treated as a FRNT mint incident."
+    },
+    {
+      "_order": 1075,
+      "id": "campaign-Lane01Wyoming-V9G-79e208c3b1c19b3b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0005b17855869f52be3a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:0005b17855869f52be3a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1076,
+      "id": "campaign-Lane01Wyoming-V9G-50257b229187f116",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0048429b36319d3ec954",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:0048429b36319d3ec954"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1077,
+      "id": "campaign-Lane01Wyoming-V9G-3c89dea92544f99a",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:097bda40247fc794042d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:097bda40247fc794042d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1078,
+      "id": "campaign-Lane01Wyoming-V9G-47fb32769fd8cb95",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:0d6294d5f64a042d7552",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:0d6294d5f64a042d7552"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1079,
+      "id": "campaign-Lane01Wyoming-V9G-5867a1e933446a4b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:20ff5ce3482010131f16",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:20ff5ce3482010131f16"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1080,
+      "id": "campaign-Lane01Wyoming-V9G-d0fe4a40f6cc3bbf",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:317c9b0cf01c12dba069",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:317c9b0cf01c12dba069"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1081,
+      "id": "campaign-Lane01Wyoming-V9G-43c3d42b8556f8af",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:472f1197c50460fae7ca",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:472f1197c50460fae7ca"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1082,
+      "id": "campaign-Lane01Wyoming-V9G-300d483e58bef361",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:549f4e8ebdbd207a5145",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:549f4e8ebdbd207a5145"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1083,
+      "id": "campaign-Lane01Wyoming-V9G-5a4b7e841dc5d03e",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:6270622987abd9431f8f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:6270622987abd9431f8f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1084,
+      "id": "campaign-Lane01Wyoming-V9G-e55a022aa42965be",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:7abe4e40dc35fb7223bf",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:7abe4e40dc35fb7223bf"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1085,
+      "id": "campaign-Lane01Wyoming-V9G-33d1ebddeda10ac5",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:7ea57785ca1bb4ddb4f6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:7ea57785ca1bb4ddb4f6"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1086,
+      "id": "campaign-Lane01Wyoming-V9G-d482dfdf2b5d1601",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8780760bd65d25c02e6d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:8780760bd65d25c02e6d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1087,
+      "id": "campaign-Lane01Wyoming-V9G-61072d6573c5e5f1",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8a0f3db8b126a4950d3f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:8a0f3db8b126a4950d3f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1088,
+      "id": "campaign-Lane01Wyoming-V9G-c4fdf83b44e4d02c",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:8d65a753985c6bc4eb64",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:8d65a753985c6bc4eb64"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1089,
+      "id": "campaign-Lane01Wyoming-V9G-0e3981b9c79510c0",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:9b6fef703deb52ed7586",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:9b6fef703deb52ed7586"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1090,
+      "id": "campaign-Lane01Wyoming-V9G-c2a815d81bfd8303",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:a99dbc86bc4160c3d986",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:a99dbc86bc4160c3d986"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1091,
+      "id": "campaign-Lane01Wyoming-V9G-c7ac2e068f40e71b",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:bbb96471937f91b897ed",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:bbb96471937f91b897ed"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1092,
+      "id": "campaign-Lane01Wyoming-V9G-6769406edef47018",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:bdd1130e7eebcc5be927",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:bdd1130e7eebcc5be927"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1093,
+      "id": "campaign-Lane01Wyoming-V9G-7c9871ef4bb86d4d",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:c5a7a194e8a06d3b552a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:c5a7a194e8a06d3b552a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1094,
+      "id": "campaign-Lane01Wyoming-V9G-a46454623251c499",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:cd04ad7748b9e6f8bc8a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:cd04ad7748b9e6f8bc8a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1095,
+      "id": "campaign-Lane01Wyoming-V9G-fe0d3e65b7c51c71",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:df8172106c2fc2a4b21f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:df8172106c2fc2a4b21f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1096,
+      "id": "campaign-Lane01Wyoming-V9G-39dce7e10f8dbe41",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:frnt-wyoming:f885f3aaa10b68fe366e",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:frnt-wyoming:f885f3aaa10b68fe366e"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1097,
+      "id": "campaign-Lane01Wyoming-V9G-cd4ce618af5640e4",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made."
+    },
+    {
+      "_order": 1098,
+      "id": "campaign-Lane01Wyoming-V9G-de86dd2e7eaf4676",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:fa27fff9c37daf6ad5bd5dc4",
+        "source:fd2c8f23b35dbe9aa8a0807f",
+        "source:8ba0436cdd7560f0929b34ec",
+        "source:128507781cb14e64e4ad5932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e1de30409731da9f5ea0073",
+        "surface:b4b55fb7960af79dabf3f733",
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:6222b3030cb2574d54a1b7d2",
+        "surface:5d8b7bde24b944a6194e45c4",
+        "surface:0ee21ce383f67069eb5dcf08",
+        "surface:17729df2d491b0d2af071943"
+      ],
+      "rationale": "Issuer technology and key-management rules disclose the HSM system and require internal thresholds, but do not publish exact backend quorum/operator/recovery bindings or complete native-versus-transfer execution boundaries. The September 14 issuer production-key allegation and provider display-authority response leave exact incident scope and resolution unbound. Existing source-backed roles, unbounded mint/upgrade powers, pinned historical memberships and adverse facts are preserved; no claim of safe authority, zero incident, known loss bound or signing independence is made. The aggregate mint review still names unresolved Hedera pool execution reach and Solana operator/incident scope. Dashboard arithmetic is expressly not the issuer internal control or books; it cannot establish reserve-to-mint reconciliation. No aggregate closure is asserted."
+    },
+    {
+      "_order": 1099,
+      "id": "campaign-Lane01Wyoming-V9G-3233c88323dcbe94",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0fd09fc84e66494df4e26030",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:567bfe07f9415ed2e484fe28",
+        "source:97fcc2b2888081d7b4f1305c",
+        "source:128507781cb14e64e4ad5932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:77402694f39a9d15d582ad90",
+        "surface:17729df2d491b0d2af071943"
+      ],
+      "rationale": "Reviewed exact Treasury-collateralized overnight repurchase agreements in FBO trust accounts exposure. Rules and reserve disclosures identify holdings and ordinary approved-LSP redemption submission targets, not unconditional whole-position stressed access or final USD settlement. The repo overnight label, Treasury marketability and cash balance do not establish the required liquidityHorizon. Existing unknown horizon is preserved."
+    },
+    {
+      "_order": 1100,
+      "id": "campaign-Lane01Wyoming-V9G-aef44fc689e42994",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d1d9e3df5ba452d3047be2c7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:567bfe07f9415ed2e484fe28",
+        "source:97fcc2b2888081d7b4f1305c",
+        "source:128507781cb14e64e4ad5932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:77402694f39a9d15d582ad90",
+        "surface:17729df2d491b0d2af071943"
+      ],
+      "rationale": "Reviewed exact U.S. Treasury bills in FBO trust accounts exposure. Rules and reserve disclosures identify holdings and ordinary approved-LSP redemption submission targets, not unconditional whole-position stressed access or final USD settlement. The repo overnight label, Treasury marketability and cash balance do not establish the required liquidityHorizon. Existing unknown horizon is preserved."
+    },
+    {
+      "_order": 1101,
+      "id": "campaign-Lane01Wyoming-V9G-e5e780f77b3818c5",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:00ff20e414c2a8bb93edc5bc",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:567bfe07f9415ed2e484fe28",
+        "source:97fcc2b2888081d7b4f1305c",
+        "source:128507781cb14e64e4ad5932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:77402694f39a9d15d582ad90",
+        "surface:17729df2d491b0d2af071943"
+      ],
+      "rationale": "Reviewed exact USD cash in FBO trust accounts exposure. Rules and reserve disclosures identify holdings and ordinary approved-LSP redemption submission targets, not unconditional whole-position stressed access or final USD settlement. The repo overnight label, Treasury marketability and cash balance do not establish the required liquidityHorizon. Existing unknown horizon is preserved."
+    },
+    {
+      "_order": 1102,
+      "id": "campaign-Lane01Wyoming-V9G-6a89145cb5ab53a2",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:00ff20e414c2a8bb93edc5bc",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane01Wyoming)",
+      "sourcesRefs": [
+        "source:567bfe07f9415ed2e484fe28",
+        "source:97fcc2b2888081d7b4f1305c",
+        "source:128507781cb14e64e4ad5932"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e859770226ffd6ba39c38c4",
+        "surface:77402694f39a9d15d582ad90",
+        "surface:17729df2d491b0d2af071943"
+      ],
+      "rationale": "Reviewed exact USD cash in FBO trust accounts exposure. Cash account terms and counterparties are not itemized; eligibility as cash does not prove a demand-deposit contract, contractual maturity absence or a zero-day maximum. No maturity N/A or bank-deposit-to-cash relabel is inferred."
+    },
+    {
+      "_order": 2022,
+      "id": "xnd-20261106-frnt-wyoming-capacity",
+      "assetId": "frnt-wyoming",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:frnt-wyoming:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:41abd5d4c7b7467b47ce4500",
+        "source:a62eca8e7e699a600d891658",
+        "source:5f1bfe547488eff927756925"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0b4e785ebfcb1ab20d3ab72c",
+        "surface:4815b03bd03ffa6a8f0cbe61",
+        "surface:6e859770226ffd6ba39c38c4"
+      ],
+      "rationale": "The exact Commission FRNT direct-LSP redemption right is confirmed. Current rules require submission within two Business Days subject to exceptions; the public LSP template describes wire initiation and privately communicated limits but is not an executed agreement. Neither is a funded executable amount/limit/facility or a committed completed-payment SLA. Reserve balances and the reserve-policy Liquidity Fund are not inferred as redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 956,
+      "id": "source:3b3dae66c94bd1b0ad4fe2d5",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Fireblocks partner disclosure",
+        "excerpt": "Operational keys live in FIPS 140-2 Level 3 hardware security modules with policy-bound key export disabled.",
+        "assertion": "HSM storage is disclosed, but no deployed controller-specific quorum, independent operator roster or recovery authorization threshold."
+      }
+    },
+    {
+      "_order": 957,
+      "id": "source:03e5d124db815e6d59ab87e1",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/token.pdf",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": "2026-01-14",
+        "location": "Chapter 2 section 3(a)(iv), p.7",
+        "excerpt": "Define key signing ceremony procedures and determine key signing thresholds for authorizing minting, burning, token transfers, compliance actions, and smart contract updates or changes.",
+        "assertion": "Requires internal signing thresholds; does not publish the actual thresholds or map them to the 22 identified production minter/admin/upgrader authorities."
+      }
+    },
+    {
+      "_order": 1105,
+      "id": "source:8ba0436cdd7560f0929b34ec",
+      "value": {
+        "url": "https://www.linkedin.com/pulse/why-wyoming-stable-token-commission-migrated-frnt-from-keith-lawhorn-jcdpe",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": "2026-09-14",
+        "location": "September 14, 2026 security review, introduction",
+        "excerpt": "During remediation, it was discovered that the company also failed to maintain proper control of a critical private key used to manage a live production FRNT deployment.",
+        "assertion": "The issuer alleges a production-key problem but does not identify the chain, key, exact authority, incident onset or independently evidenced resolution for this native control."
+      }
+    },
+    {
+      "_order": 1106,
+      "id": "source:602448927fddc199329ec981",
+      "value": {
+        "url": "https://x.com/PrimordialAA/status/2099556388708270081",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": "2026-09-14",
+        "location": "LayerZero CEO September 14 response",
+        "excerpt": "We handed over all related Token2022 extensions except for the Scaled UI Amount authority that was missed by both Wyoming and us.",
+        "assertion": "The provider disputes the allegation and names a display-only authority transfer; this does not independently bind the issuer allegation to this native mint/admin/upgrade control or establish incident absence."
+      }
+    },
+    {
+      "_order": 1107,
+      "id": "source:6464de833cfc8e29ce503c59",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/token.pdf",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": "2026-01-14",
+        "location": "Token rules, Chapter 2 section 4",
+        "excerpt": "Create an incident response plan and a disaster recovery plan",
+        "assertion": "The standing incident-response policy is not an exact-control incident census or remediation attestation."
+      }
+    },
+    {
+      "_order": 1108,
+      "id": "source:fa27fff9c37daf6ad5bd5dc4",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": null,
+        "location": "Fireblocks operational key disclosure",
+        "excerpt": "Operational keys live in FIPS 140-2 Level 3 hardware security modules with policy-bound key export disabled.",
+        "assertion": "HSM storage alone does not publish the deployed backend signing threshold, independent operators, recovery policy or a complete economic execution boundary."
+      }
+    },
+    {
+      "_order": 1109,
+      "id": "source:fd2c8f23b35dbe9aa8a0807f",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/token.pdf",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": "2026-01-14",
+        "location": "Token rules, Chapter 2 section 3(a)(iv)",
+        "excerpt": "Define key signing ceremony procedures and determine key signing thresholds for authorizing minting, burning, token transfers, compliance actions, and smart contract updates or changes.",
+        "assertion": "The rule requires internal signing thresholds but does not publish them or bind them to the identified production authority graph."
+      }
+    },
+    {
+      "_order": 1110,
+      "id": "source:128507781cb14e64e4ad5932",
+      "value": {
+        "url": "https://dashboard.ledgerlens.io/c/wystc",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": null,
+        "location": "Supplemental data disclaimer",
+        "excerpt": "It is not FRNT’s system of record, accounting system, internal control system, or official books and records.",
+        "assertion": "Supplemental balances are not committed realization capacity, contractual cash maturity or an independent assurance report."
+      }
+    },
+    {
+      "_order": 1111,
+      "id": "source:567bfe07f9415ed2e484fe28",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/reserves.pdf",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": "2026-09-23",
+        "location": "Reserves Chapter 3 section 4(b) and Chapter 4 sections 2-4",
+        "excerpt": "United States treasury security Repurchase Agreements with a term of thirty (30) days or less",
+        "assertion": "The legal term limit is explicit; ordinary LSP payment-submission terms do not guarantee whole-position stressed final USD realization, and cash eligibility does not specify a deposit contract maturity."
+      }
+    },
+    {
+      "_order": 1112,
+      "id": "source:97fcc2b2888081d7b4f1305c",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/ReservesPage-c2b9M3VC.js",
+        "observedAt": "2026-10-09T10:33:17Z",
+        "datumAsOf": null,
+        "location": "Manager and custodian roles",
+        "excerpt": "Holds U.S. dollar deposits and Treasury securities in trust on behalf of the Commission, for the benefit of token holders.",
+        "assertion": "Custodian identity does not establish exact deposit instrument terms, immediate withdrawal rights or stressed liquidation settlement bounds."
+      }
+    },
+    {
+      "_order": 2749,
+      "id": "source:41abd5d4c7b7467b47ce4500",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/IssuanceRedemptionPage-CN7Tl-BJ.js",
+        "observedAt": "2026-11-06T19:11:46Z",
+        "datumAsOf": null,
+        "location": "Issuer Issuance & Redemption page; redemption section",
+        "excerpt": "Only Licensed Service Providers may redeem FRNT directly with the Commission for U.S. dollars at par (1 FRNT = $1.00).",
+        "assertion": "The Commission confirms the exact FRNT direct-LSP USD rail and token burn mechanism."
+      }
+    },
+    {
+      "_order": 2750,
+      "id": "source:a62eca8e7e699a600d891658",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/reserves.pdf",
+        "observedAt": "2026-11-06T19:11:51Z",
+        "datumAsOf": "2026-09-23",
+        "location": "Chapter 4 Sections 2 and 4",
+        "excerpt": "The Commission may delay a Redemption Request if, at the time of the Redemption Request, unforeseen circumstances exist.",
+        "assertion": "The current rules bound submission within two Business Days subject to delay exceptions, without guaranteeing completed bank payment or publishing a quantitative facility."
+      }
+    },
+    {
+      "_order": 2751,
+      "id": "source:5f1bfe547488eff927756925",
+      "value": {
+        "url": "https://stabletoken.wyo.gov/assets/media/WYSTC_-_LSP_Agreement_-_TEMPLATE_v.1.2.0_2026.02.18_FINAL.pdf",
+        "observedAt": "2026-11-06T19:12:10Z",
+        "datumAsOf": null,
+        "location": "Draft template LSP agreement; viii Transaction Limits",
+        "excerpt": "Agency may impose volume and transaction limits.",
+        "assertion": "The unsigned template leaves numerical limits private; its five-hour clause is wire initiation, not bank-credit completion."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2394,
+      "id": "surface:5e1de30409731da9f5ea0073",
+      "value": "https://stabletoken.wyo.gov/assets/TechPage-qpUGd_J7.js"
+    },
+    {
+      "_order": 2395,
+      "id": "surface:b4b55fb7960af79dabf3f733",
+      "value": "https://stabletoken.wyo.gov/assets/media/token.pdf"
+    },
+    {
+      "_order": 2396,
+      "id": "surface:6e859770226ffd6ba39c38c4",
+      "value": "https://stabletoken.wyo.gov/assets/media/reserves.pdf"
+    },
+    {
+      "_order": 2397,
+      "id": "surface:17729df2d491b0d2af071943",
+      "value": "https://dashboard.ledgerlens.io/c/wystc"
+    },
+    {
+      "_order": 2398,
+      "id": "surface:8fed5cf2f52b784402f3482d",
+      "value": "https://github.com/wyostable/audits"
+    },
+    {
+      "_order": 2399,
+      "id": "surface:6222b3030cb2574d54a1b7d2",
+      "value": "https://raw.githubusercontent.com/wyostable/frontier-stable-token/main/contracts/fireblocks/ERC20F.sol"
+    },
+    {
+      "_order": 2400,
+      "id": "surface:ecc3ce7a32649b214d575c1e",
+      "value": "https://www.fireblocks.com/blog/first-u-s-state-issued-stablecoin-launches-with-fireblocks-infrastructure"
+    },
+    {
+      "_order": 2401,
+      "id": "surface:62942a6009edcf2f47b5feef",
+      "value": "https://www.prnewswire.com/news-releases/wyoming-stable-token-commission-migrates-to-chainlink-ccip-for-enhanced-operational-security-302854502.html"
+    },
+    {
+      "_order": 2643,
+      "id": "surface:5d8b7bde24b944a6194e45c4",
+      "value": "https://www.linkedin.com/pulse/why-wyoming-stable-token-commission-migrated-frnt-from-keith-lawhorn-jcdpe"
+    },
+    {
+      "_order": 2644,
+      "id": "surface:0ee21ce383f67069eb5dcf08",
+      "value": "https://x.com/PrimordialAA/status/2099556388708270081"
+    },
+    {
+      "_order": 2645,
+      "id": "surface:77402694f39a9d15d582ad90",
+      "value": "https://stabletoken.wyo.gov/assets/ReservesPage-c2b9M3VC.js"
+    },
+    {
+      "_order": 3511,
+      "id": "surface:0b4e785ebfcb1ab20d3ab72c",
+      "value": "https://stabletoken.wyo.gov/assets/IssuanceRedemptionPage-CN7Tl-BJ.js"
+    },
+    {
+      "_order": 3512,
+      "id": "surface:4815b03bd03ffa6a8f0cbe61",
+      "value": "https://stabletoken.wyo.gov/assets/media/WYSTC_-_LSP_Agreement_-_TEMPLATE_v.1.2.0_2026.02.18_FINAL.pdf"
+    }
+  ]
+}

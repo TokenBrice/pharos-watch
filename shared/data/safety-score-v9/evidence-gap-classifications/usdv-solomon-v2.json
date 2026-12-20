@@ -1,0 +1,204 @@
+{
+  "entries": [
+    {
+      "_order": 253,
+      "id": "uw-usdv-solomon-v2-3628b08607274051",
+      "assetId": "usdv-solomon-v2",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:12f98a887cba2f39f025d1d7",
+        "source:ff6c2d81a74d8e3c634fbc3a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:31821e5c1ec0509f26467b48",
+        "surface:83c996a9dc32f513b44e37a1",
+        "surface:58b0dafcaaec3d593d5e6c79",
+        "surface:c44e0936872166c49a161fa6",
+        "surface:3da8b5c8ee1a88db9067e459",
+        "surface:01507fd8844ea4cc7d819e0a",
+        "surface:9c59110a23f424fdc2830258",
+        "surface:55b42fdffd21a33bcfcc2858"
+      ],
+      "rationale": "No documented recurring whole-new-USDv supply-to-backing reconciliation is disclosed. Current dashboard balances, Chancery PDA accounting, authority documentation and security audits do not reconcile every on/offchain reserve, mint/burn flow and outstanding liability on a common clock/cadence. The legacy beta article describes an older distinct token and cannot establish new-token reconciliation."
+    },
+    {
+      "_order": 254,
+      "id": "uw-usdv-solomon-v2-3237766bbbfd32ee",
+      "assetId": "usdv-solomon-v2",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:48139dd6c206d54f4d6c5f35",
+        "source:514d14b5bb99052577bda4dc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:31821e5c1ec0509f26467b48",
+        "surface:9c59110a23f424fdc2830258",
+        "surface:83c996a9dc32f513b44e37a1",
+        "surface:58b0dafcaaec3d593d5e6c79",
+        "surface:a98001cdbb74ec68d0a1b0b6",
+        "surface:01507fd8844ea4cc7d819e0a",
+        "surface:98785ac735c03e71600af465"
+      ],
+      "rationale": "The exact new-USDv legal issuer and licence/activity covering its token issuance are undisclosed. Main-site terms name Panama interface operator Genesee and Marshall Islands IP owner SOLOMON DAO LLC but expressly separate issuer arrangements. Token docs, legal terms, current authority/deployment disclosure and scoped issuer/regulatory search establish no issuer register identity; no supervision:none inference is made."
+    },
+    {
+      "_order": 1158,
+      "id": "campaign-lane17-v9g-c993088d19f5f275",
+      "assetId": "usdv-solomon-v2",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:28a00e62516606cd5eb1b486",
+        "source:0c3019346aee3c82b92c1232"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a0dbc90da51b77bf6e364da",
+        "surface:1b618cdf89256b32be83694a"
+      ],
+      "rationale": "The exact replacement Chancery mint has public selected USDC/USDG vault balances and an existing selected-slices review. Neither that API nor current issuer narrative establishes a complete financial reserve book including any Treasury exposure, all compartments/encumbrances and reserve-to-liability reconciliation. Preserve adapter-owned live weights and selected-account research; do not promote the observed account mix to a whole-token full composition or transplant legacy Ceffu balances."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 298,
+      "id": "source:12f98a887cba2f39f025d1d7",
+      "value": {
+        "url": "https://docs.solomonlabs.org/usdv/transparency-and-risk",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": null,
+        "location": "Issuer disclosure",
+        "excerpt": "The USDv dashboard is intended to show:",
+        "assertion": "Dashboard publishes supply and reserves, not a dated full on/offchain asset/liability reconciliation procedure and recurring cadence."
+      }
+    },
+    {
+      "_order": 299,
+      "id": "source:ff6c2d81a74d8e3c634fbc3a",
+      "value": {
+        "url": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": null,
+        "location": "Issuer disclosure",
+        "excerpt": "Reserve composition can change based on supply, redemption needs, market liquidity, counterparty access, risk management, and program requirements.",
+        "assertion": "Reserve management description is not whole-supply reconciliation evidence."
+      }
+    },
+    {
+      "_order": 300,
+      "id": "source:48139dd6c206d54f4d6c5f35",
+      "value": {
+        "url": "https://solomonlabs.org/terms-of-use",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": "2026-07-15",
+        "location": "Sections 1-4",
+        "excerpt": "“Solomon Labs” is a brand term only and is not a legal entity.",
+        "assertion": "Brand/IP owner/interface operator identification does not establish exact new-USDv issuing entity or applicable issuer prudential regime."
+      }
+    },
+    {
+      "_order": 301,
+      "id": "source:514d14b5bb99052577bda4dc",
+      "value": {
+        "url": "https://solomonlabs.org/terms-of-use",
+        "observedAt": "2026-10-03T23:19:52Z",
+        "datumAsOf": "2026-07-15",
+        "location": "Section 2",
+        "excerpt": "These are main-website Terms only.",
+        "assertion": "Terms exclude separate issuer/redemption arrangements; interface regulatory disclaimer cannot be encoded as reviewed absence of issuer supervision."
+      }
+    },
+    {
+      "_order": 1212,
+      "id": "source:28a00e62516606cd5eb1b486",
+      "value": {
+        "url": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves/",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": null,
+        "location": "Reserve Portfolio",
+        "excerpt": "Solomon is adding direct exposure to short-dated U.S. Treasuries",
+        "assertion": "Reserve composition can change; documentation does not reconcile all reserve compartments and financial obligations."
+      }
+    },
+    {
+      "_order": 1213,
+      "id": "source:0c3019346aee3c82b92c1232",
+      "value": {
+        "url": "https://data.solomonlabs.io/api/solomon-protocol/token-backing",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-10-09",
+        "location": "data.mint, reserveAuthority, holdings, totalUsd",
+        "excerpt": "USDvUSpnhCr9yBgj3UyVrD239HRUv4RsHwH2FxsWuMk",
+        "assertion": "Issuer API identifies selected reserve-authority vaults totaling 7466475.9394 nominal USD stablecoin units, not a complete financial liability/encumbrance and off-account reserve census."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 730,
+      "id": "surface:31821e5c1ec0509f26467b48",
+      "value": "https://solomonlabs.org/"
+    },
+    {
+      "_order": 731,
+      "id": "surface:83c996a9dc32f513b44e37a1",
+      "value": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves"
+    },
+    {
+      "_order": 733,
+      "id": "surface:c44e0936872166c49a161fa6",
+      "value": "https://docs.solomonlabs.org/usdv/audits-and-security"
+    },
+    {
+      "_order": 735,
+      "id": "surface:01507fd8844ea4cc7d819e0a",
+      "value": "https://github.com/SolomonLabs/chancery-integrity-records/blob/main/docs/AUTHORITIES.md"
+    },
+    {
+      "_order": 739,
+      "id": "surface:98785ac735c03e71600af465",
+      "value": "https://solomondao.org/"
+    },
+    {
+      "_order": 2677,
+      "id": "surface:7a0dbc90da51b77bf6e364da",
+      "value": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves/"
+    },
+    {
+      "_order": 2678,
+      "id": "surface:1b618cdf89256b32be83694a",
+      "value": "https://data.solomonlabs.io/api/solomon-protocol/token-backing"
+    }
+  ]
+}

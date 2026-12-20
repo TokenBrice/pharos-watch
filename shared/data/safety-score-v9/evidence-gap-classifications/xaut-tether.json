@@ -1,0 +1,202 @@
+{
+  "entries": [
+    {
+      "_order": 124,
+      "id": "uw-xaut-tether-dca1228a7aacb8b6",
+      "assetId": "xaut-tether",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:xaut-tether:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:873545d181fa84b66f729e85"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:361d0560a9e8b889a4c4c090",
+        "surface:75f014872a8f6a9bb9d0d19b",
+        "surface:ee0dcda8231e36642172753d",
+        "surface:8d6f13dcc3efd576441ececf",
+        "surface:ed1af7cc70921630812c01a0"
+      ],
+      "rationale": "Exact physical-redemption settlement maximum and whole-slice liquidityHorizon are undisclosed. Terms promise commercially reasonable processing with possible delays; full-bar delivery and Swiss gold sale/wire have no maximum. FAQ, fee schedule, reserve report and CNAD-filed RID do not supply a full-position realization bound. Gold market availability is not instant whole-slice USD liquidity."
+    },
+    {
+      "_order": 125,
+      "id": "uw-xaut-tether-adcec5b7eb565f8e",
+      "assetId": "xaut-tether",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3cf818dc42a5e2c91af7720d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:873545d181fa84b66f729e85"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:361d0560a9e8b889a4c4c090",
+        "surface:75f014872a8f6a9bb9d0d19b",
+        "surface:ee0dcda8231e36642172753d",
+        "surface:8d6f13dcc3efd576441ececf",
+        "surface:ed1af7cc70921630812c01a0"
+      ],
+      "rationale": "Exact physical-redemption settlement maximum and whole-slice liquidityHorizon are undisclosed. Terms promise commercially reasonable processing with possible delays; full-bar delivery and Swiss gold sale/wire have no maximum. FAQ, fee schedule, reserve report and CNAD-filed RID do not supply a full-position realization bound. Gold market availability is not instant whole-slice USD liquidity."
+    },
+    {
+      "_order": 126,
+      "id": "uw-xaut-tether-a54258f4e7371188",
+      "assetId": "xaut-tether",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:xaut-tether:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R01)",
+      "sourcesRefs": [
+        "source:0d28011f884661305d6e29a5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:361d0560a9e8b889a4c4c090",
+        "surface:75f014872a8f6a9bb9d0d19b",
+        "surface:ee0dcda8231e36642172753d",
+        "surface:8d6f13dcc3efd576441ececf",
+        "surface:ed1af7cc70921630812c01a0"
+      ],
+      "rationale": "Exact total physical-redemption cost remains undisclosed: schedule gives 25 bps plus applicable fees, with delivery cost and potential broker mark-up but no numeric surcharge formula or maximum. Base fee is already modeled; this partial formula is not the missing complete same-notional cost, and is not a B justification."
+    },
+    {
+      "_order": 1357,
+      "id": "L19USDT-xaut-tether-current-assurance",
+      "assetId": "xaut-tether",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:37Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L19USDT)",
+      "sourcesRefs": [
+        "source:b15cfe6c3f029e135b7c5d65",
+        "source:fb2c7e77cdb9d5f70aa54eb9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ed1af7cc70921630812c01a0",
+        "surface:4daf15460e00eb8616ccf81b",
+        "surface:2d8cd2f6615103ba609a5548"
+      ],
+      "rationale": "The retrieved issuer report index identifies June 30, 2026 as the latest reserve-assurance reporting point. The independent report explicitly supplies no assurance for any other date. At the frozen capture its period age is 8894821 seconds, beyond the unchanged 8640000-second assurance budget. A current-period assuranceAndReconciliation fact is not published on the reviewed reporting surfaces; re-observation, daily transparency balances and July 31 publication cannot refresh the June 30 period. This is researched current-datum nondisclosure, not evidence that the existing report is adverse or never existed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 165,
+      "id": "source:873545d181fa84b66f729e85",
+      "value": {
+        "url": "https://gold.tether.to/legal/termsofservice",
+        "observedAt": "2026-10-03T22:56:07Z",
+        "datumAsOf": "2025-09-09",
+        "location": "Section 5.3",
+        "excerpt": "However, it may take several business days for any redemption to be completed.",
+        "assertion": "Several business days is not a maximum for physical delivery, sale/wire or whole-reserve realization."
+      }
+    },
+    {
+      "_order": 166,
+      "id": "source:0d28011f884661305d6e29a5",
+      "value": {
+        "url": "https://gold.tether.to/legal/feeschedule",
+        "observedAt": "2026-10-03T22:56:07Z",
+        "datumAsOf": "2025-01-27",
+        "location": "Footnote 4",
+        "excerpt": "Physical delivery of the bullion bar(s) requires payment of fees to defray the associated delivery cost.",
+        "assertion": "The 25-bps base fee is disclosed but delivery surcharge lacks a numerical schedule or maximum."
+      }
+    },
+    {
+      "_order": 1551,
+      "id": "source:b15cfe6c3f029e135b7c5d65",
+      "value": {
+        "url": "https://gold.tether.to/docs/reports/attestations/ISAE_3000R_-_Opinion_TGRR_30.06.2026_RC187322026DV0170.pdf",
+        "observedAt": "2026-10-10T23:34:37Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Independent assurance report, scope limitations",
+        "excerpt": "Activity prior to and after this time and date was not considered when testing the balances and information described above.",
+        "assertion": "The signed engagement covers June 30, 2026 only; it cannot establish a newer assurance observation."
+      }
+    },
+    {
+      "_order": 1552,
+      "id": "source:fb2c7e77cdb9d5f70aa54eb9",
+      "value": {
+        "url": "https://gold.tether.to/assets/index-CzdxJ7of.js",
+        "observedAt": "2026-10-10T23:34:37Z",
+        "datumAsOf": null,
+        "location": "Report list Fk; latest report download uses Fk[0]",
+        "excerpt": "date:\"2026-06-30\",href:\"/docs/reports/attestations/ISAE_3000R_-_Opinion_TGRR_30.06.2026_RC187322026DV0170.pdf\"",
+        "assertion": "The retrieved current issuer report list has no reserve-assurance reporting point later than June 30, 2026."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 369,
+      "id": "surface:361d0560a9e8b889a4c4c090",
+      "value": "https://gold.tether.to/faq"
+    },
+    {
+      "_order": 370,
+      "id": "surface:75f014872a8f6a9bb9d0d19b",
+      "value": "https://gold.tether.to/legal/termsofservice"
+    },
+    {
+      "_order": 371,
+      "id": "surface:ee0dcda8231e36642172753d",
+      "value": "https://gold.tether.to/legal/feeschedule"
+    },
+    {
+      "_order": 372,
+      "id": "surface:8d6f13dcc3efd576441ececf",
+      "value": "https://gold.tether.to/Relevant%20Information%20Document%20-%20TG%20Commodities,%20S.A.%20de%20C.V.%20(ENG).pdf"
+    },
+    {
+      "_order": 373,
+      "id": "surface:ed1af7cc70921630812c01a0",
+      "value": "https://gold.tether.to/docs/reports/attestations/ISAE_3000R_-_Opinion_TGRR_30.06.2026_RC187322026DV0170.pdf"
+    },
+    {
+      "_order": 2818,
+      "id": "surface:4daf15460e00eb8616ccf81b",
+      "value": "https://gold.tether.to/assets/index-CzdxJ7of.js"
+    },
+    {
+      "_order": 2819,
+      "id": "surface:2d8cd2f6615103ba609a5548",
+      "value": "https://gold.tether.to/reports"
+    }
+  ]
+}

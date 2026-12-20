@@ -1,0 +1,213 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 288,
+      "reviewId": "i20usdatb-musd-metamask-5b309288b576e5cbb560-20261011",
+      "assetId": "musd-metamask",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xaca92e438df0b2401ff60da7e4337b687a2435da",
+        "controlIds": [
+          "musd-monad-hyperlane-default-ism",
+          "musd-monad-portal-adapter-admin",
+          "musd-monad-portal-adapter-operator-pauser",
+          "musd-monad-swapfacility-route",
+          "musd-monad-token-upgrade-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1776357604,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:067fc8c93153b2f94d21b32b",
+        "surface:4c33c4c97308c9d446f03cfa",
+        "surface:af85c71fca0476fe074223de"
+      ],
+      "sourcesRefs": [
+        "source:346bc8d1887b6ae8e80f30c6",
+        "source:67210364b7e5587835c3c58f",
+        "source:47212add5efe50213c760573",
+        "source:0314507abe08f03052d7342c",
+        "source:2327980834eec2be9aa0d377",
+        "source:fe92ddd4d1891d6ae45f0373",
+        "source:f2d47da361b72d542f181bd9",
+        "source:1d0dbeca4cd63d37ccc64084",
+        "source:c91c6bbeb6d86a3bf40587b1",
+        "source:17f21fa600630e408444cb78",
+        "source:fcbf567af566f77e6db1c7e0"
+      ]
+    },
+    {
+      "_order": 289,
+      "reviewId": "i20usdatb-musd-metamask-d9eb899ec1b32686a784-20261011",
+      "assetId": "musd-metamask",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0xaca92e438df0b2401ff60da7e4337b687a2435da",
+        "controlIds": [
+          "musd-linea-hyperlane-default-ism",
+          "musd-linea-portal-adapter-admin",
+          "musd-linea-portal-adapter-operator-pauser",
+          "musd-linea-swapfacility-route",
+          "musd-linea-token-upgrade-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1755017731,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:067fc8c93153b2f94d21b32b",
+        "surface:4c33c4c97308c9d446f03cfa",
+        "surface:9882593d2f2e3690a9a9f56e"
+      ],
+      "sourcesRefs": [
+        "source:6b48d55e6b858c7887384b9f",
+        "source:67210364b7e5587835c3c58f",
+        "source:47212add5efe50213c760573",
+        "source:f717f71de166fc45c3d06041",
+        "source:340a7448befa4f595a94e8b1",
+        "source:fffb19a1011fce8d7e98e319",
+        "source:0314507abe08f03052d7342c",
+        "source:1d0dbeca4cd63d37ccc64084",
+        "source:c91c6bbeb6d86a3bf40587b1",
+        "source:17f21fa600630e408444cb78",
+        "source:fcbf567af566f77e6db1c7e0"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1378,
+      "id": "source:346bc8d1887b6ae8e80f30c6",
+      "value": {
+        "label": "Recent pinned Portal emergency state",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:15.203Z",
+        "location": "research/I20USDatb-musd-monad-portal-emergency.json",
+        "excerpt": "Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block 112394985 / hash 0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6 / timestamp 2026-10-11T06:17:53.000Z via keyless https://api-monad-mainnet-full.n.dwellir.com (batch artifact I20USDatb-musd-monad-portal-emergency.json, observedAt 2026-10-11T06:18:15.203Z). Proxy-storage read, no state override, not a lifetime pause guarantee."
+      }
+    },
+    {
+      "_order": 1381,
+      "id": "source:0314507abe08f03052d7342c",
+      "value": {
+        "label": "Issuer own announcements/security",
+        "url": "https://metamask.io/security/metamask-security-program",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained read-only scout source review in research/incident-rails/hyperlane--I20USDatb.md; evidence re-observed at review UTC",
+        "excerpt": "Named issuer own security/news review found no known exact MUSD/USDSC token/Portal incident; archives remain bounded."
+      }
+    },
+    {
+      "_order": 1382,
+      "id": "source:2327980834eec2be9aa0d377",
+      "value": {
+        "label": "Current verified Portal implementation ABI",
+        "url": "https://monadscan.com/address/0x6c0815281be10c9b929f6de50983Fa0c61148dA6",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-verified source page",
+        "excerpt": "Verified SpokePortal/HubPortal ABI exposes sendPaused() and receivePaused() views and pause/unpause events; PAUSER_ROLE per M0 Portal V2 docs. Current implementations differ from older pins; treated as context, not an incident signal."
+      }
+    },
+    {
+      "_order": 1383,
+      "id": "source:fe92ddd4d1891d6ae45f0373",
+      "value": {
+        "label": "Exact Portal proxy explorer page",
+        "url": "https://monadscan.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Displayed address page (As-at timestamp in page metadata)",
+        "excerpt": "Exact Portal proxy https://monadscan.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd displayed normal Send Token / MTokenIndex traffic and no pause/unpause event-name match on the retrieved latest pages (bounded displayed page; Monad 340 txns, Linea 235 txns total counters displayed). The scout retrieved Soneium/Ethereum latest Portal log pages with no pause/unpause event labels; these are bounded pages, not lifetime logs."
+      }
+    },
+    {
+      "_order": 1384,
+      "id": "source:f2d47da361b72d542f181bd9",
+      "value": {
+        "label": "Exact token deployment creation record",
+        "url": "https://monadscan.com/tx/0xca144694c3c448c9452616b16319e7cef6d93aaecad427e98f50d563a59bb66a",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained predecessor creation record in results/I20USDat.md:81-84",
+        "excerpt": "Exact Monad MUSD proxy creation, block68531322, 2026-04-16T16:40:04Z; retained predecessor primary creation record."
+      }
+    },
+    {
+      "_order": 1389,
+      "id": "source:6b48d55e6b858c7887384b9f",
+      "value": {
+        "label": "Recent pinned Portal emergency state",
+        "url": "https://api-linea-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:14.997Z",
+        "location": "research/I20USDatb-musd-linea-portal-emergency.json",
+        "excerpt": "Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block 32289538 / hash 0x4f16539123f9a697dbb008d4558a07cb590afe5967fc93d503dab170fa076218 / timestamp 2026-10-11T06:17:47.000Z via keyless https://api-linea-mainnet-archive.n.dwellir.com (batch artifact I20USDatb-musd-linea-portal-emergency.json, observedAt 2026-10-11T06:18:14.997Z). Proxy-storage read, no state override, not a lifetime pause guarantee."
+      }
+    },
+    {
+      "_order": 1390,
+      "id": "source:f717f71de166fc45c3d06041",
+      "value": {
+        "label": "Current verified Portal implementation ABI",
+        "url": "https://lineascan.build/address/0xb1f6696E804777152c89DC6ab1Aa6711055A3a59",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-verified source page",
+        "excerpt": "Verified SpokePortal/HubPortal ABI exposes sendPaused() and receivePaused() views and pause/unpause events; PAUSER_ROLE per M0 Portal V2 docs. Current implementations differ from older pins; treated as context, not an incident signal."
+      }
+    },
+    {
+      "_order": 1391,
+      "id": "source:340a7448befa4f595a94e8b1",
+      "value": {
+        "label": "Exact Portal proxy explorer page",
+        "url": "https://lineascan.build/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Displayed address page (As-at timestamp in page metadata)",
+        "excerpt": "Exact Portal proxy https://lineascan.build/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd displayed normal Send Token / MTokenIndex traffic and no pause/unpause event-name match on the retrieved latest pages (bounded displayed page; Monad 340 txns, Linea 235 txns total counters displayed). The scout retrieved Soneium/Ethereum latest Portal log pages with no pause/unpause event labels; these are bounded pages, not lifetime logs."
+      }
+    },
+    {
+      "_order": 1392,
+      "id": "source:fffb19a1011fce8d7e98e319",
+      "value": {
+        "label": "Exact token deployment creation record",
+        "url": "https://lineascan.build/tx/0x4625392e4b0a20068301ee53e24a37573143a4058ce09f043970ee612567d2aa",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained predecessor creation record in results/I20USDat.md:81-84",
+        "excerpt": "Exact linea deployment created 2025-08-12T16:55:31Z. Exact Linea MUSD proxy creation transaction, block 21952038."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 723,
+      "id": "surface:067fc8c93153b2f94d21b32b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://metamask.io/security/metamask-security-program",
+        "finding": "Bounded issuer/provider/tracker review (MetaMask security program, M0 audits/status, Hyperlane blog, Startale news/FAQ/terms) surfaced no MUSD/USDSC Portal incident disclosure. Sparse archives disclosed, not lifetime absence. MetaMask late-Sep/Oct validator/infra update did not name MUSD or M0 Portal."
+      }
+    },
+    {
+      "_order": 725,
+      "id": "surface:af85c71fca0476fe074223de",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "finding": "Exact Portal proxy https://monadscan.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd displayed normal Send Token / MTokenIndex traffic and no pause/unpause event-name match on the retrieved latest pages (bounded displayed page; Monad 340 txns, Linea 235 txns total counters displayed). The scout retrieved Soneium/Ethereum latest Portal log pages with no pause/unpause event labels; these are bounded pages, not lifetime logs. Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block 112394985 / hash 0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6 / timestamp 2026-10-11T06:17:53.000Z via keyless https://api-monad-mainnet-full.n.dwellir.com (batch artifact I20USDatb-musd-monad-portal-emergency.json, observedAt 2026-10-11T06:18:15.203Z). Proxy-storage read, no state override, not a lifetime pause guarantee."
+      }
+    },
+    {
+      "_order": 726,
+      "id": "surface:9882593d2f2e3690a9a9f56e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lineascan.build/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "finding": "Exact Portal proxy https://lineascan.build/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd displayed normal Send Token / MTokenIndex traffic and no pause/unpause event-name match on the retrieved latest pages (bounded displayed page; Monad 340 txns, Linea 235 txns total counters displayed). The scout retrieved Soneium/Ethereum latest Portal log pages with no pause/unpause event labels; these are bounded pages, not lifetime logs. Pinned exact proxy read: sendPaused()=false and receivePaused()=false at block 32289538 / hash 0x4f16539123f9a697dbb008d4558a07cb590afe5967fc93d503dab170fa076218 / timestamp 2026-10-11T06:17:47.000Z via keyless https://api-linea-mainnet-archive.n.dwellir.com (batch artifact I20USDatb-musd-linea-portal-emergency.json, observedAt 2026-10-11T06:18:14.997Z). Proxy-storage read, no state override, not a lifetime pause guarantee."
+      }
+    }
+  ]
+}

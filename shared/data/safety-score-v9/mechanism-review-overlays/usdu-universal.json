@@ -1,0 +1,36 @@
+{
+  "overlays": [
+    {
+      "_order": 402,
+      "assetId": "usdu-universal",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "Crowe August 2026 reserve examination",
+          "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6aba3d94e9697870784a49e5_Final%20USDU%20Examination%20Report%20-%20August%202026%20Countersigned.pdf"
+        },
+        {
+          "label": "USDU January 2026 whitepaper",
+          "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf"
+        },
+        {
+          "label": "ADGM FSRA issuer register FSP250089",
+          "url": "https://www.adgm.com/public-registers/fsra/firms/financial-firms/universal-digital-intl-limited-250089"
+        }
+      ],
+      "notes": "Reviewed 2026-10-03: January 30, 2026 whitepaper page 18, Treatment of USDU Holders in the Event of Insolvency, explicitly invokes FSRA COBS 19A.2.1 and 19A.11: reserve investments must be liquidated on insolvency/pooling and money distributed first to all outstanding holders pro rata at par, then other creditors. The primary ADGM register independently anchors issuer Universal Digital Intl Limited, active FSP250089, Issuing a Fiat-Referenced Token and no retail dealing. Crowe August examination provides itemized exact-token reserve-to-liability figures and bank confirmations. Combined issuer terms and verifiable regulator/examination anchors support limited claimAndSegregation, not a independently verified bankruptcy-remote trust or legal opinion. Custody replacement/recovery continuity remains sourced unavailable. Assurance is left to proofOfReserves.latestReport with its point-in-time dates and exclusions, not independently regraded by this legal claim.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Crowe confirms bank deposits at report times but excludes legal compliance and accompanying notes; no independent replacement-custodian continuity or recovery arrangement is disclosed.",
+          "sourceUrl": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6aba3d94e9697870784a49e5_Final%20USDU%20Examination%20Report%20-%20August%202026%20Countersigned.pdf"
+        }
+      }
+    }
+  ]
+}

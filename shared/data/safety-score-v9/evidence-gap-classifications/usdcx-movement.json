@@ -1,0 +1,297 @@
+{
+  "entries": [
+    {
+      "_order": 595,
+      "id": "uw-usdcx-movement-dd74c0be5c6ccf7f",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3b16c86206e97f9f7d0e29bc",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:573560c038127e7eff4e62f7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cc4a235a167eb1f6cde84cca",
+        "surface:5eb7e3f55381baa53858e570",
+        "surface:df62fc49bee5014af5fb2e83",
+        "surface:d7a5dd646707425088f43450",
+        "surface:7161feaeb729027d00450767",
+        "surface:dc20a5835f7b75911a84a5d5",
+        "surface:b97e137c6b375842291ed13a"
+      ],
+      "rationale": "Collateral is liquid USDC, but USDCx holders realize it through remote burn intents, independent attestations and release. Technical/API/code/legal/fee documents give the sequence, not a maximum end-to-end realization window. Underlying USDC immediacy cannot be copied onto the cross-chain escrow slice."
+    },
+    {
+      "_order": 775,
+      "id": "uw-usdcx-movement-a7f8826d87cfb5ec",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:30Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R43)",
+      "sourcesRefs": [
+        "source:a9fa3fb9da3bd8bd92dc19eb",
+        "source:92fca54aa0a40e56e82c9880",
+        "source:9b1cb3b99f1a6b970231fd76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f8501dc8b9b566464cfdcc7d",
+        "surface:dc20a5835f7b75911a84a5d5",
+        "surface:b56d29fcc7770f7c1426c29b",
+        "surface:6e87f60f6acb7fe3e0a61421",
+        "surface:df62fc49bee5014af5fb2e83",
+        "surface:5eb7e3f55381baa53858e570",
+        "surface:426e14c885fd6f9bd7d04f04",
+        "surface:74aeaf9961b23b7c45761250",
+        "surface:4938d45d84a300ede01c7c43",
+        "surface:6a244104ea230b4cad548310",
+        "surface:1f6da5a6a8d34f8e57d8edda"
+      ],
+      "rationale": "Exact missing data are USDCx-holder reserve segregation/insolvency protection and complete local reserve-reuse terms. Circle's September 16 developer terms newly disclose non-Circle ownership, noncustody and no Circle lien, but disclaim a trust and make the partner token nonredeemable with Circle. Movement's April 6 non-rehypothecation provision is staking-only. Product, technical, deployment and legal surfaces disclose mechanics rather than these complete protections. No prohibition or bankruptcy remoteness is inferred from smart-contract custody."
+    },
+    {
+      "_order": 776,
+      "id": "uw-usdcx-movement-5ca290a9c353b3c4",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:30Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R43)",
+      "sourcesRefs": [
+        "source:a9fa3fb9da3bd8bd92dc19eb",
+        "source:92fca54aa0a40e56e82c9880",
+        "source:9b1cb3b99f1a6b970231fd76"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f8501dc8b9b566464cfdcc7d",
+        "surface:dc20a5835f7b75911a84a5d5",
+        "surface:b56d29fcc7770f7c1426c29b",
+        "surface:6e87f60f6acb7fe3e0a61421",
+        "surface:df62fc49bee5014af5fb2e83",
+        "surface:5eb7e3f55381baa53858e570",
+        "surface:426e14c885fd6f9bd7d04f04",
+        "surface:74aeaf9961b23b7c45761250",
+        "surface:4938d45d84a300ede01c7c43",
+        "surface:6a244104ea230b4cad548310",
+        "surface:1f6da5a6a8d34f8e57d8edda"
+      ],
+      "rationale": "Exact missing data are USDCx-holder reserve segregation/insolvency protection and complete local reserve-reuse terms. Circle's September 16 developer terms newly disclose non-Circle ownership, noncustody and no Circle lien, but disclaim a trust and make the partner token nonredeemable with Circle. Movement's April 6 non-rehypothecation provision is staking-only. Product, technical, deployment and legal surfaces disclose mechanics rather than these complete protections. No prohibition or bankruptcy remoteness is inferred from smart-contract custody."
+    },
+    {
+      "_order": 1153,
+      "id": "campaign-lane15-v9g-17eb1b2fbf49f088",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "reviewedAt": "2026-10-09T10:40:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane15Securitize)",
+      "sourcesRefs": [
+        "source:0deccf64f01bc4e47154a977",
+        "source:7fc2044333a2b022fbe6216d",
+        "source:39f5d1312c9977540d674688"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:5eb7e3f55381baa53858e570",
+        "surface:dc20a5835f7b75911a84a5d5",
+        "surface:4938d45d84a300ede01c7c43"
+      ],
+      "rationale": "Whole-allocation leverage cannot be inferred from 1:1 token backing or the inherited no-local-issuance exception. The reviewed issuer technical specification and developer terms do not establish a complete no-borrowing surface or contractual maximum across required layers. Retain existing P3 custodyEscrow and rehypothecationCorrelation C reviews unchanged."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 635,
+      "id": "source:573560c038127e7eff4e62f7",
+      "value": {
+        "url": "https://developers.circle.com/xreserve/concepts/technical-guide",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": null,
+        "location": "Dual attestation model",
+        "excerpt": "xReserve and remote blockchains operate independent attesters, creating a dual-attestation model that ensures both sides must validate before any funds move.",
+        "assertion": "USDC collateral identified; remote burn, attestations and release have no published finite realization horizon."
+      }
+    },
+    {
+      "_order": 842,
+      "id": "source:a9fa3fb9da3bd8bd92dc19eb",
+      "value": {
+        "url": "https://console.circle.com/legal/developer-terms",
+        "observedAt": "2026-10-03T23:54:39Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Schedule Additional Terms, xReserve paragraphs 1-3",
+        "excerpt": "Circle acquires no lien, security interest, or other claim in the USDC deposited into the xReserve smart contract wallet and assumes no fiduciary or trust obligations with respect to it.",
+        "assertion": "Non-Circle ownership and absence of Circle custody are disclosed; no holder-specific reserve segregation, insolvency priority or complete reserve-reuse covenant is supplied."
+      }
+    },
+    {
+      "_order": 843,
+      "id": "source:92fca54aa0a40e56e82c9880",
+      "value": {
+        "url": "https://www.movementnetwork.xyz/terms-of-service",
+        "observedAt": "2026-10-03T23:54:39Z",
+        "datumAsOf": "2026-04-06",
+        "location": "Section 9.7; full HTML fetched with Accept: text/html",
+        "excerpt": "We do not take custody of, hold for our own account, rehypothecate, lend, or otherwise exercise discretionary control over staked assets.",
+        "assertion": "This prohibition is expressly about staked assets, not xReserve USDC; it cannot establish USDCx reserve non-rehypothecation or holder insolvency protections."
+      }
+    },
+    {
+      "_order": 844,
+      "id": "source:9b1cb3b99f1a6b970231fd76",
+      "value": {
+        "url": "https://developers.circle.com/xreserve/concepts/technical-guide",
+        "observedAt": "2026-10-03T23:54:40Z",
+        "datumAsOf": null,
+        "location": "USDC reserve",
+        "excerpt": "xReserve uses Circle Gateway wallets to hold these balances for USDC-backed stablecoins on the remote chain.",
+        "assertion": "Technical reserve custody is described, but not complete USDCx-holder legal segregation, creditor priority or reserve-reuse terms."
+      }
+    },
+    {
+      "_order": 1202,
+      "id": "source:0deccf64f01bc4e47154a977",
+      "value": {
+        "url": "https://developers.circle.com/xreserve/concepts/technical-guide",
+        "observedAt": "2026-10-09T10:40:25Z",
+        "datumAsOf": null,
+        "location": "USDC reserve, remote blockchain token contract and tokens",
+        "excerpt": "xReserve uses Circle Gateway wallets to hold USDC reserve; remote blockchains operate their token contracts; stablecoins are backed 1:1 by USDC.",
+        "assertion": "The technical token-backing model does not publish a whole-allocation prohibition or maximum for borrowing at every custody/legal layer."
+      }
+    },
+    {
+      "_order": 1203,
+      "id": "source:7fc2044333a2b022fbe6216d",
+      "value": {
+        "url": "https://console.circle.com/legal/developer-terms",
+        "observedAt": "2026-10-09T10:40:25Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Last updated September 16, 2026; Services and Developer Tools terms",
+        "excerpt": "Developer tools and services are governed by applicable schedules and additional terms; developers remain responsible for their own service.",
+        "assertion": "The reviewed general developer terms do not provide an exact Movement-domain whole-allocation no-borrowing covenant or quantified maximum leverage."
+      }
+    },
+    {
+      "_order": 1204,
+      "id": "source:39f5d1312c9977540d674688",
+      "value": {
+        "url": "https://www.movementnetwork.xyz/article/introducing-usdcx-movements-native-usdc-backed-stablecoin",
+        "observedAt": "2026-10-09T10:40:25Z",
+        "datumAsOf": "2026-03-25",
+        "location": "How USDCx on Movement Works",
+        "excerpt": "Circle-deployed xReserve holds USDC as a reserve; Movement USDCx is fully backed 1:1 by USDC.",
+        "assertion": "The 1:1 issuance claim does not establish complete borrowing-surface absence across reserve custody and holder-claim layers."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1696,
+      "id": "surface:cc4a235a167eb1f6cde84cca",
+      "value": "https://www.circle.com/blog/usdcx-on-movement-now-available-via-circle-xreserve"
+    },
+    {
+      "_order": 1697,
+      "id": "surface:5eb7e3f55381baa53858e570",
+      "value": "https://developers.circle.com/xreserve/concepts/technical-guide"
+    },
+    {
+      "_order": 1698,
+      "id": "surface:df62fc49bee5014af5fb2e83",
+      "value": "https://developers.circle.com/xreserve/concepts/how-xreserve-works"
+    },
+    {
+      "_order": 1699,
+      "id": "surface:d7a5dd646707425088f43450",
+      "value": "https://developers.circle.com/api-reference/xreserve/all/prepare-withdrawal"
+    },
+    {
+      "_order": 1700,
+      "id": "surface:7161feaeb729027d00450767",
+      "value": "https://developers.circle.com/xreserve/references/fees"
+    },
+    {
+      "_order": 1701,
+      "id": "surface:dc20a5835f7b75911a84a5d5",
+      "value": "https://console.circle.com/legal/developer-terms"
+    },
+    {
+      "_order": 1702,
+      "id": "surface:b97e137c6b375842291ed13a",
+      "value": "https://raw.githubusercontent.com/circlefin/evm-xreserve-contracts/master/src/modules/x-reserve/Withdrawal.sol"
+    },
+    {
+      "_order": 2154,
+      "id": "surface:f8501dc8b9b566464cfdcc7d",
+      "value": "https://www.circle.com/legal"
+    },
+    {
+      "_order": 2155,
+      "id": "surface:b56d29fcc7770f7c1426c29b",
+      "value": "https://www.circle.com/xreserve"
+    },
+    {
+      "_order": 2156,
+      "id": "surface:6e87f60f6acb7fe3e0a61421",
+      "value": "https://developers.circle.com/xreserve"
+    },
+    {
+      "_order": 2157,
+      "id": "surface:426e14c885fd6f9bd7d04f04",
+      "value": "https://developers.circle.com/xreserve/references/supported-blockchains-and-domains"
+    },
+    {
+      "_order": 2158,
+      "id": "surface:74aeaf9961b23b7c45761250",
+      "value": "https://www.movementnetwork.xyz/terms-of-service"
+    },
+    {
+      "_order": 2159,
+      "id": "surface:4938d45d84a300ede01c7c43",
+      "value": "https://www.movementnetwork.xyz/article/introducing-usdcx-movements-native-usdc-backed-stablecoin"
+    },
+    {
+      "_order": 2160,
+      "id": "surface:6a244104ea230b4cad548310",
+      "value": "https://docs.movementnetwork.xyz/"
+    },
+    {
+      "_order": 2161,
+      "id": "surface:1f6da5a6a8d34f8e57d8edda",
+      "value": "https://eth.blockscout.com/address/0x8888888199b2Df864bf678259607d6D5EBb4e3Ce"
+    }
+  ]
+}

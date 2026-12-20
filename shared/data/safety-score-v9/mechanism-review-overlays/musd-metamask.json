@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 116,
+      "assetId": "musd-metamask",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Pinned mUSD implementation (M extension wrapping M 1:1 with pauser and forced-transfer roles)",
+          "url": "https://raw.githubusercontent.com/m0-foundation/mUSD/1124f5b26e61004715552c3d1158cd22f0dae70b/src/MUSD.sol"
+        },
+        {
+          "label": "Pinned M extension wrap and unwrap implementation",
+          "url": "https://raw.githubusercontent.com/m0-foundation/evm-m-extensions/909c536deac54de5a5bc3305f57e310c327fb441/src/MExtension.sol"
+        },
+        {
+          "label": "M0 Validator roles",
+          "url": "https://docs.m0.org/protocol/roles"
+        },
+        {
+          "label": "M0 collateral verification and expiry rules",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "M0 Protocol API (public collateral reporting feed)",
+          "url": "https://protocol-api.m0.org/graphql"
+        },
+        {
+          "label": "MetaMask USD announcement (1:1 short-term US Treasury bill backing, Bridge issuance on M0)",
+          "url": "https://metamask.io/news/introducing-metamask-usd-your-dollar-your-wallet"
+        },
+        {
+          "label": "Bridge Building Limited User Terms (stablecoin purchase and redemption service terms)",
+          "url": "https://www.bridge.xyz/legal"
+        }
+      ],
+      "notes": "Merged full entry: preserves the existing measured lossRecoveryDesign and adds fundClaimAndSeniority, navValuation, and durationAndLiquidity. mUSD is a Bridge-issued (Stripe) M0 M extension: the pinned MUSD.sol is a MYieldToOne extension whose pinned MExtension.sol wrap deposits M before minting the same amount of mUSD and unwrap burns mUSD before returning M through the SwapFacility, a programmatic 1:1 claim on $M; $M in turn is minted by permissioned minters against off-chain collateral (U.S. Treasury bills held in SPVs per the M0 minting/burning and roles docs). Loss recovery design stays adequate (unchanged): M0 requires fresh threshold-signed collateral attestations from independent validators, treats collateral not updated within the governance interval (30 hours per the roles page) as zero for protocol accounting, enforces the MINT_RATIO collateralization cap with penalties, and gives validators mint-cancel and minter-freeze powers plus open burnM repayment of deactivated-minter debt. NEW NAV valuation is adequate: the reserve valuation method is documented and programmatically enforced — collateral values are attested by a threshold of independent validators on a ~30-hour cadence with expiry-to-zero treatment, and are publicly reported through the M0 dashboard API (endpoint queried this session; raw figures returned but their unit semantics could not be reliably interpreted, so no numeric claim is made). NEW fund claim and seniority is limited: MetaMask's announcement states every mUSD is backed 1:1 by short-term US Treasury bills and remains redeemable, and Bridge's user terms document stablecoins redeemable at face value through partner accounts, but no trust agreement, segregation document, or direct holder claim on the reserve T-bills was found in the reviewed primary sources — the holder's claim is the programmatic 1:1 M-wrap plus Bridge's contractual redemption service; no explicit denial of holder claims was found either, so the component is limited rather than weak. NEW duration and liquidity is limited: MetaMask and M0 documentation describe reserves as short-term US Treasury bills and cash held in SPVs, and the M-wrap is redeemable 1:1 on-chain through the SwapFacility, but no published WAM, maturity table, or third-party reserve attestation for Bridge's mUSD reserves was established (MetaMask itself notes the attestation history is still being built). NOT established: the legal claim/seniority documents behind Bridge's reserve custody, a reserve WAM or duration disclosure, monthly third-party attestations, and reliable current collateral composition figures (the GraphQL schema exposes treasury/cash buckets but returned values whose units could not be reconciled this session).",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

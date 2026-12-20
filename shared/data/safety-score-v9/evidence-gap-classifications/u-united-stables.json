@@ -1,0 +1,381 @@
+{
+  "entries": [
+    {
+      "_order": 0,
+      "id": "c2-2-u-united-stables-live-aggregate-asset-class-20261106",
+      "assetId": "u-united-stables",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:9f11b68634c98d9720d24b43",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:22:03Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c2-2",
+      "sourcesRefs": [
+        "source:da53c0e58ba989b21270f827",
+        "source:2891001dab8a0beeb32f3126"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6f1dc2014a8cda128d6d1784",
+        "surface:798d4d04055f9c33909f54bd"
+      ],
+      "rationale": "The required datum is the assetClass of the captured live aggregate reserve:9f11b68634c98d9720d24b43, not the separate dated four-category curated composition. Section 3.2 of the 27 July 2026 terms leaves the cash, Treasury-bill and stablecoin proportions discretionary and disclaims exact composition assurance. The public PoR response checked on 6 November supplies aggregate reserve/token totals only, with no instrument allocation. No single class or current split can be established for this aggregate. This records issuer non-disclosure only; no reserve weight, date, maturity, liquidity or obligor identity is inferred."
+    },
+    {
+      "_order": 544,
+      "id": "uw-u-united-stables-e56e3da27cb12e4e",
+      "assetId": "u-united-stables",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9f11b68634c98d9720d24b43",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:cf0abcfd96a367eb01a55a6c",
+        "source:5ef0ccec40409a18c914861e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f50e07b86c4d7d97c7703a5",
+        "surface:2322bc24b83a46421de3f544",
+        "surface:d114c8cf5718925d86f3147d",
+        "surface:d9e9eeb66be40b5af4ba3aec",
+        "surface:dab6fd4be72d864498b0fdec",
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:60d7befe4666ffbcfddbbdec",
+        "surface:f6fab9a11c47e4929bec1808"
+      ],
+      "rationale": "Exact whole-slice maturityDaysMax and liquidityHorizon remain unpublished. Whitepaper under-90-day deposits/six-month Treasuries are intended policy, superseded by discretionary terms and not a binding maximum on the actual mixed slice (including opaque MMF shares and RWUSD). 24–48-hour liquidation is a normal-market selection aim, not a whole-position maximum."
+    },
+    {
+      "_order": 545,
+      "id": "uw-u-united-stables-b779d17dbd8066ce",
+      "assetId": "u-united-stables",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9f11b68634c98d9720d24b43",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:cf0abcfd96a367eb01a55a6c",
+        "source:5ef0ccec40409a18c914861e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f50e07b86c4d7d97c7703a5",
+        "surface:2322bc24b83a46421de3f544",
+        "surface:d114c8cf5718925d86f3147d",
+        "surface:d9e9eeb66be40b5af4ba3aec",
+        "surface:dab6fd4be72d864498b0fdec",
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:60d7befe4666ffbcfddbbdec",
+        "surface:f6fab9a11c47e4929bec1808"
+      ],
+      "rationale": "Exact whole-slice maturityDaysMax and liquidityHorizon remain unpublished. Whitepaper under-90-day deposits/six-month Treasuries are intended policy, superseded by discretionary terms and not a binding maximum on the actual mixed slice (including opaque MMF shares and RWUSD). 24–48-hour liquidation is a normal-market selection aim, not a whole-position maximum."
+    },
+    {
+      "_order": 546,
+      "id": "uw-u-united-stables-412ac90c86851db5",
+      "assetId": "u-united-stables",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:u-united-stables:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:69ba4066c8f7f70c5d280532"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f50e07b86c4d7d97c7703a5",
+        "surface:2322bc24b83a46421de3f544",
+        "surface:d114c8cf5718925d86f3147d",
+        "surface:d9e9eeb66be40b5af4ba3aec",
+        "surface:dab6fd4be72d864498b0fdec",
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:60d7befe4666ffbcfddbbdec",
+        "surface:f6fab9a11c47e4929bec1808"
+      ],
+      "rationale": "The exact route cost schedule/all-in fee bound for approved Mint Users is not public. Terms promise transaction-specific disclosure and permit changes; whitepaper nominal-fee language supplies neither numeric amount nor evaluable formula. No fee archive or account schedule is linked on the issuer surfaces."
+    },
+    {
+      "_order": 547,
+      "id": "uw-u-united-stables-ebfb8be1a4ff0b78",
+      "assetId": "u-united-stables",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "output",
+        "pillar": "exit",
+        "requiredDatum": "output",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:u-united-stables:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:42Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R10)",
+      "sourcesRefs": [
+        "source:6e45776b5c6923f1861bbe08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2f50e07b86c4d7d97c7703a5",
+        "surface:2322bc24b83a46421de3f544",
+        "surface:d114c8cf5718925d86f3147d",
+        "surface:d9e9eeb66be40b5af4ba3aec",
+        "surface:dab6fd4be72d864498b0fdec",
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:60d7befe4666ffbcfddbbdec",
+        "surface:f6fab9a11c47e4929bec1808"
+      ],
+      "rationale": "Complete selected output identity/basket for this issuer-discretionary route is not disclosed. Terms permit cash or any approved eligible reserve asset; whitepaper permits fiat or approved stablecoins but does not bind a complete output set. No same-notional basket may be invented from reserve holdings."
+    },
+    {
+      "_order": 2170,
+      "id": "night-20261123-u-united-stables-reserve-exposure",
+      "assetId": "u-united-stables",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:9f11b68634c98d9720d24b43",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:be9869a36341136af5e4d2d6",
+        "source:8e5d3feb7378605333529c75",
+        "source:11023dfa45a15b01edf9cb96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:a7a3be7432ada8db4d8476e1",
+        "surface:5d2e66e2bc9238ce4bd98798",
+        "surface:6f1dc2014a8cda128d6d1784"
+      ],
+      "rationale": "The required datum is the admitted reserve-exposure classification for the captured live aggregate slice reserve:9f11b68634c98d9720d24b43 (united-por:total-reserve). The live PoR endpoint checked 2026-11-23 publishes only aggregate totals ($1,637,429,539.06 reserve vs $1,616,144,835.63 supply), and governing terms leave asset-class shares discretionary. Even the newest October 31, 2026 monthly report spans four heterogeneous buckets (mixed stablecoins, mixed cash/MMFs, Binance RWUSD, and an unnamed tokenised Treasury fund) and cannot split the live aggregate. Companion factor-level row c2-2-u-united-stables-live-aggregate-asset-class-20261106 already records assetClass nondisclosure; this row covers the envelope-level reserve-exposure scope (factorKey: null)."
+    },
+    {
+      "_order": 2171,
+      "id": "night-20261123-u-united-stables-obligor",
+      "assetId": "u-united-stables",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:9f11b68634c98d9720d24b43",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:32:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-1)",
+      "sourcesRefs": [
+        "source:be9869a36341136af5e4d2d6",
+        "source:8e5d3feb7378605333529c75",
+        "source:11023dfa45a15b01edf9cb96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:798d4d04055f9c33909f54bd",
+        "surface:a7a3be7432ada8db4d8476e1",
+        "surface:5d2e66e2bc9238ce4bd98798",
+        "surface:6f1dc2014a8cda128d6d1784"
+      ],
+      "rationale": "The required datum is the issuer or obligor key for the captured live aggregate slice reserve:9f11b68634c98d9720d24b43 (united-por:total-reserve). The live PoR feed reports only aggregate USD totals with no obligor breakdown, and the newest October 31, 2026 monthly reserves report combines unnamed banks, custodians, money market funds, an unnamed tokenised US Treasury fund, Binance RWUSD, and unsplit USDC/USDT/USD1 stablecoin holdings. No single issuer or obligor key exists or is disclosed for this live aggregate bucket."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 0,
+      "id": "source:da53c0e58ba989b21270f827",
+      "value": {
+        "url": "https://u.tech/resources/legal-policy/terms/",
+        "observedAt": "2026-11-06T19:20:49Z",
+        "datumAsOf": "2026-07-27",
+        "location": "Section 3.2 Reserves; terms last updated 27 July 2026",
+        "excerpt": "The composition, custody arrangements, allocation, and rebalancing of the Reserves may vary and may be updated at any time without notice.",
+        "assertion": "The issuer retains discretion over the cash, Treasury-bill and stablecoin mix and disclaims assurance of exact reserve composition; these terms do not establish a single asset class for the current aggregate reserve slice."
+      }
+    },
+    {
+      "_order": 1,
+      "id": "source:2891001dab8a0beeb32f3126",
+      "value": {
+        "url": "https://u.tech/u-client-api/v1/public/u/por",
+        "observedAt": "2026-11-06T19:20:49Z",
+        "datumAsOf": null,
+        "location": "Public PoR JSON response; updatedAt is a response clock, not a holdings-composition date",
+        "excerpt": "{\"accountName\":\"United Stables\",\"totalReserve\":\"1630487659.04\",\"totalToken\":\"1611644734.63\",\"updatedAt\":\"2026-11-06T19:20:30.499Z\",\"ripcord\":false,\"ripcordDetails\":[]}",
+        "assertion": "The United Stables response reports aggregate reserves and tokens without instrument amounts or an asset-class allocation. It does not classify the captured live aggregate."
+      }
+    },
+    {
+      "_order": 594,
+      "id": "source:cf0abcfd96a367eb01a55a6c",
+      "value": {
+        "url": "https://u.tech/terms/",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": "2025-12-18",
+        "location": "3.2",
+        "excerpt": "United Stables does not provide any assurance regarding the exact composition, custodial structure, or liquidity profile of the Reserves at any given time.",
+        "assertion": "No binding whole-mixed-bucket maximum or liquidation guarantee."
+      }
+    },
+    {
+      "_order": 595,
+      "id": "source:5ef0ccec40409a18c914861e",
+      "value": {
+        "url": "https://www.u.tech/assets/audit-report/United%20Stables%20-%20Assurance%20%26%20Reserves%20Report%20Jul%202026.pdf",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Notes 6 and 10, reserve report pp.6–7",
+        "excerpt": "The Company holds shares in the Fund and does not hold the underlying US Treasury obligations directly.",
+        "assertion": "Actual report includes fund-share claims, RWUSD and bank accounts; underlying Treasury maturity is not a maturity of those shares."
+      }
+    },
+    {
+      "_order": 596,
+      "id": "source:69ba4066c8f7f70c5d280532",
+      "value": {
+        "url": "https://u.tech/terms/",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": "2025-12-18",
+        "location": "8.2",
+        "excerpt": "Such fees will be disclosed to the Mint User prior to the completion of any transaction, or will be included in the net amount of Tokens issued or assets delivered upon Redemption.",
+        "assertion": "Lists gas, execution/settlement and operational costs without an applicable public numeric schedule."
+      }
+    },
+    {
+      "_order": 597,
+      "id": "source:6e45776b5c6923f1861bbe08",
+      "value": {
+        "url": "https://u.tech/terms/",
+        "observedAt": "2026-10-03T22:51:42Z",
+        "datumAsOf": "2025-12-18",
+        "location": "6.3",
+        "excerpt": "United Stables may satisfy redemption requests using any eligible reserve asset, including cash or stablecoins, in its sole discretion.",
+        "assertion": "USD/USDC/USDT are examples, not a complete guaranteed payout set or issuer-selected branch."
+      }
+    },
+    {
+      "_order": 3093,
+      "id": "source:be9869a36341136af5e4d2d6",
+      "value": {
+        "url": "https://u.tech/u-client-api/v1/public/u/por",
+        "observedAt": "2026-11-23T23:19:40Z",
+        "datumAsOf": "2026-11-23T23:19:40Z",
+        "location": "United Stables public PoR JSON payload",
+        "excerpt": "{\"accountName\":\"United Stables\",\"totalReserve\":\"1637429539.06\",\"totalToken\":\"1616144835.63\",\"updatedAt\":\"2026-11-23T23:19:40.606Z\",\"ripcord\":false,\"ripcordDetails\":[]}",
+        "assertion": "The live PoR endpoint emits only aggregate totalReserve and totalToken figures with no asset-class breakdown or named obligor allocation."
+      }
+    },
+    {
+      "_order": 3094,
+      "id": "source:8e5d3feb7378605333529c75",
+      "value": {
+        "url": "https://u.tech/assets/audit-report/USL%20-%20Assurance%20%26%20Reserves%20Report%20Oct_31102026.pdf",
+        "observedAt": "2026-11-23T23:21:05Z",
+        "datumAsOf": "2026-10-31",
+        "location": "United Stables Reserves Report as at 31 October 2026, Note 2 Composition of Reserve Assets (pp. 2-3)",
+        "excerpt": "Total Reserve Assets US$1,624,772,697 split across Stablecoins (USDC, USDT, USD1 incl. Binance-Peg without per-issuer weights), Cash and cash equivalents (undisclosed banks/custodians/MMFs), Binance RWUSD, and unnamed Tokenised US treasury fund.",
+        "assertion": "Even the newest monthly reserves report (as at 2026-10-31, board-approved 2026-11-13) leaves individual stablecoin weights, bank/MMF identities, and Treasury fund issuer undisclosed, and does not split the live aggregate PoR figure."
+      }
+    },
+    {
+      "_order": 3095,
+      "id": "source:11023dfa45a15b01edf9cb96",
+      "value": {
+        "url": "https://u.tech/resources/legal-policy/terms/",
+        "observedAt": "2026-11-23T23:21:05Z",
+        "datumAsOf": "2026-07-27",
+        "location": "United Stables Terms and Conditions (27 July 2026), Section 3.2",
+        "excerpt": "Reserve composition across cash, Treasury bills, and approved stablecoins is held at issuer discretion without a binding single asset class or fixed obligor allocation.",
+        "assertion": "Governing terms confirm the live aggregate reserve mix is discretionary and discloses no single asset class or obligor key."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 0,
+      "id": "surface:6f1dc2014a8cda128d6d1784",
+      "value": "https://u.tech/resources/legal-policy/terms/"
+    },
+    {
+      "_order": 1572,
+      "id": "surface:2f50e07b86c4d7d97c7703a5",
+      "value": "https://u.tech/"
+    },
+    {
+      "_order": 1573,
+      "id": "surface:2322bc24b83a46421de3f544",
+      "value": "https://www.u.tech/resources/white-paper/"
+    },
+    {
+      "_order": 1574,
+      "id": "surface:d114c8cf5718925d86f3147d",
+      "value": "https://u.tech/terms/"
+    },
+    {
+      "_order": 1575,
+      "id": "surface:d9e9eeb66be40b5af4ba3aec",
+      "value": "https://www.u.tech/transparency/audit-report/"
+    },
+    {
+      "_order": 1576,
+      "id": "surface:dab6fd4be72d864498b0fdec",
+      "value": "https://www.u.tech/por/"
+    },
+    {
+      "_order": 1577,
+      "id": "surface:798d4d04055f9c33909f54bd",
+      "value": "https://u.tech/u-client-api/v1/public/u/por"
+    },
+    {
+      "_order": 1578,
+      "id": "surface:60d7befe4666ffbcfddbbdec",
+      "value": "https://www.u.tech/ecosystem/multichain/"
+    },
+    {
+      "_order": 1579,
+      "id": "surface:f6fab9a11c47e4929bec1808",
+      "value": "https://www.u.tech/assets/audit-report/United%20Stables%20-%20Assurance%20%26%20Reserves%20Report%20Jul%202026.pdf"
+    },
+    {
+      "_order": 3736,
+      "id": "surface:a7a3be7432ada8db4d8476e1",
+      "value": "https://u.tech/transparency/audit-report/"
+    },
+    {
+      "_order": 3737,
+      "id": "surface:5d2e66e2bc9238ce4bd98798",
+      "value": "https://u.tech/assets/audit-report/USL%20-%20Assurance%20%26%20Reserves%20Report%20Oct_31102026.pdf"
+    }
+  ]
+}

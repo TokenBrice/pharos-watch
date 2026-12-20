@@ -1,0 +1,179 @@
+{
+  "incidents": [
+    {
+      "_order": 50,
+      "incidentId": "usdp-paxos-bsc-token-hub-2022-10-06",
+      "assetId": "usdp-paxos",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2022-10-06",
+      "resolvedAt": "2022-10-07",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:usdp-paxos:f27ca089d9841990ad6b"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 8)",
+      "primarySources": [
+        {
+          "label": "BNB Chain ecosystem update of 2022-10-07: apology and response to the exploit, validator coordination and upgrade",
+          "url": "https://www.bnbchain.org/en/blog/bnb-chain-ecosystem-update",
+          "publishedAt": "2022-10-07"
+        },
+        {
+          "label": "BNB Chain (2022-10-11): the BSC Token Hub exploit effectively minted 2 million BNB (nearly $570 million); the loss is on BNB Chain and users were not affected",
+          "url": "https://www.bnbchain.org/en/blog/bnb-chain-a-decentralized-response",
+          "publishedAt": "2022-10-11"
+        }
+      ],
+      "finding": "The lane's mint path is the BSC Token Hub bridge, where forged IAVL+ inclusion proofs produced an unauthorized mint on 2022-10-06: the attacker submitted forged cross-chain transfers claiming 1,000,000 BNB lock events and 2 million BNB (nearly $570 million) was effectively minted and taken. BNB Chain states that 'the loss is on BNB Chain, users were not affected'. Exact subject: the compiled bridge fact for the Binance-Peg USDP representation on BSC (bridge-meta:usdp-paxos:f27ca089d9841990ad6b; route bsc:0xb7f8cd00c5a06c0537e2abff0b58033d02e5e094, 'Binance-Peg Paxos Standard (Binance bridge)'), whose mint path is the same Token Hub verification logic. No Binance-Peg USDP loss is reported and none is asserted; the row records that the compromised verification control sat on this lane's mint path. Resolved: BNB Chain's dated 2022-10-07 update documents the validator-coordinated pause and upgrade, and the 2022-10-11 statement describes the paused-then-resumed chain. The 730-day resolved-incident decay horizon has passed, so the row corrects the historical state rather than applying a current cap.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2022-10-11",
+        "summary": "BNB Chain's 2022-10-07 ecosystem update and 2022-10-11 response statement document the validator-coordinated pause, the software upgrade adopted by validators and the resumed chain; the forged-proof path is closed by that upgrade. No Binance-Peg USDP holder loss is claimed by either statement.",
+        "sources": [
+          {
+            "label": "BNB Chain ecosystem update (2022-10-07)",
+            "url": "https://www.bnbchain.org/en/blog/bnb-chain-ecosystem-update",
+            "publishedAt": "2022-10-07"
+          },
+          {
+            "label": "BNB Chain: A Decentralized Response (2022-10-11)",
+            "url": "https://www.bnbchain.org/en/blog/bnb-chain-a-decentralized-response",
+            "publishedAt": "2022-10-11"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 174,
+      "reviewId": "i03paxgb-usdp-paxos-227d82b324f9d7e4aff6-20261011",
+      "assetId": "usdp-paxos",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0xd2bc272ea0154a93bf00191c8a1db23e67643ec5",
+        "controlIds": [
+          "usdp-linea-tokenbridge",
+          "usdp-linea-tokenbridge-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1692462557,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b262ed7d8b150c43bf42b00e",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:1bf75a83b5ac10830f915ab7",
+        "surface:44724de8c3086aaa9e53ca25"
+      ],
+      "sourcesRefs": [
+        "source:20c306ab7077645bc29c5ddf",
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:2f3d8b0af271274fdcecee0e",
+        "source:5a7c6e7b2e421394a9eb1b59",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:f5c003653884da1e86266e98",
+        "source:1814d3bfdcb5e5b3d524b81b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 752,
+      "id": "source:20c306ab7077645bc29c5ddf",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://api-linea-mainnet-archive.dwellir.com",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Exact token explorer page and beacon source retrieved; displayed page is bounded and does not establish a complete event census. Token binds TokenBridge 0x353012dc4a9a6cf55c941badc267f82004a8ceb9. Its isPaused(1), isPaused(7), isPaused(8) each false at Linea block 32288424 (2026-10-11T02:16:57Z), keyless Dwellir endpoint, I03PAXGb-usdp-linea-emergency-state.json."
+      }
+    },
+    {
+      "_order": 753,
+      "id": "source:2f3d8b0af271274fdcecee0e",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://lineascan.build/address/0xd2bc272ea0154a93bf00191c8a1db23e67643ec5#events",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Exact token explorer page and beacon source retrieved; displayed page is bounded and does not establish a complete event census. Token binds TokenBridge 0x353012dc4a9a6cf55c941badc267f82004a8ceb9. Its isPaused(1), isPaused(7), isPaused(8) each false at Linea block 32288424 (2026-10-11T02:16:57Z), keyless Dwellir endpoint, I03PAXGb-usdp-linea-emergency-state.json."
+      }
+    },
+    {
+      "_order": 754,
+      "id": "source:5a7c6e7b2e421394a9eb1b59",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://lineascan.build/tx/0x2b87d902e8eedbf25ca7a279b65f83d4a08e49cfde44db40c2ddbd907b805073",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "linea:0xd2bc272ea0154a93bf00191c8a1db23e67643ec5 first activity 2023-08-19T16:29:17Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 755,
+      "id": "source:f5c003653884da1e86266e98",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://status.paxos.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Paxos issuer status/announcements for USDP bridge/Linea issues. Provider primary June 2 2024 Linea thread confines compromise to third-party Velocore, not canonical TokenBridge; preserve sequencer pause between blocks 5081800 and 5081801 as a temporary precautionary interruption, not a USDP mint/supply failure."
+      }
+    },
+    {
+      "_order": 756,
+      "id": "source:1814d3bfdcb5e5b3d524b81b",
+      "value": {
+        "label": "Linea primary precautionary sequencer interruption",
+        "url": "https://x.com/LineaBuild/status/1797283402745573837",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "June 2 2024 official thread",
+        "excerpt": "Linea network remains secure; incident only affected third-party dapp. Sequencer paused between blocks 5081800 and 5081801 as a last-resort protective action."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 392,
+      "id": "surface:b262ed7d8b150c43bf42b00e",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.paxos.com/",
+        "finding": "Searched Paxos issuer status/announcements for USDP bridge/Linea issues. Provider primary June 2 2024 Linea thread confines compromise to third-party Velocore, not canonical TokenBridge; preserve sequencer pause between blocks 5081800 and 5081801 as a temporary precautionary interruption, not a USDP mint/supply failure."
+      }
+    },
+    {
+      "_order": 393,
+      "id": "surface:1bf75a83b5ac10830f915ab7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lineascan.build/address/0xd2bc272ea0154a93bf00191c8a1db23e67643ec5#events",
+        "finding": "Exact token explorer page and beacon source retrieved; displayed page is bounded and does not establish a complete event census. Token binds TokenBridge 0x353012dc4a9a6cf55c941badc267f82004a8ceb9. Its isPaused(1), isPaused(7), isPaused(8) each false at Linea block 32288424 (2026-10-11T02:16:57Z), keyless Dwellir endpoint, I03PAXGb-usdp-linea-emergency-state.json."
+      }
+    },
+    {
+      "_order": 394,
+      "id": "surface:44724de8c3086aaa9e53ca25",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://x.com/LineaBuild/status/1797283402745573837",
+        "finding": "Searched Paxos issuer status/announcements for USDP bridge/Linea issues. Provider primary June 2 2024 Linea thread confines compromise to third-party Velocore, not canonical TokenBridge; preserve sequencer pause between blocks 5081800 and 5081801 as a temporary precautionary interruption, not a USDP mint/supply failure."
+      }
+    }
+  ]
+}

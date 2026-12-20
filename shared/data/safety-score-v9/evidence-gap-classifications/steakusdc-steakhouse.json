@@ -1,0 +1,103 @@
+{
+  "entries": [
+    {
+      "_order": 33,
+      "assetId": "steakusdc-steakhouse",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:23:23Z",
+      "reviewer": "SprintRS091 research sprint 2026-10-29 (RS-091)",
+      "id": "uw-steakusdc-steakhouse-5a770313670adebc",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:02438e82bd7c3721c0a41fc3",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "sourcesRefs": [
+        "source:1a75cd0892a494c9df02830e",
+        "source:e3d910b7fe0124351b9a6b5d",
+        "source:a0248ee7b13bc2e1faea4b35",
+        "source:833fd71aa5241c753faed3ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:7c4986d5e9439c60ef054480",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:6369269ab91770640875081f",
+        "surface:af9320219e1c56e7514a9fd1",
+        "surface:608e8bdc3b6e07c66387680c",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:7be887ab510635dd16a70c97",
+        "surface:d99d836635560d0d700c0bbd",
+        "surface:563e8de819a318a2b47dc52b",
+        "surface:db51fc9cd4d01510c8a05420"
+      ],
+      "rationale": "Re-read the Steakhouse and Morpho documentation on 2026-10-29 for the 100% deployed strategy slice. The curator publishes a repo duration policy (one-week maximum underlying, one-day target with at most 25% beyond) and an instant-liquidity product claim, and its own docs state that Morpho markets target 90% utilization so only about 10% of deposits are generally available for immediate withdrawals. The binding terms disclaim custody and any obligation to deliver cryptoassets, and the protocol fallback is in-kind position transfer when market liquidity is insufficient. A duration policy for underlying tenor is not a committed realisation horizon for the whole position, and no haircut, buffer floor or maximum realisation interval is published, so liquidityHorizon stays unstructured."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2223,
+      "id": "source:1a75cd0892a494c9df02830e",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/vault-products/current/prime-instant",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Prime Instant, Strategy",
+        "excerpt": "Prime Instant is Steakhouse Financial's institutional-grade lending vault product line using the Repo strategy (overcollateralized, variable-rate lending) with instant liquidity ... Maximum duration/maturity underlying: 1 week ... Aggregated target duration/maturity: 1 day (max: 25% beyond 1 day maturity)",
+        "assertion": "The issuer publishes a duration policy for underlying repo exposure and an instant-liquidity product claim, but no maximum realisation horizon or withdrawal SLA for the whole deployed position."
+      }
+    },
+    {
+      "_order": 2224,
+      "id": "source:e3d910b7fe0124351b9a6b5d",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/stablecoin-products/blocks/repo",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Repo, utilization",
+        "excerpt": "As a reminder, Morpho markets target 90% utilization, meaning that generally 10% of deposited assets are available to meet immediate withdrawals requests.",
+        "assertion": "The issuer's own explanation states that only about a tenth of deposited market liquidity is generally available for immediate withdrawal, so immediacy cannot extend to the entire deployed slice."
+      }
+    },
+    {
+      "_order": 2225,
+      "id": "source:a0248ee7b13bc2e1faea4b35",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Section 1 Services; Section 10 Disclaimers and Limitation of Liability",
+        "excerpt": "We do not possess or control any cryptoassets or user funds ... UNDER NO CIRCUMSTANCES WILL ANY INDEMNIFIED PARTY BE REQUIRED TO DELIVER CRYPTOASSETS, PERFORM SPECIFIC OBLIGATIONS, OR PROVIDE EQUITABLE RELIEF.",
+        "assertion": "The binding curator terms disclaim custody and any obligation to deliver assets, so no contractual realisation or conversion deadline exists at the issuer layer."
+      }
+    },
+    {
+      "_order": 2226,
+      "id": "source:833fd71aa5241c753faed3ff",
+      "value": {
+        "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Step 3 withdrawal; limits",
+        "excerpt": "If borrowed liquidity prevents a normal exit, follow [Exit an illiquid vault in kind](/developers/earn/tutorials/in-kind-redemption/) to preview and transfer the vault's positions.",
+        "assertion": "The protocol redemption fallback transfers positions in kind rather than underlying cash, so market liquidity conditions gate cash realisation and no horizon is promised."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 69,
+      "id": "surface:db51fc9cd4d01510c8a05420",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
+    },
+    {
+      "_order": 70,
+      "id": "surface:563e8de819a318a2b47dc52b",
+      "value": "https://app.morpho.org/ethereum/vault/0xbeef088055857739c12cd3765f20b7679def0f51/steakhouse-prime-instant"
+    }
+  ]
+}

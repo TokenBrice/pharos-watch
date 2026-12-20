@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 303,
+      "assetId": "apxusd-apyx",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "APYX Accountable proof-of-solvency dashboard (live collateral and supply snapshot, rechecked 2026-07-27)",
+          "url": "https://api.accountable.apyx.fi/dashboard"
+        },
+        {
+          "label": "Apyx STRC collateral documentation (perpetual preferred equity, ranking, redemption and liquidity terms)",
+          "url": "https://docs.apyx.fi/solution-overview/example-collateral-allocation/strc"
+        },
+        {
+          "label": "Apyx terms of service (no holder claim on a legal entity or reserve estate)",
+          "url": "https://docs.apyx.fi/resources/terms-of-service"
+        },
+        {
+          "label": "Apyx capitalization framework (redemption-value and wind-down/pro-rata reserve mechanics)",
+          "url": "https://docs.apyx.fi/solution-overview/capitalization-framework"
+        },
+        {
+          "label": "Apyx third-party attestation archive (Wolf & Company monthly reports through June 2026)",
+          "url": "https://docs.apyx.fi/collateral-and-custody/third-party-attestation"
+        },
+        {
+          "label": "Apyx custody overview (third-party prime-broker custody and monthly PCAOB-firm attestation policy)",
+          "url": "https://docs.apyx.fi/collateral-and-custody/custody-overview"
+        },
+        {
+          "label": "Apyx transparency disclosure (no published current WAM or remaining-tenor dataset)",
+          "url": "https://docs.apyx.fi/collateral-and-custody/transparency"
+        },
+        {
+          "label": "Apyx June 8, 2026 stress-event post-mortem; measured overnight liquidity and redemption friction",
+          "url": "https://blog.apyx.fi/post-mortem/"
+        }
+      ],
+      "notes": "Original 2026-07-27 review start and Accountable measurement are retained; the journal remains shared/data/safety-score-v9/mechanism-measurements/apxusd-apyx/2026-07-27-accountable-dashboard.json. valuationCadenceDays remains the original 30-day monthly securities-report observation, not a whole-liability reconciliation. weightedAverageMaturityDays is unavailable: no current WAM/remaining-tenor dataset is published, STRC is perpetual and the remaining collateral tenors are undisclosed. Source-scope review on 2026-10-20 retains weak creditQuality, seniority and legalEnforceability from the BTC-linked preferred-equity structure and the Terms explicit denial of a claim against a particular entity. maturityAndLiquidity remains weak because the issuer June 8 post-mortem documents actual inability to sell STRC while equity markets were closed, withdrawal of protocol-owned liquidity over the stressed weekend and whitelisted participants inability to redeem at NAV promptly at scale. Missing tenor disclosures alone do not establish this adverse grade; the measured liquidity event does. valuationCadence, custody and recovery remain limited: issuer data is corroborated by named Wolf securities examinations and brokerage disclosure, but neither whole-liability reconciliation, complete custody continuity nor realized recovery performance is established. No sibling quality, measurement, review start or adverse fact is renewed or removed.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 30
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "Apyx publishes no weighted-average-maturity or remaining-tenor dataset; the disclosed STRC position is perpetual and the other collateral tenors are not disclosed on the transparency surface.",
+          "sourceUrl": "https://docs.apyx.fi/collateral-and-custody/transparency"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "weak"
+        },
+        "seniority": {
+          "quality": "weak"
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

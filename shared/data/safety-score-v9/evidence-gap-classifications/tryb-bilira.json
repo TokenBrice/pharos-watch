@@ -1,0 +1,216 @@
+{
+  "entries": [
+    {
+      "_order": 506,
+      "id": "uw-tryb-bilira-8102453e4ce9c8d6",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f3e432036a0ef2478d7e04cf",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:e1244bcad579f6d4cfa2c641"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c4dd8f1ae85289ee6d854a16",
+        "surface:bc1889106e8612d4a9f8f279",
+        "surface:b6bacf9499cac4ca77fadd6a",
+        "surface:630768c7f10ec8e6f0f05959",
+        "surface:ec8baa863dd103d48555f3de",
+        "surface:5813fcb16082ed3ac7980326"
+      ],
+      "rationale": "TRYB reserve deposit maximum term and whole-position liquidity horizon are not disclosed. Visually reviewed all six scanned August report pages, reserve/archive disclosures, token terms, help and framework agreement. Bank cash totals are disclosed, not demand/term classification, maturity schedule or withdrawal conditions. Customer platform-balance payment promises do not establish reserve-bank realizability."
+    },
+    {
+      "_order": 507,
+      "id": "uw-tryb-bilira-408d3fc46eb99fb7",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f3e432036a0ef2478d7e04cf",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:19:09Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R81)",
+      "sourcesRefs": [
+        "source:e1244bcad579f6d4cfa2c641"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c4dd8f1ae85289ee6d854a16",
+        "surface:bc1889106e8612d4a9f8f279",
+        "surface:b6bacf9499cac4ca77fadd6a",
+        "surface:630768c7f10ec8e6f0f05959",
+        "surface:ec8baa863dd103d48555f3de",
+        "surface:5813fcb16082ed3ac7980326"
+      ],
+      "rationale": "TRYB reserve deposit maximum term and whole-position liquidity horizon are not disclosed. Visually reviewed all six scanned August report pages, reserve/archive disclosures, token terms, help and framework agreement. Bank cash totals are disclosed, not demand/term classification, maturity schedule or withdrawal conditions. Customer platform-balance payment promises do not establish reserve-bank realizability."
+    },
+    {
+      "_order": 1331,
+      "id": "w4-W4C02Bilira-tryb-bilira-cost",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:tryb-bilira:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:20:00Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C02Bilira)",
+      "sourcesRefs": [
+        "source:9aa820c80a58acaef101d41e",
+        "source:015c51125a0ff97f4c891645"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b6bacf9499cac4ca77fadd6a",
+        "surface:1d8cfecedce785812066e49c",
+        "surface:5813fcb16082ed3ac7980326"
+      ],
+      "rationale": "Issuer terms preserve third-party commissions, taxes and transaction charges. The tariff establishes the zero-fee bank-transfer leg only; it does not quantify holder gas, conversion applicability or total same-notional redemption cost. Preserve documentedVariableFee, never fixedFee(0)."
+    },
+    {
+      "_order": 2270,
+      "id": "r4-20261124-tryb-bilira-exit-capacity",
+      "assetId": "tryb-bilira",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:tryb-bilira:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:b51bc5efd2fd600c8339af5b",
+        "source:5ee832f573bb5adf683faeab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b6bacf9499cac4ca77fadd6a",
+        "surface:630768c7f10ec8e6f0f05959",
+        "surface:5813fcb16082ed3ac7980326",
+        "surface:1d8cfecedce785812066e49c"
+      ],
+      "rationale": "No numeric same-notional executable redemption capacity, daily TRYB throughput cap, or committed liquidity buffer floor is published by BiLira. The TRYB Terms of Use (last edited 2026-11-08, Sections 3.8, 3.13, 3.15-3.16) establish an eventual 1:1 TRY conversion right through the Platform alongside broad discretionary prohibition/blacklisting powers, and defer unaddressed operational terms to the Framework Agreement. The BiLira Framework Agreement provides that Turkish Lira withdrawal requests are processed on the same day \"subject to FAST transaction limits and cash balance remuneration rules\" without publishing a fixed numeric redemption capacity bound, daily aggregate limit, or funded payout commitment."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 562,
+      "id": "source:e1244bcad579f6d4cfa2c641",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/65155e6286e1f178882ebc7e/6a8569b8840c2c64559e3c4a_TRYB_Guvence_Raporu_082026_ENG.pdf",
+        "observedAt": "2026-10-03T23:10:13Z",
+        "datumAsOf": "2026-08-17",
+        "location": "Scanned PDF page 5, reserve-account criterion 2",
+        "excerpt": "Turkish Lira held in custody accounts are the total balances in accounts held by the Company at federally insured TL depository institutions on behalf of the TRYb holders at the Report Date and Time.",
+        "assertion": "The complete scanned report discloses bank balances, but no bank-deposit maturity maximum or whole-position withdrawal horizon."
+      }
+    },
+    {
+      "_order": 1492,
+      "id": "source:9aa820c80a58acaef101d41e",
+      "value": {
+        "url": "https://www.bilira.co/en/legal-information/tryb-terms-of-use",
+        "observedAt": "2026-10-09T14:20:00Z",
+        "datumAsOf": null,
+        "location": "TRYB Terms of Use clause 3.8",
+        "excerpt": "the ultimate cost of one (1) TRYB to the Customer may differ due to the commission, tax or transaction fees charged by third-party organisations",
+        "assertion": "Parity and issuer-platform bank-transfer fee do not provide a complete holder-route cost or upper bound."
+      }
+    },
+    {
+      "_order": 1493,
+      "id": "source:015c51125a0ff97f4c891645",
+      "value": {
+        "url": "https://kripto.bilira.co/komisyonlar-ve-ucretler/ucretler",
+        "observedAt": "2026-10-09T14:20:00Z",
+        "datumAsOf": null,
+        "location": "Rendered Yatırma / Çekme table and explanatory bullets",
+        "excerpt": "Banka Transferi; Ücretsiz; Ücretsiz. Kripto çekim ücretleri ağ yoğunluğuna göre dinamik değişmekte olup, çekim yapılacak kripto varlık cinsinden anlık olarak hesaplanmaktadır.",
+        "assertion": "Bank transfers are free; cryptocurrency withdrawal costs vary dynamically. No complete TRYB-to-bank-TRY same-notional cost ceiling is published."
+      }
+    },
+    {
+      "_order": 3194,
+      "id": "source:b51bc5efd2fd600c8339af5b",
+      "value": {
+        "url": "https://www.bilira.co/en/legal-information/tryb-terms-of-use",
+        "observedAt": "2026-11-24T08:34:20Z",
+        "datumAsOf": "2026-11-08",
+        "location": "TRYB Terms of Use (Last edited: 2026-11-08), Sections 3.8, 3.13, and 3.16",
+        "excerpt": "3.8. The Company undertakes that you can always purchase: one (1) TRYB in exchange for one (1) TRY; and convert one (1) TRYB into one (1) TRY through the Platform. ... 3.13. The Company reserves and maintains the right, when it deems necessary, to prohibit: sending, receiving, transferring, swapping, purchasing, redeeming ... 3.16. in the absence of any specific provision in these Terms in relation to a specified situation, the provisions of the Framework Agreement shall apply.",
+        "assertion": "The TRYB Terms of Use establish an eventual 1:1 TRY conversion right and broad prohibition powers without publishing any numeric redemption capacity bound, daily cap, or funded buffer."
+      }
+    },
+    {
+      "_order": 3195,
+      "id": "source:5ee832f573bb5adf683faeab",
+      "value": {
+        "url": "https://www.bilira.co/en/legal-information/framework-agreement",
+        "observedAt": "2026-11-24T08:43:20Z",
+        "datumAsOf": null,
+        "location": "BiLira Framework Agreement — Turkish Lira deposits and withdrawals",
+        "excerpt": "Turkish Lira withdrawal requests shall be processed on the same day, subject to FAST transaction limits and cash balance remuneration rules. ... The Platform shall not be liable for delays occurring outside its control in Turkish lira and crypto asset deposits and withdrawals.",
+        "assertion": "The Framework Agreement subjects TRY withdrawals to external FAST transaction limits and disclaims third-party delays without publishing a numeric TRYB redemption capacity floor or aggregate daily ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1480,
+      "id": "surface:c4dd8f1ae85289ee6d854a16",
+      "value": "https://www.bilira.co/en/audit-reports"
+    },
+    {
+      "_order": 1481,
+      "id": "surface:bc1889106e8612d4a9f8f279",
+      "value": "https://cdn.prod.website-files.com/65155e6286e1f178882ebc7e/6a8569b8840c2c64559e3c4a_TRYB_Guvence_Raporu_082026_ENG.pdf"
+    },
+    {
+      "_order": 1482,
+      "id": "surface:b6bacf9499cac4ca77fadd6a",
+      "value": "https://www.bilira.co/en/legal-information/tryb-terms-of-use"
+    },
+    {
+      "_order": 1483,
+      "id": "surface:630768c7f10ec8e6f0f05959",
+      "value": "https://www.bilira.co/en/legal-information/framework-agreement"
+    },
+    {
+      "_order": 1484,
+      "id": "surface:ec8baa863dd103d48555f3de",
+      "value": "https://cs.bilira.co/hc/bilira-kripto-yardim-merkezi/articles/1746700110-what-is-tryb-where-can-tryb-be-used"
+    },
+    {
+      "_order": 1485,
+      "id": "surface:5813fcb16082ed3ac7980326",
+      "value": "https://www.bilira.co/en/product/tryb-stablecoin"
+    },
+    {
+      "_order": 2793,
+      "id": "surface:1d8cfecedce785812066e49c",
+      "value": "https://kripto.bilira.co/komisyonlar-ve-ucretler/ucretler"
+    }
+  ]
+}

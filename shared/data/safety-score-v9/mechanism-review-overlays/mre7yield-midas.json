@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 325,
+      "assetId": "mre7yield-midas",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Midas mRe7YIELD product page",
+          "url": "https://midas.app/mre7yield"
+        },
+        {
+          "label": "Midas docs llms index (transparency/risk entries listed; body CF-walled)",
+          "url": "https://docs.midas.app/llms.txt"
+        },
+        {
+          "label": "CoinGecko product listing",
+          "url": "https://www.coingecko.com/en/coins/midas-mre7yield"
+        },
+        {
+          "label": "Midas mRe7YIELD Final Terms dated 18 February / 17 July 2025",
+          "url": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media"
+        },
+        {
+          "label": "Midas Issuance & Redemption (instant mode and 1-7 business-day standard queue)",
+          "url": "https://midas-docs.gitbook.io/midas-docs/how-does-it-work/issuance-and-redemption"
+        }
+      ],
+      "notes": "mRe7YIELD: binding Final Terms name Re7 Liquidity Fund collateral but no Security Agent, and holder claims are qualified subordinated; lossAbsorption remains weak on affirmative legal evidence. Source-scoped correction: venueAndCustody was weak solely because Custodian and Security Agent are n/a with no product-specific account-control evidence. Those clauses do not measure operational custody deficiency; this component is unavailable without favorable quality or renewal of the original August 8 review start. unwindCapacity retains limited contractual/operational posture; hedge reconciliation, funding stress, margin/liquidation and all required metrics remain unavailable.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "mRe7YIELD is a Midas NAV liquid-yield token tracking a market-neutral/manager strategy. No reconciled hedge notional or net-delta inventory is public. Searched: midas.app product page, docs.midas.app llms-listed transparency/risk pages (HTTP 403 Cloudflare at write time), CoinGecko listing. Do not invent policy-1 coverage.",
+          "sourceUrl": "https://midas.app/mre7yield"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "No product-specific published excess-margin or overcollateralization figure (NAV feed is not excess collateral). Same search surfaces; Midas risk-monitoring docs CF-blocked.",
+          "sourceUrl": "https://docs.midas.app/llms.txt"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Metric applies to the market-neutral strategy. The recovered product-specific Final Terms identify Re7 Liquidity Fund as Collateral but list Custodian and Security Agent as n/a, and they publish no insurance fund, junior tranche, funded reserve, or other quantified first-loss pool relative to token supply. The qualified-subordinated holder claim and absent security-agent layer are affirmative adverse evidence for the weak lossAbsorption component; they do not establish a numeric lossAbsorptionShare, so no zero is inferred.",
+          "sourceUrl": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited mRe7YIELD Final Terms name Re7 Liquidity Fund collateral and mark Custodian and Security Agent n/a. They establish legal claim scope but do not measure operational custody deficiency or account-control failure. The prior weak quality inferred a deficiency from absent account-control disclosure. Current whole-book custody controls remain unestablished; retain unavailable without favorable quality or renewal of the original review start.",
+          "sourceUrl": "https://2732961456-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FsPjk0ggBxEJCCnVFFkDR%2Fuploads%2FYUqswmPoBMklqxjG6bwA%2FMidas_Final_Terms_mRE7YIELD_Update_2025.pdf?alt=media"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The mRe7YIELD product page, transparency/risk index, Final Terms, and redemption documentation publish no current position inventory, hedge notionals, net delta, or independent hedge reconciliation.",
+          "sourceUrl": "https://midas.app/mre7yield"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed mRe7YIELD disclosures publish no quantified funding/basis stress scenario, tolerance, historical stress result, or independently tested adverse-funding control.",
+          "sourceUrl": "https://docs.midas.app/llms.txt"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed mRe7YIELD disclosures publish no venue margin balances, maintenance requirements, liquidation thresholds, distance-to-liquidation, or tested closeout capacity.",
+          "sourceUrl": "https://docs.midas.app/llms.txt"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

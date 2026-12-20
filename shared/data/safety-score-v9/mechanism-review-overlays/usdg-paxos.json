@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 26,
+      "assetId": "usdg-paxos",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Paxos stablecoin terms (USDG issuer routing, holder claims, and segregated custodial accounts)",
+          "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+        },
+        {
+          "label": "Paxos USDG EU whitepaper (EU holder priority, insolvency treatment, and custodian-insolvency segregation)",
+          "url": "https://www.paxos.com/terms-and-conditions/usdg-eu-whitepaper"
+        },
+        {
+          "label": "KPMG USDG Redemption Assets Report for May 2026 (itemized unencumbered reserves across two Singapore banks and a qualified custodian)",
+          "url": "https://framerusercontent.com/assets/o61pz3wuO4LmxEuDTUxmINc09qc.pdf"
+        }
+      ],
+      "notes": "Paxos's USD Stablecoin Terms (re-read 2026-07-20, last modified June 30, 2026) route USDG issuance between MAS-licensed Paxos Digital Singapore and FIN-FSA-licensed Paxos Issuance Europe, state that every token is backed by USD or permitted USD-denominated assets in segregated accounts held 'on behalf of, and for the benefit of' token holders (SS1.1.1, 3.1.2), and bind custody to regulated institutions: for Paxos Digital, financial institutions licensed for custodial services in Singapore by MAS or overseas custodians rated at least A- with a MAS-regulated Singapore branch (SS3.2.1.1); for PIE, credit institutions. The EU MiCA whitepaper (D.3) documents that the segregated reserve accounts are FIN-FSA-authorized, that holders have a legal claim on them with priority over unsecured creditors, and that the accounts are constructed as trust accounts legally segregated from the custodian institution's own funds so a custodian insolvency leaves the reserves free from the custodian's creditors. KPMG's May 2026 reasonable-assurance examination (ISCA standards, report dates May 11 and May 29, 2026) independently itemizes unencumbered redemption assets - cash at two Singapore banks, short-dated U.S. Treasuries at a qualified custodian, government money-market funds - and reconciles them against redeemable tokens outstanding (assets exceeded tokens by 0.10% and 0.25%). This regulator-supervised segregated structure with an examined holder-benefit designation keeps claimAndSegregation at strong. custodyContinuity is newly curated adequate: binding terms fix custodian eligibility and segregation, the whitepaper documents custodian-insolvency protection, and the independent examination verifies multiple banks plus a qualified custodian with unencumbered assets; it is not strong because the report anonymizes the banks ('Bank 1/Bank 2 in Singapore') and the qualified custodian, so custodian identities, provider shares, and replacement or succession arrangements were NOT established. No evidence of a reserve-wide no-rehypothecation covenant beyond the report's unencumbered-asset criteria and the repo no-repledge clause was found.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

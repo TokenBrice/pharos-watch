@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 145,
+      "assetId": "fusd-freedom-dollar",
+      "archetype": "algorithmic",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Freedom Dollar white paper (ZANO-only reserve in a publicly auditable staked wallet, overcollateralized minting, decentralized market-maker bots defending the $1 target on the Zano DEX, no oracle or liquidation engine; re-checked 2026-07-27 — still no emergency-recovery, shutdown, or loss-recovery waterfall disclosure)",
+          "url": "https://www.freedomdollar.com/pdf/%5BEnglish%5DWhite-paper.pdf"
+        },
+        {
+          "label": "Freedom Dollar homepage real-time reserves panel (CIRCULATING TOKENS 7.4M; MINTED TOKENS 11.4M; PUBLIC RESERVES $11,115,334.03 = $8.859 x 1,254,693.99 ZANO; separately $4,000,001 uncirculated reserve-held fUSD; COVERAGE RATIO 1.50x; panel self-reports Last updated 7/27/2026 10:50:04 PM), fetched 2026-07-27",
+          "url": "https://freedomdollar.com/"
+        },
+        {
+          "label": "Freedom Dollar verify-reserves page (published view-only Zano tracking seed for independent reserve-balance verification)",
+          "url": "https://freedomdollar.com/verify-reserves"
+        },
+        {
+          "label": "Zano public daemon RPC getinfo/get_asset_info (fUSD current_supply read at height 3790223)",
+          "url": "https://node.zano.org/json_rpc"
+        },
+        {
+          "label": "Freedom Dollar legal disclosure (no entity, state, or bank guarantees fUSD; users accept full risk; no central entity is responsible for protocol operation; no third-party recovery), fetched 2026-07-29",
+          "url": "https://www.freedomdollar.com/en/legal"
+        },
+        {
+          "label": "Freedom Dollar FAQ (generic undercollateralized-position liquidation claim, retained only as an unresolved contradiction rather than implementation evidence), fetched 2026-07-29",
+          "url": "https://www.freedomdollar.com/en/faq"
+        }
+      ],
+      "notes": "Historical measurement retained without renewal: the issuer panel fetched 2026-07-27T22:54Z reported 11.4M minted fUSD, 7.4M circulating, 1,254,693.99 ZANO at $8.859 worth $11,115,334.03, and separately 4,000,001 reserve-held fUSD. At Zano height 3790223, bracketed 2026-07-27T22:56:51Z, get_asset_info returned 114,000,000,000 base units with four decimals and the previously reviewed owner key 497d6b7acd06401c59b2d52a3967968e8ca507a25f80e44d2bb4b5f8a348c7c1. The historical contractionCapacityRatio remains 1.502072: disclosed ZANO value divided by 7,399,999 externally circulating fUSD. It is neither a current reserve ratio nor executable redemption capacity. Source-scoped correction: the former 0.735368/0.264632 backing-share split incorrectly added unissued self-held fUSD to exogenous ZANO collateral at a dollar face value. The cited white paper establishes ZANO as the backing category; the fUSD reserve inventory is uncirculated own supply, not an independent reserve asset or a reflexive collateral contribution. Correct only that category split to exogenousBackingShare 1 and reflexiveBackingShare 0. This does not change the historical reserve amount, coverage ratio, assurance or component grades, establish current solvency, or renew any pin/review start. The reserve ZANO balance remains issuer-reported: the published view-only tracking seed permits independent wallet verification, but the original measurement did not run that wallet software. The white paper describes near-dollar ZANO market-maker orders; consensus-level issuance is controlled by the asset-owner key rather than collateral-enforcing code. contractionCapacity, confidenceAndIncentives and oracleAndControlAssumptions retain limited quality. The FAQ's generic liquidation claim supplies no deployed trigger/controller, parameters, runbook or activation evidence and conflicts with the reviewed architecture. Legal recovery wording concerns self-custody/key loss, and its no-guarantee/full-risk disclaimers establish no protocol-loss allocation, funded backstop, recapitalization or holder waterfall. emergencyRecovery and lossRecovery remain reviewed unavailable. All analogous historical inputs, contractionCapacityRatio and the August 8 review start are unchanged.",
+      "metrics": {
+        "exogenousBackingShare": 1,
+        "reflexiveBackingShare": 0,
+        "contractionCapacityRatio": 1.502072
+      },
+      "analogousMetrics": {
+        "zanoReserveUsd": 11115334.03,
+        "reserveHeldFusd": 4000001,
+        "circulatingFusd": 7399999,
+        "mintedFusd": 11400000
+      },
+      "components": {
+        "contractionCapacity": {
+          "quality": "limited"
+        },
+        "confidenceAndIncentives": {
+          "quality": "limited"
+        },
+        "oracleAndControlAssumptions": {
+          "quality": "limited"
+        },
+        "emergencyRecovery": {
+          "applicability": "unavailable",
+          "rationale": "The current FAQ generically claims liquidation below a collateral threshold but provides no deployed implementation, trigger/controller, parameters, runbook, or activation evidence and conflicts with the preserved no-liquidation-engine architecture.",
+          "sourceUrl": "https://www.freedomdollar.com/en/faq"
+        },
+        "lossRecovery": {
+          "applicability": "unavailable",
+          "rationale": "The legal page's recovery language is self-custody/key-loss context and its general no-guarantee/full-risk disclaimers do not affirmatively allocate protocol peg losses or specify a backstop, recapitalization route, or holder waterfall.",
+          "sourceUrl": "https://www.freedomdollar.com/en/legal"
+        }
+      }
+    }
+  ]
+}

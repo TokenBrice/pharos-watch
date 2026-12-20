@@ -1,0 +1,54 @@
+{
+  "overlays": [
+    {
+      "_order": 71,
+      "assetId": "cadc-cad-coin",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Loon CADC terms (CADC Trust, Odyssey trustee, ATB reserve account, and redemption)",
+          "url": "https://loon.finance/terms-of-service/"
+        },
+        {
+          "label": "Loon CADC transparency and May 2026 independent attestation index",
+          "url": "https://loon.finance/transparency/"
+        },
+        {
+          "label": "Loon attestations API (June 2026 ATB bank confirmation and HDCPA auditor identity)",
+          "url": "https://loon.finance/api/attestations"
+        }
+      ],
+      "notes": "Loon's February 2026 terms make eligible holders beneficiaries of the CADC Trust, name Odyssey Trust as trustee and ATB Financial as custodian of a segregated reserve account, and provide a qualified-holder redemption route. The May 2026 independent attestation series reconciles reserves and supply, supporting adequate claim and segregation. Strong is not warranted because the reviewed sources do not show prudential supervision and the full trust indenture is not public. Custodian/trustee changes are permitted, while direct no-orphan, non-rehypothecation, and failure-recovery evidence was not established, so custody continuity remains uncurated. 2026-07-20 follow-up: Loon's transparency series now runs monthly through June 2026, and each published artifact is an ATB Financial bank confirmation procured by HDCPA Professional Corporation (June 30, 2026: CAD 1,813,742.40 in a Business Growth Plus account of client PayTrie AB Inc) — third-party bank evidence of the reserve balance with the supply reconciliation presented by the issuer, supporting limited assurance and reconciliation. The February 2026 terms name Odyssey Trust Company as trustee and ATB Financial as custodian of the segregated trust Reserve Account and document trustee and custodian replacement powers, and the monthly bank confirmations verify the ATB account, supporting adequate custody continuity. The trust indenture remains unpublished, the confirmed account's trust titling is not visible on the bank form, and non-rehypothecation and bank-failure recovery terms were not established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. Retrieved and visually reviewed 2026-10-20: the newest issuer-indexed September 30 ATB bank confirmation states CAD 1,824,204.09 for PayTrie AB Inc but contains no CADC supply denominator, assets-to-token-liabilities comparison or accountant opinion; requesting-accountant details are blank. The API's HDCPA label and the issuer's monthly-attestation marketing do not establish the reconciliation described in the older notes. The public transparency page still shows a June ratio without a reproducible current matching denominator. Preserve the bank balance as composition evidence; current whole-liability assurance remains unestablished, not measured weakness.",
+          "sourceUrl": "https://loon.finance/api/attestations",
+          "review": {
+            "reviewedAt": "2026-10-20",
+            "reviewer": "C06 bottom-up refinement 2026-10-21",
+            "rationale": "Correct only unsupported assurance/reconciliation credit using the actual September bank-confirmation artifact. Original July 20 overlay start and sibling legal/custody reviews remain unchanged; no current financial-attestation or reserve-shortfall claim is made.",
+            "sources": [
+              {
+                "label": "Loon issuer API, September bank confirmation uploaded 2026-10-20T17:58:10.609Z; retrieved 2026-10-20",
+                "url": "https://loon.finance/api/attestations"
+              },
+              {
+                "label": "Loon transparency page, current matching liability denominator unavailable; retrieved 2026-10-20",
+                "url": "https://loon.finance/transparency/"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

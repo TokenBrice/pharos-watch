@@ -1,0 +1,932 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 211,
+      "reviewId": "i01boldb-lusd-liquity-0be6c8e75c51ee02ac34-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "scroll:0xedeabc3a1e7d21fe835ffa6f83a710c70bb1a051",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1697031385,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7e4b2d9a8b10684d94259050",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:04335e9d82172054b4b0d022",
+        "surface:888fc9abcecfdc4f4740f6ab"
+      ],
+      "sourcesRefs": [
+        "source:aaa71f91908bdacb39913244",
+        "source:3c32e740a663e4053357d3eb",
+        "source:96d793b8d86f87257a1be7ab",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:84c16d9982e025640469d16f",
+        "source:4d2ad570ec622212608d3345",
+        "source:8350e4b30f8c15b12eab715e",
+        "source:51338fae037f25e5628dc2ec",
+        "source:96c14be679277ea5dfb73f2e",
+        "source:a84f425dc81e1f992432bac7",
+        "source:fb2a07425c66002ec69769ea",
+        "source:224e791e2ff8b25fb4677ce3"
+      ]
+    },
+    {
+      "_order": 212,
+      "reviewId": "i01boldb-lusd-liquity-971a31a58e809c4c815c-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x368181499736d0c0cc614dbb145e2ec1ac86b8c6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1698914861,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7e4b2d9a8b10684d94259050",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:68b1d4b9b3828f29886db73b",
+        "surface:a87f5bd1147b2893dd7dc9b0"
+      ],
+      "sourcesRefs": [
+        "source:3c32e740a663e4053357d3eb",
+        "source:466dd1abe94ec0fef212722b",
+        "source:308ce54c8f7202a672741d47",
+        "source:483c0d44d6de0f0f732f7905",
+        "source:d8555aeaf95bd54c9aad290a",
+        "source:d07dfcf0eb820a24c7a22074",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:420eb5055157a46f226a7b8a",
+        "source:fb2a07425c66002ec69769ea",
+        "source:224e791e2ff8b25fb4677ce3"
+      ]
+    },
+    {
+      "_order": 213,
+      "reviewId": "i01boldb-lusd-liquity-e563ab26dd8e63e089a9-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x23001f892c0c82b79303edc9b9033cd190bb21c7",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1619585996,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7e4b2d9a8b10684d94259050",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:784b940c282afab3538fb73a",
+        "surface:0b0cc0264d79deccdeb55718"
+      ],
+      "sourcesRefs": [
+        "source:3c32e740a663e4053357d3eb",
+        "source:ac4e1620a3b965388f758c0d",
+        "source:c7c40d6623bc2ce393c1c8ce",
+        "source:229685ecfbc8a6c912d0d21a",
+        "source:6c3bf215dda293a416e4cb43",
+        "source:3865d65cc799a05a0321c98e",
+        "source:cceb0c38c2092937002f94cf",
+        "source:eaff323a83dc4ce9df34e19a",
+        "source:956d61857f4d52668abeb79a",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:fb2a07425c66002ec69769ea",
+        "source:224e791e2ff8b25fb4677ce3"
+      ]
+    },
+    {
+      "_order": 481,
+      "reviewId": "j02usd3-lusd-liquity-0e53630948ea92d972dd-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x93b346b6bc2548da6a1e7d98e9a421b42541425b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J02USD3)",
+      "windowStartSec": 1617580800,
+      "windowEndSec": 1791704438,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01b5da566f66150b032e197c",
+        "surface:aa13173c01422bf0bbce0346",
+        "surface:9c82838f9ca5fb873e4210cd"
+      ],
+      "sourcesRefs": [
+        "source:57860ecf414a66ffa51764d6",
+        "source:d630ae550d533a377da004eb",
+        "source:4b75554cf8e631c641cd45e7",
+        "source:e4e840b4796db8db078ff2fd",
+        "source:1f9fb0f884998ca968415972",
+        "source:e5227cdcdd870bea64a35a5a",
+        "source:6e0e42de9f967696c396d4fd",
+        "source:d93f5ccc11cf18413a1dac23",
+        "source:f7ab4a026c7d59d44bcf63b3",
+        "source:becfe10227d12af6e7920c32",
+        "source:0346a6d5def541a35c95076b",
+        "source:1d3f93063001905dcca77555",
+        "source:bdcc1e3826db4615f6f94b67"
+      ]
+    },
+    {
+      "_order": 482,
+      "reviewId": "j02usd3-lusd-liquity-5b06187e08f3d531c8a4-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xc40f949f8a4e094d1b49a23ea9241d289b7b2819",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J02USD3)",
+      "windowStartSec": 1617580800,
+      "windowEndSec": 1791704438,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01b5da566f66150b032e197c",
+        "surface:ae3520103638f1c4422a1406",
+        "surface:9c82838f9ca5fb873e4210cd"
+      ],
+      "sourcesRefs": [
+        "source:767eebd8defeaa109f6a1aa4",
+        "source:57860ecf414a66ffa51764d6",
+        "source:b32c1a4c4e3a712f5cb8a205",
+        "source:f992c5209e9f792db24bf867",
+        "source:89506b7f2efd1c30a53df360",
+        "source:c109e6990f20828419fa3b30",
+        "source:f7ab4a026c7d59d44bcf63b3",
+        "source:dc87cde47f698a698ff89dbc",
+        "source:b5e1f7aaf48ccc5216ecda78",
+        "source:0346a6d5def541a35c95076b",
+        "source:1d3f93063001905dcca77555",
+        "source:bc977c66b7852d44e82b7b84"
+      ]
+    },
+    {
+      "_order": 483,
+      "reviewId": "j02usd3-lusd-liquity-8d1b503f2a1acbdb7072-20261011",
+      "assetId": "lusd-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0x503234f203fc7eb888eec8513210612a43cf6115",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J02USD3)",
+      "windowStartSec": 1681490893,
+      "windowEndSec": 1791704438,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01b5da566f66150b032e197c",
+        "surface:ed799cf10f7daa76fa4fd7b6",
+        "surface:9c82838f9ca5fb873e4210cd"
+      ],
+      "sourcesRefs": [
+        "source:11a70cef58bc3d11bb61bcc9",
+        "source:57860ecf414a66ffa51764d6",
+        "source:dead85ced5a11640923c98ad",
+        "source:20c74f02794ed9f82c30a21d",
+        "source:12af5b06aa0c9699ab81bed5",
+        "source:8b9300384a32a5fe3a2ddf94",
+        "source:2992d1b5b8abfbe4720b245b",
+        "source:5a49ff64418a44eb142c7225",
+        "source:81b1bb8d220bdf481c92b810",
+        "source:f7ab4a026c7d59d44bcf63b3",
+        "source:0346a6d5def541a35c95076b",
+        "source:b3d53729c3b816b0f1440e17",
+        "source:9a404d433c02bf8d3e5523f0"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 949,
+      "id": "source:aaa71f91908bdacb39913244",
+      "value": {
+        "label": "Pinned exact Scroll messenger and LUSD mapping",
+        "url": "https://api-scroll-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:36:06.535Z",
+        "location": "I01BOLDb-lusd-scroll-emergency-state.json",
+        "excerpt": "Block35329950 hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc timestamp2026-10-10T11:18:46Z: L2 messenger paused=false; gateway getL1ERC20Address(exactLUSD)=0x5f98805a4e8be255a32880fdec7f6728c6568ba0. Current snapshot only; original observation preserved."
+      }
+    },
+    {
+      "_order": 950,
+      "id": "source:96d793b8d86f87257a1be7ab",
+      "value": {
+        "label": "Scroll April2025 preventive pause and patched resumption",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2025-04-25/666",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Overview; Impact Assessment; Timeline",
+        "excerpt": "SecurityCouncil says EnforcedTxGateway paused and funds secured before anyone exploited the issue. April25 fix and unpause executed. Potential arbitrary ERC20 mint is not a realized exact LUSD supply-integrity failure. Resolved precautionary response is explicitly retained."
+      }
+    },
+    {
+      "_order": 951,
+      "id": "source:84c16d9982e025640469d16f",
+      "value": {
+        "label": "Exact Scroll gateway displayed events",
+        "url": "https://scrollscan.com/api/v2/addresses/0xe2b4795039517653c5ae8c2a9bfdd783b48f447a/logs",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Returned emitted-log page",
+        "excerpt": "Bounded FinalizeDepositERC20 at35317369 and WithdrawERC20 at35317098 are other token pairs, not LUSD amounts."
+      }
+    },
+    {
+      "_order": 952,
+      "id": "source:4d2ad570ec622212608d3345",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://scrollscan.com/api/v2/addresses/0xedeabc3a1e7d21fe835ffa6f83a710c70bb1a051/logs",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Exact displayed LUSD logs show bounded Approval/Transfer; exact gateway displays FinalizeDepositERC20/WithdrawERC20 for other token pairs, not LUSD flow proof. Verified token/gateway ABIs expose no direct pause/rate-limit getter; separate exact L2ScrollMessenger does expose paused(). Retained pinned read messenger0x781e90f1c8fc4611c9b7497c3b47f99ef6969cbc paused=false and exact gateway L1 token mapping equals Ethereum LUSD at35329950, hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc, 2026-10-10T11:18:46Z. April2025 EnforcedTxGateway pause was preventive before exploitation and patched/unpaused April25 per primary report; not a realized exact LUSD failure. No lifetime census or global current L1 emergency-state certification."
+      }
+    },
+    {
+      "_order": 953,
+      "id": "source:8350e4b30f8c15b12eab715e",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://scrollscan.com/api/v2/transactions/0x0a905a1d2b04d46a7a361d8892305ea269a82378f59106bda7726e40c7a112ef",
+        "observedAt": "2026-10-11T01:49:44.954Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2023-10-11T13:36:25.000Z; windowStartSec1697031385. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 954,
+      "id": "source:51338fae037f25e5628dc2ec",
+      "value": {
+        "label": "Exact Scroll canonical gateway implementation ABI",
+        "url": "https://scrollscan.com/api?module=contract&action=getabi&address=0x3ffe801a43D25d0288683237A848e14f73a226f0",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI; resolved exact proxy implementation",
+        "excerpt": "L2StandardERC20Gateway: token mappings/counterpart/messenger/router/tokenFactory/owner; no direct pause/rate-limit getter."
+      }
+    },
+    {
+      "_order": 955,
+      "id": "source:96c14be679277ea5dfb73f2e",
+      "value": {
+        "label": "Exact Scroll messenger exposed emergency getter",
+        "url": "https://scrollscan.com/api?module=contract&action=getabi&address=0x6fa66EeD8e8086f4c77204B5484D26F4e9AB7772",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI",
+        "excerpt": "Verified L2ScrollMessenger implementation exposes paused() and setPause(bool)."
+      }
+    },
+    {
+      "_order": 956,
+      "id": "source:a84f425dc81e1f992432bac7",
+      "value": {
+        "label": "Exact Scroll LUSD implementation ABI",
+        "url": "https://scrollscan.com/api?module=contract&action=getabi&address=0xC7d86908ccf644Db7C69437D5852CedBC1aD3f69",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI; exact clone implementation",
+        "excerpt": "Exact clone resolves to ScrollStandardERC20: gateway/counterpart/mint/burn, no pause/rate-limit getter."
+      }
+    },
+    {
+      "_order": 957,
+      "id": "source:fb2a07425c66002ec69769ea",
+      "value": {
+        "label": "Liquity V1 issuer announcements",
+        "url": "https://www.liquity.org/blog-v1",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Liquity V1 displayed announcements archive",
+        "excerpt": "Displayed LUSD issuer announcements and targeted asset/rail/chain incident/exploit/pause search reviewed. No exact-control bridge-failure disclosure found; indexed coverage is bounded."
+      }
+    },
+    {
+      "_order": 958,
+      "id": "source:224e791e2ff8b25fb4677ce3",
+      "value": {
+        "label": "Liquity Tellor incident scope",
+        "url": "https://www.liquity.org/blog/tellor-issue-and-fix",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Was this ever exploited?; Nature of the fix",
+        "excerpt": "Issuer says the Tellor fallback exploit was on the ETHW fork, not Ethereum mainnet; mainnet fallback vulnerability fixed. It is not the packet bridge deployment or evidence of its mint/backing failure."
+      }
+    },
+    {
+      "_order": 959,
+      "id": "source:466dd1abe94ec0fef212722b",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x368181499736d0c0cc614dbb145e2ec1ac86b8c6/logs",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Exact LUSD token displayed bounded Approval/Transfer logs; exact L2StandardBridge displayed ETHBridgeFinalized/DepositFinalized logs (those bridge examples are other assets, not LUSD flows). Verified token and resolved bridge-implementation ABI have no pause/frozen/emergency/rate-limit getter. Historical paused() attempt reverted and is not false; no fabricated state used. No claim of external/global chain-wide pause-state completeness. Known Oct9 bridge proposal stall is resolved at19:15UTC with no reported LUSD mint/backing failure. This is practical no-known-incident, not lifetime absence."
+      }
+    },
+    {
+      "_order": 960,
+      "id": "source:308ce54c8f7202a672741d47",
+      "value": {
+        "label": "Exact Base bridge displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x4200000000000000000000000000000000000010/logs",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Returned bounded emitted-log page",
+        "excerpt": "Bounded decoded ETHBridgeFinalized and DepositFinalized at52453911; sampled pair is native ETH, not LUSD. No lifetime claim."
+      }
+    },
+    {
+      "_order": 961,
+      "id": "source:483c0d44d6de0f0f732f7905",
+      "value": {
+        "label": "Exact Base LUSD verified ABI",
+        "url": "https://base.blockscout.com/api?module=contract&action=getabi&address=0x368181499736d0c0cc614dbb145e2ec1ac86b8c6",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI function names",
+        "excerpt": "Verified OptimismMintableERC20 exposes BRIDGE/REMOTE_TOKEN and bridge-only mint/burn, no pause/rate-limit getter."
+      }
+    },
+    {
+      "_order": 962,
+      "id": "source:d8555aeaf95bd54c9aad290a",
+      "value": {
+        "label": "Exact Base L2 bridge verified implementation ABI",
+        "url": "https://base.blockscout.com/api?module=contract&action=getabi&address=0xC0d3c0d3c0D3c0d3C0D3c0D3C0D3c0D3C0D30010",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Resolved implementation complete ABI",
+        "excerpt": "Proxy resolved to L2StandardBridge; verified implementation has messenger/otherBridge/deposits and bridge methods, no direct pause/rate-limit getter. Recovered reverted call is not an admitted value."
+      }
+    },
+    {
+      "_order": 963,
+      "id": "source:d07dfcf0eb820a24c7a22074",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://basescan.org/tx/0x7148de4cfcb03469e313977a7ab123e8618d9a53b1882e733b97e7cc66966974",
+        "observedAt": "2026-10-11T01:55:26.894Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2023-11-02T08:47:41.000Z; windowStartSec1698914861. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 964,
+      "id": "source:420eb5055157a46f226a7b8a",
+      "value": {
+        "label": "Base October9 bridge proposal-stall disposition",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Resolved/Monitoring/Investigating",
+        "excerpt": "Slowed in-flight withdrawals from proposal stall; proposals resumed and incident resolved October9 2026 at19:15UTC. No exact LUSD mint corruption or backing loss reported. Resolved availability context is disclosed, not erased."
+      }
+    },
+    {
+      "_order": 965,
+      "id": "source:ac4e1620a3b965388f758c0d",
+      "value": {
+        "label": "Polygon PoS bridge-outage remediation",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Actions Taken",
+        "excerpt": "March2022 state-sync outage stopped bridges; release remediation restored mainnet, active bridges, web-wallet deposits and normal checkpoints. No exact LUSD mint/backing loss reported."
+      }
+    },
+    {
+      "_order": 966,
+      "id": "source:c7c40d6623bc2ce393c1c8ce",
+      "value": {
+        "label": "Polygon native MRC20 vulnerability primary discloser",
+        "url": "https://immunefi.com/blog/bug-fix-reviews/polygon-lack-of-balance-check-bugfix-review-2-2m-bounty/",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Summary; Vulnerability Analysis; Vulnerability Fix",
+        "excerpt": "December2021 theft/vulnerability is MATIC gas-token MRC20 transferWithSig/genesis contract; fix removes transferWithSig. This is a different component from LUSD UChildERC20 and ChildChainManager."
+      }
+    },
+    {
+      "_order": 967,
+      "id": "source:229685ecfbc8a6c912d0d21a",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x23001f892c0c82b79303edc9b9033cd190bb21c7/logs",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Exact displayed LUSD proxy logs have bounded Approval/Transfer; manager page has TokenMapped for another token, not LUSD mint evidence. Verified explorer proxy mappings resolve LUSD to UChildERC20 and exact manager to ChildChainManager; both implementation ABIs expose no pause/freeze/emergency/rate-limit getter, so none is falsely read as false. Prior RPC implementation batch failed, contributes no value. Preserve Blockscout manager RootChainManagerProxy label conflict against ChildChainManager implementation/Polygonscan identity. March2022 bridge availability interruption is resolved; December2021 MATIC MRC20 theft and separate Plasma issue are not this LUSD mint controller. No lifetime absence or global bridge-availability certification."
+      }
+    },
+    {
+      "_order": 968,
+      "id": "source:6c3bf215dda293a416e4cb43",
+      "value": {
+        "label": "Exact Polygon child-manager displayed events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa/logs",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Returned emitted-log page",
+        "excerpt": "Bounded TokenMapped at94984960 is another root/child pair, not LUSD flows."
+      }
+    },
+    {
+      "_order": 969,
+      "id": "source:3865d65cc799a05a0321c98e",
+      "value": {
+        "label": "Exact Polygon LUSD resolved implementation ABI",
+        "url": "https://polygon.blockscout.com/api?module=contract&action=getabi&address=0x3f0d16b413E86eBc9630428f463BAc7cE6A02C6a",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI; exact proxy-resolved implementation",
+        "excerpt": "UChildERC20 implementation exposes depositor/admin roles, deposit and ERC20/meta-transaction methods; no pause/rate-limit getter."
+      }
+    },
+    {
+      "_order": 970,
+      "id": "source:cceb0c38c2092937002f94cf",
+      "value": {
+        "label": "Exact Polygon manager resolved implementation ABI",
+        "url": "https://polygon.blockscout.com/api?module=contract&action=getabi&address=0xa40Fc0782bEE28dd2CF8cB4AC2ECdB05C537f1B5",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Complete ABI; exact manager-resolved implementation",
+        "excerpt": "ChildChainManager implementation exposes roles/rootToChildToken/childToRootToken; no pause/rate-limit getter. Blockscout proxy label differs; source implementation and Polygonscan support child-manager identity, not silent normalization."
+      }
+    },
+    {
+      "_order": 971,
+      "id": "source:eaff323a83dc4ce9df34e19a",
+      "value": {
+        "label": "Independent exact Polygon manager identity",
+        "url": "https://polygonscan.com/address/0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa",
+        "observedAt": "2026-10-11T06:09:55Z",
+        "location": "Contract identity and implementation",
+        "excerpt": "Polygon: POS Child Chain Manager Proxy; verified ChildChainManager implementation."
+      }
+    },
+    {
+      "_order": 972,
+      "id": "source:956d61857f4d52668abeb79a",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://polygonscan.com/tx/0x83e1a440fc7138971fd2b9647019e2d9195f17d726c1d5cd4754f940d7f38dea",
+        "observedAt": "2026-10-11T01:55:27.309Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2021-04-28T04:59:56.000Z; windowStartSec1619585996. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 2546,
+      "id": "source:57860ecf414a66ffa51764d6",
+      "value": {
+        "label": "Full DefiLlama incident dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:17:50Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Full1299-row dataset searched for Liquity,LUSD,Reserve,USD3 and rail/chain terms. No Liquity/LUSD entry. Celer cBridge DNS/front-end entry is not an exact contract loss. Chain-only matches were not attributed. Search record retained in research/J02USD3-tracker-search.json."
+      }
+    },
+    {
+      "_order": 2547,
+      "id": "source:d630ae550d533a377da004eb",
+      "value": {
+        "label": "arb-gateway",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x09e9222e96e7b4ae2a407b98d48e330053351eee",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Verified TransparentUpgradeableProxy; current reported L2ERC20Gateway implementation0x1DCf7D03574fbC7C205F41f2e116eE094a652e93."
+      }
+    },
+    {
+      "_order": 2548,
+      "id": "source:4b75554cf8e631c641cd45e7",
+      "value": {
+        "label": "arb-gateway-logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x09e9222e96e7b4ae2a407b98d48e330053351eee/logs",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "First returned rows WithdrawalInitiated/TxToL1 at block513741093,2026-10-11T06:29:45Z and DepositFinalized at513731661. Displayed examples are other assets, not asserted LUSD transfers."
+      }
+    },
+    {
+      "_order": 2549,
+      "id": "source:e4e840b4796db8db078ff2fd",
+      "value": {
+        "label": "arb-token",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x93b346b6bc2548da6a1e7d98e9a421b42541425b",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Verified ClonableBeaconProxy; StandardArbERC20 implementation 0x3f770Ac673856F105b586bb393d122721265aD46; creation hash null, exact first activity unavailable."
+      }
+    },
+    {
+      "_order": 2550,
+      "id": "source:1f9fb0f884998ca968415972",
+      "value": {
+        "label": "arb-token-logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x93b346b6bc2548da6a1e7d98e9a421b42541425b/logs",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "First returned decoded Approval at block513639647,2026-10-10T22:10:54Z tx0x2a3a2797920992df99da60016d1a6cbba119f0cdc24b17446b7a24bb8b2c4124; following returned rows Transfer. First paginated display only, not lifetime absence. Native reader succeeded despite requests403."
+      }
+    },
+    {
+      "_order": 2551,
+      "id": "source:e5227cdcdd870bea64a35a5a",
+      "value": {
+        "label": "arb-gateway-abi",
+        "url": "https://arbitrum.blockscout.com/api?module=contract&action=getabi&address=0x1DCf7D03574fbC7C205F41f2e116eE094a652e93",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Complete returned verified ABI has DepositFinalized/TxToL1/WithdrawalInitiated and transport methods/mappings, no pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 2552,
+      "id": "source:6e0e42de9f967696c396d4fd",
+      "value": {
+        "label": "arb-token-abi",
+        "url": "https://arbitrum.blockscout.com/api?module=contract&action=getabi&address=0x3f770Ac673856F105b586bb393d122721265aD46",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Verified StandardArbERC20 complete returned ABI has no pause/freeze/rate-limit getter; l1Address/l2Gateway, bridgeMint/bridgeBurn and ERC20 methods."
+      }
+    },
+    {
+      "_order": 2553,
+      "id": "source:d93f5ccc11cf18413a1dac23",
+      "value": {
+        "label": "arb-postmortem",
+        "url": "https://raw.githubusercontent.com/ArbitrumFoundation/docs/50ee88b406e6e5f3866b32d147d05a6adb0ab50e/postmortems/15_Dec_2023.md",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "December15,2023 resolved sequencer/feed disruption and gas-pricing deficit; any transaction with successful confirmation eventually processed; no disclosed exact LUSD mint/escrow failure."
+      }
+    },
+    {
+      "_order": 2554,
+      "id": "source:f7ab4a026c7d59d44bcf63b3",
+      "value": {
+        "label": "rekt",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Current incident index inspected along with targeted issuer/rail/chain searches; latest entries Oct8 NEAR Intents and Oct6 Duelbits are distinct deployments, no exact LUSD bridge incident identified."
+      }
+    },
+    {
+      "_order": 2555,
+      "id": "source:becfe10227d12af6e7920c32",
+      "value": {
+        "label": "arb-status",
+        "url": "https://status.arbitrum.io/",
+        "observedAt": "2026-10-11T07:22:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Current displayed Arbitrum One components operational; no notices in displayed last7days. Bounded display, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2556,
+      "id": "source:0346a6d5def541a35c95076b",
+      "value": {
+        "label": "issuer",
+        "url": "https://www.liquity.org/blog-v1",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Displayed issuer V1 announcement index reviewed for LUSD bridge/chain incidents; no exact packet canonical bridge failure found. Limited displayed index, not complete archive."
+      }
+    },
+    {
+      "_order": 2557,
+      "id": "source:1d3f93063001905dcca77555",
+      "value": {
+        "label": "launch",
+        "url": "https://www.liquity.org/blog/liquity-goes-live-on-ethereum-mainnet",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "April5,2021 issuer launch binds native LUSD0x5f98805a4e8be255a32880fdec7f6728c6568ba0. Exact Arbitrum/OP creation unavailable; use issuer date midnight UTC as conservative permitted window fallback, not fabricated deployment creation."
+      }
+    },
+    {
+      "_order": 2558,
+      "id": "source:bdcc1e3826db4615f6f94b67",
+      "value": {
+        "label": "arb-issuer",
+        "url": "https://www.liquity.org/blog/liquitys-lusd-emerges-as-a-growing-force-on-arbitrum",
+        "observedAt": "2026-10-11T07:22:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "April24,2023 issuer announcement binds exact Arbitrum LUSD0x93b346b6bc2548da6a1e7d98e9a421b42541425b to official Arbitrum bridge and native Ethereum LUSD; faster Stargate liquidity route remains separate."
+      }
+    },
+    {
+      "_order": 2559,
+      "id": "source:767eebd8defeaa109f6a1aa4",
+      "value": {
+        "label": "Pinned OP emergency state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:14:44.701Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact bridge paused()=false at block158052013,hash0x869ef648677dda86f65c40b395f7b30830a126ed068d1bebee065aeb12881af1,time2026-10-11T07:13:23Z. Pinned response retained research/J02USD3-lusd-optimism-paused.json."
+      }
+    },
+    {
+      "_order": 2560,
+      "id": "source:b32c1a4c4e3a712f5cb8a205",
+      "value": {
+        "label": "Exact OP bridge implementation",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x4200000000000000000000000000000000000010",
+        "observedAt": "2026-10-11T07:13:44Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact0x4200000000000000000000000000000000000010 bridge resolves current implementation0xAE9ed42f43a3ee45c3A9dEf8ae6B48cBb58Ed1a1."
+      }
+    },
+    {
+      "_order": 2561,
+      "id": "source:f992c5209e9f792db24bf867",
+      "value": {
+        "label": "Exact OP token event display",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xc40f949f8a4e094d1b49a23ea9241d289b7b2819/logs",
+        "observedAt": "2026-10-11T07:13:43Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Returned exact token decoded Transfer/Approval JSON rows; bounded paginated display,not complete historical census."
+      }
+    },
+    {
+      "_order": 2562,
+      "id": "source:89506b7f2efd1c30a53df360",
+      "value": {
+        "label": "Verified current OP bridge ABI",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xAE9ed42f43a3ee45c3A9dEf8ae6B48cBb58Ed1a1",
+        "observedAt": "2026-10-11T07:14:12Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Current exact implementation ABI exposes paused(); getter is queried rather than treating proxy ABI as no-getter."
+      }
+    },
+    {
+      "_order": 2563,
+      "id": "source:c109e6990f20828419fa3b30",
+      "value": {
+        "label": "Verified exact OP token ABI",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xc40f949f8a4e094d1b49a23ea9241d289b7b2819",
+        "observedAt": "2026-10-11T07:13:43Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact token L2StandardERC20 verified ABI has no pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 2564,
+      "id": "source:dc87cde47f698a698ff89dbc",
+      "value": {
+        "label": "op-current-status",
+        "url": "https://status.optimism.io/",
+        "observedAt": "2026-10-11T07:22:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Current displayed deposits/withdrawals/sequencing/batches operational; no notices in displayed last7days. Bounded display, not lifetime absence."
+      }
+    },
+    {
+      "_order": 2565,
+      "id": "source:b5e1f7aaf48ccc5216ecda78",
+      "value": {
+        "label": "op-status",
+        "url": "https://status.optimism.io/cmrazrvph0am30rns9tzwb2oa",
+        "observedAt": "2026-10-11T07:17:56Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "July7,2026 primary postmortem resolved; external nodes/RPC stale about22minutes; no reorg,safe-head/finality violation,or funds at risk."
+      }
+    },
+    {
+      "_order": 2566,
+      "id": "source:bc977c66b7852d44e82b7b84",
+      "value": {
+        "label": "op-issuer",
+        "url": "https://www.liquity.org/blog/lusds-growing-usage-on-optimism",
+        "observedAt": "2026-10-11T07:22:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "June27,2022 issuer announcement describes canonical OP bridging with7day withdrawals and separate Celer liquidity service; no control incident reported."
+      }
+    },
+    {
+      "_order": 2567,
+      "id": "source:11a70cef58bc3d11bb61bcc9",
+      "value": {
+        "label": "Pinned Era emergency and implementation state",
+        "url": "https://api-zksync-era-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:32:09.024Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "At block72427953,hash0x7c4bb36d879b20acb276aa7bfb6d75f812f15ea2e40fd5ed6aee0b5bb700ae21,time2026-10-11T06:12:22Z: system AssetRouter paused=false,NativeTokenVault paused=false,token nativeTokenVault()=0x10004. Separate same-pin batch resolves beacon logic0x05b00ef3489e21e57b3e93a72bc9f59c57bb199b and SharedBridge logic0xcc87d9e8525bc40afc11e79f637e1570d7e5ba46. Retained exact current implementation and emergency JSON batches."
+      }
+    },
+    {
+      "_order": 2568,
+      "id": "source:dead85ced5a11640923c98ad",
+      "value": {
+        "label": "Verified current Era AssetRouter",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x0000000000000000000000000000000000010003",
+        "observedAt": "2026-10-11T07:31:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact system0x0000000000000000000000000000000000010003 exposes paused,pause,unpause; source constants bind real current forwarding path."
+      }
+    },
+    {
+      "_order": 2569,
+      "id": "source:20c74f02794ed9f82c30a21d",
+      "value": {
+        "label": "Verified current Era NativeTokenVault",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x0000000000000000000000000000000000010004",
+        "observedAt": "2026-10-11T07:31:40Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact system0x0000000000000000000000000000000000010004 exposes paused,pause,unpause."
+      }
+    },
+    {
+      "_order": 2570,
+      "id": "source:12af5b06aa0c9699ab81bed5",
+      "value": {
+        "label": "Verified current Era token logic",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x05b00ef3489e21e57b3e93a72bc9f59c57bb199b",
+        "observedAt": "2026-10-11T07:31:24Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "BridgedStandardERC20 delegates bridgeMint/bridgeBurn to onlyNTV; no direct paused getter on token. Exact source recovered."
+      }
+    },
+    {
+      "_order": 2571,
+      "id": "source:8b9300384a32a5fe3a2ddf94",
+      "value": {
+        "label": "Verified current legacy Era sharedbridge logic",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xcc87d9e8525bc40afc11e79f637e1570d7e5ba46",
+        "observedAt": "2026-10-11T07:31:23Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Legacy bridge delegates to exact system AssetRouter; verified resolved current implementation0xcc87d9e8525bc40afc11e79f637e1570d7e5ba46,not a proxy-only no-getter conclusion."
+      }
+    },
+    {
+      "_order": 2572,
+      "id": "source:2992d1b5b8abfbe4720b245b",
+      "value": {
+        "label": "Exact Era bounded token logs",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=logs&action=getLogs&address=0x503234f203fc7eb888eec8513210612a43cf6115&fromBlock=72378694&toBlock=72428693&page=1&offset=100",
+        "observedAt": "2026-10-11T07:32:00Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Exact getLogs JSON returns Approval/Transfer for inclusive72378694–72428693 (50000blocks),page1offset100. Topic filters ignored by API; no complete-history or empty-channel absence inference."
+      }
+    },
+    {
+      "_order": 2573,
+      "id": "source:5a49ff64418a44eb142c7225",
+      "value": {
+        "label": "Exact Era creation block",
+        "url": "https://block-explorer-api.mainnet.zksync.io/blocks/1494855",
+        "observedAt": "2026-10-11T07:32:00Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Block1494855,time2023-04-14T16:48:13Z,hash0x077f7b605109c9acd9e20fe590dca10a436f320f418e802901444fd41d9bf44e."
+      }
+    },
+    {
+      "_order": 2574,
+      "id": "source:81b1bb8d220bdf481c92b810",
+      "value": {
+        "label": "Exact Era creation transaction",
+        "url": "https://block-explorer-api.mainnet.zksync.io/transactions/0xa06df121f4c6ab86ed89a9ed872ed2266ffeaf0534ce39c549ce148ee9fa6bd9",
+        "observedAt": "2026-10-11T07:32:00Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Tx0xa06df121f4c6ab86ed89a9ed872ed2266ffeaf0534ce39c549ce148ee9fa6bd9 binds SharedBridge0x11f943b2c77b743ab90f4a0ae7d5a4e7fca3e102,exact LUSD token0x503234f203fc7eb888eec8513210612a43cf6115 and native Ethereum LUSD."
+      }
+    },
+    {
+      "_order": 2575,
+      "id": "source:b3d53729c3b816b0f1440e17",
+      "value": {
+        "label": "era-issuer",
+        "url": "https://www.liquity.org/blog/liquity-q2-2023-report",
+        "observedAt": "2026-10-11T07:33:21Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Jul31,2023 issuer Q2 report confirms LUSD expansion onto zkSync during Q2; no exact bridge incident disclosed."
+      }
+    },
+    {
+      "_order": 2576,
+      "id": "source:9a404d433c02bf8d3e5523f0",
+      "value": {
+        "label": "era-provider",
+        "url": "https://www.zksync.io/blog/incident-report-compromised-admin-key",
+        "observedAt": "2026-10-11T07:33:21Z",
+        "location": "Retrieved primary source or exact bounded explorer/API surface",
+        "excerpt": "Primary postmortem confines April13 compromise to three ZK airdrop Merkle distributors; explicitly says ZKsync protocol,token,governance and active capped minters unaffected. Not this LUSD/shared bridge."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 510,
+      "id": "surface:7e4b2d9a8b10684d94259050",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.liquity.org/blog-v1",
+        "finding": "Retrieved displayed issuer announcements and targeted asset+rail/chain incident/exploit/pause/emergency searches; no known exact-control bridge incident found. Bounded coverage, not lifetime absence."
+      }
+    },
+    {
+      "_order": 511,
+      "id": "surface:04335e9d82172054b4b0d022",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scrollscan.com/api/v2/addresses/0xedeabc3a1e7d21fe835ffa6f83a710c70bb1a051/logs",
+        "finding": "Exact displayed LUSD logs show bounded Approval/Transfer; exact gateway displays FinalizeDepositERC20/WithdrawERC20 for other token pairs, not LUSD flow proof. Verified token/gateway ABIs expose no direct pause/rate-limit getter; separate exact L2ScrollMessenger does expose paused(). Retained pinned read messenger0x781e90f1c8fc4611c9b7497c3b47f99ef6969cbc paused=false and exact gateway L1 token mapping equals Ethereum LUSD at35329950, hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc, 2026-10-10T11:18:46Z. April2025 EnforcedTxGateway pause was preventive before exploitation and patched/unpaused April25 per primary report; not a realized exact LUSD failure. No lifetime census or global current L1 emergency-state certification."
+      }
+    },
+    {
+      "_order": 512,
+      "id": "surface:888fc9abcecfdc4f4740f6ab",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.scroll.io/t/report-scroll-mainnet-emergency-upgrade-on-2025-04-25/666",
+        "finding": "SecurityCouncil says EnforcedTxGateway paused and funds secured before anyone exploited the issue. April25 fix and unpause executed. Potential arbitrary ERC20 mint is not a realized exact LUSD supply-integrity failure. Resolved precautionary response is explicitly retained."
+      }
+    },
+    {
+      "_order": 513,
+      "id": "surface:68b1d4b9b3828f29886db73b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x368181499736d0c0cc614dbb145e2ec1ac86b8c6/logs",
+        "finding": "Exact LUSD token displayed bounded Approval/Transfer logs; exact L2StandardBridge displayed ETHBridgeFinalized/DepositFinalized logs (those bridge examples are other assets, not LUSD flows). Verified token and resolved bridge-implementation ABI have no pause/frozen/emergency/rate-limit getter. Historical paused() attempt reverted and is not false; no fabricated state used. No claim of external/global chain-wide pause-state completeness. Known Oct9 bridge proposal stall is resolved at19:15UTC with no reported LUSD mint/backing failure. This is practical no-known-incident, not lifetime absence."
+      }
+    },
+    {
+      "_order": 514,
+      "id": "surface:a87f5bd1147b2893dd7dc9b0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "finding": "Slowed in-flight withdrawals from proposal stall; proposals resumed and incident resolved October9 2026 at19:15UTC. No exact LUSD mint corruption or backing loss reported. Resolved availability context is disclosed, not erased."
+      }
+    },
+    {
+      "_order": 515,
+      "id": "surface:784b940c282afab3538fb73a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x23001f892c0c82b79303edc9b9033cd190bb21c7/logs",
+        "finding": "Exact displayed LUSD proxy logs have bounded Approval/Transfer; manager page has TokenMapped for another token, not LUSD mint evidence. Verified explorer proxy mappings resolve LUSD to UChildERC20 and exact manager to ChildChainManager; both implementation ABIs expose no pause/freeze/emergency/rate-limit getter, so none is falsely read as false. Prior RPC implementation batch failed, contributes no value. Preserve Blockscout manager RootChainManagerProxy label conflict against ChildChainManager implementation/Polygonscan identity. March2022 bridge availability interruption is resolved; December2021 MATIC MRC20 theft and separate Plasma issue are not this LUSD mint controller. No lifetime absence or global bridge-availability certification."
+      }
+    },
+    {
+      "_order": 516,
+      "id": "surface:0b0cc0264d79deccdeb55718",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "finding": "March2022 state-sync outage stopped bridges; release remediation restored mainnet, active bridges, web-wallet deposits and normal checkpoints. No exact LUSD mint/backing loss reported."
+      }
+    },
+    {
+      "_order": 1264,
+      "id": "surface:01b5da566f66150b032e197c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.liquity.org/blog-v1",
+        "finding": "Issuer V1 index,exact rail announcements and targeted issuer/asset/rail incident searches reviewed; no exact channel adverse lead identified."
+      }
+    },
+    {
+      "_order": 1265,
+      "id": "surface:aa13173c01422bf0bbce0346",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x93b346b6bc2548da6a1e7d98e9a421b42541425b/logs",
+        "finding": "Exact bounded token/gateway explorer JSON and resolved verified current ABIs recovered; both no emergency getter. Issuer launch fallback used; primary resolved provider postmortem does not establish an exact LUSD channel failure. Bounded practical review,not lifetime event census."
+      }
+    },
+    {
+      "_order": 1266,
+      "id": "surface:9c82838f9ca5fb873e4210cd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row DefiLlama dataset plus rekt index/targeted searches; no exact LUSD/channel failure identified. Chain-only reports and separately scoped frontend incidents were not propagated."
+      }
+    },
+    {
+      "_order": 1267,
+      "id": "surface:ae3520103638f1c4422a1406",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xc40f949f8a4e094d1b49a23ea9241d289b7b2819/logs",
+        "finding": "Exact token JSON event display and current verified bridge ABI recovered; exposed bridge paused getter pinned false. Issuer launch fallback used; primary prior provider incident explicitly excludes funds/finality risk. Bounded practical review,not lifetime event census."
+      }
+    },
+    {
+      "_order": 1268,
+      "id": "surface:ed799cf10f7daa76fa4fd7b6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=logs&action=getLogs&address=0x503234f203fc7eb888eec8513210612a43cf6115&fromBlock=72378694&toBlock=72428693&page=1&offset=100",
+        "finding": "Exact creation,token JSON event display and current resolved verified implementations recovered. Genuine delegated system AssetRouter and NativeTokenVault pause getters pinned false. ZK airdrop admin compromise is explicitly not core protocol/LUSD bridge scope. Bounded practical review,not lifetime event census."
+      }
+    }
+  ]
+}

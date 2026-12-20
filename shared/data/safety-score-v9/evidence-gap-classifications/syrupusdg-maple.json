@@ -1,0 +1,596 @@
+{
+  "entries": [
+    {
+      "_order": 343,
+      "id": "uw-syrupusdg-maple-101582bb9e795b50",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:3e3c886848b67556afa1ebab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:6c912bd317cf585c0e92c2b1"
+      ],
+      "rationale": "Whole-wrapper custodyEscrow coverage remains undisclosed: legal SP separation does not certify the complete current custodian/escrow census or withdrawal/sweep rights. USDT CME memo names Ripple Prime and segregated CME margin for one sleeve, not all loan collateral and supporting strategies. The details dashboard and collateral assurance do not establish that missing coverage."
+    },
+    {
+      "_order": 346,
+      "id": "uw-syrupusdg-maple-2b4a3124557de18a",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:6b68933abcb4a92cf0af84b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:a8033e5e35b6cc6a17c8b4eb",
+        "surface:b50b01ff8bdc0496479a9c48"
+      ],
+      "rationale": "Exact whole-wrapper leverage/encumbrance coverage remains undisclosed. USDT CME memo discloses a leveraged futures sleeve (roughly 2.8x-4.5x) and prime-broker financing, so no unlevered inference is made; sleeve terms do not establish current complete lending/DeFi coverage for any of the three pools. Native share accounting and generic strategy code cannot close that denominator."
+    },
+    {
+      "_order": 348,
+      "id": "uw-syrupusdg-maple-6bbe464b2293b503",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:oracle",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:66a286eb6b5f7fc9e7f776e6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:a8033e5e35b6cc6a17c8b4eb",
+        "surface:0982969eb65b988b7a3171bb",
+        "surface:3e38faaaed953e3809a34a98"
+      ],
+      "rationale": "Exact complete syrupUSDG funded borrower/strategy oracle-feed census and stale-price/override policy remain undisclosed. Native pool NAV derives from assets and impairments rather than a share-price feed, but that does not prove all backing positions are oracle-independent. The public USDG monthly archive is empty; generic Chainlink assumptions are not exact current feed coverage."
+    },
+    {
+      "_order": 809,
+      "id": "uw-syrupusdg-maple-7b37adcd33526386",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:syrupusdg-maple:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:45:21Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R24)",
+      "sourcesRefs": [
+        "source:7fa5bddb9be92843bd581b82",
+        "source:1f459b97e415904e1d1bb972"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0d9e5fa97398e6e3a5e606ba",
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:fafdf179d348c49cb43e99fb",
+        "surface:9b18940cd38bb415d56f3558",
+        "surface:6cf9493d5aaf3b274af666df"
+      ],
+      "rationale": "Exact native syrupUSDG queue-redeem end-to-end maximum settlement is not guaranteed. Legal §2.3 expressly disclaims any maximum; FIFO processing is liquidity- and redeemer-dependent. FAQ says 30 days, but that conflicts with governing risk terms and is not a guaranteed funded SLA. Verified exact queue source supplies no deadline forcing full request completion."
+    },
+    {
+      "_order": 922,
+      "id": "uw-syrupusdg-maple-792c406929c9fb9a",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "control:mint-meta:syrupusdg-maple:431ff7e95faaeefabda3",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:f3859d1442d9e1885995634a",
+        "source:68e37ff11dde9c6c16f6f747"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:a1c2ff05115bd3212ee296dc",
+        "surface:0982969eb65b988b7a3171bb",
+        "surface:f44232d2da4fd3bb017bac51",
+        "surface:e3f13013b3580d72e8794725",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:98f4cab1bfc95e2b8f98b020",
+        "surface:8625fe48d49626db75bb59e1"
+      ],
+      "rationale": "Human signer independence, operational signing approvals and custody protections for GovernorTimelock role-holder Safe/EOA keys, security-admin 0x6b1a78c1943b03086f7ee53360f9b0672bd60818, and syrupUSDG delegate 0x54e28bb2d530ee10386dbca6e7e84efac809292c are not attested. Docs give Maple-managed multisigs, delay lifecycle and generic potentially unaffiliated signatories, but no exact-controller key custody mapping. No independence inferred from role labels; questions retained."
+    },
+    {
+      "_order": 923,
+      "id": "uw-syrupusdg-maple-2b1297530a44cb13",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "control:mint-meta:syrupusdg-maple:5f7c40f02150db7e90c6",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:f3859d1442d9e1885995634a",
+        "source:68e37ff11dde9c6c16f6f747"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:a1c2ff05115bd3212ee296dc",
+        "surface:0982969eb65b988b7a3171bb",
+        "surface:f44232d2da4fd3bb017bac51",
+        "surface:e3f13013b3580d72e8794725",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:98f4cab1bfc95e2b8f98b020",
+        "surface:8625fe48d49626db75bb59e1"
+      ],
+      "rationale": "Human signer independence, operational signing approvals and custody protections for GovernorTimelock role-holder Safe/EOA keys, security-admin 0x6b1a78c1943b03086f7ee53360f9b0672bd60818, and syrupUSDG delegate 0x54e28bb2d530ee10386dbca6e7e84efac809292c are not attested. Docs give Maple-managed multisigs, delay lifecycle and generic potentially unaffiliated signatories, but no exact-controller key custody mapping. No independence inferred from role labels; questions retained."
+    },
+    {
+      "_order": 924,
+      "id": "uw-syrupusdg-maple-2cfd4678bb4e953f",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "componentKey": "control:mint-meta:syrupusdg-maple:9e48f28742950c38d04f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:f3859d1442d9e1885995634a",
+        "source:68e37ff11dde9c6c16f6f747"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:a1c2ff05115bd3212ee296dc",
+        "surface:0982969eb65b988b7a3171bb",
+        "surface:f44232d2da4fd3bb017bac51",
+        "surface:e3f13013b3580d72e8794725",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:98f4cab1bfc95e2b8f98b020",
+        "surface:8625fe48d49626db75bb59e1"
+      ],
+      "rationale": "Human signer independence, operational signing approvals and custody protections for GovernorTimelock role-holder Safe/EOA keys, security-admin 0x6b1a78c1943b03086f7ee53360f9b0672bd60818, and syrupUSDG delegate 0x54e28bb2d530ee10386dbca6e7e84efac809292c are not attested. Docs give Maple-managed multisigs, delay lifecycle and generic potentially unaffiliated signatories, but no exact-controller key custody mapping. No independence inferred from role labels; questions retained."
+    },
+    {
+      "_order": 1220,
+      "id": "campaign-lane32-syrupusdg-mint-supervision-20261009",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:55Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane32Maple)",
+      "sourcesRefs": [
+        "source:43195f68393b7b9384799a5a",
+        "source:124dd2673eaf1adfe69031c8",
+        "source:997a5c2c061cf8d2ea227881"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:98f4cab1bfc95e2b8f98b020",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:fe35ed6334dca3b4d1fd6f67"
+      ],
+      "rationale": "The exact syrupUSDG issuer and native Maple share-control supervision were researched on the issuer product disclosure, consolidated risk disclosures and interface terms. None identifies an applicable prudential supervisor, supervised issuance regime or supervisory coverage of the Maple pool/manager. The interface operator non-registration clause is not proof of no issuer supervision. Paxos supervision of underlying USDG cannot be transferred to the separate Maple pooled-credit share. Preserve supervision unknown; this resolves only U to researched C, with no prudential or attestation credit."
+    },
+    {
+      "_order": 1832,
+      "id": "rs2021-syrupusdg-bridge-routes-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a",
+        "source:a501ea979ad3f21ad8836203"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The issuer's own crosschain page enumerates exactly four non-Ethereum syrupUSDG representations (Robinhood, Solana, Arbitrum, Ink) with token, pool and, where present, Token Admin timelock addresses, and Chainlink's directory lists the same five networks with pool types and pool versions. Neither surface publishes a certified exhaustive historical route table, retired or replacement lanes, per-lane rate limits, DVN/executor sets, or a statement that no further deployment exists, and the canonical Ethereum supply pinned at block 26300237 (336,369,100.693901 shares) is not decomposable into lanes without an escrow-aware census. This records researched non-disclosure of the complete bridge-route census only; it asserts no route-count conclusion, no tier change and no economic-loss bound, and the provider directory closes nothing on its own."
+    },
+    {
+      "_order": 1833,
+      "id": "rs2021-syrupusdg-ink-incident-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdg-maple:1116d03d8a2ecf5e1538",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "ink:0xebe9ed66efe0948d0c1b72b0157fc17733667018",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The required datum is the Ink deployment's incident state. The issuer's crosschain page and product surfaces publish token, pool and timelock addresses without any incident register, post-mortem index or dated negative-incident statement for the Ink CCIP pool, token or token-admin timelock, and the provider directory publishes no incident disposition. No negative incident review naming this exact control exists, and an absence of published incidents is not evidence of an incident-free state. This records researched non-disclosure only: it makes no incident-free finding, no safe-authority conclusion and no economic-loss bound, and the deployment-scoped incidentState stays open."
+    },
+    {
+      "_order": 1834,
+      "id": "rs2021-syrupusdg-ink-control-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdg-maple:1116d03d8a2ecf5e1538",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:syrupusdg-maple:1116d03d8a2ecf5e1538"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a",
+        "source:a501ea979ad3f21ad8836203"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The Ink bridge control compiles from the issuer's disclosed CCIP pool and token-admin timelock plus the Ethereum LockRelease escrow. The issuer publishes the pool address and, for Arbitrum and Ink, the same Token Admin timelock 0x2eFFf88747EB5a3FF00d4d8d0f0800E306C0426b without publishing signer identity, human-signer independence, operational approval rules, key custody, per-function execution reach or the registry administrator actually in force; the provider directory adds pool type and version only. Material supply share and deployment-scoped incident state are separately unresolved in this shard. This records researched non-disclosure of the unresolved control identity; it draws no conclusion that the controller is safe or unsafe and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1835,
+      "id": "rs2021-syrupusdg-arbitrum-control-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdg-maple:70efad03630d893e72a2",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:syrupusdg-maple:70efad03630d893e72a2"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a",
+        "source:a501ea979ad3f21ad8836203"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The Arbitrum bridge control compiles from the issuer's disclosed CCIP pool and token-admin timelock plus the Ethereum LockRelease escrow. The issuer publishes the pool address and, for Arbitrum and Ink, the same Token Admin timelock 0x2eFFf88747EB5a3FF00d4d8d0f0800E306C0426b without publishing signer identity, human-signer independence, operational approval rules, key custody, per-function execution reach or the registry administrator actually in force; the provider directory adds pool type and version only. Material supply share and deployment-scoped incident state are separately unresolved in this shard. This records researched non-disclosure of the unresolved control identity; it draws no conclusion that the controller is safe or unsafe and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1836,
+      "id": "rs2021-syrupusdg-solana-control-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdg-maple:89f72e84b7e7c4fea961",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:syrupusdg-maple:89f72e84b7e7c4fea961"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a",
+        "source:a501ea979ad3f21ad8836203"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The Solana bridge control compiles from the issuer's disclosed CCIP pool and token-admin timelock plus the Ethereum LockRelease escrow. The issuer publishes the pool address and, for Arbitrum and Ink, the same Token Admin timelock 0x2eFFf88747EB5a3FF00d4d8d0f0800E306C0426b without publishing signer identity, human-signer independence, operational approval rules, key custody, per-function execution reach or the registry administrator actually in force; the provider directory adds pool type and version only. Material supply share and deployment-scoped incident state are separately unresolved in this shard. This records researched non-disclosure of the unresolved control identity; it draws no conclusion that the controller is safe or unsafe and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1837,
+      "id": "rs2021-syrupusdg-deployment-controls-20261030",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-021 research shard 2026-10-30 (ControlIdentity)",
+      "sourcesRefs": [
+        "source:5e9fb45fb45dd31bf80ce370",
+        "source:7d445f070458783332b7a97a",
+        "source:a501ea979ad3f21ad8836203"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:ff7e7cffef30fb33e04696fb"
+      ],
+      "rationale": "The asset-level deployment-control component aggregates the four syrupUSDG CCIP representations and the Ethereum canonical pool. The issuer publishes addresses, a Token Admin timelock label for Arbitrum and Ink, and nothing on signer sets, thresholds, human independence, key custody, upgrade or registry administration, while the provider directory publishes pool type and version only. Per-deployment materiality and incident state remain open in this shard, so the aggregate control identity cannot be certified from public evidence. This is researched non-disclosure of the aggregate deployment-control datum; it makes no safe-controller finding and leaves the compiled gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 401,
+      "id": "source:66a286eb6b5f7fc9e7f776e6",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-03T22:56:46Z",
+        "datumAsOf": null,
+        "location": "4.2 Oracle and Price Feed Risk",
+        "excerpt": "The Maple Protocol and its associated strategies may rely on oracles or price feeds to determine the value of collateral, trigger margin calls, or execute liquidations.",
+        "assertion": "Oracle dependency exists conditionally across borrower and strategy positions."
+      }
+    },
+    {
+      "_order": 886,
+      "id": "source:7fa5bddb9be92843bd581b82",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-04T23:45:21Z",
+        "datumAsOf": null,
+        "location": "§2.3 Liquidity and Withdrawal Risk",
+        "excerpt": "There is no guaranteed maximum withdrawal period.",
+        "assertion": "Governing USDG risk terms expressly withhold a guaranteed end-to-end withdrawal completion maximum."
+      }
+    },
+    {
+      "_order": 887,
+      "id": "source:1f459b97e415904e1d1bb972",
+      "value": {
+        "url": "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq.md",
+        "observedAt": "2026-10-04T23:45:21Z",
+        "datumAsOf": null,
+        "location": "How long do withdrawals take?",
+        "excerpt": "the maximum possible time being 30 days",
+        "assertion": "FAQ marketing maximum conflicts with specific legal no-guarantee language; it cannot establish the required enforceable completion bound."
+      }
+    },
+    {
+      "_order": 990,
+      "id": "source:f3859d1442d9e1885995634a",
+      "value": {
+        "url": "https://docs.maple.finance/technical-resources/singletons/governor-timelock.md",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Overview / Key Roles",
+        "excerpt": "Separates responsibilities via roles and enforces a schedule → wait → execute lifecycle.",
+        "assertion": "Timelock execution policy is disclosed, but controlling humans/key protection are not."
+      }
+    },
+    {
+      "_order": 991,
+      "id": "source:68e37ff11dde9c6c16f6f747",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Multisignature wallets risk disclosure",
+        "excerpt": "Certain protocol functions are controlled by multi-signature wallets (\"MultiSigs\").",
+        "assertion": "Generic multisig risk does not establish exact holder independence or key custody."
+      }
+    },
+    {
+      "_order": 1310,
+      "id": "source:43195f68393b7b9384799a5a",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdg-product-disclosures-and-disclaimers.md",
+        "observedAt": "2026-10-09T10:37:55Z",
+        "datumAsOf": null,
+        "location": "Product issuer and non-affiliation disclosure",
+        "excerpt": "The syrupUSDG token is a product developed, issued, and managed exclusively by Maple International Operations SPC acting on behalf of and for the account of Maple USDG Segregated Portfolio 1.",
+        "assertion": "Identifies the Maple share issuer separately from Paxos; does not establish a prudential supervisor of Maple native share issuance."
+      }
+    },
+    {
+      "_order": 1311,
+      "id": "source:124dd2673eaf1adfe69031c8",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-09T10:31:57Z",
+        "datumAsOf": null,
+        "location": "6.1 Regulatory Uncertainty; 6.3 Entity Structure",
+        "excerpt": "The regulatory regimes governing blockchain technologies, cryptocurrencies, and other digital assets are uncertain and evolving.",
+        "assertion": "The exact-product disclosures identify the segregated portfolio and regulatory uncertainty without naming prudential oversight of its issuance controls."
+      }
+    },
+    {
+      "_order": 1312,
+      "id": "source:997a5c2c061cf8d2ea227881",
+      "value": {
+        "url": "https://docs.maple.finance/legal/interface-terms-of-use-syrupusdc-and-syrupusdt.md",
+        "observedAt": "2026-10-09T10:37:55Z",
+        "datumAsOf": null,
+        "location": "Issuer definitions; 7.1 Disclaimers",
+        "excerpt": "Syrup Ltd acts solely as Interface Operator for all products and is not the issuer of the products.",
+        "assertion": "The statement that the Company is not registered concerns the interface operator and cannot establish that the Maple issuer has no supervision."
+      }
+    },
+    {
+      "_order": 2511,
+      "id": "source:5e9fb45fb45dd31bf80ce370",
+      "value": {
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": null,
+        "location": "Asset Integration: Crosschain - syrupUSDG mainnet address tables",
+        "excerpt": "syrupUSDG tabs list only Robinhood (token 0x40858070814a57FdF33a613ae84fE0a8b4a874f7, pool 0x01FA676ECC8662E6923fdF06bA5278A96ccD725c), Solana (token CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f, pool H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11), Arbitrum (token 0xE1B0dC5A21b10f1634fBfbE9976fBA2Ee2e1c762, pool 0x5355292a5C36C4094B93fB62aA1FEFCa6e28b75f, Token Admin Timelock 0x2eFFf88747EB5a3FF00d4d8d0f0800E306C0426b) and Ink (token 0xeBE9ed66eFe0948D0c1B72b0157Fc17733667018, pool 0x376d6f0e7718B6F5642D92F13ca516c8B4f5A91F, Token Admin Timelock 0x2eFFf88747EB5a3FF00d4d8d0f0800E306C0426b). No supply, share, rate-limit, DVN/executor, signer, key-custody or incident register data appears.",
+        "assertion": "The issuer publishes token/pool/timelock addresses for four syrupUSDG representations and no per-deployment supply, materiality, key-custody or incident information."
+      }
+    },
+    {
+      "_order": 2512,
+      "id": "source:7d445f070458783332b7a97a",
+      "value": {
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDG",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": null,
+        "location": "syrupUSDG CCIP Mainnet Directory - Listed Networks (5)",
+        "excerpt": "Listed networks: Arbitrum One (BurnMint pool 0x5355292a5C36C4094B93fB62aA1FEFCa6e28b75f, 2.0.0), Ethereum (LockRelease pool 0x120391E1512287f0eB8036037D464De2DA602543, 1.6.1), Ink (BurnMint 0x376d6f0e7718B6F5642D92F13ca516c8B4f5A91F, 2.0.0), Robinhood Chain (BurnMint 0x01FA676ECC8662E6923fdF06bA5278A96ccD725c, 1.6.1), Solana (BurnMint H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11, 1.6.2). FTF enabled and finality depth columns are empty.",
+        "assertion": "The provider directory lists five networks with pool types and versions but no balances, per-lane rate limits, lane configuration or completeness certification."
+      }
+    },
+    {
+      "_order": 2513,
+      "id": "source:a501ea979ad3f21ad8836203",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-30T11:05:00Z",
+        "datumAsOf": "2026-10-29T18:37:11Z",
+        "location": "eth_call 0x18160ddd (totalSupply()) to 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a at Ethereum block 26300237",
+        "excerpt": "totalSupply() = 0x000000000000000000000000000000000000000000000000000131ed08c2a18d (336369100.693901 shares at 6 decimals).",
+        "assertion": "Canonical Ethereum syrupUSDG supply at the pinned block is 336,369,100.693901 shares; the read is a point-in-time observation, not a census or a share attribution."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1002,
+      "id": "surface:0982969eb65b988b7a3171bb",
+      "value": "https://docs.maple.finance/technical-resources/security/list-of-assumptions.md"
+    },
+    {
+      "_order": 1003,
+      "id": "surface:3e38faaaed953e3809a34a98",
+      "value": "https://docsend.com/view/s/pb32b6hxt6jkz8vw/f/j3yeh5ws39nstkhb"
+    },
+    {
+      "_order": 2246,
+      "id": "surface:6cf9493d5aaf3b274af666df",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf95e5722226a1018d058cd757b75f1d10289e967"
+    },
+    {
+      "_order": 2459,
+      "id": "surface:a1c2ff05115bd3212ee296dc",
+      "value": "https://docs.maple.finance/technical-resources/security/security.md"
+    },
+    {
+      "_order": 2460,
+      "id": "surface:f44232d2da4fd3bb017bac51",
+      "value": "https://docs.maple.finance/technical-resources/singletons/governor-timelock.md"
+    },
+    {
+      "_order": 2461,
+      "id": "surface:e3f13013b3580d72e8794725",
+      "value": "https://docs.maple.finance/technical-resources/admin-functions/pool-delegate-admin-actions.md"
+    },
+    {
+      "_order": 2462,
+      "id": "surface:98f4cab1bfc95e2b8f98b020",
+      "value": "https://docs.maple.finance/legal/syrupusdg-product-disclosures-and-disclaimers.md"
+    },
+    {
+      "_order": 2463,
+      "id": "surface:8625fe48d49626db75bb59e1",
+      "value": "https://raw.githubusercontent.com/maple-labs/maple-core-v2/main/audits/2025-sept-governor-timelock/0xMacro-Maple-Finance-timelock-Sept-2025.pdf"
+    },
+    {
+      "_order": 3384,
+      "id": "surface:ff7e7cffef30fb33e04696fb",
+      "value": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDG"
+    }
+  ]
+}

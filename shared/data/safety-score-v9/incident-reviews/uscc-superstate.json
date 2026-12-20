@@ -1,0 +1,213 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 98,
+      "reviewId": "i22ustbb-uscc-superstate-0ef4bc412775564d1c52-20261011",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf",
+        "controlId": "uscc-evm-issuer-burn-reissue"
+      },
+      "reviewedAt": "2026-10-15T11:04:21Z",
+      "reviewer": "Rev_UsccSuperstate primary-source and pinned-state review",
+      "windowStartSec": 1743086925,
+      "windowEndSec": 1792062261,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1e0934f75e6d3944a5892912",
+        "surface:a372d7ce0198f11aff0e66ff",
+        "surface:42ff10b575db47ca8d517939"
+      ],
+      "sourcesRefs": [
+        "source:65d8d7c5fc1f712ba8e4e180",
+        "source:2a1575e55e78369d11de11df",
+        "source:2ae9edffef875b74aa30f168",
+        "source:c25d4e5645a546cfd7d8adcf",
+        "source:e14d9e9d8486a3d1d1b43a18",
+        "source:e0ae771cac2a390116adb891",
+        "source:8d559c8c8ead6ce38903491f"
+      ]
+    },
+    {
+      "_order": 99,
+      "reviewId": "i22ustbb-uscc-superstate-c9eb0ee71703ad47a59a-20261011",
+      "assetId": "uscc-superstate",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x14d60e7fdc0d71d8611742720e4c50e7a974020c",
+        "controlId": "uscc-evm-issuer-burn-reissue"
+      },
+      "reviewedAt": "2026-10-15T11:04:21Z",
+      "reviewer": "Rev_UsccSuperstate primary-source and pinned-state review",
+      "windowStartSec": 1720543595,
+      "windowEndSec": 1792062261,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1e0934f75e6d3944a5892912",
+        "surface:a372d7ce0198f11aff0e66ff",
+        "surface:0af6e3d1ff530685b105d2c9"
+      ],
+      "sourcesRefs": [
+        "source:65d8d7c5fc1f712ba8e4e180",
+        "source:8df518817af8f79348add5d5",
+        "source:d8bbae0cf2de031daa188619",
+        "source:85802a6dba8f8758b9aae44c",
+        "source:e14d9e9d8486a3d1d1b43a18",
+        "source:e0ae771cac2a390116adb891",
+        "source:8d559c8c8ead6ce38903491f"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 306,
+      "id": "source:65d8d7c5fc1f712ba8e4e180",
+      "value": {
+        "label": "Issuer exact deployment and native bridge design",
+        "url": "https://docs.superstate.com/investors/smart-contracts",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "EVM deployments, transfers and bridging",
+        "excerpt": "Reopened current official contract/security documentation and July 6, 2026 modular-upgrade announcement metadata, and searched indexed Superstate USCC/Ethereum/Plume hack, exploit, incident and pause disclosures. Docs describe native issuer burn/reissue and routine allowlist migration; no exact-control incident found. Announcement body remains incomplete, and no exhaustive private-communication or announcement-archive census is claimed."
+      }
+    },
+    {
+      "_order": 307,
+      "id": "source:2a1575e55e78369d11de11df",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf/logs",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "First 50 returned logs; bounded",
+        "excerpt": "Reopened the exact deployment explorer API's first 50 logs, spanning 2026-07-29T15:00:53.000000Z to 2026-10-14T13:28:56.000000Z. Visible events are ordinary token approvals, mint/burn, transfers, issuer bridging or allowlist/name changes; this is not a complete history. Fresh pinned paused()=false and accountingPaused()=false at plume block 99537544, hash 0xac530a4a8f472c073aab731a572db3e9be4cab8415c6cddcf2cc5d768b57c85b, UTC 2026-10-15T10:45:07.000Z. No exact-control incident found in these bounded sources."
+      }
+    },
+    {
+      "_order": 308,
+      "id": "source:2ae9edffef875b74aa30f168",
+      "value": {
+        "label": "Pinned token emergency state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "99537544, hash 0xac530a4a8f472c073aab731a572db3e9be4cab8415c6cddcf2cc5d768b57c85b, UTC 2026-10-15T10:45:07.000Z",
+        "excerpt": "paused()=false; accountingPaused()=false. Selectors 0x5c975abb and 0x0b9a59ea at exact pinned block; no lifetime-absence claim."
+      }
+    },
+    {
+      "_order": 309,
+      "id": "source:c25d4e5645a546cfd7d8adcf",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://explorer.plume.org/api/v2/transactions/0x1943972958ee56ab7c8f2ebf376a2c4888986bebb9ebdbddf38d27dc6de68c5d",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "Creation transaction timestamp",
+        "excerpt": "Exact USCC deployment creation 2025-03-27T14:48:45Z; retained window start is contract creation, not fund inception."
+      }
+    },
+    {
+      "_order": 310,
+      "id": "source:e14d9e9d8486a3d1d1b43a18",
+      "value": {
+        "label": "DefiLlama full hacks API",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "Complete 1,302-record response text search",
+        "excerpt": "Fetched and searched the complete 1,302-record DefiLlama hacks API response for Superstate, USCC and Bitwise Crypto Carry; no matching record. Also reopened the Rekt current index and searched indexed Rekt Superstate/USCC reports; no exact-asset incident identified. Bounded public research is not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 311,
+      "id": "source:e0ae771cac2a390116adb891",
+      "value": {
+        "label": "Rekt current index and indexed Superstate/USCC research",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "Current index and bounded site search",
+        "excerpt": "Fetched and searched the complete 1,302-record DefiLlama hacks API response for Superstate, USCC and Bitwise Crypto Carry; no matching record. Also reopened the Rekt current index and searched indexed Rekt Superstate/USCC reports; no exact-asset incident identified. Bounded public research is not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 312,
+      "id": "source:8d559c8c8ead6ce38903491f",
+      "value": {
+        "label": "Superstate modular-upgrade announcement",
+        "url": "https://superstate.com/newsroom/smart-contract-upgrade-modular-infrastructure-for-ustb-uscc-and-beyond",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "Retrieved title/date/description; body incomplete",
+        "excerpt": "Reopened current official contract/security documentation and July 6, 2026 modular-upgrade announcement metadata, and searched indexed Superstate USCC/Ethereum/Plume hack, exploit, incident and pause disclosures. Docs describe native issuer burn/reissue and routine allowlist migration; no exact-control incident found. Announcement body remains incomplete, and no exhaustive private-communication or announcement-archive census is claimed."
+      }
+    },
+    {
+      "_order": 313,
+      "id": "source:8df518817af8f79348add5d5",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14d60e7fdc0d71d8611742720e4c50e7a974020c/logs",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "First 50 returned logs; bounded",
+        "excerpt": "Reopened the exact deployment explorer API's first 50 logs, spanning 2026-10-05T17:47:35.000000Z to 2026-10-14T18:58:35.000000Z. Visible events are ordinary token approvals, mint/burn, transfers, issuer bridging or allowlist/name changes; this is not a complete history. Fresh pinned paused()=false and accountingPaused()=false at ethereum block 26197388, hash 0x9f223fe6b5c28b53dedaeea0734937a8094c9e4a22659f2265ebaa7678b790a9, UTC 2026-10-15T10:42:47.000Z. No exact-control incident found in these bounded sources."
+      }
+    },
+    {
+      "_order": 314,
+      "id": "source:d8bbae0cf2de031daa188619",
+      "value": {
+        "label": "Pinned token emergency state",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "26197388, hash 0x9f223fe6b5c28b53dedaeea0734937a8094c9e4a22659f2265ebaa7678b790a9, UTC 2026-10-15T10:42:47.000Z",
+        "excerpt": "paused()=false; accountingPaused()=false. Selectors 0x5c975abb and 0x0b9a59ea at exact pinned block; no lifetime-absence claim."
+      }
+    },
+    {
+      "_order": 315,
+      "id": "source:85802a6dba8f8758b9aae44c",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xbe8d18baf6aa7b9c40d8e099bbb44ef50ce83ba955589a4993127ed0434aabb1",
+        "observedAt": "2026-10-15T11:04:21Z",
+        "location": "Creation transaction timestamp",
+        "excerpt": "Exact USCC deployment creation 2024-07-09T16:46:35Z; retained window start is contract creation, not fund inception."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 168,
+      "id": "surface:1e0934f75e6d3944a5892912",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://superstate.com/newsroom/smart-contract-upgrade-modular-infrastructure-for-ustb-uscc-and-beyond",
+        "finding": "Reopened current official contract/security documentation and July 6, 2026 modular-upgrade announcement metadata, and searched indexed Superstate USCC/Ethereum/Plume hack, exploit, incident and pause disclosures. Docs describe native issuer burn/reissue and routine allowlist migration; no exact-control incident found. Announcement body remains incomplete, and no exhaustive private-communication or announcement-archive census is claimed."
+      }
+    },
+    {
+      "_order": 169,
+      "id": "surface:a372d7ce0198f11aff0e66ff",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched and searched the complete 1,302-record DefiLlama hacks API response for Superstate, USCC and Bitwise Crypto Carry; no matching record. Also reopened the Rekt current index and searched indexed Rekt Superstate/USCC reports; no exact-asset incident identified. Bounded public research is not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 170,
+      "id": "surface:42ff10b575db47ca8d517939",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x4c21b7577c8fe8b0b0669165ee7c8f67fa1454cf/logs",
+        "finding": "Reopened the exact deployment explorer API's first 50 logs, spanning 2026-07-29T15:00:53.000000Z to 2026-10-14T13:28:56.000000Z. Visible events are ordinary token approvals, mint/burn, transfers, issuer bridging or allowlist/name changes; this is not a complete history. Fresh pinned paused()=false and accountingPaused()=false at plume block 99537544, hash 0xac530a4a8f472c073aab731a572db3e9be4cab8415c6cddcf2cc5d768b57c85b, UTC 2026-10-15T10:45:07.000Z. No exact-control incident found in these bounded sources."
+      }
+    },
+    {
+      "_order": 171,
+      "id": "surface:0af6e3d1ff530685b105d2c9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x14d60e7fdc0d71d8611742720e4c50e7a974020c/logs",
+        "finding": "Reopened the exact deployment explorer API's first 50 logs, spanning 2026-10-05T17:47:35.000000Z to 2026-10-14T18:58:35.000000Z. Visible events are ordinary token approvals, mint/burn, transfers, issuer bridging or allowlist/name changes; this is not a complete history. Fresh pinned paused()=false and accountingPaused()=false at ethereum block 26197388, hash 0x9f223fe6b5c28b53dedaeea0734937a8094c9e4a22659f2265ebaa7678b790a9, UTC 2026-10-15T10:42:47.000Z. No exact-control incident found in these bounded sources."
+      }
+    }
+  ]
+}

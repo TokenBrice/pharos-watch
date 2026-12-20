@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 203,
+      "assetId": "eurot-token-teknoloji",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Token Teknoloji EUROT product page (issuer-balance-sheet 'company coffers' backing and secondary-market route)",
+          "url": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/"
+        },
+        {
+          "label": "Token Teknoloji proof-of-reserves index (Ziraat Participation Bank and Akbank; no token liability reconciliation)",
+          "url": "https://www.token.com.tr/en/proof-of-reserves/"
+        },
+        {
+          "label": "Akbank company-balance letter dated 2024-05-08 (filename contains 20240503)",
+          "url": "https://www.token.com.tr/wp-content/uploads/2024/05/rezerv_akbank_20240503.pdf"
+        },
+        {
+          "label": "Ziraat Participation Bank reserve letter dated 2024-07-24",
+          "url": "https://www.token.com.tr/wp-content/uploads/2024/07/rezerv_ziraatkatilim_20240724.pdf"
+        }
+      ],
+      "notes": "Original August 8 review pin is preserved. Source-scoped correction (2026-10-20): the issuer's phrase 'company coffers' and absence of a trust or safeguarding instrument do not positively establish an adverse legal priority, so claimAndSegregation is unavailable rather than weak. The linked bank letters measure historical multi-product company balances, not a recurring EUROT liability-reconciliation engagement. Their age and lack of liability scope establish missing current assurance, not a measured lapse of a previously established whole-token assurance programme; assuranceAndReconciliation is corrected from weak to unavailable. The Akbank PDF's actual printed date is May 8 2024 despite its May 3 filename; Ziraat's letter is July 24 2024. Later August 8/9 2024 letters reviewed in the reserves sidecar remain historical and likewise do not reconcile EUROT supply. Named-bank, bank-originated evidence retains the existing limited custodyContinuity component without renewal. No new composition date, independent assurance, holder priority, liquidity bound or current reserve allocation is inferred.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction: 'company coffers' is not an enforceable holder-claim or insolvency-priority instrument and does not by itself measure an adverse claim structure. The cited issuer product page and reserve index do not establish a EUROT-specific trust, safeguarding or priority arrangement. Preserve the original review start and bounded uncertainty.",
+          "sourceUrl": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction: the cited historical bank letters disclose multi-product company balances but no EUROT liabilities, independent whole-token reconciliation or recurring engagement. Old assets-only balances do not establish a measured lapsed EUROT assurance programme. Current token-specific assurance remains undisclosed; original review start is unchanged.",
+          "sourceUrl": "https://www.token.com.tr/en/proof-of-reserves/"
+        }
+      }
+    }
+  ]
+}

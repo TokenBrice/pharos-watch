@@ -1,0 +1,625 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 162,
+      "reviewId": "i23acredb-acred-apollo-securitize-3d10041c4639f448ee65-20261011",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x53ad50d3b6fcacb8965d3a49cb722917c7dae1f3",
+        "controlId": "acred-ink-destination-master"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1738195200,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6ca9aa05c98a47fc0767fc2d",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:476dd47c1b03eb01b26ec406",
+        "surface:6ee748b50103b459dc8df379"
+      ],
+      "sourcesRefs": [
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:cd6eb43c6544d022327402d5",
+        "source:9758a20437ed1d062bd8c861",
+        "source:c884109b93e162e75ebae035",
+        "source:fdc6dc1999a68a23ec1cf643",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:81bafd530c8b27b2c4197965",
+        "source:4e5da8de47cf74a32af8f701",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    },
+    {
+      "_order": 163,
+      "reviewId": "i23acredb-acred-apollo-securitize-536d48ae5b81fb643dd8-20261011",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0xf7fa6725183e603059fc23d95735bf67f72b2d78",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1758744310,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f78972388d70649ae266933d",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:476dd47c1b03eb01b26ec406",
+        "surface:44aa9488687b733661ea53d3"
+      ],
+      "sourcesRefs": [
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:cae5f22f0a56f3049d68e798",
+        "source:5d5f6794282ddd72366ea6ce",
+        "source:fdc6dc1999a68a23ec1cf643",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:15cc78c9f46989cccaf343a8",
+        "source:3fda658e19d2387f0fb44666",
+        "source:4e5da8de47cf74a32af8f701",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    },
+    {
+      "_order": 164,
+      "reviewId": "i23acredb-acred-apollo-securitize-7fb56fdd4b58f2817e61-20261011",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x17418038ecf73ba4026c4f428547bf099706f27b",
+        "controlId": "acred-ethereum-source-master"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1738164131,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:06e2d56cae7c62004c590d63",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:476dd47c1b03eb01b26ec406",
+        "surface:2299c1be8b8939f9a04d0c8b"
+      ],
+      "sourcesRefs": [
+        "source:c059f75263c812022a2ebd6c",
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:71847ec209f1026ed5fafde3",
+        "source:d11db57347ef848f0b033b66",
+        "source:002b6dcc9dba0aa16abdde3d",
+        "source:fdc6dc1999a68a23ec1cf643",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:4e5da8de47cf74a32af8f701",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    },
+    {
+      "_order": 165,
+      "reviewId": "i23acredb-acred-apollo-securitize-858a12c3b718f532a640-20261011",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xfce60bbc52a5705cec5b445501fbaf3274dc43d0",
+        "controlId": "acred-polygon-destination-master"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1738169333,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:70affc188a0e1bac283cec33",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:476dd47c1b03eb01b26ec406",
+        "surface:614adcacec82835d5f61993d"
+      ],
+      "sourcesRefs": [
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:4a40a08acd2ada5a87effe2c",
+        "source:c20fdc9b359d6aac8b76b0a5",
+        "source:5a241f1db5b88f78cdab4509",
+        "source:9c89edd6f2ae01bf8246d7c6",
+        "source:fdc6dc1999a68a23ec1cf643",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:4e5da8de47cf74a32af8f701",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    },
+    {
+      "_order": 166,
+      "reviewId": "i23acredb-acred-apollo-securitize-dac4f68e2c34a583eca8-20261011",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x7c64925002bfa705834b118a923e9911bee32875",
+        "controlId": "acred-avalanche-destination-master"
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1738195200,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bc8071710f245e6d54700b44",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:476dd47c1b03eb01b26ec406",
+        "surface:8e21e8162a448a795c73e9d7"
+      ],
+      "sourcesRefs": [
+        "source:045ee87ff69a30061b1fec16",
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:2dc90413286e8df43cd1f66f",
+        "source:fdc6dc1999a68a23ec1cf643",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:4a0594745ee47bb3fadf38e2",
+        "source:4e5da8de47cf74a32af8f701",
+        "source:7c8063374ae89cba7fe99711"
+      ]
+    },
+    {
+      "_order": 699,
+      "reviewId": "inc3-acred-apollo-securitize-aptos-20261124",
+      "assetId": "acred-apollo-securitize",
+      "scope": {
+        "kind": "control",
+        "routeId": "aptos:0xe528f4df568eb9fff6398adc514bc9585fab397f478972bcbebf1e75dee40a88",
+        "controlIds": [
+          "acred-aptos-issuer-one",
+          "acred-aptos-issuer-two",
+          "acred-aptos-master-package-owner"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1738164288,
+      "windowEndSec": 1795478942,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a3e74c8674efb6ef25643f89",
+        "surface:2ee46c4394d953be56e129c6",
+        "surface:19e01a6067a0e9b10d0b4840",
+        "surface:902e813f8611272a3a5bb592",
+        "surface:7e0b563181464d3bd807f574"
+      ],
+      "sourcesRefs": [
+        "source:dc7a3b1130262768b9322c6f",
+        "source:fff0792acb929f342e7e3440",
+        "source:6fffa729d6335e2c3559d657",
+        "source:6ef23bd631318b8cf33e04a2",
+        "source:2e69f244cae3a1071c5eddb7"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 692,
+      "id": "source:cd6eb43c6544d022327402d5",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x53ad50d3b6fcacb8965d3a49cb722917c7dae1f3/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed first token page has Transfer events; adapter page includes OwnershipTransferred and transfer-message operations; no adverse exact-control event established."
+      }
+    },
+    {
+      "_order": 693,
+      "id": "source:9758a20437ed1d062bd8c861",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x392cd7685c0643e999c4c29ffef5ae3c356b6b135b77c2f6b0c4a16c2c80bc16",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Creation block8729869 at2025-03-17T16:18:00Z; conservatively earlier issuer launch2025-01-30 used."
+      }
+    },
+    {
+      "_order": 694,
+      "id": "source:c884109b93e162e75ebae035",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/ink plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 695,
+      "id": "source:fdc6dc1999a68a23ec1cf643",
+      "value": {
+        "label": "Issuer token and bridge binding",
+        "url": "https://public-feed.securitize.io/asset-info?symbol=ACRED",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "ACRED feed data exact chain entry",
+        "excerpt": "Exact EVM token and BridgeAddress independently identify the reviewed chain/control; Sei has its separate0x1643903347b8f995a8b3e303d53d2cb52a5ca623 adapter."
+      }
+    },
+    {
+      "_order": 697,
+      "id": "source:81bafd530c8b27b2c4197965",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://rpc-gel.inkonchain.com",
+        "observedAt": "2026-10-11T05:34:24.089Z",
+        "location": "I23ACREDb-acred-ink-state.json; block58198134; hash0xb75a45c931110ff116b3495e96af53df9608f0784124bbcf5756d87bff73a043; timestamp2026-10-11T05:29:05.000Z; I23ACREDb-acred-ink-adapter-state.json; block58198134; hash0xb75a45c931110ff116b3495e96af53df9608f0784124bbcf5756d87bff73a043; timestamp2026-10-11T05:29:05.000Z",
+        "excerpt": "Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 698,
+      "id": "source:4e5da8de47cf74a32af8f701",
+      "value": {
+        "label": "Provider security disclosure",
+        "url": "https://wormhole.com/docs/protocol/security/",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Primary provider security documentation or KelpDAO incident report",
+        "excerpt": "Wormhole security documentation retrieved. Primary February2 2022 post acknowledges120k wETH exploit; it predates this deployment/review window and is not attributed to these later ACRED controls. No lifetime rail-absence claim."
+      }
+    },
+    {
+      "_order": 700,
+      "id": "source:cae5f22f0a56f3049d68e798",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-10-11T05:58:22.895Z",
+        "location": "I23ACREDb-acred-sei-state-public.json; block236929073; hash0x994c8ae68e61c65ef5a742a0a70a5c01eb53fdeaad7644e8803d79bb73aac516; timestamp2026-10-11T05:29:44.000Z",
+        "excerpt": "Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 701,
+      "id": "source:5d5f6794282ddd72366ea6ce",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://investors.securitize.io/news/news-details/2025/Securitize-Expands-Tokenized-Funds-to-the-Sei-Network-with-ACRED-as-First-Tokenized-Offering-09-25-2025/default.aspx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/sei plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 702,
+      "id": "source:15cc78c9f46989cccaf343a8",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://seiscan.io/address/0xf7fa6725183e603059fc23d95735bf67f72b2d78#events",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Explorer page displays15 transactions including Burn, Transfer, issue tokens and ownership transfer; dynamically loaded panels were not treated as a decoded emergency-event census."
+      }
+    },
+    {
+      "_order": 703,
+      "id": "source:3fda658e19d2387f0fb44666",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://seiscan.io/tx/0x50b2d620da51626f330131ecf018994968f50fffd985357ec3936144ecd8c3dc",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact creation block169852800 at2025-09-24T20:05:10Z precedes issuer Sei launch2025-09-25."
+      }
+    },
+    {
+      "_order": 704,
+      "id": "source:c059f75263c812022a2ebd6c",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:34.622Z",
+        "location": "I23ACREDb-acred-ethereum-state.json; block26167120; hash0x3aa06f2cbbedce5c0f851a35f86c16a444a3cd569fdae308c1fc91a002d29d34; timestamp2026-10-11T05:28:59.000Z",
+        "excerpt": "Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 705,
+      "id": "source:71847ec209f1026ed5fafde3",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x17418038ecf73ba4026c4f428547bf099706f27b/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed recent exact token log page includes Transfer events; this global compiled control binds the canonical Ethereum token and issuer-listed Ethereum SecuritizeBridge, not a sibling control."
+      }
+    },
+    {
+      "_order": 706,
+      "id": "source:d11db57347ef848f0b033b66",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xe7f332e52906cf9006727d3d518723ea83c0b63c55be5baacf93345a3da9707a",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact creation block21731049 at2025-01-29T15:22:11Z."
+      }
+    },
+    {
+      "_order": 707,
+      "id": "source:002b6dcc9dba0aa16abdde3d",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/ethereum plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 708,
+      "id": "source:4a40a08acd2ada5a87effe2c",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/polygon plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 709,
+      "id": "source:c20fdc9b359d6aac8b76b0a5",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:58:22.654Z",
+        "location": "I23ACREDb-acred-polygon-state-alchemy.json; block95327506; hash0x2b1858d0b81f90902e5abedd559c08d8cdca3743f00658377cc299c7dc9e81e5; timestamp2026-10-11T05:28:30.000Z",
+        "excerpt": "Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 710,
+      "id": "source:5a241f1db5b88f78cdab4509",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://polygonscan.com/address/0xfce60bbc52a5705cec5b445501fbaf3274dc43d0#events",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed page shows latest25 of72 transactions, including Transfer and Burn; dynamic panels do not supply a decoded full emergency history."
+      }
+    },
+    {
+      "_order": 711,
+      "id": "source:9c89edd6f2ae01bf8246d7c6",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://polygonscan.com/tx/0x74e1ee7054aff9d7ab33311da452f4c3776506474ec5459ca05a9989b7be096c",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact creation block67295291 at2025-01-29T16:48:53Z."
+      }
+    },
+    {
+      "_order": 712,
+      "id": "source:045ee87ff69a30061b1fec16",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T05:57:35.044Z",
+        "location": "I23ACREDb-acred-avalanche-state.json; block97256484; hash0xaaa12443172cfbd698a03f73df122f7cd0bba458f57bedf7d6d42d0bb03edfe4; timestamp2026-10-11T05:33:53.000Z",
+        "excerpt": "Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 713,
+      "id": "source:2dc90413286e8df43cd1f66f",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Only issuer launch date available for this deployment;2025-01-30 UTC start under CAMPAIGN-E fallback, not an asserted creation timestamp."
+      }
+    },
+    {
+      "_order": 714,
+      "id": "source:4a0594745ee47bb3fadf38e2",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://snowtrace.io/address/0x7c64925002bfa705834b118a923e9911bee32875#events",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed Snowtrace page includes Transfer, Issue Tokens Custom and Burn operations; this is the displayed bounded surface, not all historical emergency events."
+      }
+    },
+    {
+      "_order": 3879,
+      "id": "source:fff0792acb929f342e7e3440",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:15:00Z",
+        "location": "Full JSON array (1,375 records) searched for Apollo, ACRED, Securitize, Wormhole",
+        "excerpt": "0 matches for Apollo, ACRED, or Securitize across all 1,375 records; Wormhole Feb 2022 hack predates ACRED Solana & Aptos deployments by ~3 years."
+      }
+    },
+    {
+      "_order": 3880,
+      "id": "source:6ef23bd631318b8cf33e04a2",
+      "value": {
+        "label": "Securitize ACRED authoritative asset-info feed",
+        "url": "https://public-feed.securitize.io/asset-info?symbol=ACRED",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Public JSON feed listing all 7 active ACRED networks (incl. Aptos & Solana)",
+        "excerpt": "Active ACRED deployment feed confirms all 7 live blockchains including Aptos and Solana with no disclosed security incident or suspension."
+      }
+    },
+    {
+      "_order": 3881,
+      "id": "source:2e69f244cae3a1071c5eddb7",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Apollo, ACRED, or Securitize across 333 published rekt.news entries."
+      }
+    },
+    {
+      "_order": 3883,
+      "id": "source:6fffa729d6335e2c3559d657",
+      "value": {
+        "label": "Pinned Aptos ACRED ds_token & trust_service resources and GraphQL creation/recent tx index",
+        "url": "https://api.mainnet.aptoslabs.com/v1",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Aptos creation version 2287376195 (2025-01-29T15:24:48Z), pinned ledger_version 8193673077 (epoch 18110, 2026-11-24T00:09:02Z)",
+        "excerpt": "ds_token package 0x13816cd4... published at version 2287376195 (2025-01-29T15:24:48Z). At ledger_version 8193673077: ds_token::State.paused=false, ConcurrentSupply=11,615.869031 ACRED, trust_service::Roles intact (2 issuers + master 0xc35dd225...); newest package txs (7992283955/7992425339/7992787123 on 2026-11-10) are routine burn and issue_tokens_custom calls."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 359,
+      "id": "surface:6ca9aa05c98a47fc0767fc2d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "finding": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/ink plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 362,
+      "id": "surface:476dd47c1b03eb01b26ec406",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://wormhole.com/docs/protocol/security/",
+        "finding": "Wormhole security documentation retrieved. Primary February2 2022 post acknowledges120k wETH exploit; it predates this deployment/review window and is not attributed to these later ACRED controls. No lifetime rail-absence claim."
+      }
+    },
+    {
+      "_order": 363,
+      "id": "surface:6ee748b50103b459dc8df379",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x53ad50d3b6fcacb8965d3a49cb722917c7dae1f3/logs",
+        "finding": "Displayed first token page has Transfer events; adapter page includes OwnershipTransferred and transfer-message operations; no adverse exact-control event established. Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Block58198134 at2026-10-11T05:29:05.000Z viahttps://rpc-gel.inkonchain.com (I23ACREDb-acred-ink-state.json). Block58198134 at2026-10-11T05:29:05.000Z viahttps://rpc-gel.inkonchain.com (I23ACREDb-acred-ink-adapter-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 364,
+      "id": "surface:f78972388d70649ae266933d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://investors.securitize.io/news/news-details/2025/Securitize-Expands-Tokenized-Funds-to-the-Sei-Network-with-ACRED-as-First-Tokenized-Offering-09-25-2025/default.aspx",
+        "finding": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/sei plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 365,
+      "id": "surface:44aa9488687b733661ea53d3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0xf7fa6725183e603059fc23d95735bf67f72b2d78#events",
+        "finding": "Explorer page displays15 transactions including Burn, Transfer, issue tokens and ownership transfer; dynamically loaded panels were not treated as a decoded emergency-event census. Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Block236929073 at2026-10-11T05:29:44.000Z viahttps://evm-rpc.sei-apis.com (I23ACREDb-acred-sei-state-public.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 366,
+      "id": "surface:06e2d56cae7c62004c590d63",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "finding": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/ethereum plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 367,
+      "id": "surface:2299c1be8b8939f9a04d0c8b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x17418038ecf73ba4026c4f428547bf099706f27b/logs",
+        "finding": "Displayed recent exact token log page includes Transfer events; this global compiled control binds the canonical Ethereum token and issuer-listed Ethereum SecuritizeBridge, not a sibling control. Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Block26167120 at2026-10-11T05:28:59.000Z viahttps://api-ethereum-mainnet-erigon.n.dwellir.com (I23ACREDb-acred-ethereum-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 368,
+      "id": "surface:70affc188a0e1bac283cec33",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "finding": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/polygon plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 369,
+      "id": "surface:614adcacec82835d5f61993d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0xfce60bbc52a5705cec5b445501fbaf3274dc43d0#events",
+        "finding": "Displayed page shows latest25 of72 transactions, including Transfer and Burn; dynamic panels do not supply a decoded full emergency history. Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Block95327506 at2026-10-11T05:28:30.000Z viahttps://polygon-mainnet.g.alchemy.com/v2/ (I23ACREDb-acred-polygon-state-alchemy.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 370,
+      "id": "surface:bc8071710f245e6d54700b44",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx",
+        "finding": "Securitize ACRED issuer announcements searched for ACRED/Wormhole/bridge/avalanche plus incident/exploit/pause/security; no exact-control adverse disclosure located in reviewed indexed surfaces. Issuer feed binds exact token and adapter. Press reader yielded title/metadata, not a complete archive."
+      }
+    },
+    {
+      "_order": 371,
+      "id": "surface:8e21e8162a448a795c73e9d7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0x7c64925002bfa705834b118a923e9911bee32875#events",
+        "finding": "Displayed Snowtrace page includes Transfer, Issue Tokens Custom and Burn operations; this is the displayed bounded surface, not all historical emergency events. Exact token isPaused()=false and issuer-listed bridge adapter paused()=false. Block97256484 at2026-10-11T05:33:53.000Z viahttps://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc (I23ACREDb-acred-avalanche-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 1938,
+      "id": "surface:a3e74c8674efb6ef25643f89",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://public-feed.securitize.io/asset-info?symbol=ACRED",
+        "finding": "Securitize ACRED public asset-info feed and public Apollo/Securitize security announcements reviewed on 2026-11-24. All 7 ACRED networks (including Solana and Aptos) remain active with zero disclosed bridge exploits, unbacked mints, or emergency pauses; bounded public search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 1939,
+      "id": "surface:2ee46c4394d953be56e129c6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records through 2026-11-22) searched for Apollo, ACRED, and Securitize. Zero matching records."
+      }
+    },
+    {
+      "_order": 1940,
+      "id": "surface:19e01a6067a0e9b10d0b4840",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Apollo, ACRED, and Securitize. Zero matching entries."
+      }
+    },
+    {
+      "_order": 1941,
+      "id": "surface:902e813f8611272a3a5bb592",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.github.com/repos/wormhole-foundation/wormhole/security-advisories",
+        "finding": "Wormhole Foundation GitHub security advisories API queried on 2026-11-24 returned [] (zero published advisories affecting ACRED in its 2025-2026 deployment window; the historic Feb 2022 Wormhole Solana exploit predates ACRED by ~3 years)."
+      }
+    },
+    {
+      "_order": 1943,
+      "id": "surface:7e0b563181464d3bd807f574",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.aptoslabs.com/account/0xe528f4df568eb9fff6398adc514bc9585fab397f478972bcbebf1e75dee40a88?network=mainnet",
+        "finding": "Creation pinned via Aptos mainnet GraphQL indexer at version 2287376195 (2025-01-29T15:24:48Z, stage_code_chunk_and_publish_to_object) and set_metadata version 2287376293 (15:24:49Z). At pinned Aptos REST ledger_version 8193673077 (epoch 18110, 2026-11-24T00:09:02Z): ds_token::State.paused=false, ConcurrentSupply=11,615.869031 ACRED, TokenData.total_issued=32,900.861462, trust_service::Roles.issuers=[0x193e9ac9..., 0x2414a407...] and master=0xc35dd225... (matching authored controls), package ObjectCore owner=0xc35dd225.... Recent GraphQL account_transactions (through 2026-11-10 versions 7992283955/7992425339/7992787123) show only routine burn, transfer, and issue_tokens_custom calls with zero pause or upgrade events (bounded screen, not exhaustive)."
+      }
+    }
+  ]
+}

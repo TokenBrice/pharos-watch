@@ -1,0 +1,68 @@
+{
+  "overlays": [
+    {
+      "_order": 356,
+      "assetId": "fiusd-sygnum",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Sygnum issuer-authored FIUSD application dated March 20, 2025",
+          "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+        },
+        {
+          "label": "Verified deployed Arbitrum implementation",
+          "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7616b08676117e1aab542e53fe3f7b12f7596d37"
+        },
+        {
+          "label": "Exact zkSync native fund-unit contract",
+          "url": "https://era.zksync.network/address/0x2ab105a3ead22731082b790ca9a00d9a3a7627f9"
+        },
+        {
+          "label": "Exact Arbitrum native fund-unit contract",
+          "url": "https://arbiscan.io/address/0xcded6b899edba762d793f44ed295248049440e1e"
+        },
+        {
+          "label": "Fidelity Class G Acc factsheet, August 31, 2026, exact ISIN IE00BNKLND78",
+          "url": "https://fidelityinternational.com/FILPS/Documents/en/current/pro.en.xx.IE00BNKLND78.pdf"
+        },
+        {
+          "label": "Fidelity October 2, 2026 full USD Fund holdings, pages 3-4",
+          "url": "https://www.fidelity.ie/media/Ireland/PDF/Liquidity%20Funds/ilf-fund-holdings.pdf"
+        },
+        {
+          "label": "Fidelity October 14, 2026 USD workbook, exact Class G Acc NAV and whole-class units",
+          "url": "https://www.fidelity.ie/media/Ireland/Excel/lvnav-usd-daily-price.xlsx"
+        },
+        {
+          "label": "zkSync block 72500706, 2026-10-15T10:46:11Z: native supply, NAV and implementation bindings",
+          "url": "https://mainnet.era.zksync.io"
+        },
+        {
+          "label": "Arbitrum block 515025442, 2026-10-15T09:57:04Z: zero native supply and implementation binding",
+          "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+        }
+      ],
+      "notes": "Issuer application E.1-E.7 defines a one-token/one-subscribed-Fidelity-ILF-USD-Class-G-Acc-unit security, burn on sale and holder delivery rights. Exact deployment identity and operational stock were refreshed at zkSync block 72500706 (2026-10-15T10:46:11Z) and Arbitrum block 515025442 (2026-10-15T09:57:04Z): 1517.66 and zero native units, versus CoinGecko's still-conflicting 3997.66. Fidelity's October 14 daily workbook independently identifies IE00BNKLND78 and NAV 12061.69, matching the zkSync oracle, with 1518.17 outstanding whole-class units. This closes exact-class public NAV identity, not Sygnum fiduciary unit attribution, independent token reconciliation or the unexplained 0.51-unit class/native difference. October 2 fund holdings identify a diversified money-market book, not Treasury-only backing or token-scoped reserves. The issuer's historical 397-day instrument maximum, 60-day WAM target and daily fund dealing support the existing limited duration/liquidity design; neither they nor the current fund website guarantee token/account-credit capacity or deadlines. Definitive client seniority and complete recovery terms remain unavailable. Deloitte's underlying-fund annual audit identity is not current token assurance. Existing component qualities and unavailable dispositions are preserved.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The exact Class G Acc NAV is public and matches the zkSync oracle, but whole-class outstanding units do not identify Sygnum fiduciary units. No current independent token-to-fund-unit reconciliation resolves the provider/native unit contradiction.",
+          "sourceUrl": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The issuer application names an annual underlying-fund auditor and fiduciary delivery rights but supplies no current signed token-scoped reconciliation or enforceable complete client recovery waterfall.",
+          "sourceUrl": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+        }
+      }
+    }
+  ]
+}

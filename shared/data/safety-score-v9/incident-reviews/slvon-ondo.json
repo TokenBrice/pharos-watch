@@ -1,0 +1,177 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 369,
+      "reviewId": "j41slvon-slvon-ondo-0fecd7f73c4d55e292f7-20261011",
+      "assetId": "slvon-ondo",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0xd53d98d13d93c817011645442c2e4d46e499b460",
+        "controlIds": [
+          "slvon-hyperevm-beacon-admin",
+          "slvon-hyperevm-ondo-oft",
+          "slvon-hyperevm-ondo-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:22:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J41SLVon)",
+      "windowStartSec": 1774599240,
+      "windowEndSec": 1791703358,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2c8bc4c928d3ad1067532f35",
+        "surface:ccb858597bc414b585b400a7",
+        "surface:e9d4613aa12220f471bd435d",
+        "surface:5f990914f5f41d11c819e58f"
+      ],
+      "sourcesRefs": [
+        "source:df18268ab9a855555101f03e",
+        "source:a3a4e0d01ac8fbb05d505b9e",
+        "source:36b2e1e8a4562747af084e21",
+        "source:84675f42aa84ec1153a6067f",
+        "source:bbfc0200082896d2d4d31764",
+        "source:a5ef2c51f7a4aa52fa483b24",
+        "source:eeaf223bdae643132dbc2cc7",
+        "source:06971eae7545f7cbe5c604e2",
+        "source:a8aa9b7c032b0a153c7ca26c",
+        "source:c9cd346c045c6210eb642a00",
+        "source:39bcbd7c4f08b832d7bca303",
+        "source:a149b41aa93d27d198253bb8",
+        "source:d26fed1ff3ba30143f46f726"
+      ]
+    },
+    {
+      "_order": 641,
+      "reviewId": "nr3-slvon-ondo-ethereum-deployment-20261021",
+      "assetId": "slvon-ondo",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "ethereum:0xf3e4872e6a4cf365888d93b6146a2baa7348f1a4",
+        "controlKinds": [
+          "mint",
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-21T00:46:14.299Z",
+      "reviewer": "NR3 exact deployment incident review 2026-10-21",
+      "windowStartSec": 1753317155,
+      "windowEndSec": 1792542203,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2168ff0380a2f121381a9439",
+        "surface:30909ef69d26d82da7806523",
+        "surface:245cf620b916eaa6800a9706",
+        "surface:b6df7e908f60e6380b3fe9fa",
+        "surface:d5b58bfdb41669ede51cbfce"
+      ],
+      "sourcesRefs": [
+        "source:c94a2208dc6d6a15ecdc466a",
+        "source:02cf81d30b9e142242af0086",
+        "source:ec163d7f96c365f2a053aad4",
+        "source:abbc09508b519eebba0b3bb0",
+        "source:c9b03278f775d87b092032d3",
+        "source:c4abcb2b8ea3b7bd9e326cc8",
+        "source:69ce6dace54d60e435f3f550",
+        "source:ad3cb17a71652dd99d7237ac",
+        "source:659f29b5b9229e58ffb0669c",
+        "source:d8b4d22096f52a5a11e69dec"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1847,
+      "id": "source:df18268ab9a855555101f03e",
+      "value": {
+        "label": "Pinned exact emergency state and bounded security/rate events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:20:16.669Z",
+        "location": "Block48230709/2026-10-11T05:31:55Z; logs48180710–48230709; research/J41SLVon-hyperevm-security-rate-events.json, emergency-state.json, messenger.json, rate-state.json",
+        "excerpt": "Exact HyperEVM token 0xd53d98d13d93c817011645442c2e4d46e499b460, OFT 0x7b97e37f7ec5271ef24eb2a3c5bd1fcf308c2a85, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850431/2026-03-27T08:14:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1853,
+      "id": "source:eeaf223bdae643132dbc2cc7",
+      "value": {
+        "label": "Exact displayed token event evidence reused",
+        "url": "https://hyperevmscan.io/address/0xd53d98d13d93c817011645442c2e4d46e499b460#events",
+        "observedAt": "2026-10-11T05:29:59.096Z",
+        "location": "Predecessor research/I45SLVonb-hyperevm-explorer.json; events as displayed",
+        "excerpt": "Retained exact-deployment displayed events include transfer/approval or initialization/configuration rows, with no established emergency-control failure. This pass's static token page contains Loading sections; it is not described as a recovered current events panel. Bounded pinned log substitute supplies the current observation."
+      }
+    },
+    {
+      "_order": 1856,
+      "id": "source:c9cd346c045c6210eb642a00",
+      "value": {
+        "label": "Exact token and OFT creation receipt",
+        "url": "https://hyperevmscan.io/tx/0xe9a34e9078eaaaee4db4c9c0fad85905752b5ecd94f333834f5982e3bdf3fbd4",
+        "observedAt": "2026-10-11T07:21:16Z",
+        "location": "Transaction receipt event logs; block30850431; 2026-03-27T08:14:00Z",
+        "excerpt": "Success; creates token0xd53d98d13d93c817011645442c2e4d46e499b460 and OFT0x7b97e37f7ec5271ef24eb2a3c5bd1fcf308c2a85. Receipt carries BeaconUpgraded, TokenPauseManagerSet, initialization and registration events; not an exploit or unbacked mint finding."
+      }
+    },
+    {
+      "_order": 3655,
+      "id": "source:abbc09508b519eebba0b3bb0",
+      "value": {
+        "label": "Exact deployment explorer and current ordinary activity",
+        "url": "https://etherscan.io/address/0xf3e4872e6a4cf365888d93b6146a2baa7348f1a4#events",
+        "observedAt": "2026-10-21T00:39:16.673Z",
+        "location": "Exact slvon-ondo Ethereum address page and requested events tab",
+        "excerpt": "No exact deployment exploit, compromise or suspended-token notice was found in this bounded explorer review; ordinary current transactions are displayed. This does not establish immutable controls or an exhaustive lifetime event census."
+      }
+    },
+    {
+      "_order": 3656,
+      "id": "source:c9b03278f775d87b092032d3",
+      "value": {
+        "label": "Exact deployment creator transaction and creation-block header",
+        "url": "https://etherscan.io/tx/0xb7d2e1b4420955f99ccad9942cb003d18b71ee60e9030fbf7b00f58938033028",
+        "observedAt": "2026-10-21T00:41:37.868Z",
+        "location": "Ethereum creation block 22985464; 0x32ce13a645fde0c1d3ac621458d6483467f73f452984b790ea47d47e998c4f1b; 2025-07-24T00:32:35.000Z",
+        "excerpt": "The exact explorer token page identifies this creator transaction. Its successful receipt and matching block-hash header establish deployment first activity. Receipt retained in evidence/NR3/round3-creation-provenance.json."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 944,
+      "id": "surface:ccb858597bc414b585b400a7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer/security announcements searched for Ondo SLVon, Stocks, OFT, LayerZero and HyperEVM; April23 says Stocks bridges did not pause during Kelp. Prior same-asset searches reused; no exact bridge compromise identified."
+      }
+    },
+    {
+      "_order": 946,
+      "id": "surface:5f990914f5f41d11c819e58f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Exact HyperEVM token 0xd53d98d13d93c817011645442c2e4d46e499b460, OFT 0x7b97e37f7ec5271ef24eb2a3c5bd1fcf308c2a85, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850431/2026-03-27T08:14:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1760,
+      "id": "surface:2168ff0380a2f121381a9439",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog",
+        "finding": "Searched current issuer index and exact slvon-ondo ticker/name and bridge-security announcements; no scoped issuer exploit/loss notice found. April23 security disclosure explicitly separates continuing Ondo Stocks bridges from USDY targeted freezes."
+      }
+    },
+    {
+      "_order": 1761,
+      "id": "surface:30909ef69d26d82da7806523",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0xf3e4872e6a4cf365888d93b6146a2baa7348f1a4#events",
+        "finding": "Exact deployment creator receipt establishes 2025-07-24T00:32:35.000Z first activity. Reviewed address/events surface and pinned current four emergency flags (all false); supplementary verified-ABI filtered 50001-block logs returned no matching events. No lifetime event-log completeness is asserted."
+      }
+    }
+  ]
+}

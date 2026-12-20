@@ -1,0 +1,465 @@
+{
+  "entries": [
+    {
+      "_order": 289,
+      "id": "uw-hbusdt-hyperbeat-d3884734885f40fb",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:b83c8eb95719c3d46584da80",
+        "source:659b66893e23374038aa66d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:077a068e14d29b4cbd434d85",
+        "surface:022eecb90e32f7617e18effe",
+        "surface:dc682feed5c0fa59b995148a",
+        "surface:7124bcf24144510591ed591c",
+        "surface:40fc0bcd8631a6650a234258",
+        "surface:21b9a79b42d775ca31367650",
+        "surface:cbb4ddc18246dca4e142eaab",
+        "surface:c72c465504dfa20da1eda677"
+      ],
+      "rationale": "Exact hbUSDT whole-allocation legal segregation/bankruptcy-remoteness and rehypothecation correlation safeguards are not published on reachable issuer terms, vault docs or verified deposit machinery. Insurance/redemption smart contracts are not legal custodians; non-custodial wallet statements and user-side collateral borrowing do not prove the strategy assets' reuse restrictions."
+    },
+    {
+      "_order": 290,
+      "id": "uw-hbusdt-hyperbeat-fdf07ef6b6af67da",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:b83c8eb95719c3d46584da80",
+        "source:659b66893e23374038aa66d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:077a068e14d29b4cbd434d85",
+        "surface:022eecb90e32f7617e18effe",
+        "surface:dc682feed5c0fa59b995148a",
+        "surface:7124bcf24144510591ed591c",
+        "surface:40fc0bcd8631a6650a234258",
+        "surface:21b9a79b42d775ca31367650",
+        "surface:cbb4ddc18246dca4e142eaab",
+        "surface:c72c465504dfa20da1eda677"
+      ],
+      "rationale": "Exact hbUSDT whole-allocation legal segregation/bankruptcy-remoteness and rehypothecation correlation safeguards are not published on reachable issuer terms, vault docs or verified deposit machinery. Insurance/redemption smart contracts are not legal custodians; non-custodial wallet statements and user-side collateral borrowing do not prove the strategy assets' reuse restrictions."
+    },
+    {
+      "_order": 291,
+      "id": "uw-hbusdt-hyperbeat-771a15dd651cf52b",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:ec2576f1d7760953446534b2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:077a068e14d29b4cbd434d85",
+        "surface:022eecb90e32f7617e18effe",
+        "surface:7124bcf24144510591ed591c",
+        "surface:40fc0bcd8631a6650a234258",
+        "surface:cbb4ddc18246dca4e142eaab",
+        "surface:64fdefaaf8a585b3d60d3c73",
+        "surface:c72c465504dfa20da1eda677"
+      ],
+      "rationale": "The exact wrapper-local hbUSDT strategy leverage posture is undisclosed on reachable materials: no current debt/assets ratio, complete strategy debt census, or binding whole-allocation no-leverage policy. Users borrowing against hbUSDT in Morpho is separate from leverage inside hbUSDT and cannot be used to author a strategy posture."
+    },
+    {
+      "_order": 1206,
+      "id": "campaign-lane29-hbusdt-classic-settlement-20261009",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:hbusdt-hyperbeat:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane29Gaib)",
+      "sourcesRefs": [
+        "source:67dd894d02a192cd3e8d3a1c",
+        "source:a56d91c4e6ae9014a11f60e1",
+        "source:16efbc4769efe93b9f1967f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:40fc0bcd8631a6650a234258",
+        "surface:7124bcf24144510591ed591c",
+        "surface:94e58807a694621d0bafe64f",
+        "surface:022eecb90e32f7617e18effe"
+      ],
+      "rationale": "The required datum is a current end-to-end maximum for completed USDT0 receipt on the captured classic route. Accessible integration docs state 48-hour processing with automatic payout; the current app instead displays up to one day and Hyperbeat Core infrastructure, and governing terms explicitly retain liquidity-related delays. No source establishes one unconditional current complete bound or reconciles the current app to the older Midas route. Preserve these documented descriptions; do not reinterpret either as an enforceable final settlement maximum."
+    },
+    {
+      "_order": 1521,
+      "id": "rs-055-hbusdt-reserve-composition-20261029",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:00Z",
+      "reviewer": "SprintRS055 research sprint 2026-10-29 (RS-055)",
+      "sourcesRefs": [
+        "source:5d30050907912630dc50ffc6",
+        "source:9b7fed15f059edc6aca2d082",
+        "source:5e226a93bbb65acdcdb8d987",
+        "source:06dd61a65bff54950f4dca22",
+        "source:8799640933bd4414f4ff95ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dc682feed5c0fa59b995148a",
+        "surface:7124bcf24144510591ed591c",
+        "surface:40fc0bcd8631a6650a234258",
+        "surface:cbb4ddc18246dca4e142eaab",
+        "surface:94e58807a694621d0bafe64f",
+        "surface:022eecb90e32f7617e18effe",
+        "surface:77e00f1849dd6825967e0f4b",
+        "surface:52ade44bad4db9b6ec2106ff"
+      ],
+      "rationale": "The exact current hbUSDT reserve composition is not published. The issuer describes the vault as dynamically allocating deposits into HyperEVM strategies and states that assets sit in on-chain strategies that need time to unwind, but publishes no constituent list, weights, asset classes, issuer/obligor split or custody allocation; the integration page publishes only deposit-token and redemption-contract addresses, and the current app renders its vault breakdown with zero positions and zero protocols. Backing verification is delegated to an external Accountable dashboard, and on 2026-10-29 accountable.hyperbeat.org did not resolve (DNS NXDOMAIN); the documented first-layer allocations API also returned no body within a 60-second request. The retained 2026-10-20 review records an undated first-layer allocations payload that carries no supply or liability denominator, so authoring weights from it would be derived arithmetic rather than issuer disclosure. This classification binds only to the whole-asset reserve-composition datum, not to the retained dependency-relationship row or its known unknown-exposure note."
+    },
+    {
+      "_order": 2028,
+      "id": "xnd-20261106-hbusdt-hyperbeat-capacity",
+      "assetId": "hbusdt-hyperbeat",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:hbusdt-hyperbeat:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:56:11Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9a83947d275e184a7d3817ea",
+        "source:88c693499f1b9b53867f1704",
+        "source:c4296aee465ac00e23989e70",
+        "source:442fd4d2bddafea76ade7131",
+        "source:251e1d5ec2562b7fc0bd0f11"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6e4cf7ea202062aebea1555b",
+        "surface:2f90412d7926ac15ddf85d2a",
+        "surface:94e58807a694621d0bafe64f",
+        "surface:022eecb90e32f7617e18effe",
+        "surface:9588cc54fd7f88e62343515a"
+      ],
+      "rationale": "Terms provide withdrawal of all/part after lock/cooldown and release net assets to linked wallet; underlying protocols may impose unspecified limits or pauses and delays. Exact token matches current app and integration. No quantified queue/epoch/facility is published on inspected pages. Preserve48h processing/automatic-send language and conflicting current1day UI; neither proves unconditional completed receipt."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 342,
+      "id": "source:b83c8eb95719c3d46584da80",
+      "value": {
+        "url": "https://hyperbeat.org/terms",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Services / Earn",
+        "excerpt": "automated non-custodial DeFi strategy Vaults, which may be co-operated or co-managed by third parties in conjunction with us",
+        "assertion": "Non-custodial marketing identifies strategy vaults, not enforceable whole-allocation segregation, bankruptcy-remoteness or asset-reuse terms."
+      }
+    },
+    {
+      "_order": 343,
+      "id": "source:659b66893e23374038aa66d8",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt.md",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": null,
+        "location": "General Vault Information",
+        "excerpt": "**Vault Token Symbol:** hbUSDT",
+        "assertion": "Exact hbUSDT integration identifies issuance/redemption contracts but no legal asset-protection/reuse covenant for the full strategy portfolio."
+      }
+    },
+    {
+      "_order": 344,
+      "id": "source:ec2576f1d7760953446534b2",
+      "value": {
+        "url": "https://hyperbeat.org/terms",
+        "observedAt": "2026-10-03T23:03:10Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Services / Earn",
+        "excerpt": "Such Digital Assets may be deployed across HyperEVM protocols or any of our partner protocols to earn yield and rewards.",
+        "assertion": "The mandate allows strategy deployment without disclosing hbUSDT's current gross/net leverage or a binding allocation-level leverage cap."
+      }
+    },
+    {
+      "_order": 1295,
+      "id": "source:67dd894d02a192cd3e8d3a1c",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt.md",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": null,
+        "location": "Withdrawal Processing Period (Classic)",
+        "excerpt": "Classic redemption requests will be processed within 48 hours. The assets are automatically sent to the user's wallet upon processing.",
+        "assertion": "The Midas integration documents request processing and automatic payout, but not current exact-contract continuity or an unconditional end-to-end settlement commitment across liquidity interruptions."
+      }
+    },
+    {
+      "_order": 1296,
+      "id": "source:a56d91c4e6ae9014a11f60e1",
+      "value": {
+        "url": "https://hyperbeat.org/terms",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Additional Risk Disclosures / Liquidity risks",
+        "excerpt": "Due to insufficient or limited liquidity at times, you may face the risk of price slippage and/or potential delays in any execution of your transactions",
+        "assertion": "Current governing terms allow liquidity-driven delays; neither the older 48-hour processing description nor the current app one-day description overrides those terms."
+      }
+    },
+    {
+      "_order": 1297,
+      "id": "source:16efbc4769efe93b9f1967f9",
+      "value": {
+        "url": "https://hyperbeat.org/dapp/vaults/usdt",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": null,
+        "location": "Vault details / Withdrawal period",
+        "excerpt": "Up to 1 day",
+        "assertion": "The current app advertises a different withdrawal period and infrastructure than the Midas integration. No source reconciles these into one current complete settlement bound for the captured classic queue route."
+      }
+    },
+    {
+      "_order": 1970,
+      "id": "source:5d30050907912630dc50ffc6",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "FAQs - What happens to deposited assets?",
+        "excerpt": "Deposited assets are deployed into HyperEVM protocols to generate real yield and earn exclusive incentives,",
+        "assertion": "The issuer describes dynamic deployment into unspecified HyperEVM protocols and publishes no constituent list, weights, asset classes or custody split for the vault."
+      }
+    },
+    {
+      "_order": 1971,
+      "id": "source:9b7fed15f059edc6aca2d082",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "FAQs - Why do withdrawals take two days?",
+        "excerpt": "Assets are used in on-chain strategies that need time to unwind safely.",
+        "assertion": "The issuer states that assets sit in on-chain strategies without identifying those strategies, their balances or their share of the vault."
+      }
+    },
+    {
+      "_order": 1972,
+      "id": "source:5e226a93bbb65acdcdb8d987",
+      "value": {
+        "url": "https://docs.hyperbeat.org/resources/proof-of-solvency.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Proof of solvency",
+        "excerpt": "Users can verify in real time that all vault assets are fully backed through cryptographic proofs. The independent solvency dashboard is powered by Accountable",
+        "assertion": "Backing verification is delegated to an external Accountable dashboard; that host (accountable.hyperbeat.org) did not resolve on 2026-10-29, so no composition or liability statement is retrievable from the issuer corpus."
+      }
+    },
+    {
+      "_order": 1973,
+      "id": "source:06dd61a65bff54950f4dca22",
+      "value": {
+        "url": "https://hyperbeat.org/dapp/vaults/usdt",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Vault details - Vault breakdown",
+        "excerpt": "Vault breakdown",
+        "assertion": "The current app renders the vault breakdown with zero positions and zero protocols listed and exposes only aggregate TVL, so it publishes no constituent composition."
+      }
+    },
+    {
+      "_order": 1974,
+      "id": "source:8799640933bd4414f4ff95ee",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "General Vault Information",
+        "excerpt": "This document provides the necessary information to integrate the Hyperbeat USDT (hbUSDT) vault, powered by Midas, into your applications.",
+        "assertion": "The integration page publishes deposit-token addresses, the insurance and redemption contracts and withdrawal routes, but no held-asset composition for hbUSDT."
+      }
+    },
+    {
+      "_order": 2938,
+      "id": "source:9a83947d275e184a7d3817ea",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault",
+        "observedAt": "2026-11-06T20:56:09Z",
+        "datumAsOf": null,
+        "location": "FAQ Can I withdraw?",
+        "excerpt": "Yes, you can withdraw from the Hyperbeat USDT vault.",
+        "assertion": "Issuer docs establish the hbUSDT holder withdrawal rail; instant redemptions depend on sufficient liquidity and classic processing is two days."
+      }
+    },
+    {
+      "_order": 2939,
+      "id": "source:88c693499f1b9b53867f1704",
+      "value": {
+        "url": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt",
+        "observedAt": "2026-11-06T20:56:09Z",
+        "datumAsOf": null,
+        "location": "Additional Information; Classic Redeem",
+        "excerpt": "Classic redemption requests will be processed within 48 hours. The assets are automatically sent to the user's wallet upon processing.",
+        "assertion": "Older Midas integration connects processing to automatic payout but does not establish current completed receipt; exact hbUSDT proxy and redemption contract are documented."
+      }
+    },
+    {
+      "_order": 2940,
+      "id": "source:c4296aee465ac00e23989e70",
+      "value": {
+        "url": "https://hyperbeat.org/dapp/vaults/usdt",
+        "observedAt": "2026-11-06T20:56:10Z",
+        "datumAsOf": null,
+        "location": "Vault details",
+        "excerpt": "Withdrawal period Up to 1 day",
+        "assertion": "Current app shows Hyperbeat Core infrastructure for same hbUSDT proxy and advertises a conflicting shorter period."
+      }
+    },
+    {
+      "_order": 2941,
+      "id": "source:442fd4d2bddafea76ade7131",
+      "value": {
+        "url": "https://hyperbeat.org/terms",
+        "observedAt": "2026-11-06T20:56:11Z",
+        "datumAsOf": "2026-03-01",
+        "location": "Unstaking or Withdrawing Digital Assets from the Staking Feature or from Vaults",
+        "excerpt": "Subject to any minimum lock up, cool-down or staking period, you may request to withdraw all or any part of your staked or deposited Digital Assets from the Staking Feature or Vaults.",
+        "assertion": "Governing terms provide withdrawal entitlement and say corresponding assets released to linked wallet, while protocols may impose unspecified withdrawal limits/pauses and delays."
+      }
+    },
+    {
+      "_order": 2942,
+      "id": "source:251e1d5ec2562b7fc0bd0f11",
+      "value": {
+        "url": "https://docs.hyperbeat.org/resources/addresses",
+        "observedAt": "2026-11-06T20:56:09Z",
+        "datumAsOf": null,
+        "location": "HyperEVM Vaults USDT Vault",
+        "excerpt": "USDT Vault https://hyperevmscan.io/address/0x5e105266db42f78fa814322bce7f388b4c2e61eb",
+        "assertion": "Exact tracked hbUSDT identity matches current app and older integration."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 841,
+      "id": "surface:077a068e14d29b4cbd434d85",
+      "value": "https://hyperbeat.org/"
+    },
+    {
+      "_order": 842,
+      "id": "surface:022eecb90e32f7617e18effe",
+      "value": "https://hyperbeat.org/terms"
+    },
+    {
+      "_order": 843,
+      "id": "surface:dc682feed5c0fa59b995148a",
+      "value": "https://docs.hyperbeat.org/llms.txt"
+    },
+    {
+      "_order": 844,
+      "id": "surface:7124bcf24144510591ed591c",
+      "value": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault.md"
+    },
+    {
+      "_order": 845,
+      "id": "surface:40fc0bcd8631a6650a234258",
+      "value": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt.md"
+    },
+    {
+      "_order": 846,
+      "id": "surface:21b9a79b42d775ca31367650",
+      "value": "https://docs.hyperbeat.org/resources/legal.md"
+    },
+    {
+      "_order": 847,
+      "id": "surface:cbb4ddc18246dca4e142eaab",
+      "value": "https://docs.hyperbeat.org/resources/proof-of-solvency.md"
+    },
+    {
+      "_order": 848,
+      "id": "surface:c72c465504dfa20da1eda677",
+      "value": "https://hyperevmscan.io/address/0xbe8a4f1a312b94a712f8e5367b02ae6e378e6f19#code"
+    },
+    {
+      "_order": 849,
+      "id": "surface:64fdefaaf8a585b3d60d3c73",
+      "value": "https://docs.hyperbeat.org/morphobeat/collateral-assets"
+    },
+    {
+      "_order": 2700,
+      "id": "surface:94e58807a694621d0bafe64f",
+      "value": "https://hyperbeat.org/dapp/vaults/usdt"
+    },
+    {
+      "_order": 3078,
+      "id": "surface:77e00f1849dd6825967e0f4b",
+      "value": "https://accountable.hyperbeat.org/"
+    },
+    {
+      "_order": 3079,
+      "id": "surface:52ade44bad4db9b6ec2106ff",
+      "value": "https://api.hyperbeat.org/api/v1/vault-allocations"
+    },
+    {
+      "_order": 3616,
+      "id": "surface:6e4cf7ea202062aebea1555b",
+      "value": "https://docs.hyperbeat.org/hyperbeat-earn/usdt-vault"
+    },
+    {
+      "_order": 3617,
+      "id": "surface:2f90412d7926ac15ddf85d2a",
+      "value": "https://docs.hyperbeat.org/hyperbeat-builder-codes/vaults/hyperbeat-usdt"
+    },
+    {
+      "_order": 3618,
+      "id": "surface:9588cc54fd7f88e62343515a",
+      "value": "https://docs.hyperbeat.org/resources/addresses"
+    }
+  ]
+}

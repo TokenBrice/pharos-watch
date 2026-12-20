@@ -1,0 +1,87 @@
+{
+  "overlays": [
+    {
+      "_order": 213,
+      "assetId": "spkcc-spiko",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Spiko Digital Assets Cash & Carry Fund prospectus dated 2026-02-01 (FPS structure, CACEIS Bank depositary, CACEIS Fund Administration NAV, PwC statutory auditor, daily D+1 NAV, no capital guarantee, no leverage above 100%)",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_SPKCC_EN.pdf"
+        },
+        {
+          "label": "Spiko tech docs: Cash & Carry fund share classes (SPKCC = USD base share, ISIN FR0014010OM9, D+2 liquidity, SOFR benchmark)",
+          "url": "https://docs.spiko.io/documentation/product_overview/cash_and_carry/fund"
+        },
+        {
+          "label": "Spiko Cash & Carry current product page, retrieved 2026-10-20: Marex sole strategy counterparty, CME cash-and-carry and twice-yearly PwC audit claim, without a current position or auditor report",
+          "url": "https://www.spiko.io/spiko-cash-carry"
+        },
+        {
+          "label": "SPKCARRY index methodology by Compass Financial Technologies (carry construction long spot + short rolling CME futures, monthly weights rule, CME initial margin assumption IMR 35%, variation margin spread 0.35%)",
+          "url": "https://www.compassft.com/wp-content/uploads/SPKCARRY_Methodology.pdf"
+        },
+        {
+          "label": "Spiko tech docs: legal documentation hub linking the fund prospectus and KIDs (used to locate the prospectus PDF)",
+          "url": "https://docs.spiko.io/documentation/product_overview/cash_and_carry/legal_documentation"
+        },
+        {
+          "label": "Compass Spiko Cash and Carry Index methodology v2, version history dated 13 July 2026, retrieved 2026-10-20: BTC/ETH/SOL/XRP basket and modeled 35% initial margin",
+          "url": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        },
+        {
+          "label": "Exact SPKCC share-class API, retrieved 2026-10-20: FR0014010OM9 native fund-share identity and deployment inventory",
+          "url": "https://public-api.spiko.io/share-classes/SPKCC"
+        },
+        {
+          "label": "SPKCC aggregate totals, retrieved 2026-10-20: 19 October 2026 NAV and shares, without current margin, hedge or funded backstop measurements",
+          "url": "https://public-api.spiko.io/share-classes/SPKCC/totals"
+        }
+      ],
+      "notes": "SPKCC is the USD share class of Spiko Digital Assets Cash & Carry Fund, a French fonds professionnel specialise (AIF, AMF-declared; management company Twenty First Capital, AMF-authorized GP-11000029). Segregation vehicle: the regulated fund itself - CACEIS Bank is depositary safeguarding fund assets, CACEIS Fund Administration strikes the daily NAV (D+1), PwC is statutory auditor; the fund takes no direct ownership of digital assets but holds regulated notes/certificates linked to the SPKCARRY index, with Marex as sole strategy counterparty executing the carry trade (spot custodied at Coinbase, futures cleared on CME). hedgeCoverageRatio = 1.0 by construction: the index methodology builds the carry sub-index as long spot plus short rolling CME futures on the same underlying at 100% weight (or 100% cash), so short futures notional equals spot notional at each monthly review; intramonth drift between reviews is not separately measured and actual note-level positions are not public. marginBufferPct = 65.0: the methodology models CME initial margin IMR_BTC = IMR_ETH = 35% of futures notional, so the share of the fully-collateralized carry position not consumed by initial margin is 100 - 35 = 65; note-level actual margin headroom is managed by Marex and NOT disclosed, so this is the documented index-level margin model, not a measured buffer. lossAbsorptionShare = 0.0: the prospectus states the fund has no guarantee or protection and invested capital may not be recovered - there is no junior tranche, insurance fund, or other first-loss layer ahead of shareholders; the fund share absorbs all losses directly. fundingBasisStress: monthly deterministic rotation to T-bills when adjusted observed carry falls below a 0.40% threshold; financing costs modeled (FRS 2.85% over SOFR, VMS 0.35%). unwindCapacity: D+2 redemption liquidity with daily NAV; monthly rotation bounds time-in-trade at ~1 month. NOT established: note-level position reconciliation (positions sit inside Marex-issued notes and are not public), actual margin utilization at Marex/CME, current BTC-vs-ETH-vs-T-bill allocation at review date, and any segregation/recovery outcome if Marex defaults (counterparty default risk is disclosed in the prospectus without quantified recovery). Reviewed 2026-10-20: the issuer's linked index rulebook describes long-spot and short-CME construction, but the prospectus and SPKCC aggregate API publish no current reconciled note-level hedge numerator and denominator. A strategy mandate cannot establish measured hedge coverage. Reviewed 2026-10-20: 35% initial-margin parameters in the index rulebook model financing costs. Subtracting that assumption from 100 does not measure Marex's actual posted margin, maintenance requirement, liquidation distance or current excess-margin headroom; the issuer totals API supplies only shares and NAV. Reviewed 2026-10-20: the prospectus says no capital guarantee or protection and discloses investor capital/counterparty losses, but does not quantify dedicated funded insurance, junior capital or a first-loss pool relative to current SPKCC liabilities. That disclosure does not measure zero loss-absorption coverage.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Reviewed 2026-10-20: the issuer's linked index rulebook describes long-spot and short-CME construction, but the prospectus and SPKCC aggregate API publish no current reconciled note-level hedge numerator and denominator. A strategy mandate cannot establish measured hedge coverage.",
+          "sourceUrl": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Reviewed 2026-10-20: 35% initial-margin parameters in the index rulebook model financing costs. Subtracting that assumption from 100 does not measure Marex's actual posted margin, maintenance requirement, liquidation distance or current excess-margin headroom; the issuer totals API supplies only shares and NAV.",
+          "sourceUrl": "https://www.compassft.com/wp-content/uploads/Methodology_Compass_Spiko_Crypto_Carry_Strategy_V2_20260713.pdf"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Reviewed 2026-10-20: the prospectus says no capital guarantee or protection and discloses investor capital/counterparty losses, but does not quantify dedicated funded insurance, junior capital or a first-loss pool relative to current SPKCC liabilities. That disclosure does not measure zero loss-absorption coverage.",
+          "sourceUrl": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_SPKCC_EN.pdf"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "adequate"
+        },
+        "marginAndLiquidation": {
+          "quality": "adequate"
+        },
+        "unwindCapacity": {
+          "quality": "adequate"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

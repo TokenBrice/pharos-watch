@@ -1,0 +1,310 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 244,
+      "reviewId": "i26gbpmb-eusd-electronic-usd-24affdcf410c3d7b07f9-20261011",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xcfa3ef56d303ae4faaba0592388f19d7c3399fb4",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1697047995,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c0b325a5907daabff4c07bb5",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:a42b021ca484a243b86379fd",
+        "surface:770523445f4599e461e34ee7"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:fabe4509cf346c585e72cf3b",
+        "source:3be25da097f9434cd4cda0e0",
+        "source:6805a721e25f6e5947ba472c",
+        "source:7c103a35676bb8e8ab9d4b87",
+        "source:2f83aee93639dcf9c9d9025c",
+        "source:f17befeb3b73ea6996ff39ac",
+        "source:9ead18105c1ec0c693b0ed3c",
+        "source:5078a34cf26aecdabb2d011d",
+        "source:daf74259711fd71119b3e8a0",
+        "source:ff812ab1449f45358c65305a",
+        "source:021c6a40fc4a55bd28323ce4"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 245,
+      "reviewId": "i26gbpmb-eusd-electronic-usd-adfdf496d0e102805748-20261011",
+      "assetId": "eusd-electronic-usd",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x12275dcb9048680c4be40942ea4d92c74c63b844",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1710351849,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c0b325a5907daabff4c07bb5",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:f5bd965d47546b907246c6be",
+        "surface:77926487d383aa02ac34fe7d",
+        "surface:bfc0eda132cad8bef557b2f8"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:7de54990153a7cd0260c054a",
+        "source:b6f417319eb4f109e964b20a",
+        "source:f96039c5b52ac873055ee2af",
+        "source:533957f292e8131e2e8be846",
+        "source:bafe8896316ba67d673861e5",
+        "source:daf74259711fd71119b3e8a0",
+        "source:ff812ab1449f45358c65305a",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:935c81a02f2e413f70fde89e"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1133,
+      "id": "source:fabe4509cf346c585e72cf3b",
+      "value": {
+        "label": "Current Base bridge provider disposition",
+        "url": "https://base-l2.statuspage.io/api/v2/summary.json",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Mainnet components and current incidents/status fields",
+        "excerpt": "Bridge (Mainnet): operational; Deposits: operational; Withdrawals: operational; incidents: []; All Systems Operational."
+      }
+    },
+    {
+      "_order": 1134,
+      "id": "source:3be25da097f9434cd4cda0e0",
+      "value": {
+        "label": "Resolved Base withdrawal-proposal interruption",
+        "url": "https://base-l2.statuspage.io/incidents/3sryt3zgjxxk",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "October9 2026 incident; resolution19:15UTC",
+        "excerpt": "Proposals resumed; in-flight withdrawals had been slower than usual; incident Resolved."
+      }
+    },
+    {
+      "_order": 1135,
+      "id": "source:6805a721e25f6e5947ba472c",
+      "value": {
+        "label": "Resolved Base chain availability interruption",
+        "url": "https://base-l2.statuspage.io/incidents/5c4gm1wzbjs4",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "June25–26 2026 incident; resolution June26 20:03UTC",
+        "excerpt": "Block production has been succesfully progressing for Base Mainnet. This incident affected: Mainnet (Deposits, Withdrawals, Block production, Client Software)."
+      }
+    },
+    {
+      "_order": 1136,
+      "id": "source:7c103a35676bb8e8ab9d4b87",
+      "value": {
+        "label": "Bounded exact-token displayed explorer logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xcfa3ef56d303ae4faaba0592388f19d7c3399fb4/logs",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Decoded items50 and nonnull next_page_params; retained I26GBPmb-eusd-explorer-observations.json",
+        "excerpt": "Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value)."
+      }
+    },
+    {
+      "_order": 1137,
+      "id": "source:2f83aee93639dcf9c9d9025c",
+      "value": {
+        "label": "Verified Base L2StandardBridge implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Implementation shown for predeploy0x4200000000000000000000000000000000000010; complete ABI",
+        "excerpt": "L2StandardBridge; bridgeERC20, finalizeBridgeERC20, finalizeDeposit, withdraw; no local paused/frozen/rate-limit getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1138,
+      "id": "source:f17befeb3b73ea6996ff39ac",
+      "value": {
+        "label": "Verified exact eUSD Base token",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xcfa3ef56d303ae4faaba0592388f19d7c3399fb4",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Verified OptimismMintableERC20 complete ABI",
+        "excerpt": "OptimismMintableERC20; BRIDGE, REMOTE_TOKEN, mint, burn, bridge, l2Bridge; no local paused/frozen/rate-limit getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1139,
+      "id": "source:9ead18105c1ec0c693b0ed3c",
+      "value": {
+        "label": "Exact canonical token deployment origin",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x9dcfd4b9160f9b802378b93ee9a1e89d5dad04d30ec6760ad720581ad0bead12",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Creation/factory transaction; block5129324; reused predecessor canonical-l2--I26GBPm.md",
+        "excerpt": "2023-10-11T18:13:15Z"
+      }
+    },
+    {
+      "_order": 1140,
+      "id": "source:5078a34cf26aecdabb2d011d",
+      "value": {
+        "label": "Base availability-versus-integrity disposition",
+        "url": "https://blog.base.org/base-mainnet-092124-incident-postmortem",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "September21 2024 outage; September27 retrospective opening",
+        "excerpt": "The integrity of the chain was not affected, all funds on Base were safe, and block production resumed after we mitigated the incident."
+      }
+    },
+    {
+      "_order": 1141,
+      "id": "source:daf74259711fd71119b3e8a0",
+      "value": {
+        "label": "Issuer auction bug disposition",
+        "url": "https://forum.reserve.org/t/ip-deprecating-batch-auctions-in-yield-dtfs/1458",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "February26 2026 disclosure opening",
+        "excerpt": "A bug was found in a 3rd party contract used by Reserve yield DTFs. It was never exploited, the risk has been mitigated, and funds are safe."
+      }
+    },
+    {
+      "_order": 1142,
+      "id": "source:ff812ab1449f45358c65305a",
+      "value": {
+        "label": "Issuer latest eUSD quarterly disclosure",
+        "url": "https://forum.reserve.org/t/report-eusd-quarterly-report-q3-2026/1657/1",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "September29 2026 Q3 report; ecosystem and supply by chain sections",
+        "excerpt": "Base eUSD usage and chain supply are reported for Q3; no exact canonical bridge integrity incident is disclosed in this report."
+      }
+    },
+    {
+      "_order": 1144,
+      "id": "source:7de54990153a7cd0260c054a",
+      "value": {
+        "label": "Bounded exact-token displayed explorer logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x12275dcb9048680c4be40942ea4d92c74c63b844/logs",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Decoded items50 and nonnull next_page_params; retained I26GBPmb-eusd-explorer-observations.json",
+        "excerpt": "Transfer(address indexed from, address indexed to, uint256 value); Approval(address indexed owner, address indexed spender, uint256 value)."
+      }
+    },
+    {
+      "_order": 1145,
+      "id": "source:b6f417319eb4f109e964b20a",
+      "value": {
+        "label": "Verified exact canonical L2ERC20Gateway implementation",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x1dcf7d03574fbc7c205f41f2e116ee094a652e93",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Implementation shown for controller0x09e9222e96e7b4ae2a407b98d48e330053351eee; complete ABI",
+        "excerpt": "L2ERC20Gateway; DepositFinalized, WithdrawalInitiated, finalizeInboundTransfer, outboundTransfer; no local paused/frozen/rate-limit getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1146,
+      "id": "source:f96039c5b52ac873055ee2af",
+      "value": {
+        "label": "Verified eUSD Arbitrum token implementation",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x3f770ac673856f105b586bb393d122721265ad46",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Verified StandardArbERC20 complete ABI behind exact ClonableBeaconProxy",
+        "excerpt": "StandardArbERC20; bridgeMint, bridgeBurn, l1Address, l2Gateway; no local paused/frozen/rate-limit getter in reviewed ABI."
+      }
+    },
+    {
+      "_order": 1147,
+      "id": "source:533957f292e8131e2e8be846",
+      "value": {
+        "label": "Exact canonical token deployment origin",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x1fc7c3dadf235f41acacb1b506cd34ba6800da0ca57babcea5970d055e2531eb",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "Creation/factory transaction; block190025625; reused predecessor canonical-l2--I26GBPm.md",
+        "excerpt": "2024-03-13T17:44:09Z"
+      }
+    },
+    {
+      "_order": 1148,
+      "id": "source:bafe8896316ba67d673861e5",
+      "value": {
+        "label": "Primary Kelp emergency action exact affected scope",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-21-04-2026/30803",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "April21 2026 action scope and original implementation restoration",
+        "excerpt": "30,765.6675 ETH held at the Kelp exploiter address; an atomic temporary Inbox upgrade executed the movement and restored the original implementation."
+      }
+    },
+    {
+      "_order": 1149,
+      "id": "source:935c81a02f2e413f70fde89e",
+      "value": {
+        "label": "Current Arbitrum provider status",
+        "url": "https://status.arbitrum.io/",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "ARB1 and recent notices",
+        "excerpt": "All systems operational. No notices reported for the past 7 days."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 612,
+      "id": "surface:c0b325a5907daabff4c07bb5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://forum.reserve.org/t/report-eusd-quarterly-report-q3-2026/1657/1",
+        "finding": "Issuer Q3 report published September29 documents ongoing eUSD ecosystem/bridged deployment operation. Predecessor Reserve security and targeted bridge-disclosure research reused; targeted forum discovery and reviewed auction hardening disclosure did not identify exact Base/Arbitrum eUSD bridge mint or supply-integrity failure. The February2026 auction bug was explicitly never exploited and mitigated; that auction module is not this canonical bridge control. No claim of a complete issuer archive census."
+      }
+    },
+    {
+      "_order": 615,
+      "id": "surface:a42b021ca484a243b86379fd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xcfa3ef56d303ae4faaba0592388f19d7c3399fb4/logs",
+        "finding": "Exact base eUSD token displayed first50 decoded explorer logs: Transfer and Approval only; explicit next_page_params means bounded pagination, not inception-to-current census. Exact token creation block5129324 at2023-10-11T18:13:15Z anchors window. Predecessor pinned500-block RPC sample is supplementary only, and its empty result is not proof of absence. Full verified exact token and named L2 controller implementation ABIs reviewed: no local pause/frozen/rate-limit getter exists in these implementations, so no invented emergency selector or zero-result decoding is used. No suspicious exact-control event surfaced in reviewed displayed activity."
+      }
+    },
+    {
+      "_order": 616,
+      "id": "surface:770523445f4599e461e34ee7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://base-l2.statuspage.io/api/v2/summary.json",
+        "finding": "Current provider summary returns Bridge(Mainnet), Mainnet Deposits and Withdrawals operational; incidents[]; All Systems Operational. Reviewed October9 delayed in-flight withdrawals and June25–26 chain/deposit/withdrawal stalls: resolved availability interruptions, not evidence of exact eUSD bridge unauthorized mint or supply-integrity failure. September2024 retrospective expressly says chain integrity unaffected and all funds safe. Known resolved availability interruptions are disclosed, not rewritten as integrity incidents or silently omitted."
+      }
+    },
+    {
+      "_order": 617,
+      "id": "surface:f5bd965d47546b907246c6be",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x12275dcb9048680c4be40942ea4d92c74c63b844/logs",
+        "finding": "Exact arbitrum eUSD token displayed first50 decoded explorer logs: Transfer and Approval only; explicit next_page_params means bounded pagination, not inception-to-current census. Exact token creation block190025625 at2024-03-13T17:44:09Z anchors window. Predecessor pinned500-block RPC sample is supplementary only, and its empty result is not proof of absence. Full verified exact token and named L2 controller implementation ABIs reviewed: no local pause/frozen/rate-limit getter exists in these implementations, so no invented emergency selector or zero-result decoding is used. No suspicious exact-control event surfaced in reviewed displayed activity."
+      }
+    },
+    {
+      "_order": 618,
+      "id": "surface:77926487d383aa02ac34fe7d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.arbitrum.io/",
+        "finding": "Current provider status shows All systems operational; ARB1 batch poster/validator/feed operational, no notices reported in past7days. A bounded current provider surface, not a lifetime incident census."
+      }
+    },
+    {
+      "_order": 619,
+      "id": "surface:bfc0eda132cad8bef557b2f8",
+      "value": {
+        "kind": "governance",
+        "url": "https://forum.arbitrum.foundation/t/security-council-emergency-action-21-04-2026/30803",
+        "finding": "Reviewed primary April21 Security Council action. The exact action moved30,765.6675ETH from the Kelp exploiter using an atomic temporary Inbox upgrade and restoration of original implementation. That incident is ETH/Kelp scoped, not evidence of compromise or current suspension of this StandardArbERC20 eUSD/L2ERC20Gateway control. No unsupported fan-out from a shared chain is made."
+      }
+    }
+  ]
+}

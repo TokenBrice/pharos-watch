@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 31,
+      "assetId": "usdy-ondo-finance",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Ondo trust and security disclosure (Ankura collateral-agent and perfected-security-interest structure)",
+          "url": "https://docs.ondo.finance/trust-and-security"
+        },
+        {
+          "label": "Ondo USDY comparison disclosure (secured note rather than fund share)",
+          "url": "https://docs.ondo.finance/general-access-products/usdy/comparison-stablecoins"
+        },
+        {
+          "label": "Ondo USDY basics (reference price and monthly token yield rate)",
+          "url": "https://docs.ondo.finance/general-access-products/usdy/basics"
+        },
+        {
+          "label": "Ondo USDY Instant Manager guide (daily price-range publication)",
+          "url": "https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration"
+        },
+        {
+          "label": "Ondo USDY product page (live portfolio WAM, composition, and collateralization data)",
+          "url": "https://ondo.finance/usdy"
+        },
+        {
+          "label": "Ondo USDY important notes (issuer identity and security disclaimers)",
+          "url": "https://docs.ondo.finance/general-access-products/usdy/important-notes"
+        },
+        {
+          "label": "Ondo Global Markets trust and transparency (Ankura daily verification and liability reconciliation)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/trust-and-transparency"
+        }
+      ],
+      "notes": "Merged full entry: preserves the three existing components and adds durationAndLiquidity. USDY is a secured debt obligation (tokenized note) issued by Ondo Global Markets (BVI) Limited under Regulation S, not a direct fund share. Fund claim and seniority stays limited: the comparison and trust-and-security pages state Ankura Trust Company holds a first-priority perfected security interest in the backing assets as verification and collateral agent with wind-down authority, but the current offering and security agreements, the liquidation waterfall, and post-transition seniority terms are not public, so the evidence remains issuer disclosure. NAV valuation stays weak: the basics and Instant Manager pages document a daily reference/redemption price driven by an issuer-set monthly token yield rate published on-chain via the RWADynamicOracle, not an independently struck fund NAV; the Global Markets trust-and-transparency page adds that Ankura independently reviews daily reports for accuracy, but does not make the price-setting itself independent. Loss recovery design stays limited: the comparison page discloses that a missed timely redemption is an Event of Default mandating Ankura to liquidate the investment portfolio and repay token holders, subject to holder approval — a disclosed recovery design, but issuer-only evidence without the governing agreements or waterfall. NEW durationAndLiquidity is curated limited: the USDY product page (fetched 2026-07-20) publishes a live portfolio breakdown as of July 16, 2026 7:59:59pm EDT — WAM 181.25 days, YTM 3.75%, 98.65% US Treasuries ($2,139,303,219 at 183.71-day WAM), 1.21% OGM-issued USDY (1-day), 0.14% Silicon Valley Bank demand deposits (1-day), <0.01% other cash, with $2,168,523,717 current position value against $2.13B USDY outstanding (105.56% collateralization); the basics page documents the eligible envelope (short-term US Treasuries, iShares Short Treasury Bond ETF shares, bank demand deposits) and wire redemption, and the Instant Manager guide documents instant on-chain USDC subscribe/redeem at the oracle price subject to per-user and global rate limits. The WAM is issuer-published; Ankura verifies the existence and amounts of underlying assets daily (per the Global Markets trust-and-transparency page) but no independently struck maturity table was established, and a 181-day WAM against instant redemption is a real duration mismatch that is disclosed but not third-party verified, so the component is limited rather than adequate. NOT established: the current offering/security agreements and liquidation waterfall, custodian-level account detail, and independent verification of the published WAM/composition.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "weak"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

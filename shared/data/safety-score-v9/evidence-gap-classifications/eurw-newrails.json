@@ -1,0 +1,501 @@
+{
+  "entries": [
+    {
+      "_order": 704,
+      "id": "uw-eurw-newrails-1128818c29525c34",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:20:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R72)",
+      "sourcesRefs": [
+        "source:b4e83c5cf2a514c063136bbd",
+        "source:45eecb832e51d53e7b52a498"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01e6e64fcc0b613fb4c7529a",
+        "surface:f86f2cd8b378c27133b63809",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:467c5869d9c331075f5ee298",
+        "surface:d6e8e61f13661181a3f8a395",
+        "surface:d399c1813f0300e0163dd154"
+      ],
+      "rationale": "The exact current EURW reserve composition, measured whole-asset weights and named holding/custodian allocation are not disclosed in the accessed primary public archive. The whitepaper gives a >=30% cash/<=70% permitted-investment policy; the current guide says cash and overnight deposits. Neither supplies a dated observed reserve schedule. Do not convert the policy into fabricated 30/70 weights or admit the undisclosed placeholder as measured composition."
+    },
+    {
+      "_order": 919,
+      "id": "uw-eurw-newrails-01b4c04fae0b77f8",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "componentKey": "control:mint-meta:eurw-newrails:270465fe3fe62100cb23",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:af529b27f8818263129c1b90",
+        "source:9d3ad572546ffb6461899b7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:61fb1561ad4b3ec1abda0036",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:467c5869d9c331075f5ee298",
+        "surface:d399c1813f0300e0163dd154",
+        "surface:75ebc92d2fff9b243e848118",
+        "surface:5d8e672f2a1138b2afae65a0",
+        "surface:2c91123f66cde7d5bab9a6aa",
+        "surface:72988f32336599364f8f285b"
+      ],
+      "rationale": "No role-specific custody/signing policy or human-independence statement for Monad ADMIN 0x1c4f1a908ae8c15c3fef774775b8e897c1fc9ca6, MINTER 0x259b74273f2a371f88cbc2cd8ca3339066600757 or MINTER_APPROVER 0x778b36adecb99a5a920106c441598879bfeb184c. Whitepaper CloudHSM custody is explicitly for the omnibus recipient wallet, not these privileged EOAs. Exclusive issuer control and audit role descriptions establish authority only. No HSM binding inferred; typed custody questions retained."
+    },
+    {
+      "_order": 920,
+      "id": "uw-eurw-newrails-833ecd8858d021aa",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "componentKey": "control:mint-meta:eurw-newrails:494b95f7d897d10172dc",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:af529b27f8818263129c1b90",
+        "source:9d3ad572546ffb6461899b7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:61fb1561ad4b3ec1abda0036",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:467c5869d9c331075f5ee298",
+        "surface:d399c1813f0300e0163dd154",
+        "surface:75ebc92d2fff9b243e848118",
+        "surface:5d8e672f2a1138b2afae65a0",
+        "surface:2c91123f66cde7d5bab9a6aa",
+        "surface:72988f32336599364f8f285b"
+      ],
+      "rationale": "No role-specific custody/signing policy or human-independence statement for Monad ADMIN 0x1c4f1a908ae8c15c3fef774775b8e897c1fc9ca6, MINTER 0x259b74273f2a371f88cbc2cd8ca3339066600757 or MINTER_APPROVER 0x778b36adecb99a5a920106c441598879bfeb184c. Whitepaper CloudHSM custody is explicitly for the omnibus recipient wallet, not these privileged EOAs. Exclusive issuer control and audit role descriptions establish authority only. No HSM binding inferred; typed custody questions retained."
+    },
+    {
+      "_order": 921,
+      "id": "uw-eurw-newrails-d7446a7ce321ba4d",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "componentKey": "control:mint-meta:eurw-newrails:c9ae024d9d826cc024f7",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:af529b27f8818263129c1b90",
+        "source:9d3ad572546ffb6461899b7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:61fb1561ad4b3ec1abda0036",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:467c5869d9c331075f5ee298",
+        "surface:d399c1813f0300e0163dd154",
+        "surface:75ebc92d2fff9b243e848118",
+        "surface:5d8e672f2a1138b2afae65a0",
+        "surface:2c91123f66cde7d5bab9a6aa",
+        "surface:72988f32336599364f8f285b"
+      ],
+      "rationale": "No role-specific custody/signing policy or human-independence statement for Monad ADMIN 0x1c4f1a908ae8c15c3fef774775b8e897c1fc9ca6, MINTER 0x259b74273f2a371f88cbc2cd8ca3339066600757 or MINTER_APPROVER 0x778b36adecb99a5a920106c441598879bfeb184c. Whitepaper CloudHSM custody is explicitly for the omnibus recipient wallet, not these privileged EOAs. Exclusive issuer control and audit role descriptions establish authority only. No HSM binding inferred; typed custody questions retained."
+    },
+    {
+      "_order": 1255,
+      "id": "campaign-lane41-eurw-newrails-redemption-capacity",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:eurw-newrails:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:12Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane41Reserve)",
+      "sourcesRefs": [
+        "source:fc0b8551187f6020828f8c2a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75ebc92d2fff9b243e848118"
+      ],
+      "rationale": "The policy covers all holders subject to identity, wallet ownership and SEPA-account verification. It publishes eventual par redemption and funding structure, but no immediate executable notional, funded facility quantity or enforceable same-notional throughput. Preserve the documented eventual entitlement without converting it to measured capacity."
+    },
+    {
+      "_order": 1256,
+      "id": "campaign-lane41-eurw-newrails-redemption-cost",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:eurw-newrails:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:12Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane41Reserve)",
+      "sourcesRefs": [
+        "source:af92a367eed07bb0e8218427"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75ebc92d2fff9b243e848118"
+      ],
+      "rationale": "Zero issuer redemption fees are a known existing route fact. Section 3.3 expressly leaves receiving-bank and blockchain charges to the holder without publishing their amounts or a binding all-in maximum. No total-cost bound is inferred from the issuer fee alone."
+    },
+    {
+      "_order": 1257,
+      "id": "campaign-lane41-eurw-newrails-redemption-settlement",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:eurw-newrails:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:12Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane41Reserve)",
+      "sourcesRefs": [
+        "source:3f7ca2dc00fb6f32469624d9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75ebc92d2fff9b243e848118"
+      ],
+      "rationale": "The policy supplies the burn/finality/SEPA sequence and compliance exceptions, but no unconditional numeric completed-payment SLA. Without undue delay is not a same-day or fixed-day guarantee. The existing bounded-terms-gap route remains diagnostic."
+    },
+    {
+      "_order": 1536,
+      "id": "rs071-eurw-newrails-assurance-reconciliation-20261029",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-071 research sprint 2026-10-29 (eurw-newrails mechanism review)",
+      "sourcesRefs": [
+        "source:78b7c0fe64d5ba1dbae71fc4",
+        "source:85870cdbab706743071c78d5",
+        "source:512f1b7414861520a8c11cdc",
+        "source:9fd6c376a4592942288b460f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01e6e64fcc0b613fb4c7529a",
+        "surface:75ebc92d2fff9b243e848118",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:f86f2cd8b378c27133b63809"
+      ],
+      "rationale": "Required datum is an independent, dated exact-token reserve-to-liability attestation or reconciliation with its assurance scope, attestor and period end. Re-read on 2026-10-29: the EURW product page still asserts monthly public attestation reports while publishing and linking none, and the only assurance document it links is the Hacken smart-contract code review. The notified MiCA whitepaper's audit section routes to the website and to Hedera/Monad network and code audits, and the only named auditor, Tezaurus auditas, issued an unqualified opinion dated 2026-03-30 on Newrails's corporate financial statements rather than on EURW reserves. The redemption policy's oversight is internal audit. The public download centre returned no document inventory, which is recorded as an unverified inventory rather than proof of absence. No attestor, engagement scope, period end, cadence or published reserve reconciliation was retrievable, so the assurance and reconciliation component remains undisclosed and bounded; this entry supersedes the typed review mechanism-review:eurw-newrails:assuranceAndReconciliation:2026-10-02 with primary text observed today."
+    },
+    {
+      "_order": 1537,
+      "id": "rs071-eurw-newrails-custody-continuity-20261029",
+      "assetId": "eurw-newrails",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:22:00Z",
+      "reviewer": "RS-071 research sprint 2026-10-29 (eurw-newrails mechanism review)",
+      "sourcesRefs": [
+        "source:109d9cdd9d0d5a203f64850a",
+        "source:ad7a4bb8584d03c83a1af664",
+        "source:7b3524c585c65b93a8d29686",
+        "source:55dc6ec2c160ef1967e96d77"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01e6e64fcc0b613fb4c7529a",
+        "surface:75ebc92d2fff9b243e848118",
+        "surface:2af4e28d75c6d186dd803629",
+        "surface:f86f2cd8b378c27133b63809"
+      ],
+      "rationale": "Required datum is the whole-book custody-continuity structure: named current reserve custodians, account or trust agreements, enforceable anti-rehypothecation and competing-claim terms, and provider-failure or replacement mechanics. Re-read on 2026-10-29, the whitepaper and product page describe reserve custody only as EU-regulated credit institutions under contractual safeguarding agreements plus euro government money-market funds, with a policy bound of at least 30% cash and at most 70% permitted investments. They assert segregation, priority over general creditors and Bank of Lithuania supervision, but publish no credit-institution or fund identity, no account agreement, no rehypothecation term and no replacement or continuity plan covering a custodian failure. The category-level segregation claim is therefore not custody-continuity evidence and the component stays undisclosed and bounded; this entry supersedes the typed review mechanism-review:eurw-newrails:custodyContinuity:2026-10-02 with primary text observed today."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 747,
+      "id": "source:b4e83c5cf2a514c063136bbd",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-03T23:20:55Z",
+        "datumAsOf": "2026-06-25",
+        "location": "D.1 Reserve policy",
+        "excerpt": "A minimum of 30% of client funds will be held in a safeguarding account in cash, in Euros, with a reputable European regulated credit institution.",
+        "assertion": "Policy minimum is not observed portfolio weight or a dated full-denominator reserve schedule."
+      }
+    },
+    {
+      "_order": 748,
+      "id": "source:45eecb832e51d53e7b52a498",
+      "value": {
+        "url": "https://www.newrails.xyz/en/platform/eurw",
+        "observedAt": "2026-10-03T23:20:56Z",
+        "datumAsOf": null,
+        "location": "Trust and transparency",
+        "excerpt": "Monthly attestation reports published publicly.",
+        "assertion": "Issuer claims published reports, but linked public download/archive provides whitepaper, audit and policies rather than a dated reserve allocation report."
+      }
+    },
+    {
+      "_order": 988,
+      "id": "source:af529b27f8818263129c1b90",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-05T12:25:30Z",
+        "datumAsOf": "2026-05-26",
+        "location": "D.1 Holder's rights and obligations, Issuance of EURW",
+        "excerpt": "Private keys for the Newrails-operated omnibus wallet are securely stored in CloudHSM.",
+        "assertion": "Explicit HSM custody applies to the omnibus recipient wallet; no binding to ADMIN/MINTER/APPROVER authority keys is given."
+      }
+    },
+    {
+      "_order": 989,
+      "id": "source:9d3ad572546ffb6461899b7b",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Hacken_Newrails_SCA_Newrails_Stablecoin_Feb2026_P_2026_2028_2_20260312.pdf",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": "2026-03-12",
+        "location": "Potential Risks, p7",
+        "excerpt": "Insufficient Multi-signature Controls for Critical Functions",
+        "assertion": "Code audit identifies lack of multisignature requirements, not operational EOA key custody."
+      }
+    },
+    {
+      "_order": 1385,
+      "id": "source:fc0b8551187f6020828f8c2a",
+      "value": {
+        "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy",
+        "observedAt": "2026-10-09T10:40:12Z",
+        "datumAsOf": "2026-02-09",
+        "location": "Sections 3.1-3.4, 6.4 and 7.4",
+        "excerpt": "Redemption of EMTs shall be executed without undue delay, without contractual lock-ups, penalties, or discretionary delays, and independently of new EMT issuance, inflows, or third-party funding availability.",
+        "assertion": "Eventual par rights and independent reserve funding do not disclose the current executable same-notional amount."
+      }
+    },
+    {
+      "_order": 1386,
+      "id": "source:af92a367eed07bb0e8218427",
+      "value": {
+        "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy",
+        "observedAt": "2026-10-09T10:40:12Z",
+        "datumAsOf": "2026-02-09",
+        "location": "Section 3.3",
+        "excerpt": "Third-party fees (such as receiving bank charges or blockchain network transaction fees) that are not charged by or retained by Newrails may apply and are the responsibility of the Holder.",
+        "assertion": "Zero issuer fees exclude holder-paid external charges; the source gives no maximum all-in same-notional route cost."
+      }
+    },
+    {
+      "_order": 1387,
+      "id": "source:3f7ca2dc00fb6f32469624d9",
+      "value": {
+        "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy",
+        "observedAt": "2026-10-09T10:40:12Z",
+        "datumAsOf": "2026-02-09",
+        "location": "Sections 6.1-6.3, 5.2 and 7.4",
+        "excerpt": "Upon receipt of a valid redemption request and successful completion of all required verifications, Newrails will execute the redemption without undue delay.",
+        "assertion": "SEPA processing and without-undue-delay language establish no numeric request-to-bank-credit deadline; legal/network restrictions remain possible."
+      }
+    },
+    {
+      "_order": 2038,
+      "id": "source:78b7c0fe64d5ba1dbae71fc4",
+      "value": {
+        "url": "https://www.newrails.xyz/en/platform/eurw",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "Trust & transparency",
+        "excerpt": "Monthly attestation reports published publicly. Reserves held and supervised within the European regulated financial system.",
+        "assertion": "The product page asserts public monthly attestation reports but links no attestation report, attestor, period end or reconciliation; the only assurance document it links is the Hacken smart-contract code review."
+      }
+    },
+    {
+      "_order": 2039,
+      "id": "source:85870cdbab706743071c78d5",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "E.9 Audit / E.10 Audit outcome",
+        "excerpt": "See www.newrails.xyz See also: Hedera Services and Hashgraph Platform Audit: https://hedera.com/wp-content/uploads/2025/12/public-report-final-2021-02-08.pdf",
+        "assertion": "The whitepaper's audit field points at the website and at Hedera/Monad network and code audits; it names no reserve attestor, exact-token engagement, period end, cadence or reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2040,
+      "id": "source:512f1b7414861520a8c11cdc",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": "2026-03-30",
+        "location": "A.22 Financial condition for the past three years",
+        "excerpt": "The 2025 financial statements have been audited by UAB \"Tezaurus auditas\" (audit firm certificate No. 001211), with an unqualified opinion issued on 30 March 2026.",
+        "assertion": "The only named auditor and dated opinion cover Newrails's corporate financial statements, not EURW reserve composition or a reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 2041,
+      "id": "source:9fd6c376a4592942288b460f",
+      "value": {
+        "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": "2026-02-09",
+        "location": "13. Review and oversight",
+        "excerpt": "Internal Audit periodically assesses compliance of redemption operations with this Policy, MiCA requirements, and Bank of Lithuania expectations.",
+        "assertion": "Redemption oversight is internal audit; the policy publishes no external reserve attestation, attestor or reconciliation."
+      }
+    },
+    {
+      "_order": 2042,
+      "id": "source:109d9cdd9d0d5a203f64850a",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "A.16 Conflicts of interest, item 3",
+        "excerpt": "All reserve custody arrangements are with EU-regulated credit institutions under contractual safeguarding agreements.",
+        "assertion": "Custody is described only by category: no credit-institution name, account identifier, agreement term, rehypothecation restriction or provider-failure/replacement mechanic is published."
+      }
+    },
+    {
+      "_order": 2043,
+      "id": "source:ad7a4bb8584d03c83a1af664",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "D.1 Holder's rights and obligations",
+        "excerpt": "A minimum of 30% of client funds will be held in a safeguarding account in cash, in Euros, with a reputable European regulated credit institution.",
+        "assertion": "The published safeguarding split is a policy bound of at least 30% cash at an unnamed regulated EU credit institution; it names no current provider, account or continuity arrangement."
+      }
+    },
+    {
+      "_order": 2044,
+      "id": "source:7b3524c585c65b93a8d29686",
+      "value": {
+        "url": "https://www.newrails.xyz/en/platform/eurw",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "1:1 reserve backed",
+        "excerpt": "Holder funds are fully segregated — held at regulated EU credit institutions and in euro government money market funds, separate from Newrails's own assets.",
+        "assertion": "The product page repeats category-level segregation and names neither the credit institutions nor the money-market funds."
+      }
+    },
+    {
+      "_order": 2045,
+      "id": "source:55dc6ec2c160ef1967e96d77",
+      "value": {
+        "url": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml",
+        "observedAt": "2026-10-29T19:20:00Z",
+        "datumAsOf": null,
+        "location": "D.3 Description of the rights of the holders",
+        "excerpt": "Have priority claim on reserve assets ahead of Newrails's general creditors",
+        "assertion": "The whitepaper asserts an insolvency priority claim but publishes no account-level custody-continuity plan, named replacement custodian or anti-rehypothecation term."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1977,
+      "id": "surface:01e6e64fcc0b613fb4c7529a",
+      "value": "https://www.newrails.xyz/en/platform/eurw"
+    },
+    {
+      "_order": 1978,
+      "id": "surface:f86f2cd8b378c27133b63809",
+      "value": "https://www.newrails.xyz/en/download-centre"
+    },
+    {
+      "_order": 1979,
+      "id": "surface:2af4e28d75c6d186dd803629",
+      "value": "https://cmpl-docs.newrails.xyz/docs/Newrails%20EURW%20WP%202026-05-26.xhtml"
+    },
+    {
+      "_order": 1980,
+      "id": "surface:467c5869d9c331075f5ee298",
+      "value": "https://cmpl-docs.newrails.xyz/docs/Hacken_Newrails_SCA_Newrails_Stablecoin_Feb2026_P_2026_2028_2_20260312.pdf"
+    },
+    {
+      "_order": 1981,
+      "id": "surface:d6e8e61f13661181a3f8a395",
+      "value": "https://www.newrails.xyz/en/hubs/euro-stablecoin"
+    },
+    {
+      "_order": 1982,
+      "id": "surface:d399c1813f0300e0163dd154",
+      "value": "https://www.lb.lt/en/sfi-financial-market-participants/newrails-uab"
+    },
+    {
+      "_order": 2454,
+      "id": "surface:61fb1561ad4b3ec1abda0036",
+      "value": "https://www.newrails.xyz/en"
+    },
+    {
+      "_order": 2455,
+      "id": "surface:75ebc92d2fff9b243e848118",
+      "value": "https://www.newrails.xyz/en/legal/emt-redemption-policy"
+    },
+    {
+      "_order": 2456,
+      "id": "surface:5d8e672f2a1138b2afae65a0",
+      "value": "https://www.newrails.xyz/en/legal/terms-of-use"
+    },
+    {
+      "_order": 2457,
+      "id": "surface:2c91123f66cde7d5bab9a6aa",
+      "value": "https://www.newrails.xyz/en/legal/privacy-policy"
+    },
+    {
+      "_order": 2458,
+      "id": "surface:72988f32336599364f8f285b",
+      "value": "https://www.newrails.xyz/en/legal/disclaimer"
+    }
+  ]
+}

@@ -1,0 +1,286 @@
+{
+  "entries": [
+    {
+      "_order": 50,
+      "id": "uw-usdaf-asymmetry-e476196236f5ce5e",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:177357e772f7b93a8d537b71",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    },
+    {
+      "_order": 51,
+      "id": "uw-usdaf-asymmetry-fee784ed8080b7b1",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1f3c590fac32fdc881403e95",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    },
+    {
+      "_order": 52,
+      "id": "uw-usdaf-asymmetry-0bc1eba3b988acef",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:64c5de9b97a107c5ce34aa2e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    },
+    {
+      "_order": 53,
+      "id": "uw-usdaf-asymmetry-41024023bf0d5f98",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6be560c0fe770947dc1a97ab",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    },
+    {
+      "_order": 54,
+      "id": "uw-usdaf-asymmetry-6dbdcacd9111b659",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7b227ee00ab41c8bb4763f3f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    },
+    {
+      "_order": 55,
+      "id": "uw-usdaf-asymmetry-b15cc53b4dcae861",
+      "assetId": "usdaf-asymmetry",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6d933ac0aa6db021079fef0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:ad8f25ac20ae0695dd89150c",
+        "source:87a748641d4ef4ab25bf4e5d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08b447f7dbce2a2263c133e3",
+        "surface:9140b20ac8903a808050f0e3",
+        "surface:debe608a519201d95c10be47",
+        "surface:8fd7a9e81fe107a74f9dd1ca",
+        "surface:1ed83146e1ea626d203cca6c",
+        "surface:806b5dd1ed4d3b5a7b50e0dc",
+        "surface:d07324257656542ea0a778b9",
+        "surface:3f87179a4392a4b09b0a1ef8",
+        "surface:3fe7a74cca3dd17d6d188b3c",
+        "surface:84e3e13c39289400b8fa53b2"
+      ],
+      "rationale": "No per-slice liquidityHorizon (whole-position realization bound) is published for USDaf-held sUSDS, wBTC, sfrxUSD, ysyBOLD, tBTC or scrvUSD. Wave-1 underlying conversion evidence is reused; the new complete issuer documentation confirms dynamic basket redemption, debt/CCR restrictions and only market swaps for collateral acquisition. Its legal, contract and risk sections give no guaranteed full-slice USD realization deadline. This is non-disclosure of that exact bound, not missing underlying-token conversion mechanics or a claimed immediate exit."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 77,
+      "id": "source:ad8f25ac20ae0695dd89150c",
+      "value": {
+        "url": "https://docs.asymmetry.finance/usdaf-stablecoin/redemptions.md",
+        "observedAt": "2026-10-03T23:49:15Z",
+        "datumAsOf": null,
+        "location": "How do redemptions work using six collateral assets?",
+        "excerpt": "Instead of letting the redeemer freely choose the collateral to redeem, Liquity V2 optimizes the process for economic safety.",
+        "assertion": "Basket redemption is disclosed, not a time-bound realization of the entire reserve position in any single collateral."
+      }
+    },
+    {
+      "_order": 78,
+      "id": "source:87a748641d4ef4ab25bf4e5d",
+      "value": {
+        "url": "https://docs.asymmetry.finance/llms-full.txt",
+        "observedAt": "2026-10-03T23:49:15Z",
+        "datumAsOf": null,
+        "location": "Risks / CCR withdrawal restrictions",
+        "excerpt": "In other words, if a user is attempting to withdraw collateral from the system but doing so would result in TCR < CCR, they will be unable to do so.",
+        "assertion": "The complete issuer documentation confirms state-gated collateral withdrawal and publishes no whole-slice maximum realization time."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 132,
+      "id": "surface:08b447f7dbce2a2263c133e3",
+      "value": "https://home.asymmetry.finance/usdaf"
+    },
+    {
+      "_order": 133,
+      "id": "surface:9140b20ac8903a808050f0e3",
+      "value": "https://docs.asymmetry.finance/llms-full.txt"
+    },
+    {
+      "_order": 134,
+      "id": "surface:debe608a519201d95c10be47",
+      "value": "https://docs.asymmetry.finance/usdaf-stablecoin/what-is-usdaf.md"
+    },
+    {
+      "_order": 135,
+      "id": "surface:8fd7a9e81fe107a74f9dd1ca",
+      "value": "https://docs.asymmetry.finance/usdaf-stablecoin/borrowing.md"
+    },
+    {
+      "_order": 136,
+      "id": "surface:1ed83146e1ea626d203cca6c",
+      "value": "https://docs.asymmetry.finance/usdaf-stablecoin/risks.md"
+    },
+    {
+      "_order": 137,
+      "id": "surface:806b5dd1ed4d3b5a7b50e0dc",
+      "value": "https://docs.asymmetry.finance/usdaf-stablecoin/redemptions.md"
+    },
+    {
+      "_order": 138,
+      "id": "surface:d07324257656542ea0a778b9",
+      "value": "https://docs.asymmetry.finance/developers/contracts.md"
+    },
+    {
+      "_order": 139,
+      "id": "surface:3f87179a4392a4b09b0a1ef8",
+      "value": "https://docs.asymmetry.finance/legal/terms-of-service.md"
+    },
+    {
+      "_order": 140,
+      "id": "surface:3fe7a74cca3dd17d6d188b3c",
+      "value": "https://yearn.fi/v3/1/0x9F4330700a36B29952869fac9b33f45EEdd8A3d8"
+    },
+    {
+      "_order": 141,
+      "id": "surface:84e3e13c39289400b8fa53b2",
+      "value": "https://docs.curve.finance/developer/scrvusd/overview/"
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 246,
+      "reviewId": "i26gbpmb-gbpm-mento-1261e518c0820d2321f0-20261011",
+      "assetId": "gbpm-mento",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x39bb4e0a204412bb98e821d25e7d955e69d40fd1",
+        "controlIds": [
+          "gbpm-monad-ntt-safe",
+          "gbpm-monad-stabletoken-spoke-proxy-admin"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1773075932,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9b70bd5bc112f561ffd0f9bc",
+        "surface:d2ec50a024945dacb4ce49b1",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:d045327a8a375de09123b0df",
+        "surface:53b4d4be8b732d722a01dd01",
+        "surface:e321027a06e96cbf965e8cb0"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:a2015cfe48d60db7f8a1b6ba",
+        "source:a5de43401032f70a94d18058",
+        "source:1fa3cd438bdcae561a68a132",
+        "source:2e7818e96726b90c493ee990",
+        "source:39cd5b9df7c91caa436eb7e3",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:c2bc42de5152f52111d8b671",
+        "source:890aa3dd3f152a31e5210c06",
+        "source:c7382533137781e4dfa56c2e"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 247,
+      "reviewId": "i26gbpmb-gbpm-mento-e4e377adb7b0a869fe8b-20261011",
+      "assetId": "gbpm-mento",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0xccf663b1ff11028f0b19058d0f7b674004a40746",
+        "controlId": "gbpm-celo-ntt-safe"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1742684383,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9b70bd5bc112f561ffd0f9bc",
+        "surface:d2ec50a024945dacb4ce49b1",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:d045327a8a375de09123b0df",
+        "surface:6c116ef45ac752e081ffb878",
+        "surface:ba1eaca8e0573a956acb8fd4"
+      ],
+      "sourcesRefs": [
+        "source:e491ceb3fe4db5f048346579",
+        "source:6f979d444fd5669631cf19e0",
+        "source:1191a1e3fb47c6006a4b2160",
+        "source:a2015cfe48d60db7f8a1b6ba",
+        "source:40b61f07917519da85673172",
+        "source:5edda2d539ac83f0689ef3dc",
+        "source:a5de43401032f70a94d18058",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:c2bc42de5152f52111d8b671",
+        "source:c7382533137781e4dfa56c2e"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1150,
+      "id": "source:a2015cfe48d60db7f8a1b6ba",
+      "value": {
+        "label": "Verified NttManager emergency ABI",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x67850dd0546e785ba81eb7fa4cf4d2f5b393cb0d",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Full verified ABI and exact proxy implementation mapping; read-only scout",
+        "excerpt": "isPaused() returns (bool); pause(); unpause(); pauser(); Paused(bool); NotPaused(bool)."
+      }
+    },
+    {
+      "_order": 1152,
+      "id": "source:1fa3cd438bdcae561a68a132",
+      "value": {
+        "label": "Exact displayed token activity",
+        "url": "https://monadscan.com/address/0x39bb4e0a204412bb98e821d25e7d955e69d40fd1#events",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Bounded explorer latest activity page observed by read-only scout",
+        "excerpt": "1802displayed transactions; latest Approve at112225079"
+      }
+    },
+    {
+      "_order": 1153,
+      "id": "source:2e7818e96726b90c493ee990",
+      "value": {
+        "label": "Exact displayed NTT manager activity",
+        "url": "https://monadscan.com/address/0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f#events",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Bounded explorer latest activity page observed by read-only scout",
+        "excerpt": "manager46 displayed regular transactions, one creation row at60558317; token1802transactions, latest shown Approve at112225079"
+      }
+    },
+    {
+      "_order": 1154,
+      "id": "source:39cd5b9df7c91caa436eb7e3",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://monadscan.com/tx/0x4529ee9e86789f7e7bc6280cd04fe76c1088a7cb0a99a82112f2995bb74e95c3",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Creation block60328385; source verified by read-only scout; NTT manager deploys later at2026-03-10T18:37:46Z",
+        "excerpt": "2026-03-09T17:05:32Z"
+      }
+    },
+    {
+      "_order": 1156,
+      "id": "source:890aa3dd3f152a31e5210c06",
+      "value": {
+        "label": "Pinned exact NTT manager current emergency state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T06:12:56.936Z",
+        "location": "eth_call isPaused()0xb187bd26 to0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f; block112392807, timestamp2026-10-11T06:06:56.000Z, hash0x44974c8126a58b4846b5a32995321432d0a5a35f881112750b37b1bca808ed8f; research/I26GBPmb-monad-ntt-pause.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 (false; successful member state ok, not an empty/error fallback)"
+      }
+    },
+    {
+      "_order": 1158,
+      "id": "source:6f979d444fd5669631cf19e0",
+      "value": {
+        "label": "Exact displayed NTT manager activity",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f/logs",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Bounded explorer latest activity page observed by read-only scout",
+        "excerpt": "TransferRedeemed and MessageAttestedTo at79747437 /2026-10-10T16:03:15Z"
+      }
+    },
+    {
+      "_order": 1159,
+      "id": "source:1191a1e3fb47c6006a4b2160",
+      "value": {
+        "label": "Exact displayed token activity",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xccf663b1ff11028f0b19058d0f7b674004a40746/logs",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Bounded explorer latest activity page observed by read-only scout",
+        "excerpt": "Transfer at79761402 /2026-10-10T19:56:00Z"
+      }
+    },
+    {
+      "_order": 1160,
+      "id": "source:40b61f07917519da85673172",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0xeca5953e9b2d54af84346d0bf6c099baebaa8c21d7ef7d2cb2093292aa0a376d",
+        "observedAt": "2026-10-11T06:06:56Z",
+        "location": "Creation block31001945; source verified by read-only scout; NTT manager deploys later at2026-03-10T18:36:34Z",
+        "excerpt": "2025-03-22T22:59:43Z"
+      }
+    },
+    {
+      "_order": 1161,
+      "id": "source:5edda2d539ac83f0689ef3dc",
+      "value": {
+        "label": "Pinned exact NTT manager current emergency state",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-10-11T06:12:57.132Z",
+        "location": "eth_call isPaused()0xb187bd26 to0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f; block79798057, timestamp2026-10-11T06:06:55.000Z, hash0xbdc0d53e3ff0d5b9321c9882fa2911c8b49f941f4bf219781d5bc42f8ed1d8ee; research/I26GBPmb-celo-ntt-pause.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000000 (false; successful member state ok, not an empty/error fallback)"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 623,
+      "id": "surface:53b4d4be8b732d722a01dd01",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x39bb4e0a204412bb98e821d25e7d955e69d40fd1#events",
+        "finding": "Exact token deployment 0x39bb4e0a204412bb98e821d25e7d955e69d40fd1, first activity 2026-03-09T17:05:32Z at block60328385; window conservatively starts at token inception, before this NTT manager deployment at2026-03-10T18:37:46Z. Exact token page and manager page https://monadscan.com/address/0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f#events inspected as displayed: manager46 displayed regular transactions, one creation row at60558317; token1802transactions, latest shown Approve at112225079. Celo decoded latest-page logs/Monad address transaction displays are bounded, not lifetime censuses; Monad page is not a complete decoded event table. No suspicious exact-control adverse event surfaced in displayed activity; empty predecessor recent token samples are supplementary only. Exact token displayed activity: 1802displayed transactions; latest Approve at112225079."
+      }
+    },
+    {
+      "_order": 624,
+      "id": "surface:e321027a06e96cbf965e8cb0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.monad.xyz",
+        "finding": "Verified NttManager ABI exposes isPaused(), not paused(); exact manager 0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f isPaused()=false (0x0000000000000000000000000000000000000000000000000000000000000000) at pinnedmonad block112392807, timestamp2026-10-11T06:06:56.000Z, hash0x44974c8126a58b4846b5a32995321432d0a5a35f881112750b37b1bca808ed8f. Helper observedAt2026-10-11T06:12:56.936Z; numeric fixed pin and before/after header validation; retained research/I26GBPmb-monad-ntt-pause.json. No active manager pause at this recent block. Configured NTT transfer limits are normal route risk controls, not evidence of an active integrity incident; token implementations have no separate local freeze/pause getter."
+      }
+    },
+    {
+      "_order": 625,
+      "id": "surface:6c116ef45ac752e081ffb878",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xccf663b1ff11028f0b19058d0f7b674004a40746/logs",
+        "finding": "Exact token deployment 0xccf663b1ff11028f0b19058d0f7b674004a40746, first activity 2025-03-22T22:59:43Z at block31001945; window conservatively starts at token inception, before this NTT manager deployment at2026-03-10T18:36:34Z. Exact token page and manager page https://celo.blockscout.com/api/v2/addresses/0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f/logs inspected as displayed: TransferRedeemed and MessageAttestedTo at79747437 /2026-10-10T16:03:15Z. Celo decoded latest-page logs/Monad address transaction displays are bounded, not lifetime censuses; Monad page is not a complete decoded event table. No suspicious exact-control adverse event surfaced in displayed activity; empty predecessor recent token samples are supplementary only. Exact token displayed activity: Transfer at79761402 /2026-10-10T19:56:00Z."
+      }
+    },
+    {
+      "_order": 626,
+      "id": "surface:ba1eaca8e0573a956acb8fd4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "Verified NttManager ABI exposes isPaused(), not paused(); exact manager 0x7895d03ffdeb14a57ef79c21c3ea14dadf2a7c3f isPaused()=false (0x0000000000000000000000000000000000000000000000000000000000000000) at pinnedcelo block79798057, timestamp2026-10-11T06:06:55.000Z, hash0xbdc0d53e3ff0d5b9321c9882fa2911c8b49f941f4bf219781d5bc42f8ed1d8ee. Helper observedAt2026-10-11T06:12:57.132Z; numeric fixed pin and before/after header validation; retained research/I26GBPmb-celo-ntt-pause.json. No active manager pause at this recent block. Configured NTT transfer limits are normal route risk controls, not evidence of an active integrity incident; token implementations have no separate local freeze/pause getter."
+      }
+    }
+  ]
+}

@@ -1,0 +1,468 @@
+{
+  "entries": [
+    {
+      "_order": 281,
+      "id": "uw-rlusd-ripple-a73b23f45bcaca19",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:97557226f0087c2ce3d09ee0",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R09)",
+      "sourcesRefs": [
+        "source:2429aca09a1bb2f9c7de56ee",
+        "source:c79ce4dd59ad1c9421d1b1f3",
+        "source:9f40275d3749867428b2a2b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a87f8af2e84b0fde6fc835f",
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:548538050639b77224ab08a7",
+        "surface:7deb8c8abb3f764367005af5",
+        "surface:ba4d6138bd34d3a26407c5de",
+        "surface:9d371ba51b7b7e615bf738d9"
+      ],
+      "rationale": "Issuer transparency archive, August examined report, June whitepaper, User Terms 2.1(b) and governing DFS reserve guidance disclose deposit/MMF classes but neither an exhaustive deposit-term ceiling nor a maximum terminal term of the government-MMF share claim. The three-month restriction applies only to direct Treasury bills; overnight applies only to repos. Fund portfolio WAM or underlying bill limits cannot replace share-claim maturity. No named held fund or account-term roster is published from which either exact scalar could be derived."
+    },
+    {
+      "_order": 282,
+      "id": "uw-rlusd-ripple-686adf983a3267dc",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e16f0ad135dcbbab980f3430",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R09)",
+      "sourcesRefs": [
+        "source:2429aca09a1bb2f9c7de56ee",
+        "source:c79ce4dd59ad1c9421d1b1f3",
+        "source:9f40275d3749867428b2a2b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7a87f8af2e84b0fde6fc835f",
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:548538050639b77224ab08a7",
+        "surface:7deb8c8abb3f764367005af5",
+        "surface:ba4d6138bd34d3a26407c5de",
+        "surface:9d371ba51b7b7e615bf738d9"
+      ],
+      "rationale": "Issuer transparency archive, August examined report, June whitepaper, User Terms 2.1(b) and governing DFS reserve guidance disclose deposit/MMF classes but neither an exhaustive deposit-term ceiling nor a maximum terminal term of the government-MMF share claim. The three-month restriction applies only to direct Treasury bills; overnight applies only to repos. Fund portfolio WAM or underlying bill limits cannot replace share-claim maturity. No named held fund or account-term roster is published from which either exact scalar could be derived."
+    },
+    {
+      "_order": 283,
+      "id": "uw-rlusd-ripple-bd0b8d90aa367daa",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:rlusd-ripple:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:37:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (PilotFiat)",
+      "sourcesRefs": [
+        "source:f544b758ce3d07fb97edd373",
+        "source:9b06c5c2d885af8bb7ce552d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:548538050639b77224ab08a7",
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:88cc7c8048cd3e5dca3e7a40",
+        "surface:7a87f8af2e84b0fde6fc835f",
+        "surface:9d371ba51b7b7e615bf738d9",
+        "surface:7deb8c8abb3f764367005af5"
+      ],
+      "rationale": "The exact offchain-issuer RLUSD cost remains unquantified: public User Terms expressly reserve Fees and direct customers to a separate Customer Agreement, while issuer redemption docs, whitepaper, report archive and NYDFS guidance disclose no applicable numeric issuer tariff or complete all-in same-notional fee formula. Public network gas mechanics do not disclose that missing issuer charge."
+    },
+    {
+      "_order": 947,
+      "id": "uw-rlusd-ripple-ebd84173845f2776",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "componentKey": "control:mint-meta:rlusd-ripple:a77160b7bec6825f9f4c:path:maximal-execution",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:3b32391e51852f2da02e03c3",
+        "source:a411b4a105622f85933864ed"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:3e56e51dca76d619933c310b",
+        "surface:548538050639b77224ab08a7",
+        "surface:7a87f8af2e84b0fde6fc835f",
+        "surface:9d371ba51b7b7e615bf738d9",
+        "surface:56324ac71718be396a9f3f91",
+        "surface:e349d664325e0369761da375"
+      ],
+      "rationale": "Missing datum is exact EVM admin/upgrader signer-to-human independence, approval-policy configuration and role-specific custody binding, not on-chain weighted topology. Whitepaper describes stablecoin-account hardware custody, Ripple-wide custody and generic segregation, but never names these two MultiSign addresses or their independent key controllers. Public reserve assurance/NYDFS authorization are not signing-policy attestations; SOC reports are customer/NDA-access only. No exact MPC/HSM attestation admitted. Keep scoped questions and adverse maximal reach."
+    },
+    {
+      "_order": 948,
+      "id": "uw-rlusd-ripple-d4e4ee6f2d9bf87e",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "componentKey": "control:mint-meta:rlusd-ripple:c2ce44cb409d819eb3b4:path:maximal-execution",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:3b32391e51852f2da02e03c3",
+        "source:a411b4a105622f85933864ed"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:3e56e51dca76d619933c310b",
+        "surface:548538050639b77224ab08a7",
+        "surface:7a87f8af2e84b0fde6fc835f",
+        "surface:9d371ba51b7b7e615bf738d9",
+        "surface:56324ac71718be396a9f3f91",
+        "surface:e349d664325e0369761da375"
+      ],
+      "rationale": "Missing datum is exact EVM admin/upgrader signer-to-human independence, approval-policy configuration and role-specific custody binding, not on-chain weighted topology. Whitepaper describes stablecoin-account hardware custody, Ripple-wide custody and generic segregation, but never names these two MultiSign addresses or their independent key controllers. Public reserve assurance/NYDFS authorization are not signing-policy attestations; SOC reports are customer/NDA-access only. No exact MPC/HSM attestation admitted. Keep scoped questions and adverse maximal reach."
+    },
+    {
+      "_order": 1341,
+      "id": "w4c05-v9g-596567389f3b9453-20261009",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:rlusd-ripple:857f3466e28c9f1ae9d3",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T14:50:40Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
+      "sourcesRefs": [
+        "source:e4261e74cd1baba9cd24deeb"
+      ]
+    },
+    {
+      "_order": 1342,
+      "id": "w4c05-v9g-fdf0792d7b31a538-20261009",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:rlusd-ripple:95cb642a49618aa9ce13",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T14:50:40Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C05Origin)",
+      "sourcesRefs": [
+        "source:22410348b901dbb4d3d0b453",
+        "source:693b57f4bf355738cc02d039"
+      ]
+    },
+    {
+      "_order": 1913,
+      "id": "rs2-034-rlusd-xrpl-key-custody-independence-nondisclosure-20261030",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:rlusd-ripple:95cb642a49618aa9ce13",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:30Z",
+      "reviewer": "RS2-034 research shard 2026-10-30 (RLUSD whitepaper key-custody sweep)",
+      "sourcesRefs": [
+        "source:cccf0e8a1383c3018426e68d",
+        "source:9c59409b166ed83c0e7a4cd4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6c822c2b1a82eabfaadaa136",
+        "surface:ba4d6138bd34d3a26407c5de"
+      ],
+      "rationale": "The residual key-custody datum for the RLUSD XRPL issuer account rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De is human independence and the approval policy behind the on-chain 25-of-27 weighted signer list, not key storage: storage is already attested as hardware-wallet on the control (issuer-described, reviewed 2026-10-10) and the signer list, disabled master key and absent regular key are pinned ledger facts (SignerListID 0, ledger index 107985446, reviewed 2026-10-29). The issuer whitepaper establishes the storage model (private/signing keys on hardware wallets, or Ripple Custody plus hardware wallets; all Ripple-controlled wallet keypairs in the Ripple Custody platform on AWS and GCP hardware security modules, with offline backup keys held for disaster recovery) and states only that segregation-of-duties policies, roles and responsibilities for key and wallet management exist. It publishes no signer identity or role mapping, no statement of signer human independence, no approval-threshold or dual-control workflow, no MPC or HSM quorum policy for this account, and no public attestation binding any of those to the 27 listed signers; the SOC 2 Type II and ISO 27001 reports that would document them are described as available to customers under non-disclosure agreement. The required independence datum is therefore not publicly disclosed. This records non-disclosure only; it does not assert that custody is weak, and it does not restate or dispute the admitted hardware-wallet storage fact."
+    },
+    {
+      "_order": 2047,
+      "id": "xnd-20261106-rlusd-ripple-capacity",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:rlusd-ripple:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:1175ecddf9a62b12dc59747c",
+        "source:11817ba641ff807d8acdbfbb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:548538050639b77224ab08a7",
+        "surface:dd16b6d476314e5659b44a25"
+      ],
+      "rationale": "Ripple identifies the Standard Custody-issued RLUSD institutional redemption channel and conditional 1:1 customer rights. The public terms refer to a Customer Agreement, and the Mint page advertises continuous operations, but neither publishes executable throughput, a funded payout amount or committed completion SLA. Reserves and continuous-operation marketing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 331,
+      "id": "source:2429aca09a1bb2f9c7de56ee",
+      "value": {
+        "url": "https://ripple.com/reports/rlusd-whitepaper.pdf",
+        "observedAt": "2026-10-03T23:55:43Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Page 11, Asset Reserve",
+        "excerpt": "Held at U.S. state or federally chartered depository institutions.",
+        "assertion": "Deposit institution eligibility is disclosed, without account terms or an all-deposit maximum maturity."
+      }
+    },
+    {
+      "_order": 332,
+      "id": "source:c79ce4dd59ad1c9421d1b1f3",
+      "value": {
+        "url": "https://www.dfs.ny.gov/industry_guidance/industry_letters/il20220608_issuance_stablecoins",
+        "observedAt": "2026-10-03T23:55:43Z",
+        "datumAsOf": "2022-06-08",
+        "location": "Reserve, paragraph 2(b)(iii)",
+        "excerpt": "Government money-market funds, subject to DFS-approved caps on the fraction of Reserve assets to be held in such funds and DFS-approved restrictions on the funds",
+        "assertion": "Fund eligibility and allocation restrictions are not a terminal maturity of the issuer's fund-share claim."
+      }
+    },
+    {
+      "_order": 333,
+      "id": "source:9f40275d3749867428b2a2b6",
+      "value": {
+        "url": "https://cdn.sanity.io/files/ior4a5y3/production/4981331c98a2bb203c0c9ab2584e8b2a0da80938.pdf/RLUSD%20Attestation%20Report%20(Aug)_Final%20Signed.pdf",
+        "observedAt": "2026-10-03T23:55:43Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Management assertion, criteria 4, report pages 4-5",
+        "excerpt": "The DFS-imposed Conditions on the Assets in the Reserve have been met.",
+        "assertion": "The examined reserve report lists deposit and government-MMF categories and applicable DFS conditions, but no exact scoped maturity ceiling for these two claims."
+      }
+    },
+    {
+      "_order": 334,
+      "id": "source:f544b758ce3d07fb97edd373",
+      "value": {
+        "url": "https://ripple.com/legal/stablecoin/",
+        "observedAt": "2026-10-03T22:35:16Z",
+        "datumAsOf": "2024-10-03",
+        "location": "Section 11.10",
+        "excerpt": "Although a Customer can always redeem one (1) RLUSD for 1 U.S. dollar ($1) with Ripple, less Fees, Ripple cannot control how third parties quote or value RLUSD",
+        "assertion": "Public terms reserve Fees but do not publish an applicable numeric issuer redemption tariff."
+      }
+    },
+    {
+      "_order": 335,
+      "id": "source:9b06c5c2d885af8bb7ce552d",
+      "value": {
+        "url": "https://docs.ripple.com/products/stablecoin/user-interface/tutorials/redeem-rlusd",
+        "observedAt": "2026-10-03T22:35:16Z",
+        "datumAsOf": null,
+        "location": "Prerequisites",
+        "excerpt": "Ensure you have sufficient XRP or ETH in your wallet(s) to cover the network fees required for redemptions.",
+        "assertion": "Network fees are acknowledged; this is not an issuer-fee schedule or complete same-notional cost bound."
+      }
+    },
+    {
+      "_order": 1010,
+      "id": "source:3b32391e51852f2da02e03c3",
+      "value": {
+        "url": "https://ripple.com/reports/rlusd-whitepaper.pdf",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Page 7 Operational Risk",
+        "excerpt": "There are policies in place around the segregation of duties/roles and responsibilities for key and wallet management.",
+        "assertion": "Generic policy statement does not map admin MultiSign 0x66fc2d9e4897cf3886a340a4cabc23cca2ac6a0e or upgrader MultiSign 0x863c8754c298d3efec3863f2a46f1c71a355ce6c to independently controlled human signers or exact custody policy."
+      }
+    },
+    {
+      "_order": 1011,
+      "id": "source:a411b4a105622f85933864ed",
+      "value": {
+        "url": "https://ripple.com/reports/rlusd-whitepaper.pdf",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Page 10 key custody",
+        "excerpt": "All keypairs to wallets controlled by Ripple are custodied within the Ripple Custody platform (previously Metaco).",
+        "assertion": "Ripple-wide platform assertion is not an exact controller/signer custody binding for SCTC's two EVM administrative MultiSign contracts; offline backups and provider platform claims do not establish independence."
+      }
+    },
+    {
+      "_order": 1517,
+      "id": "source:e4261e74cd1baba9cd24deeb",
+      "value": {
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x86c5ae628e2218c5597b3e6dce73048adc53fcc5",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": "2026-10-01",
+        "location": "lib/native-token-transfers/evm/src/NttManager/NttManager.sol: attestationReceived, executeMsg, minting and queue completion",
+        "excerpt": "onlyTransceiver",
+        "assertion": "Verified NTT 1.1.0 source exposes message ingress, configured peers/approvals, burning-mode mint, queued execution and mutable configuration. The composite pairs a partial validator scope with a separately certified owner/gateway scope. Full selector, authority, upgrade/migration, bypass and liability closure remains uncurated; owner certificates are not transplanted."
+      }
+    },
+    {
+      "_order": 1520,
+      "id": "source:22410348b901dbb4d3d0b453",
+      "value": {
+        "url": "https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": null,
+        "location": "AccountRoot Flags: lsfAllowTrustLineClawback",
+        "excerpt": "Once enabled, cannot be disabled.",
+        "assertion": "Historical issuer flags show clawback enablement, but exact later-ledger flags/account continuity, amendment/build, Delegate/owner directory and issued-currency/trust-line liability census remain unclosed."
+      }
+    },
+    {
+      "_order": 1521,
+      "id": "source:693b57f4bf355738cc02d039",
+      "value": {
+        "url": "https://xrpl.org/docs/references/protocol/transactions/types/clawback",
+        "observedAt": "2026-10-09T14:50:40Z",
+        "datumAsOf": null,
+        "location": "Amount field and issuer capability",
+        "excerpt": "If this is more than the current balance, the transaction claws back the entire balance.",
+        "assertion": "Native seize branch is authored with unknown activation at the later scope pin; no fresh adverse fact or complete scope is claimed."
+      }
+    },
+    {
+      "_order": 2605,
+      "id": "source:cccf0e8a1383c3018426e68d",
+      "value": {
+        "url": "https://ripple.com/reports/rlusd-whitepaper.pdf",
+        "observedAt": "2026-10-30T11:02:30Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Version date June 4, 2026 / Risk Mitigation Measures, p7",
+        "excerpt": "The private/signing keys for SCTCʼs RLUSD XRPL and ETH Stablecoin accounts are either; 1. Stored on hardware wallets; or 2. Stored on a combination of Ripple's Custody offering and hardware wallets.",
+        "assertion": "The issuer discloses key storage classes for the exact XRPL account but no signer independence, approval policy or quorum procedure."
+      }
+    },
+    {
+      "_order": 2606,
+      "id": "source:9c59409b166ed83c0e7a4cd4",
+      "value": {
+        "url": "https://ripple.com/reports/rlusd-whitepaper.pdf",
+        "observedAt": "2026-10-30T11:02:30Z",
+        "datumAsOf": "2026-06-04",
+        "location": "Technology and Business Model, pp8-10 (custody and audit availability)",
+        "excerpt": "All keypairs to wallets controlled by Ripple are custodied within the Ripple Custody platform (previously Metaco). This platform utilizes AWS and GCP hardware security models. Additionally, Ripple has backup keys stored offline which could be utilized in a disaster recovery scenario.",
+        "assertion": "Platform-level custody and disaster-recovery backup keys are described without signer allocation, human independence or approval thresholds; the supporting SOC 2/ISO reports are NDA-only, not public."
+      }
+    },
+    {
+      "_order": 2804,
+      "id": "source:1175ecddf9a62b12dc59747c",
+      "value": {
+        "url": "https://ripple.com/legal/stablecoin/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": "2026-10-14",
+        "location": "Section 2.1(a), About RLUSD",
+        "excerpt": "subject to applicable conditions and limitations in the RLUSD Customer Agreement.",
+        "assertion": "Documents customer 1:1 USD redemption and identifies Standard Custody & Trust Company as issuer; operating limits are referred to a separate agreement without numerical capacity here."
+      }
+    },
+    {
+      "_order": 2805,
+      "id": "source:11817ba641ff807d8acdbfbb",
+      "value": {
+        "url": "https://ripple.com/products/stablecoin/features/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Ripple Mint FAQ, banking hours",
+        "excerpt": "RLUSD mint and redeem runs 24/7, 365 days a year",
+        "assertion": "Confirms continuous institutional issuer-channel operation, without an executable amount, funded payout facility or final-receipt deadline."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 815,
+      "id": "surface:7a87f8af2e84b0fde6fc835f",
+      "value": "https://ripple.com/products/stablecoin/transparency/"
+    },
+    {
+      "_order": 816,
+      "id": "surface:6c822c2b1a82eabfaadaa136",
+      "value": "https://ripple.com/reports/rlusd-whitepaper.pdf"
+    },
+    {
+      "_order": 817,
+      "id": "surface:548538050639b77224ab08a7",
+      "value": "https://ripple.com/legal/stablecoin/"
+    },
+    {
+      "_order": 819,
+      "id": "surface:ba4d6138bd34d3a26407c5de",
+      "value": "https://docs.ripple.com/products/stablecoin/overview/rlusd"
+    },
+    {
+      "_order": 820,
+      "id": "surface:9d371ba51b7b7e615bf738d9",
+      "value": "https://cdn.sanity.io/files/ior4a5y3/production/4981331c98a2bb203c0c9ab2584e8b2a0da80938.pdf/RLUSD%20Attestation%20Report%20(Aug)_Final%20Signed.pdf"
+    },
+    {
+      "_order": 821,
+      "id": "surface:88cc7c8048cd3e5dca3e7a40",
+      "value": "https://docs.ripple.com/products/stablecoin/user-interface/tutorials/redeem-rlusd"
+    },
+    {
+      "_order": 2503,
+      "id": "surface:3e56e51dca76d619933c310b",
+      "value": "https://docs.ripple.com/products/stablecoin/overview/rlusd.md"
+    },
+    {
+      "_order": 2504,
+      "id": "surface:e349d664325e0369761da375",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x66fc2d9e4897cf3886a340a4cabc23cca2ac6a0e"
+    },
+    {
+      "_order": 3540,
+      "id": "surface:dd16b6d476314e5659b44a25",
+      "value": "https://ripple.com/products/stablecoin/features/"
+    }
+  ]
+}

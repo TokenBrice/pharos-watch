@@ -1,0 +1,822 @@
+{
+  "entries": [
+    {
+      "_order": 298,
+      "id": "uw-uty-xsy-4f6cf7bdcc8b1490",
+      "assetId": "uty-xsy",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1da542f24809a6dfd64a6927",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:38dfd6230b2a472258e95fc6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71fea0c165c141398575d171",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:463b9cc848df5409f6833c78",
+        "surface:7eacfe284b57afb87ee95f62",
+        "surface:729f354faf7e175650da4ce9"
+      ],
+      "rationale": "Accountable chain allocations identify Ethereum/Base/Avalanche buckets, not exhaustive instruments. Both issuer doc corpora disclose managed custody and derivatives, lending and structured modules but no all-in-scope maturity maximum for any chain bucket. The UTY redemption cooldown does not establish the backing instruments' maturity."
+    },
+    {
+      "_order": 299,
+      "id": "uw-uty-xsy-8f707a3cf4a3d261",
+      "assetId": "uty-xsy",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:acf62e89a3ea38f7893c34f9",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:38dfd6230b2a472258e95fc6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71fea0c165c141398575d171",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:463b9cc848df5409f6833c78",
+        "surface:7eacfe284b57afb87ee95f62",
+        "surface:729f354faf7e175650da4ce9"
+      ],
+      "rationale": "Accountable chain allocations identify Ethereum/Base/Avalanche buckets, not exhaustive instruments. Both issuer doc corpora disclose managed custody and derivatives, lending and structured modules but no all-in-scope maturity maximum for any chain bucket. The UTY redemption cooldown does not establish the backing instruments' maturity."
+    },
+    {
+      "_order": 300,
+      "id": "uw-uty-xsy-74ab90dbabfaaeb8",
+      "assetId": "uty-xsy",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e5505e912713faf4de2cb15b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:38dfd6230b2a472258e95fc6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71fea0c165c141398575d171",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:463b9cc848df5409f6833c78",
+        "surface:7eacfe284b57afb87ee95f62",
+        "surface:729f354faf7e175650da4ce9"
+      ],
+      "rationale": "Accountable chain allocations identify Ethereum/Base/Avalanche buckets, not exhaustive instruments. Both issuer doc corpora disclose managed custody and derivatives, lending and structured modules but no all-in-scope maturity maximum for any chain bucket. The UTY redemption cooldown does not establish the backing instruments' maturity."
+    },
+    {
+      "_order": 301,
+      "id": "uw-uty-xsy-cc5f8b73500b96ea",
+      "assetId": "uty-xsy",
+      "scope": {
+        "componentKey": "economic-control:oracle",
+        "exposureId": null,
+        "factorKey": "tier",
+        "pillar": "control",
+        "requiredDatum": "tier",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:14404e16a65c1fbd345c2c4f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71fea0c165c141398575d171",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:463b9cc848df5409f6833c78",
+        "surface:7eacfe284b57afb87ee95f62"
+      ],
+      "rationale": "The vault's fixed USDC accounting does not identify the offchain managed hedge pricing authority. Architecture, integration, risks, security and public allocation surfaces do not publish the exact strategy feed/provider census, staleness and fallback topology needed to establish a nonopaque tier. No oracleless exemption is inferred from fixed mint parity."
+    },
+    {
+      "_order": 302,
+      "id": "uw-uty-xsy-1c6a68b33ccd42b2",
+      "assetId": "uty-xsy",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:uty-xsy:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:079dd65b2c8397ce4a6239bb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:71fea0c165c141398575d171",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:5f3e46ea83647050486699e4",
+        "surface:1f242a9743b6ecf291bfc8fa",
+        "surface:7eacfe284b57afb87ee95f62"
+      ],
+      "rationale": "Issuer publishes a seven-day bonding minimum and buffer-dependent claim, but no guaranteed funding or end-to-end final delivery deadline for the queue route. The full contract architecture and integration corpus contain no maximum funded settlement SLA. Do not turn an unlock minimum into a completion maximum."
+    },
+    {
+      "_order": 1526,
+      "id": "rs-058-uty-xsy-reserve-maturity-katana-20261029",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:165ad8c2d7bae20ce943e53b",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:42Z",
+      "reviewer": "SprintRS058 research sprint 2026-10-29 (RS-058)",
+      "sourcesRefs": [
+        "source:3e9980f80ab578cf3731dd10",
+        "source:0acd2edccd5d2610c4955c7a",
+        "source:3fed30110e7d2f188418d0d9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Katana is an Accountable location/custody bucket of the UTY book (0.0127% of the captured asset weight), not an identified instrument. The current transparency payload publishes only named location/custody buckets valued in USD, and both issuer corpora describe rules-based strategy modules and an off-chain custodian sweep without naming the instruments held, their per-bucket tenor or any hard maximum maturity; the payload has no maturity field at all. The 7-day UTY withdrawal bonding period is an unlock minimum for the holder's own request, not the maturity of the backing, so it cannot be turned into maturityDaysMax. No bucketed maturityDaysMax is published for this envelope."
+    },
+    {
+      "_order": 1527,
+      "id": "rs-058-uty-xsy-reserve-maturity-copper-20261029",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:ae620f7adf4a7c3a406daf5e",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:14:42Z",
+      "reviewer": "SprintRS058 research sprint 2026-10-29 (RS-058)",
+      "sourcesRefs": [
+        "source:3e9980f80ab578cf3731dd10",
+        "source:0acd2edccd5d2610c4955c7a",
+        "source:3fed30110e7d2f188418d0d9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Copper is an Accountable custody/settlement bucket of the UTY book (0.0409% of the captured asset weight), not an identified instrument. The current transparency payload publishes only named location/custody buckets valued in USD, and both issuer corpora describe rules-based strategy modules and an off-chain custodian sweep without naming the instruments held, their per-bucket tenor or any hard maximum maturity; the payload has no maturity field at all. The 7-day UTY withdrawal bonding period is an unlock minimum for the holder's own request, not the maturity of the backing, so it cannot be turned into maturityDaysMax. No bucketed maturityDaysMax is published for this envelope."
+    },
+    {
+      "_order": 1824,
+      "id": "rs2-018-uty-xsy-bridge-control-20261030",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:uty-xsy:53ca17002ffdac545545",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:uty-xsy:53ca17002ffdac545545"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-018 research sprint 2026-10-30 (RS2-018)",
+      "sourcesRefs": [
+        "source:43bc7168df6225c0981d2f8b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3d5a460a61a6fb7dcf487c6",
+        "surface:aaf1d607d699f704cdebeca6",
+        "surface:b4110712b1d881df71900012"
+      ],
+      "rationale": "The compiled control is the bridge-route control synthesized from the registry's UTY bridge metadata; its authority, cap semantics, claim impairment and economic-loss scope must come from a published route-level control binding. YieldPoint's bridge-operations page publishes the LayerZero V2 trust model (required DVN sets per pathway), the OFT lockbox/mint-burn flows, the Composer trusted-remotes check and a bridge-level pause, but states expressly that it 'intentionally does not inline any endpoint, DVN, or library addresses' and refers readers to on-chain reads; it names the pauser only as 'Admin EOAs' without identifying signers, thresholds, or the adapter's owner/upgrade authority. The docs therefore do not bind this control's authority or execution semantics, and no threshold, delay, or loss bound is claimed here. Existing pinned findings (Base ShareOFTAdapter 0xc6fe7c5010621ab3ca5f4c018fad632f78b4d3f1, the 3-of-4 Base Safe 0xb237eb3c71a0f351bd121b0c467248473fbc2cca, the per-pathway DVN configurations) are retained unchanged and are not upgraded by this entry."
+    },
+    {
+      "_order": 1825,
+      "id": "rs2-018-uty-xsy-deployment-controls-20261030",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-018 research sprint 2026-10-30 (RS2-018)",
+      "sourcesRefs": [
+        "source:43bc7168df6225c0981d2f8b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3d5a460a61a6fb7dcf487c6",
+        "surface:aaf1d607d699f704cdebeca6",
+        "surface:b4110712b1d881df71900012"
+      ],
+      "rationale": "The aggregate deployment-control component stays bounded because the bridge-route control synthesized from the UTY bridge metadata cannot be carried as a known fact (see the sibling bridge-metadata classification). The reviewed base-vault control chain is unaffected and remains verified: the Base UUPS vault owner is a 3-of-4 Safe and three MANAGER_ROLE members can raise maxTotalAssets without delay. YieldPoint's published bridge documentation defines the DVN trust model and the ShareOFTAdapter pause, but the adapter's owner/pauser identities, upgrade authority, peer configuration and per-route execution-scope inventory are not published in the documentation set; the contracts page lists deployed addresses only and the docs index exposes no further bridge-control page this run. This entry records the documentary omission and preserves every existing pinned role, delay and asset finding; it makes no claim that the bridge authority is safe, delayed, or independently operated."
+    },
+    {
+      "_order": 2080,
+      "id": "xnd-20261106-uty-xsy-capacity",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:uty-xsy:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:34Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:f8b31a5cc05c53886b77647d",
+        "source:ecbd3d7cf222e1ffe02e4ff7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:af2a521d9523085c8c4ca18b",
+        "surface:84e19cd223ebf0e524a1bcd3"
+      ],
+      "rationale": "The documented Base UTY queue burns UTY and permits USDC claims after configurable bonding. Neither current flow nor integration documentation publishes a funded buffer minimum, executable amount/limit or committed final completion bound. Bonding is claim eligibility; reserves and marketing are not capacity."
+    },
+    {
+      "_order": 2099,
+      "id": "nd2-20261106-uty-xsy-reserve-exposure-1",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:80a8f15b4d4e7fb1e34c5638",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:176c9e41c10a83d20a27c0cb",
+        "source:4c46d2ab04e10b2dca80dadb",
+        "source:1837fbe436e288b21486d03a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6140380e21937d230caefdac",
+        "surface:a6c5d20bd4f4a73d09461a3f",
+        "surface:af2a521d9523085c8c4ca18b"
+      ],
+      "rationale": "The production exposure-key helper maps accountable:xsy:deployment:bybit exactly to reserve:80a8f15b4d4e7fb1e34c5638. The primary feed publishes Bybit value 0.07 at data.ts 1793997976939 (2026-11-06T20:46:16.939Z), without instruments or asset-class identity. General strategy modules and USDC mint input cannot identify this bucket. The October 30 reserve review omitted Bybit because it was absent then; sibling weights and review clocks cannot be renewed."
+    },
+    {
+      "_order": 2177,
+      "id": "night-20261124-uty-xsy-bybit-asset-class",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:80a8f15b4d4e7fb1e34c5638",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Companion to nd2-20261106-uty-xsy-reserve-exposure-1 on Bybit bucket reserve:80a8f15b4d4e7fb1e34c5638 (accountable:xsy:deployment:bybit; $0.06 at 2026-11-23T22:46:03Z). The Accountable reserves_split feed publishes only a venue name and USD value, and neither xsy-1.gitbook.io nor docs.yieldpoint.io names Bybit or discloses what spot, margin, derivative, or cash asset class sits in the Bybit bucket."
+    },
+    {
+      "_order": 2178,
+      "id": "night-20261124-uty-xsy-bybit-obligor",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:80a8f15b4d4e7fb1e34c5638",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Companion to nd2-20261106-uty-xsy-reserve-exposure-1 on Bybit bucket reserve:80a8f15b4d4e7fb1e34c5638 (accountable:xsy:deployment:bybit; $0.06 at 2026-11-23T22:46:03Z). Accountable publishes only a venue label and USD total without identifying the held asset issuers, OES custodian vs direct exchange custody entity, or counterparty obligor roster for the Bybit bucket."
+    },
+    {
+      "_order": 2179,
+      "id": "night-20261124-uty-xsy-bybit-liquidity",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:80a8f15b4d4e7fb1e34c5638",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Companion to nd2-20261106-uty-xsy-reserve-exposure-1 on Bybit bucket reserve:80a8f15b4d4e7fb1e34c5638 (accountable:xsy:deployment:bybit; $0.06 at 2026-11-23T22:46:03Z). Neither Accountable nor XSY/YieldPoint documentation publishes the instruments, margin encumbrances, or a guaranteed realization horizon (liquidityHorizon) for assets held in the Bybit venue bucket; the 7-day UTY withdrawal bonding period is a holder unlock minimum, not a contractual venue-position liquidation bound."
+    },
+    {
+      "_order": 2180,
+      "id": "night-20261124-uty-xsy-bybit-maturity",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:80a8f15b4d4e7fb1e34c5638",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Companion to rs-058-uty-xsy-reserve-maturity-katana-20261029 and nd2-20261106-uty-xsy-reserve-exposure-1 on Bybit bucket reserve:80a8f15b4d4e7fb1e34c5638 (accountable:xsy:deployment:bybit; $0.06 at 2026-11-23T22:46:03Z). Accountable publishes only a venue/USD bucket with zero maturity fields, and XSY/YieldPoint docs disclose discretionary strategy modules without any instrument roster or hard maximum maturity (maturityDaysMax) for the Bybit bucket."
+    },
+    {
+      "_order": 2181,
+      "id": "night-20261124-uty-xsy-reserve-maturity-monad",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:455a67533d7e239e116170e4",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Monad is an Accountable location/custody bucket of the UTY book ($0.11 at 2026-11-23T22:46:03Z, reserve:455a67533d7e239e116170e4), not an identified instrument. Mirroring rs-058-uty-xsy-reserve-maturity-katana-20261029 and uw-uty-xsy-4f6cf7bdcc8b1490, the live Accountable payload publishes only named location/custody buckets valued in USD with no maturity field, and both XSY and YieldPoint documentation corpora describe discretionary strategy modules and custodian sweeps without naming held instruments, per-bucket tenors, or any hard maximum maturity (maturityDaysMax). The 7-day UTY withdrawal bonding period is a holder unlock minimum rather than a backing maturity."
+    },
+    {
+      "_order": 2182,
+      "id": "night-20261124-uty-xsy-reserve-maturity-arbitrum",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:5782643676dd5b8edf52e3bd",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Arbitrum is an Accountable location/custody bucket of the UTY book ($0.29 at 2026-11-23T22:46:03Z, reserve:5782643676dd5b8edf52e3bd), not an identified instrument. Mirroring rs-058-uty-xsy-reserve-maturity-katana-20261029 and uw-uty-xsy-4f6cf7bdcc8b1490, the live Accountable payload publishes only named location/custody buckets valued in USD with no maturity field, and both XSY and YieldPoint documentation corpora describe discretionary strategy modules and custodian sweeps without naming held instruments, per-bucket tenors, or any hard maximum maturity (maturityDaysMax). The 7-day UTY withdrawal bonding period is a holder unlock minimum rather than a backing maturity."
+    },
+    {
+      "_order": 2183,
+      "id": "night-20261124-uty-xsy-reserve-maturity-plasma",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:aabd76a058272a976bc47dac",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Plasma is an Accountable location/custody bucket of the UTY book ($4.07 at 2026-11-23T22:46:03Z, reserve:aabd76a058272a976bc47dac), not an identified instrument. Mirroring rs-058-uty-xsy-reserve-maturity-katana-20261029 and uw-uty-xsy-4f6cf7bdcc8b1490, the live Accountable payload publishes only named location/custody buckets valued in USD with no maturity field, and both XSY and YieldPoint documentation corpora describe discretionary strategy modules and custodian sweeps without naming held instruments, per-bucket tenors, or any hard maximum maturity (maturityDaysMax). The 7-day UTY withdrawal bonding period is a holder unlock minimum rather than a backing maturity."
+    },
+    {
+      "_order": 2184,
+      "id": "night-20261124-uty-xsy-reserve-maturity-bnb-smartchain",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:c9e20a23620c4b4aea2eca21",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Bnb_smartchain is an Accountable location/custody bucket of the UTY book ($5.03 at 2026-11-23T22:46:03Z, reserve:c9e20a23620c4b4aea2eca21), not an identified instrument. Mirroring rs-058-uty-xsy-reserve-maturity-katana-20261029 and uw-uty-xsy-4f6cf7bdcc8b1490, the live Accountable payload publishes only named location/custody buckets valued in USD with no maturity field, and both XSY and YieldPoint documentation corpora describe discretionary strategy modules and custodian sweeps without naming held instruments, per-bucket tenors, or any hard maximum maturity (maturityDaysMax). The 7-day UTY withdrawal bonding period is a holder unlock minimum rather than a backing maturity."
+    },
+    {
+      "_order": 2185,
+      "id": "night-20261124-uty-xsy-reserve-maturity-hyperliquid",
+      "assetId": "uty-xsy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e47678d88f30b14a9b4add41",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:7c144ccafac679ceedabc39f",
+        "source:5f5c9716faf6fc071f65b079",
+        "source:ffb5cd41e75bb703c639e5d2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:463b9cc848df5409f6833c78",
+        "surface:6140380e21937d230caefdac",
+        "surface:21ca159ce2dede24b8e5f1d0",
+        "surface:71fea0c165c141398575d171"
+      ],
+      "rationale": "Hyperliquid is an Accountable location/custody bucket of the UTY book ($302.82 at 2026-11-23T22:46:03Z, reserve:e47678d88f30b14a9b4add41), not an identified instrument. Mirroring rs-058-uty-xsy-reserve-maturity-katana-20261029 and uw-uty-xsy-4f6cf7bdcc8b1490, the live Accountable payload publishes only named location/custody buckets valued in USD with no maturity field, and both XSY and YieldPoint documentation corpora describe discretionary strategy modules and custodian sweeps without naming held instruments, per-bucket tenors, or any hard maximum maturity (maturityDaysMax). The 7-day UTY withdrawal bonding period is a holder unlock minimum rather than a backing maturity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 352,
+      "id": "source:38dfd6230b2a472258e95fc6",
+      "value": {
+        "url": "https://xsy-1.gitbook.io/xsy-main/llms-full.txt",
+        "observedAt": "2026-10-03T23:05:24Z",
+        "datumAsOf": null,
+        "location": "Protocol Mechanics, Strategy modules",
+        "excerpt": "These modules are rules-driven and can be updated through governance and risk review as new opportunities or venues emerge.",
+        "assertion": "Mixed strategy families are disclosed without instrument roster or hard per-chain maximum maturity."
+      }
+    },
+    {
+      "_order": 353,
+      "id": "source:14404e16a65c1fbd345c2c4f",
+      "value": {
+        "url": "https://xsy-1.gitbook.io/xsy-main/llms-full.txt",
+        "observedAt": "2026-10-03T23:05:24Z",
+        "datumAsOf": null,
+        "location": "Risks, Liquidation Risk",
+        "excerpt": "XSY uses assets to back short perpetual futures positions.",
+        "assertion": "Managed hedge pricing is material; exact feed topology, freshness and fallback controllers are not disclosed."
+      }
+    },
+    {
+      "_order": 354,
+      "id": "source:079dd65b2c8397ce4a6239bb",
+      "value": {
+        "url": "https://docs.yieldpoint.io/llms-full.txt",
+        "observedAt": "2026-10-03T23:02:55Z",
+        "datumAsOf": null,
+        "location": "Core flows, UTY redemption",
+        "excerpt": "Once the bonding period elapses, you call `redeemById(requestId)` to receive USDC from the vault's on-chain buffer.",
+        "assertion": "Seven days is an unlock minimum; final claim still depends on funded buffer."
+      }
+    },
+    {
+      "_order": 1991,
+      "id": "source:3e9980f80ab578cf3731dd10",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/xsy",
+        "observedAt": "2026-10-29T19:14:42Z",
+        "datumAsOf": "2026-10-29",
+        "location": "reserves_split array",
+        "excerpt": "\"reserves_split\":[{\"value\":9538936.13,\"name\":\"Base\"},{\"value\":2385925.26,\"name\":\"Avalanche\"},{\"value\":1109367.05,\"name\":\"Ethereum\"},{\"value\":5291.93,\"name\":\"Copper\"},{\"value\":1640.77,\"name\":\"Katana\"},{\"value\":304.05,\"name\":\"Hyperliquid\"},",
+        "assertion": "The issuer transparency payload splits the book into named location/custody buckets valued in USD only (Base, Avalanche, Ethereum, Copper, Katana, Hyperliquid and smaller). It carries no instrument roster and no per-bucket tenor or maturity field; the string \"maturity\" does not occur anywhere in the payload."
+      }
+    },
+    {
+      "_order": 1992,
+      "id": "source:0acd2edccd5d2610c4955c7a",
+      "value": {
+        "url": "https://xsy-1.gitbook.io/xsy-main/llms-full.txt",
+        "observedAt": "2026-10-29T19:14:42Z",
+        "datumAsOf": null,
+        "location": "Protocol Mechanics, strategy modules",
+        "excerpt": "These modules are rules-driven and can be updated through governance and risk review as new opportunities or venues emerge.",
+        "assertion": "Collateral is described as routed to strategy modules (delta-hedged derivatives, on-chain lending, liquidity provisioning, structured yield) given only as examples; the issuer publishes no held-instrument roster, per-chain bucket tenor or hard maximum maturity for any bucket."
+      }
+    },
+    {
+      "_order": 1993,
+      "id": "source:3fed30110e7d2f188418d0d9",
+      "value": {
+        "url": "https://docs.yieldpoint.io/llms-full.txt",
+        "observedAt": "2026-10-29T19:14:42Z",
+        "datumAsOf": null,
+        "location": "Core flows, deposit USDC into the UTY vault (custodian sweep step)",
+        "excerpt": "The vault transfers the deposited USDC to the custodian wallet immediately. This is the custodian extension (`UTYAsyncVaultV1Custodian`) that tracks `totalManagedAssets` for the off-chain-held portion of the backing.",
+        "assertion": "The engineering corpus documents only a custodian sweep and totalManagedAssets tracking for the off-chain-held backing. It publishes no instrument inventory, no per-bucket tenor and no maximum maturity; its only timing term is the 7-day withdrawal bonding period, which is an unlock minimum rather than a backing maturity."
+      }
+    },
+    {
+      "_order": 2494,
+      "id": "source:43bc7168df6225c0981d2f8b",
+      "value": {
+        "url": "https://docs.yieldpoint.io/protocol/integration/bridge-operations",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Bridge operations - 'Endpoint addresses' and 'Protocol-level defenses beyond DVN verification'",
+        "excerpt": "This guide intentionally does not inline any endpoint, DVN, or library addresses because that information drifts and the registry is authoritative. ... Bridge-level pause. ShareOFTAdapter inherits PausableWithPauserAuth. Admin EOAs can pause cross-chain share-token transfers as an emergency control, independent of the vault's own pause.",
+        "assertion": "Issuer documents the DVN trust model and the pause capability but publishes no owner, pauser, upgrade-authority, peer or per-route execution-scope binding for the ShareOFTAdapter."
+      }
+    },
+    {
+      "_order": 2850,
+      "id": "source:f8b31a5cc05c53886b77647d",
+      "value": {
+        "url": "https://docs.yieldpoint.io/protocol/architecture/flows.md",
+        "observedAt": "2026-11-06T19:15:34Z",
+        "datumAsOf": null,
+        "location": "UTY redemption",
+        "excerpt": "UTY redemption uses a 7-day async bonding path.",
+        "assertion": "Documents Base-only UTY request-and-claim redemption to USDC after bonding; no numerical funded buffer, throughput or final completion commitment is specified."
+      }
+    },
+    {
+      "_order": 2851,
+      "id": "source:ecbd3d7cf222e1ffe02e4ff7",
+      "value": {
+        "url": "https://docs.yieldpoint.io/protocol/integration/base-operations.md",
+        "observedAt": "2026-11-06T19:15:29Z",
+        "datumAsOf": null,
+        "location": "Upfront notes; Withdraw from UTY",
+        "excerpt": "Bonding periods are configurable vault state, not protocol constants.",
+        "assertion": "Documents configurable bonding and USDC claim paths, without a funded queue amount or committed final payout maximum."
+      }
+    },
+    {
+      "_order": 2982,
+      "id": "source:176c9e41c10a83d20a27c0cb",
+      "value": {
+        "url": "https://accountable.xsy.fi:10443/dashboard",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": "2026-11-06",
+        "location": "data.ts and data.reserves.reserves_split",
+        "excerpt": "\"name\":\"Bybit\",\"value\":0.07",
+        "assertion": "The primary feed publishes only a Bybit location/value row and an empty basis_trades array, without underlying instruments or asset classes."
+      }
+    },
+    {
+      "_order": 2983,
+      "id": "source:4c46d2ab04e10b2dca80dadb",
+      "value": {
+        "url": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": "2025-12-02",
+        "location": "Opening strategy-module examples",
+        "excerpt": "Collateral supplied during minting is routed to strategy modules",
+        "assertion": "Issuer example modules do not assign an instrument or asset class to the Bybit reserve bucket."
+      }
+    },
+    {
+      "_order": 2984,
+      "id": "source:1837fbe436e288b21486d03a",
+      "value": {
+        "url": "https://docs.yieldpoint.io/protocol/architecture/flows.md",
+        "observedAt": "2026-11-06T21:00:24Z",
+        "datumAsOf": null,
+        "location": "UTY deposit, step 3",
+        "excerpt": "The vault transfers the deposited USDC to the custodian wallet immediately.",
+        "assertion": "USDC deposit/custody sweep mechanics do not establish subsequent assets held in the Bybit bucket."
+      }
+    },
+    {
+      "_order": 3107,
+      "id": "source:7c144ccafac679ceedabc39f",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/xsy",
+        "observedAt": "2026-11-24T00:03:19Z",
+        "datumAsOf": "2026-11-23T22:46:03Z",
+        "location": "data.ts (1795473963302) and data.reserves.reserves_split",
+        "excerpt": "\"reserves_split\":[{\"value\":9546163.76,\"name\":\"Base\"},{\"value\":2384795.55,\"name\":\"Avalanche\"},{\"value\":1117004.15,\"name\":\"Ethereum\"},{\"value\":4529.29,\"name\":\"Copper\"},{\"value\":1362.95,\"name\":\"Katana\"},{\"value\":302.82,\"name\":\"Hyperliquid\"},{\"value\":5.03,\"name\":\"Bnb_smartchain\"},{\"value\":4.07,\"name\":\"Plasma\"},{\"value\":0.29,\"name\":\"Arbitrum\"},{\"value\":0.11,\"name\":\"Monad\"},{\"value\":0.06,\"name\":\"Bybit\"},{\"value\":0.0,\"name\":\"Hyperevm\"}]",
+        "assertion": "The live Accountable feed publishes only location/venue USD totals (including Bybit $0.06, Monad $0.11, Arbitrum $0.29, Plasma $4.07, Bnb_smartchain $5.03, Hyperliquid $302.82) with no underlying instrument roster, asset-class breakdown, obligor schedule, realization horizon, or maturity fields (0 occurrences of 'maturity')."
+      }
+    },
+    {
+      "_order": 3108,
+      "id": "source:5f5c9716faf6fc071f65b079",
+      "value": {
+        "url": "https://xsy-1.gitbook.io/xsy-main/llms-full.txt",
+        "observedAt": "2026-11-24T00:03:19Z",
+        "datumAsOf": null,
+        "location": "Protocol Mechanics, strategy modules (18,711 bytes)",
+        "excerpt": "These modules are rules-driven and can be updated through governance and risk review as new opportunities or venues emerge.",
+        "assertion": "XSY protocol docs describe discretionary strategy modules qualitatively (0 occurrences of 'Bybit' and only 'Operational maturity' for 'maturity'), publishing no per-bucket instrument roster, asset class, obligor identity, position liquidity bound, or contractual maturityDaysMax."
+      }
+    },
+    {
+      "_order": 3109,
+      "id": "source:ffb5cd41e75bb703c639e5d2",
+      "value": {
+        "url": "https://docs.yieldpoint.io/llms-full.txt",
+        "observedAt": "2026-11-24T00:03:19Z",
+        "datumAsOf": null,
+        "location": "Core flows, UTYAsyncVaultV1Custodian (104,232 bytes)",
+        "excerpt": "The vault transfers the deposited USDC to the custodian wallet immediately. This is the custodian extension (UTYAsyncVaultV1Custodian) that tracks totalManagedAssets for the off-chain-held portion of the backing.",
+        "assertion": "YieldPoint engineering documentation records 0 occurrences of 'Bybit' and 0 occurrences of 'maturity'; its 7-day withdrawal bonding period is a holder unlock minimum, not a backing instrument maturity or venue-level liquidation horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 866,
+      "id": "surface:71fea0c165c141398575d171",
+      "value": "https://docs.yieldpoint.io/llms-full.txt"
+    },
+    {
+      "_order": 867,
+      "id": "surface:21ca159ce2dede24b8e5f1d0",
+      "value": "https://xsy-1.gitbook.io/xsy-main/llms-full.txt"
+    },
+    {
+      "_order": 868,
+      "id": "surface:463b9cc848df5409f6833c78",
+      "value": "https://cache.accountable.capital/dashboard/xsy"
+    },
+    {
+      "_order": 869,
+      "id": "surface:7eacfe284b57afb87ee95f62",
+      "value": "https://base.blockscout.com/api/v2/smart-contracts/0xba515304d8153c4b162dc79f867e152df9c127eb"
+    },
+    {
+      "_order": 870,
+      "id": "surface:729f354faf7e175650da4ce9",
+      "value": "https://xsy-1.gitbook.io/xsy-main/risks"
+    },
+    {
+      "_order": 871,
+      "id": "surface:5f3e46ea83647050486699e4",
+      "value": "https://docs.yieldpoint.io/protocol/integration/base-operations"
+    },
+    {
+      "_order": 872,
+      "id": "surface:1f242a9743b6ecf291bfc8fa",
+      "value": "https://docs.yieldpoint.io/protocol/integration/gotchas"
+    },
+    {
+      "_order": 3098,
+      "id": "surface:6140380e21937d230caefdac",
+      "value": "https://accountable.xsy.fi:10443/dashboard"
+    },
+    {
+      "_order": 3370,
+      "id": "surface:a3d5a460a61a6fb7dcf487c6",
+      "value": "https://docs.yieldpoint.io/protocol/integration/bridge-operations"
+    },
+    {
+      "_order": 3371,
+      "id": "surface:aaf1d607d699f704cdebeca6",
+      "value": "https://docs.yieldpoint.io/protocol/architecture/contracts"
+    },
+    {
+      "_order": 3372,
+      "id": "surface:b4110712b1d881df71900012",
+      "value": "https://docs.yieldpoint.io/llms.txt"
+    },
+    {
+      "_order": 3564,
+      "id": "surface:af2a521d9523085c8c4ca18b",
+      "value": "https://docs.yieldpoint.io/protocol/architecture/flows.md"
+    },
+    {
+      "_order": 3565,
+      "id": "surface:84e19cd223ebf0e524a1bcd3",
+      "value": "https://docs.yieldpoint.io/protocol/integration/base-operations.md"
+    },
+    {
+      "_order": 3640,
+      "id": "surface:a6c5d20bd4f4a73d09461a3f",
+      "value": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics"
+    }
+  ]
+}

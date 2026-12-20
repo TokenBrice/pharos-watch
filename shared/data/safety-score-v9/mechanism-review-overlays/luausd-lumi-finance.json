@@ -1,0 +1,92 @@
+{
+  "overlays": [
+    {
+      "_order": 247,
+      "assetId": "luausd-lumi-finance",
+      "archetype": "algorithmic",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Lumi LUAUSD token documentation (claim: all circulating LUAUSD exchangeable 1:1 for USDT)",
+          "url": "https://lumi-finance.gitbook.io/docs/tokens/luausd.md"
+        },
+        {
+          "label": "Lumi staking and stablecoin documentation (mint LUAUSD by staking LUA against floor price; 0-30% early-redemption penalty to treasury)",
+          "url": "https://lumi-finance.gitbook.io/docs/legacy/staking-and-stablecoin"
+        },
+        {
+          "label": "Lumi reserve-back AMM documentation (protocol-owned liquidity, increasing-only LUA floor price, buyback-and-burn)",
+          "url": "https://lumi-finance.gitbook.io/docs/legacy/lua-minting-secondary-market/reserve-back-amm-mechanism"
+        },
+        {
+          "label": "Lumi AMO Protocol documentation (algorithmic mint/redeem of LUAUSD to rebalance the Curve pool)",
+          "url": "https://lumi-finance.gitbook.io/docs/legacy/lua-minting-secondary-market/amo-protocol.md"
+        },
+        {
+          "label": "Lumi dynamic increasing-only floor price documentation (MFR algorithm, floor vs market liquidity split)",
+          "url": "https://lumi-finance.gitbook.io/docs/legacy/lua-minting-secondary-market/dynamic-increasing-only-floor-price"
+        },
+        {
+          "label": "Lumi LUA minting documentation (LUAB-gated minting, TWAMM buyback-and-burn from protocol earnings)",
+          "url": "https://lumi-finance.gitbook.io/docs/lua-minting"
+        },
+        {
+          "label": "Lumi LUA token documentation (LUA contract address, minting-price bonding curve)",
+          "url": "https://lumi-finance.gitbook.io/docs/tokens/lua.md"
+        },
+        {
+          "label": "Lumi audit-report page linking the SlowMist audit of Lumiterra Community Contracts (Dec 2023, covers UtilityToken.sol/PriceField.sol; final result Low Risk; confirms setFloorPrice governance path)",
+          "url": "https://lumi-finance.gitbook.io/docs/tokens/audit-report.md"
+        },
+        {
+          "label": "SlowMist Audit Report - Lumiterra Community Contracts (PDF, audited PriceField._setFloorPrice enforces increase-only floor in audited code)",
+          "url": "https://raw.githubusercontent.com/slowmist/Knowledge-Base/master/open-report-V2/smart-contract/SlowMist%20Audit%20Report%20-%20Lumiterra%20Community%20Contracts_en-us.pdf"
+        },
+        {
+          "label": "Sourcify verified LUAUSD UtilityToken.sol source (onlyOwner mint, burn/burnFrom, no pause/blacklist/seize)",
+          "url": "https://sourcify.dev/server/v2/contract/42161/0x1dd6b5f9281c6b4f043c02a83a46c2772024636c?fields=sources"
+        },
+        {
+          "label": "Curve API Arbitrum factory pools (identifies the LUAUSD/2CRV metapool 0xD2239B95890018a8f52fFD17d7F94C3A82f05389; composition re-verified on-chain)",
+          "url": "https://api.curve.finance/api/getPools/arbitrum/factory"
+        },
+        {
+          "label": "Arbitrum public RPC eth_call reads at blocks 485751852-485756499 (LUAUSD totalSupply, Curve pool coins/balances, 2CRV virtual price, PriceField floorPrice, vAMM getLiquidity, Safe threshold/owners)",
+          "url": "https://arb1.arbitrum.io/rpc"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20 (Kimi mechanism-review lane). MECHANISM (docs): Lumi documents LUAUSD as mintable by staking LUA against the protocol floor price ('over-collateralization' claim), with an AMO that mints or redeems LUAUSD to rebalance the Curve LUAUSD/2CRV pool, and a current token page claiming all circulating LUAUSD is exchangeable 1:1 for USDT. LUA itself is backed by a protocol-owned stablecoin liquidity curve with a documented increasing-only floor price (MFR algorithm); protocol earnings buy back and burn LUA via TWAMM; early unstaking pays a 0-30% penalty to the treasury. METRICS (on-chain via https://arb1.arbitrum.io/rpc; Curve pool identified via the Curve factory API and re-verified by direct calls): Arbitrum block 485751852: LUAUSD totalSupply() = 7,928,377.160869 (token 0x1dd6b5f9281c6b4f043c02a83a46c2772024636c, verified Sourcify source). Block 485752361: Curve metapool 0xD2239B95890018a8f52fFD17d7F94C3A82f05389 coins(0)=LUAUSD balance 7,637,840.046192, coins(1)=2CRV balance 78,734.267041; 2CRV (0x7f90122BF0700F9E7e1F688fe926940E8839F353, USDC.e/USDT) get_virtual_price() = 1.0230795 USD, so the pool's exogenous stablecoin side = $80,551.41. exogenousBackingShare = 80,551.41 / 7,928,377.16 = 0.0102. Reflexive leg: the legacy V1/V2 LUA staking contract 0xA09ad598DAEbD21734da7669Ea043AA2817BD6bC (role identified in Lumi's own app bundle: stakeInfoByStaker/migrateV2 staking flows) holds 60,567.702687 LUA (block 485752361); LUA floor price read directly from PriceField 0xe2A0dbB3c73bEA80de415699685ac9E2594CE333 floorPrice() = $2.502460836 (block 485756499; PriceField discovered via vAMM proxy 0x71E66919Fdc2e8687909c8dfe7A451dCf313A332 getPriceField()); staked LUA at floor = $151,568.30, so reflexiveBackingShare = 151,568.30 / 7,928,377.16 = 0.0191 (sum 0.0293 <= 1). LUA's floor is itself covered: vAMM getLiquidity() = $6,391,732.15 vs floor liability (LUA totalSupply 2,324,615.28 at block 485754937 x $2.50246 = $5,817,258.69) = 109.9% coverage, so the floor valuation used for the reflexive leg is currently reserve-backed; that reserve is not counted in LUAUSD shares because it already stands behind LUA. contractionCapacityRatio = 0.0102 = verified exogenous absorption capacity (Curve pool 2CRV side) / circulating supply; the AMO can burn protocol-minted LUAUSD inside the pool at no reserve cost, but that does not absorb external sell pressure and the protocol-owned vs user LP split is not published. QUALITY TIERS: contractionCapacity = weak: the documented 'all circulating LUAUSD can be exchanged for USDT at a 1:1 ratio' is contradicted by the measured pool state (exogenous side covers 1.0% of supply; the pool is 98.96% LUAUSD by face value) and by the market price (~$0.514 on CoinGecko at review time, market observation only). confidenceAndIncentives = weak: floor-price/arbitrage/AMO incentives are documented but demonstrably not restoring the peg (persistent discount corroborated by pool imbalance), contradicting the documented confidence design. oracleAndControlAssumptions = limited: the peg reference is protocol-internal (floor-price bonding curve, no external oracle); control structure verified on-chain this session: LUAUSD owner() = ERC1967 proxy 0xB422502156118Aa49eff0D4DA26FdEdCCB186049, whose owner() = 0x7e502e2cf358d9191eb5ae437b7e6d1e674e7498, a Gnosis Safe with getThreshold() = 3 and 5 owners; token mint is onlyOwner per verified source. Held at limited because the deployed PriceField bytecode contains setFloorPrice(uint256) (selector 0x3d05829d present at block 485756499), i.e. the LUA floor underpinning the reflexive backing is governance-adjustable; the Dec-2023 SlowMist audit shows the audited _setFloorPrice enforces increase-only, but the currently deployed contract version's guards were not verified. emergencyRecovery = limited: verified token source contains no pause/freeze/seize, and no emergency runbook is documented; the only intervention paths are the 3/5 Safe (token ownership and proxy upgradeability) and the AMO. lossRecovery = limited: documented recap mechanisms (TWAMM buyback-and-burn of LUA from protocol earnings, 0-30% early-redemption penalties accruing to treasury) support LUA's floor, hence indirectly LUAUSD, but no LUAUSD-specific post-loss recapitalization is documented. NOT ESTABLISHED: the current (post-legacy) LUAUSD mint/redemption contract mechanics beyond the legacy pages; the AMO contract address, thresholds, and whether it is active; the split of Curve pool LP ownership between protocol and users; treasury size and composition; any reserve attestation (none exists); the 'over-collateralization' claim, which is contradicted at current readings (staked LUA at floor = 1.9% of LUAUSD supply) and treated as stale legacy documentation.",
+      "metrics": {
+        "exogenousBackingShare": 0.01016,
+        "reflexiveBackingShare": 0.019117,
+        "contractionCapacityRatio": 0.01016
+      },
+      "analogousMetrics": {
+        "luausdCirculating": 7928377.160869,
+        "curvePoolExogenousUsd": 80551.41,
+        "curvePoolLuausdFaceShare": 0.989558,
+        "stakedLuaAtFloorUsd": 151568.3,
+        "luaFloorPriceUsd": 2.502461,
+        "luaFloorReserveCoverage": 1.098753,
+        "luausdMarketPriceUsdAtReview": 0.514043
+      },
+      "components": {
+        "contractionCapacity": {
+          "quality": "weak"
+        },
+        "confidenceAndIncentives": {
+          "quality": "weak"
+        },
+        "oracleAndControlAssumptions": {
+          "quality": "limited"
+        },
+        "emergencyRecovery": {
+          "quality": "limited"
+        },
+        "lossRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

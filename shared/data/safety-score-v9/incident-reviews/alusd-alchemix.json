@@ -1,0 +1,475 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 545,
+      "reviewId": "j35weusd-alusd-alchemix-9625bdf7724bbe452f69-20261011",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe",
+        "controlIds": [
+          "alusd-ethereum-xerc20-lockbox",
+          "alusd-ethereum-xerc20-owner-safe"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J35WEUSD)",
+      "windowStartSec": 1710944975,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41af56460290f842d412bf09",
+        "surface:e93ba21d81f108800007e960",
+        "surface:8d267625e2204a16b6fc5d62",
+        "surface:6ce32d007178d998367fdc5b",
+        "surface:c4003fbc554fef6298ddfece",
+        "surface:e02e2915c3a501883f2ea591",
+        "surface:e1afccf2defb5ba5ad708a94",
+        "surface:b990440554936c947b00a1d4",
+        "surface:095441f5d29143c1c557c700"
+      ],
+      "sourcesRefs": [
+        "source:b165ecb6a77071860c0e4973",
+        "source:73b5aa6dca83f70f3d3e2b56",
+        "source:710ac5abfdfc53aff61c7003",
+        "source:29203f381b32e36c4cfda257",
+        "source:ea184c75d4c95e28b48611ea",
+        "source:8fd6b30d7d42eef4a4bbe1d3",
+        "source:d15a0f791ead0872bb915ee9",
+        "source:97be3d92d37c28dc53423d01",
+        "source:f67a61f77d23de84dd18b2e1",
+        "source:6f6c6a6621e3db7a32233c5e",
+        "source:be15a6434d79322c1af168ae",
+        "source:796c2c0a8be22b39faea776a",
+        "source:9cce078966f473df8518d12f",
+        "source:87f3b28af7fb54a0e4a27a66"
+      ],
+      "reviewedAt": "2026-10-11T07:51:09Z",
+      "windowEndSec": 1791705069
+    },
+    {
+      "_order": 546,
+      "reviewId": "j35weusd-alusd-alchemix-4ff22908153d926f1eba-20261011",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x303241e2b3b4aed0bb0f8623e7442368fed8faf3",
+        "controlId": "alusd-base-legacy-admin-safe"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J35WEUSD)",
+      "windowStartSec": 1718295865,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41af56460290f842d412bf09",
+        "surface:e93ba21d81f108800007e960",
+        "surface:8d267625e2204a16b6fc5d62",
+        "surface:6ce32d007178d998367fdc5b",
+        "surface:c4003fbc554fef6298ddfece",
+        "surface:e02e2915c3a501883f2ea591",
+        "surface:e1afccf2defb5ba5ad708a94",
+        "surface:a890cc0d66ba01aa573d212f"
+      ],
+      "sourcesRefs": [
+        "source:b165ecb6a77071860c0e4973",
+        "source:73b5aa6dca83f70f3d3e2b56",
+        "source:29203f381b32e36c4cfda257",
+        "source:5af61ede78c6da14ea919f25",
+        "source:c6a3911995abb1767ec54cfa",
+        "source:7be2bbaebacb918dc0357741",
+        "source:1c9ba7c334c28ca59ffeefaf",
+        "source:ea184c75d4c95e28b48611ea",
+        "source:796c2c0a8be22b39faea776a",
+        "source:9cce078966f473df8518d12f",
+        "source:87f3b28af7fb54a0e4a27a66"
+      ],
+      "reviewedAt": "2026-10-11T07:51:09Z",
+      "windowEndSec": 1791705069
+    },
+    {
+      "_order": 547,
+      "reviewId": "j35weusd-alusd-alchemix-e27692b4a8761cf12dab-20261011",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "kind": "control",
+        "routeId": "metis:0x303241e2b3b4aed0bb0f8623e7442368fed8faf3",
+        "controlIds": [
+          "alusd-layerzero-dvn-validation",
+          "alusd-metis-bridge-owner-safe",
+          "alusd-metis-layerzero-bridge-minter"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J35WEUSD)",
+      "windowStartSec": 1712480440,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41af56460290f842d412bf09",
+        "surface:e93ba21d81f108800007e960",
+        "surface:8d267625e2204a16b6fc5d62",
+        "surface:6ce32d007178d998367fdc5b",
+        "surface:c4003fbc554fef6298ddfece",
+        "surface:e02e2915c3a501883f2ea591",
+        "surface:e1afccf2defb5ba5ad708a94",
+        "surface:c2674a3a014e82d58ab9b999"
+      ],
+      "sourcesRefs": [
+        "source:b165ecb6a77071860c0e4973",
+        "source:73b5aa6dca83f70f3d3e2b56",
+        "source:6fbb09d219bacf51c39bd3c1",
+        "source:6bc97fe52d1d6cdcad413d2b",
+        "source:53d711f881ee404fe218b0ce",
+        "source:ccf9d9706b2fd72d931fc80d",
+        "source:29203f381b32e36c4cfda257",
+        "source:ea184c75d4c95e28b48611ea",
+        "source:796c2c0a8be22b39faea776a",
+        "source:9cce078966f473df8518d12f",
+        "source:87f3b28af7fb54a0e4a27a66"
+      ],
+      "reviewedAt": "2026-10-11T07:51:09Z",
+      "windowEndSec": 1791705069
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2933,
+      "id": "source:b165ecb6a77071860c0e4973",
+      "value": {
+        "label": "issuer-announcements exact-scope review",
+        "url": "https://alchemixfi.substack.com/p/alchemix-v3-journal-1",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "August 20, 2026 issuer bridge announcement discusses rebuilt Ethereum/Base/Metis routes; no known exact-control integrity incident is disclosed. No marketing assurance or network-wide uptime assertion is adopted."
+      }
+    },
+    {
+      "_order": 2934,
+      "id": "source:73b5aa6dca83f70f3d3e2b56",
+      "value": {
+        "label": "issuer-announcements exact-scope review",
+        "url": "https://alchemixfi.substack.com/p/the-aleth-curveball",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Multichain partial alUSD unbacking on legacy Optimism/Arbitrum occurred in 2023. Those exact adverse-control continuity gaps remain U; no negative on them is authored and no unrelated incident is fanned onto these separate post-2024 deployments."
+      }
+    },
+    {
+      "_order": 2935,
+      "id": "source:710ac5abfdfc53aff61c7003",
+      "value": {
+        "label": "Pinned exact deployment emergency/rate state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:30.566Z",
+        "location": "eth_call block 26167654; hash 0xf76ce8ca2e7ac5e3a2e6e2ded57d280a22ec6c222d924c040841a345d46887b1; block timestamp 2026-10-11T07:15:59.000Z; research/J35WEUSD-alusd-ethereum-emergency.json",
+        "excerpt": "Pinned block 26167654: owner Safe mint/burn current/max rate limits all one wei, practically negligible owner issuance capacity, not healthy throughput. Verified XERC20 has no pause getter; immutable exact lockbox is excluded from token rate-limit guards and exposes no emergency pause. Reduced owner quota is not a global lockbox pause or proof of an incident. No exhaustive minter census claimed."
+      }
+    },
+    {
+      "_order": 2936,
+      "id": "source:29203f381b32e36c4cfda257",
+      "value": {
+        "label": "incident-tracker exact-scope review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Reuse full-field 1299-record search, observed 2026-10-11T05:57:42Z and retained in I42AlUSDb-tracker-search.json. Alchemix 2021 lending event is an adverse discovery lead, not an exact post-2024 bridge incident. No lifetime absence inferred from names or chain-only matches."
+      }
+    },
+    {
+      "_order": 2937,
+      "id": "source:ea184c75d4c95e28b48611ea",
+      "value": {
+        "label": "issuer-announcements exact-scope review",
+        "url": "https://docs.alchemix.fi/user/concepts/alAssets",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Base non-bridgeable alUSDb is distinct from the tracked bridged alUSD. Its nonbridgeability is not a tracked-token suspension."
+      }
+    },
+    {
+      "_order": 2938,
+      "id": "source:8fd6b30d7d42eef4a4bbe1d3",
+      "value": {
+        "label": "issuer-announcements exact-scope review",
+        "url": "https://docs.everclear.org/developers/audits",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Standing Everclear/Connext audits and bounty disclosure reviewed as provider security surface; not independently sufficient to certify incident absence."
+      }
+    },
+    {
+      "_order": 2939,
+      "id": "source:d15a0f791ead0872bb915ee9",
+      "value": {
+        "label": "Exact internal factory creation identity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe",
+        "observedAt": "2026-10-11T07:23:21.675487Z",
+        "location": "creation_status, creation_transaction_hash, creator_address_hash",
+        "excerpt": "Exact xAlchemix USD address records successful creation transaction 0x8e40ec10861948305d233a5e96b6b8a85756dedf68e5e89ed56a03117dc26f45; factory 0x6de5481f0023782ec9482853d20ae2fbf725f88a."
+      }
+    },
+    {
+      "_order": 2940,
+      "id": "source:97be3d92d37c28dc53423d01",
+      "value": {
+        "label": "explorer-events exact-scope review",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe/logs",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Exact token explorer JSON displays 50 Approval/Transfer/BridgeLimitsSet events with pagination; latest displayed event block 23489954, 2025-10-02T11:59:11Z. Creation metadata joins exact token to successful internal factory deploy transaction at block 19476513. No displayed control incident identified; not a lifetime census. Pinned block 26167654: owner Safe mint/burn current/max rate limits all one wei, practically negligible owner issuance capacity, not healthy throughput. Verified XERC20 has no pause getter; immutable exact lockbox is excluded from token rate-limit guards and exposes no emergency pause. Reduced owner quota is not a global lockbox pause or proof of an incident. No exhaustive minter census claimed."
+      }
+    },
+    {
+      "_order": 2941,
+      "id": "source:f67a61f77d23de84dd18b2e1",
+      "value": {
+        "label": "Exact immutable lockbox verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2930cda830b206c84ae8d4ca3f77ec0eaa77a14b",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "XERC20Lockbox immutable token pair; deposit/withdraw source",
+        "excerpt": "No emergency pause interface; token rate-limit check excludes this lockbox. Canonical escrow token 0xbc6da0fe9ad5f3b0d58160288917aa56653660e9 maps to exact reviewed XERC20."
+      }
+    },
+    {
+      "_order": 2942,
+      "id": "source:6f6c6a6621e3db7a32233c5e",
+      "value": {
+        "label": "Verified exact token implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Verified source and ABI",
+        "excerpt": "Pinned block 26167654: owner Safe mint/burn current/max rate limits all one wei, practically negligible owner issuance capacity, not healthy throughput. Verified XERC20 has no pause getter; immutable exact lockbox is excluded from token rate-limit guards and exposes no emergency pause. Reduced owner quota is not a global lockbox pause or proof of an incident. No exhaustive minter census claimed."
+      }
+    },
+    {
+      "_order": 2943,
+      "id": "source:be15a6434d79322c1af168ae",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x8e40ec10861948305d233a5e96b6b8a85756dedf68e5e89ed56a03117dc26f45",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Successful transaction receipt; creation identity matched to exact address metadata",
+        "excerpt": "Exact deployment first activity 2024-03-20T14:29:35Z; scope 0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe. Internal factory creation where applicable, not a top-level created_contract assertion."
+      }
+    },
+    {
+      "_order": 2944,
+      "id": "source:796c2c0a8be22b39faea776a",
+      "value": {
+        "label": "incident-tracker exact-scope review",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Kelp rsETH single-verifier compromise; report states no other OApps/channels/transactions were compromised. No rail-wide incident fanout onto these alUSD controls."
+      }
+    },
+    {
+      "_order": 2945,
+      "id": "source:9cce078966f473df8518d12f",
+      "value": {
+        "label": "incident-tracker exact-scope review",
+        "url": "https://rekt.news/alchemix-rekt",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "June 2021 incident concerns alETH loan accounting and temporary alETH mint pause, not this post-2024 cross-chain alUSD control."
+      }
+    },
+    {
+      "_order": 2946,
+      "id": "source:87f3b28af7fb54a0e4a27a66",
+      "value": {
+        "label": "issuer-status exact-scope review",
+        "url": "https://status.alchemix.fi/",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Operational status surface retrieved; its website-only component is not exact bridge uptime evidence."
+      }
+    },
+    {
+      "_order": 2947,
+      "id": "source:5af61ede78c6da14ea919f25",
+      "value": {
+        "label": "Pinned exact deployment emergency/rate state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:16:30.317Z",
+        "location": "eth_call block 52456809; hash 0x8a23f8921b7256061952d0605c6959e4036d5a9c147b669a3fd654d0c1230cbb; block timestamp 2026-10-11T07:16:05.000Z; research/J35WEUSD-alusd-base-emergency.json",
+        "excerpt": "Pinned block 52456809: paused(0x5bfb6dc04dc801873f70498944218eeadeddad17)=false; current mint/burn capacity each raw 1000000000000000000000000 (1,000,000 at 18 decimals). Verified implementation exposes per-minter pause and rate limits, not a global pause. These observations are not end-to-end uptime assurance."
+      }
+    },
+    {
+      "_order": 2948,
+      "id": "source:c6a3911995abb1767ec54cfa",
+      "value": {
+        "label": "explorer-events exact-scope review",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x303241e2b3b4aed0bb0f8623e7442368fed8faf3/logs",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Exact token JSON displays 50 decoded routine Transfer/Approval/role/ownership/BridgeLimitsSet events with pagination. Latest displayed event block 50221226, 2026-08-20T13:16:39Z. Successful exact-token creation block 15753259. No displayed adverse event; bounded display, not lifetime census. Pinned block 52456809: paused(0x5bfb6dc04dc801873f70498944218eeadeddad17)=false; current mint/burn capacity each raw 1000000000000000000000000 (1,000,000 at 18 decimals). Verified implementation exposes per-minter pause and rate limits, not a global pause. These observations are not end-to-end uptime assurance."
+      }
+    },
+    {
+      "_order": 2949,
+      "id": "source:7be2bbaebacb918dc0357741",
+      "value": {
+        "label": "Verified exact token implementation",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x6e57806138cb011a0c8f95becb9574c3dda04483",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Verified source and ABI",
+        "excerpt": "Pinned block 52456809: paused(0x5bfb6dc04dc801873f70498944218eeadeddad17)=false; current mint/burn capacity each raw 1000000000000000000000000 (1,000,000 at 18 decimals). Verified implementation exposes per-minter pause and rate limits, not a global pause. These observations are not end-to-end uptime assurance."
+      }
+    },
+    {
+      "_order": 2950,
+      "id": "source:1c9ba7c334c28ca59ffeefaf",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xf4bc9772db9555fa092ff921f417a9de0f9acf4b2a382fb17cfeaa7c2f6a01a4",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Successful transaction receipt; creation identity matched to exact address metadata",
+        "excerpt": "Exact deployment first activity 2024-06-13T16:24:25Z; scope 0x303241e2b3b4aed0bb0f8623e7442368fed8faf3. Internal factory creation where applicable, not a top-level created_contract assertion."
+      }
+    },
+    {
+      "_order": 2951,
+      "id": "source:6fbb09d219bacf51c39bd3c1",
+      "value": {
+        "label": "explorer-events exact-scope review",
+        "url": "https://andromeda-explorer.metis.io/api/v2/addresses/0x303241e2b3b4aed0bb0f8623e7442368fed8faf3/logs",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Retrieved named surface; bounded exact-control interpretation in excerpt",
+        "excerpt": "Exact token JSON displays 50 decoded Transfer/Approval/BridgeLimitsSet events with pagination; latest displayed block 23185270. Successful exact-token creation block 16273890. No displayed adverse event; bounded display, not lifetime census. Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
+      }
+    },
+    {
+      "_order": 2952,
+      "id": "source:6bc97fe52d1d6cdcad413d2b",
+      "value": {
+        "label": "Verified exact token implementation",
+        "url": "https://andromeda-explorer.metis.io/api/v2/smart-contracts/0xd153b36c474cd6662a2e4194e70084e84aeccf76",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Verified source and ABI",
+        "excerpt": "Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
+      }
+    },
+    {
+      "_order": 2953,
+      "id": "source:53d711f881ee404fe218b0ce",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://andromeda-explorer.metis.io/api/v2/transactions/0xba84082b9c09a7f02aa73aadd5384499a7e2084d53417b63d22c2fd1dab95e10",
+        "observedAt": "2026-10-11T07:18:31Z",
+        "location": "Successful transaction receipt; creation identity matched to exact address metadata",
+        "excerpt": "Exact deployment first activity 2024-04-07T09:00:40Z; scope 0x303241e2b3b4aed0bb0f8623e7442368fed8faf3. Internal factory creation where applicable, not a top-level created_contract assertion."
+      }
+    },
+    {
+      "_order": 2954,
+      "id": "source:ccf9d9706b2fd72d931fc80d",
+      "value": {
+        "label": "Pinned exact deployment emergency/rate state",
+        "url": "https://andromeda.metis.io/?owner=1088",
+        "observedAt": "2026-10-11T07:16:31.269Z",
+        "location": "eth_call block 23264141; hash 0x64c8716e6c5ec380d96cabb9d8557efdb45d4081bcac462a6d4e01b1ac2e0efb; block timestamp 2026-10-11T07:16:06.000Z; research/J35WEUSD-alusd-metis-emergency.json",
+        "excerpt": "Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1442,
+      "id": "surface:41af56460290f842d412bf09",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://alchemixfi.substack.com/p/alchemix-v3-journal-1",
+        "finding": "August 20, 2026 issuer bridge announcement discusses rebuilt Ethereum/Base/Metis routes; no known exact-control integrity incident is disclosed. No marketing assurance or network-wide uptime assertion is adopted."
+      }
+    },
+    {
+      "_order": 1443,
+      "id": "surface:e93ba21d81f108800007e960",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.alchemix.fi/",
+        "finding": "Operational status surface retrieved; its website-only component is not exact bridge uptime evidence."
+      }
+    },
+    {
+      "_order": 1444,
+      "id": "surface:8d267625e2204a16b6fc5d62",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.alchemix.fi/user/concepts/alAssets",
+        "finding": "Base non-bridgeable alUSDb is distinct from the tracked bridged alUSD. Its nonbridgeability is not a tracked-token suspension."
+      }
+    },
+    {
+      "_order": 1445,
+      "id": "surface:6ce32d007178d998367fdc5b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reuse full-field 1299-record search, observed 2026-10-11T05:57:42Z and retained in I42AlUSDb-tracker-search.json. Alchemix 2021 lending event is an adverse discovery lead, not an exact post-2024 bridge incident. No lifetime absence inferred from names or chain-only matches."
+      }
+    },
+    {
+      "_order": 1446,
+      "id": "surface:c4003fbc554fef6298ddfece",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/alchemix-rekt",
+        "finding": "June 2021 incident concerns alETH loan accounting and temporary alETH mint pause, not this post-2024 cross-chain alUSD control."
+      }
+    },
+    {
+      "_order": 1447,
+      "id": "surface:e02e2915c3a501883f2ea591",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Kelp rsETH single-verifier compromise; report states no other OApps/channels/transactions were compromised. No rail-wide incident fanout onto these alUSD controls."
+      }
+    },
+    {
+      "_order": 1448,
+      "id": "surface:e1afccf2defb5ba5ad708a94",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://alchemixfi.substack.com/p/the-aleth-curveball",
+        "finding": "Multichain partial alUSD unbacking on legacy Optimism/Arbitrum occurred in 2023. Those exact adverse-control continuity gaps remain U; no negative on them is authored and no unrelated incident is fanned onto these separate post-2024 deployments."
+      }
+    },
+    {
+      "_order": 1449,
+      "id": "surface:b990440554936c947b00a1d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xe9d672f89493c7286a9bafc6b763364ec0bfe4fe/logs",
+        "finding": "Exact token explorer JSON displays 50 Approval/Transfer/BridgeLimitsSet events with pagination; latest displayed event block 23489954, 2025-10-02T11:59:11Z. Creation metadata joins exact token to successful internal factory deploy transaction at block 19476513. No displayed control incident identified; not a lifetime census. Pinned block 26167654: owner Safe mint/burn current/max rate limits all one wei, practically negligible owner issuance capacity, not healthy throughput. Verified XERC20 has no pause getter; immutable exact lockbox is excluded from token rate-limit guards and exposes no emergency pause. Reduced owner quota is not a global lockbox pause or proof of an incident. No exhaustive minter census claimed."
+      }
+    },
+    {
+      "_order": 1450,
+      "id": "surface:095441f5d29143c1c557c700",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.everclear.org/developers/audits",
+        "finding": "Standing Everclear/Connext audits and bounty disclosure reviewed as provider security surface; not independently sufficient to certify incident absence."
+      }
+    },
+    {
+      "_order": 1451,
+      "id": "surface:a890cc0d66ba01aa573d212f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x303241e2b3b4aed0bb0f8623e7442368fed8faf3/logs",
+        "finding": "Exact token JSON displays 50 decoded routine Transfer/Approval/role/ownership/BridgeLimitsSet events with pagination. Latest displayed event block 50221226, 2026-08-20T13:16:39Z. Successful exact-token creation block 15753259. No displayed adverse event; bounded display, not lifetime census. Pinned block 52456809: paused(0x5bfb6dc04dc801873f70498944218eeadeddad17)=false; current mint/burn capacity each raw 1000000000000000000000000 (1,000,000 at 18 decimals). Verified implementation exposes per-minter pause and rate limits, not a global pause. These observations are not end-to-end uptime assurance."
+      }
+    },
+    {
+      "_order": 1452,
+      "id": "surface:c2674a3a014e82d58ab9b999",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://andromeda-explorer.metis.io/api/v2/addresses/0x303241e2b3b4aed0bb0f8623e7442368fed8faf3/logs",
+        "finding": "Exact token JSON displays 50 decoded Transfer/Approval/BridgeLimitsSet events with pagination; latest displayed block 23185270. Successful exact-token creation block 16273890. No displayed adverse event; bounded display, not lifetime census. Pinned block 23264141: exchangesPaused=false; paused=false for LayerZero minter 0x1d60ec09d68147e511b490ff07c794b3f9ded5a9 and legacy minter 0x6b142227a277ce62808e0df93202483547ec0188. Current mint/burn capacities each 5,000 and 500,000 tokens respectively. Not a service-availability or topology-completeness certification."
+      }
+    }
+  ]
+}

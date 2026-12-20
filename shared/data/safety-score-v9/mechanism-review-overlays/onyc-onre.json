@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 154,
+      "assetId": "onyc-onre",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "OnRe FAQ (Bermuda segregated-account ring-fencing, BMA Class F and Class IIGB licences, four-layer loss framework, USDC/USDG collateral, redemption conditions)",
+          "url": "https://docs.onre.finance/technical-resources/frequently-asked-questions"
+        },
+        {
+          "label": "OnRe tokenized reinsurance documentation (ONyc as proportional share of a regulated segregated account, onchain NAV updates)",
+          "url": "https://docs.onre.finance/introduction/onre-tokenized-reinsurance-onyc"
+        },
+        {
+          "label": "OnRe portfolio-makeup documentation (roughly 50/50 specialty/ILW mix; ILW contracts typically six to twelve months; conservative claim reserving)",
+          "url": "https://docs.onre.finance/reinsurance-framework/portfolio-makeup"
+        },
+        {
+          "label": "OnRe redemptions documentation (queue mechanics, 15% liquidity reserve target, 2.5% of NAV monthly capacity target, 0.25% fee, KYC/accredited gating)",
+          "url": "https://docs.onre.finance/for-capital-providers/redemptions"
+        },
+        {
+          "label": "ONyc asset attestation for May 2026 (monthly Apex Group attestations of NAV, treasury balances, and reserve allocations as of 2026-05-31)",
+          "url": "https://www.onre.finance/blog/onyc-asset-attestation-may-2026"
+        },
+        {
+          "label": "OnRe Transparency Hub (live pool composition: USD 36.09M total, 77.83% unallocated stablecoin reserve, 22.17% deployed; fetched by the Pharos reserve review 2026-07-20)",
+          "url": "https://app.onre.finance/earn/transparency"
+        },
+        {
+          "label": "Bermuda Monetary Authority regulated-entities registry (On Re SAC Ltd, registration 55347)",
+          "url": "https://www.bma.bm/regulated-entities"
+        },
+        {
+          "label": "OnRe KYC and AML policy (raw Markdown)",
+          "url": "https://docs.onre.finance/legal/kyc-and-aml-policy.md"
+        }
+      ],
+      "notes": "Re-reviewed 2026-07-27 under D2. ONyc represents a proportional interest in the ONyc Pool, a Bermuda segregated account of On Re SAC Ltd (BMA Class IIGB insurer and Class F digital-asset business, registration 55347, registry-matched per the Pharos 2026-07-15 pass), whose assets and liabilities are statutorily ring-fenced from OnRe's other books. weightedAverageMaturityDays is unavailable, not 81.7: the former value inferred an average from the 2026-07-20 Transparency Hub deployment percentage, generic six-to-twelve-month contract language, and idle cash. The current sources publish neither per-deal maturity weights nor a true WAM, and D3 prohibits deriving an unreported metric to fill the schema; the disposition is journaled at shared/data/safety-score-v9/mechanism-measurements/onyc-onre/2026-07-27-wam-disposition.json. valuationCadenceDays is 30, the documented monthly Apex Group attestation cadence (the May 2026 attestation covers NAV, treasury balances, and reserve allocations as of 2026-05-31); NAV also updates onchain but that cadence is unpublished. custody is adequate: a statutory segregated account plus named on-chain custody (Squads v4 multisig 45YnzauhsBM8..., Ethereum Safe 0x5c13F4cc...) with monthly third-party attestation, but the off-chain banks, brokers, and reinsurance trust accounts holding posted collateral are unnamed and the attestation PDFs are view-restricted, keeping it below strong. valuationCadence is adequate on the documented monthly independent attestations. creditQuality is limited: portfolio rules are documented (roughly 50/50 specialty and ILW, high-attachment binary triggers, conservative upfront claim reserves) but deal terms and cedent identities are unpublished and no independent credit review has been published yet - Allez Labs was appointed independent risk partner only in June 2026. maturityAndLiquidity is limited: the redemption design is documented (queue, up to 15% of underwriting capital reserved for liquidity, monthly capacity targeted at 2.5% of NAV, 0.25% fee) but these are operational targets rather than commitments and deployed capital is locked in 6-12-month contracts. recovery is limited: the four-layer framework (claim reserves, APY absorption, cross-contract support, and a yielding-asset reserve currently around 78% of the pool) is documented but reserve adequacy is not independently verified. legalEnforceability is limited: the statutory segregated-account framework and BMA licences are established, but the holder participation agreement was not reviewed. Not established and left bounded: seniority (no published waterfall of holder claims versus other segregated-account liabilities), per-deal maturity weights, and cedent/counterparty identities. Re-reviewed 2026-07-29 for the full manifest claim group. Task conclusions: seniority=weak. Component nondisclosures and access blockers remain outside the overlay; only evidence-supported quality grades are materialized. Every unrelated metric, applicability ruling, component, source URL, profile field, analogous metric, venue share, and optional field is preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 30
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "OnRe publishes typical six-to-twelve-month deal duration and high-level pool composition, but no per-deal maturity weights or issuer-published WAM; the former 81.7 value was a non-permitted inference.",
+          "sourceUrl": "https://docs.onre.finance/reinsurance-framework/portfolio-makeup"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

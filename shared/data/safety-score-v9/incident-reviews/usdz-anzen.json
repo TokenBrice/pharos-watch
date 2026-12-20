@@ -1,0 +1,503 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 292,
+      "reviewId": "i40weusdb-usdz-anzen-048a38e45ad3e61d1f1b-20261011",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
+        "controlIds": [
+          "usdz-base-oft-mint-burn",
+          "usdz-base-oft-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1715852497,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:eb5c548c2c19699ef566a800",
+        "surface:4593f4ed20bfa1ccb0ccc288",
+        "surface:664eb171f8e850354b617cb6",
+        "surface:6c6a970475dcc72266b7c6d5",
+        "surface:023be4183915918fe5565e52",
+        "surface:c40878f966867d47f5405e4f"
+      ],
+      "sourcesRefs": [
+        "source:2c3355fa929a5f56b84472ff",
+        "source:31363997edbe3d4628777cf3",
+        "source:45aebf88025928045574bf07",
+        "source:2f44d2700b909d8c852fc250",
+        "source:d3015614a255237130869079",
+        "source:263a88ddd41694b84a129ced",
+        "source:79f0b0e306658782ead1bac2",
+        "source:4107b9aefbded99fb4a6625d",
+        "source:e8e7c394f1d6b411df1bd252"
+      ]
+    },
+    {
+      "_order": 293,
+      "reviewId": "i40weusdb-usdz-anzen-23de897baf0c94846dfd-20261011",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "kind": "control",
+        "routeId": "manta:0x73d23f3778a90be8846e172354a115543df2a7e4",
+        "controlIds": [
+          "usdz-manta-child-owner-safe",
+          "usdz-manta-layerzero-adapter"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1720646039,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:08d30704e8922f3ba98cfd1f",
+        "surface:4593f4ed20bfa1ccb0ccc288",
+        "surface:664eb171f8e850354b617cb6",
+        "surface:6c6a970475dcc72266b7c6d5",
+        "surface:a49c24b1a4453def6313a143",
+        "surface:a1d044d99adf020b21a0244c",
+        "surface:841d3e9800a30b6a150beb17"
+      ],
+      "sourcesRefs": [
+        "source:7d98453d746dfbf0e8d260c1",
+        "source:31363997edbe3d4628777cf3",
+        "source:1fb7de9cbe6087692f321989",
+        "source:4107b9aefbded99fb4a6625d",
+        "source:50541ec3751a8612f6799a47",
+        "source:c06537ac31b2129ceb3727a9",
+        "source:5d0b43ac80f6324f4f11e94a",
+        "source:e27f9c79cdea073558b5a1b0",
+        "source:a4f48c62b93c4738bf6d71a5",
+        "source:e8e7c394f1d6b411df1bd252"
+      ]
+    },
+    {
+      "_order": 294,
+      "reviewId": "i40weusdb-usdz-anzen-30d037365d0ea001033b-20261011",
+      "assetId": "usdz-anzen",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x5018609ab477cc502e170a5accf5312b86a4b94f",
+        "controlIds": [
+          "usdz-arbitrum-child-owner-safe",
+          "usdz-arbitrum-layerzero-adapter"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1724069487,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1eb393e0ccadfa2a38d4fb68",
+        "surface:4593f4ed20bfa1ccb0ccc288",
+        "surface:664eb171f8e850354b617cb6",
+        "surface:6c6a970475dcc72266b7c6d5",
+        "surface:c17efd27bbad55097f46b009",
+        "surface:f8fdb0e1e28b976a442f28dd",
+        "surface:c479952af57654968771ea31"
+      ],
+      "sourcesRefs": [
+        "source:0da40dec5638a7ed85e623aa",
+        "source:31363997edbe3d4628777cf3",
+        "source:f1523b27cb43b83f6b1a0c46",
+        "source:ffbb0c04fd865e3168ab9718",
+        "source:d665c713256540e281e4b270",
+        "source:a36fcf4c0ca0909225364420",
+        "source:87a08d88f9480cb32dfbf101",
+        "source:1412075f080419e200d4249f",
+        "source:4107b9aefbded99fb4a6625d",
+        "source:e8e7c394f1d6b411df1bd252"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1406,
+      "id": "source:2c3355fa929a5f56b84472ff",
+      "value": {
+        "label": "Issuer announcement review",
+        "url": "https://anzen.finance/blog",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this base control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 1407,
+      "id": "source:31363997edbe3d4628777cf3",
+      "value": {
+        "label": "DefiLlama complete-record bounded search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized1299-row records searched for Anzen/USDz/LayerZero and chain names; no Anzen/USDz or LayerZero text match. Chain-only matches not exact-control attribution; bounded search."
+      }
+    },
+    {
+      "_order": 1408,
+      "id": "source:45aebf88025928045574bf07",
+      "value": {
+        "label": "Pinned exact bridge paused() read",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:29:58.857Z",
+        "location": "Numeric pinned eth_call, params.to exact adapter, calldata0x5c975abb, result zero; block/hash/timestamp receipt research/I40WEUSDb-usdz-base-paused.json",
+        "excerpt": "Exact base USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block52451985 /2026-10-11T04:35:17.000Z, hash0xc112ae5aa2f7b01889c73d9c8f4a695b92f3f1689968b3eab36432e43d336d05. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-base-paused.json; keyless endpointhttps://base-mainnet.g.alchemy.com/v2/. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1409,
+      "id": "source:2f44d2700b909d8c852fc250",
+      "value": {
+        "label": "Exact USDz explorer events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Token is integrated LayerZero OFT. No adverse event identified in displayed bounded pages. Exact base USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block52451985 /2026-10-11T04:35:17.000Z, hash0xc112ae5aa2f7b01889c73d9c8f4a695b92f3f1689968b3eab36432e43d336d05. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-base-paused.json; keyless endpointhttps://base-mainnet.g.alchemy.com/v2/. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1410,
+      "id": "source:d3015614a255237130869079",
+      "value": {
+        "label": "Verified exact OFT or adapter emergency state",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Integrated OFT/AnzenLayerZeroAdapter source inherits Pausable and guards cross-chain debit/credit with whenNotPaused."
+      }
+    },
+    {
+      "_order": 1411,
+      "id": "source:263a88ddd41694b84a129ced",
+      "value": {
+        "label": "Exact USDz token creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x49fcf94aabb26226d0b8c9d7abb236759f79ecc7486ec4582e28e34b7075ab69",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token creation at2024-05-16T09:41:37Z; retained explorer creation witness."
+      }
+    },
+    {
+      "_order": 1412,
+      "id": "source:79f0b0e306658782ead1bac2",
+      "value": {
+        "label": "Anzen exact token and bridge identity",
+        "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Lists exact USDz token 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938 and bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938 on base; separates Blast vault from bridged token/adapter."
+      }
+    },
+    {
+      "_order": 1413,
+      "id": "source:4107b9aefbded99fb4a6625d",
+      "value": {
+        "label": "LayerZero scoped primary incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "LayerZero primary April18/May20 2026 rsETH/Kelp report explicitly states no other OApps, channels or transactions were compromised; these distinct USDz OApps were not the affected rsETH application. Not a lifetime guarantee."
+      }
+    },
+    {
+      "_order": 1414,
+      "id": "source:e8e7c394f1d6b411df1bd252",
+      "value": {
+        "label": "Rekt displayed incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed index and exact issuer/asset indexed searches found no exact bridge incident; not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 1415,
+      "id": "source:7d98453d746dfbf0e8d260c1",
+      "value": {
+        "label": "Issuer announcement review",
+        "url": "https://anzen.finance/blog",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this manta control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 1416,
+      "id": "source:1fb7de9cbe6087692f321989",
+      "value": {
+        "label": "Anzen exact token and bridge identity",
+        "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Lists exact USDz token 0x73d23f3778a90be8846e172354a115543df2a7e4 and bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938 on manta; separates Blast vault from bridged token/adapter."
+      }
+    },
+    {
+      "_order": 1417,
+      "id": "source:50541ec3751a8612f6799a47",
+      "value": {
+        "label": "Exact USDz bridge adapter explorer events",
+        "url": "https://pacific-explorer.manta.network/api/v2/addresses/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact AnzenLayerZeroAdapter displayed OFTSent/OFTReceived activity in bounded first page; pagination remains."
+      }
+    },
+    {
+      "_order": 1418,
+      "id": "source:c06537ac31b2129ceb3727a9",
+      "value": {
+        "label": "Exact USDz explorer events",
+        "url": "https://pacific-explorer.manta.network/api/v2/addresses/0x73d23f3778a90be8846e172354a115543df2a7e4/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Distinct exact AnzenLayerZeroAdapter API displayed OFTSent/OFTReceived activity. No adverse event identified in displayed bounded pages. Exact manta USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block9747278 /2026-10-11T05:32:19.000Z, hash0xf3340a0aa2fd878fa8225879b76854367230b28e8f6b4093ca314b9f44a3c9de. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-manta-paused.json; keyless endpointhttps://pacific-rpc.manta.network/http. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1419,
+      "id": "source:5d0b43ac80f6324f4f11e94a",
+      "value": {
+        "label": "Verified exact OFT or adapter emergency state",
+        "url": "https://pacific-explorer.manta.network/api/v2/smart-contracts/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Integrated OFT/AnzenLayerZeroAdapter source inherits Pausable and guards cross-chain debit/credit with whenNotPaused."
+      }
+    },
+    {
+      "_order": 1420,
+      "id": "source:e27f9c79cdea073558b5a1b0",
+      "value": {
+        "label": "Exact USDz token creation",
+        "url": "https://pacific-explorer.manta.network/api/v2/transactions/0x4a270bccd29afaa2b400187b212c6123c2d405d422214bc84d9b6248e3011811",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token creation at2024-07-10T21:13:59Z; retained explorer creation witness."
+      }
+    },
+    {
+      "_order": 1421,
+      "id": "source:a4f48c62b93c4738bf6d71a5",
+      "value": {
+        "label": "Pinned exact bridge paused() read",
+        "url": "https://pacific-rpc.manta.network/http",
+        "observedAt": "2026-10-11T05:32:44.105Z",
+        "location": "Numeric pinned eth_call, params.to exact adapter, calldata0x5c975abb, result zero; block/hash/timestamp receipt research/I40WEUSDb-usdz-manta-paused.json",
+        "excerpt": "Exact manta USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block9747278 /2026-10-11T05:32:19.000Z, hash0xf3340a0aa2fd878fa8225879b76854367230b28e8f6b4093ca314b9f44a3c9de. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-manta-paused.json; keyless endpointhttps://pacific-rpc.manta.network/http. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1422,
+      "id": "source:0da40dec5638a7ed85e623aa",
+      "value": {
+        "label": "Issuer announcement review",
+        "url": "https://anzen.finance/blog",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this arbitrum control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 1423,
+      "id": "source:f1523b27cb43b83f6b1a0c46",
+      "value": {
+        "label": "Pinned exact bridge paused() read",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-10-11T05:33:10.640Z",
+        "location": "Numeric pinned eth_call, params.to exact adapter, calldata0x5c975abb, result zero; block/hash/timestamp receipt research/I40WEUSDb-usdz-arbitrum-paused-recent.json",
+        "excerpt": "Exact arbitrum USDz bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e: paused()=false at pinned block513729631 /2026-10-11T05:32:55.000Z, hash0x5e22f1eaa08ed2a06e9a11cfb3127a6ffc11daba44ea421eff09cf21bac2b1e1. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-arbitrum-paused-recent.json; keyless endpointhttps://arb1.arbitrum.io/rpc. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1424,
+      "id": "source:ffbb0c04fd865e3168ab9718",
+      "value": {
+        "label": "Exact USDz explorer events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5018609ab477cc502e170a5accf5312b86a4b94f/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Distinct exact AnzenLayerZeroAdapter API displayed OFTSent/OFTReceived activity. No adverse event identified in displayed bounded pages. Exact arbitrum USDz bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e: paused()=false at pinned block513729631 /2026-10-11T05:32:55.000Z, hash0x5e22f1eaa08ed2a06e9a11cfb3127a6ffc11daba44ea421eff09cf21bac2b1e1. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-arbitrum-paused-recent.json; keyless endpointhttps://arb1.arbitrum.io/rpc. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 1425,
+      "id": "source:d665c713256540e281e4b270",
+      "value": {
+        "label": "Exact USDz bridge adapter explorer events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xdd216101d84d513a12cb7bfb109f7abcf330d58e/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact AnzenLayerZeroAdapter displayed OFTSent/OFTReceived activity in bounded first page; pagination remains."
+      }
+    },
+    {
+      "_order": 1426,
+      "id": "source:a36fcf4c0ca0909225364420",
+      "value": {
+        "label": "Verified exact OFT or adapter emergency state",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xdd216101d84d513a12cb7bfb109f7abcf330d58e",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Integrated OFT/AnzenLayerZeroAdapter source inherits Pausable and guards cross-chain debit/credit with whenNotPaused."
+      }
+    },
+    {
+      "_order": 1427,
+      "id": "source:87a08d88f9480cb32dfbf101",
+      "value": {
+        "label": "Exact USDz token creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0xfc1dba677c33a506ac41c1643a9992adc4b90fbbce1330c083026159b04e8d7c",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact token creation at2024-08-19T12:11:27Z; retained explorer creation witness."
+      }
+    },
+    {
+      "_order": 1428,
+      "id": "source:1412075f080419e200d4249f",
+      "value": {
+        "label": "Anzen exact token and bridge identity",
+        "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Lists exact USDz token 0x5018609ab477cc502e170a5accf5312b86a4b94f and bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e on arbitrum; separates Blast vault from bridged token/adapter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 734,
+      "id": "surface:eb5c548c2c19699ef566a800",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://anzen.finance/blog",
+        "finding": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this base control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 735,
+      "id": "surface:4593f4ed20bfa1ccb0ccc288",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized1299-row records searched for Anzen/USDz/LayerZero and chain names; no Anzen/USDz or LayerZero text match. Chain-only matches not exact-control attribution; bounded search."
+      }
+    },
+    {
+      "_order": 736,
+      "id": "surface:664eb171f8e850354b617cb6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Displayed index and exact issuer/asset indexed searches found no exact bridge incident; not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 737,
+      "id": "surface:6c6a970475dcc72266b7c6d5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero primary April18/May20 2026 rsETH/Kelp report explicitly states no other OApps, channels or transactions were compromised; these distinct USDz OApps were not the affected rsETH application. Not a lifetime guarantee."
+      }
+    },
+    {
+      "_order": 738,
+      "id": "surface:023be4183915918fe5565e52",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938/logs",
+        "finding": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Token is integrated LayerZero OFT. No adverse event identified in displayed bounded pages. Exact base USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block52451985 /2026-10-11T04:35:17.000Z, hash0xc112ae5aa2f7b01889c73d9c8f4a695b92f3f1689968b3eab36432e43d336d05. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-base-paused.json; keyless endpointhttps://base-mainnet.g.alchemy.com/v2/. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 739,
+      "id": "surface:c40878f966867d47f5405e4f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact base USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block52451985 /2026-10-11T04:35:17.000Z, hash0xc112ae5aa2f7b01889c73d9c8f4a695b92f3f1689968b3eab36432e43d336d05. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-base-paused.json; keyless endpointhttps://base-mainnet.g.alchemy.com/v2/. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 740,
+      "id": "surface:08d30704e8922f3ba98cfd1f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://anzen.finance/blog",
+        "finding": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this manta control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 741,
+      "id": "surface:a49c24b1a4453def6313a143",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://pacific-explorer.manta.network/api/v2/addresses/0x73d23f3778a90be8846e172354a115543df2a7e4/logs",
+        "finding": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Distinct exact AnzenLayerZeroAdapter API displayed OFTSent/OFTReceived activity. No adverse event identified in displayed bounded pages. Exact manta USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block9747278 /2026-10-11T05:32:19.000Z, hash0xf3340a0aa2fd878fa8225879b76854367230b28e8f6b4093ca314b9f44a3c9de. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-manta-paused.json; keyless endpointhttps://pacific-rpc.manta.network/http. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 742,
+      "id": "surface:a1d044d99adf020b21a0244c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://pacific-rpc.manta.network/http",
+        "finding": "Exact manta USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block9747278 /2026-10-11T05:32:19.000Z, hash0xf3340a0aa2fd878fa8225879b76854367230b28e8f6b4093ca314b9f44a3c9de. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-manta-paused.json; keyless endpointhttps://pacific-rpc.manta.network/http. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 743,
+      "id": "surface:841d3e9800a30b6a150beb17",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://pacific-explorer.manta.network/api/v2/addresses/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938/logs",
+        "finding": "Exact adapter displayed bounded OFTSent/OFTReceived activity; pagination remains, not lifetime census. Exact manta USDz bridge adapter 0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938: paused()=false at pinned block9747278 /2026-10-11T05:32:19.000Z, hash0xf3340a0aa2fd878fa8225879b76854367230b28e8f6b4093ca314b9f44a3c9de. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-manta-paused.json; keyless endpointhttps://pacific-rpc.manta.network/http. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 744,
+      "id": "surface:1eb393e0ccadfa2a38d4fb68",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://anzen.finance/blog",
+        "finding": "Displayed issuer blog and targeted issuer/USDz/bridge/chain searches did not identify an exact bridge incident on this deployment. July30 2024 issuer Blast vault error report names a separate Blast vault, not this arbitrum control; not fanned to sibling controls."
+      }
+    },
+    {
+      "_order": 745,
+      "id": "surface:c17efd27bbad55097f46b009",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5018609ab477cc502e170a5accf5312b86a4b94f/logs",
+        "finding": "Exact token explorer API displayed first50 Transfer/Approval events; pagination remains and this is a bounded page, not a complete history. Distinct exact AnzenLayerZeroAdapter API displayed OFTSent/OFTReceived activity. No adverse event identified in displayed bounded pages. Exact arbitrum USDz bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e: paused()=false at pinned block513729631 /2026-10-11T05:32:55.000Z, hash0x5e22f1eaa08ed2a06e9a11cfb3127a6ffc11daba44ea421eff09cf21bac2b1e1. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-arbitrum-paused-recent.json; keyless endpointhttps://arb1.arbitrum.io/rpc. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 746,
+      "id": "surface:f8fdb0e1e28b976a442f28dd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "Exact arbitrum USDz bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e: paused()=false at pinned block513729631 /2026-10-11T05:32:55.000Z, hash0x5e22f1eaa08ed2a06e9a11cfb3127a6ffc11daba44ea421eff09cf21bac2b1e1. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-arbitrum-paused-recent.json; keyless endpointhttps://arb1.arbitrum.io/rpc. False is current emergency state, not lifetime safety."
+      }
+    },
+    {
+      "_order": 747,
+      "id": "surface:c479952af57654968771ea31",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xdd216101d84d513a12cb7bfb109f7abcf330d58e/logs",
+        "finding": "Exact adapter displayed bounded OFTSent/OFTReceived activity; pagination remains, not lifetime census. Exact arbitrum USDz bridge adapter 0xdd216101d84d513a12cb7bfb109f7abcf330d58e: paused()=false at pinned block513729631 /2026-10-11T05:32:55.000Z, hash0x5e22f1eaa08ed2a06e9a11cfb3127a6ffc11daba44ea421eff09cf21bac2b1e1. Pinned eth_call receipt retained in research/I40WEUSDb-usdz-arbitrum-paused-recent.json; keyless endpointhttps://arb1.arbitrum.io/rpc. False is current emergency state, not lifetime safety."
+      }
+    }
+  ]
+}

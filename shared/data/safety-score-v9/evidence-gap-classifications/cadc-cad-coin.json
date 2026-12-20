@@ -1,0 +1,195 @@
+{
+  "entries": [
+    {
+      "_order": 1294,
+      "id": "campaign-lane51-cadc-cad-coin-reserve-composition",
+      "assetId": "cadc-cad-coin",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane51Tokenised)",
+      "sourcesRefs": [
+        "source:047c41a2220cb7ea08788cac",
+        "source:9f7de8799b4ede35d067fd58"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3aaf19108e524cf980f4114f",
+        "surface:8a65edbe268f3d713bc3bc83"
+      ],
+      "rationale": "Reviewed the current issuer report registry and transparency surface, not expiry alone. They disclose a historical August cash balance and standing cash-policy statement but no newer dated holdings composition; no September report appears in the registry. The August bank confirmation remains historical beyond the ordinary composition window and cannot acquire independent-assurance freshness from an API auditor label. Preserve the 100% historical deposit row and date; this finding does not claim the issuer stopped reporting or changed reserves."
+    },
+    {
+      "_order": 2264,
+      "id": "r4-20261124-cadc-cad-coin-exit-capacity",
+      "assetId": "cadc-cad-coin",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5bb621ae-8cbb-4470-adcd-b42fb95f9e4d:redemption:cadc-cad-coin:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T08:45:00Z",
+      "reviewer": "Pharos 2026-11-24 day run (R4 lane, owner ruling 5)",
+      "sourcesRefs": [
+        "source:edf6c088d638a43efac014c0",
+        "source:bc3a6925f8c2c3394fa8d2f7",
+        "source:8f49e1536c6e1a3b489c4eec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eaede0ca936d07672bf8e5bd",
+        "surface:1f03fac849ff21b8e2730c6f",
+        "surface:add2da782e431fa9a73d5251",
+        "surface:eb2627186c6639420415141b",
+        "surface:91db793889ab6bcadc46b50d",
+        "surface:5a4fecbe78f4633c9e580942",
+        "surface:900314db459487bfecc23c86",
+        "surface:aeb25ee7a55d422a71b91c4a",
+        "surface:117eee3fa4c60169a72e92ab",
+        "surface:ca1911cf4aea776e72e8a4c9",
+        "surface:df83ff84017901c6f66680e3"
+      ],
+      "rationale": "No numeric same-notional executable redemption capacity, daily payout limit, or funded liquidity floor is published for CADC. The Ontario Securities Commission decision (2026-10-22) and Loon Terms of Service (February 2026) establish 1:1 CAD redemption exclusively for onboarded Authorized Participants with Canadian bank accounts, note that there is no minimum or maximum issuance cap, and preserve suspension rights during forks, security incidents, or operational events without stating a redemption throughput ceiling or committed cash buffer. PayTrie's CADC FAQs (updated 2026-10-27) split rails at CAD 10,000 (Interac e-Transfer below CAD 10,000; wire transfer above CAD 10,000) and state that large OTC orders outside website maximums are handled by email without publishing the website maximums or aggregate daily redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1441,
+      "id": "source:047c41a2220cb7ea08788cac",
+      "value": {
+        "url": "https://loon.finance/api/attestations",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": "2026-08-31",
+        "location": "First/latest entry in issuer report registry",
+        "excerpt": "CADC_Bank_Attestation_Aug_2026.pdf; amount 1820785.35; uploadedAt 2026-09-01T17:52:34.117Z",
+        "assertion": "Newest available report entry remains August. Upload time is not a newer holdings observation, and the API auditor label does not establish assurance scope."
+      }
+    },
+    {
+      "_order": 1442,
+      "id": "source:9f7de8799b4ede35d067fd58",
+      "value": {
+        "url": "https://loon.finance/transparency/",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": null,
+        "location": "Reserve model and visible report archive",
+        "excerpt": "Cash deposits at ATB Financial — 100% held in segregated accounts.",
+        "assertion": "This undated reserve-policy statement and a visible archive ending in June do not establish a new dated portfolio observation."
+      }
+    },
+    {
+      "_order": 3177,
+      "id": "source:edf6c088d638a43efac014c0",
+      "value": {
+        "url": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/cadc-reserve-trust-and-loon-payments-inc",
+        "observedAt": "2026-11-24T08:34:25Z",
+        "datumAsOf": "2026-10-22",
+        "location": "OSC Decision dated October 22, 2026 — CADC Reserve Trust and Loon Payments Inc., paras. 23-29",
+        "excerpt": "23. CADC Tokens will be issued and sold on a continuous basis and there is no minimum or maximum number of CADC Tokens that may be issued. ... 24(b) burning CADC Tokens redeemed by an Authorized Participant and withdrawing the Canadian dollars owed in connection with the redemption into the Reserve Account",
+        "assertion": "The OSC decision establishes Authorized Participant 1:1 CAD redemption against segregated reserves without publishing any numeric daily redemption capacity bound or throughput floor."
+      }
+    },
+    {
+      "_order": 3178,
+      "id": "source:bc3a6925f8c2c3394fa8d2f7",
+      "value": {
+        "url": "https://loon.finance/terms-of-service",
+        "observedAt": "2026-11-24T08:43:20Z",
+        "datumAsOf": null,
+        "location": "Loon Terms of Service (Last Updated: February 2026) — CADC Services and Risk/Suspension clauses",
+        "excerpt": "Loon commits to redeem 1 CADC for 1 CAD, subject to these Terms, applicable law, and any fees where applicable. ... Redemptions may be suspended, which could restrict liquidity and adversely affect value.",
+        "assertion": "Loon's governing Authorized Participant Terms establish conditional 1:1 CAD redemption and explicit suspension rights without publishing any executable capacity bound or daily limit."
+      }
+    },
+    {
+      "_order": 3179,
+      "id": "source:8f49e1536c6e1a3b489c4eec",
+      "value": {
+        "url": "https://faq.paytrie.com/help/can-i-mint-and-redeem-cadc-via-otc",
+        "observedAt": "2026-11-24T08:34:25Z",
+        "datumAsOf": "2026-10-27",
+        "location": "PayTrie CADC FAQs — Can I buy and sell CADC via OTC? (Last updated 27 Oct, 2026)",
+        "excerpt": "Yes, Paytrie has the ability to process large OTC orders outside of the maximum amounts available on the website. To request an OTC order, please send an email to otc@paytrie.com.",
+        "assertion": "PayTrie references unspecified website maximums and email-based OTC handling without publishing numeric daily redemption limits or funded liquidity capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2764,
+      "id": "surface:3aaf19108e524cf980f4114f",
+      "value": "https://loon.finance/api/attestations"
+    },
+    {
+      "_order": 2765,
+      "id": "surface:8a65edbe268f3d713bc3bc83",
+      "value": "https://loon.finance/transparency/"
+    },
+    {
+      "_order": 3793,
+      "id": "surface:eaede0ca936d07672bf8e5bd",
+      "value": "https://www.osc.ca/en/securities-law/orders-rulings-decisions/cadc-reserve-trust-and-loon-payments-inc"
+    },
+    {
+      "_order": 3794,
+      "id": "surface:1f03fac849ff21b8e2730c6f",
+      "value": "https://loon.finance/"
+    },
+    {
+      "_order": 3795,
+      "id": "surface:add2da782e431fa9a73d5251",
+      "value": "https://loon.finance/support-centre"
+    },
+    {
+      "_order": 3796,
+      "id": "surface:eb2627186c6639420415141b",
+      "value": "https://loon.finance/cadc-partners"
+    },
+    {
+      "_order": 3797,
+      "id": "surface:91db793889ab6bcadc46b50d",
+      "value": "https://loon.finance/terms-of-service"
+    },
+    {
+      "_order": 3798,
+      "id": "surface:5a4fecbe78f4633c9e580942",
+      "value": "https://loon.finance/prospectus"
+    },
+    {
+      "_order": 3799,
+      "id": "surface:900314db459487bfecc23c86",
+      "value": "https://faq.paytrie.com/en/help/cadc-faqs"
+    },
+    {
+      "_order": 3800,
+      "id": "surface:aeb25ee7a55d422a71b91c4a",
+      "value": "https://faq.paytrie.com/help/can-i-mint-and-redeem-cadc-via-otc"
+    },
+    {
+      "_order": 3801,
+      "id": "surface:117eee3fa4c60169a72e92ab",
+      "value": "https://faq.paytrie.com/help/what-are-the-fees-for-cadc"
+    },
+    {
+      "_order": 3802,
+      "id": "surface:ca1911cf4aea776e72e8a4c9",
+      "value": "https://faq.paytrie.com/help/what-payment-methods-do-you-accept"
+    },
+    {
+      "_order": 3803,
+      "id": "surface:df83ff84017901c6f66680e3",
+      "value": "https://paytrie.com/cadc"
+    }
+  ]
+}

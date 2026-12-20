@@ -1,0 +1,52 @@
+{
+  "overlays": [
+    {
+      "_order": 231,
+      "assetId": "usdn-noble",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Noble USDN overview documentation (USDN as an extension of M0's M, 102% T-bill overcollateralization)",
+          "url": "https://docs.noble.xyz/learn/usdn/overview/"
+        },
+        {
+          "label": "Noble USDN architecture documentation (rebasing index method, principal tracking, M0 Portal lock-and-mint)",
+          "url": "https://docs.noble.xyz/learn/usdn/architecture/"
+        },
+        {
+          "label": "Noble Dollar collateral disclosure (over-100% backing, bankruptcy-remote SPVs, current T-bill positions and remaining-term trends)",
+          "url": "https://dollar.noble.xyz/how-noble-dollar-works"
+        },
+        {
+          "label": "M0 MinterGateway minting and burning documentation (validator-attested collateral, penalties, expiry, retrieval sign-off)",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "M0 protocol roles documentation (independent validators, collateral update cadence, emergency powers)",
+          "url": "https://docs.m0.org/protocol/roles"
+        },
+        {
+          "label": "M0 Protocol API GraphQL endpoint (live CollateralCurrent query)",
+          "url": "https://protocol-api.m0.org/graphql"
+        }
+      ],
+      "notes": "The Noble USDN overview establishes that USDN is an extension of M0's $M, fully backed by short-term U.S. Treasury Bills at a documented 102% overcollateralization ratio (a governance-controlled parameter), with M minted against overcollateralized T-bill reserves and USDN inheriting M's collateral. The Noble USDN architecture documentation establishes the NAV mechanism: USDN locks $M on Ethereum through M0's Portal bridge (Wormhole NTT) and mints USDN on Noble against a rebasing index starting at 1.0 that increases as Treasury rewards accrue; each holder's fixed principal multiplied by the index gives the present balance, index updates arrive periodically from M0, and cross-chain rewards are distributed roughly every 2 hours — a documented valuation method with a disclosed update cadence. The Noble Dollar collateral disclosure establishes that the T-bills backing USDN are held in bankruptcy-remote SPVs under M0's structure, that backing exceeds the USDN amount outstanding, and that Noble publishes current U.S. Treasury Bill positions (stated as of July 6, 2026) plus average-remaining-term versus yield-to-maturity trends. The M0 MinterGateway documentation establishes the reserve-assurance design behind M: independent Validators attest each Minter's off-chain T-bill collateral in SPVs before minting, collateral counts as zero if not updated within the governance-set interval, undercollateralization and missed updates incur penalties, excess-collateral retrievals need explicit validator sign-off, and deactivated-minter debt can be repaid permissionlessly as an informal liquidation path. The M0 roles documentation establishes validator independence, the current ~30-hour collateral update interval, and emergency freeze/mint-cancel powers. A live query of the M0 Protocol API on 2026-07-20 returned a populated CollateralCurrent object (including totalTokenCollateral of 256,307,955,236,922 raw units and yieldToMaturity 0.034615); raw unit semantics were not independently verified, so no solvency ratio is claimed from it — it is cited only as evidence that attested collateral composition is published programmatically. fundClaimAndSeniority is limited: the claim structure (USDN as an M extension backed by SPV-held T-bills with a 102% governance-set ratio) is documented in Noble and M0 binding technical docs, but no fund prospectus, holder-level legal claim, seniority waterfall, or named custodian/SPV terms specific to USDN were established, leaving the fund claim self-reported. navValuation is adequate: the index-based NAV method and its update cadence are documented in Noble's technical docs, the underlying M collateral is independently attested by M0 Validators on a documented ~30-hour cadence, and the attested composition is published via a public dashboard and API — documented design plus independent third-party evidence. durationAndLiquidity is limited: Noble discloses short-term T-bill backing and publishes current positions and remaining-term trends, but the reviewed materials did not establish a numeric WAM, an itemized maturity table, or formal redemption liquidity terms for USDN itself (users mint/redeem via app flows rather than a documented fund redemption window), so disclosure remains self-reported with gaps. lossRecoveryDesign is adequate under the T-bill archetype's assurance control (matching the m-m0 overlay treatment): M0's validator attestation, collateral-expiry-to-zero, overcollateralization with penalty enforcement, retrieval sign-off, and open repayment of deactivated-minter debt are documented and operate on-chain; this does not assert a separate legal recovery waterfall, which was NOT established.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

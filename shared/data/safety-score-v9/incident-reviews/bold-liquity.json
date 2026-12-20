@@ -1,0 +1,847 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 208,
+      "reviewId": "i01boldb-bold-liquity-2a6511d85901868eb42d-20261011",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "scroll:0x03569cc076654f82679c4ba2124d64774781b01d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1747318263,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7b201e985b9f398361067125",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:4870098515f8a5d20ac20d47",
+        "surface:482f33ddd34e4592a9c541b4"
+      ],
+      "sourcesRefs": [
+        "source:25eba0725cde913c53713fbb",
+        "source:3c32e740a663e4053357d3eb",
+        "source:a83fa41bc646f230674e33d4",
+        "source:99657099cb16fcfb662c268d",
+        "source:e02a2a26311f3956237604d6",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:9b0f7fa43c3004f05b3248cc",
+        "source:34ee99e2b34230a72729985e",
+        "source:f5d25e9cae58f8302bfa74df",
+        "source:691bc64c04fadfc1c62cdd34",
+        "source:b302622c7d999fb87d9c7e17",
+        "source:5ec722c527d67af1a1ffe18a"
+      ]
+    },
+    {
+      "_order": 209,
+      "reviewId": "i01boldb-bold-liquity-c7698cbe23e4e6eddb81-20261011",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x03569cc076654f82679c4ba2124d64774781b01d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1747304257,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7b201e985b9f398361067125",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:d70acd756370d22f258b8f3f",
+        "surface:482f33ddd34e4592a9c541b4"
+      ],
+      "sourcesRefs": [
+        "source:ab44c84a2e9dbb6fe9f64998",
+        "source:3c32e740a663e4053357d3eb",
+        "source:e374eb4395bd9a5bb18568cb",
+        "source:4cecc8819fbf16692c91ff78",
+        "source:860922a861fbbee31c943b9e",
+        "source:7dfe77e42bb6bbd0fff0f7eb",
+        "source:a83fa41bc646f230674e33d4",
+        "source:99657099cb16fcfb662c268d",
+        "source:e02a2a26311f3956237604d6",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:5ec722c527d67af1a1ffe18a"
+      ]
+    },
+    {
+      "_order": 210,
+      "reviewId": "i01boldb-bold-liquity-f7ec65b445ad36f9c796-20261011",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0xf05a207442f14e446b0e32b12d2043bfc68cb1c9",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:12:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I01BOLDb)",
+      "windowStartSec": 1753994551,
+      "windowEndSec": 1791699143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7b201e985b9f398361067125",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:0f59d28864753022f481b7df",
+        "surface:66a67ffe13c6d5b6c378f7a8",
+        "surface:482f33ddd34e4592a9c541b4"
+      ],
+      "sourcesRefs": [
+        "source:5357e22ac4fede28a9f62956",
+        "source:3c32e740a663e4053357d3eb",
+        "source:a83fa41bc646f230674e33d4",
+        "source:99657099cb16fcfb662c268d",
+        "source:e02a2a26311f3956237604d6",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:06d42c3b8598ad3613178fb6",
+        "source:b9210d1fed1f3ebe8de3a3a7",
+        "source:d3dffd47ab3d8897c043d251",
+        "source:5ec722c527d67af1a1ffe18a"
+      ]
+    },
+    {
+      "_order": 422,
+      "reviewId": "j01bold-bold-liquity-15850c94dda1beb8ac25-20261011",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x03569cc076654f82679c4ba2124d64774781b01d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J01BOLD)",
+      "windowStartSec": 1747304506,
+      "windowEndSec": 1791704053,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7acc67866bf0f9159b049476",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:33816016df80645f33f49976",
+        "surface:2f9a190d5bf443aeac8eafac",
+        "surface:8395d4c6b35fa59a861e09c1"
+      ],
+      "sourcesRefs": [
+        "source:ae179cc7f8f4766765a32d13",
+        "source:3c32e740a663e4053357d3eb",
+        "source:fd7300d3c5b4fa042a0ed98c",
+        "source:8219981379cd2a32c64fe548",
+        "source:70a48f3ee96116c6cb877d4d",
+        "source:817499d36f2b377182900474",
+        "source:8acfbe7adaa0f8e04f16a832",
+        "source:a83fa41bc646f230674e33d4",
+        "source:99657099cb16fcfb662c268d",
+        "source:e02a2a26311f3956237604d6",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:5ec722c527d67af1a1ffe18a"
+      ]
+    },
+    {
+      "_order": 423,
+      "reviewId": "j01bold-bold-liquity-b4e69b24334af5ee8e62-20261011",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x03569cc076654f82679c4ba2124d64774781b01d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:34:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J01BOLD)",
+      "windowStartSec": 1747317819,
+      "windowEndSec": 1791704053,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7acc67866bf0f9159b049476",
+        "surface:6c132bcdd738a4fabd7896ff",
+        "surface:33816016df80645f33f49976",
+        "surface:2f9a190d5bf443aeac8eafac",
+        "surface:580c04df404ffca80c58675f"
+      ],
+      "sourcesRefs": [
+        "source:698023a084f9c6dabca62410",
+        "source:3c32e740a663e4053357d3eb",
+        "source:a83fa41bc646f230674e33d4",
+        "source:99657099cb16fcfb662c268d",
+        "source:fccf728953d2b4d6d90e1333",
+        "source:65ca9a429215a85a2adfed50",
+        "source:83c5bad931f9746aeae585fd",
+        "source:04224020987f3cc84bebce61",
+        "source:200e4697505531a4155cc047",
+        "source:e02a2a26311f3956237604d6",
+        "source:6e6c2d27faccf1755514f6ca",
+        "source:5ec722c527d67af1a1ffe18a"
+      ]
+    },
+    {
+      "_order": 700,
+      "reviewId": "inc5-bold-liquity-avalanche-20261124",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x03569cc076654f82679c4ba2124d64774781b01d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1747304737,
+      "windowEndSec": 1795479149,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5aa6176ce37198952fa18ef3",
+        "surface:e17bf4f651b68bb0ec812c55",
+        "surface:9b5ce15a6447b8a407c42ab1",
+        "surface:494d9b5261c09035d3223a51",
+        "surface:5df10eaeba1228e29cfb59b1"
+      ],
+      "sourcesRefs": [
+        "source:d047a839ceee77d045d970e9",
+        "source:78ed703430850500d95b6d85",
+        "source:b14ac0b0652f62c0f128ad15",
+        "source:1523a826f05d5b64ad616850",
+        "source:22c2093918ad78ba1dca9444",
+        "source:3ce305c59364c29d8ee8e315"
+      ]
+    },
+    {
+      "_order": 701,
+      "reviewId": "inc5-bold-liquity-berachain-20261124",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0xf05a207442f14e446b0e32b12d2043bfc68cb1c9",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1753987064,
+      "windowEndSec": 1795479166,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5aa6176ce37198952fa18ef3",
+        "surface:e17bf4f651b68bb0ec812c55",
+        "surface:9b5ce15a6447b8a407c42ab1",
+        "surface:494d9b5261c09035d3223a51",
+        "surface:abafc05ba3ab650884c026bd"
+      ],
+      "sourcesRefs": [
+        "source:d047a839ceee77d045d970e9",
+        "source:0fc6b999ffcdf7577a420c43",
+        "source:b14ac0b0652f62c0f128ad15",
+        "source:1523a826f05d5b64ad616850",
+        "source:22c2093918ad78ba1dca9444",
+        "source:3ce305c59364c29d8ee8e315"
+      ]
+    },
+    {
+      "_order": 702,
+      "reviewId": "inc5-bold-liquity-hyperevm-20261124",
+      "assetId": "bold-liquity",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x84533b1512a3a23f0c9668d88fdf86feffdbb11a",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:24:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-5 negative incident review",
+      "windowStartSec": 1753297500,
+      "windowEndSec": 1795479163,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5aa6176ce37198952fa18ef3",
+        "surface:e17bf4f651b68bb0ec812c55",
+        "surface:9b5ce15a6447b8a407c42ab1",
+        "surface:494d9b5261c09035d3223a51",
+        "surface:fa929471e30f6e5a54c5de9d"
+      ],
+      "sourcesRefs": [
+        "source:d047a839ceee77d045d970e9",
+        "source:d2dc7bd2ed808dab473cf6f2",
+        "source:b14ac0b0652f62c0f128ad15",
+        "source:1523a826f05d5b64ad616850",
+        "source:22c2093918ad78ba1dca9444",
+        "source:3ce305c59364c29d8ee8e315"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 928,
+      "id": "source:25eba0725cde913c53713fbb",
+      "value": {
+        "label": "Pinned exact BOLD configured rate and curse flags",
+        "url": "https://api-scroll-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:47.926Z",
+        "location": "I01BOLDb-scroll-emergency-state.json",
+        "excerpt": "Pinned block35329950 hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc timestamp2026-10-10T11:18:46.000Z: all1 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Verified deployed Scroll RMN subject-check source includes global curse."
+      }
+    },
+    {
+      "_order": 930,
+      "id": "source:a83fa41bc646f230674e33d4",
+      "value": {
+        "label": "BOLD primary exact token/pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/BOLD",
+        "observedAt": "2026-10-11T05:55:04Z",
+        "location": "Mainnet BOLD network table",
+        "excerpt": "Directory binds exact BOLD token/pool pairs on the packet chains; remote pools are BurnMint v1.5.1. HyperEVM entry denotes EVM chain 999, not HyperCore. Identity alone is not incident absence."
+      }
+    },
+    {
+      "_order": 931,
+      "id": "source:99657099cb16fcfb662c268d",
+      "value": {
+        "label": "CCIP actual containment controls",
+        "url": "https://docs.chain.link/ccip/v1/concepts/rate-limit-management/emergency-actions",
+        "observedAt": "2026-10-11T05:55:04Z",
+        "location": "Locking down a lane with minimal values",
+        "excerpt": "Emergency containment is per-pool/per-lane enabled rate limiting with capacity/rate 1, not a required Paused event. Recent configured lane state must be considered; positive capacity/refill snapshots are not permanent bounds."
+      }
+    },
+    {
+      "_order": 932,
+      "id": "source:e02a2a26311f3956237604d6",
+      "value": {
+        "label": "Current CCIP provider security advisory surface",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T05:55:04Z",
+        "location": "Security overview",
+        "excerpt": "There aren't any published security advisories. No undisclosed-incident or deployment-wide assurance inferred."
+      }
+    },
+    {
+      "_order": 934,
+      "id": "source:9b0f7fa43c3004f05b3248cc",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://scrollscan.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Bounded exact pool page shows Burned/TokensConsumed and ChainConfigured; visible May8 configuration is not silently equated with earlier disabled(false,0,0) Sonic config. Verified token has no pause/freeze getter; pool exposes per-chain rate-state/RMN. No lifetime census. April2025 canonical gateway preventive incident predates this May15 CCIP token and is not this control. Pinned block35329950 hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc timestamp2026-10-10T11:18:46.000Z: all1 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Verified deployed Scroll RMN subject-check source includes global curse. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 935,
+      "id": "source:34ee99e2b34230a72729985e",
+      "value": {
+        "label": "Exact BOLD token verified emergency ABI",
+        "url": "https://scrollscan.com/api/v2/smart-contracts/0x03569cc076654f82679c4ba2124d64774781b01d",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Complete exact verified ABI",
+        "excerpt": "Exact BurnMintERC20 ABI has ERC20/roles/CCIP admin but no pause/freeze getter or Paused event. Does not prove other controls safe."
+      }
+    },
+    {
+      "_order": 936,
+      "id": "source:f5d25e9cae58f8302bfa74df",
+      "value": {
+        "label": "Exact BOLD pool verified emergency ABI",
+        "url": "https://scrollscan.com/api/v2/smart-contracts/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Complete exact verified ABI",
+        "excerpt": "BurnMintTokenPool1.5.1 exposes getSupportedChains/getRmnProxy/getCurrentInboundRateLimiterState(uint64)/getCurrentOutboundRateLimiterState(uint64), no paused getter."
+      }
+    },
+    {
+      "_order": 937,
+      "id": "source:691bc64c04fadfc1c62cdd34",
+      "value": {
+        "label": "Exact deployed Scroll RMN global-curse semantics",
+        "url": "https://scrollscan.com/api/v2/smart-contracts/0x323BFa80a6941C419fB6397698dA816A382CAe53",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Verified deployed implementation isCursed(bytes16)",
+        "excerpt": "Verified RMN1.5.0 isCursed(bytes16) checks active GLOBAL_CURSE_SUBJECT or that subject. Deployed ABI lacks current-main getCursedSubjects; no unsupported getter inferred."
+      }
+    },
+    {
+      "_order": 938,
+      "id": "source:b302622c7d999fb87d9c7e17",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://scrollscan.com/api/v2/transactions/0x2e4b16b6d60eb773acc456bc6d55efe9ba6b051048b1e4d691cff2e8b4b31dff",
+        "observedAt": "2026-10-11T01:43:15Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2025-05-15T14:11:03Z; windowStartSec1747318263. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 939,
+      "id": "source:5ec722c527d67af1a1ffe18a",
+      "value": {
+        "label": "Liquity current announcements",
+        "url": "https://www.liquity.org/blog",
+        "observedAt": "2026-10-11T05:55:04Z",
+        "location": "Liquity Blog announcements index and targeted site search",
+        "excerpt": "Displayed issuer announcement index and targeted BOLD/LUSD bridge, CCIP, Celer, Scroll incident/exploit/pause/emergency search yielded no exact bridge-control incident notice. Bounded indexed coverage, not complete absence."
+      }
+    },
+    {
+      "_order": 940,
+      "id": "source:ab44c84a2e9dbb6fe9f64998",
+      "value": {
+        "label": "Pinned exact BOLD configured rate and curse flags",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:11:44.015Z",
+        "location": "I01BOLDb-base-refreshed-emergency-state.json",
+        "excerpt": "Pinned block52454622 hash0x31fd7be5a929a1d811ed92240f6e250a1c48a087fb800b3285d47d1803acc667 timestamp2026-10-11T06:03:11.000Z: all7 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false."
+      }
+    },
+    {
+      "_order": 941,
+      "id": "source:e374eb4395bd9a5bb18568cb",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Bounded pool emitted-log page shows Minted/Burned and TokensConsumed at52447806/52447261, not a lifetime census. Exact verified BurnMintERC20 has no pause/freeze getter; pool has per-chain rate-state/RMN getters, no direct paused bit. Pinned block52454622 hash0x31fd7be5a929a1d811ed92240f6e250a1c48a087fb800b3285d47d1803acc667 timestamp2026-10-11T06:03:11.000Z: all7 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 942,
+      "id": "source:4cecc8819fbf16692c91ff78",
+      "value": {
+        "label": "Exact BOLD token verified emergency ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x03569cc076654f82679c4ba2124d64774781b01d",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Complete exact verified ABI",
+        "excerpt": "Exact BurnMintERC20 ABI has ERC20/roles/CCIP admin but no pause/freeze getter or Paused event. Does not prove other controls safe."
+      }
+    },
+    {
+      "_order": 943,
+      "id": "source:860922a861fbbee31c943b9e",
+      "value": {
+        "label": "Exact BOLD pool verified emergency ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Complete exact verified ABI",
+        "excerpt": "BurnMintTokenPool1.5.1 exposes getSupportedChains/getRmnProxy/getCurrentInboundRateLimiterState(uint64)/getCurrentOutboundRateLimiterState(uint64), no paused getter."
+      }
+    },
+    {
+      "_order": 944,
+      "id": "source:7dfe77e42bb6bbd0fff0f7eb",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://basescan.org/tx/0xd54b195512f36f5faf527b583d5cb19f19180bbe748d989e791baeaa723fdcd0",
+        "observedAt": "2026-10-11T01:41:45.333Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2025-05-15T10:17:37.000Z; windowStartSec1747304257. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 945,
+      "id": "source:5357e22ac4fede28a9f62956",
+      "value": {
+        "label": "Pinned exact BOLD configured rate and curse flags",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:11:43.576Z",
+        "location": "I01BOLDb-sonic-refreshed-emergency-state.json",
+        "excerpt": "Pinned block80734008 hash0x9d13e1e222d4880a40d2cc70dece4f9a6cfe767e1e7ca243110b857fba5bdd60 timestamp2026-10-11T06:03:21.000Z: all5 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false."
+      }
+    },
+    {
+      "_order": 946,
+      "id": "source:06d42c3b8598ad3613178fb6",
+      "value": {
+        "label": "Exact displayed explorer observation",
+        "url": "https://sonicscan.org/address/0xcfc5092583c1b2122f221f524c198abdecbf3d1b#code",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Bounded displayed exact-address page/decoded logs",
+        "excerpt": "Exact explorer page displays six bounded pool transactions with TransferOwnership/ApplyChainUpdates labels; exact token displays78 transactions with Approve. These are displayed method labels, not a rendered all-events census or inferred no-Paused history. Complementary exact token/pool500-block birth probe has three role events. Verified token/pool ABIs have no paused/frozen getter; pool exposes configured rate-state/RMN. Pinned block80734008 hash0x9d13e1e222d4880a40d2cc70dece4f9a6cfe767e1e7ca243110b857fba5bdd60 timestamp2026-10-11T06:03:21.000Z: all5 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 947,
+      "id": "source:b9210d1fed1f3ebe8de3a3a7",
+      "value": {
+        "label": "Exact BOLD token verified emergency ABI",
+        "url": "https://sonicscan.org/address/0xf05a207442f14e446b0e32b12d2043bfc68cb1c9#code",
+        "observedAt": "2026-10-11T06:12:23Z",
+        "location": "Complete exact verified ABI",
+        "excerpt": "Exact BurnMintERC20 ABI has ERC20/roles/CCIP admin but no pause/freeze getter or Paused event. Does not prove other controls safe."
+      }
+    },
+    {
+      "_order": 948,
+      "id": "source:d3dffd47ab3d8897c043d251",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://sonicscan.org/tx/0xf2108656cdbaa17c69831ba640ca123fdcfee6bf410d84a3cf604d095f79ebb8",
+        "observedAt": "2026-10-11T01:41:45.561Z",
+        "location": "Creation transaction / predecessor pinned start header",
+        "excerpt": "Exact token first activity 2025-07-31T20:42:31.000Z; windowStartSec1753994551. Old deployment boundary retained, not a refreshed route review."
+      }
+    },
+    {
+      "_order": 2178,
+      "id": "source:ae179cc7f8f4766765a32d13",
+      "value": {
+        "label": "Pinned all exposed CCIP emergency states",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:26:04.345Z",
+        "location": "research/J01BOLD-arbitrum-pool-inventory.json; research/J01BOLD-arbitrum-emergency-state.json",
+        "excerpt": "At block 513730386, hash 0x16e41fe5a28a45175bcdd8c4d39470d39751db1132e4f1895cf882b45268aaeb, timestamp 2026-10-11T05:36:49.000Z: all 7 configured selectors have inbound/outbound enabled limiters with strictly positive capacity/rate and available tokens, no capacity=rate=1 emergency clamp; all subject and global RMN curses false. Source-verified token/pool have no independent simple pause getter; no missing getter is treated as false."
+      }
+    },
+    {
+      "_order": 2179,
+      "id": "source:fd7300d3c5b4fa042a0ed98c",
+      "value": {
+        "label": "Exact displayed token events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x03569cc076654f82679c4ba2124d64774781b01d/logs",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token Transfer/Approval through block 512632368 (Oct7); pool Minted/TokensConsumed at 512631910, tx cd6386f3dd031cb15f282a32cdcfe277f99527ea93377b874024dd21028d9e71; Burned sample Sep21."
+      }
+    },
+    {
+      "_order": 2180,
+      "id": "source:8219981379cd2a32c64fe548",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token Transfer/Approval through block 512632368 (Oct7); pool Minted/TokensConsumed at 512631910, tx cd6386f3dd031cb15f282a32cdcfe277f99527ea93377b874024dd21028d9e71; Burned sample Sep21."
+      }
+    },
+    {
+      "_order": 2181,
+      "id": "source:70a48f3ee96116c6cb877d4d",
+      "value": {
+        "label": "Verified exact BOLD token ABI/source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x03569cc076654f82679c4ba2124d64774781b01d",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Verified BurnMintERC20; Transfer/Approval, roles and mint/burn. No independent pause/freeze getter in exact ABI."
+      }
+    },
+    {
+      "_order": 2182,
+      "id": "source:817499d36f2b377182900474",
+      "value": {
+        "label": "Verified exact BOLD pool ABI/source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Verified BurnMintTokenPool 1.5.1; constructor exact token; exposed RMN and inbound/outbound configured rate-limit state."
+      }
+    },
+    {
+      "_order": 2183,
+      "id": "source:8acfbe7adaa0f8e04f16a832",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x7b2daf4cd3ed2631ade2bf9e9adcc3eb22023f6047d1cf21a1f4a24622f77fe1",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token address record binds this successful factory/CREATE2 transaction to exact BOLD; receipt created_contract=null does not invalidate creation. First activity 2025-05-15T10:21:46Z."
+      }
+    },
+    {
+      "_order": 2184,
+      "id": "source:698023a084f9c6dabca62410",
+      "value": {
+        "label": "Pinned all exposed CCIP emergency states",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:26:06.968Z",
+        "location": "research/J01BOLD-optimism-pool-inventory.json; research/J01BOLD-optimism-emergency-state.json",
+        "excerpt": "At block 158052034, hash 0xcb92d716a6e502363fc57f522887761d8351139836849eff057cfaaf71a453e4, timestamp 2026-10-11T07:14:05.000Z: all 5 configured selectors have inbound/outbound enabled limiters with strictly positive capacity/rate and available tokens, no capacity=rate=1 emergency clamp; all subject and global RMN curses false. Source-verified token/pool have no independent simple pause getter; no missing getter is treated as false."
+      }
+    },
+    {
+      "_order": 2185,
+      "id": "source:fccf728953d2b4d6d90e1333",
+      "value": {
+        "label": "Exact displayed token events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x03569cc076654f82679c4ba2124d64774781b01d/logs",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token Transfer through block 158052034 (Oct11 07:14:05Z); pool Minted/TokensConsumed at 158050924, tx d4581741cc0c31ae1e8a53d907e2869df069206b8f5415de56c77d1846e04b09; Burned sample Oct10."
+      }
+    },
+    {
+      "_order": 2186,
+      "id": "source:65ca9a429215a85a2adfed50",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token Transfer through block 158052034 (Oct11 07:14:05Z); pool Minted/TokensConsumed at 158050924, tx d4581741cc0c31ae1e8a53d907e2869df069206b8f5415de56c77d1846e04b09; Burned sample Oct10."
+      }
+    },
+    {
+      "_order": 2187,
+      "id": "source:83c5bad931f9746aeae585fd",
+      "value": {
+        "label": "Verified exact BOLD token ABI/source",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x03569cc076654f82679c4ba2124d64774781b01d",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Verified BurnMintERC20; Transfer/Approval, roles and mint/burn. No independent pause/freeze getter in exact ABI."
+      }
+    },
+    {
+      "_order": 2188,
+      "id": "source:04224020987f3cc84bebce61",
+      "value": {
+        "label": "Verified exact BOLD pool ABI/source",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Verified BurnMintTokenPool 1.5.1; constructor exact token; exposed RMN and inbound/outbound configured rate-limit state."
+      }
+    },
+    {
+      "_order": 2189,
+      "id": "source:200e4697505531a4155cc047",
+      "value": {
+        "label": "Exact token creation boundary",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0xa61a5e31187477ccca74a46000679ccd0bfb8c4e47a320dcb187989304c6badd",
+        "observedAt": "2026-10-11T07:34:13Z",
+        "location": "research/J01BOLD-bold-substitute-report.md",
+        "excerpt": "Token address record binds this successful factory/CREATE2 transaction to exact BOLD; receipt created_contract=null does not invalidate creation. First activity 2025-05-15T14:03:39Z."
+      }
+    },
+    {
+      "_order": 3884,
+      "id": "source:d047a839ceee77d045d970e9",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Liquity / BOLD (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Full-payload search across all 1,375 records returned zero Liquity V2 / BOLD or Chainlink CCIP rail-compromise entries (external third-party K3 Capital sBOLD vault exploit on 2026-11-18 did not affect core BOLD or CCIP pools)."
+      }
+    },
+    {
+      "_order": 3885,
+      "id": "source:78ed703430850500d95b6d85",
+      "value": {
+        "label": "Pinned Avalanche BOLD CCIP BurnMintTokenPool creation, state, RMN check, and 50k-block log scan",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:13:00Z",
+        "location": "Avalanche blocks 62075520, 101210145 and logs [101160146, 101210145]",
+        "excerpt": "Avalanche BOLD CCIP pool 0xcfc5092583c1b2122f221f524c198abdecbf3d1b created at block 62075520 (2025-05-15T10:25:37Z, hash 0x5ec478cd...). At finalized block 101210145 (2026-11-24T00:12:29Z, hash 0x8c5cd4f0...): getToken()=0x03569cc076654f82679c4ba2124d64774781b01d, totalSupply=2,013.2407 BOLD, owner=0xa3f32a07ccd8569f49cf350d4e61c016ca484644, 5 supported chains including Ethereum (5009297550715157269), RMN 0xcbd48a8e... isCursed()=false, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3886,
+      "id": "source:b14ac0b0652f62c0f128ad15",
+      "value": {
+        "label": "Pinned Ethereum BOLD CCIP LockReleaseTokenPool bidirectional peering and RMN status",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:13:00Z",
+        "location": "Ethereum finalized block 26481267 (hash 0x1ece10c1edb3f862129c95ed229e15c7b0b3f2b088b205c913e89673f9b71005, 2026-11-23T23:57:11Z)",
+        "excerpt": "Ethereum BOLD CCIP pool 0xf05a207442f14e446b0e32b12d2043bfc68cb1c9 confirms 9 supported chains including Avalanche (remotePool 0xcfc50925...), Berachain (remotePool 0xcfc50925...), and HyperEVM (remotePool 0x48fd11f0...), with Ethereum RMN 0x411de17f12... isCursed()=false."
+      }
+    },
+    {
+      "_order": 3887,
+      "id": "source:1523a826f05d5b64ad616850",
+      "value": {
+        "label": "Liquity official blog and K3 Capital sBOLD third-party vault incident clarification (2026-11-18)",
+        "url": "https://www.liquity.org/blog",
+        "observedAt": "2026-11-24T00:05:00Z",
+        "location": "Liquity blog index and November 2026 public statements",
+        "excerpt": "No Liquity V2 / BOLD core protocol or Chainlink CCIP bridge incident disclosed. Both K3 Capital and Liquity publicly confirmed the 2026-11-18 K3 Capital sBOLD ERC-4626 vault exploit was strictly isolated to K3's external third-party vault contract, leaving core Liquity V2, BOLD, and its CCIP bridge controls unaffected."
+      }
+    },
+    {
+      "_order": 3889,
+      "id": "source:3ce305c59364c29d8ee8e315",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Liquity / BOLD (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML (333 entries)",
+        "excerpt": "Zero Liquity V2 / BOLD or Chainlink CCIP entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 3890,
+      "id": "source:0fc6b999ffcdf7577a420c43",
+      "value": {
+        "label": "Pinned Berachain BOLD CCIP BurnMintTokenPool creation, state, RMN check, and 50k-block log scan",
+        "url": "https://rpc.berachain.com",
+        "observedAt": "2026-11-24T00:13:00Z",
+        "location": "Berachain blocks 8488083, 29232225 and logs [29182226, 29232225]",
+        "excerpt": "Berachain BOLD CCIP pool 0xcfc5092583c1b2122f221f524c198abdecbf3d1b created at block 8488083 (2025-07-31T18:37:44Z, hash 0x896da201...). At block 29232225 (2026-11-24T00:12:46Z, hash 0x56efaaa4...): getToken()=0xf05a207442f14e446b0e32b12d2043bfc68cb1c9, totalSupply=554.3905 BOLD, owner=0x13ac97663d19ff20fe467bfa580748505e664beb, 3 supported chains including Ethereum (5009297550715157269), RMN 0x25943b8c... isCursed()=false, 0 admin logs in 50,000 blocks."
+      }
+    },
+    {
+      "_order": 3891,
+      "id": "source:d2dc7bd2ed808dab473cf6f2",
+      "value": {
+        "label": "Pinned HyperEVM BOLD CCIP BurnMintTokenPool creation, state, RMN check, and provider-max 50-block log scan",
+        "url": "https://hyperliquid.drpc.org",
+        "observedAt": "2026-11-24T00:13:00Z",
+        "location": "HyperEVM blocks 9199620, 52075850 and logs [52075801, 52075850]",
+        "excerpt": "HyperEVM BOLD CCIP pool 0x48fd11f0f21bac2d8486e6682fe1e2cb98f9aab1 created at block 9199620 (2025-07-23T19:05:00Z, hash 0x3f65ae4e...). At block 52075850 (2026-11-24T00:12:43Z, hash 0x9ce45b64...): getToken()=0x84533b1512a3a23f0c9668d88fdf86feffdbb11a, totalSupply=403.6198 BOLD, owner=0xd6e3c0089f6c260109a2a54d2441d5d4743801cd, supported chain Ethereum (5009297550715157269), RMN 0x07f15e98... isCursed()=false, 0 admin logs in provider-max 50-block span."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 503,
+      "id": "surface:7b201e985b9f398361067125",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.liquity.org/blog",
+        "finding": "Retrieved displayed issuer announcements and targeted asset+rail/chain incident/exploit/pause/emergency searches; no known exact-control bridge incident found. Bounded coverage, not lifetime absence."
+      }
+    },
+    {
+      "_order": 506,
+      "id": "surface:4870098515f8a5d20ac20d47",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scrollscan.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "finding": "Bounded exact pool page shows Burned/TokensConsumed and ChainConfigured; visible May8 configuration is not silently equated with earlier disabled(false,0,0) Sonic config. Verified token has no pause/freeze getter; pool exposes per-chain rate-state/RMN. No lifetime census. April2025 canonical gateway preventive incident predates this May15 CCIP token and is not this control. Pinned block35329950 hash0x51bc7a60677d9519331868c69accdc99081a578a346e07711029a0445f03aabc timestamp2026-10-10T11:18:46.000Z: all1 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Verified deployed Scroll RMN subject-check source includes global curse. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 507,
+      "id": "surface:482f33ddd34e4592a9c541b4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Retrieved CCIP security advisories show none published; no deployment-wide or undisclosed absence inferred."
+      }
+    },
+    {
+      "_order": 508,
+      "id": "surface:d70acd756370d22f258b8f3f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "finding": "Bounded pool emitted-log page shows Minted/Burned and TokensConsumed at52447806/52447261, not a lifetime census. Exact verified BurnMintERC20 has no pause/freeze getter; pool has per-chain rate-state/RMN getters, no direct paused bit. Pinned block52454622 hash0x31fd7be5a929a1d811ed92240f6e250a1c48a087fb800b3285d47d1803acc667 timestamp2026-10-11T06:03:11.000Z: all7 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 509,
+      "id": "surface:66a67ffe13c6d5b6c378f7a8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0xcfc5092583c1b2122f221f524c198abdecbf3d1b#code",
+        "finding": "Exact explorer page displays six bounded pool transactions with TransferOwnership/ApplyChainUpdates labels; exact token displays78 transactions with Approve. These are displayed method labels, not a rendered all-events census or inferred no-Paused history. Complementary exact token/pool500-block birth probe has three role events. Verified token/pool ABIs have no paused/frozen getter; pool exposes configured rate-state/RMN. Pinned block80734008 hash0x9d13e1e222d4880a40d2cc70dece4f9a6cfe767e1e7ca243110b857fba5bdd60 timestamp2026-10-11T06:03:21.000Z: all5 configured selectors have enabled inbound/outbound buckets with capacity/refill greater than1, no minimum1 containment; subject curses=false. Global/legacy isCursed() also returns false. Current snapshot only; no whole-route liveness, immutable cap, historical absence or other control-factor credit."
+      }
+    },
+    {
+      "_order": 1111,
+      "id": "surface:7acc67866bf0f9159b049476",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.liquity.org/blog",
+        "finding": "Reused displayed issuer announcements and exact asset/rail/chain searches; no known exact-control bridge incident."
+      }
+    },
+    {
+      "_order": 1112,
+      "id": "surface:33816016df80645f33f49976",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Reused exact BOLD/CCIP searches; generic oracle/frontend incidents not attributed."
+      }
+    },
+    {
+      "_order": 1113,
+      "id": "surface:2f9a190d5bf443aeac8eafac",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Current primary CCIP advisory surface has no published advisories; bounded disclosure review only."
+      }
+    },
+    {
+      "_order": 1114,
+      "id": "surface:8395d4c6b35fa59a861e09c1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "finding": "Token Transfer/Approval through block 512632368 (Oct7); pool Minted/TokensConsumed at 512631910, tx cd6386f3dd031cb15f282a32cdcfe277f99527ea93377b874024dd21028d9e71; Burned sample Sep21. At block 513730386, hash 0x16e41fe5a28a45175bcdd8c4d39470d39751db1132e4f1895cf882b45268aaeb, timestamp 2026-10-11T05:36:49.000Z: all 7 configured selectors have inbound/outbound enabled limiters with strictly positive capacity/rate and available tokens, no capacity=rate=1 emergency clamp; all subject and global RMN curses false. Source-verified token/pool have no independent simple pause getter; no missing getter is treated as false."
+      }
+    },
+    {
+      "_order": 1115,
+      "id": "surface:580c04df404ffca80c58675f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x10a9de252eb9e11841fa58b18fd09ab43d4b7d92/logs",
+        "finding": "Token Transfer through block 158052034 (Oct11 07:14:05Z); pool Minted/TokensConsumed at 158050924, tx d4581741cc0c31ae1e8a53d907e2869df069206b8f5415de56c77d1846e04b09; Burned sample Oct10. At block 158052034, hash 0xcb92d716a6e502363fc57f522887761d8351139836849eff057cfaaf71a453e4, timestamp 2026-10-11T07:14:05.000Z: all 5 configured selectors have inbound/outbound enabled limiters with strictly positive capacity/rate and available tokens, no capacity=rate=1 emergency clamp; all subject and global RMN curses false. Source-verified token/pool have no independent simple pause getter; no missing getter is treated as false."
+      }
+    },
+    {
+      "_order": 1944,
+      "id": "surface:5aa6176ce37198952fa18ef3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.liquity.org/blog",
+        "finding": "Liquity official blog (liquity.org/blog) and November 2026 security notices reviewed on 2026-11-24 for BOLD, CCIP, bridge pause, exploit, or hack disclosures. The 2026-11-18 K3 Capital sBOLD ERC-4626 vault exploit was explicitly confirmed by both K3 Capital and Liquity as isolated to K3's external third-party vault with core Liquity V2, BOLD, and Chainlink CCIP bridge pools unaffected; public posts are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 1945,
+      "id": "surface:e17bf4f651b68bb0ec812c55",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) searched for Liquity, BOLD, Chainlink CCIP, and deployment addresses. No Liquity V2 / BOLD core protocol or Chainlink CCIP bridge compromise; the 2026-11-18 K3 Capital third-party sBOLD vault record ($3.42M BOLD) is disclosed and isolated."
+      }
+    },
+    {
+      "_order": 1946,
+      "id": "surface:9b5ce15a6447b8a407c42ab1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Liquity, BOLD, and Chainlink CCIP. Zero matching entries."
+      }
+    },
+    {
+      "_order": 1947,
+      "id": "surface:494d9b5261c09035d3223a51",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories index queried on 2026-11-24 returned zero published CCIP advisories or RMN curse disclosures affecting BOLD."
+      }
+    },
+    {
+      "_order": 1948,
+      "id": "surface:5df10eaeba1228e29cfb59b1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0xcfc5092583c1b2122f221f524c198abdecbf3d1b",
+        "finding": "Creation pinned at Avalanche block 62075520 (2025-05-15T10:25:37Z, hash 0x5ec478cd6bb1b5f3831e47fed77df275d4c7ab825d8120df7d40a37729dea954). Bounded 50,000-block eth_getLogs over [101160146, 101210145] via Alchemy on token and pool returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 101210145 (2026-11-24T00:12:29Z, hash 0x8c5cd4f015a9542d563618ef69745b521cf70fc2fee040d36e0771643759dc35): totalSupply=2,013.2407 BOLD, pool owner=0xa3f32a07ccd8569f49cf350d4e61c016ca484644, 5 supported chains including Ethereum (5009297550715157269) with bidirectional Ethereum pool confirmation at Eth block 26481267, RMN 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc isCursed()=false."
+      }
+    },
+    {
+      "_order": 1949,
+      "id": "surface:abafc05ba3ab650884c026bd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://berascan.com/address/0xcfc5092583c1b2122f221f524c198abdecbf3d1b#events",
+        "finding": "Creation pinned at Berachain block 8488083 (2025-07-31T18:37:44Z, hash 0x896da2015affd9b87220f511ec89ba74d0df016527011f2ab30bc110336d67d6). Bounded 50,000-block eth_getLogs over [29182226, 29232225] via https://rpc.berachain.com on token and pool returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 29232225 (2026-11-24T00:12:46Z, hash 0x56efaaa4eaef57474c3d3449ca24c24bc47fdc05fb57bd71852e31e3b6427e4b): totalSupply=554.3905 BOLD, pool owner=0x13ac97663d19ff20fe467bfa580748505e664beb, 3 supported chains including Ethereum (5009297550715157269) with bidirectional Ethereum pool confirmation at Eth block 26481267, RMN 0x25943b8c30c47f4ef09ccf2bae315ebaf591881d isCursed()=false."
+      }
+    },
+    {
+      "_order": 1950,
+      "id": "surface:fa929471e30f6e5a54c5de9d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/address/0x48fd11f0f21bac2d8486e6682fe1e2cb98f9aab1",
+        "finding": "Creation pinned at HyperEVM block 9199620 (2025-07-23T19:05:00Z, hash 0x3f65ae4e7fd70bd46339ed8c9596bc8364d7a01624647c908f09d43a870f431f). Bounded provider-max 50-block eth_getLogs over [52075801, 52075850] via https://hyperliquid.drpc.org (provider rejects wider spans) returned 0 admin/ownership/chain-config/rate-limit matches (bounded empty result, not lifetime proof). Pinned block 52075850 (2026-11-24T00:12:43Z, hash 0x9ce45b6428464d1dd3c0ed870ec3afc4ede9af404f7ec1d0fe7543d0764e7fbc): totalSupply=403.6198 BOLD, pool owner=0xd6e3c0089f6c260109a2a54d2441d5d4743801cd, supported chain Ethereum (5009297550715157269) with bidirectional Ethereum pool confirmation at Eth block 26481267, RMN 0x07f15e9813fbd007d38cf534133c0838f449ecfa isCursed()=false."
+      }
+    }
+  ]
+}

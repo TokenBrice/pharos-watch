@@ -1,0 +1,155 @@
+{
+  "overlays": [
+    {
+      "_order": 401,
+      "assetId": "usdso-somnia",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "USD Somnia product documentation (accessed 2026-10-02)",
+          "url": "https://somnia.network/usdso-stablecoin"
+        },
+        {
+          "label": "Verified token implementation",
+          "url": "https://explorer.somnia.network/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+        },
+        {
+          "label": "Pinned somnia RPC at block 428274392",
+          "url": "https://api.infra.mainnet.somnia.network"
+        },
+        {
+          "label": "USDso terms: Frax issuer and no Somnia redemption/yield obligation",
+          "url": "https://somnia.network/usdso-terms-of-service"
+        },
+        {
+          "label": "Verified BrandedCustodian implementation",
+          "url": "https://explorer.somnia.network/api/v2/smart-contracts/0xd2478f5db285e7d4f1a260c9f142168124d02370"
+        },
+        {
+          "label": "Verified current BrandedFactory implementation",
+          "url": "https://explorer.somnia.network/api/v2/smart-contracts/0x690575465af47835b72c5b74c334234624cfd942"
+        },
+        {
+          "label": "Frax parent reserve balance sheet (issuer telemetry)",
+          "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest"
+        },
+        {
+          "label": "Somnia block 439069606, 2026-10-15T10:43:10Z",
+          "url": "https://api.infra.mainnet.somnia.network"
+        },
+        {
+          "label": "Frax branded custodian documentation",
+          "url": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedCustodian"
+        },
+        {
+          "label": "frxUSD issuer and reserve structure",
+          "url": "https://docs.frax.com/protocol/assets/frxusd/frxusd"
+        },
+        {
+          "label": "Frax branded factory deployment and lookup documentation",
+          "url": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedFactory"
+        },
+        {
+          "label": "ethereum block 26198151, 2026-10-15T13:15:59.000Z",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "fraxtal block 42629727, 2026-10-15T13:16:05.000Z",
+          "url": "https://rpc.frax.com"
+        },
+        {
+          "label": "arbitrum block 515069602, 2026-10-15T13:16:04.000Z",
+          "url": "https://arb1.arbitrum.io/rpc"
+        },
+        {
+          "label": "avalanche block 97619420, 2026-10-15T13:16:04.000Z",
+          "url": "https://api.avax.network/ext/bc/C/rpc"
+        },
+        {
+          "label": "base block 52640409, 2026-10-15T13:16:05.000Z",
+          "url": "https://mainnet.base.org"
+        },
+        {
+          "label": "bsc block 127792956, 2026-10-15T13:16:06.000Z",
+          "url": "https://bsc-dataseed.binance.org"
+        },
+        {
+          "label": "ink block 58571755, 2026-10-15T13:16:06.000Z",
+          "url": "https://rpc-gel.inkonchain.com"
+        },
+        {
+          "label": "linea block 32331593, 2026-10-15T13:16:03.000Z",
+          "url": "https://rpc.linea.build"
+        },
+        {
+          "label": "monad block 113622662, 2026-10-15T13:16:07.000Z",
+          "url": "https://rpc.monad.xyz"
+        },
+        {
+          "label": "optimism block 158235695, 2026-10-15T13:16:07.000Z",
+          "url": "https://mainnet.optimism.io"
+        },
+        {
+          "label": "plume block 99559163, 2026-10-15T13:16:08.000Z",
+          "url": "https://rpc.plume.org"
+        },
+        {
+          "label": "polygon block 95576562, 2026-10-15T13:16:08.000Z",
+          "url": "https://polygon-bor-rpc.publicnode.com"
+        },
+        {
+          "label": "scroll block 35384265, 2026-10-15T13:15:37.000Z",
+          "url": "https://rpc.scroll.io"
+        },
+        {
+          "label": "sei block 237738118, 2026-10-15T13:16:08.000Z",
+          "url": "https://evm-rpc.sei-apis.com"
+        },
+        {
+          "label": "sonic block 81070055, 2026-10-15T13:16:05.000Z",
+          "url": "https://rpc.soniclabs.com"
+        },
+        {
+          "label": "worldchain block 36367273, 2026-10-15T13:16:25.000Z",
+          "url": "https://worldchain-mainnet.g.alchemy.com/public"
+        },
+        {
+          "label": "katana block 45327356, 2026-10-15T13:16:07.000Z",
+          "url": "https://rpc.katana.network"
+        },
+        {
+          "label": "mode block 45951292, 2026-10-15T13:16:07.000Z",
+          "url": "https://mainnet.mode.network"
+        },
+        {
+          "label": "stable block 43144320, 2026-10-15T13:16:09.000Z",
+          "url": "https://api-stable-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "unichain block 61321808, 2026-10-15T13:16:07Z",
+          "url": "https://api-unichain-mainnet.n.dwellir.com"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The USDso terms and itemized issuer-reported frxUSD balance sheet do not establish an independently assured child financial book, enforceable child-holder priority, or committed recovery after custody losses.",
+          "sourceUrl": "https://somnia.network/usdso-terms-of-service"
+        }
+      },
+      "collateralizationMeasurement": null,
+      "notes": "At somnia block 439069606, symbol/decimals and EIP-1967 implementation/admin were re-read. Local backing balance was 3,547,660.062648 frxUSD against 3,547,660.062648 USDso supply. The BrandedCustodian burns caller-owned USDso and returns frxUSD. At the pin, custodianTkn() was Somnia frxUSD 0x00000000d61733e7a393a10a5b48c311abe8f1e5; totalAssets(), brandedCoinMinted(), actual frxUSD custody and child supply matched. previewRedeem(1e18)=1e18, redeemFee()=0 and isolatedBackingEnabled()=false. The terms identify Frax Inc. and/or affiliates as issuer, disclaim Somnia fiat-redemption responsibility and exclude a holder yield entitlement. Claim/seniority is limited to the independently identity-bound technical parent-token claim; no enforceable fund-holder priority is asserted. NAV valuation is limited because parent-token accounting and the conversion method are reproducible on-chain but not independently administered or financially assured. Duration/liquidity is limited to observed parent inventory and the code-defined same-chain conversion route; upstream whole-book duration, solver inventory and fiat settlement are not measured. Loss recovery remains sourced unavailable, not measured-adverse by missing evidence. Token, factory and custodian beacon replacements are controlled by the same observed Safe. The current onlyOwner recoverERC20 power is adverse code evidence, but direct factory forwarding reach is not established. Fresh pin timestamp: 2026-10-15T10:43:10Z; block hash 0x716403bfe03e376c5ccebe2421103e0defcf068386a4a60fb17ff454719dc15f. Token/factory implementation slots, custodian beacon implementation and Safe ownership were freshly confirmed. Fee and preview observations are views, not a successful transaction-simulation receipt or a complete gas-inclusive cost bound. Existing freeze/recovery/factory-forwarding semantics retain their prior verified-source review: explorer source endpoints returned HTTP 503 during this review; no new executable-source closure is asserted. The issuer balance-sheet API was reopened with asOfTimestamp 2026-10-15T10:23:35Z; it remains issuer telemetry rather than independent assurance. Round r2 establishes twenty additional native deployments with independently verified chain-specific controls and local frxUSD custody. The prior numeric ratio at Somnia block 439069606 is retained above strictly as Somnia-local evidence. It is not a global collateralization measurement for the now twenty-one-deployment asset; the global measurement is unavailable because no synchronized complete liability/in-flight census was established. Separate pins across the additional deployments reconcile each local supply, minted accounting, totalAssets and actual frxUSD balance, without independent financial assurance or executable exit proof."
+    }
+  ]
+}

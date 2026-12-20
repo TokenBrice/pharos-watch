@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 134,
+      "assetId": "bbqusdc-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-21",
+      "sources": [
+        {
+          "label": "Smokehouse USDC MetaMorpho vault",
+          "url": "https://app.morpho.org/ethereum/vault/0xbeefff209270748ddd194831b3fa287a5386f5bc/smokehouse-usdc"
+        },
+        {
+          "label": "MetaMorpho source",
+          "url": "https://github.com/morpho-org/metamorpho/blob/main/src/MetaMorpho.sol"
+        },
+        {
+          "label": "Morpho Vaults (MetaMorpho) contract documentation: ERC-4626 deposit/mint/withdraw/redeem semantics plus owner, curator, allocator, guardian, and timelock role mechanics",
+          "url": "https://docs.morpho.org/get-started/resources/contracts/morpho-vaults/"
+        },
+        {
+          "label": "Steakhouse Smokehouse launch post (Morpho governance forum): non-custodial vault statement, curator entity Carniciera Tropical Inc. (Panama), 3-day timelock, Aragon DAO guardian veto",
+          "url": "https://forum.morpho.org/t/introducing-the-smokehouse-product-line-bbqusdc-and-bbqdai/1182"
+        },
+        {
+          "label": "Morpho ordinary/in-kind exit and market-liquidity limits, retrieved in C04/C13/C17 on 2026-10-20",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "Curator terms/disclaimer; retrieved in C04/C13 on 2026-10-20; not an independent financial attestation",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      ],
+      "notes": "Content as of 2026-10-20: C13 rechecked exact Smokehouse V1 Ethereum 0xbeefff209270748ddd194831b3fa287a5386f5bc, V1 contract documentation, exact product page and governing Steakhouse terms. This is not Smokehouse V2. Historical block 25572023 accounting gives asset USDC, totalAssets 18871076997366 raw six-decimal USDC and totalSupply 16862037589972290278775120 raw eighteen-decimal shares. These are historical operational observations, not current financial assurance or a full market-allocation certificate. Limited holderClaim, liabilityConservation and positionCustody describe the immutable ERC-4626 residual NAV claim, reproducible share accounting and identified immediate lending contracts. Intentional borrower-market lending is real strategy reuse; it does not establish contractual custodian repledging rights or beneficial ownership of Circle reserves. Limited defaultRecovery describes code-defined loss exposure and liquidity-dependent withdrawal, not an insured or funded loss reserve. Allocation/competing-creditor/legal priority remains unestablished. The old adequate fiat-cash legal/custody/assurance claims and oracle exemption are replaced, without copying V2 feeds, independent financial assurance, guaranteed stressed cash recovery or ultimate-collateral custody claims.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact contract claim and curator disclosures do not establish enforceable whole-holder allocation, all competing-creditor claims, legal encumbrance or insolvency priority. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

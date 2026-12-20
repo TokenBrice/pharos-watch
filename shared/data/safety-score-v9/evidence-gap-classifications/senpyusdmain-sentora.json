@@ -1,0 +1,369 @@
+{
+  "entries": [
+    {
+      "_order": 682,
+      "id": "uw-senpyusdmain-sentora-c7a08f2b6c6fc932",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:df8d4183f120155e2cf8ec4f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:15:34Z",
+      "reviewer": "Batch64 review (Rev_SenpyusdmainSentora)",
+      "sourcesRefs": [
+        "source:6f377204f322fefa9321a9a1",
+        "source:8db980d6e9eeb69e9948993c",
+        "source:d5701ef6ce0024277a69bfe6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:0f46cfba64382e243ea2e098"
+      ],
+      "rationale": "No contractual maximum time to realize the entire PYUSD deployed-strategy slice is established in the reviewed exact-vault terms, source or protocol liquidity documentation. At Ethereum block 26197398 (2026-10-15T10:44:47Z), liquidityAdapter is zero and the sole current MorphoMarketV1AdapterV2 calls Morpho.withdraw for cash deallocation. Holder forceDeallocate charges 0.01% on assets deallocated and still depends on available market cash. Generic Vault V2 documentation describes a separately composed flashloan/position-exchange workflow; the exact current adapter has no direct lender-position assignment entrypoint. Current idle balances, shared market liquidity and that optional composition do not establish a guaranteed cash realization horizon for the whole deployed slice."
+    },
+    {
+      "_order": 683,
+      "id": "uw-senpyusdmain-sentora-05ef76edb2b9d265",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R29)",
+      "sourcesRefs": [
+        "source:04d43d08dc1c88331787e7e4",
+        "source:d8e15946ffc2c182b7c0e12f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:9b65bfd21852b09c61b10bfe",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:0f46cfba64382e243ea2e098",
+        "surface:f90c26b940092efd939c5408"
+      ],
+      "rationale": "The missing scope is the whole deployed lending book's legal custody/escrow and borrower/collateral-layer leverage, not PYUSD reserve custody or current vault borrowing. Public Sentora legal/product disclosures and Morpho source/audits identify non-custodial contract positions and lending reuse, but publish no exact-share legal segregation/insolvency rights or exhaustive underlying borrower/SPV borrowing-authority and leverage covenant. Parent-token safeguards, generic protocol audits and zero current local borrowing do not answer these exact whole-book questions."
+    },
+    {
+      "_order": 684,
+      "id": "uw-senpyusdmain-sentora-e61566521b71fa0e",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R29)",
+      "sourcesRefs": [
+        "source:04d43d08dc1c88331787e7e4",
+        "source:d8e15946ffc2c182b7c0e12f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:9b65bfd21852b09c61b10bfe",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:0f46cfba64382e243ea2e098",
+        "surface:f90c26b940092efd939c5408"
+      ],
+      "rationale": "The missing scope is the whole deployed lending book's legal custody/escrow and borrower/collateral-layer leverage, not PYUSD reserve custody or current vault borrowing. Public Sentora legal/product disclosures and Morpho source/audits identify non-custodial contract positions and lending reuse, but publish no exact-share legal segregation/insolvency rights or exhaustive underlying borrower/SPV borrowing-authority and leverage covenant. Parent-token safeguards, generic protocol audits and zero current local borrowing do not answer these exact whole-book questions."
+    },
+    {
+      "_order": 686,
+      "id": "uw-senpyusdmain-sentora-eed5221a21d6f24f",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "contractMutability",
+        "pillar": "backing",
+        "requiredDatum": "contractMutability",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:00:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R29)",
+      "sourcesRefs": [
+        "source:5f388b25fc04099c4f243667",
+        "source:35421fe46016bd6e39ba215e"
+      ]
+    },
+    {
+      "_order": 884,
+      "id": "uw-senpyusdmain-sentora-f8356a626207b594",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdmain-sentora:a895122d089b7395ca9d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:9e3f401db7cfd87ef05d4984",
+        "source:758bacb51c7ff7e2ed85a1fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:54c322a56d185714d1b8e843",
+        "surface:6778301b65cfff06cd21d439",
+        "surface:7e556908487089caae6228bf",
+        "surface:a9bf328a44068d7b0bbd0611"
+      ],
+      "rationale": "The exact scoped questions ask for the human or organizational controller, signer independence and independently attested operational-key custody/signing policy of the owner and curator 1-of-1 Safes. Pinned reads on both chains reconfirm sole signers 0x295d…d7e9 and 0x9925…0abe, thresholds 1 and no modules. The issuer site, terms, product pages, protocol audit archive and exact-address searches publish no identity or attestation answering those questions. This C does not replace known onchain quorum facts or establish incident absence."
+    },
+    {
+      "_order": 885,
+      "id": "uw-senpyusdmain-sentora-03a6658ccdd8e478",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdmain-sentora:ec580e6b0049c5f56713",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:9e3f401db7cfd87ef05d4984",
+        "source:758bacb51c7ff7e2ed85a1fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:44e7ab02c5f0701c8f5c76e8",
+        "surface:fb5b0b963379ac01e38acdd7",
+        "surface:54c322a56d185714d1b8e843",
+        "surface:6778301b65cfff06cd21d439",
+        "surface:7e556908487089caae6228bf",
+        "surface:a9bf328a44068d7b0bbd0611"
+      ],
+      "rationale": "The exact scoped questions ask for the human or organizational controller, signer independence and independently attested operational-key custody/signing policy of the owner and curator 1-of-1 Safes. Pinned reads on both chains reconfirm sole signers 0x295d…d7e9 and 0x9925…0abe, thresholds 1 and no modules. The issuer site, terms, product pages, protocol audit archive and exact-address searches publish no identity or attestation answering those questions. This C does not replace known onchain quorum facts or establish incident absence."
+    },
+    {
+      "_order": 1151,
+      "id": "campaign-lane15-v9g-6e13c8a1a1423ea0",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "reviewedAt": "2026-10-09T10:40:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane15Securitize)",
+      "sourcesRefs": [
+        "source:8f1fc71fddb0c1451a15b2da",
+        "source:b0146ddfe53dfeb6953879df",
+        "source:bf242d59f1eb41621a4fb610"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:0f46cfba64382e243ea2e098"
+      ],
+      "rationale": "The aggregate mint gate retains an unresolved question naming independent human/organizational key custody and asset incident review. Current exact VaultV2 source and issuer terms publish mechanics and user-wallet disclaimers without the independent custody disclosure required to close that question. Classify the surviving aggregate unknown as researched non-disclosure; preserve all bounded-share, maximal-execution, adverse role and separately dated P3 keyCustody facts. No new no-incident or absence-of-control claim is made."
+    },
+    {
+      "_order": 1961,
+      "id": "rs2-048-senpyusdmain-sentora-allocator-execution-scope-20261030",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:senpyusdmain-sentora:4e655c286cd216eb3ada",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:senpyusdmain-sentora:4e655c286cd216eb3ada"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:46:00Z",
+      "reviewer": "RS2-048 shard review of issuer control surfaces (2026-10-30)",
+      "sourcesRefs": [
+        "source:807a1a8589c02a72436c9163",
+        "source:c62a852043aff589e235e2c3",
+        "source:b859638d03ac738699875f81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9226f4f8d017d35291018ab7",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9"
+      ],
+      "rationale": "The required datum is the full semantic resolution of the reviewer-scoped allocator control (Ethereum 0x13de0cee0b83562cbfd46682e10ffa4e3c5090e1): exhaustive outstanding delegations, EntryPoint paths, root-reauthorization policy, the key controller, custody and signing policy, and a controller-specific incident statement. The same allocator address as the RLUSD vault is reviewed as an EIP-7702 delegated account holding allocation authority only; the reviewed technical facts are unchanged. Re-searched on 2026-10-30, the curator publishes no key holder, custody provider, approval policy, delegation inventory or controller incident statement on its landing page, its Risk Radar page or in its Terms of Use (which disclaim custody of user assets and user keys). The datum therefore remains researched nondisclosure; no absence of delegations is inferred from silence and no favourable capability is claimed."
+    },
+    {
+      "_order": 1962,
+      "id": "rs2-048-senpyusdmain-sentora-deployment-controls-20261030",
+      "assetId": "senpyusdmain-sentora",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:46:00Z",
+      "reviewer": "RS2-048 shard review of issuer control surfaces (2026-10-30)",
+      "sourcesRefs": [
+        "source:807a1a8589c02a72436c9163",
+        "source:c62a852043aff589e235e2c3",
+        "source:b859638d03ac738699875f81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9226f4f8d017d35291018ab7",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:4811b6cf111b3a6abe47def9"
+      ],
+      "rationale": "This aggregate question asks for a reconciled control inventory with known authority, cap, economic-loss and incident semantics for every authority. The reviewed inventory identifies the immutable VaultV2 wrapper, the owner and curator 1-of-1 Safes, the sentinel, the second allocator and the Morpho RegistryList administrator; the single entry without resolved semantics is the EIP-7702 allocator scoped question recorded separately in this fragment. The reconciling datum is thus the same undisclosed allocator execution-scope and key-custody material, which the curator's landing page, risk-product page and Terms of Use do not publish. The aggregate is researched nondisclosure; the review makes no claim that an additional unreviewed authority exists."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 728,
+      "id": "source:8db980d6e9eeb69e9948993c",
+      "value": {
+        "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2",
+        "observedAt": "2026-10-03T22:53:03Z",
+        "datumAsOf": null,
+        "location": "Metrics table",
+        "excerpt": "| Liquidity USD | $69,966,063.12 |",
+        "assertion": "Reports current available liquidity, not a time bound to realize the entire deployed slice; this observation is not curated as reserve weights."
+      }
+    },
+    {
+      "_order": 729,
+      "id": "source:d5701ef6ce0024277a69bfe6",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4",
+        "observedAt": "2026-10-15T10:45:21Z",
+        "datumAsOf": "2026-10-15T10:44:47Z",
+        "location": "MorphoMarketV1AdapterV2.deallocate and VaultV2.forceDeallocate, exact runtime matched at Ethereum block 26197398",
+        "excerpt": "IMorpho(morpho).withdraw(marketParams, assets, 0, address(this), address(this));",
+        "assertion": "Current direct deallocation withdraws market cash; this is not a standalone in-kind position transfer or a guaranteed whole-slice cash horizon."
+      }
+    },
+    {
+      "_order": 730,
+      "id": "source:04d43d08dc1c88331787e7e4",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-03T22:53:00Z",
+        "datumAsOf": null,
+        "location": "Section 4.10, No Fiduciary or Advisory Role; last updated June 2026",
+        "excerpt": "Sentora does not act as your broker, intermediary, agent, adviser, custodian, trustee, or fiduciary",
+        "assertion": "Discloses the curator's non-custodial role, not exact vault-share insolvency priority, borrower/SPV segregation or an exhaustive borrowing-authority bound."
+      }
+    },
+    {
+      "_order": 731,
+      "id": "source:d8e15946ffc2c182b7c0e12f",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T22:53:02Z",
+        "datumAsOf": null,
+        "location": "Adapter Model",
+        "excerpt": "New adapters can be developed and enabled by the `Curator` at any time",
+        "assertion": "Documents the strategy's extensible allocation surface; a contract-only lender snapshot is not a whole-book legal custody or leverage covenant."
+      }
+    },
+    {
+      "_order": 965,
+      "id": "source:9e3f401db7cfd87ef05d4984",
+      "value": {
+        "url": "https://app.morpho.org/ethereum/vault/0xb576765fb15505433af24fee2c0325895c559fb2",
+        "observedAt": "2026-10-03T22:53:03Z",
+        "datumAsOf": null,
+        "location": "Core roles table",
+        "excerpt": "| owner | 0xe8C9C99EcaD0686A14A00d8521c572281E938008 |",
+        "assertion": "Publishes the exact owner Safe address, not the human/organizational signer identity, independent key custody or signing policy."
+      }
+    },
+    {
+      "_order": 1200,
+      "id": "source:bf242d59f1eb41621a4fb610",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb576765fb15505433af24fee2c0325895c559fb2",
+        "observedAt": "2026-10-09T10:40:25Z",
+        "datumAsOf": null,
+        "location": "Exact VaultV2 source: ROLES STORAGE, enter(), accrueInterest()",
+        "excerpt": "owner and curator are addresses; enter transfers underlying before createShares; accrued fees create fee shares.",
+        "assertion": "Exact verified source establishes accounting mechanics, not human/organizational controller independence or historical incident completeness."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1927,
+      "id": "surface:9b65bfd21852b09c61b10bfe",
+      "value": "https://sentora.com/case-studies"
+    },
+    {
+      "_order": 1928,
+      "id": "surface:f90c26b940092efd939c5408",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc2a11ba52ad80124ccc60774c881f93738f334d4"
+    }
+  ]
+}

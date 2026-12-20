@@ -1,0 +1,134 @@
+{
+  "entries": [
+    {
+      "_order": 1306,
+      "id": "rs087-spkcc-exit-settlement-20261029",
+      "assetId": "spkcc-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:spkcc-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "RS-087 research sprint 2026-10-29 (issuer surfaces observed 19:10-19:18Z)",
+      "sourcesRefs": [
+        "source:1b133c56ee58bc285f19158a",
+        "source:514f94b3b328e4be8e855a0e",
+        "source:7319d9032645d948170fae61",
+        "source:4ee2e98a4d60ca82f6fc7a31"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9310d5babf3b7864fcf74fbf",
+        "surface:402264df8b6c3b34d0cca049",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "The SPKCC offchain-issuer redemption route publishes no unconditional maximum to a completed same-notional bank receipt. The current KID for USD share class FR0014010OM9, produced 2026-10-19, sets only order centralisation ('Orders received after 11:00 a.m. (Paris time) are centralized on the next business day') with execution 'on the basis of the next net asset value', and states that 'A redemption capping mechanism (known as \"Gates\") and a net asset value adjustment mechanism (known as \"Swing Pricing\") may be applied by the management company'. The issuer's tech docs label Cash & Carry 'Liquidity on withdrawals' D+2 but scope those timings to standard withdrawals and restrict instant withdrawal to EUR share classes; the withdrawal page defers settlement timelines to the product sections. The 11 August 2026 product article states normal operation only ('you receive your cash two business days later') and its comparison table lists T+2. Because gates and swing pricing may be applied, neither the D+2 label nor T+2 is a binding elapsed-time guarantee, and no T+2-to-seconds conversion is admitted. This record replaces campaign-lane53-v9g-f20ddd107cb9691f, whose cited KID edition was dated 2026-02-01 and which predates the 2026-10-19 KID's gates and swing-pricing disclosure."
+    },
+    {
+      "_order": 2053,
+      "id": "xnd-20261106-spkcc-spiko-capacity",
+      "assetId": "spkcc-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:spkcc-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:55:22Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:2886a002d48dace6b7793b6e",
+        "source:6af72a2492fce51d12153849"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e80ccfa23d1e0eece1ed68ba",
+        "surface:9310d5babf3b7864fcf74fbf"
+      ],
+      "rationale": "The current primary prospectus and exact-class KID establish holder redemption at NAV. The published 10% gate is discretionary and can defer requests; it is not an executable capacity commitment. No issuer-wide executable amount, funded facility size, or unconditional same-notional request-to-payment SLA is disclosed. AUM, reserve assets and borrowing permissions are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2204,
+      "id": "source:1b133c56ee58bc285f19158a",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-19",
+        "location": "Key Information Document produced 19 October 2026, USD share FR0014010OM9 - 'Other information' (p. 1) and 'How long should I hold it and can I withdraw money early?' (p. 3)",
+        "excerpt": "Subscription requests, expressed in amount, and redemption requests, expressed in number of shares or in amount, are centralized by Spiko Finance no later than 11:00 a.m. (Paris time). These requests are executed on the basis of the next net asset value. ... Orders received after 11:00 a.m. (Paris time) are centralized on the next business day. ... A redemption capping mechanism (known as \"Gates\") and a net asset value adjustment mechanism (known as \"Swing Pricing\") may be applied by the management company. Their operating procedures are described in the prospectus.",
+        "assertion": "The current USD share-class KID fixes only order centralisation and next-NAV execution and expressly allows redemption gates and swing pricing; it states no maximum elapsed time to a completed same-notional bank receipt."
+      }
+    },
+    {
+      "_order": 2205,
+      "id": "source:514f94b3b328e4be8e855a0e",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/product_overview/overview",
+        "observedAt": "2026-10-29T19:19:00Z",
+        "datumAsOf": null,
+        "location": "Product comparison table - 'Liquidity on withdrawals' row and the 'Instant withdrawal (EUR)' note",
+        "excerpt": "Liquidity on withdrawals | D | D+1 | D+2 ... The Liquidity on withdrawals timings above apply to standard withdrawals. For EUR-denominated share classes (Spiko Euro and Spiko T-Bills Euro), we support instant withdrawals via SEPA instant credit transfer. Liquidity is thus instant for these products for amounts up to €500,000 per day.",
+        "assertion": "The product table labels Cash & Carry withdrawal liquidity D+2 but scopes those timings to standard withdrawals and limits instant withdrawal to EUR share classes; no bound is published for delayed or gated redemptions."
+      }
+    },
+    {
+      "_order": 2206,
+      "id": "source:7319d9032645d948170fae61",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/account_management/deposits_withdrawals",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawals - Standard Withdrawals and Instant Withdrawals (EUR only)",
+        "excerpt": "Standard withdrawal is the default option. It can be used by all clients. Cutoff times and settlement timelines depend on the product and currency - refer to the relevant product section for details. ... Instant transfers are supported for amounts up to €500,000 per day. Any amount above €500,000 per day is processed as a standard withdrawal, with timing depending on the product.",
+        "assertion": "The withdrawal documentation defers settlement timelines to product sections and publishes no completion bound for USD cash-and-carry redemptions."
+      }
+    },
+    {
+      "_order": 2207,
+      "id": "source:4ee2e98a4d60ca82f6fc7a31",
+      "value": {
+        "url": "https://www.spiko.io/blog/explanation-spiko-cash-and-carry",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-08-11",
+        "location": "Spiko Cash & Carry article dated 11 August 2026 - 'What are the risks?' closing paragraph and product comparison table (Liquidity row)",
+        "excerpt": "In every case, your cash is never locked. Redemption orders can be placed any business day, and you receive your cash two business days later. ... | Liquidity | T+0 | T+1 | T+2 |",
+        "assertion": "The issuer describes normal T+2 operation as an expectation for SPKCC; neither the article nor its comparison table states an enforceable maximum."
+      }
+    },
+    {
+      "_order": 2945,
+      "id": "source:6af72a2492fce51d12153849",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf",
+        "observedAt": "2026-11-06T20:55:22Z",
+        "datumAsOf": "2026-10-19",
+        "location": "p. 1: product identity; p. 3: early redemption",
+        "excerpt": "USD SHARE ISIN: FR0014010OM9",
+        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2770,
+      "id": "surface:9310d5babf3b7864fcf74fbf",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_SPKCC_EN.pdf"
+    },
+    {
+      "_order": 3215,
+      "id": "surface:402264df8b6c3b34d0cca049",
+      "value": "https://www.spiko.io/blog/explanation-spiko-cash-and-carry"
+    }
+  ]
+}

@@ -1,0 +1,733 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 704,
+      "reviewId": "inc3-jaaa-janus-henderson-anemoy-ethereum-20261124",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "ethereum:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1745002883,
+      "windowEndSec": 1795477847,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d746d380a2ba8aef2cb92f45",
+        "surface:42331870505b7989b5cc98ae",
+        "surface:6b9f3558b2958a366ee58954",
+        "surface:af6890066a91ed7f8be5c01e",
+        "surface:c9e4f139f958fc4aa8055dd3"
+      ],
+      "sourcesRefs": [
+        "source:06853909dee4af325c38ab4a",
+        "source:25abe871aae769040b120431",
+        "source:f3a899fd6d0c53aa392e5b6e",
+        "source:e0fe17385069ae6f640b861f",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:d7db5452b31105f7f97e91da",
+        "source:7a317ceb345884ddb0f6c037"
+      ]
+    },
+    {
+      "_order": 705,
+      "reviewId": "inc3-jaaa-janus-henderson-anemoy-base-20261124",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "base:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1754405633,
+      "windowEndSec": 1795477839,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d746d380a2ba8aef2cb92f45",
+        "surface:42331870505b7989b5cc98ae",
+        "surface:6b9f3558b2958a366ee58954",
+        "surface:af6890066a91ed7f8be5c01e",
+        "surface:5b80870c2b5ba76959c745ea"
+      ],
+      "sourcesRefs": [
+        "source:06853909dee4af325c38ab4a",
+        "source:25abe871aae769040b120431",
+        "source:ab3718568d9fa03aace4c193",
+        "source:f3a899fd6d0c53aa392e5b6e",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:d7db5452b31105f7f97e91da",
+        "source:7a317ceb345884ddb0f6c037"
+      ]
+    },
+    {
+      "_order": 706,
+      "reviewId": "inc3-jaaa-janus-henderson-anemoy-bsc-20261124",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1761144543,
+      "windowEndSec": 1795478932,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d746d380a2ba8aef2cb92f45",
+        "surface:42331870505b7989b5cc98ae",
+        "surface:6b9f3558b2958a366ee58954",
+        "surface:af6890066a91ed7f8be5c01e",
+        "surface:a006fd8162df2508cafa3b1c"
+      ],
+      "sourcesRefs": [
+        "source:06853909dee4af325c38ab4a",
+        "source:25abe871aae769040b120431",
+        "source:e73f77bbcc51aa438a32f048",
+        "source:f3a899fd6d0c53aa392e5b6e",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:d7db5452b31105f7f97e91da",
+        "source:7a317ceb345884ddb0f6c037"
+      ]
+    },
+    {
+      "_order": 707,
+      "reviewId": "inc3-jaaa-janus-henderson-anemoy-xlayer-20261124",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "xlayer:0xad48f183e586e92a591a610397ebf534609df797",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1786695890,
+      "windowEndSec": 1795477307,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d746d380a2ba8aef2cb92f45",
+        "surface:42331870505b7989b5cc98ae",
+        "surface:6b9f3558b2958a366ee58954",
+        "surface:2b5a0511f5a630a9b5b4a3b6",
+        "surface:4bd0896ddea45f95894e16db"
+      ],
+      "sourcesRefs": [
+        "source:06853909dee4af325c38ab4a",
+        "source:25abe871aae769040b120431",
+        "source:f3a899fd6d0c53aa392e5b6e",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:7a317ceb345884ddb0f6c037",
+        "source:dc76562a1bac81256e869c1c"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "X Layer route resolved as canonical issuer-native issuance at pinned block 77791232 under the global Centrifuge V3 share-transfer rail; no deployment-scoped unresolved control remains."
+      }
+    },
+    {
+      "_order": 837,
+      "reviewId": "jaaa-janus-henderson-anemoy-base-bridge-controls-20261212",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+        "controlIds": [
+          "jaaa-base-centrifuge-gateway",
+          "jaaa-centrifuge-evm-multiadapter-rail"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:42:05Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1754405633,
+      "windowEndSec": 1797075133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2e553684b367a0cbe8191180",
+        "surface:65e1c62c04b1a4c25654ae88",
+        "surface:cb54529e536fe2019c532be8",
+        "surface:1c04e3b54fe9a30c27ea1b93",
+        "surface:1ca518b544c61137807f57b0"
+      ],
+      "sourcesRefs": [
+        "source:9fd71ac14aac8f0a5d207b75",
+        "source:1b5ae5c08159a70df5d5b031",
+        "source:7727e52134cda7bd41d03a48",
+        "source:759824bee67430d777d009db",
+        "source:3d7819e9b462b943da615681",
+        "source:b15219a756475663dd0e6e84",
+        "source:d6680a7ea08f068ccf4ebaad",
+        "source:b5266060a0fee415032c7492",
+        "source:e6efb06e93485bd97a7c77fc",
+        "source:57cdc6b39c995cd2703142d5",
+        "source:ed2734fee8440b7818acf51a",
+        "source:a590c23b544ebfb470914bce",
+        "source:d7ba878b3fa15f3fadae3a30",
+        "source:0afb5fb7dd3b2a34996a5ca6",
+        "source:e5613fb0f7b0311a12935438"
+      ]
+    },
+    {
+      "_order": 838,
+      "reviewId": "jaaa-janus-henderson-anemoy-bsc-bridge-controls-20261212",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b",
+        "controlIds": [
+          "jaaa-bsc-centrifuge-gateway",
+          "jaaa-centrifuge-evm-multiadapter-rail"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:42:05Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1761144543,
+      "windowEndSec": 1797075219,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2e553684b367a0cbe8191180",
+        "surface:65e1c62c04b1a4c25654ae88",
+        "surface:cb54529e536fe2019c532be8",
+        "surface:1c04e3b54fe9a30c27ea1b93",
+        "surface:4744276a4757f180a4d41183"
+      ],
+      "sourcesRefs": [
+        "source:7f2d67b530868f67951e920e",
+        "source:1b5ae5c08159a70df5d5b031",
+        "source:7727e52134cda7bd41d03a48",
+        "source:759824bee67430d777d009db",
+        "source:3d7819e9b462b943da615681",
+        "source:06fe4e66a39cd978db313ca0",
+        "source:59ea4971e7d1a8d6fa31cf99",
+        "source:d6680a7ea08f068ccf4ebaad",
+        "source:b5266060a0fee415032c7492",
+        "source:e6efb06e93485bd97a7c77fc",
+        "source:57cdc6b39c995cd2703142d5",
+        "source:ed2734fee8440b7818acf51a",
+        "source:d7ba878b3fa15f3fadae3a30",
+        "source:0afb5fb7dd3b2a34996a5ca6",
+        "source:e5613fb0f7b0311a12935438"
+      ]
+    },
+    {
+      "_order": 839,
+      "reviewId": "jaaa-janus-henderson-anemoy-ethereum-bridge-controls-20261212",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x5a0f93d040de44e78f251b03c43be9cf317dcf64",
+        "controlIds": [
+          "jaaa-centrifuge-evm-multiadapter-rail",
+          "jaaa-ethereum-centrifuge-gateway"
+        ]
+      },
+      "reviewedAt": "2026-12-12T11:42:05Z",
+      "reviewer": "Pharos Safety Score curation, December 12, 2026",
+      "windowStartSec": 1745002883,
+      "windowEndSec": 1797074111,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2e553684b367a0cbe8191180",
+        "surface:65e1c62c04b1a4c25654ae88",
+        "surface:cb54529e536fe2019c532be8",
+        "surface:1c04e3b54fe9a30c27ea1b93",
+        "surface:4a4a5f77cd444afcb45a8e88"
+      ],
+      "sourcesRefs": [
+        "source:d1ea206365e8c10464510d66",
+        "source:1b5ae5c08159a70df5d5b031",
+        "source:7727e52134cda7bd41d03a48",
+        "source:759824bee67430d777d009db",
+        "source:3d7819e9b462b943da615681",
+        "source:d6680a7ea08f068ccf4ebaad",
+        "source:b5266060a0fee415032c7492",
+        "source:d292f74224c02fccf01fbf48",
+        "source:a2364dcdc861805a917b7e4d",
+        "source:b1ad6d6331bda1f0016cbd9f",
+        "source:e6efb06e93485bd97a7c77fc",
+        "source:57cdc6b39c995cd2703142d5",
+        "source:ed2734fee8440b7818acf51a",
+        "source:d7ba878b3fa15f3fadae3a30",
+        "source:0afb5fb7dd3b2a34996a5ca6",
+        "source:e5613fb0f7b0311a12935438"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3934,
+      "id": "source:06853909dee4af325c38ab4a",
+      "value": {
+        "label": "Axelar Core GitHub security advisories",
+        "url": "https://api.github.com/repos/axelarnetwork/axelar-core/security-advisories",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Published repository advisories JSON",
+        "excerpt": "[] (zero published advisories)."
+      }
+    },
+    {
+      "_order": 3935,
+      "id": "source:25abe871aae769040b120431",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:15:00Z",
+        "location": "Full JSON array (1,375 records) searched for Janus, Anemoy, JAAA, Centrifuge, Axelar, LayerZero",
+        "excerpt": "0 matches for Janus Henderson, Anemoy, JAAA, or Centrifuge across all 1,375 records; LayerZero KelpDAO (2026-04-18) excluded per lane by pinned Centrifuge LZ Adapter 2-of-2+ DVN archive reads or post-exposure deployment."
+      }
+    },
+    {
+      "_order": 3936,
+      "id": "source:f3a899fd6d0c53aa392e5b6e",
+      "value": {
+        "label": "Anemoy JAAA fund page and Centrifuge V3 deployments & messaging docs",
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Centrifuge V3 deployments registry (JAAA, Gateway 0x19a524D0..., MultiAdapter 0x35C837F0..., LayerZeroAdapter 0xD517BC7b..., AxelarAdapter 0x34e90423...)",
+        "excerpt": "Binds exact JAAA share-token contracts and shared Centrifuge V3 Gateway/MultiAdapter contracts across EVM networks with no disclosed security compromise or bridge pause."
+      }
+    },
+    {
+      "_order": 3937,
+      "id": "source:e0fe17385069ae6f640b861f",
+      "value": {
+        "label": "Pinned ethereum JAAA token state, creation, admin logs, and Centrifuge LZ Adapter KelpDAO brackets",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Ethereum creation block 22297839, KelpDAO brackets 24601854/24906616/25129129, finalized 26481235 (hash 0x107058a8..., 2026-11-23T23:50:47Z) and logs [26431236, 26481235]",
+        "excerpt": "JAAA 0x5a0f93d0... created block 22297839 (2025-04-18T19:01:23Z); at 26481235 totalSupply=290,785,429.244956 JAAA, Gateway/MultiAdapter code intact, 0 admin logs (Rely/Deny/File/Paused/Upgraded) in 50k blocks. Centrifuge LZ Adapter 0xD517BC7b... required 2-of-2 (LZ Labs + Canary) on Mar 6 & Apr 18 and 2-of-2 (Deutsche Telekom + Canary) + 2-of-3 optional on May 19 across EIDs 30102/30106/30110/30184 (EID 30390 LZDeadDVN on Mar 6 -> 2-of-2 Apr 18)."
+      }
+    },
+    {
+      "_order": 3939,
+      "id": "source:d7db5452b31105f7f97e91da",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels (JAAA chains)",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "ethereum/base/bsc/avalanche/arbitrum dvns address directories",
+        "excerpt": "Maps Canary (0xa4fE5A5B ETH, 0x55483369 Base, 0xfA9bA83C BSC, 0xcC49E6fc Avax, 0xf2E380c9 Arb), Deutsche Telekom (0x373a6E5c ETH, 0xc2A0C36f Base, 0xf0a5C530 BSC, 0xbe57e9E7 Avax, 0xEae83978 Arb), LayerZero Labs, and LZDeadDVN (0x747C7414 ETH)."
+      }
+    },
+    {
+      "_order": 3940,
+      "id": "source:7a317ceb345884ddb0f6c037",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Janus Henderson, Anemoy, JAAA, or Centrifuge across 333 published rekt.news entries; KelpDAO (2026-04-18) excluded per lane."
+      }
+    },
+    {
+      "_order": 3941,
+      "id": "source:ab3718568d9fa03aace4c193",
+      "value": {
+        "label": "Pinned base JAAA token state, creation, admin logs, and Centrifuge LZ Adapter KelpDAO brackets",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Base creation block 33808143, KelpDAO brackets 43026127/44862127/46201327, finalized 61437317 (hash 0x20095df2..., 2026-11-23T23:50:39Z) and logs [61387318, 61437317]",
+        "excerpt": "JAAA 0x5a0f93d0... created block 33808143 (2025-08-05T14:53:53Z); at 61437317 totalSupply=21,624,812.647733 JAAA, Gateway/MultiAdapter code intact, 0 admin logs in 50k blocks. Centrifuge LZ Adapter 0xD517BC7b... on EID 30101 required 2-of-2 (Canary + LZ Labs) on Mar 7 & Apr 18 and 2-of-2 (Canary + Deutsche Telekom) + 2-of-3 optional on May 19."
+      }
+    },
+    {
+      "_order": 3942,
+      "id": "source:e73f77bbcc51aa438a32f048",
+      "value": {
+        "label": "Pinned bsc JAAA token state, creation, admin logs, and Centrifuge LZ Adapter KelpDAO brackets",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "BSC creation block 65525004, KelpDAO brackets 85193717/92100422/99197147, finalized 135364341 (hash 0x2a272527..., 2026-11-24T00:08:52Z) and logs [135314342, 135364341]",
+        "excerpt": "JAAA 0x58f93d6b... created block 65525004 (2025-10-22T14:49:03Z); at 135364341 totalSupply=475,445.503504 JAAA, Gateway/MultiAdapter code intact, 0 admin logs in 50k blocks. Centrifuge LZ Adapter 0xD517BC7b... on EID 30101 required 2-of-2 (Canary + LZ Labs) on Mar 7 & Apr 12 and 2-of-2 (Deutsche Telekom + Canary) + 2-of-3 optional on May 19."
+      }
+    },
+    {
+      "_order": 3943,
+      "id": "source:dc76562a1bac81256e869c1c",
+      "value": {
+        "label": "Pinned xlayer JAAA token state, creation, admin logs",
+        "url": "https://rpc.xlayer.tech",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "X Layer creation block 67926854 (2026-08-14T08:24:50Z), finalized 76708271 (hash 0x58c4b276..., 2026-11-23T23:41:47Z) and logs [76708172, 76708271]",
+        "excerpt": "JAAA 0xad48f183... deployed block 67926854 (2026-08-14T08:24:50Z, nearly 3 months post-KelpDAO). At 76708271 totalSupply=0 JAAA, Gateway/MultiAdapter deployed, 0 admin logs in provider-max 100-block span."
+      }
+    },
+    {
+      "_order": 4440,
+      "id": "source:759824bee67430d777d009db",
+      "value": {
+        "label": "Chainlink CCIP security advisories",
+        "url": "https://api.github.com/repos/smartcontractkit/chainlink-ccip/security-advisories",
+        "observedAt": "2026-12-12T11:29:45.073Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4441,
+      "id": "source:e5613fb0f7b0311a12935438",
+      "value": {
+        "label": "Anemoy JAAA fund disclosures",
+        "url": "https://www.anemoy.io/funds/jaaa",
+        "observedAt": "2026-12-12T11:38:32.056Z",
+        "location": "Janus Henderson Anemoy AAA CLO Fund, features and multichain access",
+        "excerpt": "Anemoy describes native shares issued through Centrifuge. No notice of an impaired share bridge, unauthorized issuance or suspension on the reviewed networks."
+      }
+    },
+    {
+      "_order": 4442,
+      "id": "source:b5266060a0fee415032c7492",
+      "value": {
+        "label": "Centrifuge share bridge",
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/",
+        "observedAt": "2026-12-12T11:38:16Z",
+        "location": "Bridging and share token restrictions",
+        "excerpt": "Spoke transfers EVM shares by burn and mint. A recipient outside the allowlist can require manual re-execution. The guide excludes Solana and Stellar as destinations."
+      }
+    },
+    {
+      "_order": 4443,
+      "id": "source:d6680a7ea08f068ccf4ebaad",
+      "value": {
+        "label": "Centrifuge protocol deployment list",
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-12T11:38:54Z",
+        "location": "Protocol contracts and JAAA share tokens",
+        "excerpt": "Ethereum and Base list 0x5a0f93d040de44e78f251b03c43be9cf317dcf64 and BNB lists 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b. Gateway 0x19a524d03aa94ecee41a80341537bcfcb47d3172 forwards through MultiAdapter 0x35c837f0a54b715a23d193e1476bfc9bc30073be."
+      }
+    },
+    {
+      "_order": 4444,
+      "id": "source:7727e52134cda7bd41d03a48",
+      "value": {
+        "label": "Centrifuge protocol security advisories",
+        "url": "https://api.github.com/repos/centrifuge/protocol/security-advisories",
+        "observedAt": "2026-12-12T11:29:45.119Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4445,
+      "id": "source:1b5ae5c08159a70df5d5b031",
+      "value": {
+        "label": "Axelar Core security advisories",
+        "url": "https://api.github.com/repos/axelarnetwork/axelar-core/security-advisories",
+        "observedAt": "2026-12-12T11:29:45.069Z",
+        "location": "GitHub public repository advisories",
+        "excerpt": "The public API returned an empty array. This search covers published repository advisories only."
+      }
+    },
+    {
+      "_order": 4446,
+      "id": "source:e6efb06e93485bd97a7c77fc",
+      "value": {
+        "label": "Secret Network incident disclosure",
+        "url": "https://forum.scrt.network/t/security-incident-axelar-secret-ibc-bridge-exploit-june-10-2026/7995",
+        "observedAt": "2026-12-12T11:39:21Z",
+        "location": "June 10, 2026 exploit, affected integrations",
+        "excerpt": "Secret Network confines the impairment to its ICS-20 contract and the saXXX assets issued through it. It explicitly excludes other Axelar integrations."
+      }
+    },
+    {
+      "_order": 4447,
+      "id": "source:ed2734fee8440b7818acf51a",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-12-12T11:29:44.910Z",
+        "location": "May 20, 2026 executive summary",
+        "excerpt": "The March 6 intrusion compromised LayerZero Labs verification. The April 18 forged message affected the single-verifier KelpDAO rsETH application. LayerZero explicitly excluded other applications, transactions and channels."
+      }
+    },
+    {
+      "_order": 4448,
+      "id": "source:d7ba878b3fa15f3fadae3a30",
+      "value": {
+        "label": "LayerZero verifier directory",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-12-12T11:38:31.986Z",
+        "location": "Ethereum, Base and BSC DVN address maps",
+        "excerpt": "The required pairs at the April samples resolve to Canary and LayerZero Labs. The May samples require Canary and Deutsche Telekom. Ethereum 0x747c741496a507e4b404b50463e691a8d692f6ac is LZDeadDVN."
+      }
+    },
+    {
+      "_order": 4449,
+      "id": "source:57cdc6b39c995cd2703142d5",
+      "value": {
+        "label": "Kann Audits analysis of the Cyber disclosure",
+        "url": "https://kannaudits.com/blog/gonka-cyber-bridge-exploits-november-2026",
+        "observedAt": "2026-12-12T11:38:31.957Z",
+        "location": "November 25, 2026, Cyber incident timeline",
+        "excerpt": "Cyber reported a stolen verifier key and forged verification on the Cyber L2 to Solana path on November 21. The downstream Ethereum release was from the CYBER lockbox, a different application from the EVM share bridge."
+      }
+    },
+    {
+      "_order": 4456,
+      "id": "source:a590c23b544ebfb470914bce",
+      "value": {
+        "label": "Base JAAA creation, bridge state",
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-12T11:32:39.214Z",
+        "location": "eth_getTransactionReceipt 0x086380e30bcc5cf776f0ba2f52e12a33c70caded2ace38d96b3985f4fbaa412e at 33808143 (0xb9f14fc46f8566c5f95e30d855e7c6f40d8727bcc2f3a400e4e8c8687c0fe1b6, 2025-08-05T14:53:53Z) (read 2026-12-12T11:32:30.536Z). eth_call at 69423790 (0xc75f7e4a43845580f7072f8c7f814ca8fd2ec6126b59f33bb50be2d244ab5e22, 2026-12-12T11:32:13Z) (read 2026-12-12T11:32:39.214Z)",
+        "excerpt": "Successful creation receipt with initialization logs from 0x5a0f93d040de44e78f251b03c43be9cf317dcf64. Spoke.shareTokenDetails(JAAA) returns pool 281474976710663 and token wards(Spoke) is 1. Spoke.gateway, Gateway.adapter and MultiAdapter.gateway match the deployment list. Gateway.pauser points to Root, whose paused() is false. Gateway.isOutgoingBlocked is false and MultiAdapter.quorum and threshold both equal 2 for each listed peer. The Ethereum peer (ID 1) uses LayerZero and Axelar."
+      }
+    },
+    {
+      "_order": 4457,
+      "id": "source:b15219a756475663dd0e6e84",
+      "value": {
+        "label": "Base JAAA historical verifiers",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:37:32.085Z",
+        "location": "LayerZero EndpointV2.getReceiveLibrary and 0xc70ab6f32772f59fbfc23889caf4ba3376c84baf.getUlnConfig for 0xd517bc7ba17271a8d87be7355b2523bf5c750295, inbound EIDs 30101 at 43026127 (0x78468cd26fc5b72d6cb3d12022fe69b3e2b79c517c925d4e114116ee976ccb35, 2026-03-07T00:00:01Z), 44862127 (0xced1a1d14d477f313c7ddc7a6773d063b1269a29cfb99211d5f557aee72a43ab, 2026-04-18T12:00:01Z), 46201327 (0x8a3fa0bc2827bf0baa2b3267fc89f23356dfaed7e298a623c40bde99fad070ca, 2026-05-19T12:00:01Z) (read 2026-12-12T11:37:03.775Z to 2026-12-12T11:37:32.085Z)",
+        "excerpt": "March and April 18 required both Canary and LayerZero Labs. May 19 required both Canary and Deutsche Telekom plus two of three optional verifiers. These are historical samples within the KelpDAO exposure."
+      }
+    },
+    {
+      "_order": 4458,
+      "id": "source:9fd71ac14aac8f0a5d207b75",
+      "value": {
+        "label": "Base JAAA event search",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-12-12T11:38:56.104Z",
+        "location": "eth_getLogs 69373791–69423790 ending at 69423790 (0xc75f7e4a43845580f7072f8c7f814ca8fd2ec6126b59f33bb50be2d244ab5e22, 2026-12-12T11:32:13Z) (read 2026-12-12T11:38:53.485Z to 2026-12-12T11:38:56.104Z)",
+        "excerpt": "Screened JAAA, Spoke, Root, Gateway and MultiAdapter for Pause, Unpause, BlockOutgoing, FailMessage, UpdateManager, SetAdapters, File, authorization and upgrade events. No matching logs."
+      }
+    },
+    {
+      "_order": 4459,
+      "id": "source:59ea4971e7d1a8d6fa31cf99",
+      "value": {
+        "label": "BSC JAAA creation",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-12T11:32:29.195Z",
+        "location": "eth_getTransactionReceipt 0xf9be2f956a636024ed95fb3a25bd52ab61921b862f57fd77440631fe56c1babf at 65525004 (0x03c2aa7f115c4bb0db4d9af39b6a8bc3952d146480d9209d3addd39a43cf2a69, 2025-10-22T14:49:03Z)",
+        "excerpt": "Successful creation receipt with initialization logs from 0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b."
+      }
+    },
+    {
+      "_order": 4460,
+      "id": "source:06fe4e66a39cd978db313ca0",
+      "value": {
+        "label": "BSC JAAA historical verifiers, bridge state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:38:46.769Z",
+        "location": "LayerZero EndpointV2.getReceiveLibrary and 0xb217266c3a98c8b2709ee26836c98cf12f6ccec1.getUlnConfig for 0xd517bc7ba17271a8d87be7355b2523bf5c750295, inbound EIDs 30101 at 85193717 (0x972c5fc29aca0f5791daebaf40ec4387ef08022b9ead45dd914902b1aa12543b, 2026-03-07T11:34:59Z), 93300000 (0x6cdc19e51b5ccfba1c587c23064982a2620f5e0bcf03f2d33d5d8c37a1345e0f, 2026-04-18T18:18:45Z), 99197147 (0xeb1db2cf042b3f62d06a6731d14dea77262515c54d15902454c60f3e43967a7b, 2026-05-19T12:26:42Z) (read 2026-12-12T11:37:04.634Z to 2026-12-12T11:37:34.152Z). eth_call at 138906819 (0x8d7b407928bced5e5bff4fa8ec324752f99c32fe413c5b2ac601b7fceb49282b, 2026-12-12T11:33:39Z) (read 2026-12-12T11:38:46.769Z)",
+        "excerpt": "March and April 18 required both Canary and LayerZero Labs. May 19 required both Canary and Deutsche Telekom plus two of three optional verifiers. These are historical samples within the KelpDAO exposure. Spoke.shareTokenDetails(JAAA) returns pool 281474976710663 and token wards(Spoke) is 1. Spoke.gateway, Gateway.adapter and MultiAdapter.gateway match the deployment list. Gateway.pauser points to Root, whose paused() is false. Gateway.isOutgoingBlocked is false and MultiAdapter.quorum and threshold both equal 2 for each listed peer. The Ethereum peer (ID 1) uses LayerZero and Axelar."
+      }
+    },
+    {
+      "_order": 4461,
+      "id": "source:7f2d67b530868f67951e920e",
+      "value": {
+        "label": "BSC JAAA event search",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-12-12T11:37:12.929Z",
+        "location": "eth_getLogs 138856820–138906819 ending at 138906819 (0x8d7b407928bced5e5bff4fa8ec324752f99c32fe413c5b2ac601b7fceb49282b, 2026-12-12T11:33:39Z) (read 2026-12-12T11:37:06.290Z to 2026-12-12T11:37:12.929Z)",
+        "excerpt": "Screened JAAA, Spoke, Root, Gateway and MultiAdapter for Pause, Unpause, BlockOutgoing, FailMessage, UpdateManager, SetAdapters, File, authorization and upgrade events. No matching logs."
+      }
+    },
+    {
+      "_order": 4462,
+      "id": "source:b1ad6d6331bda1f0016cbd9f",
+      "value": {
+        "label": "Centrifuge V33Migration verified contract",
+        "url": "https://etherscan.io/address/0x3f1eb2dc6b31a0f7defe5f39345fc575839d3429",
+        "observedAt": "2026-12-12T11:34:57.128Z",
+        "location": "Verified Solidity, V33Migration and scoped relyThis / denyThis calls",
+        "excerpt": "The migration contract at 0x3f1eb2dc6b31a0f7defe5f39345fc575839d3429 temporarily takes and relinquishes permissions. The paired Spoke calls were at blocks 26586156, 26586158 and 26607124 and Gateway calls at 26586372, 26586386 and 26607267."
+      }
+    },
+    {
+      "_order": 4463,
+      "id": "source:a2364dcdc861805a917b7e4d",
+      "value": {
+        "label": "Ethereum JAAA creation, bridge state",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:32:37.386Z",
+        "location": "eth_getTransactionReceipt 0x68be1219e8b8e92a23b9b733aa2b972393a0c1ee332860c5e308f90486b9a92b at 22297839 (0xa4f8b0cdb868ffe00a371c5db232a9f8d960989e765cd5749eb1741994e1ec9a, 2025-04-18T19:01:23Z) (read 2026-12-12T11:32:30.897Z). eth_call at 26613790 (0x88c5caa3816cb6d22d4a08f2288bb4b6cc602d674f45cbdf70c809cec2bf0037, 2026-12-12T11:15:11Z) (read 2026-12-12T11:32:37.386Z)",
+        "excerpt": "Successful creation receipt with initialization logs from 0x5a0f93d040de44e78f251b03c43be9cf317dcf64. Spoke.shareTokenDetails(JAAA) returns pool 281474976710663 and token wards(Spoke) is 1. Spoke.gateway, Gateway.adapter and MultiAdapter.gateway match the deployment list. Gateway.pauser points to Root, whose paused() is false. Gateway.isOutgoingBlocked is false and MultiAdapter.quorum and threshold both equal 2 for each listed peer. IDs 2, 3, 5 and 6 use LayerZero and Axelar. IDs 11–14 use LayerZero and Chainlink CCIP."
+      }
+    },
+    {
+      "_order": 4464,
+      "id": "source:d292f74224c02fccf01fbf48",
+      "value": {
+        "label": "Ethereum JAAA historical verifiers",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-12-12T11:37:30.393Z",
+        "location": "LayerZero EndpointV2.getReceiveLibrary and 0xc02ab410f0734efa3f14628780e6e695156024c2.getUlnConfig for 0xd517bc7ba17271a8d87be7355b2523bf5c750295, inbound EIDs 30102, 30106, 30110, 30184 and 30390 at 24601854 (0xefd1e3d990569e231491728c47638eedbb7d0fd02a46c5970f29933b8599fcb6, 2026-03-06T23:59:35Z), 24906616 (0x2008f4057f424bf9edd83242850dfaed1e05d31ce31d940735e2ad48e5205872, 2026-04-18T12:00:35Z), 25129129 (0xe38e868b5719615678865aa0faf3708e752a75a21914c05d899d7bd7fb906433, 2026-05-19T12:00:35Z) (read 2026-12-12T11:37:02.452Z to 2026-12-12T11:37:30.393Z)",
+        "excerpt": "March and April 18 required both Canary and LayerZero Labs except for EID 30390 on March 6, which returned LZDeadDVN. May 19 required both Canary and Deutsche Telekom plus two of three optional verifiers. These are historical samples within the KelpDAO exposure."
+      }
+    },
+    {
+      "_order": 4465,
+      "id": "source:d1ea206365e8c10464510d66",
+      "value": {
+        "label": "Ethereum JAAA event search",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-12T11:39:08.639Z",
+        "location": "eth_getLogs 26563791–26613790 ending at 26613790 (0x88c5caa3816cb6d22d4a08f2288bb4b6cc602d674f45cbdf70c809cec2bf0037, 2026-12-12T11:15:11Z) (read 2026-12-12T11:38:58.239Z to 2026-12-12T11:39:08.639Z)",
+        "excerpt": "Screened JAAA, Spoke, Root, Gateway and MultiAdapter for Pause, Unpause, BlockOutgoing, FailMessage, UpdateManager, SetAdapters, File, authorization and upgrade events. 189 permission events. Three Spoke transactions and three Gateway transactions each granted and removed V33Migration permissions. The Root events include no change targeting JAAA. No pause, outgoing block, failed message or adapter change matched."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1984,
+      "id": "surface:d746d380a2ba8aef2cb92f45",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/funds/jaaa",
+        "finding": "Anemoy JAAA fund page, Centrifuge V3 deployments registry, Centrifuge messaging architecture docs, and public security searches reviewed on 2026-11-24. Zero JAAA share-token or Centrifuge V3 Gateway/MultiAdapter exploits, unbacked mints, or emergency pauses disclosed; bounded public disclosure search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 1985,
+      "id": "surface:42331870505b7989b5cc98ae",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks dataset (1,375 records through 2026-11-22) searched for Janus Henderson, Anemoy, JAAA, and Centrifuge. Zero matching records; LayerZero KelpDAO (2026-04-18) is excluded per reviewed EVM lane by pinned Centrifuge LayerZeroAdapter 2-of-2+ DVN archive reads or post-exposure deployment."
+      }
+    },
+    {
+      "_order": 1986,
+      "id": "surface:6b9f3558b2958a366ee58954",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Janus Henderson, Anemoy, JAAA, and Centrifuge. Zero matching entries; KelpDAO (2026-04-18) excluded per lane."
+      }
+    },
+    {
+      "_order": 1987,
+      "id": "surface:af6890066a91ed7f8be5c01e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06..2026-05-20) and Axelar Core GHSA ([]) reviewed alongside three pinned historical archive reads of Centrifuge LayerZeroAdapter 0xD517BC7ba17271a8D87BE7355B2523bF5c750295 ULN receive config inside the exposure window, confirming 2-of-2+ required DVNs (including independent Canary and later Deutsche Telekom) throughout exposure (never 1-of-1 LayerZero Labs DVN)."
+      }
+    },
+    {
+      "_order": 1988,
+      "id": "surface:c9e4f139f958fc4aa8055dd3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x5a0f93d040de44e78f251b03c43be9cf317dcf64#events",
+        "finding": "Creation pinned at Ethereum block 22297839 (2025-04-18T19:01:23Z, hash 0xa4f8b0cd..., tx 0x68be1219...). At finalized Ethereum block 26481235 (2026-11-23T23:50:47Z, hash 0x107058a8...): totalSupply=290,785,429.244956 JAAA (no paused() getter in Centrifuge ShareToken ABI), Gateway 0x19a524D0... and MultiAdapter 0x35C837F0... deployed and active, bounded 50,000-block eth_getLogs [26431236, 26481235] across Rely/Deny/File/Paused/Unpaused/Upgraded/OwnershipTransferred returned 0 matches (bounded empty result, not lifetime proof). Three KelpDAO bracket reads on Centrifuge LayerZeroAdapter 0xD517BC7b... (blocks 24601854 Mar 6, 24906616 Apr 18, 25129129 May 19) prove 2-of-2 required DVNs (LayerZero Labs + Canary) -> 2-of-2 (Deutsche Telekom + Canary) + 2-of-3 optional across EIDs 30102/30106/30110/30184 (and LZDeadDVN -> 2-of-2 on EID 30390)."
+      }
+    },
+    {
+      "_order": 1989,
+      "id": "surface:5b80870c2b5ba76959c745ea",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x5a0f93d040de44e78f251b03c43be9cf317dcf64#events",
+        "finding": "Creation pinned at Base block 33808143 (2025-08-05T14:53:53Z, hash 0xb9f14fc4...). At finalized Base block 61437317 (2026-11-23T23:50:39Z, hash 0x20095df2...): totalSupply=21,624,812.647733 JAAA, Gateway/MultiAdapter active, bounded 50,000-block eth_getLogs [61387318, 61437317] returned 0 admin/auth/upgrade logs (bounded empty result, not lifetime proof). Three KelpDAO bracket reads on Base Centrifuge LayerZeroAdapter 0xD517BC7b... (blocks 43026127 Mar 7, 44862127 Apr 18, 46201327 May 19) for Ethereum EID 30101 prove 2-of-2 required DVNs (Canary + LayerZero Labs) -> 2-of-2 (Canary + Deutsche Telekom) + 2-of-3 optional."
+      }
+    },
+    {
+      "_order": 1990,
+      "id": "surface:a006fd8162df2508cafa3b1c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b#events",
+        "finding": "Creation pinned at BSC block 65525004 (2025-10-22T14:49:03Z, hash 0x03c2aa7f...). At finalized BSC block 135364341 (2026-11-24T00:08:52Z, hash 0x2a272527...): totalSupply=475,445.503504 JAAA, Gateway/MultiAdapter active, bounded 50,000-block eth_getLogs [135314342, 135364341] returned 0 admin/auth/upgrade logs (bounded empty result, not lifetime proof). Three KelpDAO bracket reads on BSC Centrifuge LayerZeroAdapter 0xD517BC7b... (blocks 85193717 Mar 7, 92100422 Apr 12, 99197147 May 19) for Ethereum EID 30101 prove 2-of-2 required DVNs (Canary + LayerZero Labs) -> 2-of-2 (Deutsche Telekom + Canary) + 2-of-3 optional."
+      }
+    },
+    {
+      "_order": 1991,
+      "id": "surface:2b5a0511f5a630a9b5b4a3b6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure 2026-03-06..2026-05-20) and Axelar Core GHSA ([]) reviewed; this JAAA deployment was created months after the KelpDAO exposure window closed on 2026-05-20."
+      }
+    },
+    {
+      "_order": 1992,
+      "id": "surface:4bd0896ddea45f95894e16db",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://www.oklink.com/xlayer/address/0xad48f183e586e92a591a610397ebf534609df797",
+        "finding": "Creation pinned at X Layer block 67926854 (2026-08-14T08:24:50Z, hash 0x0ff4845e..., post-KelpDAO). At finalized X Layer block 76708271 (2026-11-23T23:41:47Z, hash 0x58c4b276...): totalSupply=0 JAAA, Gateway/MultiAdapter deployed. Public X Layer RPC caps eth_getLogs at 100 blocks; bounded scan [76708172, 76708271] returned 0 admin/auth/upgrade logs (bounded empty result, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2427,
+      "id": "surface:2e553684b367a0cbe8191180",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/funds/jaaa",
+        "finding": "Reviewed Anemoy fund notices, Centrifuge deployments, bridge restrictions and protocol advisories. No JAAA compromise or current suspension surfaced. Recipient eligibility remains a separate transfer condition."
+      }
+    },
+    {
+      "_order": 2428,
+      "id": "surface:65e1c62c04b1a4c25654ae88",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "No JAAA or Centrifuge hit. CrossCurve and the Secret ICS-20 exploit involved separate applications. Cyber involved its own Solana mint and Ethereum lockbox. No Chainlink reference identified a JAAA CCIP incident."
+      }
+    },
+    {
+      "_order": 2429,
+      "id": "surface:cb54529e536fe2019c532be8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "No exact token or rail match. The ApeChain and Initia accounting failures and GriffinAI peer issue do not identify Centrifuge as an affected application."
+      }
+    },
+    {
+      "_order": 2430,
+      "id": "surface:1c04e3b54fe9a30c27ea1b93",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "March 6 through May 20 LayerZero Labs verifier compromise reviewed against the provider’s KelpDAO scope statement and three historical Centrifuge receive configurations per deployment. None of the samples depended on that verifier alone. These observations do not certify continuous configuration or grant a provider-wide exemption."
+      }
+    },
+    {
+      "_order": 2435,
+      "id": "surface:1ca518b544c61137807f57b0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "base:0x5a0f93d040de44e78f251b03c43be9cf317dcf64, JAAA Gateway and shared MultiAdapter, blocks 69373791–69423790. No matching logs. At the pin Root was unpaused and the tested pool paths were unblocked. The screen covers recent activity only."
+      }
+    },
+    {
+      "_order": 2436,
+      "id": "surface:4744276a4757f180a4d41183",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "bsc:0x58f93d6b1ef2f44ec379cb975657c132cbed3b6b, JAAA Gateway and shared MultiAdapter, blocks 138856820–138906819. No matching logs. At the pin Root was unpaused and the tested pool paths were unblocked. The screen covers recent activity only."
+      }
+    },
+    {
+      "_order": 2437,
+      "id": "surface:4a4a5f77cd444afcb45a8e88",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "ethereum:0x5a0f93d040de44e78f251b03c43be9cf317dcf64, JAAA Gateway and shared MultiAdapter, blocks 26563791–26613790. 189 permission events. Three Spoke transactions and three Gateway transactions each granted and removed V33Migration permissions. The Root events include no change targeting JAAA. No pause, outgoing block, failed message or adapter change matched. At the pin Root was unpaused and the tested pool paths were unblocked. The screen covers recent activity only."
+      }
+    }
+  ]
+}

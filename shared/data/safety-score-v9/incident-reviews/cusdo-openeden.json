@@ -1,0 +1,181 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 601,
+      "reviewId": "h23scrvusd-cusdo-openeden-23b812b2b76fb1969d85-20261011",
+      "assetId": "cusdo-openeden",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x64748ea3e31d0b7916f0ff91b017b9f404ded8ef",
+        "controlIds": [
+          "cusdo-bsc-representation-admin",
+          "cusdo-bsc-usdo-ccip-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:47:48Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H23scrvUSD)",
+      "windowStartSec": 1740065635,
+      "windowEndSec": 1791715668,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ea17f37a1e333716eb79a5f0",
+        "surface:80ebb2bb1f26bf7ba9c82be0",
+        "surface:b0a31552351f7aa72633d47c"
+      ],
+      "sourcesRefs": [
+        "source:6c89ad0c8267c138d1850c9c",
+        "source:d8c046a5e0b6f9d64c6169dd",
+        "source:61cfce9d15050fb5e6bf3555",
+        "source:f436df9e1b820b3e21bcd322",
+        "source:76159e03f4790f0d6a9a460b",
+        "source:d3075ca0441acfc036344ada",
+        "source:e4974147ae09cda925c3bb33",
+        "source:5f8fa3829b4100acee68856a",
+        "source:f26c57a1f1f3570328ab6f2f",
+        "source:aae35ec156263f409e0976ef"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3348,
+      "id": "source:6c89ad0c8267c138d1850c9c",
+      "value": {
+        "label": "Pinned exact BSC cUSDO creation receipt",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:32:03.300Z",
+        "location": "eth_getTransactionReceipt / tx 0xc961ea5648ce5d04a57770cef6a1c45528715c0c1aa15aba72cefb2fc79bbfca",
+        "excerpt": "Successful status 0x1 creation at block 46828040/hash 0x115a6e40cf6423bac67ed11856081b8d73978bee25b086de6a7ce274bffaa56e, timestamp 2025-02-20T15:33:55.000Z; contractAddress 0x64748ea3e31d0b7916f0ff91b017b9f404ded8ef. Receipt block/hash matches pinned canonical header."
+      }
+    },
+    {
+      "_order": 3349,
+      "id": "source:d8c046a5e0b6f9d64c6169dd",
+      "value": {
+        "label": "Full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:34:38.186819Z",
+        "location": "All fields of all 1299 records",
+        "excerpt": "Case-insensitive full-text searches for OpenEden, cUSDO, USDO, CCIP and Chainlink each returned zero matches; generic BSC/chain matches are not assigned to this control. Search is not a lifetime absence proof."
+      }
+    },
+    {
+      "_order": 3350,
+      "id": "source:61cfce9d15050fb5e6bf3555",
+      "value": {
+        "label": "Pinned BSC exact current emergency state and bounded control-event substitute",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:38:39.823Z",
+        "location": "Approved research helper: numbered current-state reads, storage bindings and 50000-block verified-ABI control topics",
+        "excerpt": "Exact BSC cUSDO/USDO/pool at block 127004001/hash 0x991147d27c213986c67e56b7a9f203c4d4d4800f4d6f570c02e01c9cce3b8969, timestamp 2026-10-11T10:30:28.000Z: wrapper and underlying paused=false; asset() and pool getToken() bind USDO 0x302e52aff9815b9d1682473dbfb9c74f9b750aa8. Independently pinned EIP1967 implementations equal verified sources. RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84 global, all-ones global and configured selector subjects 5009297550715157269/15971525489660198786 uncursed; USDO isBanned(wrapper/pool)=false. Each configured inbound/outbound bucket enabled with positive tokens/capacity/refill: inbound tokens=capacity=10500000000000000000000000, outbound=10000000000000000000000000, each rate=1160000000000000000000 raw units. Bounded exact wrapper/underlying/pool verified-ABI pause/ban/upgrade/role/ownership/router/chain/rate-limit filters over 126954002–127004001 inclusive (50000 blocks; 100 successful 500-block chunks per query; supplementary pool ConfigChanged/ChainConfigured query also completed across the same 50000 blocks) returned no matches. Empty log state is a successful bounded surface, not absence proof, lifetime census or whole-route liveness. Other-chain Base pause/restriction is not assigned to BSC; no holder-wide ban claim."
+      }
+    },
+    {
+      "_order": 3351,
+      "id": "source:f436df9e1b820b3e21bcd322",
+      "value": {
+        "label": "OpenEden exact BSC cUSDO identity",
+        "url": "https://docs.openeden.com/usdo/cusdo-token",
+        "observedAt": "2026-10-11T10:35:42Z",
+        "location": "Supported Networks / Binance Smart Chain",
+        "excerpt": "Current issuer cUSDO network directory explicitly lists BNB Smart Chain exact token 0x64748ea3E31d0B7916F0fF91b017B9f404DED8eF."
+      }
+    },
+    {
+      "_order": 3352,
+      "id": "source:76159e03f4790f0d6a9a460b",
+      "value": {
+        "label": "CCIP bounded public provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T10:35:42Z",
+        "location": "Public security advisories panel",
+        "excerpt": "Retrieved public provider security page: There aren’t any published security advisories. Bounded disclosure surface, not lifetime absence certificate."
+      }
+    },
+    {
+      "_order": 3353,
+      "id": "source:d3075ca0441acfc036344ada",
+      "value": {
+        "label": "OpenEden bounded issuer announcements",
+        "url": "https://openeden.com/news/",
+        "observedAt": "2026-10-11T10:35:42Z",
+        "location": "Official ten-article news landing page and indexed exact asset/chain incident search",
+        "excerpt": "Retrieved bounded ten-article official announcement landing page, covering recent institutional products/integrations. Named cUSDO/USDO+BSC/BNB incident/exploit/pause indexed issuer search found no exact-control adverse announcement. This is not a complete archive search."
+      }
+    },
+    {
+      "_order": 3354,
+      "id": "source:e4974147ae09cda925c3bb33",
+      "value": {
+        "label": "Rekt exact issuer search and disambiguated USDO incident",
+        "url": "https://rekt.news/tapioca-dao-rekt",
+        "observedAt": "2026-10-11T10:35:42Z",
+        "location": "Tapioca DAO / USDO Stablecoin Contract",
+        "excerpt": "Exact OpenEden/cUSDO/USDO Rekt indexed search returns Tapioca DAO USDO October 2024 theft on Arbitrum contract 0xEB99062643cA5Ab880c077288345E0B14B297432. Explicitly different issuer/contract and predates BSC cUSDO creation; not attributed to this control."
+      }
+    },
+    {
+      "_order": 3355,
+      "id": "source:5f8fa3829b4100acee68856a",
+      "value": {
+        "label": "BSC verified underlying ABI and source",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4FEC3fe2Ad9D8a3616b622ef703B26F411e146A2?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T10:30:06.585940Z",
+        "location": "Sourcify chain 56 verified contract ABI/sources",
+        "excerpt": "USDO implementation match (not exact_match) exposes paused(), isBanned(address), AccountBanned/AccountUnbanned and pause/role/upgrade events. Current implementation independently pinned to this address."
+      }
+    },
+    {
+      "_order": 3356,
+      "id": "source:f26c57a1f1f3570328ab6f2f",
+      "value": {
+        "label": "BSC verified pool ABI and source",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x500d4882938020e939a5666c1b4200873da7efd3?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T10:30:06.908160Z",
+        "location": "Sourcify chain 56 verified contract ABI/sources",
+        "excerpt": "Exact-match USDOBurnMintTokenPool exposes configured chain inventory and inbound/outbound limiter getters. Its verified bundled IRMN source defines global/subject isCursed getters and bytes16(uint128(chainSelector)) subject encoding; token binding and RMN proxy independently pinned."
+      }
+    },
+    {
+      "_order": 3357,
+      "id": "source:aae35ec156263f409e0976ef",
+      "value": {
+        "label": "BSC verified wrapper ABI and source",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x99C913B3cBDdCFC7eD49Ff19B00704286a4B3b6B?fields=abi,metadata,sources,deployment,proxyResolution",
+        "observedAt": "2026-10-11T10:30:06.235231Z",
+        "location": "Sourcify chain 56 verified contract ABI/sources",
+        "excerpt": "Exact-match cUSDO implementation exposes asset(), paused(), Paused/Unpaused and role/upgrade events. Current implementation independently pinned to this address."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1623,
+      "id": "surface:ea17f37a1e333716eb79a5f0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://openeden.com/news/",
+        "finding": "Retrieved bounded ten-article official announcement landing page, covering recent institutional products/integrations. Named cUSDO/USDO+BSC/BNB incident/exploit/pause indexed issuer search found no exact-control adverse announcement. This is not a complete archive search."
+      }
+    },
+    {
+      "_order": 1624,
+      "id": "surface:80ebb2bb1f26bf7ba9c82be0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All fields of all 1299 records searched for OpenEden/cUSDO/USDO/CCIP/Chainlink; zero exact issuer/asset/rail hits. Rekt exact-name search evaluated Tapioca USDO on a different issuer/contract; Chainlink public security disclosure panel retrieved without published advisories. Bounded search, not lifetime proof."
+      }
+    },
+    {
+      "_order": 1625,
+      "id": "surface:b0a31552351f7aa72633d47c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact BSC cUSDO/USDO/pool at block 127004001/hash 0x991147d27c213986c67e56b7a9f203c4d4d4800f4d6f570c02e01c9cce3b8969, timestamp 2026-10-11T10:30:28.000Z: wrapper and underlying paused=false; asset() and pool getToken() bind USDO 0x302e52aff9815b9d1682473dbfb9c74f9b750aa8. Independently pinned EIP1967 implementations equal verified sources. RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84 global, all-ones global and configured selector subjects 5009297550715157269/15971525489660198786 uncursed; USDO isBanned(wrapper/pool)=false. Each configured inbound/outbound bucket enabled with positive tokens/capacity/refill: inbound tokens=capacity=10500000000000000000000000, outbound=10000000000000000000000000, each rate=1160000000000000000000 raw units. Bounded exact wrapper/underlying/pool verified-ABI pause/ban/upgrade/role/ownership/router/chain/rate-limit filters over 126954002–127004001 inclusive (50000 blocks; 100 successful 500-block chunks per query; supplementary pool ConfigChanged/ChainConfigured query also completed across the same 50000 blocks) returned no matches. Empty log state is a successful bounded surface, not absence proof, lifetime census or whole-route liveness. Other-chain Base pause/restriction is not assigned to BSC; no holder-wide ban claim."
+      }
+    }
+  ]
+}

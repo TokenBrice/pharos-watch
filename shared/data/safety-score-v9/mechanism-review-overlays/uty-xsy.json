@@ -1,0 +1,140 @@
+{
+  "overlays": [
+    {
+      "_order": 171,
+      "assetId": "uty-xsy",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "XSY protocol mechanics (rules-driven strategy modules: long spot + short perpetual futures, on-chain lending, structured yield)",
+          "url": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics"
+        },
+        {
+          "label": "XSY risks (funding risk, exchange liquidation risk with minimal-leverage claim, OES custody via Ceffu and Copper Clearloop with segregated bankruptcy-remote accounts and daily PnL settlement)",
+          "url": "https://xsy-1.gitbook.io/xsy-main/risks"
+        },
+        {
+          "label": "YieldPoint core flows (USDC deposit swept to custodian wallet; 7-day async redemption via WithdrawalRequest from the on-chain buffer; yUTY instant hub redemption)",
+          "url": "https://docs.yieldpoint.io/protocol/architecture/flows"
+        },
+        {
+          "label": "XSY Accountable reserve dashboard",
+          "url": "https://accountable.xsy.fi/"
+        },
+        {
+          "label": "Accountable XSY reserve API read 2026-07-20 (data as of 2026-07-10/11: collateralization 1.097498, reserves $15,956,742.16 vs supply $14,539,200.85, venue split, insurance_fund 0, basis_trades ETH)",
+          "url": "https://cache.accountable.capital/dashboard/xsy"
+        }
+      ],
+      "notes": "Historical Accountable observation retained at its original 2026-07-20 review start: snapshot 2026-07-11T06:25:13Z, latest timeline point 2026-07-10, reserves $15,956,742.16 and supply $14,539,200.85. reserveToSupplyRatio 1.097498 is a historical solvency diagnostic only. Source-scoped correction (primary sources reopened 2026-10-20): withdraw hedgeCoverageRatio=1 because a delta-neutral strategy policy is not an observed all-venue hedge measurement; withdraw marginBufferPct=9.749788 because reserve excess is not posted margin minus maintenance requirements; withdraw lossAbsorptionShare=0.097498 because the same reserve excess is not independently committed first-loss capital. Current issuer mechanics describe optional strategy modules, not a complete current position roster. The Accountable dashboard supplies aggregate reserves/liabilities and location buckets, not hedge notionals, venue margin requirements or an enforceable loss waterfall. insurance_fund=0 does not make all reserve surplus funded first-loss support. Historical venue shares and all component quality reviews retain their original pins and are not renewed by this correction.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The cited strategy policy pairs long spot and short derivatives but publishes no complete current spot/derivative notionals or delta-adjusted all-venue denominator. A policy target cannot be entered as an observed ratio of 1.",
+          "sourceUrl": "https://xsy-1.gitbook.io/xsy-main/protocol-mechanics"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The cited Accountable reserves/supply ratio measures aggregate solvency, not posted venue margin, maintenance requirements or excess margin headroom. The previously derived 9.749788 percent is not this metric.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/xsy"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Aggregate reserves above supply do not establish independently funded first-loss capital or its legally committed coverage. The cited risk disclosure and dashboard do not establish a complete funded loss waterfall; no positive share or zero is inferred.",
+          "sourceUrl": "https://xsy-1.gitbook.io/xsy-main/risks"
+        }
+      },
+      "analogousMetrics": {
+        "reserveToSupplyRatio": 1.097498
+      },
+      "venueShares": [
+        {
+          "venueKey": "base-onchain",
+          "share": 0.519748,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "base"
+            }
+          ]
+        },
+        {
+          "venueKey": "copper-clearloop",
+          "share": 0.199467,
+          "failureDomains": [
+            {
+              "kind": "reserve-custodian",
+              "key": "copper"
+            }
+          ]
+        },
+        {
+          "venueKey": "avalanche-onchain",
+          "share": 0.165962,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "avalanche"
+            }
+          ]
+        },
+        {
+          "venueKey": "katana-onchain",
+          "share": 0.114567,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "katana"
+            }
+          ]
+        },
+        {
+          "venueKey": "ethereum-onchain",
+          "share": 0.000234,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "ethereum"
+            }
+          ]
+        },
+        {
+          "venueKey": "hyperliquid",
+          "share": 0.000019,
+          "failureDomains": [
+            {
+              "kind": "dex-protocol",
+              "key": "hyperliquid"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

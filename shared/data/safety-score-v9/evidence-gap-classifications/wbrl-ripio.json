@@ -1,0 +1,341 @@
+{
+  "entries": [
+    {
+      "_order": 279,
+      "id": "uw-wbrl-ripio-2fc604956b1fa3c9",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R94)",
+      "sourcesRefs": [
+        "source:7c7333ca565dacf834ac8ae5",
+        "source:3de1892a49885a7b10471943",
+        "source:f6ac949c781aeecde74d0b8e",
+        "source:6a6684ac066bbcac91fc3407"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:3cc9829183470996319d6870",
+        "surface:28976faea1b84c21cf51b751",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:11998514971e53b496773dfb",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:63482a8055889d0213e4caac",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:fb7803bdad7629a7d031c6ff",
+        "surface:496361bc00055b37b328ac24",
+        "surface:a67a62250a2ff141438c04ef"
+      ],
+      "rationale": "For each named wFIAT asset, no documented recurring whole-supply liability-to-fiat-backing reconciliation cadence, common clock, process operator and complete scope was found. The whitepaper claims strict internal processes and optional attestations; March/June report endpoints are historical snapshots, not evidence of every intervening period or a defined recurring regime. June certificates for wBRL/wMXN/wCOP/wCLP were read individually; wCLP has contradictory currency/date text. Exchange custody PoR, bridge counters and ERC20 supply are not this datum. Explicit unknown scalars are preserved."
+    },
+    {
+      "_order": 714,
+      "id": "uw-wbrl-ripio-201ba3fe97eb374c",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:46:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R07)",
+      "sourcesRefs": [
+        "source:34c4832af6155fe8d9610ec0",
+        "source:35479983091f8b4e2bb7db3b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:11998514971e53b496773dfb",
+        "surface:bccec181dac8979c230228f1",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:169aeb66757feffed0693a2a"
+      ],
+      "rationale": "No current whole-asset reserve composition/denominator is publicly disclosed for these four assets. Wave 2 re-fetched the issuer archive/product/Celo announcement and searched for newer reports; the latest archive remains June 30. Wave-1 individually read June certificates and legal/whitepaper surfaces are reused. Those AUP snapshots are outside the 38-day admission window and cannot enter named-attestor admission. Token supply/bridge logs disclose liabilities, not today's offchain reserve book; no date bump, normalization or assurance relabel is warranted."
+    },
+    {
+      "_order": 1438,
+      "id": "l72-wbrl-ripio-current-assurance-nondisclosure-20261010",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:34:31Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L72WBRL)",
+      "sourcesRefs": [
+        "source:a04a2d13dadf9e8e4148bebd",
+        "source:4047cdf61822427e41241c7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:161c0edd9be4541a63c0df3c",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The successfully retrieved official attestation index currently links the wBRL June 30, 2026 certification signed July 28, 2026, and no newer report for this token. The linked primary PDF corroborates that exact reserve/liability checkpoint. The June 30 checkpoint is older than the active 100-day assurance-report budget; no current dated independent reconciliation is disclosed on the reviewed issuer index or local-stablecoins page. This classifies the missing current assurance datum, not the historical report itself. Historical report dates, method and reconciliation remain intact; no quality override or evidence refresh is authored."
+    },
+    {
+      "_order": 2215,
+      "id": "wbrl-ripio-offchain-issuer-exit-cost-20261124",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:wbrl-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:c1c50d3330a5b6010ad75ecf",
+        "source:d7b753b3548e26fce6008786"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:cc70e8e982fb27e0201c2c83",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "No numeric redemption fee schedule or all-in cost ceiling is publicly disclosed for Ripio wBRL. The official wFIAT Whitepaper v1.0 (October 2025, p. 3) expressly states that 'a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right)'; generic marketing on ripio.com/en/wfiat ('no hidden fees') and ripio.com/en/cryptocurrencies/wbrl publishes no fee tariff, and Ripio Brasil wallet terms (terms.ripio.com/br/wallet) specify only platform-displayed commissions changeable at Ripio's sole discretion at any time."
+    },
+    {
+      "_order": 2216,
+      "id": "wbrl-ripio-offchain-issuer-exit-settlement-20261124",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:wbrl-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:670ef62cb2ac62adca8ef31b",
+        "source:80fa593d30c09d4d2382779f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:cc70e8e982fb27e0201c2c83",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "No contractual settlement timeline or maximum completed bank-credit SLA is publicly disclosed for Ripio wBRL. While ripio.com/en/wfiat contains marketing prose ('No delays'), the official wFIAT Whitepaper v1.0 (October 2025, pp. 2-3) explicitly disclaims any holder redemption right ('there is no \"redemption\" right') and states tokens are burned only 'when deemed necessary by the issuer'; neither ripio.com/en/cryptocurrencies/wbrl nor Ripio Brasil wallet terms (terms.ripio.com/br/wallet) publishes any wBRL-to-BRL redemption completion deadline."
+    },
+    {
+      "_order": 2217,
+      "id": "wbrl-ripio-offchain-issuer-exit-output-20261124",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:wbrl-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:a0a3ea3ba64b363d32bf8323",
+        "source:48337ed74a6acf952626db0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:cc70e8e982fb27e0201c2c83",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "No contractual holder redemption payout asset, rail, or same-notional valuation obligation is publicly established for Ripio wBRL. Although marketing pages describe 1:1 BRL pegging and generic wFIAT burn-to-bank flows, the official wFIAT Whitepaper v1.0 (October 2025, p. 3) expressly states that wFIAT tokens 'are not e-money in any jurisdiction, and a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right)', and Ripio Brasil wallet terms (terms.ripio.com/br/wallet) contain no wBRL-specific redemption output commitment."
+    },
+    {
+      "_order": 2218,
+      "id": "wbrl-ripio-offchain-issuer-exit-capacity-20261124",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:wbrl-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:3b1574a19418a7186b0f5af2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:cc70e8e982fb27e0201c2c83",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "No committed or executable redemption capacity bound is publicly disclosed for Ripio wBRL. The official wFIAT Whitepaper v1.0 (October 2025, pp. 2-3) states that tokens are burned only 'when deemed necessary by the issuer' and explicitly disclaims any holder redemption right against the issuer; neither ripio.com/en/wfiat, ripio.com/en/cryptocurrencies/wbrl, nor terms.ripio.com/br/wallet publishes an executable wBRL redemption liquidity pool or daily redemption capacity ceiling."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1683,
+      "id": "source:a04a2d13dadf9e8e4148bebd",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": null,
+        "location": "wBRL attestation listing",
+        "excerpt": "wBRL Attestation: June 2026; 30/06/2026",
+        "assertion": "The current issuer attestation index publishes the June checkpoint and does not list a later report for this token."
+      }
+    },
+    {
+      "_order": 1684,
+      "id": "source:4047cdf61822427e41241c7b",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wBRL%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-10T23:34:31Z",
+        "datumAsOf": "2026-06-30",
+        "location": "PDF pages 1-2; engagement period and signature",
+        "excerpt": "As of 06.30.2026; Autonomous City of Buenos Aires, 07/28/2026",
+        "assertion": "The linked certification is historical reserve-to-liability evidence, not a current checkpoint."
+      }
+    },
+    {
+      "_order": 3146,
+      "id": "source:c1c50d3330a5b6010ad75ecf",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "wFIAT Whitepaper v1.0 (October 2025) — Technical architecture (page 3)",
+        "excerpt": "No e-money or deposits: As pure ERC20 stablecoins, wFIAT stablecoins do not represent user deposits, they are not e-money in any jurisdiction, and a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right).",
+        "assertion": "Official wFIAT Whitepaper disclaims any holder redemption right against the issuer and publishes no redemption fee schedule."
+      }
+    },
+    {
+      "_order": 3147,
+      "id": "source:d7b753b3548e26fce6008786",
+      "value": {
+        "url": "https://terms.ripio.com/br/wallet",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Ripio Brasil Wallet Terms and Conditions — Comissões (Swap / OTC / Pagamentos)",
+        "excerpt": "O Usuário compromete-se a pagar à Ripio as comissões informadas na Plataforma. As Comissões poderão, a critério da Ripio, ser atualizadas a qualquer momento ... A Ripio perceberá uma comissão pela execução de cada Ordem OTC, a qual será informada ao Usuário previamente a cada execução.",
+        "assertion": "Ripio Brazil wallet terms publish no fixed wBRL redemption fee schedule and reserve unilateral updates to platform-displayed commissions at any time."
+      }
+    },
+    {
+      "_order": 3148,
+      "id": "source:670ef62cb2ac62adca8ef31b",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "wFIAT Whitepaper v1.0 (October 2025) — Economic model & Technical architecture (pages 2-3)",
+        "excerpt": "Conversely, tokens are burned when deemed necessary by the issuer, such as in cases when market liquidity is withdrawn. ... a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right).",
+        "assertion": "Official wFIAT Whitepaper states tokens are burned only when deemed necessary by the issuer and holders have no redemption right, publishing no settlement deadline or bank-credit SLA."
+      }
+    },
+    {
+      "_order": 3149,
+      "id": "source:80fa593d30c09d4d2382779f",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Ripio wFIAT — 'How it works' step 4",
+        "excerpt": "4 Redeem whenever you want: Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
+        "assertion": "Marketing copy claims 'No delays' for platform B2B/API flows without publishing any contractual maximum settlement duration, banking cutoff, or legally binding SLA."
+      }
+    },
+    {
+      "_order": 3150,
+      "id": "source:a0a3ea3ba64b363d32bf8323",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "wFIAT Whitepaper v1.0 (October 2025) — Technical architecture (page 3)",
+        "excerpt": "No e-money or deposits: As pure ERC20 stablecoins, wFIAT stablecoins do not represent user deposits, they are not e-money in any jurisdiction, and a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right).",
+        "assertion": "Official wFIAT Whitepaper explicitly states token holders have no claim to funds or redemption output from the issuer and can only sell wBRL in the market."
+      }
+    },
+    {
+      "_order": 3151,
+      "id": "source:48337ed74a6acf952626db0e",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptocurrencies/wbrl",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "Ripio wBRL product page — 'How to buy wBRL'",
+        "excerpt": "03 Buy WBRL: Save, hold, make them surrender, send crypto or withdraw your funds whenever you want.",
+        "assertion": "wBRL product page describes generic Ripio Wallet trading/conversion without specifying a contractual issuer-bound BRL payout obligation or same-notional output valuation."
+      }
+    },
+    {
+      "_order": 3152,
+      "id": "source:3b1574a19418a7186b0f5af2",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": "2025-10-01",
+        "location": "wFIAT Whitepaper v1.0 (October 2025) — Economic model & collateralization (pages 2-3)",
+        "excerpt": "New tokens are minted by the issuer only upon sufficient collateralization. Conversely, tokens are burned when deemed necessary by the issuer, such as in cases when market liquidity is withdrawn. ... a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no \"redemption\" right).",
+        "assertion": "Official wFIAT Whitepaper states burning is discretionary to the issuer and holders hold no redemption claim, publishing no committed executable redemption capacity or liquidity facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2884,
+      "id": "surface:161c0edd9be4541a63c0df3c",
+      "value": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wBRL%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+    },
+    {
+      "_order": 3763,
+      "id": "surface:cc70e8e982fb27e0201c2c83",
+      "value": "https://www.ripio.com/en/cryptocurrencies/wbrl"
+    }
+  ]
+}

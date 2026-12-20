@@ -1,0 +1,737 @@
+{
+  "entries": [
+    {
+      "_order": 557,
+      "id": "uw-brlv-crown-1af5f7bcdee2bda7",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ad982851599cb9933188f3d5",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:0ab3147ab9f65271029d3ad4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:05c5b7c257ef56f2b9d02ece",
+        "surface:b949b5fbeac1320d786b53ad",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:e5b64615353c52c630fa29d4",
+        "surface:b54105327a66434599d3963b"
+      ],
+      "rationale": "Exact maturityDaysMax and liquidation horizon for the two Treasury/ETF slices remain undisclosed. The latest report only itemizes asset classes and values; terms and whitepaper disclose reserve assets and illiquidity risk, not slice-wide contractual maxima. T+3 holder bank payout is not a reserve liquidation bound."
+    },
+    {
+      "_order": 558,
+      "id": "uw-brlv-crown-1787296a2cde6813",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ad982851599cb9933188f3d5",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:0ab3147ab9f65271029d3ad4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:05c5b7c257ef56f2b9d02ece",
+        "surface:b949b5fbeac1320d786b53ad",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:e5b64615353c52c630fa29d4",
+        "surface:b54105327a66434599d3963b"
+      ],
+      "rationale": "Exact maturityDaysMax and liquidation horizon for the two Treasury/ETF slices remain undisclosed. The latest report only itemizes asset classes and values; terms and whitepaper disclose reserve assets and illiquidity risk, not slice-wide contractual maxima. T+3 holder bank payout is not a reserve liquidation bound."
+    },
+    {
+      "_order": 559,
+      "id": "uw-brlv-crown-f819331ee5dce6c5",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e9dad50bdff131a3c8c00d85",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:0ab3147ab9f65271029d3ad4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:05c5b7c257ef56f2b9d02ece",
+        "surface:b949b5fbeac1320d786b53ad",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:e5b64615353c52c630fa29d4",
+        "surface:b54105327a66434599d3963b"
+      ],
+      "rationale": "Exact maturityDaysMax and liquidation horizon for the two Treasury/ETF slices remain undisclosed. The latest report only itemizes asset classes and values; terms and whitepaper disclose reserve assets and illiquidity risk, not slice-wide contractual maxima. T+3 holder bank payout is not a reserve liquidation bound."
+    },
+    {
+      "_order": 560,
+      "id": "uw-brlv-crown-1f986e8778ad6025",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e9dad50bdff131a3c8c00d85",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:0ab3147ab9f65271029d3ad4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:05c5b7c257ef56f2b9d02ece",
+        "surface:b949b5fbeac1320d786b53ad",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:e5b64615353c52c630fa29d4",
+        "surface:b54105327a66434599d3963b"
+      ],
+      "rationale": "Exact maturityDaysMax and liquidation horizon for the two Treasury/ETF slices remain undisclosed. The latest report only itemizes asset classes and values; terms and whitepaper disclose reserve assets and illiquidity risk, not slice-wide contractual maxima. T+3 holder bank payout is not a reserve liquidation bound."
+    },
+    {
+      "_order": 561,
+      "id": "uw-brlv-crown-9aaa94c607aba6e2",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:brlv-crown:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:00:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R61)",
+      "sourcesRefs": [
+        "source:b6b8da05d051f01d157098f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:05c5b7c257ef56f2b9d02ece",
+        "surface:b949b5fbeac1320d786b53ad",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:e5b64615353c52c630fa29d4",
+        "surface:b54105327a66434599d3963b",
+        "surface:46bda7777549daebb33152d2"
+      ],
+      "rationale": "Exact same-notional total redemption cost is undisclosed: terms permit max(fixed minimum, market-variable fee), payable under the platform tariff, without numerical parameters. The official linked public tariff resolves to 404; docs and current public reserve/terms archive supply no alternate numeric schedule. This is missing issuer tariff data, not an unsupported calculable public formula."
+    },
+    {
+      "_order": 1016,
+      "id": "uw-brlv-crown-bd82dc32b1e5f030",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:32644fe59a054d3e16de:path:implementation-upgrade",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1017,
+      "id": "uw-brlv-crown-dbb4d620bcdf820f",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:534a410982e1157ec9d8:path:implementation-upgrade",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1018,
+      "id": "uw-brlv-crown-55022f9f3de4fbe8",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:62ef9d0f4f0d7ed45b1f:path:native-mint",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1019,
+      "id": "uw-brlv-crown-ad6d0ee1d49beb25",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:62ef9d0f4f0d7ed45b1f:path:signed-or-self-gasless-execution",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1020,
+      "id": "uw-brlv-crown-b9046b44e6bf5ba7",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:893a7e196b1c297efba7:path:authorized-canonical-rewards",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1021,
+      "id": "uw-brlv-crown-df3b2deeb8fe6e02",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:893a7e196b1c297efba7:path:authorized-rewards-pause",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1022,
+      "id": "uw-brlv-crown-1905b58157e4d8ff",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:893a7e196b1c297efba7:path:implementation-upgrade",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1023,
+      "id": "uw-brlv-crown-55c454c4d4e6bb17",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:893a7e196b1c297efba7:path:role-management",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1024,
+      "id": "uw-brlv-crown-49fbdac3767f995a",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:95831d07d78f64cb767f:path:authorized-native-actions",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1025,
+      "id": "uw-brlv-crown-115b954fbf079849",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:95831d07d78f64cb767f:path:implementation-upgrade",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1026,
+      "id": "uw-brlv-crown-d7b67011e5a4373b",
+      "assetId": "brlv-crown",
+      "scope": {
+        "componentKey": "control:mint-meta:brlv-crown:95831d07d78f64cb767f:path:role-management",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:35:54Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K03)",
+      "sourcesRefs": [
+        "source:b37151ac97070667f7e7478e",
+        "source:550fe64251af8a78509bf221"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:235644927eb3f184e8238d57",
+        "surface:d62cfbd9a328b25af9d0f2cf",
+        "surface:b54105327a66434599d3963b",
+        "surface:5783e33159472f0a0b2dd239",
+        "surface:8dffe6c061a53499e533a046",
+        "surface:3629a4f935251c0fff1ae192",
+        "surface:67af76b9e0f2496262a694d3",
+        "surface:d43f3d2dcd9bae8eeb361429"
+      ],
+      "rationale": "No primary disclosure binds custody or approval policy to Base controllers 0x239d4a24efa36a8987b86184c080ace26b3a8968, 0x8e7e9b5f0a5fab0be8adc71dad483dff45d719ea, 0xcdfc7264f7eda78c1e4368a5f291e6a16738cb5a, 0x548634f237eae194f5e20982c9819d917fe17f04 or 0x7ecf4c03e7115a66c86ac9745cf0a8b903e3411f. Fireblocks platform custody and client RSA/JWT keys do not establish these issuance/rewards/admin keys' MPC/HSM coverage, signer independence or approval policy. One shared C covers their eleven custody factors, not authority semantics."
+    },
+    {
+      "_order": 1141,
+      "id": "campaign-20261009-lane12-brlv-settlement",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brlv-crown:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:45Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane12Anemoy)",
+      "sourcesRefs": [
+        "source:b3f045b972200441319e5671",
+        "source:53829482aa08ff34e8837b36",
+        "source:3abff8779f7ae034534a62e8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c74ec4d361cbdbbade59e5de",
+        "surface:3279cda197f4b634ead2d868"
+      ],
+      "rationale": "Section III.A supplies cutoff-dependent T+1/T+2/T+3 business-day targets subject to banking constraints and reserve liquidation; instant redemption is subject to limits and available funds and falls back to standard redemption. Section IV.D permits a justified/regulatory delay and a fifteen-business-day uncured-default process, not guaranteed end-to-end receipt. No unconditional maximum for final holder settlement was established. Existing businessDayTerms already retain target/conditional semantics; do not turn three business days into calendar seconds or upgrade assurance."
+    },
+    {
+      "_order": 1998,
+      "id": "xnd-20261106-brlv-crown-capacity",
+      "assetId": "brlv-crown",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:brlv-crown:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:55Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:bb963076e9726cc0b9bd45f9",
+        "source:96948e5e39390a9df1e3fc75"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c74ec4d361cbdbbade59e5de",
+        "surface:8e7c15269f3ea9c25bc84fec"
+      ],
+      "rationale": "Crown documents BRLV burn, reserve liquidation and BRL bank payout. The instant rail has unquantified daily account limits and funding conditions; standard settlement is expressly targeted and subject to commercially reasonable efforts and banking/liquidation conditions. No executable amount, quantified facility size or committed completed-payout deadline is published in the reviewed materials. Reserves, legal reserve rights and 24/7 marketing are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 604,
+      "id": "source:0ab3147ab9f65271029d3ad4",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf",
+        "observedAt": "2026-10-03T22:57:48Z",
+        "datumAsOf": "2026-09-30",
+        "location": "September 2026 PoR, p.1, section 3 reserve composition",
+        "excerpt": "Brazilian Treasury Bonds -|R$ 211.011.738,24 55.82%|",
+        "assertion": "The dated itemized schedule publishes Treasury/ETF values but no instrument IDs, maximum remaining maturities or hard liquidation horizons."
+      }
+    },
+    {
+      "_order": 605,
+      "id": "source:b6b8da05d051f01d157098f3",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf",
+        "observedAt": "2026-10-03T22:57:49Z",
+        "datumAsOf": "2026-09-18",
+        "location": "p.7, standard redemption fee clause",
+        "excerpt": "valor mínimo fixo ou taxa variável de mercado, o que for maior",
+        "assertion": "The fee structure is disclosed, but neither numeric minimum nor variable-rate parameters nor all-in same-notional cap is public."
+      }
+    },
+    {
+      "_order": 1072,
+      "id": "source:b37151ac97070667f7e7478e",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf",
+        "observedAt": "2026-10-05T12:35:54Z",
+        "datumAsOf": "2026-09-18",
+        "location": "Section VI, page 13, Fireblocks entry",
+        "excerpt": "Fireblocks, Inc.",
+        "assertion": "Names Fireblocks as Crown's virtual-asset custody infrastructure supplier, but binds no issuance, reward, role-admin or upgrade controller address to an MPC/HSM or signing policy."
+      }
+    },
+    {
+      "_order": 1073,
+      "id": "source:550fe64251af8a78509bf221",
+      "value": {
+        "url": "https://www.crown-brlv.com/",
+        "observedAt": "2026-10-05T12:35:54Z",
+        "datumAsOf": null,
+        "location": "Reserve custody and regulatory FAQs",
+        "excerpt": "As reservas são custodiadas em instituições financeiras reguladas pelo Banco Central do Brasil.",
+        "assertion": "Reserve-asset custody disclosure is not disclosure of the five identified Base controller keys."
+      }
+    },
+    {
+      "_order": 1171,
+      "id": "source:b3f045b972200441319e5671",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_ENG_aa655faffc.pdf",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": "2026-09-18",
+        "location": "Section III.A, page 6",
+        "excerpt": "The Issuer will use commercially reasonable efforts to meet these targets, but final settlement may take up to three (3) Business Days (T+3) depending on banking constraints and the liquidation of underlying Reserve Assets.",
+        "assertion": "The schedule is expressly targeted and conditional, not an unconditional final-receipt guarantee."
+      }
+    },
+    {
+      "_order": 1172,
+      "id": "source:53829482aa08ff34e8837b36",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_ENG_aa655faffc.pdf",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": "2026-09-18",
+        "location": "Section IV.D, page 9",
+        "excerpt": "without a recognized justifiable or regulatory cause; If such default remains uncured for fifteen (15) Business Days",
+        "assertion": "Default enforcement does not establish guaranteed settlement within the target horizon."
+      }
+    },
+    {
+      "_order": 1173,
+      "id": "source:3abff8779f7ae034534a62e8",
+      "value": {
+        "url": "https://docs.crown-brlv.com/whitepaper.md",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": null,
+        "location": "5.4 Redemption / 5.5 Instant Subscriptions & Redemptions",
+        "excerpt": "Proceeds are transferred to the client's bank account.",
+        "assertion": "Process and instant service description does not supply a guaranteed final-receipt deadline."
+      }
+    },
+    {
+      "_order": 2719,
+      "id": "source:bb963076e9726cc0b9bd45f9",
+      "value": {
+        "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_ENG_aa655faffc.pdf",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": "2026-09-18",
+        "location": "Section III.A, Minting and Redemption of BRLV, page 6",
+        "excerpt": "Instant Redemption is subject to daily limits per account",
+        "assertion": "The terms do not quantify the instant limits and condition instant processing on available Guarantor funds; standard T+1/T+2/T+3 timing is targeted and uses commercially reasonable efforts."
+      }
+    },
+    {
+      "_order": 2720,
+      "id": "source:96948e5e39390a9df1e3fc75",
+      "value": {
+        "url": "https://crown-2b36dce9.mintlify.app/whitepaper",
+        "observedAt": "2026-11-06T19:14:55Z",
+        "datumAsOf": null,
+        "location": "5.4 Redemption; 5.5 Instant Subscriptions & Redemptions; last update March 2026",
+        "excerpt": "Proceeds are transferred to the client’s bank account.",
+        "assertion": "The exact BRLV whitepaper describes burn, reserve-asset liquidation and bank payout; its instant-conversion marketing gives no amount allocation or committed completion bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1600,
+      "id": "surface:05c5b7c257ef56f2b9d02ece",
+      "value": "https://www.crown-brlv.com/en/transparency"
+    },
+    {
+      "_order": 1601,
+      "id": "surface:b949b5fbeac1320d786b53ad",
+      "value": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf"
+    },
+    {
+      "_order": 1602,
+      "id": "surface:8dffe6c061a53499e533a046",
+      "value": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+    },
+    {
+      "_order": 1603,
+      "id": "surface:e5b64615353c52c630fa29d4",
+      "value": "https://docs.crown-brlv.com/whitepaper"
+    },
+    {
+      "_order": 1604,
+      "id": "surface:b54105327a66434599d3963b",
+      "value": "https://docs.crown-brlv.com/llms.txt"
+    },
+    {
+      "_order": 1605,
+      "id": "surface:46bda7777549daebb33152d2",
+      "value": "https://www.crown-brlv.com/taxas"
+    },
+    {
+      "_order": 2584,
+      "id": "surface:235644927eb3f184e8238d57",
+      "value": "https://www.crown-brlv.com/"
+    },
+    {
+      "_order": 2585,
+      "id": "surface:d62cfbd9a328b25af9d0f2cf",
+      "value": "https://www.crown-brlv.com/en/transparency/"
+    },
+    {
+      "_order": 2586,
+      "id": "surface:5783e33159472f0a0b2dd239",
+      "value": "https://docs.crown-brlv.com/guides/authentication.md"
+    },
+    {
+      "_order": 2587,
+      "id": "surface:3629a4f935251c0fff1ae192",
+      "value": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_5_2026_79d38795ea.pdf"
+    },
+    {
+      "_order": 2588,
+      "id": "surface:67af76b9e0f2496262a694d3",
+      "value": "https://www.bcb.gov.br/"
+    },
+    {
+      "_order": 2589,
+      "id": "surface:d43f3d2dcd9bae8eeb361429",
+      "value": "https://fireblocks.com/"
+    },
+    {
+      "_order": 2664,
+      "id": "surface:c74ec4d361cbdbbade59e5de",
+      "value": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_ENG_aa655faffc.pdf"
+    },
+    {
+      "_order": 2665,
+      "id": "surface:3279cda197f4b634ead2d868",
+      "value": "https://docs.crown-brlv.com/whitepaper.md"
+    },
+    {
+      "_order": 3491,
+      "id": "surface:8e7c15269f3ea9c25bc84fec",
+      "value": "https://crown-2b36dce9.mintlify.app/whitepaper"
+    }
+  ]
+}

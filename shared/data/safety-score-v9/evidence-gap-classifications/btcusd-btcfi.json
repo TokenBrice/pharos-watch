@@ -1,0 +1,293 @@
+{
+  "entries": [
+    {
+      "_order": 787,
+      "id": "uw-btcusd-btcfi-5464f6a09c3d531e",
+      "assetId": "btcusd-btcfi",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:59:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R42)",
+      "sourcesRefs": [
+        "source:33cd23b5e44ca483f6a405fb",
+        "source:014b50e7a300d34870acd77b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:19caa86d661db0b706756729",
+        "surface:8f44fe491ac512799f297b07",
+        "surface:8d32ea4261d33da6379ca710",
+        "surface:775ce17a724b52ddab2bcaa2",
+        "surface:d3d552fc8f558675d13b3d85",
+        "surface:3cb96ccb4ab0a96d1406e380",
+        "surface:5c8838c665f6266c8b490845",
+        "surface:cf8bd3667dfdea3449fa5595",
+        "surface:182f8d02b84dd3eeb9afd643"
+      ],
+      "rationale": "BTCFi publishes collateralized user borrowing, repayment and market balances but no dated whole-supply reconciliation procedure/cadence covering arbitrary authorized minting, all chains, bridged/in-flight liabilities and every collateral handler. Public handler runtime is unverified and the collateral handler census omits handler 5. The LTV rule, security claims and API debt amount are not substituted for whole-supply reconciliation; unknown remains the scalar value."
+    },
+    {
+      "_order": 1435,
+      "id": "campaign-L69ReUSD-btcfi-jpyc-liquidity",
+      "assetId": "btcusd-btcfi",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4ccc1bf9371ca8934946ebd8",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-10T23:34:20Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L69ReUSD)",
+      "sourcesRefs": [
+        "source:87004015edf8518b47e447a5",
+        "source:c0f1970945d6b1d3ae2fcff7",
+        "source:5254f0ea8b02a195c5fe1022"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:ee153ae38fcc9e2b688b577a",
+        "surface:5c8838c665f6266c8b490845",
+        "surface:775ce17a724b52ddab2bcaa2",
+        "surface:3cb96ccb4ab0a96d1406e380",
+        "surface:9bdc76ccb63aaadfc2d394f3"
+      ],
+      "rationale": "The exact technical Unified JPYC identity is already independently reviewed and corroborated by current official bridge pairs. Retrieved primary BTCFi docs and APIs publish neither a binding full-position conversion/redemption bound nor USD realization timing for this collateral. Historical prepayment terms cannot supply a newer JPYC redemption SLA or resolve rights for the exact bridged address. Retain liquidityHorizon unknown; the finding is scoped researched nondisclosure, not a measured liquidity loss or a fabricated seven-day bound."
+    },
+    {
+      "_order": 1680,
+      "id": "rs006-btcusd-deployment-controls-20261030",
+      "assetId": "btcusd-btcfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:21Z",
+      "reviewer": "RS2-006 research sprint 2026-10-30 (safety-gap batch 2)",
+      "sourcesRefs": [
+        "source:1e37c3cd4237c2cc1d4f463f",
+        "source:61887192e87eb121d12f9469",
+        "source:7e71647038d53d9d60cb9f24",
+        "source:4cd0c685063a0894accf2164",
+        "source:8d658ae1e832682a413d4e5f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:775ce17a724b52ddab2bcaa2",
+        "surface:2d5f6df914345cbb73d9e7a8",
+        "surface:d3d552fc8f558675d13b3d85",
+        "surface:236514687ea380b6bce2c5a8",
+        "surface:a0d9eeb1723aab1197ff53bc"
+      ],
+      "rationale": "The BtcUSD control inventory stays bounded by undisclosed issuer control semantics. BTCFi's documentation index publishes only user guides and an FAQ: no authority roster, signer set, threshold, timelock, cap-raise process or upgrade-approval rule. Both relevant Bifrost contracts are unverified on the issuer's explorer (the token 0x6906ccda405926fc3f04240187dd4fad5df6d555 and the CDP handler 0x682143652b6e305730dd12b0dc7c38d5048fb647, is_verified=false), so neither the token's privileged entrypoints nor the handler's selector/initialization surface is published as source. The reviewed on-chain facts are retained unchanged: token owner/default-admin EOA 0xa4247099c1462f9d9121a1809d001c1a6cc70dd5, handler owner 0xf357a08c8d4a385cebddb517a44b210a0f6b3393, the keccak(\"Minter\") role grant, a proxied handler whose delegated target is replaceable without timelock, and the Base bridge representation. No quorum, key-custody, safe-authority or incident-absence claim is made, and this entry does not close the economic-loss or material-supply facts."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 859,
+      "id": "source:33cd23b5e44ca483f6a405fb",
+      "value": {
+        "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/dashboard/3.-mint-btcusd.md",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "Mint BtcUSD",
+        "excerpt": "You can mint up to a maximum of 50% of your held collateral assets, with a 5.5% loan interest applied.",
+        "assertion": "Documents borrower LTV, not a complete issuer supply-to-backing reconciliation procedure or cadence."
+      }
+    },
+    {
+      "_order": 860,
+      "id": "source:014b50e7a300d34870acd77b",
+      "value": {
+        "url": "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "BtcUSD handler 2",
+        "excerpt": "\"symbol\": \"BtcUSD\"",
+        "assertion": "Discloses token-handler identities but omits positive collateral handler 5; not a full all-path reconciliation."
+      }
+    },
+    {
+      "_order": 1675,
+      "id": "source:87004015edf8518b47e447a5",
+      "value": {
+        "url": "https://www.btcfi.one/api/getAvailablePairs?isTestnet=false",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "pairs: JPYC chain 3068 to Ethereum/Polygon and reverse",
+        "excerpt": "Bifrost JPYC 0x84122a4a75bfe65ef455dba5f6d43d61359ca77e pairs with Ethereum/Polygon 0xe7c3d8c9a439fede00d2600032d5db0be71c3c29; zero quoted JPYC bridge fee.",
+        "assertion": "Official technical pair identity is established. The API publishes per-transfer amount limits and fees but no legal fiat redemption mandate, whole-position USD conversion capacity or maximum realization time. Zero bridge fees do not establish immediate USD liquidity."
+      }
+    },
+    {
+      "_order": 1676,
+      "id": "source:c0f1970945d6b1d3ae2fcff7",
+      "value": {
+        "url": "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": null,
+        "location": "token_handler_id 5",
+        "excerpt": "handler 5 deposit_amount: 192805379.6; token_price: 0.00631638; deposit_value: 1217832.043597848.",
+        "assertion": "The issuer's market API reports a collateral valuation and amount, not executable liquidation proceeds, a USD realization SLA or whole-position redemption capacity. This observation does not refresh historical sidecar reserve weights."
+      }
+    },
+    {
+      "_order": 1677,
+      "id": "source:5254f0ea8b02a195c5fe1022",
+      "value": {
+        "url": "https://www.jpyc.jp/white-paper-en.pdf",
+        "observedAt": "2026-10-10T23:34:20Z",
+        "datumAsOf": "2021-01-26",
+        "location": "Sections 2.2, 2.3, 3.3, 7.1; Supplementary Provisions",
+        "excerpt": "JPYC is a Prepaid Payment Instrument for Own Business; goods can be purchased by proxy; external DeFi services are used at the holder's own risk. Prepared and released January 26, 2021.",
+        "assertion": "Historical JPYC Prepaid terms must not be conflated with newer redeemable JPYC. The paper establishes neither exact-address redemption rights for the held Bifrost representation nor a guaranteed USD realization horizon."
+      }
+    },
+    {
+      "_order": 2363,
+      "id": "source:1e37c3cd4237c2cc1d4f463f",
+      "value": {
+        "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/llms.txt",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "BTCFi documentation index",
+        "excerpt": "Index lists About BTCFi, five dashboard guides (connect wallet, deposit BTC, mint BtcUSD, repay BtcUSD, withdraw BTC), Everdex/BiFi earn guides and an FAQ; no contract, security, authority, key-management or upgrade page is listed",
+        "assertion": "BTCFi's complete documentation index publishes no control roster, approval policy, threshold, timelock or upgrade process."
+      }
+    },
+    {
+      "_order": 2364,
+      "id": "source:61887192e87eb121d12f9469",
+      "value": {
+        "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/about-btcfi.md",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "About BTCFi",
+        "excerpt": "BTCFi offers complete decentralization, while being user-friendly, and with powerful cross-chain capabilities. Users can deposit Bitcoin from a variety of chains",
+        "assertion": "The issuer's about page describes user mechanics and asserts decentralization but names no operator, signer, threshold, timelock or admin contract."
+      }
+    },
+    {
+      "_order": 2365,
+      "id": "source:7e71647038d53d9d60cb9f24",
+      "value": {
+        "url": "https://docs.bifrostnetwork.com/eng.btcfi.one/faq/frequently-asked-questions.md",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "Frequently Asked Questions, item 4",
+        "excerpt": "All actions related to users' funds are automatically processed through smart contracts, allowing for quick and efficient transactions without the intervention of a centralized entity.",
+        "assertion": "The FAQ makes a decentralization claim and publishes no authority roster, approval policy or cap-raise process."
+      }
+    },
+    {
+      "_order": 2366,
+      "id": "source:4cd0c685063a0894accf2164",
+      "value": {
+        "url": "https://explorer-backend.mainnet.thebifrost.io/api/v2/addresses/0x6906ccda405926fc3f04240187dd4fad5df6d555",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": null,
+        "location": "Bifrost explorer address record",
+        "excerpt": "is_contract=true; is_verified=false; name=Bitcoin USD",
+        "assertion": "The canonical Bifrost BtcUSD token contract has no verified source on the Bifrost explorer, so its exact privileged entrypoint inventory is not published as source."
+      }
+    },
+    {
+      "_order": 2367,
+      "id": "source:8d658ae1e832682a413d4e5f",
+      "value": {
+        "url": "https://explorer-backend.mainnet.thebifrost.io/api/v2/addresses/0x682143652b6e305730dd12b0dc7c38d5048fb647",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": null,
+        "location": "Bifrost explorer address record",
+        "excerpt": "is_contract=true; is_verified=false; name=null",
+        "assertion": "The BTCFi CDP handler that holds the token's Minter role has no verified source, so its selector and initialization surface is not published as source."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2184,
+      "id": "surface:19caa86d661db0b706756729",
+      "value": "https://www.btcfi.one/"
+    },
+    {
+      "_order": 2185,
+      "id": "surface:8f44fe491ac512799f297b07",
+      "value": "https://docs.bifrostnetwork.com/btcfi.one"
+    },
+    {
+      "_order": 2186,
+      "id": "surface:8d32ea4261d33da6379ca710",
+      "value": "https://ecosystem.btcfi.one/"
+    },
+    {
+      "_order": 2187,
+      "id": "surface:775ce17a724b52ddab2bcaa2",
+      "value": "https://docs.bifrostnetwork.com/eng.btcfi.one/llms.txt"
+    },
+    {
+      "_order": 2188,
+      "id": "surface:d3d552fc8f558675d13b3d85",
+      "value": "https://docs.bifrostnetwork.com/eng.btcfi.one/faq/frequently-asked-questions.md"
+    },
+    {
+      "_order": 2189,
+      "id": "surface:3cb96ccb4ab0a96d1406e380",
+      "value": "https://docs.bifrostnetwork.com/eng.btcfi.one/dashboard/5.-withdrawing-btc.md"
+    },
+    {
+      "_order": 2190,
+      "id": "surface:5c8838c665f6266c8b490845",
+      "value": "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false"
+    },
+    {
+      "_order": 2191,
+      "id": "surface:cf8bd3667dfdea3449fa5595",
+      "value": "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false"
+    },
+    {
+      "_order": 2192,
+      "id": "surface:182f8d02b84dd3eeb9afd643",
+      "value": "https://explorer-backend.mainnet.thebifrost.io/api/v2/smart-contracts/0x682143652b6e305730dd12b0dc7c38d5048fb647"
+    },
+    {
+      "_order": 2882,
+      "id": "surface:ee153ae38fcc9e2b688b577a",
+      "value": "https://www.btcfi.one/api/getAvailablePairs?isTestnet=false"
+    },
+    {
+      "_order": 2883,
+      "id": "surface:9bdc76ccb63aaadfc2d394f3",
+      "value": "https://www.jpyc.jp/white-paper-en.pdf"
+    },
+    {
+      "_order": 3298,
+      "id": "surface:2d5f6df914345cbb73d9e7a8",
+      "value": "https://docs.bifrostnetwork.com/eng.btcfi.one/about-btcfi.md"
+    },
+    {
+      "_order": 3299,
+      "id": "surface:236514687ea380b6bce2c5a8",
+      "value": "https://explorer-backend.mainnet.thebifrost.io/api/v2/addresses/0x6906ccda405926fc3f04240187dd4fad5df6d555"
+    },
+    {
+      "_order": 3300,
+      "id": "surface:a0d9eeb1723aab1197ff53bc",
+      "value": "https://explorer-backend.mainnet.thebifrost.io/api/v2/addresses/0x682143652b6e305730dd12b0dc7c38d5048fb647"
+    }
+  ]
+}
