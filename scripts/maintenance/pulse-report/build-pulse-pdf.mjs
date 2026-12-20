@@ -3,13 +3,14 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {inflateSync} from 'node:zlib';
-import {chromium} from 'playwright';
-import {auditPulseContent, validateEditorialContent} from './rich-text.mjs';
-import {parseStrictCliArgs, requireCliString} from '../../../../scripts/lib/cli-args.mjs';
+import {pulseDailySupply} from './fetch-pulse-data.mjs';
+import {parseStrictCliArgs, requireCliString, runDirectCli} from '../../lib/cli-args.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const {values} = parseStrictCliArgs(process.argv.slice(2), {options: {dir: {type: 'string'}, partner: {type: 'string'}, 'skip-style-check': {type: 'boolean'}}});
-if (values.help) { console.log('Usage: node .codex/skills/stablecoin-pulse-report/scripts/build-pulse-pdf.mjs --dir <report-directory> --partner <recipient name> [--skip-style-check]'); process.exit(0); }
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+runDirectCli(import.meta.url, async () => {
+const {values} = parseStrictCliArgs(process.argv.slice(2), {options: {json: {type: 'boolean'}, dir: {type: 'string'}, partner: {type: 'string'}, 'skip-style-check': {type: 'boolean'}}});
+if (values.help) { console.log('Usage: node --import tsx scripts/maintenance/pulse-report/build-pulse-pdf.mjs --dir <report-directory> --partner <recipient name> [--skip-style-check] [--json]'); return; }
 const work = path.resolve(requireCliString(values.dir, '--dir'));
 // The recipient is supplied per run; no partner name lives in this repository.
 const partner = requireCliString(values.partner, '--partner').trim();
@@ -45,9 +46,12 @@ c.annex.blocks.forEach((b,i)=>{ for(const f of ['tag','heading','body']) text(b[
 if (!Array.isArray(c.chartAnnotations)) fail('chartAnnotations must be an array (empty is allowed)');
 c.chartAnnotations.forEach((a,i)=>{date(a.date,`chartAnnotations[${i}].date`);text(a.label,`chartAnnotations[${i}].label`);if(a.date<c.period.start||a.date>c.period.end)fail(`chartAnnotations[${i}].date falls outside period`);});
 // Enforce the same rich-text contract at every editorial HTML position.
+const {auditPulseContent, validateEditorialContent} = await import(
+  pathToFileURL(path.join(root, 'scripts/maintenance/pulse-report/rich-text.mjs')).href
+);
 validateEditorialContent(c);
 // Audit prose against docs/editorial-style.md (weekly register), mechanical traps, and research URL provenance.
-const audit = await auditPulseContent(c, { rootDir: root, workDir: work });
+const audit = await auditPulseContent(c, { workDir: work });
 if (audit.hard.length) {
   const summary = audit.hard.map((f) => `${f.field} [${f.ruleId}]: "${f.excerpt}"${f.advice ? ` (${f.advice})` : ''}`).join('; ');
   if (!values['skip-style-check']) throw new Error(`Editorial style violation(s) (pass --skip-style-check to bypass): ${summary}`);
@@ -61,16 +65,11 @@ for (const missing of audit.unverifiedUrls) {
 }
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const archive=JSON.parse(await fs.readFile(path.join(data,'digest-archive.json'),'utf8'));
-const days=new Map();
-for(const d of archive.digests){
-  if(d.digestType!=='daily'||!(d.totalMcapUsd>0))continue;
-  const stamp=typeof d.generatedAt==='number'?d.generatedAt*1000:Date.parse(d.generatedAt);
-  if(!Number.isFinite(stamp))continue;
-  const day=new Date(stamp).toISOString().slice(0,10);
-  if(day<c.period.start||day>c.period.end)continue;
-  if(!days.has(day)||stamp>days.get(day).stamp)days.set(day,{day,stamp,value:d.totalMcapUsd/1e9});
-}
-const points=[...days.values()].sort((a,b)=>a.day.localeCompare(b.day));
+const {series, withheld} = pulseDailySupply(archive.digests);
+const inPeriod = row => row.date >= c.period.start && row.date <= c.period.end;
+const unverified = withheld.find(inPeriod);
+if (unverified) throw new Error(`Market chart needs complete supply coverage on ${unverified.date}`);
+const points = series.filter(inPeriod).map(row => ({day: row.date, stamp: row.generatedAt * 1000, value: row.totalMcapUsd / 1e9}));
 if(points.length<2)throw new Error('Market chart needs at least two daily data points within period');
 function lineChart(){
   const min=Math.floor(Math.min(...points.map(d=>d.value))*2)/2;
@@ -180,6 +179,7 @@ const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta htt
 await fs.mkdir(dir,{recursive:true});
 await fs.writeFile(path.join(dir,'report.html'),html);
 // Linux Unix-domain sockets cap paths at 108 bytes; shorten long TMPDIRs so Chrome's SingletonSocket fits.
+const {chromium} = await import('playwright');
 if (process.platform === 'linux' && (process.env.TMPDIR || '').length > 40) process.env.TMPDIR = '/tmp';
 let browser,browserPath;
 try { browser=await chromium.launch({headless:true}); browserPath='Playwright bundled Chromium'; }
@@ -230,9 +230,11 @@ try {
   await fs.copyFile(pdfPath,namedCopy);
   const info={dailyPoints:points.length,first:points[0],last:points.at(-1),coins:coinRank,chains:chainRank,noBaseline,pages,browserPath,pageCountPath,pngPath,layout,audit:{...audit,skippedHardCheck:Boolean(values['skip-style-check'])}};
   await fs.writeFile(path.join(dir,'build-info.json'),JSON.stringify(info,null,2)+'\n');
+  if (values.json) return console.log(JSON.stringify({namedCopy, ...info}));
   console.log('Built '+pdfPath+' (2 A4 pages); '+points.length+' daily points.');
   console.log('Browser: '+browserPath+'; page count: '+pageCountPath+'; PNG: '+pngPath);
   console.log('Audit (editorial-style v'+audit.policyVersion+'): '+audit.hard.length+' hard, '+audit.advisory.length+' advisory'+(audit.provenanceChecked?', '+audit.unverifiedUrls.length+' unverified URLs':', URL provenance skipped (no research/)')+'.');
   for(const p of layout)console.log(p.page+': footer clearance '+p.clearancePx.toFixed(2)+' CSS px ('+p.clearanceMm.toFixed(2)+' mm); no overflow; body text ≥ 7.5pt.');
   console.log('Final copy: '+namedCopy);
 } finally {await browser.close();}
+}, {label: 'build-pulse-pdf'});
