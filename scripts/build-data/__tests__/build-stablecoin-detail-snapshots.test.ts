@@ -19,6 +19,7 @@ import {
   buildStablecoinDetailSnapshots,
   type SnapshotInputs,
   checkSnapshots,
+  DETAIL_SNAPSHOT_OUTPUT_DIR,
   DETAIL_SNAPSHOT_STALE_REFRESH_LIMIT,
   DETAIL_SNAPSHOT_TARGET_BYTES,
   DETAIL_SNAPSHOT_UI_STALE_AFTER_MS as UI_STALE_MS,
@@ -132,6 +133,7 @@ const emptyHistory = (id: string) => ({
 
 describe("stablecoin detail snapshot generator", () => {
   it("bootstraps checkable empty envelopes without credentials or network and reconciles catalog membership", async () => {
+    expect(DETAIL_SNAPSHOT_OUTPUT_DIR).toBe(join(process.cwd(), "data/generated/stablecoin-detail-snapshots"));
     const fetch = vi.fn(() => { throw new Error("Network forbidden during bootstrap"); });
     const loadEnv = vi.spyOn(process, "loadEnvFile").mockImplementation(() => { throw new Error("No credential loading"); });
     vi.stubGlobal("fetch", fetch);

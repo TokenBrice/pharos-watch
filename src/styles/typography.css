@@ -1,0 +1,92 @@
+@layer components {
+  /* Canonical numeric treatment: Geist Mono with tabular figures + slashed zero.
+     Use on any digit-bearing cell (prices, percentages, basis points, scores). */
+  .pharos-numeric {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* Canonical rail-page hero KPI figure: neutral ink unless a semantic scale
+     explicitly colors it. Replaces copied HERO_KPI_VALUE_CLASS strings. */
+  .pharos-hero-kpi {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+    @apply text-[2.1rem] font-semibold leading-none tracking-tight text-foreground sm:text-[2.45rem];
+  }
+
+  /* Label register (two variants, one tracking token). `.pharos-label` is the
+     default: sentence-case sans for section labels, card kickers, stat and
+     field labels. `.pharos-eyebrow` is the one restrained uppercase variant,
+     for a short route or hero eyebrow above a title only. Mono stays with
+     figures, tickers, addresses and codes (`.pharos-numeric`). */
+  .pharos-label {
+    @apply text-xs font-semibold text-muted-foreground;
+    line-height: 1.25;
+    letter-spacing: normal;
+  }
+
+  .pharos-eyebrow {
+    @apply text-2xs font-semibold uppercase tracking-eyebrow text-muted-foreground;
+    line-height: 1.25;
+  }
+
+  .pharos-page-title {
+    @apply min-w-0 text-3xl font-extrabold tracking-tight sm:text-4xl;
+    font-family: var(--font-pharos-display);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  /* Tracked display face for hero and section headings. */
+  .pharos-display {
+    font-family: var(--font-pharos-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .pharos-lead {
+    @apply text-sm leading-relaxed text-muted-foreground;
+    text-wrap: pretty;
+  }
+
+  /* Page-header description under the H1; matches the learn-page subtitle scale. */
+  .pharos-page-lead {
+    @apply text-lg leading-relaxed text-muted-foreground sm:text-xl;
+    text-wrap: pretty;
+  }
+
+  /* Instrument-header deck: the one-line description under a core route's H1
+     (feature-page shell). Learn/methodology keep the larger `.pharos-page-lead`. */
+  .pharos-page-deck {
+    @apply text-base leading-relaxed text-muted-foreground;
+    text-wrap: pretty;
+  }
+
+  .pharos-section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground;
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+
+  .pharos-meta {
+    @apply text-xs leading-relaxed text-muted-foreground;
+  }
+
+  /* Confidence typography — visual weight reflects data confidence without
+     dashed underlines that collide with interactive <Term> dotted triggers. */
+  .pharos-confidence-high {
+    /* No modification — full rendering is the default */
+  }
+  .pharos-confidence-single-source {
+    opacity: 0.82;
+    font-style: italic;
+  }
+  .pharos-confidence-low {
+    opacity: 0.68;
+    font-style: italic;
+  }
+  .pharos-confidence-fallback {
+    opacity: 0.56;
+    font-style: italic;
+  }
+}

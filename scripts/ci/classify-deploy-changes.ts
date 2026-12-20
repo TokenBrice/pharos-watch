@@ -112,7 +112,7 @@ const V9_RESOURCE_PATHS = [
 // schema and the catalog JSON feeds the packed full-registry input.
 const V9_RESOURCE_PREFIXES = ["shared/data/stablecoins/", "worker/migrations/"];
 const KNOWN_NON_V9_PREFIXES = [
-  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", ".impeccable/", "agents/", "data/", "docs/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "data/", "docs/",
   "functions/", "public/", "scripts/", "shared/", "src/", "tests/", "worker/",
 ];
 const V9_RESOURCE_TOOLCHAIN_PATTERN =

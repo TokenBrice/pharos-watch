@@ -259,7 +259,7 @@ export const LANE_TEST_FILE_PATTERNS = [
   /(^|\/)[^/]*test-support\.[cm]?[jt]sx?$/,
 ] as const;
 const PAGES_ARTIFACT_NON_INPUT_PREFIXES = [
-  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", ".impeccable/", "agents/", "docs/", "functions/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "docs/", "functions/",
   "scripts/", "shared/", "tests/", "worker/",
 ] as const;
 /**
@@ -268,7 +268,7 @@ const PAGES_ARTIFACT_NON_INPUT_PREFIXES = [
  * path selects both lanes, because neither closure can see what it removed.
  */
 export const LANE_DELETION_NON_INPUT_PREFIXES = [
-  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", ".impeccable/", "agents/", "docs/", "tests/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "docs/", "tests/",
 ] as const;
 
 const pagesArtifactRootCache = new Map<string, string[]>();

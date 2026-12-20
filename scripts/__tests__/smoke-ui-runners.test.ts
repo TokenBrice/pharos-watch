@@ -4,7 +4,7 @@ import { contactSheet, parseVisualOptions, visualReport } from "../maintenance/q
 import { changedVisualRoutes } from "../ci/run-pages-artifact-lane";
 import { CliUsageError } from "../lib/cli-args.mjs";
 import { JSDOM } from "jsdom";
-import { chunkOverflowRoutes, getOverflowWorkerCount, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
+import { parseSmokeOptions, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
 import {
   getTouchScanOutcome,
   ROUTE_CAPTURE_FN,
@@ -22,7 +22,7 @@ import {
   getConsoleScanOutcome,
   isProfileFeedbackInteractionRoute,
 } from "../maintenance/smoke-mobile-ui.mjs";
-import { withEnv, withTempRepo } from "./helpers/test-state";
+import { withTempRepo } from "./helpers/test-state";
 import { assertOgImageResult, assertOgRedirectResult, isRetryableStatus, OG_REDIRECT_SMOKE_PATH } from "../maintenance/smoke-api.mjs";
 import {
   assertNonceProtectedHtml,
@@ -170,15 +170,7 @@ function makeFixture(html: string, { stubGeometry = false } = {}) {
 const HOME_CONFIG = {
   baseUrl: "https://example.com",
   expectedGaId: null,
-  mobileHeight: 844,
-  mobileWidth: 390,
-  overflowRetryExtraWaitMs: 2000,
-  overflowSampleIntervalMs: 350,
-  overflowSettleSamples: 4,
-  overflowWaitMs: 2000,
-  routes: [],
-  skipOverflow: false,
-  styleReadyTimeoutMs: 4000,
+  runOverflow: false,
   uiRetryCount: 0,
   uiRetryDelayMs: 0,
   waitTimeoutMs: 40,
@@ -392,19 +384,18 @@ describe("smoke-mobile-ui table scan", () => {
   });
 });
 
-describe("getOverflowWorkerCount", () => {
-  it("allows env overrides while capping workers to six and route count", () => {
-    withEnv("SMOKE_UI_OVERFLOW_WORKERS", "8", () => {
-      expect(getOverflowWorkerCount("local", 11)).toBe(6);
-      expect(getOverflowWorkerCount("local", 2)).toBe(2);
-    });
-  });
-});
-
-describe("chunkOverflowRoutes", () => {
-  it("returns no chunks for empty input or disabled workers", () => {
-    expect(chunkOverflowRoutes([], 2)).toEqual([]);
-    expect(chunkOverflowRoutes(["/"], 0)).toEqual([]);
+describe("desktop smoke", () => {
+  it("checks only the desktop filter viewport and retries persistent overflow", async () => {
+    const widths: number[] = [];
+    const page = {
+      setViewportSize: ({ width }: { width: number }) => widths.push(width),
+      goto: async () => {},
+      evaluate: async () => ({ hasOverflow: true }),
+    };
+    const result = await runSmokeRun(page, { ...HOME_CONFIG, runHomepage: false, runOverflow: true });
+    expect(widths).toEqual([1280]);
+    expect(result.overflowChecks).toEqual([{ route: "/ [desktop filters]", initial: { hasOverflow: true }, retry: { hasOverflow: true } }]);
+    expect(() => parseSmokeOptions(["--mode", "invalid"])).toThrow();
   });
 
   it("matches analytics CSP hosts without spoofed domains", () => {
