@@ -1,6 +1,7 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "tsBuildInfoFile": "../.cache/tsbuildinfo/worker.tsbuildinfo",
     "lib": ["ES2022"],
     "types": ["@cloudflare/workers-types", "node"],
     "paths": {

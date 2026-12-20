@@ -20,6 +20,7 @@ export function isolatedSmokeConfig(source, sourcePath, entryPath, date) {
   const heavy = basename(sourcePath) === "wrangler.heavy.toml";
   return {
     ...(heavy ? { r2_buckets: [{ binding: "SAFETY_CAPTURE_ARCHIVE", bucket_name: "local-catalog" }] } : {}),
+    ...(!heavy ? { vars: { CORS_ORIGIN: "http://localhost" } } : {}),
     name: "pharos-isolated-runtime-smoke", main: entryPath,
     compatibility_date: date || unquote(values.compatibility_date),
     compatibility_flags: JSON.parse(values.compatibility_flags),
@@ -33,7 +34,15 @@ export function isolatedSmokeConfig(source, sourcePath, entryPath, date) {
   };
 }
 
-export function nextHeavySmokeWindow(nowMs) {
+let isolatedSlotMs;
+
+export function nextHeavySmokeWindow(nowMs, synthetic = process.env.WORKER_SMOKE_ISOLATED === "true") {
+  // The isolated entry owns a virtual clock. Use the preceding :08 so the
+  // host runner dispatches immediately, preserving the exact D1 slot key.
+  if (synthetic) {
+    const scheduledTimeMs = isolatedSlotMs ?? Math.floor((nowMs - 480_000) / 3_600_000) * 3_600_000 + 480_000;
+    return { scheduledTimeMs, deadlineMs: nowMs + 180_000 };
+  }
   const date = new Date(nowMs);
   date.setUTCMinutes(8, 0, 0);
   if (date.getTime() < nowMs) date.setUTCHours(date.getUTCHours() + 1);
@@ -65,6 +74,7 @@ export function assertHeavyNeutralProof(parent, child, counts) {
 }
 
 export function isolatedEntrySource(entryPath, heavy) {
+  if (heavy) isolatedSlotMs = nextHeavySmokeWindow(Date.now(), true).scheduledTimeMs;
   return `import worker from ${JSON.stringify(entryPath)};
 const allowedWrites = new Set(["cron_leases", "cron_runs", "cron_run_progress", "cron_slot_executions", "scheduled_child_attempts", "worker_producer_history", "worker_producer_heads"]);
 globalThis.fetch = async () => { console.error("WORKER_SMOKE_BLOCKED_EGRESS"); throw new Error("Isolated smoke forbids outbound fetch"); };
@@ -97,7 +107,14 @@ function isolatedEnv(env) {
   } }) };
 }
 export default { ${heavy
-    ? 'scheduled(controller, env, ctx) { return worker.scheduled(controller, isolatedEnv(env), ctx); }'
+    ? `scheduled(event, env, ctx) {
+      const realNow = Date.now;
+      const scheduledTime = ${isolatedSlotMs};
+      const offset = scheduledTime - realNow();
+      const controller = { cron: event.cron, scheduledTime, noRetry: () => event.noRetry() };
+      if (event.cron) Date.now = () => realNow() + offset;
+      return worker.scheduled(controller, isolatedEnv(env), ctx);
+    }`
     : 'fetch(request, env, ctx) { return worker.fetch(request, isolatedEnv(env), ctx); }'} };
 `;
 }

@@ -46,7 +46,7 @@ jobs:
           path: |
             .cache/eslint
             *.tsbuildinfo
-            worker/*.tsbuildinfo
+            .cache/tsbuildinfo/
           key: ${{ steps.workspace.outputs.static-cache-key }}
       - run: npm run lint:typed
         id: lint-typed
@@ -292,9 +292,19 @@ jobs:
       - uses: $/.github/actions/setup-workspace
         with:
           node-modules-cache: "true"
+      - name: Verify isolated public runtime
+        id: public-runtime
+        env:
+          WORKER_SMOKE_ISOLATED: "true"
+          WORKER_SMOKE_MODE: runtime
+        run: npm run validate:worker-smoke
+      - name: Verify isolated Heavy neutral admission
+        if: ${{ !cancelled() && steps.public-runtime.outcome != 'skipped' }}
+        run: npm run validate:worker-heavy-runtime-smoke
       # Shuffled in one shared module cache: the PR tier runs these files
       # non-isolated in a fixed order, so only this run explores other orders.
       - name: Run the classified worker-shared files shared and shuffled
+        if: ${{ !cancelled() && steps.public-runtime.outcome != 'skipped' }}
         run: npm test -- --project worker-shared --sequence.shuffle --sequence.seed=${{ github.run_id }}
 
   worker-shared-isolated:

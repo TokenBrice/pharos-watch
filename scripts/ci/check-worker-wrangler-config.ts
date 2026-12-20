@@ -1,7 +1,10 @@
 import { assignmentKey, buildAssignmentMap, parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+import { readCloudflareResult } from "../lib/cloudflare-pages-r2.ts";
+import { isRecord } from "@shared/lib/type-guards";
+import account from "./cloudflare-account-state-manifest.json";
 import type { ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import { API_HOSTNAME, OPS_API_HOSTNAME, SITE_API_HOSTNAME, API_ORIGIN, SITE_API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { parse as parseYaml } from "yaml";
@@ -44,6 +47,7 @@ export interface WorkerWranglerConfigReport {
 
 interface WorkerWranglerConfigOptions {
   workerRole?: ScheduledWorkerRole;
+  requireAccountBindings?: boolean;
 }
 
 export function evaluateWorkerWranglerConfig(
@@ -79,11 +83,15 @@ export function evaluateWorkerWranglerConfig(
   if (workflows.length > 0) {
     issues.push(`${role} must not declare retired Workflow bindings.`);
   }
+  const { rateLimits: mini, email, queue } = account.publicWorker;
+  const checkAccount = options.requireAccountBindings || assignments.some(({ section, value }) =>
+    section === "send_email" || value.includes("TELEGRAM_MINI_APP_"));
   const queueAssignments = assignments.filter(({ section }) => section.startsWith("queues."));
   if (role === "public") {
     const rateLimits = toml.split(/^\s*\[\[ratelimits\]\].*$/m).slice(1).map((block) => parseAssignments(block));
     const namespaces = rateLimits.map((entries) => unquote(entries.find(({ key }) => key === "namespace_id")?.value));
     for (const [name, limit] of [
+      ...(checkAccount ? Object.entries(mini) : []).map(([name, rule]) => [name, rule.limit] as const),
       ["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10],
       ["DONOR_KEY_CLAIM_RATE_LIMIT", 10], ["SAFETY_GRADES_RATE_LIMIT", 60], ["FEEDBACK_PREAUTH_RATE_LIMIT", 20],
       ["API_KEY_LOOKUP_RATE_LIMIT", 300], ["OG_IMAGE_RATE_LIMIT", 120],
@@ -91,7 +99,9 @@ export function evaluateWorkerWranglerConfig(
       const matches = rateLimits.filter((entries) => unquote(entries.find(({ key }) => key === "name")?.value) === name);
       const entries = matches[0] ?? [];
       const namespace = unquote(entries.find(({ key }) => key === "namespace_id")?.value);
+      const expectedNamespace = mini[name as keyof typeof mini]?.namespace_id;
       if (matches.length !== 1 || !namespace || !/^\d+$/.test(namespace)
+        || (expectedNamespace && namespace !== expectedNamespace)
         || namespaces.filter((value) => value === namespace).length !== 1
         || entries.find(({ section, key }) => section === "ratelimits.simple" && key === "limit")?.value !== String(limit)
         || entries.find(({ section, key }) => section === "ratelimits.simple" && key === "period")?.value !== "60") {
@@ -100,9 +110,14 @@ export function evaluateWorkerWranglerConfig(
     }
   }
   if (role === "public") {
-    expectValue("queues.producers", "binding", '"RESERVE_CONTINUATION_QUEUE"');
-    expectValue("queues.producers", "queue", '"pharos-reserve-continuation"');
-    expectValue("queues.consumers", "queue", '"pharos-reserve-continuation"');
+    if (checkAccount) {
+      expectValue("send_email", "name", JSON.stringify(email.name));
+      expectValue("send_email", "allowed_sender_addresses", JSON.stringify(email.allowed_sender_addresses));
+      if (assignments.filter(({ section }) => section === "send_email").length !== 2) issues.push("Expected one restricted SEND_EMAIL binding.");
+    }
+    expectValue("queues.producers", "binding", JSON.stringify(queue.name));
+    expectValue("queues.producers", "queue", JSON.stringify(queue.queue_name));
+    expectValue("queues.consumers", "queue", JSON.stringify(queue.queue_name));
     expectValue("queues.consumers", "max_batch_size", "1");
     expectValue("queues.consumers", "max_batch_timeout", "0");
     expectValue("queues.consumers", "max_concurrency", "1");
@@ -295,7 +310,7 @@ export function checkWorkerWranglerConfig(
 ): WorkerWranglerConfigReport {
   const publicToml = readFileSync(publicPath, "utf8");
   const heavyToml = readFileSync(heavyPath, "utf8");
-  const publicReport = evaluateWorkerWranglerConfig(publicToml);
+  const publicReport = evaluateWorkerWranglerConfig(publicToml, { requireAccountBindings: true });
   const heavyReport = evaluateWorkerWranglerConfig(heavyToml, { workerRole: "heavy" });
   const issues = [...publicReport.issues, ...heavyReport.issues];
   const publicValues = buildAssignmentMap(parseAssignments(publicToml));
@@ -339,8 +354,49 @@ export function checkWorkerWranglerConfig(
   return { failed: issues.length > 0, issues };
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  const report = checkWorkerWranglerConfig();
-  printWorkerWranglerConfigReport(report);
-  if (report.failed) process.exitCode = 1;
+export function comparePublicBindings(settings: unknown, locks: unknown): string[] {
+  const { rateLimits, queue, email, archive } = account.publicWorker;
+  if (!isRecord(settings) || !Array.isArray(settings.bindings) || !isRecord(locks) || !Array.isArray(locks.rules)) {
+    return ["Public Worker settings or archive locks unavailable."];
+  }
+  const bindings = settings.bindings.filter(isRecord);
+  const issues: string[] = [];
+  const requireBinding = (name: string, type: string, valid: (binding: Record<string, unknown>) => boolean) => {
+    const matches = bindings.filter(binding => binding.name === name);
+    if (matches.length !== 1 || matches[0].type !== type || !valid(matches[0])) issues.push(`Public binding drift: ${name}`);
+  };
+  for (const [name, rule] of Object.entries(rateLimits)) {
+    requireBinding(name, "ratelimit", b => String(b.namespace_id) === rule.namespace_id &&
+      isRecord(b.simple) && b.simple.limit === rule.limit && b.simple.period === 60);
+  }
+  requireBinding(email.name, "send_email", b => JSON.stringify(b.allowed_sender_addresses) === JSON.stringify(email.allowed_sender_addresses));
+  requireBinding(queue.name, "queue", b => b.queue_name === queue.queue_name);
+  requireBinding(archive.name, "r2_bucket", b => b.bucket_name === archive.bucket_name);
+  for (const prefix of archive.permanentPrefixes) {
+    if (!locks.rules.some(r => isRecord(r) && r.enabled === true && r.prefix === prefix &&
+        isRecord(r.condition) && r.condition.type === "Indefinite")) issues.push(`Missing permanent archive lock: ${prefix}`);
+  }
+  return issues;
 }
+
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { execute: { type: "boolean" }, json: { type: "boolean" } },
+  });
+  if (values.help) return console.log("Usage: npm run check:worker-config -- [--execute] [--json] (live account reads require --execute)");
+  const report = checkWorkerWranglerConfig();
+  if (values.execute) {
+    const token = process.env.CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN;
+    const id = process.env.CLOUDFLARE_ACCOUNT_ID;
+    if (!token || !id) throw new Error("Missing read-only Cloudflare account credentials");
+    const read = (path: string) => readCloudflareResult(fetch, token, `/accounts/${encodeURIComponent(id)}/${path}`, "Worker account verification");
+    report.issues.push(...comparePublicBindings(
+      await read(`workers/scripts/${account.workerCustomDomains.service}/settings`),
+      await read(`r2/buckets/${account.publicWorker.archive.bucket_name}/lock`),
+    ));
+    report.failed = report.issues.length > 0;
+  }
+  if (values.json) console.log(JSON.stringify(report));
+  else printWorkerWranglerConfigReport(report);
+  if (report.failed) process.exitCode = 1;
+});

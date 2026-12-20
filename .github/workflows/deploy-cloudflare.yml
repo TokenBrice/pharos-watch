@@ -165,6 +165,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: cd worker && npx --no-install wrangler d1 migrations apply stablecoin-db --remote
+      # The replay inventory still contains documented production cleanup.
+      # Enable strict parity after the operator reconciles the baseline.
+      - name: Verify post-apply D1 schema
+        if: ${{ vars.D1_SCHEMA_PARITY == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+        run: node --import tsx scripts/ci/check-remote-d1-schema.ts --execute --json
       - name: Deploy heavy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -318,6 +327,51 @@ jobs:
           PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-post-deploy-acceptance.ts
 
+  worker-canaries:
+    needs: deploy-worker
+    if: ${{ !cancelled() && needs.deploy-worker.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+        id: setup
+        with:
+          bootstrap-generated: "false"
+          node-modules-cache: "false"
+      - name: Check ops canary
+        env:
+          SMOKE_OPS_SCOPE: canary
+          OPS_SMOKE_CF_ACCESS_CLIENT_ID: ${{ secrets.OPS_SMOKE_CF_ACCESS_CLIENT_ID }}
+          OPS_SMOKE_CF_ACCESS_CLIENT_SECRET: ${{ secrets.OPS_SMOKE_CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          if [[ -n "$OPS_SMOKE_CF_ACCESS_CLIENT_ID" && -n "$OPS_SMOKE_CF_ACCESS_CLIENT_SECRET" ]]; then
+            npm run test:smoke-ops
+          else
+            echo "::notice::Ops canary skipped (Access credentials unavailable)"
+          fi
+      - name: Check authenticated site-api
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          SITE_API_SHARED_SECRET: ${{ secrets.SITE_API_SHARED_SECRET }}
+          SITE_SESSION_SIGNING_KEY: ${{ secrets.SITE_SESSION_SIGNING_KEY }}
+        run: |
+          if [[ -z "$SITE_API_SHARED_SECRET" || -z "$SITE_SESSION_SIGNING_KEY" ]]; then
+            echo "::notice::site-api skipped (site credentials unavailable)"
+            exit 0
+          fi
+          node --import tsx --input-type=module <<'JS'
+          import { apiFetchHeaders } from "./scripts/lib/sync-from-api.ts";
+          const url = "https://site-api.pharos.watch/api/stablecoins";
+          const res = await fetch(url, { headers: await apiFetchHeaders([], { url }), redirect: "error", signal: AbortSignal.timeout(30000) });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !Array.isArray(data?.peggedAssets) || !data.peggedAssets.length) throw Error("Invalid site-api stablecoins response");
+          JS
+
   first-execution-kick:
     # Scheduled monitor delivery is best effort and often hours late, so each
     # Worker deploy also requests one first-execution evaluation. The monitor
@@ -334,4 +388,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run post-deploy-first-execution.yml --ref main
+        run: gh workflow run post-deploy-first-execution.yml --ref main -f deploy_sha="$GITHUB_SHA"

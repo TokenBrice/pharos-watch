@@ -1,3 +1,4 @@
+import { checkCronLiveness } from "../ci/check-cron-liveness";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -316,7 +317,7 @@ describe("CI workflow scope", () => {
   });
 
   it("adopts a title-matched tracking issue only when the bot opened it", () => {
-    for (const name of ["scenario-verification", "post-deploy-first-execution", "cron-liveness", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+    for (const name of ["scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
       const lookups = readRepoFile(`.github/workflows/${name}.yml`).split("\n").filter((line) => line.includes(".title == "));
       expect(lookups.length, name).toBeGreaterThan(0);
       for (const line of lookups) expect(line, name).toMatch(/\.user\.login == "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
@@ -561,7 +562,9 @@ describe("CI workflow scope", () => {
     const upload = steps.findIndex((step) => step.run?.includes("generate-worker-stablecoin-catalog.ts --upload"));
     expect(upload).toBeGreaterThan(packageStep);
     expect(migrations[0]).toBeGreaterThan(upload);
-    expect(heavyDeploy).toBeGreaterThan(migrations[0]);
+    const parity = stepIndex(steps, "Verify post-apply D1 schema");
+    expect(parity).toBeGreaterThan(migrations[0]);
+    expect(heavyDeploy).toBeGreaterThan(parity);
     expect(heavyVerify).toBeGreaterThan(heavyDeploy);
     expect(publicDeploy).toBeGreaterThan(heavyVerify);
     expect(publicVerify).toBeGreaterThan(publicDeploy);
@@ -595,10 +598,13 @@ describe("CI workflow scope", () => {
       ["plan", "deploy-worker", "pages-release"], undefined, { contents: "read" }, undefined, "${{ always() }}",
     ]);
     expect(acceptance?.run).toContain("scripts/ci/run-post-deploy-acceptance.ts");
+    const probes = workflow.jobs["worker-canaries"].steps;
+    expect(namedStep(probes, "Check ops canary")?.env?.SMOKE_OPS_SCOPE).toBe("canary");
+    expect(namedStep(probes, "Check authenticated site-api")?.run).toContain("apiFetchHeaders");
     const kick = workflow.jobs["first-execution-kick"];
     expect([kick.needs, kick.if, kick.permissions, kick.steps?.map((step) => step.run)]).toEqual([
       ["deploy-worker"], "${{ always() && needs.deploy-worker.result == 'success' }}", { actions: "write" },
-      ["gh workflow run post-deploy-first-execution.yml --ref main"],
+      ['gh workflow run post-deploy-first-execution.yml --ref main -f deploy_sha="$GITHUB_SHA"'],
     ]);
     expect(workflow.jobs["deploy-worker"].outputs).toEqual({
       worker_version: "${{ steps.verify-worker-deployment.outputs.worker_version }}",
@@ -799,7 +805,10 @@ describe("CI workflow scope", () => {
     ]) {
       const job = jobs[id];
       expect([job.needs, job["timeout-minutes"]]).toEqual([undefined, 30]);
-      expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([`npm test -- --project worker-shared ${args}`]);
+      expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([
+        ...(id === "worker-shared-stability" ? ["npm run validate:worker-smoke", "npm run validate:worker-heavy-runtime-smoke"] : []),
+        `npm test -- --project worker-shared ${args}`,
+      ]);
       expect(red.needs).toContain(id);
     }
     expect(jobs["worker-shared-stability"].strategy).toBeUndefined();
@@ -1060,7 +1069,7 @@ it("scopes protocol archive read credentials to trusted capture and strict repla
 
 describe("external scheduler delivery monitor", () => {
   const makeLiveness = (now: number, overrides: Record<string, unknown> = {}) => ({
-    status: "healthy", observedAt: now, lastAnyStartedAt: now - 30, lastFiveMinuteStartedAt: now - 30,
+    status: "healthy", unavailableReason: null, observedAt: now, lastAnyStartedAt: now - 30, lastFiveMinuteStartedAt: now - 30,
     ageSeconds: 30, warningAfterSec: 600, staleAfterSec: 1200,
     lanes: ["fiveMinuteReserveRecovery", "fiveMinuteTelegramAlerts", "digestTriggerPoll"].map((scheduleKey) => ({ scheduleKey, lastStartedAt: now - 30 })),
     heavy: { status: "healthy", scheduleKey: ["v9", "SupplyAttributionOffset"].join(""), lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, unavailableReason: null },
@@ -1074,9 +1083,6 @@ describe("external scheduler delivery monitor", () => {
   });
   const healthyLane = (now: number) => ({ scheduleKey: "statusSelfCheckOffset", lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, status: "healthy", unavailableReason: null });
   function runMonitor(overrides: Record<string, unknown> = {}) {
-    const workflow = readWorkflow("cron-liveness.yml");
-    const run = workflow.jobs.delivery.steps.find((step: { id?: string }) => step.id === "health").run as string;
-    const script = run.split("<<'NODE'\n")[1].split("\nNODE")[0];
     const now = Math.floor(Date.now() / 1000);
     const health = {
       status: "healthy", timestamp: now, warnings: [],
@@ -1088,9 +1094,13 @@ describe("external scheduler delivery monitor", () => {
       },
       ...overrides,
     };
-    return spawnSync(process.execPath, ["-e",
-      `require('node:fs').readFileSync = () => process.argv[1];\n${script}`, JSON.stringify(health)], { encoding: "utf8" });
+    const result = checkCronLiveness(health, now);
+    return { status: result.ok ? 0 : 1, stdout: result.warnings.join(" ") };
   }
+  it("rejects malformed health without echoing provider details", () => {
+    expect(checkCronLiveness({ status: "healthy", schedulerLiveness: "private" }))
+      .toEqual({ ok: false, errors: ["Scheduler health schema invalid"], warnings: [] });
+  });
   it("accepts healthy delivery from both roles", () => {
     expect(runMonitor().status).toBe(0);
   });
@@ -1131,9 +1141,12 @@ describe("external scheduler delivery monitor", () => {
   it("closes the delivery incident on a passing run", () => {
     const workflow = readWorkflow("cron-liveness.yml");
     const steps = workflow.jobs.delivery.steps as WorkflowStep[];
-    const close = namedStep(steps, "Close recovered delivery incident");
-    expect(close?.if).toBe("steps.health.outcome == 'success'");
-    expect(close?.run).toContain("gh issue close");
+    expect(stepById(steps, "health")?.run).toContain("check-cron-liveness.ts --execute");
+    const action = "$/.github/actions/upsert-incident-issue";
+    expect(actionStep(steps, action)?.with?.outcome).toContain("steps.health.outcome");
+    expect(actionStep(readWorkflow("production-canaries.yml").jobs.incident.steps, action)).toBeDefined();
+    const source = readRepoFile(action.slice(2) + "/action.yml");
+    for (const expected of ["github-actions[bot]", "gh issue close", "pharos-incident:", "lookup", "Runbook"]) expect(source).toContain(expected);
   });
 });
 
@@ -1160,7 +1173,7 @@ describe("Cloudflare deployment credential scope", () => {
   it.each([
     ["deploy-worker", "deploy-cloudflare.yml", [
       "Run read-only Worker preflights before D1 mutation", upload, "Apply production D1 migrations",
-      "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker",
+      "Verify post-apply D1 schema", "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker",
       "Verify active public Worker deployment", "Record verified Worker activation markers",
     ]],
     ["pages-release", "pages-release.yml", ["Publish immutable preview objects before Pages activation", "Deploy Pages", "Resolve active Pages deployment"]],
@@ -1204,8 +1217,8 @@ describe("Cloudflare deployment credential scope", () => {
     expect(steps.filter((s) => s.env?.GH_TOKEN !== undefined).map((s) => s.id)).toEqual(["open-issue", "issue"]);
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
-    expect(JSON.stringify(steps)).not.toMatch(/npm ci|setup-workspace|--import tsx/);
-    for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("--import ./scripts/lib/first-execution-imports.mjs");
+    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+    for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("node --import tsx scripts/ci/check-post-deploy-first-execution.ts");
   });
 
   it("separates Pages build secrets and confines preview S3 credentials to the execution publisher", () => {

@@ -1,11 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it, vi } from "vitest";
+import { D1_QUERIES, selectD1 } from "../maintenance/ops-d1";
+import { compareSchema } from "../ci/check-remote-d1-schema";
 import {
   classifyArtifactFailure,
   collectWorkerCronSnapshot,
   parseWorkerWatchArgs,
   WORKER_WATCH_DEFAULTS,
 } from "../maintenance/watch-worker-cron.mjs";
-import { optionalTables, snapshotSelector } from "./watch-worker-cron.test-support";
+import { optionalTables, snapshotSelector as fixture } from "./watch-worker-cron.test-support";
+
+function snapshotSelector(options?: Parameters<typeof fixture>[0]) {
+  const { select, queried } = fixture(options);
+  return { queried, select: (args: unknown, sql: string) => sql.includes("reserve_continuation_executions") ? [] : select(args, sql) };
+}
 
 describe("watch-worker-cron artifact gap classification", () => {
   it.each([
@@ -13,6 +24,15 @@ describe("watch-worker-cron artifact gap classification", () => {
     ["--database=one", "--database=two"], ["extra"],
   ])("rejects invalid watcher usage %j", (...argv) => {
     expect(() => parseWorkerWatchArgs(argv)).toThrow(expect.objectContaining({ exitCode: 2 }));
+  });
+
+  it("discloses overflow and failed probes", async () => {
+    const base = snapshotSelector();
+    const report = await collectWorkerCronSnapshot(parseWorkerWatchArgs(["--local", "--limit=1"]), {
+      select: async (args: unknown, sql: string) => sql.includes("LIMIT 2\n") ? [{ status: "ok" }, { status: "error" }] : base.select(args, sql),
+      probeCollector: async () => ({ health: { status: 503, ok: false, url: "http://localhost", latencyMs: 1 } }),
+    });
+    expect(report).toMatchObject({ complete: false, truncated: ["recentRuns"], runStatusCounts: { ok: 1 }, queueBacklog: [] });
   });
 
   it("keeps strict equals-form watcher options and local defaults", () => {
@@ -138,4 +158,25 @@ describe("watch-worker-cron artifact gap classification", () => {
       }),
     ]);
   });
+});
+
+it("uses read-only SQLite and rejects multiple statements", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ops-d1-"));
+  try {
+    const path = join(dir, "db");
+    const db = new DatabaseSync(path);
+    db.exec("CREATE TABLE cache(key,updated_at); INSERT INTO cache VALUES('coins',unixepoch())");
+    db.close();
+    expect(await selectD1(D1_QUERIES["cache-freshness"], path)).toMatchObject([{ key: "coins" }]);
+    for (const sql of ["DELETE FROM cache", "SELECT 1; DELETE FROM cache"]) await expect(selectD1(sql, path)).rejects.toThrow("SELECT");
+    expect(compareSchema(["index\tx"], [{ type: "table", name: "cache" }])).toEqual({ ok: false, missing: ["index\tx"], unexpected: ["table\tcache"] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it("rejects a failed D1 envelope without leaking provider details", async () => {
+  for (const key of ["ACCOUNT_ID", "D1_DATABASE_ID", "API_TOKEN"]) vi.stubEnv("CLOUDFLARE_" + key, "private");
+  vi.stubGlobal("fetch", async () => Response.json({ success: true, result: [{ success: false, error: "private" }] }));
+  try {
+    await expect(selectD1(D1_QUERIES["queue-backlog"])).rejects.toThrow(/^D1 query failed \(HTTP 200\)$/);
+  } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
 });

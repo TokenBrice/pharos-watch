@@ -1,27 +1,66 @@
 #!/usr/bin/env node
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { CRON_INTERVALS, CRON_SCHEDULE_DEFINITIONS, V9_PUBLICATION_SECOND_CHANCE } from "../../shared/lib/cron-jobs.ts";
+import { SCHEDULED_SLOT_PLANS } from "../../shared/lib/scheduled-runner-registry.ts";
+import { CRON_JOB_DEFINITIONS, getCronJobMeta, CRON_INTERVALS, CRON_SCHEDULE_DEFINITIONS, V9_PUBLICATION_SECOND_CHANCE } from "../../shared/lib/cron-jobs.ts";
 import { isRecord } from "../../shared/lib/type-guards.ts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { evaluateFirstExecutionAcceptance, type FirstExecutionAcceptanceResult } from "../lib/first-execution-acceptance.mts";
 import { fetchWorkerDeployments } from "./verify-worker-deployment.ts";
 
-const WORKER_JOBS = {
-  "stablecoin-api": ["sync-stablecoins"],
-  "stablecoin-heavy": ["sync-dex-liquidity", "compute-safety-score-v9"],
-} as const;
+type Worker = "stablecoin-api" | "stablecoin-heavy";
+type Job = string;
+const QUEUES = new Map<string, { worker: Worker; table: string }>([
+  ["pharos-reserve-continuation", { worker: "stablecoin-api", table: "reserve_continuation_executions" }],
+  ["pharos-v9-continuation", { worker: "stablecoin-heavy", table: "v9_eval_queue_executions" }],
+]);
+const scopedJobs = [
+  ...CRON_JOB_DEFINITIONS.map(({ job, scheduleKey, statusImpact }) => ({
+    job, worker: SCHEDULED_SLOT_PLANS[scheduleKey].worker === "heavy" ? "stablecoin-heavy" as const : "stablecoin-api" as const,
+    required: statusImpact === "critical" || job === "sync-dex-liquidity" || job === "compute-safety-score-v9",
+  })),
+  ...Array.from(QUEUES, ([job, { worker }]) => ({ job, worker, required: true })),
+].map(entry => ({ ...entry, key: `${entry.worker}:${entry.job}` }));
+const workerNames: Worker[] = ["stablecoin-api", "stablecoin-heavy"];
+
+export function changedCronJobs(files: readonly string[]) {
+  const slots = new Set<string>();
+  // Use the loader map for non-literal names such as daily-0800 and hourly-yield.
+  if (files.some(path => path.startsWith("worker/src/handlers/scheduled/"))) {
+    for (const role of ["public", "heavy"]) {
+      const dir = "worker/src/handlers/scheduled";
+      const source = readFileSync(`${dir}/${role}-runners.ts`, "utf8");
+      for (const [, key, module] of source.replaceAll("Object.assign(", "").matchAll(/^  (\w+):\s*\(\) =>\s*import\("\.\/([^"]+)"\)/gm)) {
+        if (files.includes(`${dir}/${module}.ts`)) slots.add(key);
+      }
+    }
+  }
+  const stems = files.flatMap(file => {
+    const match = /^worker\/src\/(?:cron|handlers\/scheduled)\/([^/.]+)/.exec(file);
+    return match ? [match[1]] : [];
+  });
+  return CRON_JOB_DEFINITIONS.filter(({ job, scheduleKey }) => slots.has(scheduleKey) || stems.some(stem =>
+    [job, job.replace(/^(sync|compute|observe)-/, "")]
+      .some(name => stem === name || stem.startsWith(name + "-")) ||
+    (stem === "measured-execution" && job === "sync-cl-exit-depth") ||
+    (stem === "reserve-adapters" && job === "sync-live-reserves") ||
+    (stem === "telegram" && job.includes("telegram"))
+  )).map(({ job }) => job);
+}
+
+function trackedWorkers(extra: readonly string[]) {
+  return workerNames.map(worker => [worker, scopedJobs.filter(entry => entry.worker === worker &&
+    (entry.required || extra.includes(entry.job))).map(({ job }) => job)] as const);
+}
+
 // GitHub delivers scheduled runs hours late, so a six-hour window let deployments age out unobserved.
 const LOOKBACK_SEC = 36 * 3600;
 const GRACE_SEC = 15 * 60;
 const ROW_LIMIT = 100;
-
-type Worker = keyof typeof WORKER_JOBS;
-type Job = (typeof WORKER_JOBS)[Worker][number];
-const workers = Object.entries(WORKER_JOBS) as [Worker, readonly Job[]][];
-const scopedJobs = workers.flatMap(([worker, jobs]) => jobs.map((job) => ({ worker, job, key: `${worker}:${job}` })));
-const minimumLookbackSec = Math.max(...scopedJobs.map(({ job }) => CRON_INTERVALS[job])) + GRACE_SEC;
+const minimumLookbackSec = Math.max(...scopedJobs.filter(entry => entry.required && !QUEUES.has(entry.job))
+  .map(({ job }) => CRON_INTERVALS[job])) + GRACE_SEC;
 
 type Deployment = { deploySha: string | null; workerVersion: string; activationAtSec: number };
 type ServingWindow = { deployment: Deployment; until: number; active: boolean };
@@ -30,7 +69,7 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 type Mode = "first" | "recover" | "unconfirmed";
 type ExecutionVerdict = { outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "recovered"; reason: string; degradedReason?: string };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
-type Issue = { jobs: Job[]; due: string | null };
+type Issue = { recurring?: string[]; jobs: Job[]; due: string | null };
 type Verdict = {
   status: "skip" | "pending" | "passed" | "failed" | "unavailable";
   jobs: JobVerdict[];
@@ -46,6 +85,9 @@ interface MonitorInput {
   nowSec: number;
   lookbackSec: number;
   openIssue?: unknown;
+  changedFiles?: readonly string[];
+  deploySha?: string;
+  changesBySha?: Record<string, string[]>;
 }
 
 function isTimestamp(value: unknown): value is number {
@@ -62,7 +104,11 @@ function readOpenIssue(input: unknown): Issue | null {
   const keys = marker ? marker[1].split(" ") : Array.from(body.matchAll(legacyRows), ([, worker, job]) => `${worker}:${job}`);
   const jobs = keys.map((key) => scopedJobs.find((entry) => entry.key === key)?.job);
   if (!jobs.length || jobs.some((job) => job === undefined)) return null;
-  return { jobs: jobs.filter((job) => job !== undefined), due: /^Due: (\d{4}-\d{2}-\d{2})\r?$/m.exec(body)?.[1] ?? null };
+  return {
+    recurring: Array.from(body.matchAll(/^<!-- recurring: ([\w.:-]+) -->\r?$/gm), match => match[1]),
+    jobs: jobs.filter((job) => job !== undefined),
+    due: /^Due: (\d{4}-\d{2}-\d{2})\r?$/m.exec(body)?.[1] ?? null,
+  };
 }
 
 function activationTime(entry: unknown): number {
@@ -145,6 +191,9 @@ type CronEvidence = NonNullable<ReturnType<typeof readCronRuns>>;
 type CronRun = CronEvidence["runs"][number];
 
 function neutralSkip(run: CronRun): boolean {
+  if (run.job !== "compute-safety-score-v9" && run.job !== "sync-dex-liquidity" && run.job !== "sync-stablecoins") {
+    return run.status === "skipped_locked" || run.status === "skipped_neutral";
+  }
   if (run.job === "sync-stablecoins") return run.status === "skipped_locked";
   const { reason } = run.metadata;
   if (run.job === "compute-safety-score-v9" && run.status === "ok" &&
@@ -163,9 +212,7 @@ function neutralSkip(run: CronRun): boolean {
 }
 
 function firstScheduledOpportunity(job: Job, from: number): number {
-  const schedule = job === "sync-stablecoins" ? CRON_SCHEDULE_DEFINITIONS.quarterHourly
-    : job === "sync-dex-liquidity" ? CRON_SCHEDULE_DEFINITIONS.halfHourlyChartsOffset
-    : CRON_SCHEDULE_DEFINITIONS.v9PublicationOffset;
+  const schedule = CRON_SCHEDULE_DEFINITIONS[getCronJobMeta(job)!.scheduleKey];
   const next = (offset: number) => Math.ceil((from - offset) / schedule.intervalSec) * schedule.intervalSec + offset;
   return job === "compute-safety-score-v9"
     ? Math.min(next(schedule.offsetSec), next(V9_PUBLICATION_SECOND_CHANCE.offsetSec))
@@ -180,6 +227,23 @@ function evaluateJob(
   const from = recovering ? since : activationAtSec;
   const served = runs.filter((run) => run.startedAt >= activationAtSec && run.startedAt < window.until &&
     (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion) && !neutralSkip(run));
+  if (QUEUES.get(job)) {
+    // An event-driven consumer has no due slot. An idle queue cannot prove recovery.
+    if (!served.length && mode === "unconfirmed" && !gap) return null;
+    if (!served.length) return gap ? { outcome: "unavailable", reason: "queue-evidence-truncated" }
+      : { outcome: "skip", reason: "no-queue-delivery" };
+    const delivery = recovering ? served.at(-1)! : served[0];
+    if (gap && !recovering && gap.from < delivery.startedAt && gap.to >= activationAtSec) {
+      return { outcome: "unavailable", reason: "queue-evidence-truncated" };
+    }
+    if (delivery.startedAt + Math.floor(delivery.durationMs / 1_000) >= window.until) {
+      return { outcome: "pending", reason: "queue-completion-outside-window" };
+    }
+    if (delivery.status === "running") return { outcome: "pending", reason: "queue-delivery-running" };
+    if (delivery.status !== "ok") return { outcome: "failed", reason: "queue-delivery-failed", degradedReason: delivery.degradedReason };
+    if (!delivery.metadata.workerVersion) return { outcome: "unavailable", reason: "queue-version-missing" };
+    return mode === "unconfirmed" ? null : { outcome: "passed", reason: "queue-delivery-confirmed" };
+  }
   const attempts = served.filter((run) => run.startedAt >= from);
   const evaluate = (run: CronRun | undefined, requirePublication = false) => evaluateFirstExecutionAcceptance({
     job, workerVersion, notBefore: activationAtSec,
@@ -297,6 +361,23 @@ function evaluateJob(
   return window.active ? verdict : { outcome: "skip", reason: "superseded-before-confirmation" };
 }
 
+function recurringReasons({ runs, gap }: CronEvidence, window: ServingWindow) {
+  const reasons = new Set<string>();
+  let streak = 0;
+  let previous: CronRun | undefined;
+  for (const run of runs) {
+    if (run.startedAt < window.deployment.activationAtSec || run.startedAt >= window.until) continue;
+    const failed = run.metadata.workerVersion === window.deployment.workerVersion &&
+      ["degraded", "error", "failed"].includes(run.status);
+    const consecutive = previous && previous.status === run.status && previous.degradedReason === run.degradedReason &&
+      !(gap && previous.startedAt <= gap.from && run.startedAt >= gap.to);
+    streak = !failed ? 0 : consecutive ? streak + 1 : 1;
+    if (streak === 3) reasons.add(safeReason(run.degradedReason || run.status));
+    previous = run;
+  }
+  return reasons;
+}
+
 export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict {
   const jobs: JobVerdict[] = [];
   if (!isRecord(input.deployments)) return { status: "unavailable", reason: "deployment-input-unavailable", jobs, canCloseIssue: false };
@@ -310,9 +391,11 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     ? input.publishedStablecoins._meta.updatedAt : null;
   const publicationUnavailable = !isTimestamp(publishedGeneration) || publishedGeneration > input.nowSec;
   const since = input.nowSec - input.lookbackSec;
+  const changed = changedCronJobs(input.changedFiles ?? []);
+  const workers = trackedWorkers([...issue.jobs, ...changed, ...Object.values(input.changesBySha ?? {}).flat()]);
   for (const [worker, trackedJobs] of workers) {
     const windows = readServingWindows(input.deployments[worker], since, input.nowSec);
-    if (!windows) {
+    if (!windows || (input.deploySha && !windows.some(w => w.deployment.deploySha === input.deploySha))) {
       for (const job of trackedJobs) jobs.push({ worker, job, deployment: null, active: true,
         outcome: "unavailable", reason: "deployment-input-unavailable" });
       continue;
@@ -322,18 +405,31 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     for (const job of trackedJobs) {
       const runs = readCronRuns(input.cronRuns, job, since);
       for (const window of windows) {
+        const sha = window.deployment.deploySha;
+        if (!window.active && !scopedJobs.some(entry => entry.job === job && entry.required) && !issue.jobs.includes(job) &&
+            !(changed.includes(job) && (!input.deploySha || input.deploySha === sha)) &&
+            !(sha && input.changesBySha?.[sha]?.includes(job))) continue;
         const mode: Mode | null = window.deployment.activationAtSec >= since ? "first"
           : !window.active ? null : workerHasIssue ? "recover" : "unconfirmed";
         if (!mode) continue;
         const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
+        if (verdict?.outcome === "failed" && runs) {
+          for (const reason of recurringReasons(runs, window)) {
+            (issue.recurring ??= []).push(`${worker}:${job}:${reason}`);
+          }
+        }
         if (verdict) workerJobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict });
       }
     }
     // Windows are newest first. One fully passing window settles older failures
     // even if a subsequent deployment has yet to run. Never mix deployments.
-    const recovery = windows.find(({ deployment }) => trackedJobs.every((job) =>
-      workerJobs.some((entry) => entry.deployment === deployment && entry.job === job && entry.outcome === "passed")));
+    const failed = new Set(workerJobs.filter(entry => entry.outcome === "failed").map(entry => entry.job));
+    const recovery = windows.find(({ deployment }) => {
+      const evidence = workerJobs.filter(entry => entry.deployment === deployment);
+      return [...failed].every(job => evidence.some(entry => entry.job === job && entry.outcome === "passed")) &&
+        evidence.every(entry => entry.outcome === "passed" || (entry.reason === "no-queue-delivery" && !issue.jobs.includes(entry.job)));
+    });
     jobs.push(...workerJobs.map((job): JobVerdict => recovery && job.deployment &&
       job.deployment.activationAtSec < recovery.deployment.activationAtSec && job.outcome === "failed"
       ? { ...job, outcome: "recovered" } : job));
@@ -344,10 +440,15 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
   const affectedJobs = workers
     .filter(([, tracked]) => tracked.some((job) => issue.jobs.includes(job)))
-    .flatMap(([, tracked]) => tracked);
+    .flatMap(([, tracked]) => tracked.filter(job => issue.jobs.includes(job) ||
+      (!QUEUES.has(job) && jobs.some(entry => entry.active && entry.job === job))));
   const canCloseIssue = status !== "unavailable" && status !== "failed" && affectedJobs.length > 0 &&
     affectedJobs.every((job) => jobs.some((entry) => entry.active && entry.job === job && entry.outcome === "passed"));
   return { status, jobs, issue, canCloseIssue, ...(publicationUnavailable ? { reason: "publication-input-unavailable" } : {}) };
+}
+
+function safeReason(value: string) {
+  return value.replace(/[^a-zA-Z0-9_.:-]/g, "_").slice(0, 160);
 }
 
 export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: number): string {
@@ -360,6 +461,8 @@ export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: 
     lines.push(
       `Due: ${verdict.issue?.due ?? new Date((nowSec + 86_400) * 1000).toISOString().slice(0, 10)}`,
       `Origin: ${shas.map((sha) => sha ? `\`${sha}\`` : "Worker deploy SHA unavailable").join(", ")}`,
+      "[First-execution runbook](https://github.com/TokenBrice/pharos-watch/blob/main/docs/deployment-process.md#independent-production-monitors)",
+      ...Array.from(new Set(verdict.issue?.recurring), key => `<!-- recurring: ${key} -->\nRecurring failure: \`${key}\``),
       "Check: Run Post-deploy First Execution on main and review the per-job verdicts.",
       "Done when: The monitor confirms the tracked executions for the affected jobs on the active Worker versions.",
       `<!-- post-deploy-failed-jobs: ${scopedJobs.filter(({ job }) => failedJobs.has(job)).map(({ key }) => key).join(" ")} -->`,
@@ -374,7 +477,7 @@ export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: 
         `| ${worker} | ${deployment?.workerVersion ?? "—"} | ` +
         `${deployment ? deployment.deploySha ?? "Worker deploy SHA unavailable" : "—"} | ` +
         `${deployment ? new Date(deployment.activationAtSec * 1000).toISOString() : "—"} | ${job} | ${outcome} | \`${reason}\`` +
-        `${degradedReason ? ` (degraded_reason: \`${degradedReason.replace(/[^a-zA-Z0-9_.:-]/g, "_").slice(0, 160)}\`)` : ""} |`),
+        `${degradedReason ? ` (degraded_reason: \`${safeReason(degradedReason)}\`)` : ""} |`),
       "",
     );
   }
@@ -389,12 +492,29 @@ function readJson(directory: string, file: string): unknown {
   try { return parseJson(readFileSync(join(directory, file), "utf8")); } catch { return undefined; }
 }
 
-export async function collectPostDeployCloudflareEvidence(directory: string): Promise<void> {
+export async function collectPostDeployCloudflareEvidence(directory: string, deploySha?: string, changedFiles: string[] = []): Promise<void> {
   const fetchRead: typeof fetch = (url, init) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(30_000) });
-  const histories = await Promise.all(workers.map(async ([worker]) =>
+  const histories = await Promise.all(workerNames.map(async (worker) =>
     [worker, await fetchWorkerDeployments(process.env, fetchRead, worker).catch(() => null)] as const));
   const nowSec = Math.floor(Date.now() / 1000);
   const since = nowSec - LOOKBACK_SEC;
+  const changesBySha: Record<string, string[]> = {};
+  const inspected = new Set<string>();
+  for (const [, history] of histories) {
+    const windows = readServingWindows(history, since, nowSec) ?? [];
+    for (const [index, { deployment }] of windows.entries()) {
+      const sha = deployment.deploySha;
+      if (!sha) continue;
+      const base = windows[index + 1]?.deployment.deploySha ?? sha + "^1";
+      const range = `${base}..${sha}`;
+      if (inspected.has(range)) continue;
+      inspected.add(range);
+      const paths = execFileSync("git", ["diff", "--name-only", base, sha, "--", "worker/src"], { encoding: "utf8" });
+      changesBySha[sha] = [...new Set([...(changesBySha[sha] ?? []), ...changedCronJobs(paths.split("\n"))])];
+    }
+  }
+  const issue = readOpenIssue(readJson(directory, "issue.json"));
+  const workers = new Map(trackedWorkers([...Object.values(changesBySha).flat(), ...changedCronJobs(changedFiles), ...(issue?.jobs ?? [])]));
   const cronRuns: Partial<Record<Job, unknown>> = {};
   try {
     const config = readFileSync("worker/wrangler.toml", "utf8");
@@ -404,12 +524,19 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
     if (id) {
       const account = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID ?? "");
       const query = async (job: Job, from: number, order: "ASC" | "DESC"): Promise<unknown[] | null> => {
+        const queue = QUEUES.get(job);
         const v9 = job === "compute-safety-score-v9";
         const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
           method: "POST",
           headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            sql: "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive"
+            // SAFETY: Queue table names come only from QUEUES. Order is an internal ASC/DESC literal.
+            sql: queue ? `SELECT rowid AS id, ? AS job, started_at, worker_version, metadata,
+                CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms,
+                CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status,
+                ${job === "pharos-v9-continuation" ? "failure_reason" : "NULL"} AS degraded_reason
+                FROM ${queue.table} WHERE started_at >= ? ORDER BY started_at ${order}, rowid ${order} LIMIT ?`
+              : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive"
               + (v9 ? ", v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation,"
                 + " v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata)"
                 + " THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END"
@@ -418,16 +545,17 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
             params: [job, String(from), String(ROW_LIMIT)],
           }),
         });
-        const payload = response.ok ? await response.json() : null;
+        const payload = await response.json();
+        if (!response.ok) return null;
         const result = payload?.result?.[0];
         return payload?.success === true && result?.success === true && Array.isArray(result.results) ? result.results : null;
       };
-      await Promise.all(histories.flatMap(([worker, history]) => {
+      const reads = histories.flatMap(([worker, history]) => {
         const windows = readServingWindows(history, since, nowSec);
         if (!windows) return [];
         // The active deployment is always gradeable, even when it activated before the lookback.
         const oldest = windows[windows.length - 1].deployment.activationAtSec;
-        return WORKER_JOBS[worker].map(async (job) => {
+        return workers.get(worker)!.map(job => async () => {
           try {
             const first = await query(job, oldest, "ASC");
             const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "DESC") : [];
@@ -436,23 +564,27 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
             // Missing results are graded without exposing provider errors.
           }
         });
-      }));
+      });
+      for (let i = 0; i < reads.length; i += 6) await Promise.all(reads.slice(i, i + 6).map(read => read()));
     }
   } catch {
     // A missing binding leaves the required D1 evidence unavailable.
   }
   writeFileSync(join(directory, "cloudflare.json"), JSON.stringify({
-    deployments: Object.fromEntries(histories), cronRuns, lookbackSec: LOOKBACK_SEC,
+    deployments: Object.fromEntries(histories), cronRuns, deploySha, changedFiles, changesBySha, lookbackSec: LOOKBACK_SEC,
   }));
 }
 
-export function runPostDeployFirstExecutionCheck(directory: string): void {
+export function runPostDeployFirstExecutionCheck(directory: string, deploySha?: string, changedFiles?: string[]): void {
   const cloudflare = readJson(directory, "cloudflare.json");
   const evidence = isRecord(cloudflare) ? cloudflare : {};
   const nowSec = Math.floor(Date.now() / 1000);
   const openIssue = readJson(directory, "issue.json");
   const verdict = evaluatePostDeployFirstExecutions({
     deployments: evidence.deployments,
+    changedFiles: changedFiles ?? (Array.isArray(evidence.changedFiles) ? evidence.changedFiles : []),
+    changesBySha: evidence.changesBySha as Record<string, string[]> | undefined,
+    deploySha: deploySha ?? (typeof evidence.deploySha === "string" ? evidence.deploySha : undefined),
     cronRuns: evidence.cronRuns,
     publishedStablecoins: readJson(directory, "stablecoins.json"),
     nowSec,
@@ -467,4 +599,16 @@ export function runPostDeployFirstExecutionCheck(directory: string): void {
   }));
 }
 
-runDirectCli(import.meta.url, () => runPostDeployFirstExecutionCheck(process.env.POST_DEPLOY_EVIDENCE_DIR ?? "."));
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
+    "changed-files": { type: "string", multiple: true }, "deploy-sha": { type: "string" },
+    execute: { type: "boolean" }, json: { type: "boolean" },
+  } });
+  if (values.help) return console.log("Usage: node --import tsx scripts/ci/check-post-deploy-first-execution.ts [--deploy-sha SHA] [--changed-files path,...] [--execute] [--json] (default: evaluate saved evidence)");
+  const directory = process.env.POST_DEPLOY_EVIDENCE_DIR ?? ".";
+  const sha = values["deploy-sha"] as string | undefined;
+  if (sha && !/^[a-f0-9]{40}$/.test(sha)) throw new CliUsageError("Invalid deployment SHA");
+  const files = (values["changed-files"] as string[] | undefined)?.flatMap(value => value.split(/[,\n]/));
+  if (values.execute) await collectPostDeployCloudflareEvidence(directory, sha, files);
+  else runPostDeployFirstExecutionCheck(directory, sha, files);
+});
