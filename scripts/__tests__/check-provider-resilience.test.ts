@@ -23,7 +23,7 @@ const validDirectFetchRegistry = [
     description: "Demo direct provider",
     files: ["worker/src/provider.ts"],
     tests: ["worker/src/provider.test.ts"],
-    allowBareFetch: true,
+    bareFetchFiles: ["worker/src/provider.ts"],
     directFetchJustification: "Demo provider owns direct fetch classification for this fixture.",
     resilience: {
       transport: "direct-fetch",
@@ -77,7 +77,7 @@ describe("provider resilience checker", () => {
     const parityTrial = PROVIDER_RESILIENCE_REGISTRY.find((entry) => entry.id === "rpc-provider-parity-trial")!;
     expect(parityTrial.requiredMarkers).toContain("CIRCUIT_SOURCE.DWELLIR_EVM");
 
-    const violations = scanRegistered("AbortSignal.timeout; cancelResponseBodyQuietly;");
+    const violations = scanRegistered("fetch(url); AbortSignal.timeout; cancelResponseBodyQuietly;");
     expect(violations.map((v) => v.kind)).toEqual(["missing-circuit-source-marker"]);
   });
 
@@ -107,7 +107,6 @@ describe("provider resilience checker", () => {
       description: "Demo wrapper provider",
       files: ["worker/src/provider.ts"],
       tests: ["worker/src/provider.test.ts"],
-      allowBareFetch: false,
       resilience: {
         transport: "fetchWithRetry",
         timeout: "Uses fetchWithRetry.",
@@ -117,6 +116,23 @@ describe("provider resilience checker", () => {
       requiredMarkers: ["fetchWithRetry"],
     }]);
     expect(violations.map((v) => v.kind)).toContain("direct-fetch-not-allowed");
+  });
+
+  it("rejects moving a direct fetch to another file in the same registry entry", () => {
+    const other = "worker/src/other.ts";
+    const entry = validDirectFetchRegistry[0]!;
+    withTempRepo("provider", {
+      "worker/src/provider.ts": "CIRCUIT_SOURCE.DEMO; AbortSignal.timeout; cancelResponseBodyQuietly;",
+      "worker/src/provider.test.ts": "",
+      [other]: "fetch(url);",
+    }, (cwd) => {
+      expect(scan(cwd, [{ ...entry, files: [...entry.files, other] }])).toMatchObject([
+        { kind: "stale-fetch-grant", file: entry.files[0] },
+        { kind: "direct-fetch-not-allowed", file: other },
+      ]);
+      expect(scan(cwd, [{ ...entry, bareFetchFiles: [other] }]).map((v) => v.kind))
+        .toEqual(["invalid-fetch-grant", "unregistered-direct-fetch"]);
+    });
   });
 
   it("still scans a bare fetch spelled with a unicode escape", () => {

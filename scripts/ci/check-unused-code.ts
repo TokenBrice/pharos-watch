@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { collectSourceFilesUnderRoot } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
@@ -201,6 +201,8 @@ const EXPORT_ALLOWLIST = new Map([
   ...withSection(DEBT_EXPORTS as Record<string, string>, "DEBT"),
 ]);
 
+const USAGE = "Usage: npm run check:unused-code [-- [--json] [--verbose] [--list-test-only-exports] [--skip-allowlist-audit]]\n";
+
 /**
  * Run the unused-code scan against one workspace root. This is the whole
  * pipeline that used to execute at module load: discovery, import analysis,
@@ -215,17 +217,27 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   };
   ROOT = options.root ?? process.cwd();
   const argv = options.argv ?? process.argv.slice(2);
-  const AUDIT_ALLOWLIST = !argv.includes("--skip-allowlist-audit");
-  const LIST_TEST_ONLY_EXPORTS = argv.includes("--list-test-only-exports");
+  const { values } = parseStrictCliArgs(argv, { options: {
+    "skip-allowlist-audit": { type: "boolean" },
+    "list-test-only-exports": { type: "boolean" },
+    verbose: { type: "boolean" },
+    json: { type: "boolean" },
+  } });
+  if (values.help) {
+    io.out(USAGE);
+    return { status: 0, output: USAGE };
+  }
+  const AUDIT_ALLOWLIST = !values["skip-allowlist-audit"];
+  const LIST_TEST_ONLY_EXPORTS = values["list-test-only-exports"];
   const testOnlyExportBaseline = options.testOnlyExportBaseline ?? TEST_ONLY_EXPORT_BASELINE;
   let output = "";
   const out = (text: string) => {
     output += text;
-    io.out(text);
+    if (!values.json) io.out(text);
   };
   const err = (text: string) => {
     output += text;
-    io.err(text);
+    if (!values.json) io.err(text);
   };
 
   VITEST_ALIASES = loadVitestAliases();
@@ -253,6 +265,7 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   productionExportUsage = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
   productionAmbiguousUsage = new Set<string>();
   const opaqueImportCounts = new Map<string, number>();
+  const namespaceDetails: string[] = [];
 
 
 for (const [file, info] of moduleInfo.entries()) {
@@ -263,10 +276,11 @@ for (const [file, info] of moduleInfo.entries()) {
     runtimeInbound.get(dependency.resolved)?.add(file);
     if (dependency.kind === "re-export-named" || dependency.kind === "re-export-all") continue;
     if (dependency.kind === "namespace" && dependency.opaqueReason) {
-      if (dependency.opaqueReason === "computed or escaping namespace" || dependency.opaqueReason === "unresolved namespace binding") {
-        out(`Conservative namespace audit: ${relPathByFile.get(file)} -> ${relPathByFile.get(dependency.resolved)} (${dependency.opaqueReason})\n`);
-      } else {
-        opaqueImportCounts.set(dependency.opaqueReason, (opaqueImportCounts.get(dependency.opaqueReason) ?? 0) + 1);
+      opaqueImportCounts.set(dependency.opaqueReason, (opaqueImportCounts.get(dependency.opaqueReason) ?? 0) + 1);
+      if (values.verbose) {
+        const detail = `${fileRel} -> ${relPathByFile.get(dependency.resolved)} (${dependency.opaqueReason})`;
+        namespaceDetails.push(detail);
+        out(`Conservative namespace audit: ${detail}\n`);
       }
       ambiguousUsage.add(dependency.resolved);
       if (fromProduction) productionAmbiguousUsage.add(dependency.resolved);
@@ -362,7 +376,7 @@ for (const file of files) {
     if (productionNames.has(name) || productionAmbiguousUsage.has(file) || info.localTypeUsage.has(name)) continue;
     const waived = EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name);
     if (usedNames.has(name) || ambiguousUsage.has(file)) {
-      // Report-only: credited by tests or test fixtures, never by production.
+      // Credited by tests or test fixtures, never by production.
       if (!waived) testOnlyExports.push(exportKey);
       continue;
     }
@@ -385,9 +399,7 @@ if (unusedExports.length > 0) {
   }
 }
 
-// Test-import separation runs report-only against a shrink-only count
-// baseline: only growth fails, so new test-only exports cannot accumulate.
-out(`Test-only exports (report-only): ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
+out(`Test-only exports: ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
 if (LIST_TEST_ONLY_EXPORTS) {
   for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
 }
@@ -398,11 +410,11 @@ if (testOnlyGrowth) {
     "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
   );
 } else if (testOnlyExports.length < testOnlyExportBaseline) {
-  out(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
+  err(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
 }
 
+const stale: StaleAllowlistEntry[] = [];
 if (AUDIT_ALLOWLIST) {
-  const stale: StaleAllowlistEntry[] = [];
   for (const [entry, meta] of EXPORT_ALLOWLIST) {
     const [file = "", symbol = ""] = entry.split("::");
     if (!meta.reason) {
@@ -459,28 +471,32 @@ if (AUDIT_ALLOWLIST) {
       err(`  ${s.entry} — ${s.reason}\n`);
     }
     err(`\n${stale.length} stale entry/entries.\n`);
-    return { status: 1, output };
+  } else {
+    const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
+    const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
+    out(`Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`);
   }
-  const debtCount = Object.keys(DEBT_MODULES).length + Object.keys(DEBT_EXPORTS).length;
-  const blindSpotCount = Object.keys(SCANNER_BLIND_SPOT_MODULES).length + Object.keys(SCANNER_BLIND_SPOT_EXPORTS).length;
-  out(
-    `Allowlist audit: all entries valid (${blindSpotCount} SCANNER_BLIND_SPOTS, ${debtCount} DEBT).\n`,
-  );
 }
 
-if (deadModules.length === 0 && unusedExports.length === 0) {
-  out("No dead internal modules or unused named exports found.\n");
-  return { status: testOnlyGrowth ? 1 : 0, output };
+const status = deadModules.length || unusedExports.length || stale.length
+  || testOnlyExports.length !== testOnlyExportBaseline ? 1 : 0;
+if (status === 0) out("No dead internal modules or unused named exports found.\n");
+if (values.json) {
+  output = JSON.stringify({
+    status, deadModules, unusedExports, testOnlyExportBaseline, testOnlyExportCount: testOnlyExports.length,
+    testOnlyExports: LIST_TEST_ONLY_EXPORTS ? testOnlyExports : undefined,
+    staleAllowlist: AUDIT_ALLOWLIST ? stale : undefined,
+    namespaceCounts: Object.fromEntries(opaqueImportCounts),
+    namespaceDetails: values.verbose ? namespaceDetails : undefined,
+  }) + "\n";
+  io.out(output);
+}
+return { status, output };
 }
 
-return { status: 1, output };
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  const { status } = scanForUnusedCode();
-  if (status !== 0) process.exit(status);
-}
-
+runDirectCli(import.meta.url, () => {
+  process.exitCode = scanForUnusedCode().status;
+}, { usage: USAGE });
 
 function collectSourceFiles(): string[] {
   const excludedDirs = new Set(["node_modules", ".next", "out"]);

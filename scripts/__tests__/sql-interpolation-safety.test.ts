@@ -9,6 +9,11 @@ import {
   sqlArityMismatches,
 } from "../ci/check-sql-interpolation-safety.ts";
 
+import { checkInlineEscapeComments, scanInlineEscapeComments } from "../ci/check-inline-escape-comments";
+import {
+  applyGuardBaselineToViolations, compareBaselineRatchet, failOpenSiteFingerprint, guardSiteFingerprint, loadStaticGuardBaselines,
+  STATIC_GUARD_IDS, STATIC_GUARD_BASELINE_PATH, validateStaticGuardBaselineDocument, verifyStaticGuardBaselineRatchet,
+} from "../lib/static-guard-baseline.mjs";
 import { withTempRepo } from "./helpers/test-state";
 const FIXTURE_ROOT = new URL("./fixtures/sql-safety/", import.meta.url);
 
@@ -81,6 +86,7 @@ describe("scanSqlInterpolationSafety", () => {
   });
 
   it.each([
+    "// SAFETY: 1234567   \nconst q = `SELECT * FROM ${table}`;",
     "// SAFETY:   \nconst q = db.prepare(`UPDATE ${table} SET a=?`).first();",
     "// SAFETY:\nconst q = db.prepare(`SELECT * FROM ${table}`).raw();",
     "// SAFETY: fixed table only.\nconst safe = `SELECT * FROM ${fixedTable}`;\nconst unsafe = `SELECT * FROM ${requestTable}`;",
@@ -143,5 +149,64 @@ describe("scanSqlInterpolationSafety", () => {
         expect(scanSqlInterpolationSafety(["worker/src"], cwd, { checkRatchet: false }).violations.map((v) => v.rule)).toEqual(exp);
       });
     }
+  });
+});
+
+describe("static guard site ratchet", () => {
+  const guard = "g3-sql-d1-safety";
+  const site = { file: "a.ts", rule: "scan", line: 1, text: "alpha" };
+  const entry = (fingerprints: string[]) => ({ count: fingerprints.length, reason: "legacy scan", fingerprints });
+  const doc = (fingerprints: string[]) => ({
+    schemaVersion: 2 as const, guards: { [guard]: { "a.ts": { scan: entry(fingerprints) } } },
+  });
+
+  it("matches a multiset, including reordered duplicates, and rejects replacement or downgrade", () => {
+    const other = { ...site, text: "beta" };
+    const [a, b] = [site, other].map(guardSiteFingerprint);
+    const base = doc([a, a, b]);
+    const baseline = base.guards[guard];
+    expect(compareBaselineRatchet(base, doc([b, a]))).toEqual([]);
+    expect(compareBaselineRatchet(base, doc([b, b]))).toHaveLength(1);
+    expect(compareBaselineRatchet(base, { schemaVersion: 2, guards: { [guard]: { "a.ts": { scan: 3 } } } })).toHaveLength(1);
+    expect(applyGuardBaselineToViolations(guard, [other, site, other], { baseline }).violations).toEqual([other]);
+    expect(applyGuardBaselineToViolations(guard, [other, site], { baseline }).stale).toHaveLength(1);
+    expect(applyGuardBaselineToViolations(guard, [site, site, site, other], { baseline }).violations).toEqual([site]);
+  });
+
+  it("detects replaced G1 source sites while ESLint still consumes numeric counts", () => {
+    const rule = "catchFailOpenReturn";
+    const src = ["try { read(); } catch {", "  return [];", "}"];
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    guards["g1-fail-open-reads"] = { "a.ts": { [rule]: entry([failOpenSiteFingerprint(rule, src, 1)]) } };
+    const verify = (source: string) => withTempRepo("g1", {
+      "a.ts": source, [STATIC_GUARD_BASELINE_PATH]: JSON.stringify({ schemaVersion: 2, guards }),
+    }, (cwd) => verifyStaticGuardBaselineRatchet({ cwd, baseRef: "" }));
+    expect(verify("\n" + src.join("\n"))).toEqual([]);
+    expect(verify(src.join("\n").replace("read()", "other()"))).toEqual([expect.stringContaining("fingerprint")]);
+  });
+
+  it("distinguishes real comments, grandfathered ESLint directives and invalid reviews", () => {
+    const file = "shared/a.ts";
+    const code = '// SAFETY: small\nconst s = "// SAFETY:";\n/* eslint-disable no-alert */\nalert(s);';
+    const files = { [file]: code, "src/a.test.ts": code, "scripts/generated/a.ts": code, "functions/fixtures/a.ts": code };
+    const { sites } = withTempRepo("inline", files, scanInlineEscapeComments);
+    expect(sites.map((s) => s.rule)).toEqual(["safety", "eslint-disable"]);
+    const rules = Object.fromEntries(sites.map((s) => [s.rule, entry([guardSiteFingerprint(s)])]));
+    const guards = Object.fromEntries(STATIC_GUARD_IDS.map((id) => [id, {}]));
+    guards["inline-escape-comments"] = { [file]: rules };
+    const json = JSON.stringify({ schemaVersion: 2, guards });
+    const check = (source: string) => withTempRepo("inline", {
+      [file]: source, [STATIC_GUARD_BASELINE_PATH]: json,
+    }, (cwd) => {
+      const numeric = loadStaticGuardBaselines(cwd);
+      expect(numeric.guards["inline-escape-comments"][file].safety).toBe(1);
+      numeric.guards["inline-escape-comments"] = {};
+      expect(JSON.parse(JSON.stringify(numeric)).guards).toEqual(guards);
+      return checkInlineEscapeComments(cwd).violations;
+    });
+    expect(check(code)).toEqual([expect.stringContaining("SAFETY requires")]);
+    expect(check(code.replace("alert(s)", "alert(t)"))).toContainEqual(expect.stringContaining("expected --"));
+    expect(check(code + "\nfoo(); // eslint-disable-line demo -- long enough")).toContainEqual(expect.stringContaining("unapproved"));
+    expect(() => validateStaticGuardBaselineDocument(JSON.parse(json.replace('"count":1', '"count":2')))).toThrow(/fingerprints/);
   });
 });

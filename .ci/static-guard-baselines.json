@@ -1,209 +1,694 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "guards": {
     "g1-fail-open-reads": {
       "shared/lib/selector/recommendation.ts": {
-        "placeholderFallback": 1
+        "placeholderFallback": {
+          "count": 1,
+          "kind": "placeholderFallback",
+          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "fingerprints": [
+            "ef170665045cb22213467f46"
+          ]
+        }
       },
       "shared/lib/yield-opportunity-risk.ts": {
-        "placeholderFallback": 1
+        "placeholderFallback": {
+          "count": 1,
+          "kind": "placeholderFallback",
+          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "fingerprints": [
+            "a8817315bb3ae0be41ebc82d"
+          ]
+        }
       },
       "src/components/contagion-graph/contagion-graph-insights.tsx": {
-        "formatterZeroFallback": 1
+        "formatterZeroFallback": {
+          "count": 1,
+          "kind": "formatterZeroFallback",
+          "reason": "Legacy formatter default pending an unavailable display state.",
+          "fingerprints": [
+            "79277dc2c5c2362ebfd5c65c"
+          ]
+        }
       },
       "src/components/yield/yield-instrument-board.tsx": {
-        "placeholderFallback": 1
+        "placeholderFallback": {
+          "count": 1,
+          "kind": "placeholderFallback",
+          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "fingerprints": [
+            "4b2dedd783258a614129ce04"
+          ]
+        }
       },
       "src/components/yield/yield-leaderboard.tsx": {
-        "placeholderFallback": 1
+        "placeholderFallback": {
+          "count": 1,
+          "kind": "placeholderFallback",
+          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "fingerprints": [
+            "dade6f654eba5685cfc59749"
+          ]
+        }
       },
       "src/lib/depeg-event-snapshot.ts": {
-        "catchFailOpenReturn": 2
+        "catchFailOpenReturn": {
+          "count": 2,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "28d3c02af92e23aef8fa4cdc",
+            "ee2cfc19f896da5edb0c42e0"
+          ]
+        }
       },
       "src/lib/detail-evidence-persistence.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "728574f4ad8f24b9f903c8c3"
+          ]
+        }
       },
       "src/lib/yield-presentation.ts": {
-        "placeholderFallback": 2
+        "placeholderFallback": {
+          "count": 2,
+          "kind": "placeholderFallback",
+          "reason": "Legacy semantic placeholder pending explicit unavailable-state handling.",
+          "fingerprints": [
+            "b34168ac395b0857f2f2aacc",
+            "1395cf2d983705dcc18d2e1b"
+          ]
+        }
       },
       "worker/src/api/stablecoin-detail/shared.ts": {
-        "catchFailOpenReturn": 2
+        "catchFailOpenReturn": {
+          "count": 2,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "2f9137fd743d7fd68387398b",
+            "2f65e18da5b68170c7b933f9"
+          ]
+        }
       },
       "worker/src/cron/dex-liquidity/fetch-slipstream.ts": {
-        "catchFailOpenReturn": 2
+        "catchFailOpenReturn": {
+          "count": 2,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "de0755823a33e1638a7c0421",
+            "d1ad3be9ce91d717fbf96e64"
+          ]
+        }
       },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "1d7d9190470de0e7730eee0e"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/cache-publication.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "7c3638eedc7f3facfeac70bf"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/enrich-prices-cmc-pass.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "62f5ad76d5525fd55657be28"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/supplemental-assets.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "b79d82882fb6b31d005ac339"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/supplemental-assets/fiat-cg.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "9ce13061448f0179e9036ec0"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/supplemental-assets/gold.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "d20a61ce519296bc6ca2c347"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/supplemental-assets/silver.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "f579a82340a8974883bce707"
+          ]
+        }
       },
       "worker/src/cron/sync-stablecoins/supply-gap-reconciliation.ts": {
-        "catchFailOpenReturn": 3
+        "catchFailOpenReturn": {
+          "count": 3,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "8b9661ca3d3a4816b447bbc8",
+            "62f5ad76d5525fd55657be28",
+            "62f5ad76d5525fd55657be28"
+          ]
+        }
       },
       "worker/src/cron/telegram/sources/telegram-alert-snapshots.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "add19d8f6f97b66a1eb3157a"
+          ]
+        }
       },
       "worker/src/handlers/scheduled/v9-supply-attribution.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "6661cf064f17e2421de1f4cc"
+          ]
+        }
       },
       "worker/src/lib/backfill-fx.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "fdb05c9da0ef02b064b69dd3"
+          ]
+        }
       },
       "worker/src/lib/blacklist-summary-service.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "e99f628e039c463c285409c9"
+          ]
+        }
       },
       "worker/src/lib/cadence-bucket.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "5a1bf6dc0ca3c3d48fe436c0"
+          ]
+        }
       },
       "worker/src/lib/canary-checks-depeg.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "0de45835f4117ed7cbd3db55"
+          ]
+        }
       },
       "worker/src/lib/cron-logger.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "455e666f66f0dabc746b1d6b"
+          ]
+        }
       },
       "worker/src/lib/historical-market-prices.ts": {
-        "catchFailOpenReturn": 2
+        "catchFailOpenReturn": {
+          "count": 2,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "4816a3ebb471a93b752b632e",
+            "e85bed53dacdccd22b0c182d"
+          ]
+        }
       },
       "worker/src/lib/live-reserves/store-history-read.ts": {
-        "catchFailOpenReturn": 1,
-        "jsonEmptyFallback": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "0de45835f4117ed7cbd3db55"
+          ]
+        },
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "d03f3997b7c6d89783eb03e9"
+          ]
+        }
       },
       "worker/src/lib/price-cache.ts": {
-        "jsonStringArrayFallback": 2
+        "jsonStringArrayFallback": {
+          "count": 2,
+          "kind": "jsonStringArrayFallback",
+          "reason": "Legacy array fallback pending validated decoding.",
+          "fingerprints": [
+            "960eef9701a237d5a342c66a",
+            "abecb8df958a7900aa5d48d1"
+          ]
+        }
       },
       "worker/src/lib/scheduled-child-terminal.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "c188ef504d0cfa653c11423c"
+          ]
+        }
       },
       "worker/src/lib/status-state-store.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "a00f016c3c976ddf5d81ecb2"
+          ]
+        }
       },
       "worker/src/lib/supply-integrity.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "1b99ce21f068e1617e57d46e"
+          ]
+        }
       },
       "worker/src/lib/tape-projectors/depeg.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "599da0a202135ce8d68453f3"
+          ]
+        }
       },
       "worker/src/telegram/delivery/jobs.ts": {
-        "jsonEmptyFallback": 1
+        "jsonEmptyFallback": {
+          "count": 1,
+          "kind": "jsonEmptyFallback",
+          "reason": "Legacy empty JSON fallback pending unavailable-state handling.",
+          "fingerprints": [
+            "c212c916274e8a48d95961b8"
+          ]
+        }
       },
       "worker/src/telegram/webhook/telegram-pulse.ts": {
-        "catchFailOpenReturn": 1
+        "catchFailOpenReturn": {
+          "count": 1,
+          "kind": "catchFailOpenReturn",
+          "reason": "Legacy catch fallback pending explicit failure propagation.",
+          "fingerprints": [
+            "e6313920d176aadd9bf47f86"
+          ]
+        }
       }
     },
     "g2-freshness-clock-hygiene": {},
     "g2-freshness-clock-hygiene-frontend": {},
     "g3-sql-d1-safety": {
       "worker/scripts/backfills/audit-depeg-history/stability-recompute.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "b4e4bd9d9681611cccbe9a51"
+          ]
+        }
       },
       "worker/scripts/backfills/backfill-depegs-window.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "e9a2d0b7224de3d2fb85f887"
+          ]
+        }
       },
       "worker/scripts/backfills/backfill-stability-index.ts": {
-        "d1-heavy-table-scan": 2
+        "d1-heavy-table-scan": {
+          "count": 2,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "1d857d77ecc535d44ec6dcb5",
+            "6360e72c42f22f7c8b149a11"
+          ]
+        }
       },
       "worker/scripts/backfills/repair-reference-market-artifacts.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "6704f733193594749adb7c15"
+          ]
+        }
       },
       "worker/scripts/reconcile-ddr-finalized-chronology.ts": {
-        "d1-heavy-table-scan": 2
+        "d1-heavy-table-scan": {
+          "count": 2,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "9bd0229c0c520ab42dbad24e",
+            "4e6ffe07900da2f6f204c497"
+          ]
+        }
       },
       "worker/scripts/replay-blacklist-config-history.ts": {
-        "d1-heavy-table-scan": 2
+        "d1-heavy-table-scan": {
+          "count": 2,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "6c89445bba7b5acf58e5fa5e",
+            "474ca67ec85f83dd3fe514b5"
+          ]
+        }
       },
       "worker/scripts/yield-history-cleanup.ts": {
-        "d1-heavy-table-scan": 2
+        "d1-heavy-table-scan": {
+          "count": 2,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "8e198956c353cc0c951a87f3",
+            "110fcf85c60e7ad2d8d70cf1"
+          ]
+        }
       },
       "worker/src/api/backfill-dews.ts": {
-        "d1-heavy-table-scan": 2
+        "d1-heavy-table-scan": {
+          "count": 2,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "08bddea2710de83d654038ab",
+            "f495c1c3cb22d65f9c5321bd"
+          ]
+        }
       },
       "worker/src/api/og-depeg.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "00383b649a9848e153900188"
+          ]
+        }
       },
       "worker/src/cron/blacklist/post-fetch.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "8080f16e509afc18fb582c1f"
+          ]
+        }
       },
       "worker/src/cron/depeg-detection/persistence.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "88d325d8797f211113c4c47a"
+          ]
+        }
       },
       "worker/src/cron/dex-liquidity/persistence.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "5b8d30fcfda8fae41cf1e8ef"
+          ]
+        }
       },
       "worker/src/cron/mint-burn/retention.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "970251567e58427ad5a8bd6b"
+          ]
+        }
       },
       "worker/src/cron/snapshot-chain-supply.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "24afa1dd777dc88987fe0191"
+          ]
+        }
       },
       "worker/src/cron/snapshot-psi.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "3219b3ff92d612826c1ff862"
+          ]
+        }
       },
       "worker/src/cron/snapshot-supply.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "961183338a854c85c8159789"
+          ]
+        }
       },
       "worker/src/cron/stability-index.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "9b7da1ac74e8aa40e76bb17e"
+          ]
+        }
       },
       "worker/src/cron/telegram/rollup/change-log.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "b0e5c78cc8e5acd1c917c6be"
+          ]
+        }
       },
       "worker/src/cron/yield-sync/history-repair.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "d62943884c8532370da40aea"
+          ]
+        }
       },
       "worker/src/handlers/scheduled/digest-trigger-poll.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "7824b424dd7bc87371f0fc2c"
+          ]
+        }
       },
       "worker/src/lib/blacklist/current-balance-debt.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "fcd645d46af5fd3f73e47935"
+          ]
+        }
       },
       "worker/src/lib/blacklist/tron-order-recovery.ts": {
-        "d1-unbatched-loop-write": 1
+        "d1-unbatched-loop-write": {
+          "count": 1,
+          "kind": "d1-unbatched-loop-write",
+          "reason": "Existing loop write pending bounded batching.",
+          "fingerprints": [
+            "5a381f2126c221cfa85c8666"
+          ]
+        }
       },
       "worker/src/lib/depeg-resolver-errata-store.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "63849415c3e66117aa8d7bd0"
+          ]
+        }
       },
       "worker/src/lib/depeg-resolver-publication-store.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "12fb8caec4273be22a750a6f"
+          ]
+        }
       },
       "worker/src/lib/dews/persistence.ts": {
-        "d1-heavy-table-scan": 4
+        "d1-heavy-table-scan": {
+          "count": 4,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "ea562b358badeb0b9433d48b",
+            "5f98afbd44535a5effeb012d",
+            "6ec1788ccb7033b8484aa207",
+            "e3fc25a905d3491e24289c2a"
+          ]
+        }
       },
       "worker/src/lib/mint-burn-pipeline/materialization-debt.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "627feee72549461e6df4f7d6"
+          ]
+        }
       },
       "worker/src/lib/mint-burn-pipeline/persistence.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "4bb6b5e03a8be6e265bb09df"
+          ]
+        }
       },
       "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "9e78fe289c4657bcb40f0fb2"
+          ]
+        }
       },
       "worker/src/lib/reserve-continuation-reconciliation.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "522e1c6748bbaacbc8eff0a1"
+          ]
+        }
       },
       "worker/src/lib/rpc-provider-budget.ts": {
-        "d1-unbatched-loop-write": 1
+        "d1-unbatched-loop-write": {
+          "count": 1,
+          "kind": "d1-unbatched-loop-write",
+          "reason": "Existing loop write pending bounded batching.",
+          "fingerprints": [
+            "a3c8aa179c308431b9b72d96"
+          ]
+        }
       },
       "worker/src/lib/scheduled-slot-reconciliation.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "ef073381c6acdfd6afee9bbd"
+          ]
+        }
       },
       "worker/src/lib/status/d1-capacity-store.ts": {
-        "d1-heavy-table-scan": 1
+        "d1-heavy-table-scan": {
+          "count": 1,
+          "kind": "d1-heavy-table-scan",
+          "reason": "Existing D1 query pending a bounded or indexed replacement.",
+          "fingerprints": [
+            "d0d7822dc3fa6f40463f1edb"
+          ]
+        }
       }
     },
     "g4-unvalidated-json-generics": {},
@@ -213,8 +698,1317 @@
       }
     },
     "inline-escape-comments": {
+      "scripts/ci/check-architecture-boundaries.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "every fragment is escaped source text from the import template literal",
+          "fingerprints": [
+            "a1a4e68eba0a1adc7edec289"
+          ]
+        }
+      },
+      "scripts/ci/check-seo-static.mjs": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "8c94afb406d4ad8c4a568545",
+            "3f6e9b89cbb50bb62a76f932"
+          ]
+        }
+      },
+      "scripts/ci/check-worker-migrations.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "72fdbdd838928c74b4f71179"
+          ]
+        }
+      },
+      "scripts/ci/run-gitleaks.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "The scanner control interpolates a fixed slot-key literal, not external input; preserve its fixture value.",
+          "fingerprints": [
+            "31df15021336f513c50a8708"
+          ]
+        }
+      },
+      "scripts/lib/change-contract-hooks.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "852ece7e82adc91511969dbd",
+            "6755f1f2311e8008907033b0"
+          ]
+        }
+      },
+      "scripts/lib/critical-ownership.mts": {
+        "eslint-disable": {
+          "count": 7,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "7b6ddccaa7115e6588cede65",
+            "b0511c379a14ecdc6443f4ec",
+            "dc95863f87573f32dcb5e1ea",
+            "4634ffed7e310bed8f23b998",
+            "2caf000a7490b96d344636be",
+            "78b5e3b8958ab88664e78b05",
+            "8ee3f5db684b4a006dc7cc35"
+          ]
+        }
+      },
+      "scripts/lib/doc-ownership-registry.mts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "the source is built from a restricted glob alphabet",
+          "fingerprints": [
+            "952fb651d5f63a7cc6ac8da0"
+          ]
+        }
+      },
+      "scripts/lib/glob-matcher.mts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "built from the constant project glob patterns",
+          "fingerprints": [
+            "39a75f43551bc8669a67162b"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/audd.ts": {
+        "eslint-disable": {
+          "count": 13,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "41086f10a947e12dc147c501",
+            "ed65dbdbe3f6aa95e69a972a",
+            "62a75e1feded6443f0505d43",
+            "e3554f472e8d8adad405266c",
+            "e1d75a28d95915fe013178c0",
+            "aca866235be10d1d598de9e4",
+            "425457dba391466f3d1fa1ff",
+            "552697c05b260f4c7209f141",
+            "4f1dceacfb63d3c6a6c169ef",
+            "fad1f18031cb62e139647094",
+            "853ddec9442415c8e0284132",
+            "4ed3c94b85f481019118018f",
+            "6ac1606a89ec114ca58f4a56"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/cadd.ts": {
+        "eslint-disable": {
+          "count": 6,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "c3c4bca8ae8addedf110ac96",
+            "7e0190b50c19effc25ede26a",
+            "65c35de37e71a26a04d7de78",
+            "735f24470b3ec280b53642b9",
+            "6b20bbe1100860d66636013d",
+            "b74e6a1c65dee7359c194c18"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/fdusd.ts": {
+        "eslint-disable": {
+          "count": 10,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "760ef7b9bf06762f166cdff0",
+            "91f6a56b9a3b86f3b01846c7",
+            "8352d34d7661fc6455cbf4ae",
+            "a4261d426799fa1f77be7ce8",
+            "55cb5801a4d2c9962606cdd8",
+            "e57ea532dd982ef6425a60ce",
+            "7de6e336426cba194fcb051d",
+            "1f8fbf605a961924bcfea1ae",
+            "ad675389ef2a74aa6ff7e90e",
+            "2a07ec35081baa13cbbd6e48"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/shared.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "357f75c871c1d4ff6194df66",
+            "d8c51aac62f2b28e98186a2a"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/usat.ts": {
+        "eslint-disable": {
+          "count": 3,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "15b58a362190661700885da7",
+            "4cecfeeac130d73915d66602",
+            "f504f3a5b7d4f6b003641044"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/usdgo.ts": {
+        "eslint-disable": {
+          "count": 6,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "46af8fb6b35e0f8c41c14725",
+            "ae09d60d803d35d8606cc032",
+            "78caf36b1cb75b5f9066216a",
+            "83f3e910dd4c3344ef3d89e5",
+            "2cede8cda014a932fb7d9e59",
+            "df6aebf8b2b23fdf0b24a010"
+          ]
+        }
+      },
+      "scripts/lib/independent-assurance-profiles/usdpt.ts": {
+        "eslint-disable": {
+          "count": 6,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "97e8e020df5d1c89b93d9a4e",
+            "545c5413ae10929c236215e5",
+            "3bf4d6949e7eb8d9b3ce2fbf",
+            "4da298cdc24fe59c7fe8bf1b",
+            "dc9811b5788d49ccb6749b89",
+            "5cbe2c8c2bff897d8f3c0627"
+          ]
+        }
+      },
+      "scripts/lib/isolate-local-state-registry-check.ts": {
+        "eslint-disable": {
+          "count": 3,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "367986111b28388f2e7675d6",
+            "3e49c1943e87c5277416b8c6",
+            "0b0246555942139e2df4f4b3"
+          ]
+        }
+      },
+      "scripts/lib/mechanism-measurement/protocol-api.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "2656b3fdcd56593256bedc95"
+          ]
+        }
+      },
+      "scripts/lib/pr-import-graph.mts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "e27e21e872766c3ae08c0aba",
+            "c77ffc47754c6608bbd13cb7"
+          ]
+        }
+      },
+      "scripts/lib/seo-html-parse.mjs": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "19e2f9cdbcd494fee44d0adb"
+          ]
+        }
+      },
+      "scripts/lib/shell-command-analysis.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "compares a policy delimiter, never a secret",
+          "fingerprints": [
+            "dadfd2225c3c78b89340ee09"
+          ]
+        }
+      },
+      "scripts/maintenance/analyze-gsc-performance.mjs": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "operator-supplied pattern for a local read-only report",
+          "fingerprints": [
+            "97180783521042f84f069d85"
+          ]
+        }
+      },
+      "scripts/maintenance/build-ai-summary-staleness-candidates.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "49cf82240ec5fecfbf30f9a3"
+          ]
+        }
+      },
+      "scripts/maintenance/freeze-validation-archive.ts": {
+        "safety": {
+          "count": 3,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "9e681cf925eef3c2e799eb64",
+            "691bbebfea44965b03c4ca11",
+            "691bbebfea44965b03c4ca11"
+          ]
+        }
+      },
+      "scripts/maintenance/generate-editorial-style.ts": {
+        "eslint-disable": {
+          "count": 3,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "43385b7e59b5156cd9d3a126",
+            "1086d38bd7526d42af44ff40",
+            "29577a15ee0a8e1bc2b2b366"
+          ]
+        }
+      },
+      "scripts/maintenance/generate-public-datasets.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "topic/variant are compile-time dataset literals",
+          "fingerprints": [
+            "c6d6faee4c1dabaad214fa91"
+          ]
+        }
+      },
+      "scripts/maintenance/offload-public-snapshots.ts": {
+        "safety": {
+          "count": 6,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "e51a72773c54388f5e0ad075",
+            "519d0da981af3ad478bfa64f",
+            "e714ec41ee441bba46fb1e60",
+            "f481a849c28f741443b2acf2",
+            "63e912803ec5837cdd329750",
+            "4e9d6d8283307c5b7e930a84"
+          ]
+        }
+      },
+      "scripts/maintenance/run-worker-smoke.mjs": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "3c9a85744d5de82955ab1b17",
+            "9e41775e1731b71dea8da0de"
+          ]
+        }
+      },
+      "scripts/maintenance/subset-fonts.mjs": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "342860b6712e39608edbde40"
+          ]
+        }
+      },
+      "scripts/maintenance/watch-worker-cron.mjs": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.",
+          "fingerprints": [
+            "65d494517ceaaf751ace21d6"
+          ]
+        }
+      },
+      "shared/lib/ai-summary-claims.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "0cc2a0741eaad205d20edb25",
+            "41fff0c2ba6b423aac848a71"
+          ]
+        }
+      },
+      "shared/lib/api-endpoints/paths.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Only static endpoint templates and parameter patterns reach this private helper.",
+          "fingerprints": [
+            "72179bae154761d1676be6e1"
+          ]
+        }
+      },
+      "shared/lib/deployment-amounts.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored linear decimal shape over input already capped at maxInputLength.",
+          "fingerprints": [
+            "e04251a46fa98b1bafa1152a"
+          ]
+        }
+      },
+      "shared/lib/dex-soroban-identity.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored bounded optional code prefix plus fixed-width base32 contract id; linear, no backtracking ambiguity.",
+          "fingerprints": [
+            "ca37cac55f6ad02b196bcf78"
+          ]
+        }
+      },
+      "shared/lib/digest-signal-quarantine.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "5c92d50b47680185be01abdf",
+            "dcdc0658677ac2a5326305a8"
+          ]
+        }
+      },
+      "shared/lib/editorial-style.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "patterns come from the generated policy module, a build-time constant.",
+          "fingerprints": [
+            "759fe10e5f02dc797e378cdf"
+          ]
+        }
+      },
+      "shared/lib/independent-assurance.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored fixed-shape decimal check; finite quantifiers, no backtracking ambiguity.",
+          "fingerprints": [
+            "666eb461e87092b941f71c00"
+          ]
+        }
+      },
+      "shared/lib/onchain-supply-probe.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "8ebc9e7ed328d7386742e7a6",
+            "2f9942db11a23772688264ba"
+          ]
+        }
+      },
+      "shared/lib/protocol-api-sources/decimal.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "3a0905da6208cfbf02ae8f6d",
+            "489db22582c580484149c1ea"
+          ]
+        }
+      },
+      "shared/lib/reserve-symbol-matchers.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "symbol is escaped and affixes come from curated callers.",
+          "fingerprints": [
+            "4bfb203d45d1b868ff986e48"
+          ]
+        }
+      },
+      "shared/lib/retention-policy.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "table, columns, predicate and order are literal registry entries from this file; cutoff and limit are bound.",
+          "fingerprints": [
+            "ac0582013de614d3c4f33d68"
+          ]
+        }
+      },
+      "shared/lib/safety-score-v9/exit-execution-units.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored linear unsigned-decimal shape; groups cannot overlap.",
+          "fingerprints": [
+            "f25d1ef6a9adcf878d085cfe"
+          ]
+        }
+      },
+      "shared/lib/telegram-alert-families.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "table names, flag SQL, aliases and family columns are internal constants; callers add only literal projections.",
+          "fingerprints": [
+            "7132f3a2b4f1e1b34a84a35e"
+          ]
+        }
+      },
+      "shared/types/live-reserve-adapter-declarations.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "de6a188ca3259c2ee5cc31cd",
+            "235eada15f8ea8658b181fba"
+          ]
+        }
+      },
+      "shared/types/safety-score-v9-control-scope.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored fixed-width hex shapes; byte groups cannot overlap.",
+          "fingerprints": [
+            "509a7f41f70145c7270e6370"
+          ]
+        }
+      },
+      "shared/types/safety-score-v9-reserve-scope.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "capped anchored unsigned decimal.",
+          "fingerprints": [
+            "c952fc3616880e0294f73edd"
+          ]
+        }
+      },
+      "shared/types/safety-score-v9-supply-attribution.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "9511dc3764c4b040e175b3b0",
+            "2e2d369266d8778606311473"
+          ]
+        }
+      },
+      "shared/types/stablecoin-meta-primitives.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored kebab-case id; finite groups, no backtracking ambiguity.",
+          "fingerprints": [
+            "5350f8464165c392a3c5e33a"
+          ]
+        }
+      },
+      "src/app/depeg/client.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "52b5ed26ce0d6f8a95939800"
+          ]
+        }
+      },
+      "src/app/not-found.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "397114964164fa9bb476c5ec"
+          ]
+        }
+      },
+      "src/app/portfolio/page.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "429867c4cafb44ebac712377"
+          ]
+        }
+      },
+      "src/components/depeg/depeg-feed.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "022a8cfe966929b1b5766031"
+          ]
+        }
+      },
+      "src/components/google-analytics.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "e74dc9511d42393d295d9a59"
+          ]
+        }
+      },
+      "src/components/home-alt-mini-cards/recent-freezes-card.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Date.now() only used as a transient fallback before TanStack Query reports dataUpdatedAt; visible result is bounded by the query's refetchInterval.",
+          "fingerprints": [
+            "2d51f82d4a10e69c706d4f7a"
+          ]
+        }
+      },
+      "src/components/homepage/home-alt-client.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "75452e5ec111959ede8057f8"
+          ]
+        }
+      },
+      "src/components/stablecoin-directory/stablecoin-table-model.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "TanStack Virtual is intentional for unpaginated directory tables.",
+          "fingerprints": [
+            "27524d4717e32a1ebbdfd3bd"
+          ]
+        }
+      },
+      "src/components/theme-controls.tsx": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "0edce40bb5b71cecba60bdcf"
+          ]
+        }
+      },
+      "src/lib/coin-mentions.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "registry symbols, fully escaped.",
+          "fingerprints": [
+            "23c488ffa2edf003712afea3"
+          ]
+        }
+      },
+      "worker/src/api/dex-liquidity.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "projections, FROM/join shape, aliases and filters are fixed internal SQL; coin values are bound.",
+          "fingerprints": [
+            "03b35dfd12784634f65ebb74"
+          ]
+        }
+      },
+      "worker/src/api/request-source-stats.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "The interpolated Pages projection is static SQL from its shared storage owner.",
+          "fingerprints": [
+            "0712889971b918ea7ffb4fa4"
+          ]
+        }
+      },
+      "worker/src/cron/daily-digest.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the digest SQL filters are hardcoded fragments, not user input.",
+          "fingerprints": [
+            "fc043a8ed34f5bac472ceba4"
+          ]
+        }
+      },
+      "worker/src/cron/dex-discovery/persistence.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "STAGING_EVIDENCE_ENVELOPE_SQL is a module-level constant SQL expression.",
+          "fingerprints": [
+            "059c27591fe3adf4e94d8939"
+          ]
+        }
+      },
+      "worker/src/cron/dex-discovery/types.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored fixed-shape decimal check; finite quantifiers, no backtracking ambiguity.",
+          "fingerprints": [
+            "2ac64e945ad784d4943fcc44"
+          ]
+        }
+      },
+      "worker/src/cron/dex-liquidity/generation-store.ts": {
+        "safety": {
+          "count": 6,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "37e270a7cafd9f7aa3442974",
+            "cc0d61b445cbe5218d6b2204",
+            "d053f0af7565bc4e5a9c2b8b",
+            "461cfdc3c6782b40422d586a",
+            "cabda0257b323a614b0062bf",
+            "eca9682ca01b3287f5756377"
+          ]
+        }
+      },
+      "worker/src/cron/dex-liquidity/persistence.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "0e7ccb487e5f33752c35e048",
+            "7bb959ccd61f6f06ae005a52"
+          ]
+        }
+      },
+      "worker/src/cron/digest/publish.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "both filters are hardcoded SQL fragments, not user input.",
+          "fingerprints": [
+            "b724fce050ea3c4b2aa5b5de"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/agora-independent-assurance-profile.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "pattern fragment is a static constant.",
+          "fingerprints": [
+            "a467d25f5f9d6afc9e4f6e7b"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/anchorage-independent-assurance-profile.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "ad7072ad2766e87cb2188ac4",
+            "7519cac93c8fdeed490bc73f"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/attestation-pdf-index.ts": {
+        "eslint-disable": {
+          "count": 5,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "1265fc4ed0191a9be01f63f3",
+            "1265fc4ed0191a9be01f63f3",
+            "c445f826a6b97dc7869f157b",
+            "df5144a4559d86cb73f2a99d",
+            "1c9a4eb34821e5d930c80010"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/axis-issuer-classes.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored fixed-width ISO-8601 shape; every group has a fixed or bounded width, so no ambiguous backtracking path.",
+          "fingerprints": [
+            "77bf9ec8283d2eecb7bb1c49"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/circle-transparency.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "attr is selected from adapter-owned config constants.",
+          "fingerprints": [
+            "04efe025edfd77e226367529"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/fidd-independent-assurance.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "b509d2b0ce64cb600a26975e",
+            "aeee58ea62ea424b154c7ba4"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/html.ts": {
+        "eslint-disable": {
+          "count": 2,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "fingerprints": [
+            "c9c2e4d0d2050fcfcbe751fc",
+            "aafc3bd1e98179e4db10d634"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/icp.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "separator-delimited groups cannot overlap; no ambiguous backtracking path.",
+          "fingerprints": [
+            "d9c28db55b0c86192b73b8c1"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/megausd-custody-onchain.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "roster token is a public ERC-20 contract address, not a secret.",
+          "fingerprints": [
+            "84d9358702109faaef973aa7"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/usdai-proof-of-reserves.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "tokenAddress is adapter-owned reviewed anchor config, not user input.",
+          "fingerprints": [
+            "30622bba1329bf50d9e6f597"
+          ]
+        }
+      },
+      "worker/src/cron/reserve-adapters/xpr-account-balances.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored fixed-shape asset check; disjoint character classes leave no backtracking ambiguity.",
+          "fingerprints": [
+            "3501e6121feca1891532e2e1"
+          ]
+        }
+      },
+      "worker/src/cron/snapshot-psi.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "5aebbc6c3ff1c6842ed03ed7",
+            "da87e73569eae4b075ea4720"
+          ]
+        }
+      },
+      "worker/src/cron/telegram/dispatch/dispatch-telegram-subscribers.ts": {
+        "safety": {
+          "count": 3,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "6df828d391d88e4e50fab552",
+            "6df828d391d88e4e50fab552",
+            "121d4129f8aa74c4966cf8ab"
+          ]
+        }
+      },
+      "worker/src/cron/telegram/jobs/run-jobs.ts": {
+        "safety": {
+          "count": 4,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "23dc3672188d16176a50a742",
+            "093fb5a5556b9922092d32f6",
+            "9812b394af4292c9d6d3f3bf",
+            "6ffa8229e7fcf69f07991349"
+          ]
+        }
+      },
+      "worker/src/cron/telegram/maintenance/telegram-retention-cleanup.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "0c9fa662502fb8996cac1050",
+            "fa240dc2144ea3c4ec12bd26"
+          ]
+        }
+      },
+      "worker/src/cron/yield-coverage-review-dispositions.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "DISPOSITION_TABLE is fixed and inClause contains only generated bind placeholders.",
+          "fingerprints": [
+            "a01159a04e17f1978898288a"
+          ]
+        }
+      },
+      "worker/src/cron/yield-sync/history.ts": {
+        "safety": {
+          "count": 3,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "18627054f6c431a3bdae7f87",
+            "ee0750d66e17a218b7727d5a",
+            "c7b4d2504e517cc74ccd12ee"
+          ]
+        }
+      },
+      "worker/src/lib/api-pagination.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "d8cebdbb90ea26aa3c2d8c69",
+            "a04fe555c3708185334f2209"
+          ]
+        }
+      },
+      "worker/src/lib/blacklist-cache-keys.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the key is a fixed constant; SQL randomness prevents ABA when an operator replays an import.",
+          "fingerprints": [
+            "f8f8f8e30ce26933cd486476"
+          ]
+        }
+      },
+      "worker/src/lib/bounded-journal-store.ts": {
+        "safety": {
+          "count": 3,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "ced00ad1a1c5d094f65c4d85",
+            "e305941b365532c8461372d5",
+            "4f851cfffdbea957b1d552a9"
+          ]
+        }
+      },
+      "worker/src/lib/cron-logger.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "childAttemptTable selects between two fixed table names. The fallback is one of them.",
+          "fingerprints": [
+            "d46a7a000bbc77d44190480d"
+          ]
+        }
+      },
+      "worker/src/lib/db-cache.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "both variants use static SQL and bind every cache key.",
+          "fingerprints": [
+            "fd366ede91d5c88380840426"
+          ]
+        }
+      },
+      "worker/src/lib/depeg-resolver-publication-store.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "snapshotTable is a closed two-member string-literal union enforced by the compiler; no caller-supplied text reaches the SQL.",
+          "fingerprints": [
+            "447ceecaf318d25b7752303d"
+          ]
+        }
+      },
+      "worker/src/lib/dews/persistence.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "2711313c021f35509e020037",
+            "d37ed46fb9dedcb1d24fff59"
+          ]
+        }
+      },
+      "worker/src/lib/dews/source-state/hydration.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "53b87e0260492d13660389a6",
+            "f28b0fae0f8bcb71401833d7"
+          ]
+        }
+      },
+      "worker/src/lib/digest-safety-context.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Bounded symbol width and disjoint token branches make this expression linear.",
+          "fingerprints": [
+            "65d8ec9a222660116252ec10"
+          ]
+        }
+      },
+      "worker/src/lib/exit-execution/securitize-offramp.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored whole-byte hex shape; byte groups cannot overlap.",
+          "fingerprints": [
+            "42edcb91dd6e4424b08387e2"
+          ]
+        }
+      },
+      "worker/src/lib/fx-admission-coverage.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the interpolated predicate is static SQL from stablecoins-cache; every value is bound.",
+          "fingerprints": [
+            "06c3cc1509f7a93d6f24b02b"
+          ]
+        }
+      },
+      "worker/src/lib/live-reserves/store-statements.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "`target` is one of the HISTORY_TARGETS `as const` descriptors above; table/columns are literals.",
+          "fingerprints": [
+            "ceb541ead5d025ce8e92362a"
+          ]
+        }
+      },
+      "worker/src/lib/live-reserves/store-write.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "table and column are TypeScript string literal union types; every call site passes a hardcoded allowlisted literal, not user input.",
+          "fingerprints": [
+            "8e0ba9885d4e6a27c4d67761"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-historical-price-repair.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the interpolated aggregate list is a fixed expression set shared with the hourly writer.",
+          "fingerprints": [
+            "b66779f0c0fe01179c6ad37b"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-pipeline/hourly-aggregates.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "only the fixed predicates above and a caller-supplied literal alias are interpolated.",
+          "fingerprints": [
+            "09ff87b905ce14f006981dfb"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-pipeline/persistence.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "whereClause is a fixed parameterized predicate from recalcAffectedHours.",
+          "fingerprints": [
+            "fd708b1a79d04d8ec34ff518"
+          ]
+        }
+      },
+      "worker/src/lib/mint-burn-pipeline/scan-coverage.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "All SQL fragments are source-owned; dynamic values use bindings.",
+          "fingerprints": [
+            "7c572e77db93a8931e90756c"
+          ]
+        }
+      },
+      "worker/src/lib/psi-history.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "fixed clauses, with the cutoff, optional day and limit bound below.",
+          "fingerprints": [
+            "0ec027b3b9593e21c5b334d6"
+          ]
+        }
+      },
+      "worker/src/lib/psi-sample-projection.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "6f9767fa96c88e64c7773b77",
+            "849aa7c59e4e832d4885110f"
+          ]
+        }
+      },
+      "worker/src/lib/publication-contract.ts": {
+        "safety": {
+          "count": 3,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "1d250a960866959cd339e233",
+            "1c8f2a43f2307016ec6a12f4",
+            "1c8f2a43f2307016ec6a12f4"
+          ]
+        }
+      },
+      "worker/src/lib/repair-tasks.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "every interpolated WHERE fragment is produced by a fixed internal SQL helper; values use D1 binds.",
+          "fingerprints": [
+            "f497fafb45485977d8ca483f"
+          ]
+        }
+      },
+      "worker/src/lib/report-cards-v9-materialization.ts": {
+        "safety": {
+          "count": 5,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "7cac2ff45b8d6087963bac25",
+            "c35d3ca278997e4efa77ee62",
+            "b1013a4af828ae2d544673a0",
+            "d68e03855e4a23c10958b634",
+            "ae2fc47e4029d6e74202dc66"
+          ]
+        }
+      },
       "worker/src/lib/reserve-checkpoint.ts": {
-        "pharos-allow-fail-open": 1
+        "pharos-allow-fail-open": {
+          "count": 1,
+          "kind": "pharos-allow-fail-open",
+          "reason": "unreadable dispositions mark no child completed, so recovery reruns them",
+          "fingerprints": [
+            "587eb150e4632c44ccd03fc4"
+          ]
+        }
+      },
+      "worker/src/lib/reserve-observation/evm-observation-plan.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "e2f1922d013b9dcead30ab0a"
+          ]
+        }
+      },
+      "worker/src/lib/safety-score-v9/economic-supply-observer.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "anchored canonical unsigned-decimal shape; groups cannot overlap.",
+          "fingerprints": [
+            "fbbbd976a4ff15aad043020e"
+          ]
+        }
+      },
+      "worker/src/lib/safety-score-v9/extension-reserves.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "token comes from reviewed registry metadata and is escaped before interpolation.",
+          "fingerprints": [
+            "2dbb797c064f37c2fcc6401d"
+          ]
+        }
+      },
+      "worker/src/lib/safety-score-v9/l2-messenger-pending-observer.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "Legacy ESLint suppression predating required inline descriptions.",
+          "fingerprints": [
+            "80ca7824e84ac19194f1f29e"
+          ]
+        }
+      },
+      "worker/src/lib/stablecoins-cache.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the interpolated predicate is static SQL from this module; every value is bound.",
+          "fingerprints": [
+            "2927dd6adb1d055e9cd61ce3"
+          ]
+        }
+      },
+      "worker/src/lib/status/d1-usage.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "quotedTableName comes from the sqlite_master allowlist discovery and",
+          "fingerprints": [
+            "81f62943e2394a501c6b91a4"
+          ]
+        }
+      },
+      "worker/src/lib/status/derived-data.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "target table/column/where each pass the registry-derived allowlists above.",
+          "fingerprints": [
+            "f895f0393aae39bf1ead34f4"
+          ]
+        }
+      },
+      "worker/src/lib/twitter-digest-text.ts": {
+        "eslint-disable": {
+          "count": 1,
+          "kind": "eslint-disable",
+          "reason": "tracked symbols are curated and bounded to whole-word matches.",
+          "fingerprints": [
+            "798735e4b7f3e336236c964f"
+          ]
+        }
+      },
+      "worker/src/lib/yield-rankings-coin-cache.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the version selector is static and the requested coin is bound.",
+          "fingerprints": [
+            "8763d3f0adeafb5b2363ca2e"
+          ]
+        }
+      },
+      "worker/src/telegram/delivery/broadcast-targets.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "`sql` is one of the fixed scope queries above; page bounds are bound.",
+          "fingerprints": [
+            "e1a65f858c6eec9b03cdefdb"
+          ]
+        }
+      },
+      "worker/src/telegram/delivery/delivery-sli.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "Family identifiers come only from the canonical roster.",
+          "fingerprints": [
+            "e667af1c186cdfe1b8eaeca0"
+          ]
+        }
+      },
+      "worker/src/telegram/delivery/jobs.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "the table is one of two literal planning tables; the predicate is static.",
+          "fingerprints": [
+            "ac3753a4b4dbc3ee708baa07"
+          ]
+        }
+      },
+      "worker/src/telegram/mini-app/telegram-mini-app-context.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "b598c21d8ca771d12413e49c",
+            "ee3eeed927da0450026b51b8"
+          ]
+        }
+      },
+      "worker/src/telegram/store/subscriber-lifecycle.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "All identifiers and expressions come from the closed-set local",
+          "fingerprints": [
+            "1e2d26d1bcfdcd29f90d900a"
+          ]
+        }
+      },
+      "worker/src/telegram/store/usage-analytics.ts": {
+        "safety": {
+          "count": 2,
+          "kind": "safety",
+          "reason": "Legacy SQL reviews retained only for the listed statements.",
+          "fingerprints": [
+            "63b19d93ae79c057601a4ced",
+            "022715c932e42dc4f9a26f6b"
+          ]
+        }
+      },
+      "worker/src/telegram/store/watchlist-import.ts": {
+        "safety": {
+          "count": 1,
+          "kind": "safety",
+          "reason": "table and column are closed internal literal unions; values use D1 binds.",
+          "fingerprints": [
+            "72bc868d39838ad1a4ed5d99"
+          ]
+        }
       }
     }
   }
