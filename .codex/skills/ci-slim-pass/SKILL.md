@@ -7,7 +7,16 @@ description: Run a CI and test-suite slim pass (baseline, verified backlog, area
 
 ## Trigger And Exclusions
 
-Use for the scheduled monthly pass, when the weekly lane report shows the same lane over budget two consecutive weeks with no planned fix, or when the test corpus budget has no headroom left. Not for a failed run (route to [pharos-ci-failure-triage](../pharos-ci-failure-triage/SKILL.md)) or a release (route to [pharos-release-runner](../pharos-release-runner/SKILL.md)). Lane budgets, tiers, isolation and gate scope are `engineering` calls: a change to them needs a written rationale approved by cross-model agent review (a reviewer from a different model family than the author), never an escalation of Vitest or lane internals to the Operator ([Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract)). Only product narrowing that changes what readers see goes to the Operator, as a plain domain question. Never trade a protected class for wall time; when unsure, keep the case and the lane.
+Use for the scheduled monthly pass, when the weekly lane report shows the same lane over budget two consecutive weeks with no planned fix, or when the test corpus budget has no headroom left. Not for a failed run (route to [pharos-ci-failure-triage](../pharos-ci-failure-triage/SKILL.md)) or a release (route to [pharos-release-runner](../pharos-release-runner/SKILL.md)). Never trade a protected class for wall time; when unsure, keep the case and the lane.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** measures, builds the verified backlog and applies within-budget trims under the lane brief.
+- **Cross-model review:** every lane budget, tier, isolation, gate-scope or test-budget change needs a written rationale approved by a reviewer from a different model family, recorded with its model.
+- **Operator:** only product narrowing that changes what readers see, asked as a plain domain question; never Vitest or lane internals.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -22,7 +31,7 @@ Select baseline refresh only, backlog production (phases 1–4), backlog applica
 
 ## Branch Reads And Actions
 
-1. **Baseline.** Start from the latest `ci:weekly-report` issue and its retained `ci-weekly-report-*` artifact: lane p50/p90 against budget, failure rate by lane, files over the per-file budget and the test/production byte ratio. Recompute from `gh run list --repo TokenBrice/pharos-watch` plus `gh api repos/TokenBrice/pharos-watch/actions/runs/<id>/jobs` only when that report is stale or the pass runs mid-week; bucket failures by each run's first actionable error (`npm run ci:census -- --since=<date>` adds cohort trends, never reproduction). Budgets sit beside each lane's `timeoutMinutes` in `scripts/lib/pr-lanes.mts`, with `PR_PREPARE_BUDGET_SECONDS` for the `prepare` job. Corpus metrics use paths from the Git index and file sizes from the working tree (`npm run check:test-corpus-budget -- --metrics-only`). If nothing is over budget and the cadence has not fired, stop and say so. The slowest files also get a [long-pole review](references/long-pole-brief.md) — one long pole can set a shard floor.
+1. **Baseline.** Start from the latest `ci:weekly-report` issue and its retained `ci-weekly-report-*` artifact: lane p50/p90 against budget, failure rate by lane, files over the per-file budget and the test/production byte ratio. Recompute from `gh run list` and the runs' jobs API only when that report is stale or the pass runs mid-week; bucket failures by each run's first actionable error (`npm run ci:census -- --since=<date>` adds cohort trends, never reproduction). Budgets sit beside each lane's `timeoutMinutes` field (`scripts/lib/pr-lanes.mts`), with `PR_PREPARE_BUDGET_SECONDS` for the `prepare` job. Corpus metrics use paths from the Git index and file sizes from the working tree (`npm run check:test-corpus-budget -- --metrics-only`). If nothing is over budget and the cadence has not fired, stop and say so. The slowest files also get a [long-pole review](references/long-pole-brief.md): one long pole can set a shard floor.
 2. **Finder fan-out.** Batch the in-scope `*.test.ts(x)` files by owning area so each reviewer sees complete module families; disjoint batches, never a shared file. Read-only, under the [finder brief](references/finder-brief.md), which carries the output shape.
 3. **Adversarial verification.** One verifier per batch, independent of its finder, defaulting to REJECTED: CONFIRMED, PARTIAL with corrected scope, DEFERRED behind a named gate, or REJECTED — [verifier brief](references/verifier-brief.md).
 4. **Backlog.** Keep only CONFIRMED/PARTIAL for area lanes; list DEFERRED rows separately with their gate and never put them in a lane manifest until a later cycle re-verifies them after the gate clears. Dedupe across batches to one row per file and action, and order DEPIN, MERGE, CONVERT/DELETE/TRIM, SPEEDUP, DEMOTE. Each row keeps the finder id, verdict, corrected scope and owning area so an area lane can consume it without re-reading the reports. Record rejected findings so the next cycle does not re-propose them without new evidence.
@@ -32,7 +41,7 @@ Select baseline refresh only, backlog production (phases 1–4), backlog applica
 
 ## Checks Owned By The Verifier
 
-Authoring feedback is not readiness. Run every touched suite (`npx vitest run …`), `npm run check:critical-coverage-completeness`, `npm run check:test-tier`, `npm run check:provider-resilience`, `npm run check:test-corpus-budget -- --base=origin/main`, `npm run check:unused-code`, `npx vitest run scripts/__tests__/doc-ownership-registry.test.ts` when a test path changed, the typechecks the touched packages need, `npx eslint <changed files>`, `git diff --check`, plus `npm run check:doc-sync` and `npm run check:agent-skills` when docs or this skill changed; readiness follows [Pre-push readiness](../../../docs/testing.md#pre-push-readiness). Fail closed: select or run more, never less, and reject any deletion that loses the last PR-tier coverage of a protected class even when it is faster.
+Authoring feedback is not readiness. Run the [lane brief](references/lane-brief.md) validation set over the whole wave, `npm run check:test-corpus-budget -- --base=origin/main`, plus `npm run check:doc-sync` and `npm run check:agent-skills` when docs or this skill changed; readiness follows [Pre-push readiness](../../../docs/testing.md#pre-push-readiness). Fail closed: select or run more, never less, and reject any deletion that loses the last PR-tier coverage of a protected class even when it is faster.
 
 ## Completion Evidence
 

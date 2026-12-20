@@ -3,11 +3,18 @@ name: dependency-coverage-drain
 description: Drain Dependency Map coverage-audit queues into reviewed edges, target dispositions, or deferrals. Use monthly, after a coverage drop, or on a weekly audit alert. Not for single-coin reserve research.
 ---
 
-Read `docs/editorial-style.md` before writing; its `technical-evidence` register governs prose.
-
 # Dependency Coverage Drain
 
 Turn the production audit queues into reviewed dependency changes. Queue items are research leads: the [curation rule and reviewed-ledger contract](../../../docs/runbooks/dependency-network.md#monthly-drain-and-reviewed-ledger) decide what may become an edge, and the weekly production audit alerts but never gates a release.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** triages the queues, appends dated ledger decisions and drafts reviewed edges.
+- **Cross-model review:** admission-rule, queue and threshold changes.
+- **Operator:** edges or withholdings that move a grade, and any fund-retention consequence; delisting stays out of scope.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Required Context
 

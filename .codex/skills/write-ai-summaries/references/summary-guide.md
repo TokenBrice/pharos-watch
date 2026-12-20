@@ -6,10 +6,10 @@ The data-source field catalogs, claim-token rules and additional editorial angle
 
 #### Static Metadata (always read)
 
-Stablecoin metadata lives in `shared/data/stablecoins/coins/*.json` (generated into `shared/data/stablecoins/coins.generated.json` at build-time). Find the coin's entry by `id` and check:
+Stablecoin metadata lives in `shared/data/stablecoins/coins/*.json` (projected into the ignored `coins.generated.json` catalog at build time). Find the coin's entry by `id` and check:
 
 - **Classification flags**: `flags.backing`, `flags.governance`, `flags.pegCurrency`, `flags.yieldBearing`, `flags.navToken` (a pricing flag only)
-- **Listing class**: the coin's authored class in `shared/data/stablecoins/listing-decisions.json`; [listing classes](../../../docs/listing-policy.md#listing-classes) decides whether it counts in stablecoin totals and whether it is graded
+- **Listing class**: the coin's authored class in `shared/data/stablecoins/listing-decisions.json`; [listing classes](../../../../docs/listing-policy.md#listing-classes) decides whether it counts in stablecoin totals and whether it is graded
 - **Collateral & mechanism**: `collateral` (free-text description), `pegMechanism` (how peg is maintained)
 - **Reserve composition**: `reserves[]` — slices with `name`, `pct`, `coinId` + `depType` for dependency tracking, and the Safety Score backing fields (`assetClass`, `issuerOrObligor`, `liquidityHorizon`, `maturityDaysMax`, `riskFactors`) that make a reserve-structure paragraph specific. For many coins this lives in the sidecar `shared/data/stablecoins/domains/reserves/<id>.json`, alongside `reserveReview` and `custodyProfile` — not the base file
 - **Resilience sub-factors**: `custodyModel`, `collateralQuality`, `governanceQuality` — valid values live in `shared/types/custody.ts` (`CUSTODY_MODEL_VALUES`), `shared/types/reserves.ts` (`CollateralQualitySchema`) and `shared/types/stablecoin-taxonomy.ts` (`GovernanceQualitySchema`). The Selector filters on `custodyModel`. DDR uses `custodyModel` and `collateralQuality` in its verdicts. `governanceQuality` describes control posture. These labels do not determine Safety Score grades.

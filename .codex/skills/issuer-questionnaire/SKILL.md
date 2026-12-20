@@ -3,7 +3,7 @@ name: issuer-questionnaire
 description: Draft a prioritized questionnaire for a collaborating stablecoin team. Use when public evidence cannot resolve key Pharos data or confidence gaps. Not for public-source research or coin-data edits.
 ---
 
-Read `docs/editorial-style.md`; its `technical-evidence` register governs prose. This skill drafts outreach only: it never edits coin data, never contacts the issuer, and does not replace research Pharos can do from public sources.
+Questions follow the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); read only those sections. This skill drafts outreach only: it never edits coin data, never contacts the issuer, and does not replace research Pharos can do from public sources.
 
 # Issuer Questionnaire
 
@@ -14,6 +14,15 @@ Then read the score state that exists for the asset:
 - Published active coin: its card from `GET https://api.pharos.watch/api/report-cards/v9` ([Safety Score API](../../../docs/report-cards.md#api)), sending `PHAROS_API_KEY` from the ignored root `.env.local` as `X-API-Key` without printing it. The envelope’s `openEvidence` block already partitions questions into `open`, `issuer` and `documentation`.
 - Unshipped coin blocked at admission: there is no card. Read `questions[]` in its receipt under `.github/artifacts/new-asset-evidence-packet/`; when none is committed, get the prospective receipt from the addition owner ([5j](../../../docs/process/adding-a-stablecoin.md#5j-safety-score-admission-receipt-new-asset-evidence-packet)) instead of writing one here.
 - `tokenized-fund` rows publish no letter grade ([Listing Classes](../../../docs/listing-policy.md#listing-classes)). Rank their questions by the fund panel’s gaps (holdings, NAV source, redemption terms, investor eligibility) and by what dependent stablecoins inherit, not by caps or the weakest pillar.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** drafts and ranks questions; never contacts the issuer or edits coin data.
+- **Cross-model review:** none.
+- **Operator:** decides whether and when the questionnaire is sent; issuer answers become facts only after independent re-verification.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Select Questions
 

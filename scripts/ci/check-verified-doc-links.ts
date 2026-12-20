@@ -571,13 +571,31 @@ function loadSkillReferenceCatalog(repoRoot: string): SkillReferenceCatalog {
   };
 }
 
-/** A name that only reaches the file through an import or a comment is not its home. */
-function declaresSymbol(source: string, symbol: string): boolean {
-  return source
-    .replace(/\bimport\s[^;]*?\sfrom\s*["'][^"']+["'];?/gs, "")
-    .replace(/\/\/.*$/gm, "")
-    .split(/[^\w$]+/)
-    .includes(symbol);
+/** Blank comments while keeping string literals, so commented-out code is not a home. */
+function stripComments(source: string): string {
+  return source.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (_match: string, literal: string | undefined) => literal ?? " ");
+}
+
+// Matched after runs of spaces and tabs collapse to one space, so each optional
+// keyword group holds a literal space rather than a nested quantifier.
+const DECLARED_NAME = /(?:^|[;{}\n]) ?(?:export )?(?:default )?(?:declare )?(?:abstract )?(?:async )?(?:function ?\*? ?|class |interface |type |(?:const )?enum |(?:const|let|var) )([\w$]+)/g;
+const DESTRUCTURED_NAMES = /(?:^|[;{}\n]) ?(?:export )?(?:const|let|var) ?\{([^}]*)\}/g;
+const JSON_KEY = /"((?:\\.|[^"\\\n])*)"\s*:/g;
+
+/**
+ * A cited symbol's home declares it: a top-level or exported function, class,
+ * variable, interface, type alias or enum (or a key of a cited JSON file).
+ * A name that only reaches the file through an import, a re-export, a usage or
+ * a comment is not its home.
+ */
+export function declaresSymbol(source: string, symbol: string, path = ""): boolean {
+  if (path.endsWith(".json")) return [...source.matchAll(JSON_KEY)].some((match) => match[1] === symbol);
+  const code = stripComments(source).replace(/[ \t\r]+/g, " ");
+  if ([...code.matchAll(DECLARED_NAME)].some((match) => match[1] === symbol)) return true;
+  // `export const { a, b: symbol = fallback, ...rest } = …` destructuring declarations.
+  return [...code.matchAll(DESTRUCTURED_NAMES)].some((match) => match[1].split(",").some((entry) =>
+    entry.split("=")[0].split(":").at(-1)?.replace("...", "").trim() === symbol));
 }
 
 /**
@@ -613,8 +631,8 @@ export function collectSkillReferenceViolations(
         if (!candidate || !/\.(?:ts|tsx|mts|mjs|json)$/.test(candidate)) continue;
         const sourcePath = resolve(repoRoot, candidate);
         if (!existsSync(sourcePath) || !statSync(sourcePath).isFile()) continue;
-        if (!declaresSymbol(readFileSync(sourcePath, "utf8"), symbol)) {
-          errors.push(`${where}: ${symbol} is not in ${candidate}`);
+        if (!declaresSymbol(readFileSync(sourcePath, "utf8"), symbol, candidate)) {
+          errors.push(`${where}: ${symbol} is not declared in ${candidate}`);
         }
       }
     }

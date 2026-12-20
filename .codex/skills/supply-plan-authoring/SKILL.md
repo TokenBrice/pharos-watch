@@ -18,6 +18,15 @@ Not for:
 - Renewing carries, re-baselines or omitted-chain exclusions: [review-registry-renewal](../review-registry-renewal/SKILL.md).
 - Pre-launch, quarantined, frozen or delisted rows: only active rows enter supply producers ([lifecycle policy](../../../docs/listing-policy.md#lifecycle-policy)).
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** authors reviewed supply plans with pin-capable reads inside ADR-8 paths.
+- **Cross-model review:** new reader code, `marketWide` perimeter entries and guard changes.
+- **Operator:** perimeter changes that move supply, market cap or grades on the site.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 - **Complete roster:** `aggregateContracts` for zero-list repair, supplemental supply or chain partitions.

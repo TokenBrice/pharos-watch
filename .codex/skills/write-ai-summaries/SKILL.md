@@ -3,13 +3,22 @@ name: write-ai-summaries
 description: Write or refresh Pharos-sourced stablecoin detail summaries and drain the AI-summary candidate queue. Use for additions or post-scoring refreshes. Not for frozen coins, changelogs, or annotations.
 ---
 
-Read `docs/editorial-style.md`; the `coin-summary` register owns voice, title style, length, and closing structure. Follow [Adding a Stablecoin §6b](../../../docs/process/adding-a-stablecoin.md#6b-editorial-summary) for addition-time coverage.
+The `coin-summary` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) owns voice, title style, length and closing structure; also apply [Banned constructions](../../../docs/editorial-style.md#banned-constructions), [Punctuation and labels](../../../docs/editorial-style.md#punctuation-and-labels) and [Claim safety](../../../docs/editorial-style.md#claim-safety). Read only those sections. Follow [Adding a Stablecoin §6b](../../../docs/process/adding-a-stablecoin.md#6b-editorial-summary) for addition-time coverage.
 
 # AI Summary Writer
 
-Write `StablecoinAiSummary` entries in `data/ai-summaries.json`; `shared/types/editorial.ts` owns the schema. Read the base coin, all sidecars for that ID, and the field catalog in [reference.md](reference.md). For new/high-profile/refresh work, inspect the live detail page with browser inspection when the session has it; otherwise report that the live page was not inspected.
+Write `StablecoinAiSummary` entries in `data/ai-summaries.json`; `shared/types/editorial.ts` owns the schema. Read the base coin, all sidecars for that ID, and the field catalog in [summary guide](references/summary-guide.md). For new/high-profile/refresh work, inspect the live detail page with browser inspection when the session has it; otherwise report that the live page was not inspected.
 
 Never write or regenerate the summary of a frozen coin ([Leave the AI summary alone](../../../docs/freezing-stablecoins.md#5b-leave-the-ai-summary-alone)). Refresh a pre-launch summary only on a material change. Not for changelog entries or chart annotations.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** drafts and refreshes summaries with actual authorship fields.
+- **Cross-model review:** claim-token and scanner changes.
+- **Operator:** summaries are public copy: a named reviewer approves the exact text before `reviewedBy` and `reviewedAt` are set.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Editorial Contract
 
@@ -19,7 +28,7 @@ Never write or regenerate the summary of a frozen coin ([Leave the AI summary al
 - Never call addresses users/holders without a defined method, compare unlike financing and token-supply quantities, or invent certainty for missing evidence.
 - Read `shared/lib/methodology-versions/current-version.json` for the current methodology and `ReportCardGradeSchema` in `shared/types/report-card-grade.ts` for grade vocabulary; `V9_QUALITY_PILLARS` in `shared/types/safety-score-v9-quality-pillars.ts` owns pillar keys. Use the published `ratingStatus` and reasons. Limited evidence can still yield a rating, and a `pipeline-gap` is distinct from NR. Never infer safety from missing evidence. A coin whose class in `shared/data/stablecoins/listing-decisions.json` is `tokenized-fund` publishes NR by design and sits outside stablecoin totals ([listing classes](../../../docs/listing-policy.md#listing-classes)): describe it as a tracked fund, with no grade or score claim and no share-of-stablecoin-supply framing.
 - AI drafts set actual `authoredBy`, `model`, `updatedAt`, and `factsAsOf`; only a named reviewer may add `reviewedBy`/`reviewedAt` after approving the exact text.
-- Live dashboard values the prose must cite (overall/pillar/peg grade, score, circulating USD) go in as registered claim tokens, never literals; each token occurs exactly once in `text` with a matching `claimTokens` entry. Only active coins carry tokens. [Claim tokens](reference.md#claim-tokens) owns the field rules and failure behavior.
+- Live dashboard values the prose must cite (overall/pillar/peg grade, score, circulating USD) go in as registered claim tokens, never literals; each token occurs exactly once in `text` with a matching `claimTokens` entry. Only active coins carry tokens. [Claim tokens](references/summary-guide.md#claim-tokens) owns the field rules and failure behavior.
 - Glossary links use `{{term:<slug>}}…{{/term}}` markup with an existing glossary slug.
 
 ## Queue And Workflow

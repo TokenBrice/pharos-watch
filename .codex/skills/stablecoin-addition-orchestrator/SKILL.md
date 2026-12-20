@@ -3,7 +3,7 @@ name: stablecoin-addition-orchestrator
 description: Coordinate stablecoin additions, promotions and re-admissions from runtime gate via specialist routing to the Phase 7 pass. Use for new listings or promotions. Not for stubs or one-domain refreshes.
 ---
 
-Read `docs/editorial-style.md` before writing and the current version from `shared/lib/methodology-versions/current-version.json` before using methodology terms.
+Base-metadata prose (`collateral`, `pegMechanism`, link labels) follows the `profile-reference` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); specialists read their own rows. Read the current version from `shared/lib/methodology-versions/current-version.json` before using methodology terms.
 
 # Stablecoin Addition Orchestrator
 
@@ -12,6 +12,15 @@ Read `docs/editorial-style.md` before writing and the current version from `shar
 ## Trigger And Exclusions
 
 Use for an active listing, a researched pre-launch draft, a pre-launch promotion, a re-admission, or adding the parent of a tracked variant. Not for 72-hour stubs or milestone upkeep ([pre-launch-update](../pre-launch-update/SKILL.md)), a refresh of one domain on an existing coin (use that specialist directly), or quarantine, delisting and freezing (listing policy [Change Procedure](../../../docs/listing-policy.md#change-procedure)).
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** sequences the gates, routes specialists and owns the Phase 7 pass.
+- **Cross-model review:** scorer, schema or capacity-limit changes found during the addition.
+- **Operator:** the listing class and every listing, promotion, re-admission, waiver and release, with grades before and after.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -23,7 +32,7 @@ Use for an active listing, a researched pre-launch draft, a pre-launch promotion
 | Publicly issued, gate fails | Runtime gate FAIL, or own open questions the receipt cannot close: keep `status: "pre-launch"` with `launchPhase: "launched"` per [Launched, awaiting data](../../../docs/process/adding-a-stablecoin.md#launched-awaiting-data). Never force it active. |
 | Re-admission | Meet [Re-Admission](../../../docs/listing-policy.md#re-admission) first, then unwind the retirement: `public/_redirects`, `shared/data/stablecoins/legacy-route-redirects.json`, `src/lib/removed-stablecoins.ts`, the retained `excluded` listing decision, and record the application in `docs/listing-policy.md`. |
 | Parent of a tracked variant | Also re-author the child (`variantOf`, `variantKind`, sidecars, `stablecoin-variant` class), update the variant list in `shared/lib/__tests__/stablecoins.test.ts`, and attribute the child's Safety Score movement. |
-| Existing-coin repair routed here by `recommendedSkill` in `scripts/lib/safety-score-v9-missing-data-work-types.ts` | No admission gates. Apply the work type's own instructions and likely repo areas under the owning schema or sidecar rules as a standalone approved edit, then its completion criteria. |
+| Existing-coin repair routed here by a work type's `recommendedSkill` field (`scripts/lib/safety-score-v9-missing-data-work-types.ts`) | No admission gates. Apply the work type's own instructions and likely repo areas under the owning schema or sidecar rules as a standalone approved edit, then its completion criteria. |
 
 ## Mandatory Core
 

@@ -1,6 +1,6 @@
 ## Pre-Launch Update — Extended Reference
 
-Field scope, discovery lanes and noise filters, the date-history example, and image conventions. [SKILL.md](SKILL.md) owns every approval, scope and cadence rule; nothing here grants authority to add or change a coin.
+Field scope, discovery lanes and noise filters, the date-history example, and image conventions. [SKILL.md](../SKILL.md) owns every approval, scope and cadence rule; nothing here grants authority to add or change a coin.
 
 ### Scope of updates — field table
 
@@ -15,7 +15,7 @@ Field scope, discovery lanes and noise filters, the date-history example, and im
 | `featuredContent[]` | Add notable new posts, articles, blog posts, videos | X, news, official blog |
 | `contracts[]` | Verified mainnet deployments only, through `stablecoin-identity-contracts`. Never a testnet address: the detail page links every row to a mainnet explorer. The profile labels them "Target chains" until the row is `launched`, then "Chains" | Official deployment announcements, block explorers |
 | `jurisdiction.regulator` | Fill when a named regulator, charter, or licensing body is confirmed | Official comms, regulatory filings |
-| AI summaries | Update in `data/ai-summaries.json` only on the material changes listed under [Apply approved changes](SKILL.md#apply-approved-changes) | Research + editorial judgment (follow `write-ai-summaries`) |
+| AI summaries | Update in `data/ai-summaries.json` only on the material changes listed under [Apply approved changes](../SKILL.md#apply-approved-changes) | Research + editorial judgment (follow `write-ai-summaries`) |
 
 ### Promotion — preview-listing rationale
 
@@ -24,7 +24,7 @@ A listing’s existence is not enough: CoinGecko accepts issuer-submitted previe
 ### Discovery lanes
 
 - **DefiLlama diff**: fetch `https://stablecoins.llama.fi/stablecoins` and surface entries with near-zero `circulating` or with "preview", "upcoming" or "testnet" markers in the name or description.
-- **News sweep**: search recent stablecoin announcements and pilots; filter out issuers already tracked in `shared/data/stablecoins/coins.generated.json` and `shared/data/stablecoins/canonical-order.json`.
+- **News sweep**: search recent stablecoin announcements and pilots; filter out issuers already tracked in `shared/data/stablecoins/coins/` and `shared/data/stablecoins/canonical-order.json`.
 - **Regulatory sweep**: search stablecoin licenses, charters, EMI and MiCA approvals and comparable primary regulator signals. Jurisdictional first-movers often foreshadow launches worth tracking.
 
 For each candidate report name, symbol, issuer, peg currency, backing type, the primary source or its absence, and one line on why it is notable.

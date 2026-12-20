@@ -3,7 +3,7 @@ name: reserve-research
 description: Research reserve slices, provenance, custody profile and collateralQuality/custodyModel labels; edit only when approved. Use for reserve additions, renewals or custody audits. Not for mechanism overlays.
 ---
 
-Read `docs/editorial-style.md`; its `technical-evidence` register governs prose.
+Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
 
 # Reserve Research
 
@@ -12,6 +12,15 @@ Read `docs/editorial-style.md`; its `technical-evidence` register governs prose.
 Use for reserve composition, `reserveReview`, `custodyProfile`, reserve-linked dependencies, and the scalar `collateralQuality` / `custodyModel` labels. Research does not authorize mutations: present proposals unless edits are explicitly approved.
 
 Not for mechanism-review overlays, `mechanismArchetype`, reserve bound facts or score replay ([safety-score-curation](../safety-score-curation/SKILL.md)); `governanceQuality`; compliance rows ([compliance-research](../compliance-research/SKILL.md)); or Dependency Map queue drains.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** researches and proposes slices, provenance and labels; edits the reserves sidecar only when approved.
+- **Cross-model review:** adapter, schema and label-vocabulary changes.
+- **Operator:** approves edits, above all score-affecting `collateralQuality`, `custodyModel` or slice changes, with grades before and after.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 

@@ -9,6 +9,15 @@ description: Audit Pharos docs and agent guidance against source. Use for doc-sy
 
 Use for source-backed docs verification/repair and agent guidance/skill routing. Not for prose polish without evidence, weekly changelog entries, or coin summaries. Code and checked runtime data are truth; existing docs are hypotheses. Semantic auditors do not repeat CI-owned mechanical checks.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** audits docs against source, fixes factual drift and maintains routing and skills.
+- **Cross-model review:** ADR and architecture memos and ownership-registry restructures.
+- **Operator:** methodology meaning and public-doc copy beyond factual sync.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 Select targeted failing doc check, code-change documentation update, broad semantic audit, methodology/version/timeline work, or agent/skill maintenance. Route likely source paths through `docs/doc-ownership.json`; inspect the matched source/local imports. Use `npm run agent:route -- --file <path>` (or `-- --staged`) when assessing a change contract.

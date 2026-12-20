@@ -9,6 +9,15 @@ description: Add, review, or repair Worker cron schedules, slot dispatch, leases
 
 Use for cron/lease work and approved runtime qualification, not unrelated Worker/API work. The read-replication benchmark is retired; nothing here authorizes a replication run, remote deletion or replication mutation.
 
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** changes schedules, slot fitting and lease repair code and runs qualification on its branch.
+- **Cross-model review:** topology, placement, budget and lease-semantics changes, with measured evidence.
+- **Operator:** production deploy timing and a runtime experiment's go or no-go, as release decisions.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
+
 ## Classify The Operation
 
 Select schedule/dispatch, lease/abandonment recovery, compatibility-date qualification, or approved replication evaluation before reading branch context.

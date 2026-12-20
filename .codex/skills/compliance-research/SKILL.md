@@ -3,7 +3,7 @@ name: compliance-research
 description: Research and populate stablecoin GENIUS Act and EU MiCA compliance sidecars. Use when adding or auditing regulatory status, disclosures or regime state. Not for legal advice or reserve/custody metadata.
 ---
 
-Read `docs/editorial-style.md` before writing; its `technical-evidence` register governs the prose.
+Sidecar prose follows only the `technical-evidence` row of [Registers by surface](../../../docs/editorial-style.md#registers-by-surface) and the [hard patterns](../../../docs/editorial-style.md#hard-exact-patterns); do not read the whole style guide.
 
 # Compliance Research
 
@@ -12,6 +12,15 @@ Read `docs/editorial-style.md` before writing; its `technical-evidence` register
 Use for per-coin GENIUS and MiCA rows and for the central GENIUS regime state. Active coins are in scope for both regimes; pre-launch coins are in scope when primary register or filing evidence exists. Research-only requests stop at a proposal.
 
 Not legal advice. Not for reserve, custody or report facts ([reserve-research](../reserve-research/SKILL.md)): `proofOfReserves.latestReport` in the base coin is the single report-date authority, so never restate its dates in a compliance row.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** researches and proposes; edits only the compliance sidecar inside the approved scope.
+- **Cross-model review:** schema and validator changes.
+- **Operator:** approves the write scope, score-affecting or reader-visible status changes and every `GENIUS_REGIME_STATE` transition.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Classify The Operation
 
@@ -24,7 +33,7 @@ Choose regime `genius`, `mica`, or `both`, then the operation: single-coin resea
 - `mica`: read `docs/mica-tracker.md`, including [status criteria](../../../docs/mica-tracker.md#status-criteria), [boundary rules](../../../docs/mica-tracker.md#boundary-rules) and [source rules](../../../docs/mica-tracker.md#data-sourcing--maintenance).
 - Never claim authorization without primary regulator evidence naming the relevant entity and supporting the exact status. Prefer an omitted field or conservative status to a guess. Record conflicts and negative searches with their review date.
 - "Not assessed" is absence of a row; it is not an out-of-scope finding.
-- Statuses are informational and not a methodology score, with one exception: `genius.issuerEntity` seeds the Safety Score issuer key (`issuerEntity` in `worker/src/lib/safety-score-v9/extension-mint.ts`). Changing it is score-affecting.
+- Statuses are informational and not a methodology score, with one exception: `genius.issuerEntity` seeds the Safety Score issuer key (read by `worker/src/lib/safety-score-v9/extension-mint.ts`). Changing it is score-affecting.
 
 ## Branch Reads And Actions
 

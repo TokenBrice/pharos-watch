@@ -1,6 +1,6 @@
 ## Changelog Collection — Extended Reference
 
-Editorial models for the weekly entry. Output path, barrel generation, rendering and the commit cap are owned by [Blog Publishing §Changelog](../../../docs/process/blog-publishing.md#changelog).
+Editorial models for the weekly entry. Output path, barrel generation, rendering and the commit cap are owned by [Blog Publishing §Changelog](../../../../docs/process/blog-publishing.md#changelog).
 
 ### Noise filter
 

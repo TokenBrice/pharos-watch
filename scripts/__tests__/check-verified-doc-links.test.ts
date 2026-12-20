@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 
-import { collectAdrMetadataViolations, collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectPolicyViolations, collectSkillReferenceViolations, collectSourcePathViolations } from "../ci/check-verified-doc-links.ts";
+import { collectAdrMetadataViolations, collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectPolicyViolations, collectSkillReferenceViolations, collectSourcePathViolations, declaresSymbol } from "../ci/check-verified-doc-links.ts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { cleanup, makeRoot, writeText } = createTempRepoTracker("pharos-doc-navigation");
@@ -188,13 +188,22 @@ describe("documentation source paths", () => {
       ".codex/skills/example/SKILL.md:1: npm run check:renamed is not a package script",
       ".codex/skills/example/SKILL.md:2: --only=gone-artifact is not a generated artifact id",
       ".codex/skills/example/SKILL.md:2: --only=lost-artifact is not a generated artifact id",
-      ".codex/skills/example/SKILL.md:4: MOVED_VALUES is not in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: LEGACY_VALUES is not in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: gone is not in shared/types/custody.ts",
+      ".codex/skills/example/SKILL.md:4: MOVED_VALUES is not declared in shared/types/custody.ts",
+      ".codex/skills/example/SKILL.md:4: LEGACY_VALUES is not declared in shared/types/custody.ts",
+      ".codex/skills/example/SKILL.md:4: gone is not declared in shared/types/custody.ts",
     ]);
     expect(collectSourcePathViolations([skill], root)).toEqual([
       ".codex/skills/example/SKILL.md:5: vitest.config.mts does not exist",
       ".codex/skills/example/SKILL.md:5: .ci/absent.json does not exist",
     ]);
+  });
+
+  it.each<[string, string, boolean, string?]>([
+    ["export async function* gen() {}", "gen", true], ["export default abstract class Box {}", "Box", true],
+    ["interface A {}\nconst enum Mode {}", "Mode", true], ["export const { a, b: renamed } = src;", "renamed", true],
+    ['{ "timeoutMinutes": 5 }', "timeoutMinutes", true, "lanes.json"], ["const total = meta.limit + 1;", "limit", false],
+    ['/* const hidden = 1; */ const s = "const hidden = 2";', "hidden", false], ["export const VALUES_EXTRA = [];", "VALUES", false],
+  ])("declaresSymbol(%j, %s) is %s", (source, symbol, expected, path) => {
+    expect(declaresSymbol(source, symbol, path)).toBe(expected);
   });
 });

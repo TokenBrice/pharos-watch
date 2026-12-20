@@ -3,13 +3,20 @@ name: yield-coverage-audit-drain
 description: Drain the Yield Intelligence coverage-audit queue into reviewed source mappings, intentional gaps, or deferrals. Use monthly after the audit or a coverage drop. Not for hunting outside the queue.
 ---
 
-Read `docs/editorial-style.md` before writing; its `technical-evidence` register governs prose.
-
 # Yield Coverage Audit Drain
 
 ## Trigger And Exclusions
 
 Run after the monthly `yield-coverage-audit`, on a Yield Health coverage alert, or when the weekly curation digest (`scripts/maintenance/weekly-curation-digest.mjs`) lists overdue yield reviews. Every queue item is a lead: verify live source data, local identity, safety and publication gates, and current methodology before changing config. The queue is display-only; classifications live in the tracked ledger `shared/data/yield/review-ledger.json` and accepted items become config changes. Never write D1 dispositions or mutate D1 to drain it.
+
+## Authority
+
+Root [Operator & Autonomy Contract](../../../AGENTS.md#operator--autonomy-contract) wins.
+
+- **Agent:** drains the queue into reviewed mappings, intentional gaps or deferrals.
+- **Cross-model review:** config-schema, producer and source-risk-registry changes.
+- **Operator:** mappings that move published yield rankings or scores, and new intentional gaps on listed coins.
+- **Delegation:** a delegated writer works only in its own confined worktree and briefed write scope, never pushes, merges or comments, and reports in the parent's schema. The parent integrates and owns every remote mutation.
 
 ## Mandatory Core
 
