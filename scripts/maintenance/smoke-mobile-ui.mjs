@@ -359,9 +359,9 @@ function buildRouteCaptureScript() {
       const role = el.getAttribute("role") ?? "";
       const href = el.getAttribute("href") ?? "";
       const className = safeClassName(el);
-      const explicitAllow = Boolean(el.closest("[data-mobile-smoke-allow-small-target]"));
-      const inVisualization = Boolean(
-        el.closest("svg, canvas, .recharts-wrapper, [class*='chart'], [class*='Chart'], [class*='map'], [class*='Map'], [class*='graph'], [class*='Graph']")
+      const explicitAllow = el.hasAttribute("data-mobile-smoke-allow-small-target");
+      const inVisualization = el.matches(
+        "svg.recharts-surface :is(path, circle, rect, polygon, line, ellipse, polyline), [data-chart-mark]"
       );
       const inTextBlock = Boolean(el.closest("p, li, article, [class*='prose'], [class*='markdown']"));
       const hasButtonChrome = /(?:^|\\s)(?:border|rounded-full|bg-)/.test(className);

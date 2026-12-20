@@ -59,9 +59,7 @@ function makeFixture(html: string, { stubGeometry = false } = {}) {
   const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, { url: "https://example.com" });
   const win = dom.window;
 
-  // The homepage capture calls these only on its unrevealed-table path; keep
-  // them inert so the empty-table control exercises the loop without jsdom's
-  // "not implemented" navigation stubs.
+  win.Element.prototype.scrollIntoView = vi.fn();
   win.scrollTo = () => undefined;
   win.setTimeout = ((handler: () => void) => {
     handler();
@@ -139,7 +137,10 @@ const HOME_CONFIG = {
   waitTimeoutMs: 40,
 };
 
-const ROW_HTML = `<table><tbody><tr><td>USDT Tether</td></tr></tbody></table>`;
+const ROW_HTML = `<section id="home-alt-rankings">
+  <div role="group" aria-label="Filter by peg currency"><button aria-pressed="false">Non-USD</button></div>
+  <table><tbody><tr><td><a data-stablecoin-detail-link="true" href="/stablecoin/usdt-tether/">USDT Tether</a></td></tr></tbody></table>
+</section>`;
 
 function homepageDeps(win: Window) {
   return { document: win.document, window: win, fetch: win.fetch, setTimeout: win.setTimeout };
@@ -161,9 +162,13 @@ function makeEventsFetch(win: Window, body: string) {
 }
 
 describe("smoke-ui homepage runner", () => {
-  async function runHome(html: string, body: string) {
+  async function runHome(html: string, body: string, updateRows = true) {
     const { dom, page, win } = makeFixture(html);
     try {
+      win.document.querySelector("button")?.addEventListener("click", (event) => {
+        (event.target as Element).setAttribute("aria-pressed", "true");
+        if (updateRows) win.document.querySelector("a")?.setAttribute("href", "/stablecoin/eurc-circle/");
+      });
       const requestedUrls = makeEventsFetch(win, body);
       const result = await runSmokeRun(page as never, HOME_CONFIG as never, homepageDeps(win) as never);
       return { requestedUrls, result };
@@ -177,6 +182,7 @@ describe("smoke-ui homepage runner", () => {
     expect(requestedUrls).toEqual([HOMEPAGE_RECENT_EVENTS_SMOKE_PATH]);
     expect(result.homepage?.timedOut).toBe(false);
     expect(result.homepage?.rows).toBe(1);
+    expect(result.homepage?.pegFilterChanged).toBe(true);
     expect(result.homepage?.recentEvents).toMatchObject({ ok: true, status: 200, count: 2, error: null });
   });
 
@@ -186,6 +192,13 @@ describe("smoke-ui homepage runner", () => {
   ])("reports %s as a failed events contract", async (_label, body, error) => {
     const { result } = await runHome(ROW_HTML, body);
     expect(result.homepage?.recentEvents).toMatchObject({ ok: false, status: 200, count: null, error });
+  });
+
+  it("rejects static rankings and a pressed filter that leaves the same rows", async () => {
+    for (const html of [ROW_HTML.replace(/<div.*<\/div>/, ""), ROW_HTML]) {
+      const { result } = await runHome(html, '{"events":[]}', false);
+      expect(result.homepage).toMatchObject({ timedOut: true, pegFilterChanged: false });
+    }
   });
 
   it("waits for a real row instead of reporting one that never appears", async () => {
@@ -256,6 +269,20 @@ describe("smoke-mobile-ui table scan", () => {
       ["body-cell-text-overflow", "table#fixed-visible"],
       ["body-cell-text-overflow", "table#fixed-clip"],
       ["body-cell-text-overflow", "table#child-spill"],
+    ]);
+    dom.window.close();
+  });
+
+  it("keeps the 24px floor on chart toolbars and ordinary controls", async () => {
+    const { dom, win } = makeFixture(`
+      <div class="recharts-wrapper chart-toolbar"><button id="chart" data-rect="0,0,16,16">Zoom</button></div>
+      <button id="roadmap" class="roadmap graph" data-rect="0,20,16,36">Next</button>
+      <svg class="recharts-surface"><circle tabindex="0" data-rect="0,40,16,56"></circle></svg>
+      <button data-mobile-smoke-allow-small-target data-rect="0,60,16,76">Mark</button>`, { stubGeometry: true });
+    const { touchScan } = await runTableScan(win, { table: false, touch: true });
+    expect(touchScan.allowedSmallTargets).toBe(2);
+    expect(touchScan.violations).toMatchObject([
+      { selector: "button#chart", severity: "hard-floor" }, { selector: "button#roadmap", severity: "hard-floor" },
     ]);
     dom.window.close();
   });

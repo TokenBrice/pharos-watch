@@ -216,7 +216,10 @@ export async function runSmokeRun(page, config, deps = undefined) {
         window.scrollTo(0, document.body.scrollHeight);
       };
 
+      let baseline = null;
+      let pegFilterChanged = false;
       const buildSummary = async (text, rows, timedOut) => ({
+        pegFilterChanged,
         hasConnectionIssue: matchesAny(text, ["Connection issue", "Unable to reach the Pharos data API right now."]),
         hasDataNotYetAvailable: matchesAny(text, ["Data not yet available", "Waiting for first sync"]),
         hasFailedToLoad: matchesAny(text, ["Failed to load data", "Failed to load this dataset"]),
@@ -234,7 +237,10 @@ export async function runSmokeRun(page, config, deps = undefined) {
 
       while (Date.now() < timeoutAt) {
         const text = document.body?.innerText ?? "";
-        const rows = document.querySelectorAll("table tbody tr").length;
+        const rankings = document.getElementById("home-alt-rankings");
+        const links = Array.from(rankings?.querySelectorAll('tbody tr a[data-stablecoin-detail-link="true"]') ?? [],
+          (link) => link.getAttribute("href")).filter(Boolean);
+        const rows = links.length;
         const hasFailedToLoad = matchesAny(text, ["Failed to load data", "Failed to load this dataset"]);
         const hasStablecoins404 = text.includes("stablecoins:404");
         const hasDataNotYetAvailable = matchesAny(text, ["Data not yet available", "Waiting for first sync"]);
@@ -247,16 +253,27 @@ export async function runSmokeRun(page, config, deps = undefined) {
           || hasConnectionIssue
           || hasNoStablecoinData;
 
-        if (rows > 0 || hasTerminalError) {
-          return buildSummary(text, rows, false);
-        }
+        if (hasTerminalError) return buildSummary(text, rows, false);
 
-        maybeRevealHomepageTable();
-        await delay(500);
+        // Static preview rows can be present before the workbench even loads.
+        if (!baseline) maybeRevealHomepageTable();
+        const buttons = Array.from(rankings?.querySelectorAll('[role="group"][aria-label="Filter by peg currency"] button') ?? []);
+        const nonUsd = buttons.find((button) => button.textContent.trim() === "Non-USD");
+        if (rows && nonUsd && !nonUsd.disabled) {
+          const hasUsdLeader = links.some((link) => /\/stablecoin\/(usdt-tether|usdc-circle)\//.test(link));
+          if (!baseline && hasUsdLeader && nonUsd.getAttribute("aria-pressed") === "false") {
+            baseline = { text, rows };
+            nonUsd.click();
+          } else if (baseline && !hasUsdLeader && nonUsd.getAttribute("aria-pressed") === "true") {
+            pegFilterChanged = true;
+            return buildSummary(baseline.text, baseline.rows, false);
+          }
+        }
+        await delay(250);
       }
 
       const text = document.body?.innerText ?? "";
-      return buildSummary(text, document.querySelectorAll("table tbody tr").length, true);
+      return buildSummary(text, baseline?.rows ?? 0, true);
     }, {
       recentEventsPath: HOMEPAGE_RECENT_EVENTS_SMOKE_PATH,
       waitTimeoutMs: config.waitTimeoutMs,
@@ -849,13 +866,14 @@ export async function run() {
     assert(summary, "Homepage smoke check did not produce a summary result");
     assert(
       !summary.timedOut,
-      `Timed out waiting for homepage table data after ${summary.waitTimeoutMs}ms (${formatUiSummary(summary)})`,
+      `Timed out waiting for hydrated rankings and Non-USD rows after ${summary.waitTimeoutMs}ms (${formatUiSummary(summary)})`,
     );
     assert(!summary.hasFailedToLoad, "Found generic dataset-load failure UI banner");
     assert(!summary.hasStablecoins404, "Found '/api/stablecoins:404' style UI error");
     assert(!summary.hasDataNotYetAvailable, "Found first-sync unavailable UI banner");
     assert(!summary.hasConnectionIssue, "Found API-connection failure UI banner");
     assert(!summary.hasNoStablecoinData, "Found 'No stablecoin data available' empty state");
+    assert(summary.pegFilterChanged, "Homepage peg filter did not update the rankings");
     assert(summary.rows > 0, "Expected at least one stablecoin row in the homepage table");
     assert(summary.hasKnownTicker, "Could not find a known ticker (USDT/USDC) in homepage text");
     assert(

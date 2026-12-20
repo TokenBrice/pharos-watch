@@ -77,6 +77,14 @@ describe("stablecoin catalog source helpers", () => {
     return rootDir;
   }
 
+  it("rejects domain-owned base fields even without a sidecar", () => {
+    for (const fields of [{ reserves: makeReserves() }, { mintAuthority: makeMintAuthority() },
+      { genius: makeGeniusProfile() }, makeRiskReview()]) {
+      const root = catalog(makeCoin("sidecar-usd", fields));
+      expect(() => loadPerCoinStablecoinEntries(root)).toThrow(/move every .* field completely into/);
+    }
+  });
+
   it("merges reserves sidecars into per-coin source entries", () => {
     const reserves = makeReserves();
     const reserveReview = makeReserveReview();

@@ -28,7 +28,7 @@ type ServingWindow = { deployment: Deployment; until: number; active: boolean };
 // first: activation within the lookback; recover: an older active version with an open issue;
 // unconfirmed: an older active version, graded only until it records a confirmed attempt.
 type Mode = "first" | "recover" | "unconfirmed";
-type ExecutionVerdict = { outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "recovered"; reason: string };
+type ExecutionVerdict = { outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "recovered"; reason: string; degradedReason?: string };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
 type Issue = { jobs: Job[]; due: string | null };
 type Verdict = {
@@ -119,6 +119,7 @@ function readCronRuns(input: unknown, job: Job, since: number) {
     runs.push({
       id: typeof row.id === "number" ? row.id : null,
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
+      degradedReason: typeof row.degraded_reason === "string" ? row.degraded_reason.trim() : "",
       metadata: {
         workerVersion, reason: fields.reason, syncStartSec: fields.syncStartSec,
         cacheWriteMode: fields.cacheWriteMode, cacheWriteSucceeded: fields.cacheWriteSucceeded,
@@ -223,8 +224,12 @@ function evaluateJob(
   if (mode === "unconfirmed" && candidates.some(qualifies)) return null;
   if (mode === "unconfirmed" && unreadFrom(activationAtSec)) return truncated;
   if (recovering && unreadFrom(Math.max(from, candidates.at(-1)?.startedAt ?? from))) return truncated;
-  const failure = candidates.map(inspect).find(({ outcome }) => outcome === "failed");
-  if (failure) return failure;
+  for (const candidate of candidates) {
+    const failure = inspect(candidate);
+    if (failure.outcome === "failed") {
+      return candidate.degradedReason ? { ...failure, degradedReason: candidate.degradedReason } : failure;
+    }
+  }
   const first = candidates.find(attributed);
   // A recent activation's first execution must lie in read rows, not between split pages.
   if (mode === "first" && gap && gap.to >= activationAtSec && gap.from <= (first?.startedAt ?? window.until - 1)) {
@@ -252,6 +257,7 @@ function evaluateJob(
       }
     }
   }
+  if (first?.degradedReason) verdict = { ...verdict, degradedReason: first.degradedReason };
   if (verdict.outcome !== "pending") return verdict;
   if (!window.active && !first && window.until <= firstScheduledOpportunity(job, activationAtSec)) {
     return { outcome: "skip", reason: "superseded-before-first-slot" };
@@ -302,9 +308,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
   if (!issue) return { status: "unavailable", reason: "issue-input-unavailable", jobs, canCloseIssue: false };
   const publishedGeneration = isRecord(input.publishedStablecoins) && isRecord(input.publishedStablecoins._meta)
     ? input.publishedStablecoins._meta.updatedAt : null;
-  if (!isTimestamp(publishedGeneration) || publishedGeneration > input.nowSec) {
-    return { status: "unavailable", reason: "publication-input-unavailable", jobs, issue, canCloseIssue: false };
-  }
+  const publicationUnavailable = !isTimestamp(publishedGeneration) || publishedGeneration > input.nowSec;
   const since = input.nowSec - input.lookbackSec;
   for (const [worker, trackedJobs] of workers) {
     const windows = readServingWindows(input.deployments[worker], since, input.nowSec);
@@ -326,13 +330,16 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
         if (verdict) workerJobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict });
       }
     }
-    const activeJobs = workerJobs.filter(({ active }) => active);
-    const recovered = activeJobs.length === trackedJobs.length && activeJobs.every(({ outcome }) => outcome === "passed");
-    jobs.push(...workerJobs.map((job): JobVerdict => recovered && !job.active && job.outcome === "failed"
+    // Windows are newest first. One fully passing window settles older failures
+    // even if a subsequent deployment has yet to run. Never mix deployments.
+    const recovery = windows.find(({ deployment }) => trackedJobs.every((job) =>
+      workerJobs.some((entry) => entry.deployment === deployment && entry.job === job && entry.outcome === "passed")));
+    jobs.push(...workerJobs.map((job): JobVerdict => recovery && job.deployment &&
+      job.deployment.activationAtSec < recovery.deployment.activationAtSec && job.outcome === "failed"
       ? { ...job, outcome: "recovered" } : job));
   }
-  const status = jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
-    : jobs.some(({ outcome }) => outcome === "failed") ? "failed"
+  const status = jobs.some(({ outcome }) => outcome === "failed") ? "failed"
+    : publicationUnavailable || jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
     : jobs.some(({ outcome }) => outcome === "pending") ? "pending"
     : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
   const affectedJobs = workers
@@ -340,7 +347,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     .flatMap(([, tracked]) => tracked);
   const canCloseIssue = status !== "unavailable" && status !== "failed" && affectedJobs.length > 0 &&
     affectedJobs.every((job) => jobs.some((entry) => entry.active && entry.job === job && entry.outcome === "passed"));
-  return { status, jobs, issue, canCloseIssue };
+  return { status, jobs, issue, canCloseIssue, ...(publicationUnavailable ? { reason: "publication-input-unavailable" } : {}) };
 }
 
 export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: number): string {
@@ -363,10 +370,11 @@ export function renderPostDeployFirstExecutionSummary(verdict: Verdict, nowSec: 
     lines.push(
       "| Worker | Version | Deploy SHA | Activation (UTC) | Job | Outcome | Reason |",
       "| --- | --- | --- | --- | --- | --- | --- |",
-      ...verdict.jobs.map(({ worker, deployment, job, outcome, reason }) =>
+      ...verdict.jobs.map(({ worker, deployment, job, outcome, reason, degradedReason }) =>
         `| ${worker} | ${deployment?.workerVersion ?? "—"} | ` +
         `${deployment ? deployment.deploySha ?? "Worker deploy SHA unavailable" : "—"} | ` +
-        `${deployment ? new Date(deployment.activationAtSec * 1000).toISOString() : "—"} | ${job} | ${outcome} | \`${reason}\` |`),
+        `${deployment ? new Date(deployment.activationAtSec * 1000).toISOString() : "—"} | ${job} | ${outcome} | \`${reason}\`` +
+        `${degradedReason ? ` (degraded_reason: \`${degradedReason.replace(/[^a-zA-Z0-9_.:-]/g, "_").slice(0, 160)}\`)` : ""} |`),
       "",
     );
   }
@@ -401,7 +409,7 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
           method: "POST",
           headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            sql: "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.metadata, c.worker_version, c.productive"
+            sql: "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive"
               + (v9 ? ", v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation,"
                 + " v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata)"
                 + " THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END"
