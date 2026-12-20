@@ -27,6 +27,13 @@ function name(node) {
   return node?.name ?? node?.value;
 }
 
+const assertions = new Set(["TSAsExpression", "TSSatisfiesExpression", "TSNonNullExpression", "TSTypeAssertion"]);
+
+function unwrap(node) {
+  while (assertions.has(node.type)) node = node.expression;
+  return node;
+}
+
 function numeric(node) {
   return typeof node.value === "number" || (node.type === "BinaryExpression" && numeric(node.left) && numeric(node.right));
 }
@@ -41,7 +48,7 @@ function envReference(node) {
 
 function returnsResult(node, context) {
   let parent = node.parent;
-  while (["ConditionalExpression", "TSAsExpression", "TSSatisfiesExpression", "AwaitExpression"].includes(parent.type)) {
+  while (assertions.has(parent.type) || ["ConditionalExpression", "AwaitExpression"].includes(parent.type)) {
     parent = parent.parent;
   }
   if (parent.type !== "ReturnStatement" && parent.type !== "ArrowFunctionExpression") return false;
@@ -64,14 +71,17 @@ export const hardRules = {
     "JSXAttribute[name.name='className'] TemplateLiteral, CallExpression[callee.name=/^(cn|clsx|classNames)$/] TemplateLiteral"(node) {
       // A complete class followed by a conditional space-separated list is safe.
       const prefix = /(?:^|[\s:])!?(?:text|bg|border|ring|from|to|via|fill|stroke|p[trblxy]?|m[trblxy]?|gap|w|h|grid-cols|rounded|opacity|z)-[\w-]*$/;
-      if (node.quasis.some(({ tail, value }) => !tail && value.raw.endsWith("-") && prefix.test(value.raw))) report(node);
+      if (node.quasis.some(({ tail, value }) => !tail && (
+        (value.raw.endsWith("-") && prefix.test(value.raw)) || /(?:^|[\s:])!?-?[\w-]+-\[[^\]]*$/.test(value.raw)
+      ))) report(node);
     },
   })),
   "no-mono-uppercase-label": guard("Use sentence-case pharos-label or the hero pharos-eyebrow token.", (report, context) => ({
     "JSXAttribute[name.name='className']"(node) {
       const text = context.sourceCode.getText(node);
       if (!/\bfont-mono\b/.test(text) || !/\buppercase\b/.test(text)) return;
-      if (/^(?:label|legend|h[1-6]|th|dt|.*Label|.*Title|.*Heading)$/.test(node.parent.name.name)
+      const tag = node.parent.name;
+      if (/^(?:label|legend|h[1-6]|th|dt|.*Label|.*Title|.*Heading)$/.test(tag.type === "JSXMemberExpression" ? tag.property.name : tag.name)
         || /\bpharos-(?:label|kicker)\b/.test(text)) report(node);
     },
   })),
@@ -87,14 +97,14 @@ export const hardRules = {
   })),
   "no-nullable-supply-zero-fallback": guard("Preserve unavailable supply instead of defaulting to zero (ADR-28).", (report) => ({
     LogicalExpression(node) {
-      const call = node.left;
-      if (["??", "||"].includes(node.operator) && node.right.value === 0 && call.type === "CallExpression"
-        && /^(?:getCirculatingRaw|getPrev(?:Day|Week|Month)Raw|getUsdMarketCapBaseline|sumPegBuckets)OrNull$/.test(property(call.callee))) report(node);
+      const call = unwrap(node.left);
+      if (["??", "||"].includes(node.operator) && unwrap(node.right).value === 0 && call.type === "CallExpression"
+        && /^(?:getCirculatingRaw|getPrev(?:Day|Week|Month)Raw|getUsdMarketCapBaseline|sumPegBuckets)OrNull$/.test(property(unwrap(call.callee)))) report(node);
     },
   })),
   "require-cron-result-helper": guard("Use createCronResult with a machine-readable metadata.reason (ADR-31).", (report, context) => ({
     Property(node) {
-      if (name(node.key) === "status" && ["degraded", "error"].includes(node.value.value) && returnsResult(node.parent, context)) report(node);
+      if (name(node.key) === "status" && ["degraded", "error"].includes(unwrap(node.value).value) && returnsResult(node.parent, context)) report(node);
     },
   })),
   "no-worker-module-env": guard("Pass Worker bindings per invocation. Never retain them in module state.", (report, context) => {

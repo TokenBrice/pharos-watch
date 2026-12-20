@@ -86,6 +86,7 @@ e(CLI_ARGV_POLICY.strict.filter(entry=>entry.path===path)).toEqual([{path,parser
 })
 it.each([
 ['"process.argv"; // process.argv',false],['process.argv',true],
+['globalThis.process.argv',true],['const {argv:a}=require("node:process")',true],['const {argv}=require("process")',true],
 ['process["argv"]',true],['\\u0070rocess.argv',true],['processArgs',false],
 ['import {argv} from "node:process"',true],['import {argv as args} from "process"',true],
 ['import * as proc from "node:process"; proc.argv',true],['import p from "process"; p["argv"]',true],

@@ -142,10 +142,10 @@ runs:
           .cache/tsbuildinfo
           *.tsbuildinfo
           worker/*.tsbuildinfo
-        key: static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'worker/tsconfig.json') }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'worker/tsconfig.json') }}-${{ github.job }}-
-          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'worker/tsconfig.json') }}-
+          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-${{ github.job }}-
+          static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'tsconfig.base.json', 'tsconfig.guards.json', 'shared/contracts/tsconfig.json', 'worker/tsconfig.json') }}-
           static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-
 
     - if: ${{ inputs.browser-cache == 'true' }}
@@ -260,6 +260,7 @@ runs:
         mkdir -p "${RUNNER_TEMP}/pharos-workspace"
         mapfile -t paths <<< "${WORKSPACE_PATHS%$'\n'}"
         if [ -d worker/node_modules ]; then paths+=(worker/node_modules); fi
+        if [ -d shared/contracts/node_modules ]; then paths+=(shared/contracts/node_modules); fi
         if [ -f .tmp/pr-test-plan.json ]; then paths+=(.tmp/pr-test-plan.json); fi
         # zstd is preinstalled on ubuntu-latest: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md#tools
         tar -I 'zstd -T0 -3' -cf "${RUNNER_TEMP}/pharos-workspace/workspace.tar.zst" "${paths[@]}"

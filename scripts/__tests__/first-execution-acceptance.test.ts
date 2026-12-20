@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
+import { changedCronJobs, evaluatePostDeployFirstExecutions as monitor, renderPostDeployFirstExecutionSummary as render } from "../ci/check-post-deploy-first-execution";
 import { evaluateFirstExecutionAcceptance as evaluate, runFirstExecutionAcceptanceCli as runCli } from "../lib/first-execution-acceptance.mts";
 
 const notBefore = 1_800_000_000;
@@ -109,7 +109,10 @@ describe("post-deploy first-execution monitor", () => {
   };
 
   it("checks changed jobs, critical producers and both event-driven consumers", () => {
-    const changedFiles = ["worker/src/cron/daily-digest.ts", "worker/src/handlers/scheduled/daily-0800.ts"];
+    expect(check({ diffUnavailable: true })).toMatchObject({ status: "unavailable", reason: "deployment-diff-unavailable" });
+    expect(changedCronJobs(["worker/src/cron/reserve-adapter-runner.ts"])).toContain("sync-live-reserves");
+    expect(changedCronJobs(["worker/src/cron/tbill-sources/publication.ts"])).toContain("fetch-tbill-rate");
+    const changedFiles = ["worker/src/cron/digest/publish.ts", "worker/src/handlers/scheduled/daily-0800.ts"];
     const changed = check({ changedFiles, cronRuns: { ...cronRuns, "daily-digest": [] } });
     expect(changed.jobs).toEqual(expect.arrayContaining([
       expect.objectContaining({ job: "daily-digest", outcome: "pending" }),

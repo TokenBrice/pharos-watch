@@ -485,4 +485,4 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: |
           printf '%s' "$NEEDS_JSON" > "$RUNNER_TEMP/needs.json"
-          node scripts/ci/upsert-red-issue.ts --lane nightly --run-url "$RUN_URL" --summary-file "$RUNNER_TEMP/needs.json"
+          node scripts/ci/upsert-red-issue.ts --lane nightly --execute --run-url "$RUN_URL" --summary-file "$RUNNER_TEMP/needs.json"

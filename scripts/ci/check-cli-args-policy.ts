@@ -59,17 +59,32 @@ export function sourceUsesProcessArgv(source: string, path = "source.ts"): boole
     }
   }
 
+  function isProcess(node: ts.Expression): boolean {
+    if (ts.isIdentifier(node)) return processNames.has(node.text);
+    if (ts.isCallExpression(node)) {
+      const [module] = node.arguments;
+      return ts.isIdentifier(node.expression) && node.expression.text === "require" && !!module
+        && ts.isStringLiteralLike(module) && ["process", "node:process"].includes(module.text);
+    }
+    return (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+      && ts.isIdentifier(node.expression) && node.expression.text === "globalThis"
+      && (ts.isPropertyAccessExpression(node) ? node.name.text === "process"
+        : ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === "process");
+  }
+
   let found = false;
   function visit(node: ts.Node): void {
     if (found) return;
     if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
-      && ts.isIdentifier(node.expression) && processNames.has(node.expression.text)) {
+      && isProcess(node.expression)) {
       found = ts.isPropertyAccessExpression(node)
         ? node.name.text === "argv"
         : ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === "argv";
     }
-    if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.initializer)
-      && processNames.has(node.initializer.text) && ts.isObjectBindingPattern(node.name)) {
+    if (ts.isVariableDeclaration(node) && node.initializer && isProcess(node.initializer) && ts.isIdentifier(node.name)) {
+      processNames.add(node.name.text);
+    }
+    if (ts.isVariableDeclaration(node) && node.initializer && isProcess(node.initializer) && ts.isObjectBindingPattern(node.name)) {
       found = node.name.elements.some(({ propertyName, name }) => {
         const key = propertyName ?? name;
         return (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && key.text === "argv";

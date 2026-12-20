@@ -59,6 +59,7 @@ const DEFAULT_STRUCTURAL_CONCURRENCY = 3;
 const FULL_LINT_TRIGGER_PATHS = new Set([
   "eslint.config.mjs",
   "scripts/lib/eslint-architecture-rules.mjs",
+  "scripts/lib/static-guard-baseline.mjs",
   ".ci/static-guard-baselines.json",
 ]);
 // `check:worker-config` also pins the workflow origin literals it cannot import

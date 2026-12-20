@@ -1,3 +1,7 @@
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { CRON_SLOT_EXECUTIONS_RETENTION_SEC } from "@shared/lib/retention-policy";
+import { getScheduledLaneLivenessThresholds } from "@shared/lib/status-thresholds";
+import { reviewVerdict } from "../ci/cross-model-review-gate";
 import { checkCronLiveness } from "../ci/check-cron-liveness";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -55,6 +59,17 @@ const measurementsKeys = ["CLOUDFLARE_ACCOUNT_ID", "R2_MEASUREMENTS_ACCESS_KEY_I
 const secretRef = (name: string) => `\${{ secrets.${name} }}`;
 
 describe("CI workflow scope", () => {
+  it("requires explicit cross-provider approval only under enforcement", () => {
+    const check = (body: string, enforce = true) => reviewVerdict([".github/actions/x/action.yml"], { body, enforce }).status;
+    expect(check("- Cross-model review: claude-opus-4 (author: gpt-6) — APPROVE_WITH_FIXES")).toBe("verified");
+    const line = "Cross-Model-Review: carbon (author: sol)";
+    expect(check(line + " -> PASS")).toBe("verified");
+    for (const body of [line, line + " -> REQUEST_CHANGES", line.replace("sol", "gemini-3") + " -> APPROVE"]) {
+      expect(check(body)).toBe("failed");
+      expect(check(body, false)).toBe("advisory");
+    }
+  });
+
   it.each([
     ["weekly-validation", "ci-report"], ["agent-maintenance-candidates", null],
     ["curation-expiry-sweep", null], ["ddr-curation-watch", null], ["ops-followups", null],
@@ -94,6 +109,7 @@ describe("CI workflow scope", () => {
     });
     expect(steps[gate].run?.match(/--override/g)).toHaveLength(2);
     for (const frag of [
+      'if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then',
       'if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi',
       'if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi',
       'echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"',
@@ -779,7 +795,7 @@ describe("CI workflow scope", () => {
       const writers = red.steps!.filter((step) => step.env?.GH_TOKEN);
       expect(writers).toHaveLength(1);
       expect(writers[0].env?.NEEDS_JSON).toBe("${{ toJSON(needs) }}");
-      expect(writers[0].run).toContain(`scripts/ci/upsert-red-issue.ts --lane ${lane}`);
+      expect(writers[0].run).toContain(`scripts/ci/upsert-red-issue.ts --lane ${lane} --execute`);
     }
     expect(namedStep(nightly.jobs["test-timings"].steps, "Merge the shard timing reports")?.["continue-on-error"]).toBe(true);
   });
@@ -910,6 +926,7 @@ describe("CI workflow scope", () => {
       reconcileRedIssue(plan, (...args) => {
         calls.push(args.join(" "));
         if (args[0] === "api") {
+          expect(args).toContain("--paginate");
           expect(args.at(-1)).toContain('.user.login == "github-actions[bot]"');
           return tracker;
         }
@@ -1025,15 +1042,12 @@ describe("external scheduler delivery monitor", () => {
     ageSeconds: 30, warningAfterSec: 600, staleAfterSec: 1200,
     lanes: ["fiveMinuteReserveRecovery", "fiveMinuteTelegramAlerts", "digestTriggerPoll"].map((scheduleKey) => ({ scheduleKey, lastStartedAt: now - 30 })),
     heavy: { status: "healthy", scheduleKey: ["v9", "SupplyAttributionOffset"].join(""), lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, unavailableReason: null },
-    expectedLanes: ["statusSelfCheckOffset", "daily0300Utc"].map((scheduleKey) => ({
-      scheduleKey, lastStartedAt: now - 30, ageSeconds: 30,
-      warningAfterSec: scheduleKey === "statusSelfCheckOffset" ? 1800 : 172_800,
-      staleAfterSec: scheduleKey === "statusSelfCheckOffset" ? 2700 : 259_200,
+    expectedLanes: Object.entries(CRON_SCHEDULE_CADENCES).map(([scheduleKey, { intervalSec }]) => ({
+      scheduleKey, lastStartedAt: now - 30, ageSeconds: 30, ...getScheduledLaneLivenessThresholds(intervalSec),
       status: "healthy", unavailableReason: null,
-    })),
+    })).filter(l => l.staleAfterSec <= CRON_SLOT_EXECUTIONS_RETENTION_SEC),
     ...overrides,
   });
-  const healthyLane = (now: number) => ({ scheduleKey: "statusSelfCheckOffset", lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, status: "healthy", unavailableReason: null });
   function runMonitor(overrides: Record<string, unknown> = {}) {
     const now = Math.floor(Date.now() / 1000);
     const health = {
@@ -1061,27 +1075,22 @@ describe("external scheduler delivery monitor", () => {
       expect(runMonitor({ warnings: [warning] }).status).toBe(1);
     },
   );
-  it.each(["degraded", "stale", "unavailable"])("fails on a non-healthy heavy status (%s)", (status) => {
-    const now = Math.floor(Date.now() / 1000);
-    expect(runMonitor({ schedulerLiveness: makeLiveness(now, {
-      lastAnyStartedAt: undefined, lastFiveMinuteStartedAt: undefined, ageSeconds: undefined,
-      heavy: { status, scheduleKey: ["v9", "SupplyAttributionOffset"].join(""), warningAfterSec: 1800, staleAfterSec: 2700 },
-      expectedLanes: [healthyLane(now)],
-    }) }).status).toBe(1);
-  });
-  it("fails on an aged registry lane or a stale operator channel", () => {
-    const now = Math.floor(Date.now() / 1000);
-    expect(runMonitor({ schedulerLiveness: makeLiveness(now, { expectedLanes: [healthyLane(now), { scheduleKey: "daily0300Utc", lastStartedAt: now - 259_201, ageSeconds: 259_201, warningAfterSec: 172_800, staleAfterSec: 259_200, status: "stale", unavailableReason: null }] }) }).status).toBe(1);
-    expect(runMonitor({ operatorAlerts: { status: "stale", operatorConfigured: false, lastDeliveredAt: null, pendingSince: now - 86_401, pendingAgeSec: 86_401, maxPendingSec: 86_400, pendingProducers: ["freshness"], reason: "operator-alert-delivery-pending", unavailableReason: null } }).status).toBe(1);
+  it("rejects missing clocks, partial registries, invalid Heavy evidence and stale lanes", () => {
+    const s = makeLiveness(Math.floor(Date.now() / 1000));
+    for (const patch of [
+      { lanes: s.lanes.map(l => ({ ...l, lastStartedAt: null })) }, { expectedLanes: s.expectedLanes.slice(1) },
+      { heavy: { ...s.heavy, scheduleKey: "quarterHourly" } },
+      ...["degraded", "stale", "unavailable"].map(status => ({ heavy: { ...s.heavy, status } })),
+      { expectedLanes: s.expectedLanes.map(l => ({ ...l, ageSeconds: l.staleAfterSec + 1 })) },
+    ]) expect(runMonitor({ schedulerLiveness: { ...s, ...patch } }).status).toBe(1);
+    expect(runMonitor({ operatorAlerts: { status: "stale", operatorConfigured: false, lastDeliveredAt: null, pendingSince: s.observedAt - 86_401, pendingAgeSec: 86_401, maxPendingSec: 86_400, pendingProducers: ["freshness"], reason: "operator-alert-delivery-pending", unavailableReason: null } }).status).toBe(1);
   });
   it("warns on a degraded lane inside its stale budget instead of opening an incident", () => {
     const now = Math.floor(Date.now() / 1000);
-    const result = runMonitor({ schedulerLiveness: makeLiveness(now, {
-      expectedLanes: [
-        healthyLane(now),
-        { scheduleKey: "fiveMinuteTelegramAlerts", lastStartedAt: now - 601, ageSeconds: 601, warningAfterSec: 600, staleAfterSec: 900, status: "degraded", unavailableReason: null },
-      ],
-    }) });
+    const s = makeLiveness(now);
+    Object.assign(s.expectedLanes.find(l => l.scheduleKey === "statusSelfCheckOffset")!,
+      { lastStartedAt: now - 1801, ageSeconds: 1801, status: "degraded" });
+    const result = runMonitor({ schedulerLiveness: s });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Scheduled lane delivery degraded");
   });
@@ -1093,6 +1102,7 @@ describe("external scheduler delivery monitor", () => {
   it("closes the delivery incident on a passing run", () => {
     const workflow = readWorkflow("cron-liveness.yml");
     const steps = workflow.jobs.delivery.steps as WorkflowStep[];
+    expect(stepById(steps, "workspace")?.["continue-on-error"]).toBeUndefined();
     expect(stepById(steps, "health")?.run).toContain("check-cron-liveness.ts --execute");
     const action = "$/.github/actions/upsert-incident-issue";
     expect(actionStep(steps, action)?.with?.outcome).toContain("steps.health.outcome");

@@ -1314,6 +1314,145 @@
           ]
         }
       },
+      "worker/scripts/backfills/backfill-stability-index.ts": {
+        "safety": {
+          "count": 1,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "4d1442d7bcc94190be3dbd95"
+          ]
+        }
+      },
+      "worker/scripts/dex-liquidity-acceptance-capture.ts": {
+        "safety": {
+          "count": 11,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "0129e214e7554f27de1cb510",
+            "c156098a747a9ebbd7964d14",
+            "ade27aa094cee9989783cc36",
+            "97b78192b7d0abf442c89aa0",
+            "911a7222ed6916a86b1d6de9",
+            "174f04062f944bd26b0b9c6f",
+            "4d647ed353692332c872d45a",
+            "9373d7389e0e78290633b676",
+            "1998d6383d9544f287d8526e",
+            "4a13871b0ef498d6a5292d57",
+            "bb120f92468e49f0b4f5f383"
+          ]
+        }
+      },
+      "worker/scripts/export-safety-score-capture-archive.ts": {
+        "safety": {
+          "count": 4,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "ef4fa7fd582468fb280b1f86",
+            "6fcf45759fb17af9d6d8e35c",
+            "fd5ee7fb23d4f4d6038cd71b",
+            "86aec1116a3630fa4c9ac52a"
+          ]
+        }
+      },
+      "worker/scripts/lib/backfill-d1.ts": {
+        "safety": {
+          "count": 2,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "953d6068199c63feceb7864d",
+            "1088b39d9fcc73b737f9fd3f"
+          ]
+        }
+      },
+      "worker/scripts/lib/blacklist-current-balance-maintenance.ts": {
+        "safety": {
+          "count": 4,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "0bbee73be15e410dbbe4b5c1",
+            "2f1b2c4233e93e3a3a1e95a5",
+            "4a296b4408c2f0b162403a15",
+            "960a4207bd82ab12fa216a58"
+          ]
+        }
+      },
+      "worker/scripts/rebuild-blacklist-current-balances.ts": {
+        "safety": {
+          "count": 4,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "9ec6575a92cc347fce923983",
+            "6a1e168f764c0b40bab56bc5",
+            "cd93adbf4a3cf182dda60269",
+            "9b590805275dcc6023b17b3f"
+          ]
+        }
+      },
+      "worker/scripts/reconcile-night-watch-blacklist.ts": {
+        "safety": {
+          "count": 2,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "2257537f30320e6f1a0a9d5a",
+            "87303cb3246c36d210a694c2"
+          ]
+        }
+      },
+      "worker/scripts/record-depeg-input-corruption.ts": {
+        "safety": {
+          "count": 1,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "9ff130f2a8b7edeafed399e2"
+          ]
+        }
+      },
+      "worker/scripts/relay-bcb-selic.ts": {
+        "safety": {
+          "count": 2,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "79fc2b92cde047d7fad6ebe9",
+            "7c6cd09f6b1cecd26e7cf882"
+          ]
+        }
+      },
+      "worker/scripts/repair-tron-blacklist-amounts.ts": {
+        "safety": {
+          "count": 2,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "272b43cf587f513d58ece66b",
+            "fd98db4840ae8a54f0e5e95f"
+          ]
+        }
+      },
+      "worker/scripts/replay-blacklist-config-history.ts": {
+        "safety": {
+          "count": 7,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "3536ff9cacbba513b514f2ef",
+            "f90665a2532b9f49ab360fbd",
+            "1ee10075e5dda8bd17f916ec",
+            "7824021aca78c7b7fc8dc8bd",
+            "5edd879dab149442985f1ab6",
+            "934588d22f1711aa393599e8",
+            "4c751e159b6cf24e0b438002"
+          ]
+        }
+      },
+      "worker/scripts/yield-history-cleanup.ts": {
+        "safety": {
+          "count": 3,
+          "reason": "Reviewed existing Worker script safety annotations at scan enrollment.",
+          "fingerprints": [
+            "0ea4f2deb2a09dab839f785b",
+            "d03a3fdd51c21e79ec0a34fe",
+            "d03a3fdd51c21e79ec0a34fe"
+          ]
+        }
+      },
       "worker/src/api/dex-liquidity.ts": {
         "safety": {
           "count": 1,

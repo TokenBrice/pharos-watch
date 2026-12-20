@@ -138,9 +138,8 @@ jobs:
           DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
       - name: Plan PR tests and run prepare checks
-        # Runs the test planner (unless docs-only) concurrently with the four
-        # per-PR data/budget gates. Unconditional so test-only PRs still run
-        # test-corpus-budget; its exit code is non-fatal here and enforced by
+        # Run the planner and prepare checks concurrently. The per-PR
+        # budget exit code is non-fatal here and enforced by
         # `PR gate` so a budget failure cannot hide validation lane outcomes.
         id: test-corpus-budget
         timeout-minutes: 5
@@ -171,17 +170,20 @@ jobs:
           npm run check:incident-review-keys > .tmp/incident-review-keys.log 2>&1 &
           incident_pid=$!
 
-          budget_args=(--timings=.tmp/test-timings.json)
-          if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
-          # Keep PR text out of the shell script and the other prepare checks.
-          TEST_BUDGET_PR_BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")" \
-            npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
-          budget_pid=$!
+          # Queued PRs already passed both gates with their own labels and body.
+          if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then
+            budget_args=(--timings=.tmp/test-timings.json)
+            if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
+            # Keep PR text out of the shell script and the other prepare checks.
+            TEST_BUDGET_PR_BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")" \
+              npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
+            budget_pid=$!
 
-          new_asset_args=()
-          if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
-          npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
-          new_asset_pid=$!
+            new_asset_args=()
+            if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
+            npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
+            new_asset_pid=$!
+          fi
 
           plan_status=0
           if [[ -n "${plan_pid}" ]]; then
@@ -205,29 +207,33 @@ jobs:
           cat .tmp/incident-review-keys.log
           echo "::endgroup::"
 
+          leaves=(--leaf "donor=$donor_status" --leaf "incident-review-keys=$incident_status")
           budget_status=0
-          wait "${budget_pid}" || budget_status=$?
-          echo "::group::Test corpus budget (exit ${budget_status})"
-          cat .tmp/test-corpus-budget.log
-          echo "::endgroup::"
-          echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
-          {
-            echo "### Test corpus budget (exit ${budget_status})"
-            echo ""
-            echo '```'
-            # Preserve byte totals, delta and headroom even on long violation lists.
-            head -n 40 .tmp/test-corpus-budget.log
-            echo '```'
-          } >> "${GITHUB_STEP_SUMMARY}"
-
           new_asset_status=0
-          wait "${new_asset_pid}" || new_asset_status=$?
-          echo "::group::New-asset evidence packet (exit ${new_asset_status})"
-          cat .tmp/new-asset-evidence-packet.log
-          echo "::endgroup::"
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            echo "Skipped per-PR test budget and new-asset evidence checks on merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            wait "${budget_pid}" || budget_status=$?
+            echo "::group::Test corpus budget (exit ${budget_status})"
+            cat .tmp/test-corpus-budget.log
+            echo "::endgroup::"
+            {
+              echo "### Test corpus budget (exit ${budget_status})"
+              echo ""
+              echo '```'
+              # Preserve byte totals, delta and headroom even on long violation lists.
+              head -n 40 .tmp/test-corpus-budget.log
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY}"
 
-          leaves=(--leaf "donor=$donor_status" --leaf "incident-review-keys=$incident_status"
-                  --leaf "test-corpus-budget=$budget_status" --leaf "new-asset-evidence-packet=$new_asset_status")
+            wait "${new_asset_pid}" || new_asset_status=$?
+            echo "::group::New-asset evidence packet (exit ${new_asset_status})"
+            cat .tmp/new-asset-evidence-packet.log
+            echo "::endgroup::"
+
+            leaves+=(--leaf "test-corpus-budget=$budget_status" --leaf "new-asset-evidence-packet=$new_asset_status")
+          fi
+          echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
           if [[ -n "$plan_pid" ]]; then leaves+=(--leaf "plan=$plan_status"); fi
           node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( $(date +%s%3N) - start ))" "${leaves[@]}"
 

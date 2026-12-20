@@ -532,6 +532,7 @@ describe("adaptive PR checks", () => {
 
   it("selects compiler, domain and whitespace checks from their inputs", () => {
     const compile = { group: "compile" } as const;
+    expect(staticNames(["scripts/lib/static-guard-baseline.mjs"], compile)).toContain("lint");
     expect(staticNames(["scripts/lib/eslint-rules/rule.mjs"], compile)).toEqual(expect.arrayContaining(["lint", "typecheck:guards"]));
     expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests");
     expect(staticNames(["shared/contracts/api-meta.ts"], compile)).toContain("typecheck:contracts");
