@@ -7,6 +7,7 @@ import {
 } from "@shared/lib/stablecoins/aggregate-universe";
 import {
   assessStablecoinChartContinuityWithCutover as checkContinuity,
+  chartQuarantinesForPublication,
   parseStablecoinChartsPerimeterRecord,
   REVIEWED_CHART_BUCKET_REBASELINES,
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
@@ -223,6 +224,21 @@ describe("stablecoin chart continuity", () => {
       { peggedUSD: 1, peggedCAD: 10 }, { peggedUSD: 2, peggedCAD: null }, { peggedUSD: 2, peggedCAD: null },
     ]);
     expect(publish(first)).toEqual(first);
+  });
+
+  it("releases a recovered interval, even after expiry, only while a later review of the same step holds", () => {
+    const review = { ...REVIEWED_CHART_BUCKET_REBASELINES[0]!, reviewedAt: NOW - 4 * DAY, expiresAt: NOW - 2 * DAY };
+    const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: NOW - 4 * DAY, throughDate: NOW - DAY };
+    const publish = (other: Partial<typeof review>, value: number | null = review.baselineUsd * 1.1) => chartQuarantinesForPublication(
+      [held], [], points(1, NOW, { peggedUSD: 1, [review.bucket]: value }), held.throughDate, [{ ...review, ...other }]);
+    expect(publish({})).toEqual([]);
+    for (const [unrelated, value] of [
+      [{ reviewedAt: held.baselineDate - 1 }],
+      [{ bucket: "peggedEUR" }],
+      [{ previousUsd: review.previousUsd / 0.97 }],
+      [{}, review.previousUsd], // The provider reverted, so the rejected spike stays withheld.
+    ] as const) expect(publish(unrelated, value)).toEqual([held]);
+    expect(publish({}, null)).toEqual([{ ...held, throughDate: NOW }]);
   });
 
   it("includes the exact 2% bounds for both chart re-baseline totals", () => {

@@ -219,12 +219,23 @@ function outsideChartBand(value: number, previous: number): boolean {
     || ratio > STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioCeiling;
 }
 
-/** Keep active baselines and historical rejection intervals across sampling gaps. */
+function withinReviewTolerance(value: number, reviewed: number): boolean {
+  return value >= reviewed * (1 - REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+    && value <= reviewed * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE);
+}
+
+/**
+ * Keep active baselines and historical rejection intervals across sampling gaps.
+ * A recovered interval whose accepted value a later review re-baselined from is
+ * released while the bucket holds the reviewed level: the review vouches for the
+ * step, so its dates publish provider values.
+ */
 export function chartQuarantinesForPublication(
   prior: readonly ChartBucketQuarantine[],
   findings: readonly ChartContinuityFinding[],
   points: readonly StablecoinChartPoint[],
   previousLatestDate: number,
+  rebaselines: readonly ReviewedChartBucketRebaseline[] = REVIEWED_CHART_BUCKET_REBASELINES,
 ): ChartBucketQuarantine[] {
   const latest = latestPoint(points);
   if (!latest) return [];
@@ -236,6 +247,10 @@ export function chartQuarantinesForPublication(
       quarantines.push({ ...held, throughDate: latest.date });
       continue;
     }
+    const value = latest.totalCirculatingUSD[held.bucket];
+    if (value != null && rebaselines.some((review) => review.bucket === held.bucket
+      && review.reviewedAt >= held.baselineDate && withinReviewTolerance(held.previous, review.previousUsd)
+      && !outsideChartBand(value, review.baselineUsd))) continue;
     // Recovery admits the latest observation, even on a same-date revision.
     // An absent sample says nothing about the rest of the rejected interval.
     const throughDate = Math.min(held.throughDate, latest.date - 1);
@@ -354,11 +369,9 @@ export function assessStablecoinChartContinuityWithCutover(
           review.bucket === bucket
           && nowSec >= review.reviewedAt
           && nowSec < review.expiresAt
-          && previousValue >= review.previousUsd * (1 - REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
-          && previousValue <= review.previousUsd * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+          && withinReviewTolerance(previousValue, review.previousUsd)
           && review.baselineUsd > 0
-          && nextValue >= review.baselineUsd * (1 - REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
-          && nextValue <= review.baselineUsd * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+          && withinReviewTolerance(nextValue, review.baselineUsd)
         )) {
           acceptedRebaselineFindings.push(finding);
         } else if (bucket !== "peggedUSD") {
