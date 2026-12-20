@@ -360,7 +360,7 @@ describe("new-asset evidence packet gate", () => {
         expect(local.candidates).toMatchObject([{ assetId: "new-test", origin: "listing" }, { assetId: "stub-test", origin: "promotion" }]);
         expect(local.failures).toMatchObject([{ kind: "missing-receipt" }, { kind: "missing-receipt" }]);
         expect(failKinds(await check("missing-test"))).toContain("expected-asset-missing");
-        expect(await runNewAssetEvidencePacketCheck(["--json", "--base", "HEAD", "--expect-asset", "new-test"], { cwd: root })).toBe(1);
+        expect(await runNewAssetEvidencePacketCheck(["--json", "--base", "HEAD", "--head", "HEAD", "--expect-asset", "new-test"], { cwd: root })).toBe(1);
       } finally { output.mockRestore(); }
     } finally {
       rmSync(root, { recursive: true, force: true });

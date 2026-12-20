@@ -83,21 +83,22 @@ async function record(lane: string, durationMs: number, code: number, entries: s
     const path = `.tmp/${id}.log`;
     return laneLeaf(id, cmd, Number(status), existsSync(path) ? readFileSync(path, "utf8") : "");
   });
-  const temp = process.env.RUNNER_TEMP ?? tmpdir();
+  const temp = process.env.RUNNER_TEMP;
+  assertCliUsage(Boolean(temp), "RUNNER_TEMP is required for --record");
   if (!entries.length) {
-    const staticFile = join(temp, "static-results.json");
+    const staticFile = join(temp!, "static-results.json");
     if (lane.startsWith("static-") && existsSync(staticFile)) {
       const children: unknown = JSON.parse(readFileSync(staticFile, "utf8"));
       if (Array.isArray(children) && children.every(isLeaf)) leaves.push(...children);
     }
     if (!leaves.length || (code && !leaves.some((leaf) => leaf.exitCode))) {
       const { id, cmd } = hostedLaneCommand(process.env);
-      leaves.push(laneLeaf(id, cmd, code, readFileSync(join(temp, "lane.log"), "utf8")));
+      leaves.push(laneLeaf(id, cmd, code, readFileSync(join(temp!, "lane.log"), "utf8")));
     }
   }
   const status = code || leaves.some((leaf) => leaf.exitCode) ? "failed" : "passed";
   const content = compactResults([{ lane, durationMs, status, leaves }], ([result]) => JSON.stringify(result));
-  writeFileSync(join(temp, `lane-result-${lane}.json`), content + "\n");
+  writeFileSync(join(temp!, `lane-result-${lane}.json`), content + "\n");
 }
 
 runDirectCli(import.meta.url, async () => {

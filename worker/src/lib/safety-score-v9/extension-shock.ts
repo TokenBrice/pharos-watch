@@ -1,4 +1,3 @@
-import { Buffer } from "node:buffer";
 import { brotliDecompressSync } from "node:zlib";
 import shockCoverageRegistryAsset from "@shared/data/safety-score-v9/shock-coverage-runtime.generated.json";
 import { V9CdpStressCoverageFactSchema, type V9CdpStressCoverageFact } from "@shared/types/safety-score-v9-backing";
@@ -96,9 +95,16 @@ const RegistryEnvelopeSchema = z.object({
   measurements: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
   pinSets: z.array(z.unknown()),
 }).strict();
+function decodeBase64Bytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
 function loadMeasurements() {
-  const bytes = brotliDecompressSync(Buffer.from(shockCoverageRegistryAsset.brotli, "base64"));
-  const { measurements, pinSets } = RegistryEnvelopeSchema.parse(JSON.parse(bytes.toString("utf8")));
+  const bytes = brotliDecompressSync(decodeBase64Bytes(shockCoverageRegistryAsset.brotli));
+  const { measurements, pinSets } = RegistryEnvelopeSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
   return createReviewedAssetRegistry({
     rows: measurements.map(({ pinSet, ...row }) => ({
       ...row, codePins: typeof pinSet === "number" ? pinSets[pinSet] : undefined,

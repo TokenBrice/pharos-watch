@@ -53,6 +53,23 @@ function withoutCode(text: string): string {
   return text.replace(CODE_SPAN, "");
 }
 
+function stripHtmlTags(text: string): string {
+  let out = "";
+  let index = 0;
+  while (index < text.length) {
+    if (text[index] === "<") {
+      const close = text.indexOf(">", index + 1);
+      if (close !== -1) {
+        index = close + 1;
+        continue;
+      }
+    }
+    out += text[index];
+    index++;
+  }
+  return out;
+}
+
 /** Visible inline text, matching the rendered table cell or heading. */
 function inlineText(markdown: string): string {
   const spans: string[] = [];
@@ -60,13 +77,14 @@ function inlineText(markdown: string): string {
     spans.push(code.replace(/^ (.*) $/s, "$1"));
     return `\u0000${spans.length - 1}\u0000`;
   });
-  return protectedText
-    .replace(STRIKETHROUGH, "")
-    .replace(INLINE_LINK, (link: string, image: string, label: string, _url: string, tail: string) => {
-      if (!isLinkTitle(tail)) return link;
-      return image ? "" : label;
-    })
-    .replace(/<[^>]*>/g, "")
+  return stripHtmlTags(
+    protectedText
+      .replace(STRIKETHROUGH, "")
+      .replace(INLINE_LINK, (link: string, image: string, label: string, _url: string, tail: string) => {
+        if (!isLinkTitle(tail)) return link;
+        return image ? "" : label;
+      }),
+  )
     .replace(/\*+|(^|\W)_+|_+(?=\W|$)/g, "$1")
     .replace(/\\(.)/g, "$1")
     .replace(/\u0000(\d+)\u0000/g, (_, index: string) => spans[Number(index)]);

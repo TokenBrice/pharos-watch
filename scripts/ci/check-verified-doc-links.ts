@@ -463,9 +463,9 @@ const publicSources = new Set(PUBLIC_DOCS.map(({ source }) => source));
 
 function policyFindings(file: string, content: string, sources: Set<string>): string[] {
   const findings: string[] = [];
-  if (!/(?:^|\/)(?:changelogs?|appendices)\/|(?:\/|-)(?:changelog|appendix)\.md$/i.test(file)) {
+  if (!/(?:^|\/)(?:changelogs?|appendices)\//i.test(file) && !/(?:\/|-)(?:changelog|appendix)\.md$/i.test(file)) {
     for (const line of proseLines(content)) {
-      if (/^ {0,3}#{2,4}\s.*\bv\d+\.\d+|\bsince\s+v\d+\.\d+/i.test(line)) findings.push(`R1: ${line.trim()}`);
+      if (/^ {0,3}#{2,4}\s.*\bv\d+\.\d+/i.test(line) || /\bsince\s+v\d+\.\d+/i.test(line)) findings.push(`R1: ${line.trim()}`);
     }
   }
   if (!sources.has(file.slice("docs/".length))) return findings;

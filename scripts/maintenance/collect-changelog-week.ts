@@ -27,20 +27,25 @@ const themes = {
 
 function classify(message: string) {
   if (
-    /\[skip ci\]|^chore\((generated|deps[^)]*)\)|\b(ratchet|test.corpus|doc.sync|refresh generated|update baseline|docs? cleanup)\b/i.test(
-      message,
-    )
+    /\[skip ci\]/i.test(message) ||
+    /^chore\((?:generated|deps[^)]*)\)/i.test(message) ||
+    /\b(?:ratchet|test.corpus|doc.sync|refresh generated|update baseline|docs? cleanup)\b/i.test(message)
   )
     return "noise";
   if (/methodolog|scoring|safety score|pricing v\d/i.test(message)) return "methodology";
-  if (/stablecoin|^data\b|catalog|reserves?|^feat\(coverage\)|^fix\(data\)|adapter|chain support/i.test(message))
+  if (
+    /^(?:data\b|feat\(coverage\)|fix\(data\))/i.test(message) ||
+    /stablecoin|catalog|reserves?|adapter|chain support/i.test(message)
+  )
     return "data";
   if (
     /^(ci|chore|refactor|build|docs)(\(|:)/i.test(message) &&
     !/publish|page|release|deploy|public|policy|remove.*(page|view|card)/i.test(message)
   )
     return "noise";
-  return /^(test|fix\(ci\)|ci|build)\b|deploy|release|pipeline/i.test(message) ? "engineering" : "product";
+  return /^(?:test|fix\(ci\)|ci|build)\b/i.test(message) || /deploy|release|pipeline/i.test(message)
+    ? "engineering"
+    : "product";
 }
 
 export function collectWeek(dateRange: ChangelogEntry["dateRange"], commits: Commit[]) {
