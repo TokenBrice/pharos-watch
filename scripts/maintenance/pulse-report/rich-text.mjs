@@ -1,10 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { EDITORIAL_STYLE_VERSION, scanEditorialText } from '@shared/lib/editorial-style';
 import { JSDOM } from 'jsdom';
-
-const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const POLICY_CACHE = new Map();
 
 // Parse inertly, then reconstruct only the documented editorial vocabulary.
 export function allowlistedRichText(value, field) {
@@ -48,52 +45,6 @@ export function validateEditorialContent(content) {
   content.annex.blocks.forEach((block, i) => { block.body = allowlistedRichText(block.body, `annex.blocks[${i}].body`); });
   content.annex.methodology = allowlistedRichText(content.annex.methodology, 'annex.methodology');
   return content;
-}
-
-async function loadEditorialPolicy(rootDir) {
-  const key = path.resolve(rootDir);
-  if (POLICY_CACHE.has(key)) return POLICY_CACHE.get(key);
-  const styleDoc = await fs.readFile(path.join(key, 'docs/editorial-style.md'), 'utf8');
-  const match = styleDoc.match(/```json editorial-policy\r?\n([\s\S]*?)\r?\n```/);
-  if (!match) throw new Error('docs/editorial-style.md is missing the fenced editorial-policy JSON block');
-  const policy = JSON.parse(match[1]);
-  const compiled = {
-    version: policy.version,
-    rules: policy.rules.map((rule) => ({
-      ...rule,
-      weeklySeverity: rule.severity?.byRegister?.weekly ?? rule.severity?.default ?? 'off',
-      // eslint-disable-next-line security/detect-non-literal-regexp -- patterns come from the authored docs/editorial-style.md policy block.
-      compiledPatterns: rule.patterns.map((p) => new RegExp(p.source, p.flags)),
-    })),
-  };
-  POLICY_CACHE.set(key, compiled);
-  return compiled;
-}
-
-function trimTrailingCitationSuffix(text) {
-  let substantive = text.trimEnd();
-  const suffix = /(?:\s+|^)(?:\((?:sources?|citations?):[^()\n]*\)|(?:sources?|citations?):\s*(?:https?:\/\/\S+|\[[^\]]+\]\([^)]+\)|[^\n]+)|\[[\d,\s\-\u2013\u2014]+\]|https?:\/\/\S+)\s*$/iu;
-  while (suffix.test(substantive)) substantive = substantive.replace(suffix, '').trimEnd();
-  return substantive;
-}
-
-function closerHaystack(text) {
-  const substantiveText = trimTrailingCitationSuffix(text);
-  const paragraphs = substantiveText.split(/\n{2,}/).filter((paragraph) => paragraph.trim().length > 0);
-  const lastParagraph = paragraphs[paragraphs.length - 1] ?? '';
-  const paragraphOffset = substantiveText.lastIndexOf(lastParagraph);
-  const sentences = lastParagraph.split(/(?<=[.!?])\s+/).filter((sentence) => sentence.trim().length > 0);
-  const lastSentence = sentences[sentences.length - 1] ?? lastParagraph;
-  const sentenceOffset = lastParagraph.lastIndexOf(lastSentence);
-  return {
-    text: lastSentence,
-    offset: (paragraphOffset < 0 ? 0 : paragraphOffset) + (sentenceOffset < 0 ? 0 : sentenceOffset),
-  };
-}
-
-function isShortTitleLikeField(field, text) {
-  if (!field || text.trim().length > 120) return false;
-  return /(?:^|[-_.\[])(?:title|heading|headline|label|name|hook|tag)(?:$|[-_.\]])/iu.test(field);
 }
 
 const PULSE_MECHANICAL_ADVISORIES = [
@@ -196,38 +147,19 @@ async function loadEvidenceCorpus(workDir) {
  * exists) URL provenance against collected research and Pharos data files.
  *
  * @param {any} content
- * @param {{ rootDir?: string, workDir?: string }} [options]
+ * @param {{ workDir?: string }} [options]
  */
-export async function auditPulseContent(content, { rootDir = DEFAULT_ROOT, workDir = '' } = {}) {
-  const policy = await loadEditorialPolicy(rootDir);
+export async function auditPulseContent(content, { workDir = '' } = {}) {
   const { fields, urls } = collectPulseAuditTargets(content);
   const hard = [];
   const advisory = [];
 
   for (const { field, text } of fields) {
-    for (const rule of policy.rules) {
-      if (rule.weeklySeverity === 'off') continue;
-      if (rule.closerOnly && isShortTitleLikeField(field, text)) continue;
-      const haystack = rule.closerOnly ? closerHaystack(text) : { text, offset: 0 };
-      if (!haystack.text.length) continue;
-
-      for (const pattern of rule.compiledPatterns) {
-        for (const match of haystack.text.matchAll(pattern)) {
-          const matchIndex = match.index ?? 0;
-          // Honor editorial-style's `numeric-sign` exception for currency-prefixed signed amounts (e.g. `−$15.85B`, `−⁠$15.85B`).
-          if (rule.id === 'no-minus-as-dash' && /^\u2212\u2060?[$€£¥₹]\d/.test(haystack.text.slice(matchIndex))) continue;
-          const finding = {
-            ruleId: rule.id,
-            severity: rule.weeklySeverity,
-            field,
-            excerpt: match[0],
-            index: haystack.offset + matchIndex,
-            advice: rule.replacementAdvice,
-          };
-          if (rule.weeklySeverity === 'hard') hard.push(finding);
-          else advisory.push(finding);
-        }
-      }
+    for (const finding of scanEditorialText(text, { register: 'weekly', field })) {
+      // The numeric-sign exception applies only to the matched signed currency amount.
+      if (finding.ruleId === 'no-minus-as-dash' && /^\u2212\u2060?[$€£¥₹]\d/.test(text.slice(finding.index))) continue;
+      if (finding.severity === 'hard') hard.push(finding);
+      else advisory.push(finding);
     }
 
     for (const check of PULSE_MECHANICAL_ADVISORIES) {
@@ -264,7 +196,7 @@ export async function auditPulseContent(content, { rootDir = DEFAULT_ROOT, workD
   }
 
   return {
-    policyVersion: policy.version,
+    policyVersion: EDITORIAL_STYLE_VERSION,
     hard,
     advisory,
     provenanceChecked: evidence.checked,

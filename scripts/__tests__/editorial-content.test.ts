@@ -1,3 +1,7 @@
+import { spawnSync } from "node:child_process";
+import { EDITORIAL_POLICY } from "@shared/lib/editorial-style";
+import { compactEditorialPrompt } from "../maintenance/editorial-cli";
+import { renderModule, validatePolicy } from "../maintenance/generate-editorial-style";
 import { readFileSync } from "node:fs";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { CaseStudyContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
@@ -38,6 +42,37 @@ describe("methodology declaration validation", () => {
   });
 });
 
+describe("editorial authoring", () => {
+  it("compiles the canonical JSON and keeps all prompts compact", () => {
+    const policy = validatePolicy(readFileSync("shared/data/editorial-policy.json", "utf8"));
+    expect(policy).toEqual(EDITORIAL_POLICY);
+    expect(renderModule(policy)).toBe(readFileSync("shared/lib/editorial-style.generated.ts", "utf8"));
+    for (const { id } of policy.registers) {
+      expect(Buffer.byteLength(JSON.stringify(compactEditorialPrompt(id)))).toBeLessThan(2000);
+    }
+  });
+
+  it("distinguishes usage, hard findings, advisory feedback and help", () => {
+    const run = (...args: string[]) => spawnSync(process.execPath,
+      ["--import", "tsx", "scripts/maintenance/editorial-cli.ts", ...args], { encoding: "utf8" });
+    expect(run("scan", "--file", "missing", "--help").status).toBe(0);
+    expect(run("scan", "--register", "weekly", "--register", "weekly").status).toBe(2);
+    const prompt = JSON.parse(run("prompt", "--register", "ai-summary", "--json").stdout);
+    expect(prompt.register).toBe("coin-summary");
+    expect(prompt.hard).toContain("no-clause-dash");
+    expect(prompt.advisory).toContain("no-corrective-cleft");
+    withTempRepo("editorial", { "a.json": '{"—":[{"title":"A — B"}]}', "b.md": "Delve into the market." }, (dir) => {
+      const scan = (file: string) => run("scan", "--register", "weekly", "--field", "draft", "--json", "--file", join(dir, file));
+      const hard = scan("a.json");
+      expect(hard.status).toBe(1);
+      expect(JSON.parse(hard.stdout)).toMatchObject({ hard: 1, findings: [{ field: "draft.—[0].title", ruleId: "no-clause-dash" }] });
+      const review = scan("b.md");
+      expect(review.status).toBe(0);
+      expect(JSON.parse(review.stdout).advisory).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe("authored editorial JSON", () => {
   it("keeps inferred recursive readonly views, six weights and internal-path hrefs", () => {
     const weights = { kind: "weights", values: ["1", "2", "3", "4", "5", "6"] } as const;
@@ -61,9 +96,20 @@ describe("authored editorial JSON", () => {
     expect(WeeklyContentSchema.safeParse({ ...weekly, summary: [{ ...weekly.summary[0], href: "//example.com" }] }).success).toBe(false);
   });
 
-  it("discovers nested authored JSON and TypeScript with the existing editorial exclusions and gates active notice prose", () => {
+  it("gates authored prose, preserves verbatim labels and ratchets legacy findings", () => {
     const notices = (title: string, message: string, status?: string) => JSON.stringify({ status, notices: [{ title, message }] });
+    const weekly = WeeklyContentSchema.parse(load("src/data/changelogs/2026-08-23.json"));
+    const history = MethodologyContentSchema.parse(load("shared/data/methodology-changelogs/depeg-dews/v6.json"));
+    const bad = "Supply — fell.";
+    history[0].summary = bad;
     withTempRepo("pharos-editorial-content", {
+      "data/ai-summaries.json": JSON.stringify({ demo: { title: bad, text: "Delve into the market." } }),
+      "shared/data/annotations/coins/demo.json": JSON.stringify([{ label: bad, quoted: true, note: bad }, { label: bad }]),
+      "shared/data/methodology-changelogs/depeg-dews/v6.json": JSON.stringify(history),
+      "src/data/changelogs/2026-08-23.json": JSON.stringify({
+        ...weekly, headline: "a".repeat(121) + bad, fieldNotes: bad,
+        summary: Array(10).fill({ tag: "design", label: "New", description: "a".repeat(221) }),
+      }),
       "shared/data/stablecoins/coins/demo.json": "{}",
       "shared/data/stablecoins/coins/hard.json": notices("Paused — act now", "Redeem — soon."),
       "shared/data/stablecoins/coins/advisory.json": notices("T", "Delve into the landscape.", "active"),
@@ -91,6 +137,13 @@ describe("authored editorial JSON", () => {
       "src/lib/dependency-exposure-content.json": readFileSync("src/lib/dependency-exposure-content.json", "utf8"),
     }, (cwd) => {
       const issues = checkEditorialContent(cwd);
+      const hard = issues.filter((issue) => issue.includes("[no-clause-dash]")).join("\n");
+      for (const key of ["demo.title", "[0].note", "[1].label", ".summary", ":headline", ":fieldNotes"]) expect(hard).toContain(key);
+      expect(hard).not.toContain("[0].label");
+      expect(hard).not.toContain(".impact[");
+      for (const rule of ["headline-length", "summary-count", "label-length", "description-length", "stale-editorial-allowance"]) {
+        expect(issues.some((issue) => issue.includes(`[${rule}]`))).toBe(true);
+      }
       for (const path of ["nested/prose.ts", "__mocks__/prose.ts", "node_modules/prose.ts"]) {
         expect(issues).toContain(`src/lib/case-studies/${path}: Prose must be authored as JSON, not TypeScript`);
       }

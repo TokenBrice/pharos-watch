@@ -3,7 +3,7 @@ name: stablecoin-pulse-report
 description: Produce the monthly 2-page Stablecoin Pulse PDF for a named recipient from Pharos API data plus web and X research. Use at month end. Not for the daily digest or Telegram pulse.
 ---
 
-Read `docs/editorial-style.md`; its `Weekly synthesis` register governs the copy, applied to a month.
+Run `npm run editorial:prompt -- --register weekly` for the Weekly synthesis register, applied to a month.
 
 # Stablecoin Pulse Report
 
@@ -23,10 +23,10 @@ Prerequisites: `PHAROS_API_KEY` in the process environment or root `.env.local` 
 
 ### 1. Pull data
 
-Use the supported repository Node runtime (`>=24.16 <27`) with workspace dependencies installed, including `tsx`; the fetcher imports canonical shared TypeScript supply helpers.
+Use the supported repository Node runtime (`>=24.16 <27`) with workspace dependencies installed, including `tsx`; the fetcher imports canonical shared TypeScript supply helpers. The npm shortcut is `npm run pulse:fetch -- --out <dir>`.
 
 ```bash
-node --import tsx .codex/skills/stablecoin-pulse-report/scripts/fetch-pulse-data.mjs --out agents/<YYYY-MM-DD>-pulse-report
+node --import tsx scripts/maintenance/pulse-report/fetch-pulse-data.mjs --out agents/<YYYY-MM-DD>-pulse-report
 ```
 
 Read `<dir>/data/brief.md` and verify [headline and chart coverage](references/editorial-rules.md#data-authority) against the raw digest archive before using the figures. Before any research, list the candidate stories: the top gainers and losers by USD, material percentage movers, chain shifts, flagged single mints or burns (`large-mints.json`), unit-versus-price splits (`unit-moves.json`), and depegs. Resolve identity collisions and check each candidate against [Data Traps](references/editorial-rules.md#data-traps) before dispatching research.
@@ -47,7 +47,7 @@ Dispatch one independent read-only reviewer when available (prompt in research-b
 
 Run the [layout build command](references/layout.md#build) from the repository root after applying any fact-check edits.
 
-The build fails on hard `docs/editorial-style.md` (`weekly` register) violations, layout overflow (printing per-section and per-block height diagnostics), or a page count other than two, and logs style, mechanical, and URL-provenance advisories into `out/build-info.json`. After balancing annex columns, the builder renumbers annex badges row-major so visual order stays sequential. Check stdout for the PNG path: `pdftoppm` output is the rasterized PDF, while the fallback Playwright screenshots are HTML previews and do not prove the PDF. Open `out/page-1.png` and `out/page-2.png` and inspect them visually: no clipping, collisions, split `−$` amounts, or orphaned heading words. Fix fit by trimming copy, never by shrinking type below the documented minimum.
+The build fails on hard editorial policy (`weekly` register) violations, layout overflow (printing per-section and per-block height diagnostics), or a page count other than two, and logs style, mechanical, and URL-provenance advisories into `out/build-info.json`. After balancing annex columns, the builder renumbers annex badges row-major so visual order stays sequential. Check stdout for the PNG path: `pdftoppm` output is the rasterized PDF, while the fallback Playwright screenshots are HTML previews and do not prove the PDF. Open `out/page-1.png` and `out/page-2.png` and inspect them visually: no clipping, collisions, split `−$` amounts, or orphaned heading words. Fix fit by trimming copy, never by shrinking type below the documented minimum.
 
 ## Completion Report
 

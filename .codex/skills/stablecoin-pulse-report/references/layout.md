@@ -2,15 +2,15 @@
 
 ## Build
 
-From the repository root:
+From the repository root, use `npm run pulse:build -- --dir <dir> --partner "<recipient name>"` or run the builder directly.
 
 ```sh
-node .codex/skills/stablecoin-pulse-report/scripts/build-pulse-pdf.mjs --dir agents/<YYYY-MM-DD>-pulse-report --partner "<recipient name>"
+node --import tsx scripts/maintenance/pulse-report/build-pulse-pdf.mjs --dir agents/<YYYY-MM-DD>-pulse-report --partner "<recipient name>"
 ```
 
 `--partner` is required and has no default; it renders in the eyebrow of both pages as `PHAROS × <RECIPIENT>`. Supply it on the command line only. Optional `--skip-style-check` bypasses hard `docs/editorial-style.md` errors while still recording findings in `out/build-info.json`.
 
-Requires Node.js and the repository's installed `playwright`. The builder resolves repository assets from its own location; `--dir` is relative to the current working directory. It first tries bundled Chromium (`npx playwright install chromium`), then installed Google Chrome, using `CHROME_PATH` if supplied. On Linux, when `TMPDIR` exceeds 40 characters, the builder switches Chrome's `TMPDIR` to `/tmp` so Chromium's `SingletonSocket` path stays within the 108-byte Unix socket limit. No network research occurs during rendering.
+Requires Node.js and the repository's installed `tsx` and `playwright`. The builder resolves repository assets from its own location; `--dir` is relative to the current working directory. It first tries bundled Chromium (`npx playwright install chromium`), then installed Google Chrome, using `CHROME_PATH` if supplied. On Linux, when `TMPDIR` exceeds 40 characters, the builder switches Chrome's `TMPDIR` to `/tmp` so Chromium's `SingletonSocket` path stays within the 108-byte Unix socket limit. No network research occurs during rendering.
 
 Rendering uses `<dir>/content.json`, `<dir>/data/digest-archive.json`, `<dir>/data/chains.json`, and `<dir>/data/movers-30d.csv`, plus the repository's `public/pharos-mark-on-light.svg`. Outputs are `out/report.html`, `out/report.pdf`, `out/page-1.png`, `out/page-2.png`, `out/build-info.json`, and `Stablecoin-Pulse-<Month>-<YYYY>.pdf`. The filename uses a full English month/year in `period.label`, otherwise the UTC month/year of `period.end`.
 
@@ -71,7 +71,7 @@ Identifiers, dates and tones use their schema literals, not character budgets. M
 
 ## Charts and layout
 
-The market line uses only positive daily `totalMcapUsd`, selecting the latest `generatedAt` per UTC day within the inclusive period. It labels the actual first and last observations, spans the requested period, and explicitly notes that the axis is not zero-based. Missing observations are not invented. Editorial KPI copy is not silently recomputed.
+The market line uses the latest daily edition per UTC day within the inclusive period. An edition without a positive `totalMcapUsd`, complete supply coverage and at least one observation stops the build. It labels the actual first and last observations, spans the requested period, and explicitly notes that the axis is not zero-based. Missing observations are not invented. Editorial KPI copy is not silently recomputed.
 
 The "Where the dollars moved" strip shows four ranked lists across the page: coin gainers, coin losers, chain gainers, chain losers, six rows each. Each row has a fixed name column, a bar from a shared baseline, and the value to the right of the bar; no text sits on a bar. Coins share one scale and chains share another. Coin rankings exclude purely numeric IDs and absent/zero prior supply. Chain rankings use USD `change30d`, never percentage changes; null baselines are excluded and chains of at least $100M appear in the one-line no-baseline note. No peg bucket is multiplied by price.
 
@@ -79,7 +79,7 @@ Pages use serif headings, navy/green/red accents, tabular figures, and 8px secti
 
 ## Verification and delivery
 
-Before writing HTML or launching Chromium, the builder runs an editorial preflight against the canonical `editorial-policy` block in `docs/editorial-style.md` (`weekly` register, honoring `numeric-sign` for signed currency values such as `−⁠$15.85B`), Pulse mechanical advisories (redundant signs after directional verbs such as `fell −$`, `ETH` used as chain shorthand), and (when `<dir>/research/` exists) URL provenance against files directly in `<dir>/research/` and the available files named in `loadEvidenceCorpus` in `.codex/skills/stablecoin-pulse-report/scripts/rich-text.mjs` under `<dir>/data/`. Hard editorial-style violations stop the build before HTML is written unless `--skip-style-check` is passed; advisory findings and unverified URLs print as warnings and are stored in `out/build-info.json`.
+Before writing HTML or launching Chromium, the builder runs an editorial preflight against the shared scanner compiled from `shared/data/editorial-policy.json` (`weekly` register, honoring `numeric-sign` for signed currency values such as `−⁠$15.85B`), Pulse mechanical advisories (redundant signs after directional verbs such as `fell −$`, `ETH` used as chain shorthand), and (when `<dir>/research/` exists) URL provenance against files directly in `<dir>/research/` and the available files named in `loadEvidenceCorpus` in `scripts/maintenance/pulse-report/rich-text.mjs` under `<dir>/data/`. Hard editorial-style violations stop the build before HTML is written unless `--skip-style-check` is passed; advisory findings and unverified URLs print as warnings and are stored in `out/build-info.json`.
 
 The builder fails on missing fields, footer intrusion, horizontal overflow, body type below 7.5pt, or anything other than two A4 PDF pages, reporting per-section and per-block height diagnostics (`page1`, `page2` columns/blocks, and horizontal offenders) on layout overflow. `build-info.json` records chart observations/rankings, browser and verification paths, editorial/provenance audit results, and content-to-footer clearances in CSS pixels and millimetres.
 

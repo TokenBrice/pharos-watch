@@ -5,10 +5,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parseStrictCliArgs, requireCliString, runDirectCli } from '../../../../scripts/lib/cli-args.mjs';
-import { sumPegBucketsOrNull, getCirculatingRawOrNull, getPrevMonthRawOrNull } from '../../../../shared/lib/supply.ts';
-import { getListingClass, isCoreAggregateListingClass } from '../../../../shared/lib/stablecoins/listing-governance.ts';
-import { MARKET_PERIMETER_MARKERS, SUPPLY_PERIMETER_CHANGES } from '../../../../shared/lib/supply-perimeter-changes.ts';
+import { parseStrictCliArgs, requireCliString, runDirectCli } from '../../lib/cli-args.mjs';
+import { sumPegBucketsOrNull, getCirculatingRawOrNull, getPrevMonthRawOrNull } from '@shared/lib/supply.ts';
+import { getListingClass, isCoreAggregateListingClass } from '@shared/lib/stablecoins/listing-governance.ts';
+import { MARKET_PERIMETER_MARKERS, SUPPLY_PERIMETER_CHANGES } from '@shared/lib/supply-perimeter-changes.ts';
 
 const DAY = 86400;
 const launched = Date.now();
@@ -84,12 +84,34 @@ export function summarizeNonUsdShare(rows, startDaySec, endSec) {
   return { start: from, end: to, withheld: marker ? `crosses ${marker.label}` : null };
 }
 
+// Select the latest edition before admission. An earlier complete row must
+// never mask an incomplete revision on the same UTC date.
+export function pulseDailySupply(digests, through = Math.floor(Date.now() / 1000)) {
+  const daily = new Map();
+  for (const digest of digests) {
+    if (digest?.digestType !== 'daily' || !finite(digest.generatedAt) || digest.generatedAt > through) continue;
+    const day = date(digest.generatedAt);
+    if (!daily.has(day) || daily.get(day).generatedAt < digest.generatedAt) daily.set(day, digest);
+  }
+  const series = [];
+  const withheld = [];
+  for (const [day, { generatedAt, totalMcapUsd, supplyCoverage }] of [...daily].sort(([a], [b]) => a.localeCompare(b))) {
+    if (supplyCoverage?.complete === true && Number.isSafeInteger(supplyCoverage.observedCount)
+        && supplyCoverage.observedCount > 0 && finite(totalMcapUsd) && totalMcapUsd > 0) {
+      series.push({ date: day, generatedAt, totalMcapUsd });
+    } else {
+      withheld.push({ date: day, generatedAt, reason: 'unverified-daily-supply' });
+    }
+  }
+  return { series, withheld };
+}
+
 async function main() {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { out: { type: 'string' } } });
-  if (values.help) { console.log('Usage: node --import tsx .codex/skills/stablecoin-pulse-report/scripts/fetch-pulse-data.mjs --out <dir>'); return; }
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: 'boolean' }, out: { type: 'string' } } });
+  if (values.help) { console.log('Usage: node --import tsx scripts/maintenance/pulse-report/fetch-pulse-data.mjs --out <dir> [--json]'); return; }
   const out = resolve(requireCliString(values.out, '--out'));
   const data = join(out, 'data');
-  const repo = fileURLToPath(new URL('../../../../', import.meta.url));
+  const repo = fileURLToPath(new URL('../../../', import.meta.url));
   let apiKey = process.env.PHAROS_API_KEY?.trim();
   if (!apiKey) {
     let text = '';
@@ -205,14 +227,9 @@ async function main() {
   const chainRows = raw.chains.chains.map((chain) => ({ chain: chain.name, totalUsd: chain.totalUsd, change30dUsd: finite(chain.change30d) ? chain.change30d : null, change30dPct: finite(chain.change30dPct) ? chain.change30dPct * 100 : null, baseline: finite(chain.change30d) && finite(chain.change30dPct) ? 'ok' : 'none' }));
   await save('chains-30d.csv', csv(['chain', 'totalUsd', 'change30dUsd', 'change30dPct', 'baseline'], chainRows));
 
-  const daily = new Map();
-  for (const digest of raw['digest-archive'].digests) {
-    if (digest.digestType !== 'daily' || !(digest.totalMcapUsd > 0) || !finite(digest.generatedAt) || digest.generatedAt > end) continue;
-    const key = date(digest.generatedAt);
-    if (!daily.has(key) || daily.get(key).generatedAt < digest.generatedAt) daily.set(key, { date: key, generatedAt: digest.generatedAt, totalMcapUsd: digest.totalMcapUsd });
-  }
-  const series = [...daily.values()].sort((a, b) => a.generatedAt - b.generatedAt);
-  required(series.length > 1, 'positive daily digest totalMcapUsd series');
+  const { series, withheld } = pulseDailySupply(raw['digest-archive'].digests, end);
+  required(series.length > 1, 'at least two daily totals with complete supply coverage');
+  if (withheld.length) issues.push(`Unverified daily supply omitted on ${withheld.length} date(s). See market.json withheldDays.`);
   const current = series.at(-1);
   const baselineFor = (day) => series.filter((row) => row.date <= day).at(-1) ?? null;
   const baseline30d = baselineFor(date(start));
@@ -229,8 +246,8 @@ async function main() {
   required(psiHistory.length, 'PSI scores inside window');
   const market = {
     window: { start: iso(start), end: iso(end), dailyBaselineDay: date(start) },
-    headlineSource: 'digest-archive.json: daily, positive totalMcapUsd, latest generatedAt per UTC day',
-    dailySeries: series, current, change30d: change(baseline30d), monthToDate: change(baselineMtd),
+    headlineSource: 'digest-archive.json: latest daily generatedAt per UTC day, positive totalMcapUsd, complete supply coverage with observations',
+    dailySeries: series, withheldDays: withheld, current, change30d: change(baseline30d), monthToDate: change(baselineMtd),
     peak: { ...peak, drawdownPct: pct(current.totalMcapUsd, peak.totalMcapUsd) },
     shares: Object.fromEntries(['usdt-tether', 'usdc-circle'].map((id) => { const value = getCirculatingRawOrNull(coinMap.get(id)); return [id, { supplyUsd: value, sharePct: value == null ? null : value / current.totalMcapUsd * 100 }]; })),
     byPegType: aggregatePulseSupply(stablecoins, 'pegType'), byPegMechanism: aggregatePulseSupply(stablecoins, 'pegMechanism'),
@@ -358,6 +375,7 @@ async function main() {
   await save('brief.md', lines.join('\n'));
   const run = { generatedAt: iso(end), window: market.window, runtimeSeconds: (Date.now() - launched) / 1000, requestCount, issues, movers: movers.length, excluded: excluded.length, depegEventsCollected: events.size };
   await save('fetch-info.json', run);
+  if (values.json) return console.log(JSON.stringify({ data, ...run }));
   console.log(`Wrote ${data}\nBrief: ${join(data, 'brief.md')}\nHeadline ${usd(current.totalMcapUsd)}; 30d ${percent(market.change30d.deltaPct)}; PSI ${market.psi.end.score}; at peg ${market.pegSummary.coinsAtPeg}/${market.pegSummary.totalTracked}\n${requestCount} requests; ${run.runtimeSeconds.toFixed(1)}s; ${issues.length} endpoint advisories (fetch-info.json)`);
 }
 runDirectCli(import.meta.url, main, { label: 'fetch-pulse-data' });

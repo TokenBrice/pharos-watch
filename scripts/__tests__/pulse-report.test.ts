@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
-import { aggregatePulseSupply, summarizeNonUsdShare } from "../../.codex/skills/stablecoin-pulse-report/scripts/fetch-pulse-data.mjs";
-import { allowlistedRichText, auditPulseContent, validateEditorialContent } from "../../.codex/skills/stablecoin-pulse-report/scripts/rich-text.mjs";
+import { aggregatePulseSupply, pulseDailySupply, summarizeNonUsdShare } from "../maintenance/pulse-report/fetch-pulse-data.mjs";
+import { allowlistedRichText, auditPulseContent, validateEditorialContent } from "../maintenance/pulse-report/rich-text.mjs";
 
-const SCRIPTS = ".codex/skills/stablecoin-pulse-report/scripts";
+const SCRIPTS = "scripts/maintenance/pulse-report";
 const coin = (id: string, cur: Record<string, number>, prev = cur, grp = id) => ({
   id, symbol: id, pegType: "peggedUSD", pegMechanism: grp, circulating: cur, circulatingPrevMonth: prev, price: 1,
 });
@@ -39,7 +39,7 @@ async function withDir(fn: (dir: string) => Promise<void> | void) {
 
 function cliFail(dir: string, content: object, msg: string) {
   writeFileSync(join(dir, "content.json"), JSON.stringify(content));
-  const result = spawnSync(process.execPath, [`${SCRIPTS}/build-pulse-pdf.mjs`, "--dir", dir, "--partner", "P"], {
+  const result = spawnSync(process.execPath, ["--import", "tsx", `${SCRIPTS}/build-pulse-pdf.mjs`, "--dir", dir, "--partner", "P"], {
     encoding: "utf8",
   });
   expect(result.status).toBeGreaterThan(0);
@@ -47,7 +47,16 @@ function cliFail(dir: string, content: object, msg: string) {
   expect(existsSync(join(dir, "out/report.html"))).toBe(false);
 }
 
+const covered = { complete: true, observedCount: 1, unavailableCount: 0 };
 describe("Pulse supply", () => {
+  it("withholds unverified daily revisions from both headline and chart", () => {
+    const daily = { digestType: "daily", generatedAt: 1, totalMcapUsd: 100, supplyCoverage: covered };
+    for (const supplyCoverage of [undefined, { complete: false, observedCount: 1 }, { complete: true, observedCount: 0 }]) {
+      expect(pulseDailySupply([{ ...daily, generatedAt: 2, supplyCoverage }, daily])).toMatchObject({
+        series: [], withheld: [{ generatedAt: 2 }],
+      });
+    }
+  });
   it("aggregates supply, coverage, and non-USD withholding", () => {
     const g = aggregatePulseSupply(coins, "pegMechanism");
     for (const k of ["empty", "negative", "overflow"]) expect(g[k]).toMatchObject({ currentUsd: null, previousUsd: null, currentCoins: 0, previousCoins: 0, comparableCoins: 0, ...cov("none"), ...nil });
@@ -66,7 +75,7 @@ describe("Pulse supply", () => {
     const fx = {
       "/api/stablecoins": { peggedAssets: [...coins, coin("usdt-tether", { usd: -1 }), coin("usdc-circle", { usd: 0 }), coin("rwausdi-multipli", { usd: 250 }, { usd: 200 }, "fiat"), coin("susde-ethena", { usd: 6e8 }, { usd: 5e8 }, "crypto")] },
       "/api/chains": { chains: [{ name: "F", totalUsd: 0, change30d: 0, change30dPct: 0 }] },
-      "/api/digest-archive": { digests: [now - 2678400, now - 60].map(generatedAt => ({ digestType: "daily", generatedAt, totalMcapUsd: 1e9 })) },
+      "/api/digest-archive": { digests: [now - 2678400, now - 60].map(generatedAt => ({ digestType: "daily", generatedAt, totalMcapUsd: 1e9, supplyCoverage: covered })) },
       "/api/stability-index?detail=true": { history: [{ date: now - 60, score: 90, band: "STABLE" }] },
       "/api/peg-summary": { coins: [], summary: { coinsAtPeg: 0, totalTracked: coins.length } },
       "/api/blacklist-summary": { stats: { count7d: 0 } },
@@ -130,6 +139,10 @@ describe("Pulse rich text & preflight", () => {
     for (const d of ["research", "data"]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, "research/a.md"), "https://v.test/r");
     writeFileSync(join(dir, "data/large-mints.json"), '[{"explorerTxUrl":"https://etherscan.io/tx/0x1"}]');
+    writeFileSync(join(dir, "data/digest-archive.json"), JSON.stringify({
+      digests: [{ digestType: "daily", generatedAt: Date.parse("2026-10-02") / 1000, totalMcapUsd: 1e9 }],
+    }));
+    cliFail(dir, pulse(), "complete supply coverage on 2026-10-02");
     const dirty = pulse({
       tldr: "Supply fell — peg held.",
       watch: "Supply fell − peg held; testament to demand.",
