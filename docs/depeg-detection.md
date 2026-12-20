@@ -2,7 +2,7 @@
 
 Two-stage depeg detection pipeline for stablecoins. Stage 1 runs every 15 minutes within `sync-stablecoins` and writes admitted, unsuppressed onsets to `depeg_pending`. Stage 2 runs immediately after; promotion requires at least 15 minutes beyond the full trigger threshold and the applicable source-trust rule.
 
-> **Agent navigation** — [Methodology Versioning](#methodology-versioning) · [Thresholds & Constants](#thresholds--constants) ~13 KB · [Reference admission](#reference-admission-and-calibration) · [Stage 1 -- Detection](#stage-1----detection) ~10 KB · [Long-running re-escalation](#long-running-re-escalation-v656) ~10 KB · [Stage 2 -- Confirmation](#stage-2----confirmation) ~12 KB · [Event Lifecycle](#event-lifecycle) · [API](#api) ~9 KB · [Peg Score](#peg-score-peg-scorets) · [Edge Cases & Guardrails](#edge-cases--guardrails). D1 schema, cron wiring, detection initialization, replay validation, types and frontend internals live in the [implementation appendix](https://github.com/TokenBrice/pharos-watch/blob/main/docs/process/depeg-detection-appendix.md).
+> **Agent navigation** — [Methodology Versioning](#methodology-versioning) · [Thresholds & Constants](#thresholds--constants) ~13 KB · [Reference admission](#reference-admission-and-calibration) · [Stage 1 -- Detection](#stage-1----detection) ~10 KB · [Long-running re-escalation](#long-running-re-escalation) ~10 KB · [Stage 2 -- Confirmation](#stage-2----confirmation) ~12 KB · [Event Lifecycle](#event-lifecycle) · [API](#api) ~9 KB · [Peg Score](#peg-score-peg-scorets) · [Edge Cases & Guardrails](#edge-cases--guardrails).
 
 ## Methodology Versioning
 
@@ -56,13 +56,13 @@ Runtime-neutral deviation and directional-signal primitives live in `shared/lib/
 
 ### Reference admission and calibration
 
-FX and bullion detection pairs the token quote with a source-clocked, same-unit reference. The [shared admission contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/architecture.md#adr-45) covers the session, the first eligible observation after reopening, quote/reference pairing and repricing. The inclusive severe boundary allows one floating-point unit at par, expressed in basis points. A closed or unrefreshed reference can leave the published market price visible in USD while its current peg comparison is unavailable. The reader labels are **Reference market closed** and **Reference not yet updated**.
+FX and bullion detection pairs the token quote with a source-clocked, same-unit reference. Admission checks the session, the first eligible observation after reopening, quote/reference pairing and repricing. The inclusive severe boundary allows one floating-point unit at par, expressed in basis points. A closed or unrefreshed reference can leave the published market price visible in USD while its current peg comparison is unavailable. The reader labels are **Reference market closed** and **Reference not yet updated**.
 
 Clocked current comparisons require a token quote no more than six hours old. A quote beyond that budget supplies no current peg deviation, even when it pairs with a fresh reference.
 
 During a closure, a fresh traded median needs at least three provenance-distinct traded contributors observed inside that closure. The lower-confidence peer-relative path excludes the subject, needs three independent same-peg peers and corroborates the break in a traded native pair or independent 24/7 pool. The detector and confirmer withhold peer-relative pending rows, events and peak updates while the supported rollback Worker interprets them as benchmark moves. A raw move of at least 2,500 bps in either direction can open or sustain a candidate against a direct reference that was within budget at the close. The token quote must fall inside the closure and within its freshness budget. A shifted independent cohort blocks that benchmark comparison. For gold and silver, a fresh same-metal median can also establish a severe move when at least three distinct assets have upstream quotes inside the closure. At a lower calibrated band, the closing benchmark requires a fresh, independent same-direction native trade and a near-benchmark cohort. A dated silver entitlement is required to compare XAGm on its actual ounces per token. The entitlement must match the timestamp of the token quote used in the comparison.
 
-The Tape projector repairs a rollback opening in place using its recorded onset. A peer onset gets a peer label, and a benchmark onset keeps its own magnitude when the peak used a peer median. Scheduled reconciliation covers the trailing 90 days. For older openings, run the `depeg.opened` class over the affected dates with [backfill-tape](https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/one-shot-backfills.md#backfill-tape).
+The Tape projector repairs a rollback opening in place using its recorded onset. A peer onset gets a peer label, and a benchmark onset keeps its own magnitude when the peak used a peer median. Scheduled reconciliation covers the trailing 90 days. Older openings require a Tape backfill for the `depeg.opened` class over the affected dates.
 
 The pending-confirmation canary accepts a closure hold only when the receipt matches both the candidate revision and the exact decision timestamp. Clearing the hold also clears its receipt.
 
@@ -171,7 +171,7 @@ Threshold decisions use `abs(rawBps)` so a value that merely rounds to the bound
 - For a live event opened in the native quote domain (`peg_reference = 1` on a non-USD peg), update the peak only from a same-direction native quote; never write the USD primary price into that row
 - Same-direction DEX disagreement is now advisory only: detection logs the mismatch but does **not** auto-close the event from that contradiction alone
 
-## Long-Running Re-Escalation (v6.56)
+## Long-Running Re-Escalation
 
 Open incidents older than 30 days (`DEPEG_LONG_RUNNING_AGE_SEC`) classify into the `long_running` display bucket unless a confirmed re-escalation promotes them back into `Recent` (`Escalating`) for 7 days (`DEPEG_REESCALATION_WINDOW_SEC`). Re-escalation state lives on `depeg_events` (`peak_escalated_at`, `peak_escalation_anchor_bps`, `peak_escalation_candidate_at`, `peak_escalation_candidate_seen_at`, migration `0323_depeg_event_peak_escalation.sql`) and is evaluated through a dedicated `update-escalation` command in `worker/src/cron/depeg-detection/escalation.ts`, completely decoupled from `update-peak` and duplicate repair (`repair.ts`):
 

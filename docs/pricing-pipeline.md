@@ -40,7 +40,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
 
-The [public Pricing changelog](https://pharos.watch/methodology/pricing-pipeline-changelog/) owns release chronology, activation dates and retained historical behavior (structured entries under `shared/data/methodology-changelogs/pricing-pipeline/`); this document states only current rules. Supply admission, historical-bucket conservation and repair clocks remain governed by the [supply contract](https://github.com/TokenBrice/pharos-watch/blob/main/docs/supply-snapshot.md#supply-data-source), not by a second Pricing specification.
+The [public Pricing changelog](https://pharos.watch/methodology/pricing-pipeline-changelog/) owns release chronology, activation dates and retained historical behavior. Price recovery leaves supply admission, historical bucket totals and supply repair clocks unchanged.
 
 CoinGecko gap fills share one two-publication carry allowance across omissions and provider outages. Each carry needs an eligible reviewed pair. Native dropout repairs for non-USD pegs require an admitted FX rate.
 
