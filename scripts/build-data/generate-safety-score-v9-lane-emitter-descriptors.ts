@@ -11,8 +11,7 @@ import {
 import { isRecord } from "../../shared/lib/type-guards";
 import { compareText } from "../../shared/lib/safety-score-v9/primitives";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OUTPUT_PATH = "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json";
@@ -809,6 +808,7 @@ export function buildLaneEmitterDescriptors(root: string): LaneEmitterDescriptor
 
 export function runCli(argv = process.argv.slice(2)): void {
   const { values } = parseStrictCliArgs(argv, { options: { check: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/build-data/generate-safety-score-v9-lane-emitter-descriptors.ts [--check]")) return;
   const artifact = buildLaneEmitterDescriptors(ROOT);
   syncGeneratedArtifacts({
     artifacts: [{ path: resolve(ROOT, OUTPUT_PATH), contents: `${JSON.stringify(artifact)}\n` }],
@@ -819,4 +819,4 @@ export function runCli(argv = process.argv.slice(2)): void {
   });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) runCli();
+runDirectCli(import.meta.url, runCli);

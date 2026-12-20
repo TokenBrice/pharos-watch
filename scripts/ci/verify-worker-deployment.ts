@@ -2,7 +2,7 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 
-import { parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 export interface WorkerDeploymentVersion {
   percentage?: number;
@@ -230,6 +230,7 @@ runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), {
     options: { "script-name": { type: "string" } },
   });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/verify-worker-deployment.ts [--script-name <name>]")) return;
   const scriptName = values["script-name"] === undefined
     ? readWorkerScriptName()
     : requireCliString(values["script-name"], "script-name");
