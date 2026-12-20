@@ -6,8 +6,8 @@
  * rather than re-implementing them locally.
  */
 
-import { readFileSync } from "node:fs";
-import { extname } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { extname, resolve } from "node:path";
 import ts from "typescript";
 
 /**
@@ -33,17 +33,37 @@ export function getScriptKind(file: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
-/**
- * Parse a source file with the TypeScript compiler API.
- * Returns both the raw source text and the TypeScript SourceFile node.
- *
- * @param {string} file Absolute path to the source file.
- * @returns {{ source: string, sourceFile: import("typescript").SourceFile }}
- */
+interface SourceEntry {
+  mtimeMs: number;
+  size: number;
+  source: string;
+  sourceFile?: ts.SourceFile;
+}
+
+// Scanners can walk thousands of files. Keep a bounded working set, replacing
+// an old generation at the same path instead of retaining every parsed tree.
+const sources = new Map<string, SourceEntry>();
+const MAX_ENTRIES = 128;
+
+function loadSource(path: string): SourceEntry {
+  const { mtimeMs, size } = statSync(path);
+  const cached = sources.get(path);
+  if (cached?.mtimeMs === mtimeMs && cached.size === size) return cached;
+  const entry = { mtimeMs, size, source: readFileSync(path, "utf8") };
+  sources.set(path, entry);
+  if (sources.size > MAX_ENTRIES) sources.delete(sources.keys().next().value!);
+  return entry;
+}
+
+/** Text-only inputs (Wrangler TOML, Pages headers) never need a TypeScript AST. */
+export function readSourceText(file: string): string {
+  return loadSource(resolve(file)).source;
+}
+
+/** Shared nodes are read-only. Never bind or transform these trees in place. */
 export function parseSourceFile(file: string): { source: string; sourceFile: ts.SourceFile } {
-  const source = readFileSync(file, "utf8");
-  return {
-    source,
-    sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, getScriptKind(file)),
-  };
+  const path = resolve(file);
+  const entry = loadSource(path);
+  entry.sourceFile ??= ts.createSourceFile(path, entry.source, ts.ScriptTarget.Latest, true, getScriptKind(path));
+  return { source: entry.source, sourceFile: entry.sourceFile };
 }

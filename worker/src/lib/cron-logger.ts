@@ -209,7 +209,7 @@ const TERMINAL_ACCOUNTING_RETRY = { waitOutResourceWindow: true } as const;
 export class CronTerminalAccountingError extends Error {
   readonly code = "cron-terminal-accounting-failed";
   readonly reason = this.code;
-  readonly cause: unknown;
+  override readonly cause: unknown;
   readonly completedResult?: CronResult;
   readonly stage: CronTerminalAccountingStage;
   readonly outputPublishedAt: number | null;

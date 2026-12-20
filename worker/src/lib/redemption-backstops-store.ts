@@ -124,7 +124,7 @@ export interface RedemptionBackstopRunMetadata {
 export const REDEMPTION_BACKSTOP_ROW_COLUMNS = [...SNAPSHOT_ROW_COLUMNS, "snapshot_run_id"].join(", ");
 
 export class RedemptionBackstopSnapshotUnavailableError extends Error {
-  cause?: unknown;
+  override cause?: unknown;
 
   constructor(message: string, options?: { cause?: unknown }) {
     super(message);

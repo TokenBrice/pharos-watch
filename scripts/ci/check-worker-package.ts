@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const PAGES_ARTIFACT_DIRECTORY = "out";
 // Local gzip 14.32e6 bytes passed, but 14.87e6 was rejected as 15275KB:
@@ -232,7 +232,16 @@ export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {
   return { status: 0 };
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  const result = checkWorkerPackage();
-  process.exitCode = result.status;
-}
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-worker-package.ts")) return;
+  const worker = JSON.parse(readFileSync(resolve("worker/package.json"), "utf8"));
+  const root = JSON.parse(readFileSync(resolve("package.json"), "utf8"));
+  const expected = "node ../node_modules/typescript-7/bin/tsc --noEmit";
+  if (!root.devDependencies?.["typescript-7"]?.startsWith("npm:typescript@7.")
+    || worker.scripts?.typecheck !== expected
+    || root.scripts?.["typecheck:worker"] !== `cd worker && ${expected}`) {
+    throw new Error("Worker and root typecheck:worker must use the same root TypeScript 7 compiler.");
+  }
+  process.exitCode = checkWorkerPackage().status;
+});

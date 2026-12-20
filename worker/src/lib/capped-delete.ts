@@ -96,7 +96,7 @@ async function deleteGenerationBatch(
 export class RetentionGroupError extends Error {
   constructor(
     readonly failedRetentionGroup: { key: string; window?: string }[],
-    readonly cause: unknown,
+    override readonly cause: unknown,
     readonly completedResults: Record<string, CappedDeleteResult> = {},
     /** Policies not started because the run's soft deadline passed; not failures. */
     readonly deferredKeys: readonly string[] = [],

@@ -26,7 +26,7 @@ import {
 } from "../lib/report-violations.mts";
 import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { PR_DOC_COMMANDS, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
@@ -83,7 +83,7 @@ const FROZEN_INVARIANT_TRIGGER_PATHS = new Set([
   "src/lib/compare-pages.ts",
   "src/lib/compare-pairs.ts",
 ]);
-const FROZEN_INVARIANT_TRIGGER_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
+const STABLECOIN_CATALOG_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
 const FAILURE_SCENARIO_TRIGGER_PATHS = new Set([
   "scripts/ci/check-failure-scenarios.ts",
   "data/failure-scenarios.json",
@@ -143,6 +143,9 @@ const COMPILE_STATIC_CHECKS: Record<string, true> = {
   "lint:typed:changed": true,
   typecheck: true,
   "typecheck:worker": true,
+  "typecheck:tests": true,
+  "typecheck:guards": true,
+  "typecheck:contracts": true,
 };
 
 // The cached ESLint lanes stay on the dedicated sequential track so `compile`
@@ -174,6 +177,7 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:env-contract", 25],
   ["lint:typed:changed", 35],
   ["typecheck", 20],
+  ["typecheck:tests", 18],
   ["check:critical-coverage-completeness", 15],
   ["check:worker-package", 13],
   ["check:verified-doc-links", 12],
@@ -395,22 +399,43 @@ export function buildPrStaticCheckPlan(
   const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles);
   const commands: PrStaticCheckCommand[] = [
     {
-      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file))
+      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file) || file.startsWith("scripts/lib/eslint-rules/"))
         ? "lint"
         : "lint:changed",
     },
   ];
   // Changed files inside the `lint:typed` globs get the typed config on the PR
   // tier (#2423); the full run stays nightly unless a typed-config input
-  // changes. No in-scope file selects neither.
+  // changes. Out-of-scope modules may still have in-scope direct importers.
   // Validate the typed scope before either lane is chosen: a glob-less script fails closed.
   const typedLintPatterns = readTypedLintPatterns();
   if (changedFiles.some((file) => TYPED_LINT_CONFIG_INPUTS.has(file))) {
     commands.push({ name: "lint:typed" });
-  } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0) {
+  } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0
+    || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
+      && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))
+      && existsSync(resolve(cwd, file)))) {
     commands.push({ name: "lint:typed:changed" });
   }
   if (selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
+  const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
+  if (compilerChanged || changedFiles.some((file) => /\.[cm]?tsx?$|\.(?:test|spec)\.[cm]?jsx?$|(?:^|\/)tsconfig[^/]*\.json$/.test(file))) {
+    commands.push({ name: "typecheck:tests" });
+  }
+  if (compilerChanged || changedFiles.some((file) => file === "tsconfig.guards.json" || /^scripts\/.*\.mjs$/.test(file))) {
+    commands.push({ name: "typecheck:guards" });
+  }
+  if (compilerChanged || changedFiles.some((file) => file.startsWith("shared/contracts/"))) {
+    commands.push({ name: "typecheck:contracts" });
+  }
+  if (changedFiles.length && existsSync(resolve(cwd, ".git"))) commands.push({ name: "git:diff-check" });
+
+  // This lane has no head-bound LCOV artifact. For 1–5 directly edited critical
+  // sources run CRITICAL_COVERAGE_COMPARE_REF=<frozen base> npm run coverage:critical
+  // on the PR head in the test workspace. It generates fresh LCOV then invokes
+  // check-critical-coverage.ts with the same range. Test/plumbing edits may
+  // expand to the full corpus, so never run that producer or trust stale local
+  // coverage/lcov.info here. Completeness is mandatory on every PR.
   commands.push(
     { name: "check:env-contract" },
     { name: "check:critical-coverage-completeness" },
@@ -469,6 +494,22 @@ export function buildPrStaticCheckPlan(
   if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
     commands.push({ name: "check:cron-connections" });
   }
+  const coverageInputs = changedFiles.filter((file) =>
+    /^(?:shared|worker|scripts)\//.test(file) && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file)));
+  const catalogChanged = coverageInputs.some((file) =>
+    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
+    || file === "shared/lib/stablecoins.ts"
+    || file.startsWith("shared/types/stablecoin-meta")
+    || file === "scripts/lib/stablecoin-catalog-sources.ts"
+    || file === "scripts/maintenance/run-coverage-audit.ts");
+  const domains = [
+    ["oracle-risk", /oracle-risk/],
+    ["mechanism-archetype", /mechanism-archetype/],
+    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/(?:live-reserve-adapters|methodology-versions\/constants))/],
+  ] as const;
+  const args = domains.filter(([, pattern]) => catalogChanged || coverageInputs.some((file) => pattern.test(file)))
+    .map(([domain]) => `--domain=${domain}`);
+  if (args.length) commands.push({ name: "audit:coverage", args });
   commands.push(...baselineChecks);
 
 
@@ -523,7 +564,7 @@ export function selectPrBaselineChecks(changedFiles: readonly string[]) {
   const isProductionInput = (file: string) => !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
   if (changedFiles.some((file) => isProductionInput(file) && (
     FROZEN_INVARIANT_TRIGGER_PATHS.has(file) ||
-    FROZEN_INVARIANT_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
   ))) {
     commands.push({ name: "check:frozen-invariants" });
   }
@@ -555,6 +596,7 @@ export function prStaticLeafArgs(
   command: { name: string; args?: readonly string[] },
   refs: { base: string; head: string; auditBase?: () => string },
 ): string[] {
+  if (command.name === "git:diff-check") return ["diff", "--check", "--end-of-options", `${refs.base}...${refs.head}`, "--"];
   if (command.name === "lint:changed" || command.name === "lint:typed:changed") {
     return [`--base=${refs.base}`, `--head=${refs.head}`];
   }
@@ -564,6 +606,11 @@ export function prStaticLeafArgs(
 
 /** Preserve direct npm exec docs checks alongside npm-script static leaves. */
 export function createPrStaticLeafCommand(command: PrStaticCheckCommand, args: readonly string[]): NpmScriptCommand {
+  if (command.name === "git:diff-check") return { ...createSpawnCommand("git", args), scriptName: command.name };
+  if (command.name === "typecheck:guards" || command.name === "typecheck:contracts") {
+    const config = command.name === "typecheck:guards" ? "tsconfig.guards.json" : "shared/contracts/tsconfig.json";
+    return { ...createSpawnCommand("node", ["node_modules/typescript-7/bin/tsc", "-p", config]), scriptName: command.name };
+  }
   if (command.manifestCommand) {
     return { ...createSpawnCommand("npm", command.manifestCommand.args), scriptName: command.name };
   }
@@ -578,22 +625,28 @@ export async function runPrStaticChecks({
   stderr = process.stderr,
   stdout = process.stdout,
 }: PrStaticCheckOptions = {}): Promise<number> {
-  if (argv.includes("--structural")) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      base: { type: "string" }, head: { type: "string" }, group: { type: "string" },
+      json: { type: "boolean" }, staged: { type: "boolean" }, structural: { type: "boolean" },
+    },
+  });
+  if (writeCliHelpIfRequested(values, "Usage: npm run check:pr:static -- [--structural | --group=compile|guards --base <ref> --head <ref> --json]", stdout)) return 0;
+  if (values.structural) {
     if (argv.length !== 1) throw new Error("--structural cannot be combined with other options.");
     return runStructuralChecks({ env, runCommandImpl, stdout });
   }
   const startedAt = Date.now();
-  const { base, head, rest, staged } = parseChangedFileArgs(argv, env);
-  if (staged) throw new Error("check:pr:static requires a --base/--head range; use check:focused --staged for index-selected checks.");
-  const json = rest.includes("--json");
-  const groupOption = rest.find((arg) => arg.startsWith("--group="));
-  const groupValue = groupOption?.slice("--group=".length);
+  const defaults = parseChangedFileArgs([], env);
+  const base = typeof values.base === "string" ? values.base : defaults.base;
+  const head = typeof values.head === "string" ? values.head : defaults.head;
+  if (values.staged) throw new Error("check:pr:static requires a --base/--head range; use check:focused --staged for index-selected checks.");
+  const json = values.json === true;
+  const groupValue = values.group;
   if (groupValue !== undefined && groupValue !== "compile" && groupValue !== "guards") {
     throw new Error(`Unknown --group value: ${groupValue}. Expected compile or guards.`);
   }
   const group: PrStaticCheckGroup | undefined = groupValue;
-  const unknownOptions = rest.filter((arg) => arg !== "--json" && arg !== groupOption);
-  if (unknownOptions.length > 0) throw new Error(`Unknown option(s): ${unknownOptions.join(", ")}`);
   const changedFiles = suppliedChangedFiles ? [...suppliedChangedFiles] : collectChangedFiles({ base, head });
   const { classification, commands } = buildPrStaticCheckPlan(changedFiles, { group });
   const logOutput = json ? stderr : stdout;
