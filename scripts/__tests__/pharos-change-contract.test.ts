@@ -351,7 +351,7 @@ describe("reading selectors and context modes", () => {
       const local = classifyChangedFiles(files);
       expect(docKeys(local)).toEqual(["local.md", "default.md", "required.md", "selector-required.md"]);
       expect(docKeys(classifyChangedFiles(files, "contract")))
-        .toEqual(["local.md", "contract.md", "default.md", "required.md", "selector-required.md"]);
+        .toEqual(["local.md", "default.md", "contract.md", "required.md", "selector-required.md"]);
       expect(docKeys(routeFile("reading-fixture/selected.ts")))
         .toEqual(["local.md", "required.md", "selector-required.md"]);
       expect(docKeys(routeFile("reading-fixture/unselected.ts"))).toEqual(["default.md", "required.md"]);
@@ -508,7 +508,7 @@ describe("reading selectors and context modes", () => {
       const before = buildFocusedCheckPlan([file]);
       expect(plan.classification.deploy).toEqual(before.classification.deploy);
     } finally { pricing.sourceGlobs = sources; }
-    for (const file of ["public/og-editorial-about.png", "public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
+    for (const file of ["public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
       const contract = route([file]);
       expect(contract.unmappedPaths).toEqual([]);
       expect(mappingIds(contract)).toEqual([file.startsWith("public/") ? "frontend-routes" : "scripts-tooling"]);
@@ -541,7 +541,8 @@ describe("reading selectors and context modes", () => {
     ["data/ai-summaries.json", "stablecoin-registry", ["docs/process/adding-a-stablecoin.md#6b-editorial-summary", "docs/editorial-style.md#registers-by-surface"], false, []],
     ["src/lib/compliance-model.ts", "compliance", ["docs/compliance-page.md#data-projection", "docs/mica-tracker.md#status-criteria", "docs/genius-tracker.md#sourcing--source-kinds"], false, []],
     ["public/critical-css-loader.js", "", ["docs/scripts.md#build-and-generated-artifacts"], false, ["scripts/__tests__/inline-homepage-critical-css.test.ts"]],
-    ["public/llms.txt", "frontend-routes", [`${FR}#metadata-and-crawl-ownership`, "docs/stablecoin-detail-page.md#route-shape"], true, []],
+    ["scripts/ci/legacy-og-redirects.json", "frontend-routes", ["docs/og-images.md#2-editorial-content-cards-publicog-editorial-png"], false, []],
+    ["scripts/maintenance/generate-llms-txt.ts", "frontend-routes", [`${FR}#metadata-and-crawl-ownership`, "docs/stablecoin-detail-page.md#route-shape"], false, []],
     ...["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"].map((name) =>
       [`public/datasets/${name}/2026-10-28.json`, "scripts-tooling", datasetDocs, true, []] as const),
     ...["scripts/maintenance/generate-public-datasets.ts", "scripts/lib/public-dataset-artifacts.ts", "src/lib/datasets/public-dataset-current.ts"].map((file) =>
@@ -558,7 +559,7 @@ describe("reading selectors and context modes", () => {
       expectIntegrityObligations(contract, false);
       expect(focusedCommands([file]).join("\n")).toContain("shared/lib/__tests__/ai-summary-claims.test.ts");
     }
-    if (file === "public/llms.txt" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
+    if (file === "scripts/maintenance/generate-llms-txt.ts" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
   });
 
   it.each([
@@ -566,7 +567,7 @@ describe("reading selectors and context modes", () => {
     ["worker/src/cron/sync-v9-supply-attribution.ts", "supply-attribution-and-in-flight-accounting"],
     ["worker/src/lib/safety-score-v9/extension-bridge.ts", "bridge-in-flight-accounting"],
     ["shared/lib/safety-score-v9/control-bridge-join.ts", "bridge-in-flight-accounting"],
-    ["shared/lib/safety-score-v9/__tests__/control-bridge-join.test.ts", "bridge-in-flight-accounting"],
+    ["shared/lib/__tests__/safety-score-v9-control-bridge-sections.test.ts", "bridge-in-flight-accounting"],
   ])("retains the accounting contract for %s", (file, anchor) => {
     const contract = routeFile(file);
     expectDocs(contract, [`docs/process/report-cards-appendix.md#${anchor}`]);
@@ -650,21 +651,24 @@ describe("reading selectors and context modes", () => {
     const files = readingSignatures.filter((entry) => entry.mode === "auto" &&
       entry.signature.some((family) => ids.has(family.id) && family.selectors.length > 0)).map((entry) => entry.file);
     expect(files.length).toBeGreaterThan(0);
-    // Reading selectors must preserve ordered planner inputs and complete check plans.
+    // Compare each signature's ordered planner inputs. Exercise the full graph
+    // for mixed batches. The graph only sees file paths, never reading selectors.
     function plannerInputs(files: string[]) {
       const { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules } = classifyChangedFiles(files);
-      return { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules, plan: buildFocusedCheckPlan(files).checks };
+      return { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules };
     }
-    const batches = [...files.map((file) => [file]),
+    const batches = [
       [USDT_RECORD, FAILURE_SCENARIOS],
       ["src/components/ui/button.tsx", "src/app/layout.tsx"],
       ["src/lib/status-dashboard-model.ts", DERIVED_DATA, INCIDENT_BUNDLE],
     ];
-    const selectedInputs = batches.map(plannerInputs);
+    const selectedInputs = files.map((file) => plannerInputs([file]));
+    const plans = batches.map((batch) => buildFocusedCheckPlan(batch).checks);
     const selectors = families.map((family) => family.reading);
     try {
       for (const family of families) family.reading = undefined;
-      batches.forEach((batch, index) => { expect(plannerInputs(batch), batch.join(", ")).toEqual(selectedInputs[index]); });
+      files.forEach((file, index) => expect(plannerInputs([file]), file).toEqual(selectedInputs[index]));
+      batches.forEach((batch, index) => expect(buildFocusedCheckPlan(batch).checks).toEqual(plans[index]));
     } finally {
       families.forEach((family, index) => { family.reading = selectors[index]; });
     }
@@ -866,6 +870,12 @@ describe("representative --file routing", () => {
       expect(docKeys(contract)).toEqual(["one.md", "two.md", "three.md", "four.md", "five.md", "six.md"]);
       expect(contract.background.slice(0, 2)).toEqual([{ path: "seven.md" }, { path: "low.md" }]);
       expect(contract.background.some((doc) => docKeys(contract).includes(doc.path))).toBe(false);
+      contract.background.push(...Array.from({ length: 8 }, (_, i) => ({ path: "extra-" + i })));
+      const text = formatContract(contract);
+      expect(text).toContain("Owned overflow: seven.md");
+      expect(text).toContain("Family background: extra-3");
+      expect(text).not.toContain("extra-4");
+      expect(text).toContain("4 more in --json");
     } finally {
       PATH_FAMILIES.splice(originalLength);
     }
@@ -912,17 +922,46 @@ describe("representative --file routing", () => {
 
   it("routes guidance edits separately from the operations they describe", () => {
     for (const file of [
-      "AGENTS.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
+      "AGENTS.md", "CLAUDE.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
       "scripts/lib/change-contract-routing.ts", ".codex/skills/pharos-docs-sync-audit/SKILL.md",
     ]) {
       const guide = routeFile(file);
-      expect(mappingIds(guide), file).toContain("agent-hooks-process");
+      if (file.endsWith("AGENTS.md") || file === "CLAUDE.md") expect(mappingIds(guide), file).toEqual(["agent-guides"]);
+      else expect(mappingIds(guide), file).toContain("agent-hooks-process");
       expect(guide.skills, file).toEqual(["pharos-docs-sync-audit"]);
     }
     expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
     expect(classifyChangedFiles(["docs/process/d1-migrations.md", TELEGRAM_MIGRATION]).skills)
       .toEqual(["d1-migration-rollout", "pharos-docs-sync-audit"]);
   });
+
+  it("explains direct ADR imports and specific reads without invoking check planning", async () => {
+    const file = "src/components/dews/dews-summary.tsx";
+    const args = ["--file", file, "--explain", "--no-checks", "--context=auto"];
+    const { stdout } = await runContractCli(args);
+    expect(stdout).toMatch(/architecture.md#adr-8 \[L\d+-L\d+\].*auto-ADR enforcement shared\/lib\/supply.ts/);
+    expect(stdout).not.toContain("Checks to consider");
+    expect((await runContractCli(["--file", file])).stdout).toContain("npm run check:focused -- --file '" + file + "'");
+    const json = JSON.parse((await runContractCli([...args, "--json"])).stdout);
+    expect(json.checks).toEqual([]);
+    expect(json.explanations["docs/architecture.md#adr-8"]).toHaveLength(1);
+    const files = [YIELD_HISTORY, "missing.xyz", "worker/migrations/AGENTS.md"];
+    const contract = classifyChangedFiles(files);
+    expect(contract).toEqual(classifyChangedFiles(files.reverse()));
+    const hint = buildSessionStartHookOutput(contract).hookSpecificOutput.additionalContext;
+    expect(hint).toContain("docs/api-reference.md#get-apiyield-history");
+    expect(hint).toContain("pharos-docs-sync-audit");
+    expect(hint).toContain("Unmapped paths: missing.xyz");
+  });
+
+  it.each([
+    ["SECURITY.md", "security-governance.md#rules"], ["DESIGN.md", "design-language.md#context"],
+    ["data/depeg-events/index.json", "depeg-detection.md#build-time-event-archive"],
+    ["src/components/stablecoin-detail/example.tsx", "stablecoin-detail-page.md#section-responsibilities"],
+    ["src/styles/tokens/semantic.css", "design-tokens.md#architecture"],
+    ["worker/src/api/api-keys.ts", "api-reference-admin.md#post-apiapi-keysidrotate"],
+    ["worker/src/api/compliance.ts", "api-reference.md#get-apicomplianceid"],
+  ])("selects owned reading for %s", (file, doc) => expectDocs(routeFile(file), ["docs/" + doc]));
 
   it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
     expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);

@@ -15,6 +15,8 @@ interface CliOptions {
   allowMissing: boolean;
   baseRef?: string;
   diagnostics: boolean;
+  explain: boolean;
+  noChecks: boolean;
   context: "auto" | "contract";
   format: "json" | "text";
   headRef?: string;
@@ -26,6 +28,8 @@ interface CliOptions {
 function parseArgs(argv: readonly string[]): { explicitFiles: string[]; options: CliOptions } {
   const { values } = parseStrictCliArgs(argv, { conflicts: [["base", "base-ref"], ["head", "head-ref"]], options: {
     json: { type: "boolean" },
+    explain: { type: "boolean" },
+    "no-checks": { type: "boolean" },
     diagnostics: { type: "boolean" },
     context: { type: "string" },
     "new-file": { type: "boolean", multiple: true },
@@ -51,6 +55,8 @@ function parseArgs(argv: readonly string[]): { explicitFiles: string[]; options:
       baseRef: (values.base ?? values["base-ref"]) as string | undefined ?? process.env.PHAROS_CHANGE_CONTRACT_BASE_REF,
       headRef: (values.head ?? values["head-ref"]) as string | undefined ?? process.env.PHAROS_CHANGE_CONTRACT_HEAD_REF,
       diagnostics: values.diagnostics === true,
+      explain: values.explain === true,
+      noChecks: values["no-checks"] === true,
       format: values.json === true ? "json" : "text",
       help: values.help === true,
       hook,
@@ -73,8 +79,10 @@ function printHelp(): void {
 Classify the current Pharos diff into docs, checks, and agent guardrails.
 
 Options:
-  --json                  Emit the contract as JSON instead of text
+  --json                  Emit the complete contract and expanded check plan as JSON
   --context=auto|contract  Select reading context (default auto; local is internal only)
+  --explain               Show the family, selector or automatic ADR behind each read
+  --no-checks             Skip check planning and command output
   --diagnostics            Append safe per-hook diagnostics when a hook is selected
   --staged                Classify staged files only
   --new-file              Suppress missing explicit-file warnings (repeatable)
@@ -189,7 +197,8 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     throw error;
   }
 
-  const contract = classifyChangedFilesWithSource(changedFiles, source, options.context);
+  const contract = classifyChangedFilesWithSource(changedFiles, source, options.context, options.explain);
+  if (options.noChecks) contract.checks = [];
   if (contract.unmappedPaths.length > 0) process.exitCode = 1;
 
   if (hookMode === "session-start") {
@@ -199,11 +208,16 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     console.log(JSON.stringify(buildSessionStartHookOutput(contract)));
     return;
   }
-  const { buildFocusedCheckPlan } = require("../maintenance/run-focused-checks.ts") as typeof FocusedChecks;
-  contract.checks = buildFocusedCheckPlan(changedFiles).checks.map((check) => check.command);
-  if (contract.unmappedPaths.length > 0) {
-    contract.checks = [];
-    process.exitCode = 1;
+  if (!options.noChecks && !contract.unmappedPaths.length && contract.mappings.some(({ id }) => id !== "agent-guides")) {
+    // The import graph dominates cold starts. For a single explicit path the
+    // focused runner is itself the exact command. JSON and batches expand it.
+    if (options.format === "text" && source === "explicit files" && changedFiles.length === 1) {
+      const quoted = "'" + changedFiles[0].replaceAll("'", "'\\''") + "'";
+      contract.checks = ["npm run check:focused -- --file " + quoted];
+    } else {
+      const { buildFocusedCheckPlan } = require("../maintenance/run-focused-checks.ts") as typeof FocusedChecks;
+      contract.checks = buildFocusedCheckPlan(changedFiles).checks.map((check) => check.command);
+    }
   }
   const context = buildRouteContext(contract, deps.documents ? { documents: deps.documents } : {});
   if (options.format === "json") {

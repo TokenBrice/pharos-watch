@@ -1,5 +1,5 @@
 import type { DocReference } from "./doc-ownership-registry.mts";
-import { type MatchedMapping, type ChangeContract, type RouteContext } from "./change-contract-routing.ts";
+import { buildRouteContext, type MatchedMapping, type ChangeContract, type RouteContext } from "./change-contract-routing.ts";
 import { formatDocReference } from "./change-contract-common.ts";
 
 
@@ -28,11 +28,15 @@ export function formatContract(
     contract.changedFiles.length > 0
       ? formatBullets(contract.changedFiles, { limit: mode === "stop" ? 6 : Number.POSITIVE_INFINITY })
       : "- No current changed files detected.";
+  const reason = (doc: DocReference) => {
+    const reasons = contract.explanations?.[formatDocReference(doc)];
+    return reasons?.length ? " — " + reasons.join(", ") : "";
+  };
   const formatReading = (doc: DocReference): string => {
     const measured = context?.references.find((ref) => ref.path === doc.path && ref.anchor === doc.anchor);
     return formatDocReference(doc) + (measured
-      ? ` (${measured.bytes} B, ${measured.lines} lines, ~${measured.approximateTokens} tokens; ${measured.requiredReason})`
-      : "");
+      ? ` [L${measured.startLine}-L${measured.endLine}] (${measured.bytes} B, ${measured.lines} lines, ~${measured.approximateTokens} tokens; ${measured.requiredReason})`
+      : "") + reason(doc);
   };
   const sections = [
     "Pharos change contract:",
@@ -45,6 +49,7 @@ export function formatContract(
     "Changed files:",
     changedSummary,
     "",
+    ...(context ? ["[Lstart-Lend] uses 1-based, inclusive source lines."] : []),
     "Read first:",
     formatBullets(contract.docs.map(formatReading), { limit: mode === "stop" ? 8 : Number.POSITIVE_INFINITY }),
   ];
@@ -58,7 +63,16 @@ export function formatContract(
   }
 
   if (contract.background.length > 0) {
-    sections.push("", "Also relevant:", formatBullets(contract.background.map(formatDocReference), { limit: mode === "stop" ? 6 : Number.POSITIVE_INFINITY }));
+    const shown = contract.background.slice(0, 6);
+    const ranges = context && buildRouteContext({ docs: shown, scopedContext: [], background: [] }).references;
+    sections.push("", "Also relevant:");
+    for (const [i, doc] of shown.entries()) {
+      const range = ranges?.find((ref) => ref.path === doc.path && ref.anchor === doc.anchor);
+      const lines = range ? ` [L${range.startLine}-L${range.endLine}]` : "";
+      const label = i < contract.ownedOverflow.length ? "Owned overflow" : "Family background";
+      sections.push(`- ${label}: ${formatDocReference(doc)}${lines}${reason(doc)}`);
+    }
+    if (contract.background.length > shown.length) sections.push(`${contract.background.length - shown.length} more in --json`);
   }
   if (context) {
     const root = context.references.find((reference) => reference.kind === "root")!;
@@ -109,9 +123,8 @@ export function formatContract(
 
 export function buildSessionStartContext(contract: ChangeContract): string {
   const header = `Pharos change contract — ${contract.source} (${contract.changedFiles.length} files) — deploy: pages=${contract.deploy.pagesImpact ? "y" : "n"}, worker=${contract.deploy.workerImpact ? "y" : "n"}`;
-  const readFirst = contract.docs
+  const readFirst = [...new Set([...contract.requiredDocs, ...contract.docs].map(formatDocReference))]
     .slice(0, 4)
-    .map(formatDocReference)
     .join(", ");
   const scopedContext = contract.scopedContext
     .slice(0, 3)
@@ -123,6 +136,8 @@ export function buildSessionStartContext(contract: ChangeContract): string {
 
   const sections = [header, `Read first: ${readFirst}`];
 
+  if (contract.unmappedPaths.length) sections.push("Unmapped paths: " + contract.unmappedPaths.join(", "));
+  if (contract.skills.length) sections.push("Relevant skills: " + contract.skills.join(", "));
   if (scopedContext) {
     sections.push(`Scoped context: ${scopedContext}`);
   }
