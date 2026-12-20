@@ -77,7 +77,6 @@ describe("Pages artifact selection", () => {
     ".codex/skills/ci-slim-pass/SKILL.md",
     ".agents/skills/ci-slim-pass/SKILL.md",
     ".impeccable/config.json",
-    ".omp/config.yml",
   ])("validates a skill or agent-tooling change without building either lane %s", (path) => {
     expect(classifyChangedFiles([path])).toMatchObject({
       pagesArtifactRequired: false,

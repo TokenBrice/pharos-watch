@@ -1,3 +1,4 @@
+import { AGENT_HARNESS_DIRS } from "./scripts/lib/agent-harness-dirs.mjs";
 import { configDefaults, defineConfig } from "vitest/config";
 import type { Plugin } from "vite";
 import path from "path";
@@ -33,7 +34,7 @@ function wasmStubPlugin(): Plugin {
 const baseTestExcludes = [
   ...configDefaults.exclude,
   ...worktreeExcludes,
-  ".claude/**",
+  ...AGENT_HARNESS_DIRS.map((prefix) => `${prefix}**`),
   "agents/**",
   ".next/**",
   "out/**",

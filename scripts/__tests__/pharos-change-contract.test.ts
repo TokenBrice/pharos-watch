@@ -19,6 +19,8 @@ import {
 import type { ChangeContract, RouteContextDocumentCache } from "../ci/pharos-change-contract.ts";
 import { enumerateReadingSignatures } from "../lib/change-contract-routing.ts";
 import { runCliEntrypoint } from "../lib/cli-args.mjs";
+import { buildHookConfig } from "../lib/hook-manifest.mjs";
+import { getCodexHookStates, runAgentHookSetup } from "../maintenance/setup-agent-hooks.ts";
 import { analyzeShellCommand } from "../lib/shell-command-analysis.ts";
 import type * as RoutingRegistry from "../lib/doc-ownership-registry.mts";
 // Match the router's lazy module boundary when extending the routing fixture.
@@ -1396,7 +1398,7 @@ describe("W2.7 protected command writes", () => {
     }
   });
   const blockedWrites = [
-    ["rm", "rm -rf out/"], ["mv", "mv source .env.local"], ["cp destination", "cp source worker/dist/index.js"],
+    ["rm", "rm -rf out/index.html"], ["mv", "mv source .env.local"], ["cp destination", "cp source worker/dist/index.js"],
     ["touch", "touch worker/.dev.vars"], ["sed -i", "sed -i 's/x/y/' .git/config"], ["perl -i", "perl -i -pe 's/x/y/' .envrc"],
     ["truncate", "truncate -s 0 out/cache.bin"], [">|", "printf value >| .env.local"],
   ] as const;
@@ -1588,10 +1590,44 @@ describe("W2.7 PermissionRequest parity", () => {
   );
 });
 
-describe("repo Claude hook config", () => {
+describe("repo hook config", () => {
+  it("upgrades managed hooks in place, preserving custom commands and their state indices", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-merge-"));
+    const hooksPath = join(dir, "hooks.json");
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const legacy = buildHookConfig("codex", true);
+      const custom = { type: "command", command: "local-check", timeout: 7 };
+      legacy.hooks.PreToolUse[0].hooks.unshift(custom);
+      legacy.hooks.PreToolUse.unshift({ matcher: "custom", hooks: [custom] });
+      writeFileSync(hooksPath, JSON.stringify({ local: true, ...legacy }));
+      const options = { install: true, hooksPath, configPath: join(dir, "config.toml") };
+      expect(runAgentHookSetup(options)).toBe(0);
+      const updated = readFileSync(hooksPath, "utf8");
+      expect(JSON.parse(updated)).toMatchObject({ local: true, hooks: { PreToolUse: [
+        { matcher: "custom", hooks: [custom] },
+        { hooks: [custom, { command: expect.stringContaining("pharos-hook-fast.mjs") }] },
+      ] } });
+      expect(getCodexHookStates(hooksPath)).toContainEqual(expect.objectContaining({
+        event: "PreToolUse", eventIndex: 1, hookIndex: 1,
+      }));
+      expect(runAgentHookSetup(options)).toBe(0);
+      expect(readFileSync(hooksPath, "utf8")).toBe(updated);
+      writeFileSync(hooksPath, "{");
+      expect(() => runAgentHookSetup(options)).toThrow();
+      expect(readFileSync(hooksPath, "utf8")).toBe("{");
+    } finally {
+      log.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("wires only SessionStart and the PreToolUse guards", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), ".claude/settings.json"), "utf8"));
 
+    expect(config).toEqual(buildHookConfig("claude"));
+    expect(config.hooks.SessionStart[0].hooks[0].timeout).toBe(10);
+    expect(config.hooks.PreToolUse[0].hooks[0].timeout).toBe(5);
     expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume|clear|compact|fork");
     expect(config.hooks.SessionStart[0].hooks[0].command).toContain("--hook=session-start");
     expect(config.hooks.PreToolUse[0].hooks[0].command).toContain("--hook=pre-tool-use");
@@ -1602,5 +1638,50 @@ describe("repo Claude hook config", () => {
     expect(config.hooks.UserPromptSubmit).toBeUndefined();
     expect(config.hooks.PostToolUse).toBeUndefined();
     expect(config.hooks.PostToolBatch).toBeUndefined();
+  });
+});
+
+describe("plain Node enforcement", () => {
+  const marker = "-- pharos:reviewed-dml #42";
+  const patch = (sql: string, other: string, path = "docs/example.md") => ({
+    patch: `*** Begin Patch\n*** Add File: worker/migrations/new.sql\n+${sql}\n*** Update File: ${path}\n+${other}\n*** End Patch`,
+  });
+  const commands = (values: string[]) => values.map((command) => ({ command }));
+  const allowed = [
+    ...commands(["rm -rf out", "rm -rf out/", "rm -rf .next", "git restore --staged .", "git push origin branch",
+      "gh pr merge --merge", "echo 'git push --force'", "touch .env.example",
+      'node -e \'writeFileSync("docs/out/data", "build out of tree")\'']),
+    { file_path: ".env.example" }, patch("CREATE TABLE t(id);", "DROP TABLE t;"),
+    patch(`${marker}\n+DELETE FROM t;`, "DROP TABLE t;"),
+  ];
+  const denied = [
+    ...commands(["git restore .", "git restore --worktree .", "git push --force", "git push -f", "git push origin +branch",
+      "gh pr merge --squash", "gh pr merge --rebase", "git -C worker restore -- .", "echo 'git push -f' | sh",
+      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file"]),
+    patch("DELETE FROM t;", marker), patch(`${marker}\n+DROP TABLE t;`, ""),
+    patch(marker, "DELETE FROM t;", "worker/migrations/other.sql"),
+    patch(`/*\n+${marker}\n+*/\n+DELETE FROM t;`, ""),
+  ];
+  it.each([[allowed, false], [denied, true]] as const)("matches both event decisions for cohort %#", (inputs, block) => {
+    for (const tool_input of inputs) {
+      const input = { tool_input };
+      const pre = buildPreToolUseHookOutput(input);
+      const request = buildPermissionRequestHookOutput(input);
+      if (block) {
+        expect(pre, JSON.stringify(input)).toMatchObject(PRE_DENY);
+        expect(request, JSON.stringify(input)).toMatchObject(REQ_DENY);
+      } else expect([pre, request], JSON.stringify(input)).toEqual([{}, {}]);
+    }
+  });
+
+  it.each(["pre-tool-use", "permission-request"] as const)("matches %s JSON with TypeScript disabled", async (hook) => {
+    for (const input of ["{", JSON.stringify({ command: "git push -f" }), JSON.stringify({ command: "rm -rf out" })]) {
+      const args = [`--hook=${hook}`];
+      const fast = spawnSync(process.execPath, ["--no-experimental-strip-types", "scripts/ci/pharos-hook-fast.mjs", ...args],
+        { input, encoding: "utf8" });
+      const contract = await runContractCli(args, { readStdin: () => input });
+      expect(fast.status).toBe(contract.status);
+      expect(JSON.parse(fast.stdout)).toEqual(JSON.parse(contract.stdout));
+    }
   });
 });

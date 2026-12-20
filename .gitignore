@@ -77,6 +77,7 @@ yarn-error.log*
 
 # claude/codex local agent config
 .claude/settings.local.json
+.claude/scheduled_tasks.json
 /.codex/config.toml
 /.codex/hooks.json
 .playwright-cli/
@@ -123,7 +124,7 @@ next-env.d.ts
 
 .claude/commands
 
-# .claude/settings.json is tracked (pre-push hook enforcement)
+# .claude/settings.json is tracked (SessionStart and PreToolUse hooks)
 
 # cmcs
 .cmcs/
