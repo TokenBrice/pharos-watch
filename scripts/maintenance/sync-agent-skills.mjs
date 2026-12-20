@@ -14,18 +14,38 @@ import {
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const CANONICAL_SKILLS_PATH = ".codex/skills";
 const CLAUDE_SKILLS_PATH = ".claude/skills";
 const OMP_SKILLS_PATH = ".agents/skills";
 
-const USAGE = `Usage: node scripts/maintenance/sync-agent-skills.mjs [--check|--write]
+/** Agent Skills frontmatter keys Pharos accepts; `metadata` is an optional string map. */
+export const SKILL_FRONTMATTER_KEYS = Object.freeze(["name", "description", "metadata"]);
+export const SKILL_DESCRIPTION_MAX_CHARS = 220;
+/** Hard ceilings so skill bloat cannot creep back: one body, and the folder minus `scripts/`. */
+export const SKILL_BODY_MAX_BYTES = 10 * 1024;
+export const SKILL_FOLDER_MAX_BYTES = 25 * 1024;
+/**
+ * Pinned legacy ceilings. Ratchet each down as the skill is slimmed and delete
+ * the row once it fits the default; never raise one.
+ */
+export const SKILL_FOLDER_BYTE_ALLOWANCES = Object.freeze({
+  "stablecoin-pulse-report": 28 * 1024,
+});
+/** @param {string} name */
+const isKebabCase = (name) => /^[a-z0-9-]+$/.test(name) && !/^-|-$|--/.test(name);
+// "<action and scope>. Use … Not for …": the trigger precedes the exclusion.
+const DESCRIPTION_USE_PATTERN = /(?:^|[.;]\s+)Use\b/;
+const DESCRIPTION_NOT_FOR_PATTERN = /(?:^|[.;]\s+)Not for\b/;
+
+const USAGE = `Usage: node scripts/maintenance/sync-agent-skills.mjs [--check|--write] [--json]
 
 Options:
   --check       Validate the canonical skill tree and Claude facade (default)
-  --write       Create or repair Claude facade symlinks and prune removed skills
+  --write       Create or repair Claude facade symlinks, prune removed skills
+                and orphan companion symlinks
+  --json        Print the result, with harness-neutral skill ids, as JSON
   -h, --help    Show this help`;
 
 /** @param {string} path */
@@ -140,26 +160,35 @@ function checkOmpSkillsLink(rootDir, violations) {
   }
 }
 
-/** @param {string} frontmatterPath @param {string} skillName @param {string[]} violations */
-function checkFrontmatter(frontmatterPath, skillName, violations) {
+/**
+ * Validate one skill's frontmatter. Messages name the harness-neutral skill id,
+ * not a harness directory.
+ *
+ * @param {string} skillPath
+ * @param {string} skillName
+ * @param {string[]} violations
+ * @returns {string | null} the description when it is a string
+ */
+function checkFrontmatter(skillPath, skillName, violations) {
+  const report = (message) => violations.push(`skill ${skillName}: ${message}`);
   let source;
   try {
-    source = readFileSync(frontmatterPath, "utf8");
+    source = readFileSync(join(skillPath, "SKILL.md"), "utf8");
   } catch {
-    violations.push(`${frontmatterPath} SKILL.md cannot be read`);
-    return;
+    report("SKILL.md cannot be read");
+    return null;
   }
 
   const lines = source.replace(/^\uFEFF/, "").split(/\r?\n/);
   if (lines[0]?.trim() !== "---") {
-    violations.push(`${frontmatterPath} has no YAML frontmatter opening delimiter`);
-    return;
+    report("SKILL.md has no YAML frontmatter opening delimiter");
+    return null;
   }
 
   const closingIndex = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
   if (closingIndex < 0) {
-    violations.push(`${frontmatterPath} has no YAML frontmatter closing delimiter`);
-    return;
+    report("SKILL.md has no YAML frontmatter closing delimiter");
+    return null;
   }
 
   let frontmatter;
@@ -167,25 +196,98 @@ function checkFrontmatter(frontmatterPath, skillName, violations) {
     frontmatter = parseYaml(lines.slice(1, closingIndex).join("\n"));
   } catch (error) {
     const detail = error instanceof Error ? `: ${error.message.split("\n", 1)[0]}` : "";
-    violations.push(`${frontmatterPath} YAML frontmatter does not parse${detail}`);
-    return;
+    report(`YAML frontmatter does not parse${detail}`);
+    return null;
   }
 
   if (!frontmatter || typeof frontmatter !== "object" || Array.isArray(frontmatter)) {
-    violations.push(`${frontmatterPath} YAML frontmatter must be a mapping`);
-    return;
+    report("YAML frontmatter must be a mapping");
+    return null;
   }
 
-  const name = frontmatter.name;
-  const description = frontmatter.description;
+  for (const key of Object.keys(frontmatter)) {
+    if (!SKILL_FRONTMATTER_KEYS.includes(key)) {
+      report(`frontmatter key ${JSON.stringify(key)} is not allowed (allowed: ${SKILL_FRONTMATTER_KEYS.join(", ")})`);
+    }
+  }
+
+  const { name, description, metadata } = frontmatter;
   if (typeof name !== "string" || name.trim().length === 0) {
-    violations.push(`${frontmatterPath} frontmatter requires a non-empty name`);
+    report("frontmatter requires a non-empty name");
   } else if (name !== skillName) {
-    violations.push(`${frontmatterPath} frontmatter name ${JSON.stringify(name)} does not match directory ${skillName}`);
+    report(`frontmatter name ${JSON.stringify(name)} does not match directory ${skillName}`);
   }
+  if (!isKebabCase(skillName)) {
+    report("directory name must be lowercase kebab-case");
+  }
+
   if (typeof description !== "string" || description.trim().length === 0) {
-    violations.push(`${frontmatterPath} frontmatter requires a non-empty description`);
+    report("frontmatter requires a non-empty description");
+  } else {
+    if (description.length > SKILL_DESCRIPTION_MAX_CHARS) {
+      report(`description is ${description.length} characters (max ${SKILL_DESCRIPTION_MAX_CHARS})`);
+    }
+    if (/[\r\n]/.test(description) || description !== description.trim()) {
+      report("description must be a single trimmed line");
+    }
+    const useMatch = DESCRIPTION_USE_PATTERN.exec(description);
+    const notForMatch = DESCRIPTION_NOT_FOR_PATTERN.exec(description);
+    if (!useMatch || !notForMatch || notForMatch.index < useMatch.index) {
+      report("description must state the action, then \"Use …\" triggers, then \"Not for …\" exclusions");
+    }
   }
+
+  if (metadata !== undefined && (
+    !metadata || typeof metadata !== "object" || Array.isArray(metadata)
+    || Object.values(metadata).some((value) => typeof value !== "string")
+  )) {
+    report("frontmatter metadata must be a mapping of string values");
+  }
+
+  return typeof description === "string" ? description : null;
+}
+
+/**
+ * Sum regular-file bytes below a skill directory, skipping its top-level
+ * `scripts/` (executable helpers are code, not agent context) and symlinks.
+ *
+ * @param {string} skillPath
+ * @returns {number}
+ */
+function skillFolderBytes(skillPath) {
+  let total = 0;
+  /** @param {string} directory @param {boolean} top */
+  const visit = (directory, top) => {
+    for (const entry of readDirectoryEntries(directory) ?? []) {
+      if (entry.isSymlink) continue;
+      if (entry.isDirectory) {
+        if (!(top && entry.name === "scripts")) visit(entry.path, false);
+        continue;
+      }
+      total += readStats(entry.path)?.size ?? 0;
+    }
+  };
+  visit(skillPath, true);
+  return total;
+}
+
+/**
+ * @param {string} skillPath
+ * @param {string} skillName
+ * @param {string[]} violations
+ * @returns {{ body: number, folder: number }}
+ */
+function checkSkillSize(skillPath, skillName, violations) {
+  const body = readStats(join(skillPath, "SKILL.md"))?.size ?? 0;
+  const folder = skillFolderBytes(skillPath);
+  const folderLimit = SKILL_FOLDER_BYTE_ALLOWANCES[skillName] ?? SKILL_FOLDER_MAX_BYTES;
+  if (body > SKILL_BODY_MAX_BYTES) {
+    violations.push(`skill ${skillName}: SKILL.md is ${body} bytes (max ${SKILL_BODY_MAX_BYTES}); move branch detail to references/`);
+  }
+  if (folder > folderLimit) {
+    violations.push(`skill ${skillName}: folder is ${folder} bytes excluding scripts/ (max ${folderLimit})`);
+  }
+  return { body, folder };
 }
 
 /**
@@ -277,10 +379,14 @@ function checkFacadeSkill(
 }
 
 /**
+ * @typedef {{ id: string, description: string | null, bytes: { body: number, folder: number } }} SkillSummary
+ */
+
+/**
  * Inspect the repository-local skill layout without changing it.
  *
  * @param {string} [rootDir]
- * @returns {{ violations: string[], canonicalSkills: string[], facadeSkills: string[] }}
+ * @returns {{ violations: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
  */
 export function inspectAgentSkills(rootDir = process.cwd()) {
   const resolvedRoot = resolve(rootDir);
@@ -332,10 +438,14 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
     }
   }
 
+  /** @type {SkillSummary[]} */
+  const skills = [];
   for (const skillName of [...canonicalSkillEntries.keys()].sort()) {
     const canonicalSkillPath = canonicalSkillEntries.get(skillName).path;
     checkCanonicalSymlinks(resolvedRoot, canonicalSkillPath, violations);
-    checkFrontmatter(join(canonicalSkillPath, "SKILL.md"), skillName, violations);
+    const description = checkFrontmatter(canonicalSkillPath, skillName, violations);
+    const bytes = checkSkillSize(canonicalSkillPath, skillName, violations);
+    skills.push({ id: skillName, description, bytes });
 
     const facadeSkillEntry = facadeSkillEntries.get(skillName);
     if (!facadeSkillEntry) continue;
@@ -358,6 +468,7 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
     violations: [...new Set(violations)],
     canonicalSkills: [...canonicalSkillEntries.keys()].sort(),
     facadeSkills: [...facadeSkillEntries.keys()].sort(),
+    skills,
   };
 }
 
@@ -410,6 +521,22 @@ function repairFacade(rootDir) {
     }
 
     const canonicalEntries = readDirectoryEntries(canonicalSkillPath) ?? [];
+    const canonicalEntryNames = new Set(canonicalEntries.map((entry) => entry.name));
+    // A companion moved or deleted in the canonical tree leaves its managed
+    // facade symlink dangling; prune only exact managed symlinks.
+    for (const facadeEntry of readDirectoryEntries(facadeSkillPath) ?? []) {
+      if (!facadeEntry.isSymlink || canonicalEntryNames.has(facadeEntry.name)) continue;
+      let currentTarget;
+      try {
+        currentTarget = readlinkSync(facadeEntry.path);
+      } catch {
+        continue;
+      }
+      if (currentTarget !== expectedSymlinkTarget(facadeEntry.path, join(canonicalSkillPath, facadeEntry.name))) continue;
+      unlinkSync(facadeEntry.path);
+      changes.push(`removed orphan symlink ${displayPath(resolvedRoot, facadeEntry.path)}`);
+    }
+
     for (const canonicalEntry of canonicalEntries) {
       const facadeEntryPath = join(facadeSkillPath, canonicalEntry.name);
       const facadeEntryStats = readStats(facadeEntryPath);
@@ -445,7 +572,7 @@ function repairFacade(rootDir) {
  * Check the skill facade, optionally repairing only its directories and symlinks.
  *
  * @param {{ rootDir?: string, write?: boolean }} [options]
- * @returns {{ status: number, changes: string[], violations: string[], canonicalSkills: string[], facadeSkills: string[] }}
+ * @returns {{ status: number, changes: string[], violations: string[], canonicalSkills: string[], facadeSkills: string[], skills: SkillSummary[] }}
  */
 export function syncAgentSkills({ rootDir = process.cwd(), write = false } = {}) {
   const changes = write ? repairFacade(rootDir) : [];
@@ -463,12 +590,14 @@ export function parseAgentSkillsArgs(argv) {
     conflicts: [["check", "write"]],
     options: {
       check: { type: "boolean" },
+      json: { type: "boolean" },
       write: { type: "boolean" },
     },
   });
   return {
     check: values.check === true || values.write !== true,
     help: values.help === true,
+    json: values.json === true,
     write: values.write === true,
   };
 }
@@ -479,6 +608,16 @@ export function runAgentSkillsCli(argv = process.argv.slice(2), rootDir = proces
   if (writeCliHelpIfRequested(options, USAGE)) return 0;
 
   const result = syncAgentSkills({ rootDir, write: options.write });
+  if (options.json) {
+    console.log(JSON.stringify({
+      ok: result.status === 0,
+      mode: options.write ? "write" : "check",
+      skills: result.skills,
+      changes: result.changes,
+      violations: result.violations,
+    }, null, 2));
+    return result.status;
+  }
   for (const change of result.changes) console.log(`[sync-agent-skills] ${change}`);
   for (const violation of result.violations) console.error(`[sync-agent-skills] ${violation}`);
 
@@ -490,9 +629,7 @@ export function runAgentSkillsCli(argv = process.argv.slice(2), rootDir = proces
   return 0;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => {
-    const status = runAgentSkillsCli();
-    if (status !== 0) process.exitCode = status;
-  }, { label: "sync-agent-skills", usage: USAGE });
-}
+runDirectCli(import.meta.url, () => {
+  const status = runAgentSkillsCli();
+  if (status !== 0) process.exitCode = status;
+}, { label: "sync-agent-skills", usage: USAGE });
