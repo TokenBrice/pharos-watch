@@ -722,6 +722,7 @@ export function runGitleaksConfigSelfTest(
     const supplyAttributionSlotKey = ["v9Supply", "AttributionOffset"].join("");
     const incidentPaths = [
       "shared/data/safety-score-v9/incident-reviews-v1.json",
+      "shared/data/safety-score-v9/incident-reviews/gldt-gold-dao.json",
       "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
     ];
     const incidentGldtReviewIds = [
@@ -740,6 +741,14 @@ export function runGitleaksConfigSelfTest(
       ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
     ];
     const publicControls = [
+      {
+        path: "scripts/lib/script-catalog-manifest.mjs",
+        value: { "check:cloudflare-account-state": ["CLOUDFLARE_ACCOUNT", "STATE_DRIFT_API_TOKEN"].join("_") },
+      },
+      {
+        path: "shared/data/safety-score-v9/mechanism-review-overlays/susdat-saturn.json",
+        value: { url: `https://3131394583-files.gitbook.io/a.pdf?alt=media&token=${["1249bd80-ea7f-4447", "-a7f3-ba2b5e21fd9d"].join("")}` },
+      },
       // Keep unrelated credentials detectable in every scheduleKey owner.
       ...[
         "shared/lib/cron-jobs.ts",

@@ -185,7 +185,7 @@ regexes = ['''^d80ceabb-07a6-4dc4-9020-70ec86b4f42f$''']
 paths = [
   '''(?:^|/)shared/data/stablecoins/coins/mhyper-midas\.json$''',
   '''(?:^|/)shared/data/stablecoins/domains/compliance/mtbill-midas\.json$''',
-  '''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''',
   '''(?:^|/)\.github/(?:(?:workflows/)?artifacts/safety-score-missing-data-reviewed-ledger\.json|artifacts/safety-score-missing-data-reviewed-ledger/[0-9]{4}\.json)$''',
 ]
 
@@ -199,7 +199,7 @@ condition = "AND"
 regexTarget = "secret"
 regexes = ['''^bf215cdc-f549-474d-8ca9-5a1810fabeb8$''']
 paths = [
-  '''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''',
   '''(?:^|/)\.github/(?:(?:workflows/)?artifacts/safety-score-missing-data-reviewed-ledger\.json|artifacts/safety-score-missing-data-reviewed-ledger/[0-9]{4}\.json)$''',
 ]
 
@@ -247,7 +247,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^(?:34ae6ee1-5f94-4ce9-87e8-c98bcec11762|19d915b4-356f-4abd-a4b2-d331515adc22|79d5fd49-deae-41b4-a809-9e1afaa02f32|7a7a500e-1321-4e9d-8046-46ae8199e244|9bfe7105-c648-406b-b51c-b9c4431bc335)$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 # Reviewed wave-4 public document link: Reservoir's SSC bridge audit. Pin the
 # capability to its citing file.
@@ -257,7 +257,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^168abe3d-0650-454c-bfa5-592b7c08ad83$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 # Wave-4 custody research cites krUSDC's reviewed mint control by its hash-derived
 # control key; its 20-hex digest suffix resembles an API key. Exact value only.
@@ -267,7 +267,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^fe24dc683177afe51d19$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 # Research batch 2 cites Matrixdock's STBT terms PDF (the reviewed capability above,
 # issuer page matrixdock.gitbook.io/.../stbt-terms-and-conditions) from STBT's reserve
@@ -289,7 +289,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 # Incident-lane tests name the reviewed KelpDAO verifier-compromise incident by its
 # incident key (a slug ending in its date); `incidentKey:` trips generic-api-key.
@@ -314,7 +314,7 @@ targetRules = ["gitlab-deploy-token"]
 condition = "AND"
 regexTarget = "match"
 regexes = ['''^(?:gldt\-gold-dao-df16e419ba0|gldt\-gold-dao-8e6db88665b|gldt\-gold-dao-4d85e1c0e1b|gldt\-gold-dao-3892111dfe4|gldt\-launches-as-the-worl)$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 [[allowlists]]
 description = "Reviewed Gold DAO GLDT article slug in operational-resilience evidence is not a GitLab deploy token"
@@ -654,16 +654,15 @@ paths = ['''(?:^|/)worker/src/cron/mint-burn/retention\.ts$''']
 # Safety Score 10.17 incident research (reviewed 2026-10-11). Bridge-control keys
 # end in a 20-hex digest of public route metadata, and review ids embed that key
 # after the asset id, so GLDT's ids open with the GitLab deploy-token prefix.
-# The registry and its generated runtime projection are one-line-per-value or
-# single-line JSON: pin exact spans/digests to those two files only, so any other
-# value on the same line is still scanned.
+# Pin exact spans and digests to the registry, its shards and the generated
+# runtime projection. Other values on the same JSON line remain in scope.
 [[allowlists]]
 description = "Reviewed GLDT bridge-control incident review ids are not GitLab deploy tokens"
 targetRules = ["gitlab-deploy-token"]
 condition = "AND"
 regexTarget = "match"
 regexes = ['''^gldt\-gold-dao-(?:7f073131893|db9cc9d0b6d|fe4353c1cde)$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/incident-(?:reviews-v1|runtime-v1\.generated)\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/incident-(?:reviews-v1|runtime-v1\.generated|reviews/[^/]+)\.json$''']
 
 [[allowlists]]
 description = "Reviewed EUROT and tGBP bridge-control key digests in incident reviews"
@@ -671,7 +670,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^(?:c4d94e69af7b57c052ce|8564a2ec799484aab123)$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/incident-(?:reviews-v1|runtime-v1\.generated)\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/incident-(?:reviews-v1|runtime-v1\.generated|reviews/[^/]+)\.json$''']
 
 # Incident findings and source excerpts quote bridge names, contract labels and
 # transfer amounts right after words the generic rule treats as key names.
@@ -681,7 +680,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^(?:Nomic/Gravity|StargateOFT7753|releasing154\.05452047)$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/incident-reviews-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:incident-reviews-v1\.json|incident-reviews/[^/]+\.json)$''']
 
 # The missing-data ledger lists residual IDRT and wsrUSD bridge-control keys in
 # rationales ("Residual keys: ...", once followed by the sentence period).
@@ -713,6 +712,22 @@ regexTarget = "secret"
 regexes = ['''^CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4$''']
 paths = ['''(?:^|/)worker/src/cron/dex-discovery/__tests__/crawl-soroban-pools\.test\.ts$''']
 
+[[allowlists]]
+description = "Reviewed Saturn Certora and Three Sigma public audit downloads in the sUSDat mechanism shard"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^(?:1249bd80-ea7f-4447-a7f3-ba2b5e21fd9d|923bdc63-98c3-49d7-92cc-f9e7c760d575|27dc0f4e-6882-4188-b46b-6f0b65f8ef9c|a2fe3d9b-b81f-4e23-b40d-0b3aa3178646)$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/mechanism-review-overlays/susdat-saturn\.json$''']
+
+[[allowlists]]
+description = "Cloudflare account drift environment variable name in the script catalog"
+targetRules = ["cloudflare-api-key"]
+condition = "AND"
+regexTarget = "secret"
+regexes = ['''^CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN$''']
+paths = ['''(?:^|/)scripts/lib/script-catalog-manifest\.mjs$''']
+
 # Batch-64 review 2026-10-15: GitBook public download links for Saturn's Certora
 # sUSDat v2 audit and Matrixdock's STBT terms (the latter already allowlisted for
 # the evidence-gap registry above). Pin each capability to only the files that
@@ -725,7 +740,7 @@ regexTarget = "secret"
 regexes = ['''^(?:937d6687-03b4-4c9b-a525-5f180793a6a2|79d5fd49-deae-41b4-a809-9e1afaa02f32)$''']
 paths = [
   '''(?:^|/)shared/data/stablecoins/coins/susdat-saturn\.json$''',
-  '''(?:^|/)shared/data/safety-score-v9/mechanism-review-overlays-v1\.json$''',
+  '''(?:^|/)shared/data/safety-score-v9/(?:mechanism-review-overlays-v1\.json|mechanism-review-overlays/[^/]+\.json)$''',
   '''(?:^|/)data/ai-summaries\.json$''',
 ]
 
@@ -736,7 +751,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "secret"
 regexes = ['''^05daeb147e418c420d59$''']
-paths = ['''(?:^|/)shared/data/safety-score-v9/evidence-gap-classifications-v1\.json$''']
+paths = ['''(?:^|/)shared/data/safety-score-v9/(?:evidence-gap-classifications-v1\.json|evidence-gap-classifications/[^/]+\.json)$''']
 
 # MANTRA's August 20, 2026 chain halt is a reviewed public incident slug used as
 # both the operational-resilience episode and incident key.
