@@ -35,25 +35,19 @@ describe("weekly curation coverage", () => {
     expect(report).toContain("0/0 have an archetype (0.0%)");
     expect(report).toContain("attestorTier: 0/0 (0.0%)");
     expect(report).not.toMatch(/NaN|Infinity|WARN:/);
-    expect(report).toContain("Queue file `agents/annotation-candidates.md` not present");
+    expect(report).toContain("**UNAVAILABLE** — queue file");
   });
 
-  it("reports populated annotation queue health without the retired last-swept line", () => {
-    const report = renderDigest({
-      queue: [
-        "# Annotation Candidates",
-        "",
-        "## 2026-06-15",
-        "- usdc-circle | depeg | Sample event",
-        "- usdt-tether | governance | Another event",
-        "",
-      ].join("\n"),
-    });
-    const queue = report.split("## Annotation queue health")[1].split("## Dated-review expiry lookahead")[0];
-    expect(queue).toContain("Rows pending review: 2");
-    expect(queue).toContain("Oldest dated row: 2026-06-15");
-    expect(queue).not.toContain("Last swept:");
-    expect(queue).not.toContain("(never recorded)");
+  it("flags unverified or stale degraded queues and reads the quarterly ledger", async () => {
+    const { analyzeAnnotationQueue, renderQueueHealth } = await loadDigestModule();
+    expect(renderQueueHealth(analyzeAnnotationQueue("x", [], { generatedAt: null, reason: "r" }, 0))).toContain("**UNKNOWN** — generation unverifiable (r)");
+    const report = renderDigest({ queue: "## 2026-06-15\n- a | depeg | x\n",
+      snapshot: { generatedAt: "2026-06-01T00:00:00Z", collection: { status: "degraded", unresolvedGaps: [{}] } },
+      ledgers: { annotations: { schemaVersion: 1, domain: "annotations", lastQuarterlyReviewAt: "2026-03-01", entries: {} } } });
+    expect(report).toContain("overdue by 32 days");
+    expect(report).toContain("**STALE + DEGRADED** — generation 2026-06-01T00:00:00Z is 30d old");
+    expect(report).toContain("Rows pending review: 1\nOldest dated row: 2026-06-15");
+    expect(report).toContain("- yield: unavailable");
   });
 
   it("rolls up active notice health on UTC days and prints it right after the header", async () => {

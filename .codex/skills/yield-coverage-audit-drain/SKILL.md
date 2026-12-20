@@ -9,20 +9,23 @@ Read `docs/editorial-style.md` before writing; its `technical-evidence` register
 
 ## Trigger And Exclusions
 
-Run after the monthly `yield-coverage-audit`, on a Yield Health coverage alert, or when the weekly curation digest (`scripts/maintenance/weekly-curation-digest.mjs`) lists overdue yield reviews. Every queue item is a lead: verify live source data, local identity, safety and publication gates, and current methodology before changing config. The queue is display-only; classifications live in the scratch note and accepted items become config changes. Never write dispositions or mutate D1 to drain it.
+Run after the monthly `yield-coverage-audit`, on a Yield Health coverage alert, or when the weekly curation digest (`scripts/maintenance/weekly-curation-digest.mjs`) lists overdue yield reviews. Every queue item is a lead: verify live source data, local identity, safety and publication gates, and current methodology before changing config. The queue is display-only; classifications live in the tracked ledger `shared/data/yield/review-ledger.json` and accepted items become config changes. Never write D1 dispositions or mutate D1 to drain it.
 
 ## Mandatory Core
 
 1. Read routed yield docs and scoped instructions, then [Coverage Audit Queue](../../../docs/yield-intelligence-operations.md#coverage-audit-queue) for accounting, suppression, display caps and the accept/dismiss/intentional-gap/watch vocabulary.
-2. Take a read-only snapshot. Use `yieldHealth.coverageAudit` from [Yield Health first checks](../../../docs/runbooks/yield-health.md#first-checks) for initial triage only. For `reportedAt` and due adapter reviews, read the cached report from `worker/` with an already authenticated session:
+2. Take a read-only snapshot. Use `yieldHealth.coverageAudit` from [Yield Health first checks](../../../docs/runbooks/yield-health.md#first-checks) for initial triage only. Save the cached monthly report from `worker/` with an already authenticated session, then replay it against the checkout and today's registry state from the repository root:
 
    ```bash
-   npx wrangler d1 execute stablecoin-db --remote --command "select key, value, updated_at from cache where key = 'yield-coverage-audit';"
+   (cd worker && npx wrangler d1 execute stablecoin-db --remote --json --command "select value from cache where key = 'yield-coverage-audit';") \
+     | jq -er '.[0].results[0].value' > agents/yield-coverage-audit.json
+   npm run audit:coverage -- --domain=yield --replay agents/yield-coverage-audit.json --as-of "$(date -u +%F)" --json
+   npm run digest:curation
    ```
 
    Keep production D1 inspection SELECT-only. If remote D1 is unavailable, use the latest fixture or prior run output and label it.
 3. Record the date, `reportedAt`, the full pre-cap `queueTotals` and their basis (never the bounded samples), `reviewDueAdapters` with its full count, and whether evidence is production, local or fixture-derived.
-4. Report a production zero and stop only when the current cached report shows both `queueTotals.totalItemCount` and `lifecycleReviewDueCount` equal to zero. Include the source and date. If either count is unavailable, report the gap.
+4. The work set is the union of the cached pre-cap queue, its `reviewDueAdapters`, the replay's uncapped `staleVenueRiskScores`, and every expired yield row (venue-risk, dependency-concentration, opportunity-exclusion and adapter-lifecycle registries) in the digest's dated-review lookahead. A month-old cached zero misses reviews that expired since; drop only `nowReviewed` venues the checkout already resolves. Report a production zero and stop only when every component is zero and `queueTotals` is present. A null `queueTotals` is unknown, never zero. When `truncatedItemCount` is above zero the cached rows are a sample: drain them and report the truncated remainder as undrained, never a stop.
 
 Hard stops:
 
@@ -31,6 +34,10 @@ Hard stops:
 - Do not scrape product pages without a confirmed durable machine-readable source.
 - Do not force coverage around a publication, safety or benchmark guard without written rationale.
 - Do not bump a `reviewedAt` or `nextReviewAt` without a new review.
+
+## Review Ledger
+
+Record each classified item under its queue `id` (stale venue or dependency reviews outside the cached queue as `stale-venue-risk-score:<protocol>`, matching the detector; other registry rows as `exclusion:<id>` or `lifecycle:<adapter>`) in `shared/data/yield/review-ledger.json`, keys sorted (`ReviewLedgerSchema` in `shared/types/review-ledgers.ts`). Map accept to `promoted` once the config change lands, dismiss and intentional gap to `dismissed` (name the gap in `reason`), and watch or defer to `watched` or `deferred` with the required `trigger`. Before re-triaging, read the ledger: a closed entry reopens only on changed evidence or its trigger. `npm run digest:curation` validates the ledger.
 
 ## Branch Reads And Actions
 
@@ -52,4 +59,4 @@ Publish through `pharos-release-runner` when requested. After the deploy, prove 
 
 ## Completion Evidence
 
-Report the snapshot source and date, pre-cap totals, promotions by config file, rejections and deferrals each with its next trigger, lifecycle and exclusion reviews updated, checks run, and remaining queue-health risk.
+Report the snapshot source and date, pre-cap totals, the replay and digest additions to the work set, promotions by config file, rejections and deferrals each with its next trigger and ledger entry, lifecycle and exclusion reviews updated, any truncated remainder, checks run, and remaining queue-health risk.

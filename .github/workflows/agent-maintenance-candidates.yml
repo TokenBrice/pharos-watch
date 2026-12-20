@@ -33,11 +33,18 @@ jobs:
           mkdir -p agents
           npm run candidates:annotations 2>&1 | tee agents/annotation-command.log
           annotation_status=${PIPESTATUS[0]}
+          # Partial tape collection exits 0 with the rows it did collect; the
+          # snapshot's collection block is the authority for a clean window.
+          annotation_collection=unavailable
+          if [ -f agents/annotation-candidates.json ]; then
+            annotation_collection=$(jq -r '.collection.status // "unknown"' agents/annotation-candidates.json 2>/dev/null) || annotation_collection=invalid
+          fi
           npm run candidates:ai-summaries 2>&1 | tee agents/ai-summary-command.log
           summary_status=${PIPESTATUS[0]}
           npm run digest:curation -- --write 2>&1 | tee agents/curation-digest-command.log
           digest_status=${PIPESTATUS[0]}
           echo "annotation_status=$annotation_status" >> "$GITHUB_OUTPUT"
+          echo "annotation_collection=$annotation_collection" >> "$GITHUB_OUTPUT"
           echo "summary_status=$summary_status" >> "$GITHUB_OUTPUT"
           echo "digest_status=$digest_status" >> "$GITHUB_OUTPUT"
       - name: Retain complete review snapshots
@@ -61,6 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ANNOTATION_STATUS: ${{ steps.generate.outputs.annotation_status }}
+          ANNOTATION_COLLECTION: ${{ steps.generate.outputs.annotation_collection }}
           DIGEST_STATUS: ${{ steps.generate.outputs.digest_status }}
           SUMMARY_STATUS: ${{ steps.generate.outputs.summary_status }}
           SNAPSHOT_URL: ${{ steps.snapshots.outputs.artifact-url }}
@@ -76,9 +84,18 @@ jobs:
             echo "Generated from commit \`${GITHUB_SHA}\` on $(date -u +%F). These are review queues only; no product data was changed."
             echo
             echo "Command status: annotations=${ANNOTATION_STATUS}, AI summaries=${SUMMARY_STATUS}, curation digest=${DIGEST_STATUS}."
+            echo "Annotation collection: ${ANNOTATION_COLLECTION}."
             echo
+            if [ "$ANNOTATION_COLLECTION" != complete ]; then
+              echo "## Annotation collection ${ANNOTATION_COLLECTION}"
+              echo "Collected rows are preserved below, but the queue is not the full backlog: every unresolved window or missing source is unreviewed coverage."
+              echo '```text'
+              jq -r '((.collection.unresolvedGaps // [])[] | "unresolved window: \(.source) \(.since) through \(.until); \(.pages) page(s); \(.note // "no note")"), ((.collection.missingSources // [])[] | "missing source: \(.)")' agents/annotation-candidates.json 2>/dev/null || echo "Snapshot unavailable."
+              echo '```'
+              echo
+            fi
             echo "Full downloadable queues, source coverage, digest, and logs: ${SNAPSHOT_URL:-artifact upload unavailable}. Retained for 90 days; the excerpts below are not the backlog."
-            echo "Snapshot upload: ${SNAPSHOT_STATUS}. Replay retained annotation snapshots using the annotations-refresh skill before reviewing; preserve reviewer decisions and deferred rows locally across reviews."
+            echo "Snapshot upload: ${SNAPSHOT_STATUS}. Replay retained annotation snapshots using the annotations-refresh skill before reviewing; record reviewer decisions in the tracked shared/data/annotations/review-ledger.json."
             echo "Run history: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/agent-maintenance-candidates.yml"
             echo
             echo "## Curation digest"
@@ -129,7 +146,14 @@ jobs:
           # 08-17) while PHAROS_API_KEY was missing, so the only signal was
           # buried in an issue nobody had reason to reopen. The issue is
           # written first, so a red run still leaves the diagnosis behind.
+          failed=0
           if [ "$ANNOTATION_STATUS" != 0 ] || [ "$SUMMARY_STATUS" != 0 ] || [ "$DIGEST_STATUS" != 0 ]; then
             echo "::error title=Candidate generation incomplete::See the maintenance issue for command status and available output."
-            exit 1
+            failed=1
           fi
+          # A degraded collection is a partial queue, never a clean green one.
+          if [ "$ANNOTATION_COLLECTION" != complete ]; then
+            echo "::error title=Annotation collection ${ANNOTATION_COLLECTION}::Collected rows were published; unresolved source windows are listed in the maintenance issue."
+            failed=1
+          fi
+          exit "$failed"

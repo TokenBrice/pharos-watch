@@ -10,7 +10,8 @@
  *   3. mechanismArchetype coverage in the top-segment cohort
  *   4. proofOfReserves.attestorTier coverage (independent-audit cohort)
  *   5. AI summary staleness (>180 days for active coins)
- *   6. Chart annotation queue health
+ *   6. Annotation queue health (generation freshness and collection status)
+ *      and the tracked editorial/yield review ledgers
  *   7. Dated-review expiry lookahead (14 days, across all dated registries)
  *
  * Pure stdout by default. With --write the digest is also archived to
@@ -25,6 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, resolve } from "node:path";
 import { resolveChainMaturityAdmissionsAt } from "../../shared/data/safety-score-v9/chain-maturity-reviews-v1.ts";
 import { isValidIsoDateOnly, parseIsoDateOrUtcInstantSec } from "../../shared/types/date-primitives.ts";
+import { REVIEW_LEDGER_STATUSES, parseReviewLedger } from "../../shared/types/review-ledgers.ts";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "../../shared/lib/redemption-backstop-configs/index.ts";
 import { PHYSICAL_TO_USD_EXIT_POLICY } from "../../shared/lib/exit-route-scoring.ts";
 import { NOTICE_STALE_DAYS } from "../../shared/lib/coin-state.ts";
@@ -60,6 +62,11 @@ const COINS_FILE = resolve(ROOT, "shared/data/stablecoins/coins.generated.json")
 const SUMMARIES_FILE = resolve(ROOT, "data/ai-summaries.json");
 const BASELINE_FILE = resolve(ROOT, "scripts/lib/curation-baseline-caps.json");
 const CANDIDATES_FILE = resolve(ROOT, "agents/annotation-candidates.md");
+const CANDIDATES_SNAPSHOT_FILE = resolve(ROOT, "agents/annotation-candidates.json");
+const REVIEW_LEDGER_FILES = {
+  annotations: "shared/data/annotations/review-ledger.json",
+  yield: "shared/data/yield/review-ledger.json",
+};
 const CURATED_ANNOTATIONS_DIR = resolve(ROOT, "shared/data/annotations/coins");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,6 +75,9 @@ const QUEUE_WARN_ROW_THRESHOLD = 30;
 const QUEUE_WARN_AGE_DAYS = 60;
 const ANNOTATION_STALE_YEARS = 2;
 const QUARTERLY_HAND_CHECK_DAYS = 90;
+// The producer runs weekly (Monday cron in agent-maintenance-candidates.yml);
+// one extra day absorbs a late run before the queue counts as stale.
+const QUEUE_FRESHNESS_BUDGET_DAYS = 8;
 export const EXPIRY_LOOKAHEAD_DAYS = 14;
 // Per-bucket bullet cap so a staleness wave cannot push later digest sections
 // past the workflow's 180-line excerpt.
@@ -222,7 +232,31 @@ function readCuratedAnnotationTimestamps() {
   return timestamps;
 }
 
-function analyzeAnnotationQueue(queueText, curatedTimestamps) {
+/**
+ * Generation stamp and collection status of the gitignored queue snapshot.
+ * Freshness is never inferred from the markdown or a file mtime.
+ */
+export function readQueueGeneration(path = CANDIDATES_SNAPSHOT_FILE) {
+  if (!existsSync(path)) return { generatedAt: null, reason: "`agents/annotation-candidates.json` missing" };
+  let snapshot;
+  try {
+    snapshot = readJson(path);
+  } catch {
+    return { generatedAt: null, reason: "`agents/annotation-candidates.json` is not valid JSON" };
+  }
+  const generatedAtMs = typeof snapshot?.generatedAt === "string" ? Date.parse(snapshot.generatedAt) : Number.NaN;
+  if (!Number.isFinite(generatedAtMs)) return { generatedAt: null, reason: "snapshot generatedAt missing or invalid" };
+  const collection = snapshot.collection;
+  return {
+    generatedAt: snapshot.generatedAt,
+    generatedAtMs,
+    collection: collection?.status === "complete" || collection?.status === "degraded" ? collection.status : "unknown",
+    unresolvedWindows: Array.isArray(collection?.unresolvedGaps) ? collection.unresolvedGaps.length : null,
+    missingSources: Array.isArray(collection?.missingSources) ? collection.missingSources.length : null,
+  };
+}
+
+export function analyzeAnnotationQueue(queueText, curatedTimestamps, generation, nowMs = Date.now()) {
   const lines = queueText.split(/\r?\n/);
   let rowCount = 0;
   let oldestDate = null;
@@ -241,7 +275,7 @@ function analyzeAnnotationQueue(queueText, curatedTimestamps) {
   }
 
   const ts = curatedTimestamps;
-  const cutoffMs = Date.now() - ANNOTATION_STALE_YEARS * 365.25 * 24 * 60 * 60 * 1000;
+  const cutoffMs = nowMs - ANNOTATION_STALE_YEARS * 365.25 * 24 * 60 * 60 * 1000;
   let staleCount = 0;
   for (const value of ts) if (value < cutoffMs) staleCount += 1;
 
@@ -256,8 +290,31 @@ function analyzeAnnotationQueue(queueText, curatedTimestamps) {
     }
   }
 
+  // A queue is OK only when its generation is fresh and every source window
+  // was collected; otherwise its counts describe an unverified generation.
+  const problems = [];
+  const ageDays = generation.generatedAt ? Math.floor((nowMs - generation.generatedAtMs) / DAY_MS) : null;
+  if (!generation.generatedAt) {
+    problems.push({ label: "UNKNOWN", detail: `generation unverifiable (${generation.reason})` });
+  } else if (ageDays > QUEUE_FRESHNESS_BUDGET_DAYS) {
+    problems.push({ label: "STALE", detail: `generation ${generation.generatedAt} is ${ageDays}d old (>${QUEUE_FRESHNESS_BUDGET_DAYS}d budget)` });
+  }
+  if (generation.generatedAt && generation.collection === "degraded") {
+    problems.push({
+      label: "DEGRADED",
+      detail: `collection degraded (${generation.unresolvedWindows ?? "unknown"} unresolved window(s), ` +
+        `${generation.missingSources ?? "unknown"} missing source(s)); missing pages are unreviewed coverage`,
+    });
+  } else if (generation.generatedAt && generation.collection === "unknown") {
+    problems.push({ label: "UNKNOWN", detail: "collection status not recorded in the snapshot" });
+  }
+
   return {
     queuePresent: queueText.length > 0,
+    generatedAt: generation.generatedAt,
+    ageDays,
+    collection: generation.collection ?? "unknown",
+    problems,
     rowCount,
     oldestDate,
     annotationCount: ts.length,
@@ -272,11 +329,14 @@ function joinList(items, limit = 12) {
   return `${items.slice(0, limit).join(", ")}, +${items.length - limit} more`;
 }
 
-function renderHeader(quarterlyDueIn) {
-  const dueLine =
-    quarterlyDueIn <= 0
-      ? `**Quarterly hand-check overdue by ${Math.abs(quarterlyDueIn)} days.**`
-      : `Quarterly hand-check due in ~${quarterlyDueIn} days.`;
+function renderHeader(quarterly) {
+  const dueLine = quarterly.dueIn === null
+    ? `Quarterly hand-check: last review ${quarterly.state} — ${quarterly.state === "unavailable"
+      ? `\`${REVIEW_LEDGER_FILES.annotations}\` is missing`
+      : "record it with `npm run candidates:annotations -- --record-quarterly-review`"}.`
+    : quarterly.dueIn <= 0
+      ? `**Quarterly hand-check overdue by ${Math.abs(quarterly.dueIn)} days** (last review ${quarterly.lastReviewAt}).`
+      : `Quarterly hand-check due in ~${quarterly.dueIn} days (last review ${quarterly.lastReviewAt}).`;
   return [
     `# Curation digest — ${todayIso()}`,
     "",
@@ -356,14 +416,20 @@ function renderSummary(report) {
   return lines.join("\n");
 }
 
-function renderQueueHealth(report) {
+export function renderQueueHealth(report) {
   const lines = [`## Annotation queue health`, ""];
   if (!report.queuePresent) {
     lines.push(
-      "Queue file `agents/annotation-candidates.md` not present. Run `npm run candidates:annotations` to seed it.",
+      "Status: **UNAVAILABLE** — queue file `agents/annotation-candidates.md` not present. Run `npm run candidates:annotations` to seed it.",
     );
     lines.push("");
     return lines.join("\n");
+  }
+  if (report.problems.length === 0) {
+    lines.push(`Status: **OK** — generation ${report.generatedAt}, ${report.ageDays}d old (budget ${QUEUE_FRESHNESS_BUDGET_DAYS}d); collection complete.`);
+  } else {
+    const labels = [...new Set(report.problems.map((problem) => problem.label))].join(" + ");
+    lines.push(`Status: **${labels}** — ${report.problems.map((problem) => problem.detail).join("; ")}. Counts below describe that generation.`);
   }
   lines.push(`Rows pending review: ${report.rowCount}`);
   lines.push(`Oldest dated row: ${report.oldestDate ?? "(none)"}`);
@@ -678,16 +744,40 @@ export function renderNoticeHealth(report) {
   return lines.join("\n");
 }
 
-function quarterlyDueIn(curatedTimestamps) {
-  // Anchor to the digest file's mtime is unreliable across machines; instead
-  // we anchor to the most recent date inserted into the curated JSON assets. The
-  // hand-check is a calendar reminder — "review top-50-by-mcap coins for
-  // annotations older than 24 months every ~90 days".
-  const ts = curatedTimestamps;
-  if (ts.length === 0) return QUARTERLY_HAND_CHECK_DAYS;
-  const latest = Math.max(...ts);
-  const elapsed = Math.round((Date.now() - latest) / (1000 * 60 * 60 * 24));
-  return QUARTERLY_HAND_CHECK_DAYS - elapsed;
+/** Tracked ledgers by domain; a missing file is unavailable and an invalid one throws. */
+function readReviewLedgers() {
+  return Object.fromEntries(Object.entries(REVIEW_LEDGER_FILES).map(([domain, path]) => {
+    const absolute = resolve(ROOT, path);
+    return [domain, existsSync(absolute) ? parseReviewLedger(readJson(absolute), domain) : null];
+  }));
+}
+
+/**
+ * The quarterly hand-check ("review top-50-by-mcap coins for annotations
+ * older than 24 months every ~90 days") is anchored only to the reviewer-
+ * recorded `lastQuarterlyReviewAt`. New annotation events are not reviews.
+ */
+export function quarterlyDueIn(ledger, nowMs = Date.now()) {
+  if (!ledger) return { state: "unavailable", dueIn: null, lastReviewAt: null };
+  if (ledger.lastQuarterlyReviewAt === null) return { state: "unknown", dueIn: null, lastReviewAt: null };
+  const elapsed = Math.floor((nowMs - parseIsoDateOrUtcInstantSec(ledger.lastQuarterlyReviewAt) * 1000) / DAY_MS);
+  return { state: "recorded", dueIn: QUARTERLY_HAND_CHECK_DAYS - elapsed, lastReviewAt: ledger.lastQuarterlyReviewAt };
+}
+
+export function renderReviewLedgers(ledgers) {
+  const lines = ["## Review ledgers", ""];
+  for (const [domain, path] of Object.entries(REVIEW_LEDGER_FILES)) {
+    const ledger = ledgers[domain];
+    if (!ledger) {
+      lines.push(`- ${domain}: unavailable (\`${path}\` missing)`);
+      continue;
+    }
+    const entries = Object.values(ledger.entries);
+    const counts = REVIEW_LEDGER_STATUSES.map((status) => `${status} ${entries.filter((entry) => entry.status === status).length}`);
+    lines.push(`- ${domain}: ${entries.length} decisions (${counts.join(", ")}); last quarterly review ${ledger.lastQuarterlyReviewAt ?? "unknown"}.`);
+  }
+  lines.push("");
+  return lines.join("\n");
 }
 
 function main() {
@@ -698,24 +788,26 @@ function main() {
   const baseline = readJson(BASELINE_FILE);
   const queueText = readTextOrEmpty(CANDIDATES_FILE);
   const curatedTimestamps = readCuratedAnnotationTimestamps();
+  const ledgers = readReviewLedgers();
 
   const oneLiner = analyzeOneLiner(coins);
   const archetype = analyzeArchetype(coins, baseline);
   const attestor = analyzeAttestorTier(coins);
   const summary = analyzeSummaryStaleness(coins, summaries);
-  const queue = analyzeAnnotationQueue(queueText, curatedTimestamps);
+  const queue = analyzeAnnotationQueue(queueText, curatedTimestamps, readQueueGeneration());
   const expiries = collectDatedReviewExpiries(Date.now(), EXPIRY_LOOKAHEAD_DAYS, coins);
-  const dueIn = quarterlyDueIn(curatedTimestamps);
+  const quarterly = quarterlyDueIn(ledgers.annotations);
   const noticeHealth = analyzeNoticeHealth(coins);
 
   const out = [
-    renderHeader(dueIn),
+    renderHeader(quarterly),
     renderNoticeHealth(noticeHealth),
     renderOneLiner(oneLiner),
     renderArchetype(archetype),
     renderAttestor(attestor),
     renderSummary(summary),
     renderQueueHealth(queue),
+    renderReviewLedgers(ledgers),
     renderDatedReviewExpiries(expiries),
   ].join("\n");
 
