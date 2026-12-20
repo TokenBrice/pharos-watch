@@ -1,9 +1,8 @@
 import { lapsedBridgeReviewFloor, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { DEPEG_SEVERITY_BPS } from "@shared/lib/depeg-config";
 import { V9_PROVISIONAL_UNKNOWN_WEIGHT_THRESHOLD } from "@shared/types/safety-score-v9-public";
-import { MethodologyDetails, MethodologyFacts, MethodologyFormula } from "../../methodology-shared";
-import { SafetyScoresDimensionDetails } from "./safety-scores-dimension-details";
-import { SafetyScoresScoringDetails } from "./safety-scores-scoring-details";
+import Link from "next/link";
+import { METHODOLOGY_LINK_CLASS, MethodologyDetails, MethodologyFacts, MethodologyFormula } from "../../methodology-shared";
 
 export function SafetyScoresTechnicalDetails() {
   const { releaseVersion, semantic } = V9_CANDIDATE_POLICY_V1.policy;
@@ -133,10 +132,11 @@ export function SafetyScoresTechnicalDetails() {
           </p>
         </div>
       </MethodologyDetails>
-      <MethodologyDetails summary="Historical V8.17 methodology: dimensions, formulas, thresholds, and caveats">
-        <SafetyScoresScoringDetails />
-        <SafetyScoresDimensionDetails />
-      </MethodologyDetails>
+      <p className="text-xs text-muted-foreground" data-testid="safety-scores-retired-models">
+        Retired scoring models, including the V8.17 dimensions, weights and grade bands, are kept in the{" "}
+        <Link href="/methodology/scoring-changelog/" className={METHODOLOGY_LINK_CLASS}>Safety Score changelog</Link>
+        {" "}(<Link href="/methodology/scoring-changelog/archive/v8/#scoring-v8-17" className={METHODOLOGY_LINK_CLASS}>V8 release history</Link>).
+      </p>
     </>
   );
 }

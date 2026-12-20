@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SafetyScoresTechnicalDetails } from "./safety-scores-technical-details";
 
 const CURRENT_SUMMARY = "Current Safety Score technical contract";
-const HISTORICAL_SUMMARY = "Historical V8.17 methodology: dimensions, formulas, thresholds, and caveats";
+const HISTORICAL_SUMMARY = "Retired scoring models, including the V8.17";
 
 function disclosure(html: string, summary: string, nextSummary?: string): string {
   const start = html.indexOf(summary);
@@ -28,6 +28,10 @@ describe("SafetyScoresTechnicalDetails", () => {
       expect(current).toContain(phrase);
       expect(historical).not.toContain(phrase);
     }
+    // Retired models link to the structured changelog instead of re-rendering V8.17 prose.
+    expect(historical).toMatch(/href="\/methodology\/scoring-changelog\/?"/);
+    expect(historical).toMatch(/href="\/methodology\/scoring-changelog\/archive\/v8\/?#scoring-v8-17"/);
+    expect(html).not.toContain("V8.17 Decentralization Scoring");
   });
 
   it("keeps the aggregation formula and facts grid out of the moved Grade stability block", () => {
