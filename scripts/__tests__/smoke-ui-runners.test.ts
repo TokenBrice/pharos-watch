@@ -544,12 +544,21 @@ describe("assertNonceProtectedHtml", () => {
     });
     expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/"]);
     let detailHits = 0;
+    let notFoundHits = 0;
     await verifyPagesDeploymentNonces(origin, async (url) => {
       const path = new URL(String(url)).pathname;
+      if (path === "/404" && ++notFoundHits === 1) return new Response(good, { headers: { "content-security-policy": "script-src 'self'", "content-type": "text/html" }, status: 404 });
       if (path === "/stablecoin/usdt-tether/" && ++detailHits === 1) return new Response("not ready", { status: 404 });
       return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
     }, { attempts: 2, delayMs: 0, sleepImpl: async () => {} });
-    expect(detailHits).toBe(2);
+    expect([notFoundHits, detailHits]).toEqual([2, 2]);
+    let unsafeHits = 0;
+    await expect(verifyPagesDeploymentNonces(origin, async () => {
+      unsafeHits += 1;
+      return new Response(good, { headers: { "content-security-policy": "script-src 'self' 'unsafe-inline'", "content-type": "text/html" }, status: 200 });
+    }, { attempts: 3, delayMs: 0, sleepImpl: async () => {} })).rejects.toThrow("unsafe inline");
+    expect(unsafeHits).toBe(1);
+    await expect(verifyPagesDeploymentNonces(origin, async () => new Response(good, { headers }), { attempts: 0 })).rejects.toThrow("positive integer attempts");
     await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
   });
   it.each([
