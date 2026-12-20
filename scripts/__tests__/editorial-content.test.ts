@@ -69,6 +69,9 @@ describe("authored editorial JSON", () => {
       "shared/data/stablecoins/coins/advisory.json": notices("T", "Delve into the landscape.", "active"),
       "shared/data/stablecoins/coins/frozen.json": notices("Paused — act now", "Redeem — soon.", "frozen"),
       "shared/data/stablecoins/coins/bad.json": "{",
+      "shared/data/stablecoins/coins/long.json": JSON.stringify({
+        notices: [{ title: "t".repeat(81), message: "m".repeat(501) }, {}, {}, {}],
+      }),
       "public/datasets/stablecoin-cemetery.json": "{\"rows\":[]}",
       "shared/lib/methodology-versions/registry.ts": "export {};",
       "shared/lib/methodology-versions/depeg-resolver.ts": "export {};",
@@ -95,7 +98,8 @@ describe("authored editorial JSON", () => {
       expect(issues.some((issue) => issue.includes("ignored"))).toBe(false);
       const coinIssues = issues.filter((issue) => issue.startsWith("shared/data/stablecoins/"));
       expect(coinIssues.filter((issue) => issue.startsWith("shared/data/stablecoins/coins/bad.json: SyntaxError"))).toHaveLength(1);
-      expect(coinIssues.filter((issue) => !issue.includes("bad.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
+      expect(coinIssues.filter((issue) => issue.includes("long.json"))).toHaveLength(3);
+      expect(coinIssues.filter((issue) => !issue.includes("bad.json") && !issue.includes("long.json"))).toEqual(["title", "message"].map((field) => `shared/data/stablecoins/coins/hard.json:notices[0].${field} [no-clause-dash] —`));
     });
   });
 

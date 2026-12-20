@@ -1,3 +1,4 @@
+import { reportViolations, sourceViolation } from "../lib/report-violations.mts";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -11,7 +12,7 @@ import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/edi
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectSourceFiles } from "../lib/source-files.mts";
 
-const USAGE = "Usage: npm run check:editorial-content\nValidate authored JSON content, registry membership, metadata, ADR-3, internal references, and active coin-notice prose.";
+const USAGE = "Usage: npm run check:editorial-content -- [--json]\nValidate authored JSON content, registry membership, metadata, ADR-3, internal references, and active coin-notice prose.";
 
 function registeredJsonFiles(repoRoot: string, owners: readonly string[]): Set<string> {
   const registered = new Set<string>();
@@ -125,10 +126,16 @@ function coinNoticeEditorialIssues(repoRoot: string, coinFiles: readonly string[
     try { coin = JSON.parse(readFileSync(join(repoRoot, "shared/data/stablecoins/coins", file), "utf8")); }
     catch (error) { issues.push(`shared/data/stablecoins/coins/${file}: ${String(error)}`); continue; }
     if (coin == null || (coin.status != null && coin.status !== "active") || !Array.isArray(coin.notices)) continue;
+    const path = `shared/data/stablecoins/coins/${file}`;
+    if (coin.notices.length > 3) issues.push(`${path}: [notice-count] At most 3 active notices per coin`);
     for (const [index, notice] of (coin.notices as (Record<string, unknown> | null)[]).entries()) {
       for (const field of ["title", "message"] as const) {
         const text = notice?.[field];
         if (typeof text !== "string") continue;
+        // One legacy incident narrative exceeds the ordinary message budget.
+        const legacy = file === "bnbusd-sigma-money.json" && index === 0;
+        const limit = field === "title" ? 80 : legacy ? 764 : 500;
+        if (text.length > limit) issues.push(`${path}:notices[${index}].${field} [notice-length] Limit is ${limit} characters`);
         for (const finding of scanEditorialText(text, { register: "notice", field })) {
           if (finding.severity === "hard") issues.push(`shared/data/stablecoins/coins/${file}:notices[${index}].${field} [${finding.ruleId}] ${finding.excerpt}`);
         }
@@ -221,9 +228,12 @@ export function checkEditorialContent(repoRoot = process.cwd()): string[] {
 }
 
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const issues = checkEditorialContent();
-  if (issues.length) throw new Error(`Editorial content validation failed:\n${issues.join("\n")}`);
-  console.log("Editorial JSON metadata, registry membership, ADR-3, internal references, and active coin-notice prose validated.");
+  process.exitCode = reportViolations({
+    guard: "editorial-content", json: values.json === true,
+    violations: issues.map((issue) => sourceViolation(issue.match(/\[([a-z-]+)\]/)?.[1] ?? "editorial-content", issue, "scripts/ci/check-editorial-content.ts")),
+    summary: issues.length ? undefined : "Editorial JSON metadata, registry membership, ADR-3, internal references, and active coin-notice prose validated.",
+  });
 }, { label: "check:editorial-content", usage: USAGE });
