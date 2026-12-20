@@ -56,8 +56,11 @@ export function joinIncidentEvidence(deliveries, children, deployments, publicat
     const fullyIdentified = [...childInvocations, ...childVersions].every((value) => typeof value === "string" && value.trim().length > 0);
     const invocationIds = new Set(childInvocations);
     const versions = new Set(childVersions);
-    const matchedDeployment = deployments.filter((deployment) => deployment.scriptName === delivery.scriptName && deployment.versions?.some((version) => versions.has(version.id)));
-    const joined = fullyIdentified && peers.length === 1 && scheduleKeys.length === 1 && invocationIds.size === 1 && versions.size === 1 && matchedDeployment.length === 1;
+    const matchedDeployment = deployments.filter((deployment) => deployment.scriptName === delivery.scriptName && Array.isArray(deployment.versions)
+      && deployment.versions.some((version) => versions.has(version?.version_id)));
+    const joined = fullyIdentified && peers.length === 1 && scheduleKeys.length === 1 && invocationIds.size === 1 && versions.size === 1
+      && matchedDeployment.length === 1 && typeof matchedDeployment[0].id === "string" && matchedDeployment[0].id.trim().length > 0
+      && matchedDeployment[0].versions.length === 1 && matchedDeployment[0].versions[0].percentage === 100;
     return { ...delivery, join: joined ? "singleton-version-match" : "unattributed", reason: joined ? null : "missing-or-ambiguous-identity",
       deployment: joined ? matchedDeployment[0].id : null, invocationId: joined ? [...invocationIds][0] : null,
       children: joined ? candidates : [],
@@ -128,7 +131,7 @@ export async function captureWorkerIncidentBundle(args, { env = process.env, now
       const body = await response.json();
       if (body.success !== true || !Array.isArray(body.result?.deployments)) throw new Error();
       const rows = body.result.deployments.slice(0, 100).map((row) => ({ ...pick(row, ["id", "created_on"]), scriptName,
-        versions: (row.versions ?? []).map((version) => pick(version, ["id", "percentage"])) }));
+        versions: (row.versions ?? []).map((version) => pick(version, ["version_id", "percentage"])) }));
       sources[`deployments:${scriptName}`] = label(rows, "recent-inventory-not-full-window"); deployments.push(...rows);
     } catch { sources[`deployments:${scriptName}`] = label([], "deployment-inventory-unavailable"); collectionFailed = true; }
   }

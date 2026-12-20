@@ -457,6 +457,31 @@ export function assertMatchingFixedInput(
       "--assert-monotone requires pipeline.evaluatedSet.assets on both replay artifacts",
     );
   }
+  const coverage = (assets: unknown[], pipeline: Record<string, unknown> | null) => {
+    const ids = new Set(assets.map((asset) => {
+      const row = readRecord(asset);
+      const id = asString(row?.assetId);
+      if (!id || id.trim() !== id || !readRecord(row?.trace) || !readRecord(readRecord(row?.scoreInput)?.pillars)) {
+        throw new CliUsageError("--assert-monotone requires an asset ID, score input and trace for every evaluation");
+      }
+      return id;
+    }));
+    const cards = asArray(readRecord(pipeline?.candidate)?.cards);
+    const expected = readRecord(pipeline?.fixedInput)?.activeAssetIds;
+    const matches = (values: unknown[]) => values.length === ids.size && new Set(values).size === ids.size &&
+      values.every((id) => typeof id === "string" && ids.has(id));
+    if (!ids.size || ids.size !== assets.length ||
+        !matches(cards.map((card) => readRecord(card)?.id)) ||
+        (expected !== undefined && (!Array.isArray(expected) || !matches(expected)))) {
+      throw new CliUsageError("--assert-monotone requires non-empty, unique evaluations for every candidate and fixed-input asset");
+    }
+    return ids;
+  };
+  const beforeIds = coverage(beforeAssets, beforePipeline);
+  const afterIds = coverage(afterAssets, afterPipeline);
+  if (beforeIds.size !== afterIds.size || [...beforeIds].some((id) => !afterIds.has(id))) {
+    throw new CliUsageError("--assert-monotone requires matching evaluated asset IDs on both replay artifacts");
+  }
   return { baseInputGenerationId: beforeGen, clockSec: beforeClock };
 }
 
@@ -739,7 +764,7 @@ export function detectMonotonicityViolations(
     if (row && id) afterFactById.set(id, row);
   }
 
-  const assetIds = [...afterEvalById.keys()].filter((id) => beforeEvalById.has(id)).sort();
+  const assetIds = [...afterEvalById.keys()].sort();
   const violationsById = new Map<string, MonotonicityViolation>();
   const risingAssets = new Map<
     string,

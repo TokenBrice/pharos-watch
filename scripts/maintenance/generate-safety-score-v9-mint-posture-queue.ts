@@ -1,5 +1,8 @@
 import { resolveV9PublicWitnessTexts, type V9PublicWitnessTextTable } from "@shared/types/safety-score-v9-public-witness-texts";
 import { findV9NativeMintComponent } from "@shared/lib/safety-score-v9/control-component-keys";
+import { z } from "zod";
+import { SafetyScoreV9CurrentResponseSchema } from "@shared/types/safety-score-v9-publication-response";
+import { ReportCardsV9CurrentResponseSchema } from "@shared/types/report-cards-v9-current";
 import { readFileSync } from "node:fs";
 import {
   buildV9CuratedMintPostureQueue,
@@ -31,7 +34,7 @@ disagree with a derived posture that does not exist.
 Options:
   --replay <path>    V9 replay artifact or publication payload with cards (required)
   --output <path>    Strict curated-mint-posture queue JSON (required)
-  --require-clear    Exit nonzero after writing when disagreements remain
+  --require-clear    Require valid rated coverage, then fail if disagreements remain
   -h, --help         Show this help`;
 
 export interface V9MintPostureQueueIo {
@@ -50,6 +53,27 @@ interface PublishedCard extends V9PublicWitnessTextTable {
   id?: unknown;
   ratingStatus?: V9RatingStatus;
   breakdowns?: { control?: { components?: { key?: string; kind: string; posture?: unknown }[] } | null } | null;
+}
+
+const publication = z.union([SafetyScoreV9CurrentResponseSchema, ReportCardsV9CurrentResponseSchema]);
+const queueInput = z.union([
+  publication,
+  z.object({ data: publication }).strict().transform(({ data }) => data),
+  z.object({
+    kind: z.literal("safety-score-v9-candidate-replay"),
+    schemaVersion: z.literal(1),
+    lifecycle: z.literal("active"),
+    pipeline: z.object({ candidate: SafetyScoreV9CurrentResponseSchema }),
+  }).transform(({ pipeline }) => pipeline.candidate),
+]);
+
+function readRequiredCoverage(artifact: unknown): PublishedCard[] {
+  const result = queueInput.safeParse(artifact);
+  assertCliUsage(result.success, "--require-clear requires a valid V9 publication or candidate replay with complete, unique cards");
+  const { cards } = result.data;
+  assertCliUsage(cards.every(({ id }) => id.trim() === id), "--require-clear requires canonical card IDs");
+  assertCliUsage(cards.some((card) => card.ratingStatus === "rated"), "--require-clear requires non-empty rated coverage");
+  return cards;
 }
 
 /** Cards live under the replay pipeline or directly on a publication payload. */
@@ -96,7 +120,9 @@ export function runV9MintPostureQueueCli(
   const replayPath = requireCliString(values.replay, "--replay");
   const outputPath = requireCliString(values.output, "--output");
 
-  const queue = buildV9MintPostureQueueFromCards(readV9PublishedCards(io.readJson(replayPath)));
+  const artifact = io.readJson(replayPath);
+  const cards = values["require-clear"] === true ? readRequiredCoverage(artifact) : readV9PublishedCards(artifact);
+  const queue = buildV9MintPostureQueueFromCards(cards);
   io.writeText(outputPath, `${JSON.stringify(queue, null, 2)}\n`);
   io.stdout.write(
     `Curated mint-posture queue: ${queue.entries.length} disagreement(s) across ${queue.reviewedAssetCount} asset(s); ` +

@@ -45,7 +45,7 @@ describe("21-day incident evidence", () => {
   const delivery = { scriptName: "stablecoin-api", cron: "0 * * * *", scheduledDatetime: "2026-10-18T00:00:00Z" };
   const child = { job: "job", schedule_key: "lane", slot_started_at: Date.parse(delivery.scheduledDatetime) / 1000,
     invocation_id: "invocation", worker_version: "version", output_published_at: 100 };
-  const deployment = { scriptName: delivery.scriptName, id: "deploy", versions: [{ id: "version" }] };
+  const deployment = { scriptName: delivery.scriptName, id: "deploy", versions: [{ version_id: child.worker_version, percentage: 100 }] };
   const definitions = { lane: { schedule: delivery.cron } };
   it("bounds daily shards and names missing history rather than inventing zero incidents", () => {
     const end = 30 * DAY;
@@ -137,8 +137,32 @@ describe("21-day incident evidence", () => {
     const joined = joinIncidentEvidence([delivery], children, [deployment], [{ published_at: 100 }], definitions);
     expect(joined[0]).toMatchObject({ join: "singleton-version-match", invocationId: "invocation", deployment: "deploy", children });
     expect(joined[0].publications).toEqual([{ published_at: 100, correlation: "timestamp-only-not-causal-proof" }]);
-    expect(joinIncidentEvidence([delivery], children, [{ ...deployment, versions: [{ id: "other-version" }] }], [],
+    expect(joinIncidentEvidence([delivery], children, [{ ...deployment, versions: [{ version_id: "other-version", percentage: 100 }] }], [],
       definitions)[0].join).toBe("unattributed");
+  });
+
+  it("decodes Cloudflare deployments and leaves repeated or split versions unattributed", async () => {
+    const outDir = mkdtempSync(join(tmpdir(), "worker-incidents-"));
+    try {
+      const version = deployment.versions[0];
+      const capture = async (deployments: object[]) => {
+        await captureWorkerIncidentBundle({ outDir }, {
+          now: new Date("2026-10-19T01:17:00Z"),
+          env: { CLOUDFLARE_ACCOUNT_ID: "a".repeat(32), CLOUDFLARE_API_TOKEN: "fixture" },
+          query: (sql) => sql.includes("FROM cron_runs") ? [{ ...child, schedule_key: "quarterHourly" }] : [],
+          deliveryReader: async ({ scriptName }) => ({ rows: scriptName === delivery.scriptName ? [delivery] : [] }),
+          fetchImpl: async () => Response.json({ success: true, errors: [], messages: [], result: { deployments } }),
+        });
+        return JSON.parse(readFileSync(join(outDir, "bundle.json"), "utf8")).days[0].chains[0];
+      };
+      const row = { id: "deploy", created_on: "2026-10-17T10:00:00Z", versions: [version] };
+      expect(await capture([row])).toMatchObject({ join: "singleton-version-match", deployment: row.id });
+      for (const rows of [[row, { ...row, id: "rollback" }],
+        [{ ...row, versions: [{ ...version, percentage: 50 }, { version_id: "other", percentage: 50 }] }],
+        [{ ...row, versions: [{ id: child.worker_version, percentage: 100 }] }]]) {
+        expect(await capture(rows)).toMatchObject({ join: "unattributed", deployment: null, children: [] });
+      }
+    } finally { rmSync(outDir, { recursive: true, force: true }); }
   });
 
   it("records safe D1 failure fields without command or SQL text", async () => {

@@ -195,6 +195,13 @@ describe("post-deploy first-execution monitor", () => {
     expect(check({ deployments: history, cronRuns: byJob(coins, error, newRun(dex), v9) }).status).toBe("failed");
     const recovered = check({ deployments: history, cronRuns: byJob(coins, error, newRun(dex), newRun(v9)) });
     expect(recovered.status).toBe("passed");
+    const newest = deploy(heavy.replace("bbbb", "1111"), startedAt + 5);
+    const pending = check({
+      deployments: { ...history, "stablecoin-heavy": [newest, ...history["stablecoin-heavy"]] },
+      cronRuns: byJob(coins, error, newRun(dex), newRun(v9)),
+    });
+    expect(pending.status).toBe("pending");
+    expect(pending.jobs).toContainEqual(expect.objectContaining({ job: dex.job, outcome: "recovered" }));
     expect(recovered.jobs).toEqual(expect.arrayContaining([
       expect.objectContaining({ job: dex.job, outcome: "recovered" }),
       expect.objectContaining({ job: v9.job, reason: "superseded-before-first-slot" }),
@@ -254,6 +261,20 @@ describe("post-deploy first-execution monitor", () => {
       .toMatchObject({ status: "unavailable", reason: "publication-input-unavailable", canCloseIssue: false });
   });
 
+  it("keeps known failures actionable when publication evidence is unavailable", () => {
+    const openIssue = { number: 10, body: "<!-- post-deploy-failed-jobs: stablecoin-heavy:sync-dex-liquidity -->" };
+    const patch = { openIssue, publishedStablecoins: null };
+    const result = check({ ...patch, cronRuns: byJob(coins, { ...dex, status: "degraded", degraded_reason: "source-stale" }, v9) });
+    expect(result).toMatchObject({ status: "failed", canCloseIssue: false, reason: "publication-input-unavailable" });
+    expect(result.jobs).toMatchObject([
+      { job, outcome: "unavailable" }, { job: dex.job, outcome: "failed", degradedReason: "source-stale" },
+      { job: v9.job, outcome: "passed" },
+    ]);
+    expect(render(result, nowSec)).toContain("degraded_reason: `source-stale`");
+    expect(check({ ...patch, cronRuns: byJob({ ...coins, status: "error" }, dex, v9) }).status).toBe("failed");
+    expect(check(patch)).toMatchObject({ status: "unavailable", canCloseIssue: false });
+  });
+
   it("accepts Worker deployments without a CI SHA", () => {
     const verdict = check({ deployments: { ...deployments, "stablecoin-heavy": [{ ...deploy(heavy), annotations: {} }] } });
     expect(verdict.status).toBe("passed");
@@ -261,8 +282,7 @@ describe("post-deploy first-execution monitor", () => {
   });
 
   it.each([{ deployments: {} }, { openIssue: {} }, { cronRuns: null }, { cronRuns: { ...cronRuns, [job]: [{ ...coins, metadata: "broken" }] } },
-    { cronRuns: { ...cronRuns, [job]: Array(100).fill(coins) } }, { publishedStablecoins: null },
-    { publishedStablecoins: null, cronRuns: byJob({ ...coins, status: "error" }, dex, v9) }])("reports unavailable evidence %#", (patch) => {
+    { cronRuns: { ...cronRuns, [job]: Array(100).fill(coins) } }, { publishedStablecoins: null }])("reports unavailable evidence %#", (patch) => {
     expect(check(patch)).toMatchObject({ status: "unavailable", canCloseIssue: false });
   });
 

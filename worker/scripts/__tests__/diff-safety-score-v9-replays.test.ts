@@ -222,6 +222,19 @@ describe("runSafetyScoreV9DiffCli", () => {
     await expect(runCli(["--candidate", candidate!, "--assert-empty"])).rejects.toThrow(/--baseline is required/);
   });
 
+  it("rejects missing, partial, duplicate or disjoint evaluations under monotonicity assertions", () => {
+    const replay = (ids: string[], evaluated = ids) => ({ pipeline: {
+      fixedInput: { baseInputGenerationId: "g", clockSec: 100 },
+      candidate: { cards: ids.map((id) => ({ id, grade: "A", score: 90 })) },
+      evaluatedSet: { assets: evaluated.map((assetId) => ({ assetId, scoreInput: { pillars: {} }, trace: { finalScore: 90 } })) },
+    } });
+    const before = replay(["a", "b"]);
+    for (const after of [replay([]), replay(["a", "b"], []), replay(["a", "b"], ["a"]),
+      replay(["a", "b"], ["a", "a"]), replay(["a", "c"]), replay(["c", "d"])]) {
+      expect(() => detMono(before, after)).toThrow(CliUsageError);
+    }
+  });
+
   it("enforces --assert-monotone", () => {
     const t = 1795601872, l = { evidenceLevel: "limited", limitedEvidenceCauses: ["U"] };
     const mk = (rs: Array<[string, number, Record<string, unknown>?]>, fi?: object, ne = false) => ({ pipeline: { fixedInput: { baseInputGenerationId: "g", clockSec: t, ...fi }, candidate: { cards: rs.map(([id, score]) => ({ id, grade: "C", score })) }, ...(ne ? {} : { evaluatedSet: { assets: rs.map(([assetId, s, o = {}]) => ({ assetId, scoreInput: { pillars: { backing: { score: 80 }, exit: { score: 40 }, control: { score: 70 }, ...(o.p as object) } }, exit: { routes: o.er ?? [{}] }, control: { structuralFailures: o.sf ?? [] }, dependencyInputs: { serial: o.ser ?? [] }, trace: { finalScore: s, preCapScore: s, deploymentAdjustments: o.adj ?? [] } })) } }) } });

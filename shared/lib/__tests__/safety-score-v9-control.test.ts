@@ -775,6 +775,30 @@ describe("mint posture predicates", () => {
 });
 
 describe("V9 curated mint posture queue", () => {
+  it("requires a complete publication with rated coverage before certifying a clear queue", async () => {
+    const { runV9MintPostureQueueCli } = await import("../../../scripts/maintenance/generate-safety-score-v9-mint-posture-queue");
+    const { makeReportCardsV9Card, makeReportCardsV9Response } = await import("../../test-utils/report-cards-v9");
+    const card = makeReportCardsV9Card({ id: "fixture-usd" });
+    const payload = (cards: typeof card[]) => makeReportCardsV9Response({
+      safetyScoreIdentity: {
+        model: "v9", schemaVersion: 1, methodologyVersion: "9.0", policyId: "safety-score-v9",
+        policyDigest: "a".repeat(64), evaluationBuildDigest: "b".repeat(64),
+        baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, publicationGenerationId: "report-cards:v9:fixture",
+      },
+      defaultUpdatedAt: 1, asOfSec: 1, source: { candidateId: "candidate", factSetDigest: "c".repeat(64),
+        resultDigest: "d".repeat(64), sourceGenerations: { reportCards: "fixture" } },
+    }, makeReportCardsV9Card, { cards });
+    const writeText = vi.fn();
+    const run = (input: unknown) => runV9MintPostureQueueCli(["--replay", "in", "--output", "out", "--require-clear"],
+      { readJson: () => input, writeText, stdout: { write: vi.fn() } });
+    for (const input of [{ cards: [card] }, payload([]), payload([card, card]), payload([{ ...card, breakdowns: null }]),
+      { pipeline: { candidate: payload([card]) } }]) {
+      expect(() => run(input)).toThrow(/--require-clear/);
+    }
+    expect(writeText).not.toHaveBeenCalled();
+    expect(run(payload([card]))?.reviewedAssetCount).toBe(1);
+  });
+
   it("buckets NR cards instead of counting them as derived-unresolved", () => {
     const queue = buildV9CuratedMintPostureQueue([
       { assetId: "z-nr", curatedPosture: "bounded-admin", derivedPosture: null, publishesBreakdowns: false },

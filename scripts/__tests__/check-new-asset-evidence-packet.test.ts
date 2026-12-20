@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { REPORT_CARDS_BASE_INPUT_GENERATION_ID_PREFIX } from "@shared/lib/report-cards-base-input-identity";
 import { SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS, SAFETY_SCORE_V9_CATALOG_MAX_ASSETS } from "@shared/lib/safety-score-v9-capacity-limits";
 import {
@@ -16,6 +16,7 @@ import {
   classifyNewAssetGateCandidates,
   evaluateNewAssetEvidencePacket,
   inspectNewAssetEvidencePacket,
+  runNewAssetEvidencePacketCheck,
   isPerCoinAssetPath,
   parseCoinAdmissionSnapshot,
   type EvaluateNewAssetEvidencePacketInput,
@@ -334,7 +335,7 @@ describe("new-asset evidence packet gate", () => {
     }))).toEqual(["active-capacity-exceeded", "catalog-capacity-exceeded"]);
   });
 
-  it("loads both registry caps for a stub-only diff", async () => {
+  it("checks registry caps, working-tree additions and expected candidates", async () => {
     const root = mkdtempSync(join(tmpdir(), "pharos-new-asset-"));
     try {
       const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", ...args], { cwd: root, stdio: "pipe" });
@@ -346,6 +347,21 @@ describe("new-asset evidence packet gate", () => {
       const { ACTIVE_STABLECOINS, TRACKED_SOURCE_COINS } = await import("@shared/lib/stablecoins/registry");
       expect([result.report.candidates, result.skipped.map((entry) => entry.reason), result.activeAssetCount, result.catalogAssetCount])
         .toEqual([[], ["not-a-listing (pre-launch)"], ACTIVE_STABLECOINS.length, TRACKED_SOURCE_COINS.length]);
+      writeFileSync(join(root, PER_COIN_SOURCE_DIR, "stub-test.json"), JSON.stringify({ id: "stub-test" }));
+      git("add", "-A");
+      writeFileSync(join(root, PER_COIN_SOURCE_DIR, "new-test.json"), JSON.stringify({ id: "new-test" }));
+      const output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      try {
+        const check = async (...args: string[]) => {
+          expect(await runNewAssetEvidencePacketCheck(["--json", "--working-tree", "--expect-asset", ...args], { cwd: root })).toBe(1);
+          return JSON.parse(String(output.mock.calls.at(-1)?.[0])).report;
+        };
+        const local = await check("new-test");
+        expect(local.candidates).toMatchObject([{ assetId: "new-test", origin: "listing" }, { assetId: "stub-test", origin: "promotion" }]);
+        expect(local.failures).toMatchObject([{ kind: "missing-receipt" }, { kind: "missing-receipt" }]);
+        expect(failKinds(await check("missing-test"))).toContain("expected-asset-missing");
+        expect(await runNewAssetEvidencePacketCheck(["--json", "--base", "HEAD", "--expect-asset", "new-test"], { cwd: root })).toBe(1);
+      } finally { output.mockRestore(); }
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -466,6 +482,17 @@ describe("new-asset gate candidate detection", () => {
       { path: "shared/data/stablecoins/coins/existing-coin.json", reason: "existing-asset" },
       { path: "shared/data/stablecoins/coins/still-stub.json", reason: "not-a-promotion (pre-launch)" },
     ]);
+  });
+
+  it("requires readmission for every inactive post-launch status", () => {
+    for (const status of ["quarantined", "frozen", "delisted"] as const) {
+      const path = `${PER_COIN_SOURCE_DIR}/return-test.json`;
+      const result = classifyNewAssetGateCandidates({
+        addedPaths: [], modifiedPaths: [path], readHeadCoin: () => coin("return-test"),
+        readBaseCoin: () => ({ id: "return-test", status }),
+      });
+      expect(result.candidates).toEqual([{ assetId: "return-test", path, origin: "reactivation" }]);
+    }
   });
 
   it("never gates a PR with no addition or promotion", () => {
