@@ -710,7 +710,7 @@ describe("syncStablecoinCharts", () => {
     const previousUsd = 7_565_234;
     const baselineUsd = 22_023_779.99;
     const rebaselineDrift = ["bucket-value-drift", previousUsd, baselineUsd, "peggedCAD"];
-    const previousPoints = makeRawChartPoints(120, chartDate).map((point) => ({
+    const previousPoints = makeRawChartPoints(120, chartDate - 86_400).map((point) => ({
       date: point.date,
       totalCirculatingUSD: { ...point.totalCirculatingUSD, peggedCAD: previousUsd },
     }));
@@ -718,7 +718,9 @@ describe("syncStablecoinCharts", () => {
     const beforeReview = REVIEWED_CHART_BUCKET_REBASELINES[0]!.reviewedAt - 30;
     await sync(beforeReview - 3600, previousPoints);
     const buckets = { peggedUSD: 1_090_000, peggedCAD: baselineUsd };
-    const upstreamPoints = [...previousPoints, { date: chartDate, totalCirculatingUSD: buckets }];
+    // The reviewed step began a day before the review matched it.
+    const stepped = { date: chartDate - 86_400, totalCirculatingUSD: { peggedUSD: 1_080_000, peggedCAD: 20_779_231 } };
+    const upstreamPoints = [...previousPoints, stepped, { date: chartDate, totalCirculatingUSD: buckets }];
     expect(await sync(beforeReview, upstreamPoints)).toMatchObject({
       quality: { reason: "chart-bucket-drift-quarantined", buckets: ["peggedCAD"] },
       quarantinedBucketFindings: [[...rebaselineDrift, previousPoints.at(-1)!.date]],
@@ -736,7 +738,9 @@ describe("syncStablecoinCharts", () => {
       cacheWriteMode: "published", perimeterCutover: null, previousPerimeterUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
       acceptedRebaselineFindings: [rebaselineDrift],
     });
-    expect((await published(nowSec)).at(-1)!.totalCirculatingUSD).toEqual(buckets);
+    // The review releases the whole rejected interval, not only the latest point.
+    expect((await published(nowSec)).slice(-2)).toEqual([stepped, { date: chartDate, totalCirculatingUSD: buckets }]);
+    expect(JSON.parse(row(STABLECOIN_CHARTS_PERIMETER_CACHE_KEY).value)).not.toHaveProperty("quarantines");
     const next = { date: chartDate + 86_400, totalCirculatingUSD: { ...buckets, peggedCAD: baselineUsd * 1.01 } };
     expect((await sync(nowSec + 86_400, [...upstreamPoints, next])).acceptedRebaselineFindings).toBeUndefined();
     expect((await published(nowSec + 86_400)).at(-1)).toEqual(next);
