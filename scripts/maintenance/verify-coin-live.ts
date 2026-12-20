@@ -1,5 +1,8 @@
 import { existsSync } from "node:fs";
-import { z } from "zod";
+import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
+import { STATUS_SYSTEM_FRESHNESS_SEC } from "@shared/lib/public-health";
+import { ReportCardsV9DetailResponseSchema } from "@shared/types/report-cards-v9-projections";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -9,18 +12,15 @@ import { HealthResponseSchema } from "@shared/types/status/public-health";
 import { DEFAULT_MAINTENANCE_API_BASE_URL, buildMaintenanceApiRequest } from "../lib/maintenance-api";
 import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 
-export function evaluateLiveCoin(coin: string, data: { detail: unknown; card: unknown; health: unknown }) {
+export function evaluateLiveCoin(coin: string, data: { detail: unknown; card: unknown; health: unknown }, nowSec = Math.floor(Date.now() / 1000)) {
   const detail = StablecoinDetailResponseSchema.safeParse(data.detail).data;
-  const status = HealthResponseSchema.shape.status.safeParse(
-    z.object({ status: z.string() }).safeParse(data.health).data?.status,
-  ).data;
-  const card = z
-    .object({
-      projection: z.literal("detail"),
-      coinId: z.literal(coin),
-      cards: z.array(z.object({ id: z.literal(coin) })).length(1),
-    })
-    .safeParse(data.card);
+  const health = HealthResponseSchema.pick({ status: true, timestamp: true, assessedAt: true }).safeParse(data.health).data;
+  const card = ReportCardsV9DetailResponseSchema.safeParse(data.card).data;
+  const { stablecoins, reportCards } = API_FRESHNESS_MAX_AGE_SEC;
+  const fresh = (timestamp: number | undefined | null, maxAgeSec: number) => {
+    const age = assessFreshnessTimestamp(nowSec, timestamp);
+    return age.reason === null && age.ageSeconds <= maxAgeSec;
+  };
   const supply = getCirculatingRawOrNull({ circulating: detail?.currentCirculatingUSD });
   const checks = {
     detail: Boolean(detail && (detail.tokens || detail.currentCirculatingUSD || detail.currentSupplyUnavailableReason)),
@@ -31,13 +31,24 @@ export function evaluateLiveCoin(coin: string, data: { detail: unknown; card: un
       !detail?.currentSupplyUnavailableReason &&
       !detail?.currentSupplyRestored &&
       !detail?.currentSupplyExcludedChains,
-    reportCard: card.success,
-    status: status === "healthy",
+    priceFresh: fresh(detail?.priceObservedAt, stablecoins) && fresh(detail?.priceUpdatedAt, stablecoins),
+    supplyFresh: fresh(detail?.currentSupplyObservedAt, stablecoins),
+    reportCard: card?.coinId === coin && card.lifecycle === "active" && card.publicationHealth.status === "current" &&
+      card.publicationHealth.acceptedPublicationGenerationId === card.safetyScoreIdentity.publicationGenerationId &&
+      card.publicationHealth.acceptedAtSec === card.updatedAt,
+    rating: card?.cards[0]?.ratingStatus === "rated",
+    reportCardFresh: fresh(card?.asOfSec, reportCards) && fresh(card?.updatedAt, reportCards),
+    status: health?.status === "healthy",
+    healthFresh: fresh(health?.timestamp, STATUS_SYSTEM_FRESHNESS_SEC) &&
+      fresh(health?.assessedAt ?? health?.timestamp, STATUS_SYSTEM_FRESHNESS_SEC),
   };
   return {
     checks,
     ok: Object.values(checks).every(Boolean),
-    status: status ?? null,
+    status: health?.status ?? null,
+    ratingStatus: card?.cards[0]?.ratingStatus ?? null,
+    generation: card?.safetyScoreIdentity.publicationGenerationId ?? null,
+    freshnessBudgetsSec: { stablecoins, reportCards, health: STATUS_SYSTEM_FRESHNESS_SEC },
     price: detail?.price ?? null,
     supply,
   };

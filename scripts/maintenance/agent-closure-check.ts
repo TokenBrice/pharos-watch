@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 import { parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
@@ -27,7 +27,13 @@ export type ClosureManifest = z.infer<typeof ClosureManifestSchema>;
 
 export function checkClosure(file: string, root = process.cwd()) {
   const manifest = ClosureManifestSchema.parse(JSON.parse(readFileSync(file, "utf8")));
-  const scratch = realpathSync(root) + sep + "agents";
+  const repo = realpathSync(root);
+  const campaign = realpathSync(dirname(file));
+  const scratch = resolve(repo, "agents");
+  function outside(path: string) {
+    const rel = relative(repo, path);
+    return rel.startsWith("..") || isAbsolute(rel);
+  }
   const localLinks = new Set<string>();
   const errors: string[] = [];
   function check(link: string, durable = false) {
@@ -38,8 +44,20 @@ export function checkClosure(file: string, root = process.cwd()) {
       return;
     }
     try {
-      const resolved = resolve(/^(?:\.\/)?(?:agents|docs)\//.test(path) ? root : dirname(file), path);
+      const local = resolve(campaign, path);
+      const fromRoot = resolve(repo, path);
+      // Keep campaign-local names and the existing checkout-relative docs and agents conventions.
+      const preferRoot = /^(?:\.\/)?(?:agents|docs)\//.test(path);
+      const resolved = !preferRoot && !outside(local) && existsSync(local) ? local : fromRoot;
+      if (outside(resolved)) {
+        errors.push(`Link outside repository: ${link}`);
+        return;
+      }
       const target = realpathSync(resolved);
+      if (outside(target)) {
+        errors.push(`Link outside repository: ${link}`);
+        return;
+      }
       localLinks.add(target);
       if (durable && [target, resolved].some((p) => p === scratch || p.startsWith(scratch + sep))) {
         errors.push(`ops:* evidence must survive scratch cleanup: ${link}`);

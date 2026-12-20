@@ -17,6 +17,7 @@ it("locks UTF-8 bytes, duplicate H2s and long lines at their exact boundaries", 
 it("blocks new overruns, growth above 2 KiB and edits that buy headroom", () => {
   const check = (bytes: number, lock: Record<string, number>, base = lock) =>
     routeViolations([{ file: "a", key: "k", bytes, ceiling: 10000 }], lock, base).map(({ rule }) => rule);
+  expect(check(8000, { k: 8001 }, {})).toEqual(["route-lock"]);
   expect(check(10001, { k: 10000 })).toEqual(["class-ceiling"]);
   expect(check(13048, { k: 11000 })).toEqual([]);
   expect(check(13049, { k: 11000 })).toEqual(["route-growth"]);

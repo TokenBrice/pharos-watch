@@ -156,11 +156,9 @@ export function evaluateRuntimeGate(candidate: Candidate, evidence: Evidence, no
             : "List price and circulating USD",
     });
   }
-  const verdict = paths.some((path) => path.price && path.supplyUsd)
-    ? "admit"
-    : paths.some((path) => path.price)
-      ? "needs-supply-plan"
-      : "block";
+  const hasPrice = paths.some((path) => path.price !== null);
+  const hasSupply = paths.some((path) => path.supplyUsd !== null);
+  const verdict = !hasPrice ? "block" : hasSupply ? "admit" : "needs-supply-plan";
   return { verdict, paths, warnings, retrievedAtSec: nowSec };
 }
 

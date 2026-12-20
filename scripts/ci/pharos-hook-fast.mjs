@@ -1083,10 +1083,12 @@ const OPAQUE_SHELL_VIOLATION_REASON = "opaque shell construct around a guarded c
 const UNRESOLVED_SHELL_INDIRECTION_VIOLATION_REASON =
   "unresolved shell indirection around a guarded command";
 const GUARDED_SHELL_KEYWORD_RE = [
-  /\breset\s+--hard\b/i,
-  /\bclean\s+-[^\s;&|]*f[^\s;&|]*\b/i,
+  /\breset\b.*\s--hard\b/i,
+  /\bclean\b.*\s(?:--force\b|-[a-z]*f)/i,
   /\bdeploy\b/i,
-  /\b(?:restore|push|pr\s+merge)\b.*(?:\s\.(?:\s|$)|--force\b| -f\b| \+|--squash|--rebase)/i,
+  /\b(?:restore|checkout)\b.*\s\.\/?(?:[\s;&|]|$)/i,
+  /\bpush\b.*(?:--force\b|\s-[a-z]*f|\s\+)/i,
+  /\bpr\b.*\bmerge\b.*(?:--squash|--rebase|\s-[a-z]*[sr])/i,
   /migrations\//i,
 ];
 // eslint-disable-next-line security/detect-unsafe-regex -- bounded shell-keyword recognizer
@@ -1118,22 +1120,36 @@ function invocationHasProtectedExecutablePath(invocation) {
 function destructiveGitOperation({ name, tokens }) {
   if (invocationHasHelpFlag(tokens)) return null;
   if (name === "gh") {
-    const start = skipLeadingOptions(tokens, 1, new Set(["-R", "--repo"]));
-    if (tokens[start] === "pr" && tokens[start + 1] === "merge" &&
-        tokens.slice(start + 2).some((arg) => ["--squash", "--rebase", "-s", "-r"].includes(arg))) {
+    const repoOptions = new Set(["-R", "--repo"]);
+    const start = skipLeadingOptions(tokens, 1, repoOptions);
+    const merge = skipLeadingOptions(tokens, start + 1, repoOptions);
+    if (tokens[start] === "pr" && tokens[merge] === "merge" &&
+        tokens.slice(start + 1).some((arg) =>
+          /^--(?:squash|rebase)(?:=(?:true|t|1))?$/i.test(arg) || /^-(?!R)[a-zA-Z]*[sr]/.test(arg))) {
       return "Use gh pr merge --merge to retain the release history.";
     }
   }
   if (name !== "git") return null;
   const cursor = gitSubcommandCursor(tokens);
   const args = tokens.slice(cursor + 1);
+  if (tokens[cursor] === "reset" && args.includes("--hard")) {
+    return "Destructive `git reset --hard` is blocked. Preserve existing user/worktree changes.";
+  }
+  if (tokens[cursor] === "clean" && !args.some((arg) => arg === "--dry-run" || /^-[^-]*n/.test(arg)) &&
+      args.some((arg) => arg === "--force" || /^-[^-]*f/.test(arg))) {
+    return "Destructive `git clean -f`/`-fd` style cleanup is blocked. Preserve untracked user/worktree changes.";
+  }
+  if (tokens[cursor] === "checkout" && args.some((arg) => arg === "." || arg === "./")) {
+    return "Broad git checkout is blocked. Preserve worktree changes.";
+  }
   if (tokens[cursor] === "restore" && args.some((arg) => arg === "." || arg === "./")) {
     const staged = args.some((arg) => arg === "--staged" || /^-[^-]*S/.test(arg));
     const worktree = args.some((arg) => arg === "--worktree" || /^-[^-]*W/.test(arg));
     if (!staged || worktree) return "Broad git restore is blocked. Preserve worktree changes.";
   }
   if (tokens[cursor] === "push" && !args.includes("--dry-run") &&
-      args.some((arg) => arg === "--force" || /^-[^-]*f/.test(arg) || arg.startsWith("+"))) {
+      args.some((arg) => ["--force", "--force-with-lease", "--force-if-includes"].includes(arg.split("=")[0]) ||
+        /^-[^-]*f/.test(arg) || arg.startsWith("+"))) {
     return "Forced git push is blocked. Preserve remote history.";
   }
   return null;
@@ -1143,21 +1159,6 @@ function destructiveGitOperation({ name, tokens }) {
 function isGuardedShellInvocation(invocation) {
   const { name, tokens } = invocation;
   if (destructiveGitOperation(invocation) || invocationHasProtectedExecutablePath(invocation)) return true;
-
-  if (name === "git") {
-    const cursor = gitSubcommandCursor(tokens);
-    const subcommand = tokens[cursor];
-    const optionTokens = tokens.slice(cursor + 1);
-    if (subcommand === "reset" && optionTokens.slice(0, 7).includes("--hard")) return true;
-    if (
-      subcommand === "clean" &&
-      !optionTokens.some((token) => token === "--dry-run" || token === "--help" || token === "-h") &&
-      !optionTokens.some((token) => /^-[^-]*n/.test(token)) &&
-      optionTokens.slice(0, 5).some((token) => token.startsWith("-") && token.includes("f"))
-    ) {
-      return true;
-    }
-  }
 
   if (invocationIsWrangler(invocation)) {
     if (invocationHasHelpFlag(tokens) || invocationHasDryRunFlag(tokens)) return false;
@@ -1534,50 +1535,6 @@ function gitSubcommandCursor(tokens) {
   return cursor;
 }
 
-/** @param {ShellCommandAnalysis} analysis @param {string} subcommand @returns {Generator<readonly string[]>} */
-function* gitSubcommandTokens(
-  analysis,
-  subcommand,
-) {
-  for (const invocation of analysis.invocations) {
-    if (invocation.name !== "git") continue;
-    const { tokens } = invocation;
-    const cursor = gitSubcommandCursor(tokens);
-    if (tokens[cursor] !== subcommand) continue;
-    yield tokens.slice(cursor + 1);
-  }
-}
-
-/** @param {ShellCommandAnalysis} analysis @returns {boolean} */
-function commandInvokesGitCleanForceDelete(analysis) {
-  for (const optionTokens of gitSubcommandTokens(analysis, "clean")) {
-    if (
-      optionTokens.some((token) => token === "--dry-run" || token === "--help" || token === "-h") ||
-      optionTokens.some((token) => /^-[^-]*n/.test(token))
-    ) {
-      continue;
-    }
-
-    const optionText = optionTokens
-      .slice(0, 5)
-      .filter((token) => token.startsWith("-"))
-      .join("");
-    if (optionText.includes("f")) return true;
-  }
-  return false;
-}
-
-/** @param {ShellCommandAnalysis} analysis @returns {boolean} */
-function commandInvokesGitResetHard(analysis) {
-  for (const optionTokens of gitSubcommandTokens(analysis, "reset")) {
-    if (optionTokens.includes("--help") || optionTokens.includes("-h")) continue;
-    if (optionTokens.slice(0, 7).includes("--hard")) {
-      return true;
-    }
-  }
-  return false;
-}
-
 /** @param {string} sql */
 function inspectSql(sql) {
   let reviewed = false;
@@ -1824,26 +1781,6 @@ export function findShellCommandViolation(analysis) {
     if (reason) return { reason: withHookRule("git-destructive", reason), rule: "git-destructive" };
   }
 
-  if (commandInvokesGitResetHard(analysis)) {
-    return {
-      reason: withHookRule(
-        "git-destructive",
-        "Destructive `git reset --hard` is blocked. Preserve existing user/worktree changes.",
-      ),
-      rule: "git-destructive",
-    };
-  }
-
-  if (commandInvokesGitCleanForceDelete(analysis)) {
-    return {
-      reason: withHookRule(
-        "git-destructive",
-        "Destructive `git clean -f`/`-fd` style cleanup is blocked. Preserve untracked user/worktree changes.",
-      ),
-      rule: "git-destructive",
-    };
-  }
-
   if (commandInvokesRawProductionDeploy(analysis)) {
     return {
       reason: withHookRule(
@@ -2083,7 +2020,8 @@ runDirectCli(import.meta.url, () => {
     options: { hook: { type: "string" }, diagnostics: { type: "boolean" }, json: { type: "boolean" } },
   });
   if (writeCliHelpIfRequested(values, usage)) return;
-  const mode = values.hook;
+  const mode = values.hook === "PreToolUse" ? "pre-tool-use"
+    : values.hook === "PermissionRequest" ? "permission-request" : values.hook;
   assertCliUsage(mode === "pre-tool-use" || mode === "permission-request", "Expected a tool enforcement hook");
   const { input, malformed } = readHookInput();
   const permission = mode === "permission-request";

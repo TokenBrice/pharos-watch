@@ -1656,6 +1656,10 @@ describe("plain Node enforcement", () => {
   ];
   const denied = [
     ...commands(["git restore .", "git restore --worktree .", "git push --force", "git push -f", "git push origin +branch",
+      "git checkout -- .", "git checkout .", "git push --force-with-lease", "git push --force-if-includes",
+      "git clean -q -q -q -q -q -fd", "git reset -q -q -q -q -q -q -q --hard",
+      "gh pr -R o/r merge -ds", "gh pr --repo o/r merge -dr", "CMD=gh; $CMD pr merge 123 -s",
+      "gh pr merge --squash=true", "gh pr merge --rebase=true",
       "gh pr merge --squash", "gh pr merge --rebase", "git -C worker restore -- .", "echo 'git push -f' | sh",
       "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file"]),
     patch("DELETE FROM t;", marker), patch(`${marker}\n+DROP TABLE t;`, ""),
@@ -1674,7 +1678,7 @@ describe("plain Node enforcement", () => {
     }
   });
 
-  it.each(["pre-tool-use", "permission-request"] as const)("matches %s JSON with TypeScript disabled", async (hook) => {
+  it.each(["pre-tool-use", "permission-request", "PreToolUse", "PermissionRequest"] as const)("matches %s JSON with TypeScript disabled", async (hook) => {
     for (const input of ["{", JSON.stringify({ command: "git push -f" }), JSON.stringify({ command: "rm -rf out" })]) {
       const args = [`--hook=${hook}`];
       const fast = spawnSync(process.execPath, ["--no-experimental-strip-types", "scripts/ci/pharos-hook-fast.mjs", ...args],
