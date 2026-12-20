@@ -7,8 +7,12 @@ import ts from "typescript";
 import { compareCodeUnits } from "@shared/lib/compare";
 import { CLI_ARGV_EXEMPTION_CATEGORIES, CLI_ARGV_POLICY } from "../lib/cli-argv-policy.mjs";
 import { reportViolations } from "../lib/report-violations.mts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { scriptCatalogErrors } from "../lib/script-catalog-manifest.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { getScriptKind } from "../lib/ts-ast.mts";
+
+// Lower this ceiling whenever exemptions graduate to strict parsing.
+export const MAX_CLI_ARGV_EXEMPTIONS = 80;
 
 const SOURCE_EXTENSIONS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]);
 
@@ -241,6 +245,9 @@ export function evaluateCliArgsPolicy({
   if (!Array.isArray(policy?.strict)) errors.push("Policy field `strict` must be an array.");
   if (!Array.isArray(policy?.exemptions)) errors.push("Policy field `exemptions` must be an array.");
 
+  if (exemptions.length > MAX_CLI_ARGV_EXEMPTIONS) {
+    errors.push(`CLI exemptions exceed the ceiling of ${MAX_CLI_ARGV_EXEMPTIONS}. Use strict parsing.`);
+  }
   const strictPaths = strictEntries.map((entry) => entry?.path);
   const exemptionPaths = exemptions.map((entry) => entry?.path);
 
@@ -346,11 +353,13 @@ export function collectRepositoryProcessArgvFiles(cwd = process.cwd()): string[]
 export function checkCliArgsPolicy({
   cwd = process.cwd(),
   policy = CLI_ARGV_POLICY,
+  json = false,
   stdout = process.stdout,
   stderr = process.stderr,
 }: {
   cwd?: string;
   policy?: CliArgsPolicy;
+  json?: boolean;
   stdout?: { write: (chunk: string) => unknown };
   stderr?: { write: (chunk: string) => unknown };
 } = {}): number {
@@ -370,6 +379,12 @@ export function checkCliArgsPolicy({
     readSource: (path) => readFileSync(resolve(cwd, path), "utf8"),
   });
 
+  const { scripts } = JSON.parse(readFileSync(resolve(cwd, "package.json"), "utf8"));
+  result.errors.push(...scriptCatalogErrors(scripts));
+  if (json) {
+    stdout.write(JSON.stringify(result) + "\n");
+    return result.errors.length ? 1 : 0;
+  }
   const status = reportViolations({
     label: "CLI argument policy",
     heading: "CLI argument policy check failed",
@@ -386,5 +401,7 @@ export function checkCliArgsPolicy({
 }
 
 runDirectCli(import.meta.url, () => {
-  process.exitCode = checkCliArgsPolicy();
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: npm run check:cli-args-policy -- [--json]")) return;
+  process.exitCode = checkCliArgsPolicy({ json: values.json === true });
 });

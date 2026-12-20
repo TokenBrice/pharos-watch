@@ -122,3 +122,20 @@ e(check({discoveredPaths:[...paths,...exempt],policy:{
 strict:paths.map(path=>({path,parserPath:path})),exemptions:exempt.map(path=>({path,category:"read-only",reason})),
 },readSource:()=>parser})).toEqual({errors:[],counts:{discovered:4,strict:2,exempt:2}})
 })
+
+it("requires opt-in before registration and rejects contradictory plans", async () => {
+  const { parseTelegramRegistrationArgs: parse } = await import("../maintenance/register-telegram");
+  for (const args of [[], ["--dry-run"], ["--check"]]) expect(parse(args, {}).dryRun).toBe(true);
+  expect(parse(["--execute"], {}).dryRun).toBe(false);
+  expect(() => parse(["--execute", "--check"], {})).toThrow(CliUsageError);
+});
+
+it("rejects missing and orphan scripts and exemption growth", async () => {
+  const { scriptCatalogErrors } = await import("../lib/script-catalog-manifest.mjs");
+  expect(scriptCatalogErrors({ added: "" }, { removed: {} })).toEqual([
+    "Missing script catalog entry: added", "Orphan script catalog entry: removed",
+  ]);
+  const exemptions = Array.from({ length: 81 }, (_, i) => ({ path: String(i), category: "test", reason }));
+  expect(check({ discoveredPaths: exemptions.map(x => x.path), policy: { strict: [], exemptions }, readSource: () => "" }).errors)
+    .toEqual([expect.stringContaining("ceiling")]);
+});

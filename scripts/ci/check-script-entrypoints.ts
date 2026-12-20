@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { reportViolations } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
-const SCAN_ROOTS = ["scripts", "docs", "package.json", ".github/workflows", ".github/actions"];
+const TOOL_ROOTS = ["scripts", "worker/scripts", "worker/package.json", ".codex/skills", ".agents/skills"];
+const SCAN_ROOTS = [...TOOL_ROOTS, "docs", "package.json", ".github/workflows", ".github/actions"];
 const SOURCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
 const SKIP_DIRS = new Set(["node_modules", ".git", ".next", "out", "coverage"]);
 const ALLOWED_SCRIPT_PREFIXES = [
@@ -15,6 +16,7 @@ const ALLOWED_SCRIPT_PREFIXES = [
   "scripts/build-data/",
   "scripts/lib/",
   ".github/scripts/",
+  "worker/scripts/",
 ];
 const SCRIPT_COMMANDS = ["node", "tsx"];
 const SCRIPT_PATH_TERMINATORS = new Set([" ", "\t", "\r", "\n", "`", "'", '"', ")"]);
@@ -39,12 +41,12 @@ const NODE_FLAGS_WITH_VALUE = [
 // checks survive as orphans.
 const REVERSE_ENTRYPOINT_DIRS = ["scripts/maintenance", "scripts/ci", "scripts/build-data", ".github/scripts"];
 const REVERSE_ENTRYPOINT_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts"]);
-const REVERSE_REFERENCE_ROOTS = ["scripts", "package.json", ".github"];
+const REVERSE_REFERENCE_ROOTS = [...TOOL_ROOTS, "package.json", ".github"];
 // Reviewed data artifacts (the multi-MB curation ledger and its segments) cite
 // script paths as evidence; that never makes a script runnable, and reading them
 // is the bulk of this check's I/O.
-const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/"];
-const REVERSE_REFERENCE_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
+const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/", "scripts/lib/cli-argv-policy.mjs", "scripts/lib/script-catalog-manifest.mjs"];
+const REVERSE_REFERENCE_EXTENSIONS = new Set([".md", ".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
 
 
 function isTestPath(path: string): boolean {
@@ -108,7 +110,7 @@ export function collectScriptEntrypoints(content: string, { allowLineBreaks = fa
         }
       }
 
-      const hasRepoScriptPrefix = ["scripts/", ".github/scripts/"].some((prefix) =>
+      const hasRepoScriptPrefix = ["scripts/", ".github/scripts/", "worker/scripts/"].some((prefix) =>
         content.startsWith(prefix, pathStart),
       );
       if (!hasRepoScriptPrefix) {
@@ -138,7 +140,17 @@ export function collectScriptEntrypointErrors({ root = process.cwd() }: { root?:
   const errors: string[] = [];
 
   for (const relFile of files) {
-    const content = readFileSync(resolve(root, relFile), "utf8");
+    const source = readFileSync(resolve(root, relFile), "utf8");
+    const scriptName = source.match(/^const SCRIPT = "([\w-]+)";/m)?.[1];
+    const content = scriptName ? source.replaceAll("${SCRIPT}", scriptName) : source;
+    if (relFile === "package.json") {
+      const { scripts = {} } = JSON.parse(content);
+      for (const [name, command] of Object.entries(scripts)) {
+        if (/(?:^|[\s;&|])tsx\s/.test(String(command).replaceAll("--import tsx ", ""))) {
+          errors.push(`package.json: ${name} uses bare tsx. Use node --import tsx.`);
+        }
+      }
+    }
     const allowLineBreaks = [".yml", ".yaml"].includes(extname(relFile));
     for (const entrypoint of collectScriptEntrypoints(content, { allowLineBreaks })) {
       const scriptPath = normalizeScriptPath(entrypoint);
@@ -162,6 +174,7 @@ export function collectScriptEntrypointErrors({ root = process.cwd() }: { root?:
     excludedDirs: SKIP_DIRS,
   });
   const referenceContents = referenceFiles
+    .filter((file) => !file.endsWith(".md") || file.includes("/skills/"))
     .filter((file) => !isTestPath(file) && !REVERSE_REFERENCE_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)))
     .map((file) => ({ file, content: readFileSync(resolve(root, file), "utf8") }));
 
@@ -197,6 +210,12 @@ export function runScriptEntrypointCheck({
   return true;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runScriptEntrypointCheck();
-}
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: npm run check:script-entrypoints -- [--json]")) return;
+  if (values.json) {
+    const result = collectScriptEntrypointErrors();
+    console.log(JSON.stringify(result));
+    process.exitCode = result.errors.length ? 1 : 0;
+  } else runScriptEntrypointCheck();
+});

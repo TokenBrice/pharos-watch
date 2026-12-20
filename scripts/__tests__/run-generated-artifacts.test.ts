@@ -630,3 +630,36 @@ describe("atomic artifact write", () => {
     });
   });
 });
+
+it("reports exact drift, repairs and rechecks, preserving runtime failures", async () => {
+  const log = vi.fn();
+  const argv = ["--check", "--only=runbook-index", "--fix", "--json"];
+  const child = vi.fn().mockResolvedValueOnce({ status: 1, aborted: false, output: 'PHAROS_ARTIFACT_DRIFT=["docs/README.md"]' })
+    .mockResolvedValue(0);
+  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(0);
+  expect(child.mock.calls.map(([cmd]) => cmd.includes("--check"))).toEqual([true, false, true]);
+  expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ repaired: true, drifted: [{
+    id: "runbook-index", paths: ["docs/README.md"], checkCommand: "npm run check:generated-artifacts -- --only=runbook-index",
+    repairCommand: "npm run generated:write -- --only=runbook-index",
+  }] });
+  child.mockReset().mockResolvedValue(1);
+  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(1);
+  expect(child).toHaveBeenCalledTimes(1);
+});
+
+it("keeps empty automatic plans empty and rejects ambiguous selections", async () => {
+  const child = vi.fn(async () => 0);
+  for (const args of [["--staged", "--base=HEAD"], ["--changed", "--only=x"], ["--json", "--json"]]) {
+    await expect(run(args, child)).rejects.toMatchObject({ exitCode: 2 });
+  }
+  await withTempRepo("selection", {}, async cwd => {
+    execFileSync("git", ["init", "-q"], { cwd });
+    await runGeneratedArtifacts({ argv: ["--staged"], cwd, runCommandImpl: child });
+    expect(child).not.toHaveBeenCalled();
+    mkdirSync(join(cwd, "docs"));
+    writeFileSync(join(cwd, "docs/doc-ownership.json"), "{}");
+    execFileSync("git", ["add", "."], { cwd });
+    await runGeneratedArtifacts({ argv: ["--staged", "--check"], cwd, runCommandImpl: child });
+    expect(child).toHaveBeenCalledWith(expect.stringContaining("generate-runbook-index"), expect.anything(), expect.anything());
+  });
+});
