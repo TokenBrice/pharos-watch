@@ -35,7 +35,7 @@
   "status": "pre-launch",
   "announcedDate": "2026-09-28",
   "launchPhase": "announced",
-  "launchPhaseDetail": "Verona announced verUSD on September 28 2026, and Brale described native issuance on October 6. Pharos retains the announced phase because no exact deployment with positive public token supply has been independently verified. The scope question is whether general holders can transfer verUSD and exercise an ordinary redemption claim beyond Verona's payment program. The statement that users are not being asked to hold verUSD does not itself settle those rights. Both admitted price and supply lanes remain unavailable. Verona/Xion is not a registered Pharos chain.",
+  "launchPhaseDetail": "Verona announced verUSD on September 28, 2026, Brale described native issuance on October 6, and Verona announced native expansion to BNB Chain on December 2, 2026. Pharos retains the announced phase because Brale's token-contracts page still publishes no verUSD addresses and no exact deployment with positive public token supply has been independently verified. The scope question is whether general holders can transfer verUSD and exercise an ordinary redemption claim beyond Verona's payment program. The statement that users are not being asked to hold verUSD does not itself settle those rights. Both admitted price and supply lanes remain unavailable. Verona/Xion is not a registered Pharos chain.",
   "milestones": [
     {
       "date": "2026-09-28",
@@ -50,6 +50,13 @@
       "title": "Brale describes verUSD's native issuance program",
       "description": "Brale says it issues verUSD across supported chains and manages the reserve-backed program. The post does not publish exact deployments, supply observations or complete holder terms.",
       "sourceUrl": "https://brale.xyz/blog/verona-verusd-launch/"
+    },
+    {
+      "date": "2026-12-02",
+      "type": "milestone",
+      "title": "Verona announces native verUSD expansion to BNB Chain",
+      "description": "Verona announces that verUSD is expanding to native issuance on BNB Chain for AI-agent payments; Brale's token-contracts page still publishes no verified verUSD contract addresses.",
+      "sourceUrl": "https://www.globenewswire.com/news-release/2026/12/02/3414097/0/en/verona-brings-ai-agent-payments-to-bnb-chain-with-expansion-of-verusd-stablecoin.html"
     }
   ]
 }
