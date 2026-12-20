@@ -31,31 +31,45 @@ function normalizeRepoPath(path: string): string {
 }
 
 export function sourceUsesProcessArgv(source: string, path = "source.ts"): boolean {
-  // Both access forms need the `process` identifier; a unicode escape can spell
-  // it (or the `argv` member), so those files still get parsed.
+  // Parse escaped spellings as well as the global and imported process forms.
   if (!source.includes("process") && !/\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i.test(source)) return false;
   const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, getScriptKind(path));
-  let found = false;
-
-  function visit(node: ts.Node): void {
-    if (
-      ts.isPropertyAccessExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "process" &&
-      node.name.text === "argv"
-    ) {
-      found = true;
-      return;
+  const processNames = new Set(["process"]);
+  for (const statement of sourceFile.statements) {
+    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteralLike(statement.moduleSpecifier)
+      || !["node:process", "process"].includes(statement.moduleSpecifier.text)) continue;
+    const clause = statement.importClause;
+    if (!clause || clause.isTypeOnly) continue;
+    if (clause.name) processNames.add(clause.name.text);
+    const bindings = clause.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamespaceImport(bindings)) {
+      processNames.add(bindings.name.text);
+      continue;
     }
-    if (
-      ts.isElementAccessExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === "process" &&
-      ts.isStringLiteralLike(node.argumentExpression) &&
-      node.argumentExpression.text === "argv"
-    ) {
-      found = true;
-      return;
+    for (const binding of bindings.elements) {
+      if (binding.isTypeOnly) continue;
+      const imported = (binding.propertyName ?? binding.name).text;
+      if (imported === "argv") return true;
+      if (imported === "default") processNames.add(binding.name.text);
+    }
+  }
+
+  let found = false;
+  function visit(node: ts.Node): void {
+    if (found) return;
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+      && ts.isIdentifier(node.expression) && processNames.has(node.expression.text)) {
+      found = ts.isPropertyAccessExpression(node)
+        ? node.name.text === "argv"
+        : ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === "argv";
+    }
+    if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.initializer)
+      && processNames.has(node.initializer.text) && ts.isObjectBindingPattern(node.name)) {
+      found = node.name.elements.some(({ propertyName, name }) => {
+        const key = propertyName ?? name;
+        return (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && key.text === "argv";
+      });
     }
     ts.forEachChild(node, visit);
   }
@@ -75,11 +89,39 @@ function isCanonicalRepoPath(path: unknown): path is string {
   );
 }
 
+// Recognize both direct and forwarded help flags. A bare read or a help
+// printer that falls through to the action is not a guard.
+function guardsHelp(node: ts.IfStatement): boolean {
+  let test = node.expression;
+  if (ts.isBinaryExpression(test) && test.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken
+    && test.right.kind === ts.SyntaxKind.TrueKeyword) test = test.left;
+  const helper = ts.isCallExpression(test) && ts.isIdentifier(test.expression)
+    && test.expression.text === "writeCliHelpIfRequested";
+  if (!helper && !(ts.isPropertyAccessExpression(test) && test.name.text === "help")) return false;
+
+  const last = ts.isBlock(node.thenStatement) ? node.thenStatement.statements.at(-1) : node.thenStatement;
+  if (!last) return false;
+  if (ts.isReturnStatement(last)) {
+    const value = last.expression;
+    // Some parsers return a help result to the caller for rendering.
+    if (!value || value.kind === ts.SyntaxKind.NullKeyword || ts.isObjectLiteralExpression(value)) return true;
+    if (ts.isNumericLiteral(value)) return value.text === "0";
+  } else if (!ts.isExpressionStatement(last)) return false;
+  const call = last.expression;
+  if (!call || !ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) return false;
+  const { expression: receiver, name } = call.expression;
+  if (!ts.isIdentifier(receiver)) return false;
+  if (receiver.text === "console" && name.text === "log") return ts.isReturnStatement(last) || !!node.elseStatement;
+  return receiver.text === "process" && name.text === "exit" && call.arguments.length === 1
+    && ts.isNumericLiteral(call.arguments[0]) && call.arguments[0].text === "0";
+}
+
 function inspectParserSource(source: string, path: string) {
   const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, false, getScriptKind(path));
   const imports = new Set<string>();
   let importsWrapper = false;
   let callsParser = false;
+  let handlesHelp = false;
   function visit(node: ts.Node): void {
     if (
       (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly) ||
@@ -93,6 +135,7 @@ function inspectParserSource(source: string, path: string) {
         }
       }
     }
+    if (ts.isIfStatement(node) && guardsHelp(node)) handlesHelp = true;
     if (ts.isCallExpression(node)) {
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
         const specifier = node.arguments[0].text;
@@ -103,7 +146,7 @@ function inspectParserSource(source: string, path: string) {
     ts.forEachChild(node, visit);
   }
   visit(sourceFile);
-  return { imports, importsWrapper, callsParser };
+  return { imports, importsWrapper, callsParser, handlesHelp };
 }
 
 function importCandidates(fromPath: string, specifier: string): string[] {
@@ -235,6 +278,8 @@ export function evaluateCliArgsPolicy({
       errors.push(
         `Strict parser ${entry.parserPath} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`,
       );
+    } else if (!parser.handlesHelp) {
+      errors.push(`Strict parser ${entry.parserPath} must handle --help before running the action and exit successfully.`);
     }
     if (!entrypointReachesParser(entry.path, entry.parserPath, readCachedSource)) {
       errors.push(`Strict CLI entrypoint ${entry.path} does not import its declared parser ${entry.parserPath}.`);

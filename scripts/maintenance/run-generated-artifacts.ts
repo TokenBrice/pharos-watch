@@ -166,6 +166,18 @@ function planGeneratedArtifactExecutionPhases({
     only: [...only],
     phases: [...phases],
   });
+  if (only.length > 0 && registryPhases.length === 0) {
+    const filters = [
+      check && "--check",
+      bootstrap && "--bootstrap",
+      buildLifecycles.length && `--build-lifecycle=${buildLifecycles.join(",")}`,
+      phases.length && `--phase=${phases.join(",")}`,
+    ].filter(Boolean).join(" ");
+    const runner = check ? "npm run check:generated-artifacts --" : "node --import tsx scripts/maintenance/run-generated-artifacts.ts";
+    throw new CliUsageError(
+      `--only=${only.join(",")} selects no artifacts with ${filters}. Try ${runner} --only=${only.join(",")}.`,
+    );
+  }
   const runAfterById = buildOverlapRunAfter(registryPhases.flatMap(({ artifacts }) => artifacts));
 
   const skippedIds: string[] = [];
@@ -270,6 +282,14 @@ function parseListValue(value: string): string[] {
     .filter(Boolean);
 }
 
+function parseOnly(value: string | undefined): string[] {
+  const ids = (value ?? "").split(",").map((item) => item.trim());
+  if (ids.some((id) => !id || id.startsWith("-"))) {
+    throw new CliUsageError("--only requires a comma-separated list of non-empty artifact IDs");
+  }
+  return ids;
+}
+
 function parsePhaseList(value: string): number[] {
   return parseListValue(value).map((phase) => {
     if (!/^\d+$/.test(phase)) {
@@ -364,14 +384,12 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []): {
       continue;
     }
     if (arg === "--only") {
-      const value = argv[index + 1];
-      if (!value) throw new Error("Missing value for --only");
-      options.only.push(...parseListValue(value));
+      options.only.push(...parseOnly(argv[index + 1]));
       index += 1;
       continue;
     }
     if (arg.startsWith("--only=")) {
-      options.only.push(...parseListValue(arg.slice("--only=".length)));
+      options.only.push(...parseOnly(arg.slice("--only=".length)));
       continue;
     }
     if (arg === "--phase") {
@@ -407,7 +425,7 @@ export function parseGeneratedArtifactsArgs(argv: readonly string[] = []): {
 
 export function printGeneratedArtifactsHelp(log = console.log) {
   log(
-    "Usage: npm run prebuild -- [--bootstrap [--include-history]|--check [--integrity-only]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]] [--phase n[,n]] [--dry-run|--help]",
+    "Usage: node --import tsx scripts/maintenance/run-generated-artifacts.ts [--bootstrap [--include-history]|--check [--integrity-only]] [--build-lifecycle name[,name]] [--continue-on-error] [--skip-existing-deps] [--only id[,id]] [--phase n[,n]] [--dry-run|--help]",
   );
   log("");
   log("Options:");

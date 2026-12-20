@@ -37,6 +37,16 @@ describe("contracts workspace deployment selection", () => {
   });
 });
 
+const guides = [
+  "", ".github/workflows/", "functions/", "scripts/", "shared/", "shared/data/safety-score-v9/", "shared/data/stablecoins/",
+  "src/", "src/app/", "src/components/", "worker/", "worker/migrations/", "worker/src/cron/", "worker/src/telegram/",
+].map(dir => dir + "AGENTS.md");
+it.each(guides)("skips production for %s", file => {
+  expect(classifyChangedFiles([file])).toMatchObject({
+    deployRequired: false, pagesChanged: false, workerChanged: false, pagesDeployRequired: false, workerDeployRequired: false,
+  });
+});
+
 describe("Pages artifact selection", () => {
   it.each([
     "src/app/page.tsx", "src/components/header.tsx", "src/styles/tokens/semantic.css", "src/assets/fonts/Geist-Regular.woff2",
@@ -523,44 +533,37 @@ describe("hasDeployImpact", () => {
 });
 
 describe("classifyDeployChanges", () => {
-  it("keeps ordinary page and OG artifact check changes browser-free", () => {
-    expect(classifyChangedFiles(["src/app/page.tsx"]).playwrightFirefoxRequired).toBe(false);
-    expect(classifyChangedFiles(["scripts/maintenance/build-og-cemetery.ts"]).playwrightFirefoxRequired).toBe(false);
-    expect(classifyChangedFiles(["src/lib/mechanism-explainer-registry.ts"]).playwrightFirefoxRequired).toBe(false);
-    expect(classifyChangedFiles(["src/components/stablecoin-detail/mechanism-diagrams/example.tsx"]).playwrightFirefoxRequired).toBe(false);
-    expect(classifyChangedFiles(["worker/src/lib/auth.ts"]).playwrightFirefoxRequired).toBe(false);
+  it.each([
+    "src/app/page.tsx", "scripts/maintenance/build-og-cemetery.ts", "src/lib/mechanism-explainer-registry.ts",
+    "src/components/stablecoin-detail/mechanism-diagrams/example.tsx", "worker/src/lib/auth.ts",
+  ])("keeps %s browser-free", file => {
+    expect(classifyChangedFiles([file]).playwrightFirefoxRequired).toBe(false);
   });
 
-  it("runs the full worker deploy path for non-push events", () => {
-    expect(classifyDeployChanges({ eventName: "workflow_dispatch" })).toMatchObject({
+  it.each([
+    { eventName: "workflow_dispatch" },
+    { eventName: "push", baseSha: "0".repeat(40), headSha: "a".repeat(40) },
+  ])("runs full deploy without a usable diff on $eventName", options => {
+    expect(classifyDeployChanges(options)).toMatchObject({
       deployRequired: true, workerChanged: true, workerDeployRequired: true, pagesChanged: true,
-      pagesDeployRequired: true, pagesCriticalCssFullPass: true, pagesOgRenderCheck: true, docsOnly: false,
-    });
-  });
-
-  it("falls back to full worker deploy when the push base sha is unavailable", () => {
-    expect(classifyDeployChanges({
-      baseSha: "0000000000000000000000000000000000000000", eventName: "push", headSha: "25197af364c3c9ada9f9f394e4d65f62e6554f6e",
-    })).toMatchObject({
-      deployRequired: true, workerChanged: true, workerDeployRequired: true, pagesChanged: true,
-      pagesArtifactRequired: true, pagesCriticalCssFullPass: true, pagesOgRenderCheck: true, pagesDeployRequired: true,
+      pagesArtifactRequired: true, pagesCriticalCssFullPass: true, pagesOgRenderCheck: true, pagesDeployRequired: true, docsOnly: false,
     });
   });
 
   it.each([
-    { name: "frontend-only", files: ["src/app/page.tsx", "docs/testing.md"], worker: false, pages: true, publish: true, docsOnly: false },
-    { name: "worker-only", files: ["worker/src/api/health.ts", "docs/testing.md"], worker: true, pages: false, publish: false, docsOnly: false },
-    { name: "mixed shared source", files: ["src/app/page.tsx", "shared/lib/classification.ts"], worker: true, pages: true, publish: true, docsOnly: false },
-    { name: "root packages", files: ["package.json", "package-lock.json", "public/_redirects",
-      "scripts/maintenance/run-pr-static-checks.ts", "scripts/maintenance/smoke-ui.mjs",
-      "shared/lib/public-docs.ts", "src/app/pharosville/page.tsx"], worker: true, pages: true, publish: true, docsOnly: false },
-    { name: "Pages workflow", files: [".github/workflows/pages-release.yml"], worker: false, pages: true, publish: true, docsOnly: false },
-    { name: "Pages preparation workflow", files: [".github/workflows/pages-prepare.yml"], worker: false, pages: true, publish: true, docsOnly: false },
-    { name: "internal docs", files: ["docs/testing.md", "docs/process/notes.md"], worker: false, pages: false, publish: false, docsOnly: true },
-    { name: "Pages tests", files: ["src/components/__tests__/header.test.tsx"], worker: false, pages: true, publish: false, docsOnly: false },
-    { name: "source renamed to test", files: ["src/components/header.tsx", "src/components/__tests__/header.test.tsx"],
-      worker: false, pages: true, publish: true, docsOnly: false },
-  ])("routes $name push diffs", ({ files, worker, pages, publish, docsOnly }) => {
+    [["src/app/page.tsx", "docs/testing.md"], false, true],
+    [["worker/src/api/health.ts", "docs/testing.md"], true, false],
+    [["src/app/page.tsx", "shared/lib/classification.ts"], true, true],
+    [["package.json", "package-lock.json", "public/_redirects", "scripts/maintenance/run-pr-static-checks.ts",
+      "scripts/maintenance/smoke-ui.mjs", "shared/lib/public-docs.ts", "src/app/pharosville/page.tsx"], true, true],
+    [[".github/workflows/pages-release.yml"], false, true],
+    [[".github/workflows/pages-prepare.yml"], false, true],
+    [["docs/testing.md", "docs/process/notes.md"], false, false, false, true],
+    [["src/components/__tests__/header.test.tsx"], false, true, false],
+    [["src/components/header.tsx", "src/components/__tests__/header.test.tsx"], false, true],
+    [["src/NOT-AGENTS.md"], false, true],
+  ] as const)("routes push %j with or without agent guides", (files, worker, pages, publish: boolean = pages, docsOnly: boolean = false) => {
+    expect(classifyChangedFiles([...guides, ...files])).toMatchObject({ workerDeployRequired: worker, pagesDeployRequired: publish });
     const result = classifyDeployChanges({
       baseSha: "70ed0512d6a23dccc2e5a4e65ff3ab3f4c0e45e2",
       eventName: "push",

@@ -37,8 +37,7 @@ import {
   type V9ProviderIncidentReviewScope,
 } from "../../shared/types/safety-score-v9-incidents";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const INCIDENT_REVIEWS_PATH = "shared/data/safety-score-v9/incident-reviews-v1.json";
@@ -680,12 +679,17 @@ export function applyIncidentReviewMigration(reviewsValue: unknown, artifact: In
 
 export function runCli(argv = process.argv.slice(2)): void {
   const { values } = parseStrictCliArgs(argv, {
+    conflicts: [["check", "apply"], ["assert-equivalent", "apply"]],
     options: {
       check: { type: "boolean" },
       "assert-equivalent": { type: "boolean" },
       apply: { type: "boolean" },
     },
   });
+  if (writeCliHelpIfRequested(values,
+    "Usage: tsx scripts/build-data/generate-safety-score-v9-incident-review-key-migration.ts [--check [--assert-equivalent] | --assert-equivalent | --apply]\n" +
+    "By default, generate the migration artifact. --assert-equivalent validates legacy keys without writing.",
+  )) return;
   const reviewsValue = readJson(resolve(ROOT, INCIDENT_REVIEWS_PATH));
   let artifact = buildIncidentReviewKeyMigration(ROOT, reviewsValue);
   if (values["assert-equivalent"] === true || values.check === true || values.apply === true) {
@@ -696,6 +700,7 @@ export function runCli(argv = process.argv.slice(2)): void {
         `${artifact.counts.collisions} collisions)\n`,
     );
   }
+  if (values["assert-equivalent"] === true && !values.check) return;
   if (values.apply === true) {
     const next = applyIncidentReviewMigration(reviewsValue, artifact);
     writeFileSync(resolve(ROOT, INCIDENT_REVIEWS_PATH), `${JSON.stringify(next, null, 2)}\n`);
@@ -715,4 +720,4 @@ export function runCli(argv = process.argv.slice(2)): void {
   });
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) runCli();
+runDirectCli(import.meta.url, runCli);

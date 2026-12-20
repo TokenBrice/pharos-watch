@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
 import { build, type Metafile, type Plugin } from "esbuild";
 import ts from "typescript";
-import { parseStrictCliArgs } from "../lib/cli-args.mjs";
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   getRuntimeReachabilityPolicy,
   RUNTIME_REACHABILITY_POLICIES,
@@ -13,7 +13,6 @@ import {
   type ForbiddenSelector,
   type RuntimeReachabilityPolicy,
 } from "../lib/runtime-reachability-policies.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
@@ -440,24 +439,21 @@ function reportResult(policy: RuntimeReachabilityPolicy, result: RuntimeReachabi
 
 export async function runRuntimeReachabilityCli(argv = processArgv.slice(2)): Promise<number> {
   const { values } = parseStrictCliArgs(argv, { options: { policy: { type: "string" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-runtime-reachability.ts [--policy <id>]")) return 0;
   const requestedPolicy = typeof values.policy === "string" ? values.policy : null;
   const policies = requestedPolicy
     ? [getRuntimeReachabilityPolicy(requestedPolicy)].filter((policy): policy is RuntimeReachabilityPolicy => policy != null)
     : [...RUNTIME_REACHABILITY_POLICIES];
-  if (requestedPolicy && policies.length === 0) throw new Error(`Unknown runtime reachability policy: ${requestedPolicy}`);
+  if (requestedPolicy && policies.length === 0) throw new CliUsageError(`Unknown runtime reachability policy: ${requestedPolicy}`);
 
   let exitCode = 0;
   for (const policy of policies) {
     const result = await checkRuntimeReachabilityPolicy(policy);
     exitCode = Math.max(exitCode, reportResult(policy, result));
   }
-  process.exitCode = exitCode;
   return exitCode;
 }
 
-if (isDirectRun(import.meta.url, processArgv[1])) {
-  runRuntimeReachabilityCli().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-  });
-}
+runDirectCli(import.meta.url, async () => {
+  process.exitCode = await runRuntimeReachabilityCli();
+});

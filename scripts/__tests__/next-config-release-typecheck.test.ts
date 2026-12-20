@@ -182,10 +182,14 @@ describe("deterministic Next.js build ID", () => {
   it("ignores excluded paths while rotating on client-visible siblings", () => {
     const root = buildInputFixture();
     writeExcludedPaths(root, "committed\n");
+    writeFixtureFile(root, "src/app/page.tsx", "export default 1;\n");
+    writeFixtureFile(root, "src/data/blog/posts/article.md", "post\n");
     let prev = nextBuildId(root, {});
     writeExcludedPaths(root, "refreshed\n");
+    for (const dir of ["src", "shared", "src/app"]) writeFixtureFile(root, `${dir}/AGENTS.md`, "instructions\n");
     expect(nextBuildId(root, {})).toBe(prev);
     for (const p of [
+      "src/data/blog/posts/article.md",
       "shared/data/methodology-changelogs/depeg-resolver/v1.json",
       "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
       "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",

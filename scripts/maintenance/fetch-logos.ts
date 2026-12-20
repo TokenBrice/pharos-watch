@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import stablecoins from "@shared/data/stablecoins/coins.generated.json";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
 const DEFILLAMA_BASE = "https://stablecoins.llama.fi";
@@ -28,7 +28,11 @@ interface CoinGeckoMarket {
   image: string;
 }
 
-async function fetchLogos(): Promise<void> {
+export async function fetchLogos(argv = process.argv.slice(2)): Promise<void> {
+  const { values } = parseStrictCliArgs(argv);
+  if (writeCliHelpIfRequested(values, "Usage: npm run logos:fetch")) return;
+
+  const { default: stablecoins } = await import("@shared/data/stablecoins/coins.generated.json", { with: { type: "json" } });
   // Fetch stablecoin list from DefiLlama
   console.log("Fetching stablecoin list from DefiLlama...");
   const llamaRes = await fetch(`${DEFILLAMA_BASE}/stablecoins?includePrices=true`);
@@ -110,4 +114,4 @@ async function fetchLogos(): Promise<void> {
   console.log(`Wrote ${Object.keys(logoMap).length} logos to ${LOGO_OUTPUT_PATH}`);
 }
 
-fetchLogos();
+runDirectCli(import.meta.url, fetchLogos);
