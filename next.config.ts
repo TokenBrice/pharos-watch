@@ -97,9 +97,9 @@ export const BUILD_ID_EXCLUDED_PATHS: readonly string[] = [
  * `NEXT_PUBLIC_*` variable is hashed by prefix, so a new flag needs no edit here.
  */
 const BUILD_ID_ENV_KEYS = ["NODE_ENV", "PHAROS_PAGES_REPLAY"] as const;
-/** Never bundled, so excluded instead of rotating the ID: tests and nested installs. */
+/** Never bundled, so excluded instead of rotating the ID: tests, agent instructions and nested installs. */
 const BUILD_ID_IGNORED_DIRECTORIES = new Set(["__tests__", "node_modules"]);
-const BUILD_ID_IGNORED_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const BUILD_ID_IGNORED_FILE = /^AGENTS\.md$|\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 const BUILD_ID_LENGTH = 21; // Next's default nanoid length.
 
 function isBuildIdExcluded(path: string): boolean {
