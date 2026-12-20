@@ -151,7 +151,7 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | check | `check:generated-artifacts` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `check:test-plan-parity`, `coverage:critical`, `lint`, `lint:changed`, `lint:typed:changed`, `test`, `test:critical-contracts`, `test:pr` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | check | `test:profile`, `test:v9-resource`, `test:watch`, `typecheck`, `typecheck:tests`, `typecheck:worker` |
-| [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | execute | `ci:upsert-red-issue` |
+| [one time and operator tools](#one-time-and-operator-tools) | remote-write | remote | dry-run | `ci:upsert-red-issue` |
 | [smoke and operations](#smoke-and-operations) | local-write | remote | execute | `dev`, `preview:agent` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |

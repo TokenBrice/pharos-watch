@@ -66,6 +66,9 @@ function legacyTrackerTitles() {
     const source = readFileSync(resolve(dir, file), "utf8");
     const title = /gh issue create --title (["'])([^"'$\n]+)\1/.exec(source)?.[2];
     if (title && (source.includes("issue list") || source.includes(".title =="))) titles.add(title);
+    for (const match of source.matchAll(/uses:\s*[^\n]*upsert-incident-issue[\s\S]*?\btitle:\s*["']?([^"'\n]+)["']?/g)) {
+      if (match[1]?.trim()) titles.add(match[1].trim());
+    }
   }
   return titles;
 }

@@ -932,7 +932,7 @@ describe("representative --file routing", () => {
       else expect(mappingIds(guide), file).toContain("agent-hooks-process");
       expect(guide.skills, file).toEqual(["pharos-docs-sync-audit"]);
     }
-    expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
+    expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/harness-and-hooks.md#local-hook-setup"]);
     expect(classifyChangedFiles(["docs/process/d1-migrations.md", TELEGRAM_MIGRATION]).skills)
       .toEqual(["d1-migration-rollout", "pharos-docs-sync-audit"]);
   });
@@ -966,7 +966,7 @@ describe("representative --file routing", () => {
   ])("selects owned reading for %s", (file, doc) => expectDocs(routeFile(file), ["docs/" + doc]));
 
   it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
-    expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);
+    expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/adr-charter.md#architectural-decisions"]);
     for (const file of ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"]) {
       const check = routeFile(file);
       expectDocs(check, ["docs/README.md#documentation-rules", ...INTEGRITY_DOCS]);

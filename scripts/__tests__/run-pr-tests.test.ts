@@ -208,6 +208,9 @@ describe("local PR check orchestration", () => {
       "classifier-smoke",
       "gitleaks",
       "verified-doc-links",
+      "agent-guides",
+      "doc-corpus-budget",
+      "route-context-budgets",
       "doc-sync",
       "doc-ownership-invariants",
     ]);

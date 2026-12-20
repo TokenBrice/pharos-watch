@@ -1,9 +1,8 @@
-import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { parse as parseYaml } from "yaml";
 import {
   parseMechanismRefreshVerifierArgs,
   restoreMechanismRefreshArtifacts,
@@ -24,20 +23,6 @@ function write(root: string, path: string, content: string): void {
   const absolutePath = join(root, path);
   mkdirSync(dirname(absolutePath), { recursive: true });
   writeFileSync(absolutePath, content);
-}
-
-/** Run an authored workflow shell prefix without blocking the sibling variant. */
-function runShell(script: string, options: { cwd: string; env: NodeJS.ProcessEnv }): Promise<{
-  status: number | null; stdout: string; stderr: string;
-}> {
-  return new Promise((resolvePromise) => {
-    const child = spawn("bash", ["-c", script], options);
-    let stdout = "";
-    let stderr = "";
-    child.stdout.setEncoding("utf8").on("data", (chunk: string) => { stdout += chunk; });
-    child.stderr.setEncoding("utf8").on("data", (chunk: string) => { stderr += chunk; });
-    child.on("close", (status) => resolvePromise({ status, stdout, stderr }));
-  });
 }
 
 describe("mechanism refresh append-only verifier", () => {
@@ -83,7 +68,6 @@ describe("mechanism refresh append-only verifier", () => {
 
 describe("mechanism refresh captured artifact handoff", () => {
   const asset = "usdf-falcon";
-  const branch = `automated/protocol-api-mechanism-refresh/${asset}`;
   const evidenceRoot = `shared/data/safety-score-v9/mechanism-measurements/${asset}`;
 
   function artifact(capturedAt: string, supply = "90") {

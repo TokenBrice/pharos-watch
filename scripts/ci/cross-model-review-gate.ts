@@ -31,9 +31,9 @@ interface ReviewOptions {
 
 export function reviewVerdict(files: readonly string[], { body = "", author, reviews, enforce }: ReviewOptions) {
   const risks = Object.entries(domains).filter(([, pattern]) => files.some((file) => pattern.test(file))).map(([name]) => name);
-  const marker = /^\s*(?:[-*]\s*)?Cross[- ]Model[- ]Review\s*:\s*/i;
-  const records: unknown[] = body.split(/\r?\n/).filter(line => marker.test(line)).map(line => {
-    const match = /^([\w./-]+)\s*\(\s*author\s*:\s*([\w./-]+)\s*\)\s*(?:->|→|—)\s*(\w+)\s*$/i.exec(line.replace(marker, ""));
+  const marker = /^Cross[- ]Model[- ]Review\s*:\s*/i;
+  const records: unknown[] = body.split(/\r?\n/).map((line) => line.trim().replace(/^[-*]\s+/, "")).filter((line) => marker.test(line)).map((line) => {
+    const match = /^([\w./-]+)\s*\(\s*author\s*:\s*([\w./-]+)\s*\)\s*(?:->|→|—)\s*(\w+)$/i.exec(line.replace(marker, ""));
     return match && { reviewerModel: match[1], authorModel: match[2], verdict: match[3] };
   });
   if (reviews !== undefined) records.push(...(Array.isArray(reviews) ? reviews : [reviews]));

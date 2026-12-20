@@ -1,16 +1,16 @@
 {
-  "totalBytes": 6033610,
+  "totalBytes": 6028808,
   "largeFiles": {
     "docs/api-reference-admin.md": 116290,
     "docs/api-reference.md": 203269,
     "docs/cemetery-and-compare.md": 51547,
-    "docs/depeg-detection.md": 72074,
+    "docs/depeg-detection.md": 71619,
     "docs/depeg-resolver.md": 100155,
     "docs/deployment-process.md": 106728,
     "docs/dex-liquidity.md": 79432,
     "docs/digest-pipeline.md": 111860,
-    "docs/mint-burn-flows.md": 120010,
-    "docs/pricing-pipeline.md": 64796,
+    "docs/mint-burn-flows.md": 117687,
+    "docs/pricing-pipeline.md": 64529,
     "docs/process/blacklist-sync-architecture.md": 90283,
     "docs/process/dex-liquidity-appendix.md": 219426,
     "docs/process/live-reserves-appendix.md": 157203,
@@ -22,17 +22,17 @@
     "docs/process/supply-snapshot-appendix.md": 63933,
     "docs/process/worker-infrastructure-appendix.md": 294048,
     "docs/redemption-backstops.md": 89183,
-    "docs/report-cards.md": 65109,
+    "docs/report-cards.md": 65005,
     "docs/stablecoin-data.md": 82001,
     "docs/stablecoin-detail-page.md": 165908,
     "docs/status-dashboard.md": 232088,
     "docs/supply-snapshot.md": 173671,
-    "docs/telegram-alerts.md": 98224,
-    "docs/telegram-architecture.md": 51239,
-    "docs/testing.md": 147213,
+    "docs/telegram-alerts.md": 98194,
+    "docs/telegram-architecture.md": 51229,
+    "docs/testing.md": 147209,
     "docs/worker-and-api-limits.md": 123476,
     "docs/yield-intelligence-operations.md": 61084,
-    "docs/yield-intelligence.md": 128364
+    "docs/yield-intelligence.md": 126762
   },
   "largeSections": {
     "docs/api-reference-admin.md#admin-endpoints": 108530,
@@ -115,7 +115,7 @@
     "docs/methodology-page.md": 1,
     "docs/mica-tracker.md": 1,
     "docs/mint-authority-scoring.md": 3,
-    "docs/mint-burn-flows.md": 18,
+    "docs/mint-burn-flows.md": 17,
     "docs/og-images.md": 5,
     "docs/pricing-pipeline.md": 12,
     "docs/process/adding-a-stablecoin.md": 1,
@@ -135,7 +135,7 @@
     "docs/process/worker-infrastructure-appendix.md": 32,
     "docs/process/yield-intelligence-appendix.md": 3,
     "docs/redemption-backstops.md": 9,
-    "docs/report-cards.md": 11,
+    "docs/report-cards.md": 8,
     "docs/runbooks/cron-delivery-stall.md": 1,
     "docs/runbooks/cron-slot-abandonment.md": 1,
     "docs/runbooks/dependency-network.md": 2,
@@ -157,6 +157,6 @@
     "docs/worker-and-api-limits.md": 12,
     "docs/worker-infrastructure.md": 7,
     "docs/yield-intelligence-operations.md": 2,
-    "docs/yield-intelligence.md": 7
+    "docs/yield-intelligence.md": 6
   }
 }

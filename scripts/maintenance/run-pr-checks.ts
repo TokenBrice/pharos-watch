@@ -43,6 +43,9 @@ export type PrCheckLane =
   | "classifier-smoke"
   | "gitleaks"
   | "verified-doc-links"
+  | "agent-guides"
+  | "doc-corpus-budget"
+  | "route-context-budgets"
   | "doc-sync"
   | "doc-ownership-invariants"
   | "doc-artifacts"
@@ -229,6 +232,9 @@ export function createLaneCommand(
         `--base=${resolvedBaseSha}`, `--head=${head}`,
       ]));
     case "verified-doc-links":
+    case "agent-guides":
+    case "doc-corpus-budget":
+    case "route-context-budgets":
     case "doc-sync":
     case "doc-ownership-invariants":
     case "doc-artifacts":

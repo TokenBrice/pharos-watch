@@ -375,7 +375,7 @@ describe("weekly CI report", () => {
       const [measured, installFailed, missingGfm, timedOut] = await Promise.all([
         run(withoutYaml),
         run({ ...withoutYaml, ROUTE_PARSER_INSTALL_OUTCOME: "failure" }),
-        run({ NODE_OPTIONS: without("remark-gfm") }),
+        run({ NODE_OPTIONS: without("./doc-markdown.mts") }),
         run({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(stalledMeasurement)}` }),
       ]);
       expect(measured).toMatch(/\d+ of [1-9]\d* tracked single-file route signatures[\s\S]+\| worker-api \| 76000 \| \d+ \| [1-9]\d* \|/);

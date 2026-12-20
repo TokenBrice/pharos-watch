@@ -77,11 +77,15 @@ describe("PR lane manifest", () => {
     expect(reviewVerdict(files, { enforce: true }).status).toBe("failed");
     expect(reviewVerdict(["README.md"], { enforce: true }).status).toBe("not-required");
     for (const reviewer of ["codex", "unknown", "anthropic"]) {
-      expect(reviewVerdict(files, { body: `Cross-Model-Review: ${reviewer} (author: astra)` }).status)
+      expect(reviewVerdict(files, { body: `Cross-Model-Review: ${reviewer} (author: astra) -> APPROVE`, enforce: true }).status)
         .toBe(reviewer === "anthropic" ? "verified" : "failed");
     }
-    expect(reviewVerdict(files, { author: "neon", reviews: [{ reviewerModel: "opus" }] }).status).toBe("verified");
-    expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google" } }).status).toBe("failed");
+    expect(reviewVerdict(files, { body: "- Cross-model review: claude-opus-5-5 (author: gpt-6.3-astra) -> APPROVE", enforce: true }).status).toBe("verified");
+    expect(reviewVerdict(files, { body: "Cross-Model-Review: opus (author: astra) -> REQUEST_CHANGES", enforce: true }).status).toBe("failed");
+    expect(reviewVerdict(files, { body: "Cross-Model-Review: invalid", enforce: false }).status).toBe("advisory");
+    expect(reviewVerdict([".github/workflows/pull-request-checks.yml"], { enforce: true }).status).toBe("failed");
+    expect(reviewVerdict(files, { author: "neon", reviews: [{ reviewerModel: "opus", verdict: "approved" }], enforce: true }).status).toBe("verified");
+    expect(reviewVerdict(files, { author: "neon", reviews: { reviewerModel: "google", verdict: "approved" }, enforce: true }).status).toBe("failed");
   });
 
   it("is the workflow matrix source of truth", () => {
