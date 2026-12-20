@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 
+import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { tsImport } from "tsx/esm/api";
-const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
-
 import {
   assert,
-  chunkContiguous,
   ensureHttpUrl,
-  isDirectRun,
   launchChromiumBrowser,
   loadChromium,
-  normalizeRoute,
   readNonNegativeIntEnv,
   readPositiveIntEnv,
   sleep,
@@ -25,68 +21,35 @@ const DEFAULT_UI_RETRY_COUNT = 1;
 const DEFAULT_UI_RETRY_DELAY_MS = 1500;
 const DEFAULT_LIVE_ANALYTICS_RETRY_COUNT = 1;
 const DEFAULT_LIVE_ANALYTICS_RETRY_DELAY_MS = 5000;
-const MOBILE_WIDTH = 390;
-const MOBILE_HEIGHT = 844;
 const DEFAULT_OVERFLOW_WAIT_MS = 2000;
 const DEFAULT_OVERFLOW_SETTLE_SAMPLES = 4;
 const DEFAULT_OVERFLOW_SAMPLE_INTERVAL_MS = 350;
 const DEFAULT_STYLE_READY_TIMEOUT_MS = 4000;
 const DEFAULT_OVERFLOW_RETRY_EXTRA_WAIT_MS = 2000;
-const DEFAULT_LOCAL_OVERFLOW_WORKERS = 2;
-const DEFAULT_LIVE_OVERFLOW_WORKERS = 1;
-const MAX_OVERFLOW_WORKERS = 6;
 // Homepage tape now hits the unified events endpoint; the smoke check pings
 // it to verify the site-data lane is reachable from the page host.
 export const HOMEPAGE_RECENT_EVENTS_SMOKE_PATH = "/_site-data/events?limit=1";
-const DEFAULT_LIVE_CANARY_ROUTES = [
-  "/yield/",
-  "/alt-pegs/",
-  "/freezewatch/",
-  "/stability-index/",
-  "/pharoswatchbot/",
-];
-const OVERFLOW_ROUTE_DEFAULTS = [
-  "/",
-  "/alt-pegs/",
-  "/dependency-map/",
-  "/flows/",
-  "/yield/",
-  "/liquidity/",
-  "/depeg/",
-  "/freezewatch/",
-  "/stability-index/",
-  "/safety-scores/",
-  "/api/",
-  "/pharoswatchbot/",
-];
 
-function parseArgs(argv) {
-  const args = { mode: DEFAULT_MODE, skipOverflow: false, url: DEFAULT_URL };
-  for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--url") {
-      args.url = argv[i + 1] ?? "";
-      i += 1;
-    } else if (arg === "--mode") {
-      args.mode = argv[i + 1] ?? "";
-      i += 1;
-    } else if (arg === "--skip-overflow") {
-      args.skipOverflow = true;
-    }
+export function parseSmokeOptions(argv) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      url: { type: "string" },
+      mode: { type: "string" },
+      "skip-overflow": { type: "boolean" },
+      json: { type: "boolean" },
+    },
+  });
+  if (writeCliHelpIfRequested(values, "Usage: node --import tsx scripts/maintenance/smoke-ui.mjs [--url URL] [--mode local|live] [--skip-overflow] [--json]")) return;
+  const mode = String(values.mode ?? DEFAULT_MODE).trim().toLowerCase();
+  if (mode !== "local" && mode !== "live") throw new CliUsageError('Expected mode "local" or "live".');
+  let url;
+  try {
+    url = ensureHttpUrl(values.url ?? DEFAULT_URL);
+    if (!/^https?:/.test(url)) throw new Error("Expected HTTP(S)");
+  } catch {
+    throw new CliUsageError("Expected an HTTP(S) URL.");
   }
-  return args;
-}
-
-function ensureUrl(input) {
-  return ensureHttpUrl(input, "Missing URL. Pass --url https://... or set SMOKE_UI_URL.");
-}
-
-function ensureMode(input) {
-  const normalized = (input ?? "").trim().toLowerCase();
-  if (normalized === "local" || normalized === "live") {
-    return normalized;
-  }
-  throw new Error(`Invalid mode "${input}". Expected "local" or "live".`);
+  return { mode, url, skipOverflow: !!values["skip-overflow"], json: !!values.json };
 }
 
 function getUiWaitTimeoutMs() {
@@ -106,43 +69,6 @@ function getExpectedGaId() {
   return configured || null;
 }
 
-export function getOverflowWorkerCount(mode, routeCount, skipOverflow = false) {
-  if (skipOverflow || routeCount <= 0) {
-    return 0;
-  }
-
-  const fallback = mode === "live" ? DEFAULT_LIVE_OVERFLOW_WORKERS : DEFAULT_LOCAL_OVERFLOW_WORKERS;
-  const requested = readPositiveIntEnv("SMOKE_UI_OVERFLOW_WORKERS", fallback);
-  return Math.min(MAX_OVERFLOW_WORKERS, routeCount, requested);
-}
-
-export function chunkOverflowRoutes(routes, workerCount) {
-  return chunkContiguous(routes, workerCount);
-}
-
-export function getOverflowRoutes(mode) {
-  const fromEnv = (process.env.SMOKE_UI_OVERFLOW_ROUTES ?? "")
-    .split(",")
-    .map((route) => route.trim())
-    .filter(Boolean)
-    .map((route) => normalizeRoute(route));
-  if (fromEnv.length > 0) {
-    return fromEnv;
-  }
-  if (mode === "live") {
-    const liveCanaries = (process.env.SMOKE_UI_CANARY_ROUTE ?? "")
-      .split(",")
-      .map((route) => route.trim())
-      .filter(Boolean)
-      .map((route) => normalizeRoute(route));
-    if (liveCanaries.length > 0) {
-      return liveCanaries;
-    }
-    return DEFAULT_LIVE_CANARY_ROUTES;
-  }
-  return OVERFLOW_ROUTE_DEFAULTS;
-}
-
 // `deps` is the browser-lane test seam: the capture callback runs in the
 // page realm and therefore reads document/window/fetch/setTimeout as bare
 // globals. Production omits it (Playwright cannot clone DOM objects across
@@ -154,13 +80,6 @@ export async function runSmokeRun(page, config, deps = undefined) {
       return;
     }
     await page.evaluate((timeoutMs) => new Promise((resolve) => window.setTimeout(resolve, timeoutMs)), ms);
-  };
-  const joinUrl = (baseUrl, route) => {
-    const normalizedRoute = !route || route === "/" ? "/" : route.startsWith("/") ? route : `/${route}`;
-    if (normalizedRoute === "/") {
-      return baseUrl;
-    }
-    return baseUrl.endsWith("/") ? `${baseUrl.slice(0, -1)}${normalizedRoute}` : `${baseUrl}${normalizedRoute}`;
   };
 
   async function captureHomepageSummary() {
@@ -330,12 +249,11 @@ export async function runSmokeRun(page, config, deps = undefined) {
     }, { expectedGaId: config.expectedGaId, waitTimeoutMs: config.waitTimeoutMs });
   }
 
-  async function measureOverflow(route, waitMs, options = {}) {
-    const routeUrl = joinUrl(config.baseUrl, route);
-    await page.goto(routeUrl, { timeout: config.waitTimeoutMs, waitUntil: "domcontentloaded" });
+  async function measureDesktopFilters(waitMs) {
+    await page.goto(config.baseUrl, { timeout: config.waitTimeoutMs, waitUntil: "domcontentloaded" });
 
     return page.evaluate(
-      async ({ openHomepageFilters, route, sampleIntervalMs, settleSamples, styleReadyTimeoutMs, summaryLabel, waitMs }) => {
+      async ({ sampleIntervalMs, settleSamples, styleReadyTimeoutMs, summaryLabel, waitMs }) => {
         const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         const measure = () => {
           const doc = document.documentElement;
@@ -368,12 +286,10 @@ export async function runSmokeRun(page, config, deps = undefined) {
           cssReady = isCssReady();
         }
 
-        if (openHomepageFilters && route === "/") {
-          const filterToggle = Array.from(document.querySelectorAll("button"))
-            .find((button) => button.textContent?.trim() === "Filters" || button.textContent?.trim() === "Hide");
-          filterToggle?.click();
-          await delay(200);
-        }
+        const filterToggle = Array.from(document.querySelectorAll("button"))
+          .find((button) => button.textContent?.trim() === "Filters" || button.textContent?.trim() === "Hide");
+        filterToggle?.click();
+        await delay(200);
 
         const samples = [];
         for (let i = 0; i < settleSamples; i += 1) {
@@ -428,11 +344,9 @@ export async function runSmokeRun(page, config, deps = undefined) {
         };
       },
       {
-        openHomepageFilters: options.openHomepageFilters === true,
-        route,
         sampleIntervalMs: config.overflowSampleIntervalMs,
         settleSamples: config.overflowSettleSamples,
-        summaryLabel: options.summaryLabel ?? route,
+        summaryLabel: "/ [desktop filters]",
         styleReadyTimeoutMs: config.styleReadyTimeoutMs,
         waitMs,
       },
@@ -462,48 +376,14 @@ export async function runSmokeRun(page, config, deps = undefined) {
   }
 
   const overflowChecks = [];
-  if (config.runOverflow !== false && !config.skipOverflow && config.routes.length > 0) {
-    await page.setViewportSize({ height: config.mobileHeight, width: config.mobileWidth });
-
-    for (const route of config.routes) {
-      const initial = await measureOverflow(route, config.overflowWaitMs);
-      let retry = null;
-      if (initial.hasOverflow) {
-        retry = await measureOverflow(route, config.overflowWaitMs + config.overflowRetryExtraWaitMs);
-      }
-      overflowChecks.push({ initial, retry, route });
-
-      if (route === "/") {
-        const mobileFiltersOpen = await measureOverflow(route, config.overflowWaitMs, {
-          openHomepageFilters: true,
-          summaryLabel: "/ [filters open]",
-        });
-        let mobileFiltersRetry = null;
-        if (mobileFiltersOpen.hasOverflow) {
-          mobileFiltersRetry = await measureOverflow(route, config.overflowWaitMs + config.overflowRetryExtraWaitMs, {
-            openHomepageFilters: true,
-            summaryLabel: "/ [filters open]",
-          });
-        }
-        overflowChecks.push({ initial: mobileFiltersOpen, retry: mobileFiltersRetry, route: "/ [filters open]" });
-      }
-    }
-
-    if (config.routes.includes("/")) {
-      await page.setViewportSize({ height: 900, width: 1280 });
-      const initial = await measureOverflow("/", config.overflowWaitMs, {
-        openHomepageFilters: true,
-        summaryLabel: "/ [desktop filters]",
-      });
-      let retry = null;
-      if (initial.hasOverflow) {
-        retry = await measureOverflow("/", config.overflowWaitMs + config.overflowRetryExtraWaitMs, {
-          openHomepageFilters: true,
-          summaryLabel: "/ [desktop filters]",
-        });
-      }
-      overflowChecks.push({ initial, retry, route: "/ [desktop filters]" });
-    }
+  // Mobile and tablet route coverage lives in smoke-mobile-ui.mjs.
+  if (config.runOverflow !== false && !config.skipOverflow) {
+    await page.setViewportSize({ height: 900, width: 1280 });
+    const initial = await measureDesktopFilters(config.overflowWaitMs);
+    const retry = initial.hasOverflow
+      ? await measureDesktopFilters(config.overflowWaitMs + config.overflowRetryExtraWaitMs)
+      : null;
+    overflowChecks.push({ initial, retry, route: "/ [desktop filters]" });
   }
 
   return { analyticsRuntime, homepage, overflowChecks };
@@ -711,9 +591,11 @@ export async function verifyAnalyticsSnippet(url, expectedGaId, fetchImpl = fetc
 }
 
 export async function run() {
-  const { mode: rawMode, skipOverflow, url: rawUrl } = parseArgs(process.argv.slice(2));
-  const url = ensureUrl(rawUrl);
-  const mode = ensureMode(rawMode);
+  const options = parseSmokeOptions(process.argv.slice(2));
+  if (!options) return;
+  const { mode, url, skipOverflow, json } = options;
+  const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
+  const log = json ? console.error : console.log;
   const waitTimeoutMs = getUiWaitTimeoutMs();
   const uiRetryCount = getUiRetryCount();
   const uiRetryDelayMs = getUiRetryDelayMs();
@@ -721,8 +603,6 @@ export async function run() {
 
   const config = {
     baseUrl: url,
-    mobileHeight: MOBILE_HEIGHT,
-    mobileWidth: MOBILE_WIDTH,
     overflowRetryExtraWaitMs: DEFAULT_OVERFLOW_RETRY_EXTRA_WAIT_MS,
     overflowSampleIntervalMs: readPositiveIntEnv(
       "SMOKE_UI_OVERFLOW_SAMPLE_INTERVAL_MS",
@@ -733,7 +613,6 @@ export async function run() {
       readPositiveIntEnv("SMOKE_UI_OVERFLOW_SETTLE_SAMPLES", DEFAULT_OVERFLOW_SETTLE_SAMPLES),
     ),
     overflowWaitMs: readPositiveIntEnv("SMOKE_UI_OVERFLOW_WAIT_MS", DEFAULT_OVERFLOW_WAIT_MS),
-    routes: getOverflowRoutes(mode),
     skipOverflow,
     styleReadyTimeoutMs: readPositiveIntEnv("SMOKE_UI_STYLE_READY_TIMEOUT_MS", DEFAULT_STYLE_READY_TIMEOUT_MS),
     uiRetryCount,
@@ -749,20 +628,17 @@ export async function run() {
       DEFAULT_LIVE_ANALYTICS_RETRY_DELAY_MS,
     ),
   };
-  const overflowWorkerCount = getOverflowWorkerCount(mode, config.routes.length, skipOverflow);
-  const overflowRouteChunks = chunkOverflowRoutes(config.routes, overflowWorkerCount);
-
-  console.log(`[smoke-ui] Running ${mode} browser smoke checks against ${url}`);
+  log(`[smoke-ui] Running ${mode} browser smoke checks against ${url}`);
 
   let browser = null;
   try {
     await verifyAnalyticsSnippet(url, expectedGaId);
     if (expectedGaId) {
-      console.log(`[smoke-ui] OK analytics HTML preload contract ${expectedGaId}`);
+      log(`[smoke-ui] OK analytics HTML preload contract ${expectedGaId}`);
     }
 
     const chromium = await loadChromium();
-    browser = await launchChromiumBrowser(chromium);
+    browser = await launchChromiumBrowser(chromium, { log });
 
     const runSmokeSession = async (smokeConfig, stepLabel) => {
       const context = await browser.newContext();
@@ -855,7 +731,7 @@ export async function run() {
         break;
       }
       const retryNumber = attempt + 1;
-      console.log(
+      log(
         `[smoke-ui] WARN live analytics produced no runtime or network signal for ${expectedGaId}; retrying homepage smoke ${retryNumber}/${config.liveAnalyticsRetryCount}`,
       );
       await sleep(config.liveAnalyticsRetryDelayMs);
@@ -882,11 +758,11 @@ export async function run() {
     );
 
     if (summary.hasLiveRefreshDelayed) {
-      console.log(`[smoke-ui] WARN homepage shows a stale-data banner (${formatUiSummary(summary)})`);
+      log(`[smoke-ui] WARN homepage shows a stale-data banner (${formatUiSummary(summary)})`);
     }
-    console.log(`[smoke-ui] OK ${summary.title}`);
-    console.log(`[smoke-ui] OK table rows=${summary.rows}, knownTicker=${summary.hasKnownTicker}`);
-    console.log(`[smoke-ui] OK recent-events site-data ${formatRecentEventsSmoke(summary.recentEvents)}`);
+    log(`[smoke-ui] OK ${summary.title}`);
+    log(`[smoke-ui] OK table rows=${summary.rows}, knownTicker=${summary.hasKnownTicker}`);
+    log(`[smoke-ui] OK recent-events site-data ${formatRecentEventsSmoke(summary.recentEvents)}`);
 
     if (expectedGaId) {
       const runtime = homepageResult.analyticsRuntime;
@@ -903,7 +779,7 @@ export async function run() {
       if (mode === "local") {
         assert(hasRuntimeState, `Expected local analytics runtime state for ${expectedGaId}; ${diagnostics}`);
       } else if (!hasRuntimeState) {
-        console.log(
+        log(
           `[smoke-ui] WARN live analytics runtime global not observable for ${expectedGaId}; requiring network signal instead (${JSON.stringify(runtime)})`,
         );
       }
@@ -930,52 +806,16 @@ export async function run() {
         isExpectedGaCollectAbort(failure, expectedGaId),
       ).length;
       if (tolerateExpectedCollectAbort && expectedCollectAbortCount > 0) {
-        console.log(
+        log(
           `[smoke-ui] WARN tolerated ${expectedCollectAbortCount} ${mode} GA collect abort(s) for ${expectedGaId}`,
         );
       }
-      console.log(`[smoke-ui] OK analytics runtime ${expectedGaId}`);
+      log(`[smoke-ui] OK analytics runtime ${expectedGaId}`);
     }
 
-    const overflowChecks = [];
-    if (!skipOverflow && overflowRouteChunks.length > 0) {
-      console.log(
-        `[smoke-ui] Running overflow sweep for ${config.routes.length} route(s) across ${overflowRouteChunks.length} worker(s)`,
-      );
-
-      const overflowResults = await Promise.allSettled(
-        overflowRouteChunks.map(async (routes, index) => {
-          const workerNumber = index + 1;
-          const result = await runSmokeSession(
-            {
-              ...config,
-              routes,
-              runHomepage: false,
-            },
-            `overflow worker ${workerNumber}`,
-          );
-          return {
-            checks: result.overflowChecks ?? [],
-            routes,
-            workerNumber,
-          };
-        }),
-      );
-
-      const failedWorker = overflowResults.find((result) => result.status === "rejected");
-      if (failedWorker) {
-        throw failedWorker.reason;
-      }
-
-      for (const result of overflowResults) {
-        if (result.status === "fulfilled") {
-          console.log(
-            `[smoke-ui] OK overflow worker ${result.value.workerNumber}/${overflowRouteChunks.length} routes=${result.value.routes.join(", ")}`,
-          );
-          overflowChecks.push(...result.value.checks);
-        }
-      }
-    }
+    const { overflowChecks } = skipOverflow
+      ? { overflowChecks: [] }
+      : await runSmokeSession({ ...config, runHomepage: false }, "desktop filters");
 
     for (const check of overflowChecks) {
       const finalSummary = check.retry ?? check.initial;
@@ -983,24 +823,20 @@ export async function run() {
         throw new Error(formatOverflowFailure(check.retry));
       }
       if (check.initial?.hasOverflow && check.retry && !check.retry.hasOverflow) {
-        console.log(
+        log(
           `[smoke-ui] WARN transient overflow resolved on ${check.route} (initial=${check.initial.scrollWidth}/${check.initial.innerWidth}, retry=${check.retry.scrollWidth}/${check.retry.innerWidth})`,
         );
       }
-      console.log(
+      log(
         `[smoke-ui] OK overflow ${finalSummary.path} (${finalSummary.scrollWidth}/${finalSummary.innerWidth})`,
       );
     }
 
-    console.log("[smoke-ui] All checks passed.");
+    if (json) console.log(JSON.stringify({ ok: true, mode, rows: summary.rows, pegFilterChanged: summary.pegFilterChanged, overflowChecks }));
+    else log("[smoke-ui] All checks passed.");
   } finally {
     await browser?.close();
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  run().catch((error) => {
-    console.error(`[smoke-ui] FAILED: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  });
-}
+runDirectCli(import.meta.url, run, { label: "[smoke-ui] FAILED" });

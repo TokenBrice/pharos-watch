@@ -61,8 +61,8 @@ describe("Pages artifact selection", () => {
     expect(classifyChangedFiles([path])).toMatchObject({ pagesChanged: true, pagesArtifactRequired: true });
   });
 
-  it("builds the artifact for a legacy OG map-only edit so the real-export seo:check runs", () => {
-    expect(classifyChangedFiles(["scripts/ci/legacy-og-redirects.json"]).pagesArtifactRequired).toBe(true);
+  it.each(["scripts/ci/legacy-og-redirects.json", "scripts/lib/seo-static/markup.mjs"])("runs real-export SEO checks for %s", (file) => {
+    expect(classifyChangedFiles([file]).pagesArtifactRequired).toBe(true);
   });
 
   it.each(["docs/testing.md", "worker/src/api/health.ts", "worker/wrangler.toml"])(
@@ -76,7 +76,6 @@ describe("Pages artifact selection", () => {
     ".claude/skills/ci-slim-pass/SKILL.md",
     ".codex/skills/ci-slim-pass/SKILL.md",
     ".agents/skills/ci-slim-pass/SKILL.md",
-    ".impeccable/config.json",
   ])("validates a skill or agent-tooling change without building either lane %s", (path) => {
     expect(classifyChangedFiles([path])).toMatchObject({
       pagesArtifactRequired: false,
@@ -268,6 +267,7 @@ describe("Pages artifact selection", () => {
 describe("critical CSS pipeline selection", () => {
   it.each([
     "src/app/globals.css",
+    "src/styles/tables.css",
     "src/styles/tokens/semantic.css",
     "src/components/harbor/harbor.module.css",
     "tailwind.config.ts",

@@ -12,7 +12,7 @@ Use these sources together:
 
 ## Context
 
-> Canonical human-facing source. The root [`DESIGN.md`](../DESIGN.md) is a compact, hand-maintained machine-readable reference for AI screen generation, not a generated artifact. Keep both aligned with the **as-built code** when brand tokens, typography, or homepage composition change: frost blue, the drawn lighthouse identity and the global top nav are the retained brand surface.
+> [DESIGN.md](../DESIGN.md) combines authored guidance with token frontmatter and tables generated from `src/styles/tokens/primitives.css` and `src/styles/tokens/semantic.css`. Update the CSS first, then run `node --import tsx scripts/maintenance/generate-design-docs.ts --execute`. Use `--check` to verify both projections.
 
 This document owns product posture and visual or brand adjectives. [Pharos Editorial Style](./editorial-style.md) owns sentences. On mechanics, the style authority wins.
 
@@ -46,7 +46,7 @@ The gradient runs Discovery → Analytics → Power-user. Drift between adjacent
 
 - **Theme**: Light theme by default, with the same dense financial-dashboard hierarchy preserved in dark mode
 - **References**: DeFi-native research products with strong data density and practical crypto analytics, but Pharos should not collapse into looking like another interchangeable dashboard
-- **Brand accent**: Frost-blue `#4BC4DE`, sampled from the Figma Market Pulse frame — used sparingly for brand and interactive emphasis and the drawn beam; hero and headline figures render in neutral ink, and color on a figure comes only from a semantic scale
+- **Brand accent**: Frost-blue (`--brand-accent`), sampled from the Figma Market Pulse frame — used sparingly for brand and interactive emphasis and the drawn beam; hero and headline figures render in neutral ink, and color on a figure comes only from a semantic scale
 - **Fonts**: the system UI stack for core UI, JetBrains Mono for data figures, and the tracked Bricolage Grotesque face for display. The retained `--font-geist-*` variable names are legacy tokens, not loaded Geist webfonts. Intentional non-core carve-outs include Newsreader serif for editorial surfaces and the Cemetery (its `h1`, below-fold section and chart-card titles, epitaphs and record cards), Georgia serif for `AiSummary` and route error treatments, Courier New for Digest/depeg editorial body copy, and the Tape `/timeline/` mono-token wire-service stream.
 - **Color use**: Semantic first — color communicates state (health, risk, trend direction), not empty decoration
 - **Design bar**: Avoid generic SaaS sameness; every major surface should feel authored and recognizably Pharos
@@ -133,7 +133,7 @@ The lighthouse metaphor is useful only when it communicates data. Decorative nov
 - Standard route hierarchy and metadata should flow through the established page-shell helpers where they fit.
 - Visible slash-separated breadcrumb trails are not part of current page headers. Emit breadcrumb JSON-LD when a route needs crawlable hierarchy.
 - Data-dense routes use the available page width with a sensible ultrawide ceiling. Longform prose supplies its own readable measure.
-- The homepage, stablecoin detail, Digest, Cemetery, Tape, and other special surfaces own their composition in their route contracts; do not generalize their local layout into a global rule.
+- The [homepage](./homepage.md#route-shape) places Live Tape above the Market Pulse Hero and Grid. Stablecoin detail, Digest, Cemetery, Tape, and other special surfaces own their composition in their route contracts; do not generalize their local layout into a global rule.
 - A page hero supplements the route heading. It must not duplicate or replace the semantic `h1` unless the owning shell explicitly does so.
 
 ### Feature-page heroes
@@ -148,7 +148,7 @@ The Cemetery is the drawn-hero exception. Its hero is the full-width plot map un
 
 ## Shared Utility Classes
 
-Prefer the established utilities in `src/app/globals.css`:
+Prefer the utilities loaded by `src/app/globals.css` from `src/styles/`.
 
 | Utility | Contract |
 | --- | --- |
@@ -169,13 +169,13 @@ Prefer the established utilities in `src/app/globals.css`:
 | `.pharos-prose-link` | Inline link treatment in explanatory copy. |
 | `.pharos-source-list` | External source list rendered by `SourceLinkList`: CSS-masked external-link glyph, focus ring and underline on bare `<li><a>` rows. |
 
-Check the current declarations before depending on exact padding, radius, shadow, or responsive behavior. Those implementation details belong to `src/app/globals.css` and the token files.
+Check the current declarations before depending on exact padding, radius, shadow, or responsive behavior. The global entrypoint imports feature stylesheets alongside the token files.
 
 ## Cards And Sections
 
 - `src/components/ui/card.tsx` is a structural primitive. It currently has no resting `shadow-sm`; do not document or depend on one.
 - Use cards for genuinely framed tools, repeated items, and modals. Do not place cards inside cards or turn every page section into a floating card.
-- Shared resting and hover elevation comes from component tokens such as `--card-shadow` and `--card-shadow-hover` through the application utilities.
+- Cards rest flat. Hover uses `--card-shadow-hover` (`--elevation-rest`), while overlays use `--elevation-raised`.
 - Keep headings, actions, and content within stable responsive constraints so dynamic labels do not resize the surrounding layout.
 - Use hairline dividers and unframed bands when a card would add hierarchy without adding meaning.
 

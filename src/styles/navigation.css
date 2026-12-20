@@ -1,0 +1,138 @@
+@layer components {
+  /* One-shot light sweep across a freshly-activated row. Lives behind the
+     row content (z-index below the in-flow icon/label inside the row's
+     isolated stacking context) so the glint passes under the text. */
+  .pharos-nav-beam {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .pharos-nav-beam::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-130%);
+    background: linear-gradient(
+      100deg,
+      transparent 0%,
+      color-mix(in oklab, var(--frost-blue) 20%, transparent) 42%,
+      color-mix(in oklab, var(--frost-blue) 45%, transparent) 50%,
+      color-mix(in oklab, var(--frost-blue) 20%, transparent) 58%,
+      transparent 100%
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pharos-nav-beam::before {
+      animation: pharos-nav-beam-sweep 760ms var(--motion-ease-decelerate) both;
+    }
+  }
+
+  @keyframes pharos-nav-beam-sweep {
+    0% {
+      transform: translateX(-130%);
+      opacity: 0;
+    }
+    16% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(130%);
+      opacity: 0;
+    }
+  }
+
+
+  /* Core top rail: calm ghost tabs with a self-contained frost-lit active
+     pill (wash, hairline inset ring and soft halo). No accent stripe. */
+  .pharos-rail-tab {
+    color: var(--muted-foreground);
+  }
+
+  .pharos-rail-tab:hover {
+    color: var(--foreground);
+    background-color: color-mix(in oklab, var(--frost-blue) 8%, transparent);
+  }
+
+  /* Compact chips use an even, top-lit wash so the whole pill reads as lit. */
+  .pharos-rail-tab-active,
+  .pharos-rail-tab-active:hover {
+    color: var(--foreground);
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--frost-blue) 15%, transparent),
+      color-mix(in oklab, var(--frost-blue) 9%, transparent)
+    );
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--frost-blue) 28%, transparent),
+      0 0 14px -4px color-mix(in oklab, var(--frost-blue) 24%, transparent);
+  }
+
+  .dark .pharos-rail-tab-active,
+  .dark .pharos-rail-tab-active:hover {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--frost-blue) 24%, transparent),
+      color-mix(in oklab, var(--frost-blue) 14%, transparent)
+    );
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--frost-blue) 38%, transparent),
+      0 0 16px -3px color-mix(in oklab, var(--frost-blue) 32%, transparent);
+  }
+
+  /* Coin-dossier pill tabs (Figma coin template): a rounded-full group on
+     the neutral control fill holding the section pills. Unlike the frost-lit
+     .pharos-rail-tab-active, the selected pill is an ELEVATED NEUTRAL — a
+     raised fill with primary ink — per the design's tab bar; frost stays
+     reserved for live data. */
+  .pharos-pill-tabs-group {
+    @apply rounded-lg border;
+    background: var(--control-pill-bg);
+    border-color: var(--control-pill-border);
+  }
+
+  .pharos-pill-tabs-rule {
+    position: relative;
+    background: color-mix(in oklab, var(--control-pill-border) 78%, transparent);
+  }
+
+  .pharos-pill-tabs-rule-left::before,
+  .pharos-pill-tabs-rule-right::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    width: 3px;
+    border-radius: 9999px;
+    background: inherit;
+    transform: translateY(-50%);
+  }
+
+  .pharos-pill-tabs-rule-left::before {
+    left: 0;
+  }
+
+  .pharos-pill-tabs-rule-right::after {
+    right: 0;
+  }
+
+  .pharos-pill-tab {
+    color: var(--muted-foreground);
+  }
+
+  .pharos-pill-tab:hover {
+    color: var(--text-primary);
+    background-color: var(--interactive-hover);
+  }
+
+  .pharos-pill-tab-active,
+  .pharos-pill-tab-active:hover {
+    color: var(--control-pill-active-text);
+    background-color: var(--control-pill-active-bg);
+    box-shadow: inset 0 0 0 1px var(--control-pill-active-ring);
+  }
+}
