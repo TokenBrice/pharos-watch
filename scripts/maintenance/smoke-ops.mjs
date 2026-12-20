@@ -85,10 +85,10 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
   }
 
   const scriptSrc = getCspDirective(response.headers.get("Content-Security-Policy"), "script-src");
+  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
   const nonceMatch = scriptSrc.match(/(?:^|\s)'nonce-([^']+)'(?:\s|$)/);
   const cspNonce = nonceMatch?.[1] ?? "";
   assert(cspNonce, `${label} CSP script-src is missing a nonce`);
-  assert(!scriptSrc.includes("'unsafe-inline'"), `${label} CSP script-src still permits unsafe inline scripts`);
 
   const missingNonceCount = inlineScripts.filter((scriptTag) => getScriptTagNonce(scriptTag) !== cspNonce).length;
   assert(
@@ -99,28 +99,39 @@ export function assertNonceProtectedHtml(response, body, label, { requireInline 
 
 // Probe the same immutable deployment as the verified release marker. Redirects
 // could otherwise send the probe to an older deployment on the public host.
-// Retry transient 404/5xx on 200-expected routes briefly while Cloudflare Pages
-// finishes propagating newly uploaded static assets to the edge.
+// Retry transient 404/5xx on 200-expected routes or a momentarily un-nonced CSP
+// (when /__pharos_csp.json has not yet finished propagating in env.ASSETS)
+// briefly right after Cloudflare Pages upload completes.
 export async function verifyPagesDeploymentNonces(
   origin,
   fetchImpl = fetch,
   { attempts = 6, delayMs = 3_000, sleepImpl = sleep } = {},
 ) {
+  assert(Number.isInteger(attempts) && attempts >= 1, `verifyPagesDeploymentNonces requires positive integer attempts, got ${attempts}`);
   for (const [path, status] of [["/", 200], ["/404", 404], ["/stablecoin/usdt-tether/", 200]]) {
     const url = new URL(path, origin);
-    let response;
-    let body = "";
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
-      body = await response.text();
-      const retryable = status === 200 && (response.status === 404 || response.status >= 500);
-      if (!retryable || attempt === attempts) break;
-      await sleepImpl(delayMs);
+      const response = await fetchImpl(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+      const body = await response.text();
+      const retryableStatus = status === 200 && (response.status === 404 || response.status >= 500);
+      if (retryableStatus && attempt < attempts) {
+        await sleepImpl(delayMs);
+        continue;
+      }
+      assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
+      assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
+      try {
+        assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
+      } catch (error) {
+        if (attempt < attempts && error instanceof Error && error.message.includes("CSP script-src is missing a nonce")) {
+          await sleepImpl(delayMs);
+          continue;
+        }
+        throw error;
+      }
+      console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
+      break;
     }
-    assert(response.status === status, `${url} expected HTTP ${status}, got ${response.status}`);
-    assert(/^text\/html(?:;|$)/i.test(response.headers.get("content-type") ?? ""), `${url} expected HTML`);
-    assertNonceProtectedHtml(response, body, url.href, { requireInline: true });
-    console.log(`[pages-nonces] OK ${url} (HTTP ${status})`);
   }
 }
 
