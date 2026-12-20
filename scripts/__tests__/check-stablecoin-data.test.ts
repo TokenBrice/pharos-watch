@@ -7,6 +7,8 @@ import {
   isReserveSupplyAdmissionBootstrapAuthorized,
 } from "@shared/lib/live-reserve-adapters";
 import {
+  getAboutSourceIssues,
+  getEditorialCoverageIssues,
   extractAdapterMappedCoinIds,
   getCollidingSymbolContractIssues,
   getCommodityProtocolSlugIssue,
@@ -914,4 +916,15 @@ describe("stablecoin data gate issues", () => {
   it("allows tracked rows classified by current backing families", () => {
     expect(getTrackedAlgorithmicBackingIssue({ flags: BASE_FLAGS })).toBeNull();
   });
+});
+
+it("requires active coin editorial coverage and About disclosures", () => {
+  const coin = { id: "new-coin", mintAuthority: {}, proofOfReserves: { type: "independent-audit" } } as StablecoinMeta;
+  expect(getEditorialCoverageIssues(coin, new Map(), {})).toHaveLength(5);
+  expect(getEditorialCoverageIssues({ ...coin, status: "frozen" }, new Map(), {})).toEqual([]);
+  const parent = TRACKED_META_BY_ID.get("usdc-circle")!;
+  const variant = { ...coin, oneLiner: "Variant", variantOf: parent.id, mintAuthority: undefined, proofOfReserves: undefined };
+  expect(getEditorialCoverageIssues(variant, TRACKED_META_BY_ID, { [coin.id]: { title: "T", text: "Text" } })).toEqual([]);
+  expect(getAboutSourceIssues([{ aboutSourceId: "coingecko" }, { nested: { aboutSourceId: "missing-source" } }]))
+    .toEqual([expect.stringContaining("missing-source")]);
 });

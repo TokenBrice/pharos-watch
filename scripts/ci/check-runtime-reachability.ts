@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { reportViolations, type GuardViolation } from "../lib/report-violations.mts";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
@@ -415,43 +416,37 @@ export async function checkRuntimeReachabilityPolicy(
   return { configurationErrors, entrypointCount: entrypoints.length, policyId: policy.id, violations };
 }
 
-function reportResult(policy: RuntimeReachabilityPolicy, result: RuntimeReachabilityResult): number {
-  if (result.configurationErrors.length > 0 || result.violations.length > 0) {
-    process.stderr.write(`${policy.failureHeading}:\n\n`);
-    for (const error of result.configurationErrors) {
-      process.stderr.write(`  ${error}\n`);
-    }
-    for (const violation of result.violations) {
-      const relation = violation.kind === "direct-import" ? "directly imports" : "reaches";
-      process.stderr.write(`  ${violation.entrypoint} ${relation} ${violation.forbidden}\n`);
-    }
-    process.stderr.write(`\n${policy.remediation}\n`);
-    return 1;
-  }
-
-  const membershipCount = policy.directImports?.entrypoints.length;
-  const suffix = membershipCount == null
-    ? `${result.entrypointCount} entrypoints`
-    : `${result.entrypointCount} entrypoints, ${membershipCount} membership modules`;
-  process.stdout.write(`${policy.successLabel}: OK (${suffix})\n`);
-  return 0;
-}
-
 export async function runRuntimeReachabilityCli(argv = processArgv.slice(2)): Promise<number> {
-  const { values } = parseStrictCliArgs(argv, { options: { policy: { type: "string" } } });
-  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-runtime-reachability.ts [--policy <id>]")) return 0;
+  const { values } = parseStrictCliArgs(argv, { options: { json: { type: "boolean" }, policy: { type: "string" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-runtime-reachability.ts [--policy <id>] [--json]")) return 0;
   const requestedPolicy = typeof values.policy === "string" ? values.policy : null;
-  const policies = requestedPolicy
+  const policies: readonly RuntimeReachabilityPolicy[] = requestedPolicy
     ? [getRuntimeReachabilityPolicy(requestedPolicy)].filter((policy): policy is RuntimeReachabilityPolicy => policy != null)
     : [...RUNTIME_REACHABILITY_POLICIES];
   if (requestedPolicy && policies.length === 0) throw new CliUsageError(`Unknown runtime reachability policy: ${requestedPolicy}`);
 
-  let exitCode = 0;
+  const violations: GuardViolation[] = [];
+  const summaries: string[] = [];
   for (const policy of policies) {
     const result = await checkRuntimeReachabilityPolicy(policy);
-    exitCode = Math.max(exitCode, reportResult(policy, result));
+    for (const message of result.configurationErrors) {
+      violations.push({ rule: policy.id, file: "scripts/ci/check-runtime-reachability.ts", message, fix: policy.remediation });
+    }
+    for (const { entrypoint, forbidden, kind } of result.violations) {
+      const relation = kind === "direct-import" ? "directly imports" : "reaches";
+      violations.push({
+        rule: policy.id, file: entrypoint, message: `${policy.failureHeading}: ${entrypoint} ${relation} ${forbidden}`,
+        fix: policy.remediation,
+      });
+    }
+    const count = policy.directImports?.entrypoints.length;
+    const suffix = count == null ? "" : `, ${count} membership modules`;
+    summaries.push(`${policy.successLabel}: OK (${result.entrypointCount} entrypoints${suffix})`);
   }
-  return exitCode;
+  return reportViolations({
+    guard: "runtime-reachability", violations, json: values.json === true,
+    summary: violations.length ? undefined : summaries.join("\n"),
+  });
 }
 
 runDirectCli(import.meta.url, async () => {

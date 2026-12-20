@@ -2,6 +2,7 @@ import { realpathSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkArchitectureBoundaries } from "./check-architecture-boundaries";
+import { reportViolations } from "../lib/report-violations.mts";
 import { createTempRepoTracker } from "../__tests__/helpers/test-state";
 
 const { cleanup, makeRoot, writeText } = createTempRepoTracker("pharos-architecture-boundaries");
@@ -22,6 +23,27 @@ const ANALYTICS = "src/components/google-analytics.tsx";
 const LIGHT = "src/lib/api-query-domains/stability-light.ts";
 
 describe("resolved architecture boundaries", () => {
+  it("keeps JSON machine-readable and escapes GitHub annotation properties and messages", () => {
+    const violations = [{ rule: "routes", file: "a,b.ts", line: 4, column: 2, message: "line\n100%", fix: "move helper" }];
+    let stdout = "", stderr = "";
+    expect(reportViolations({
+      guard: "architecture", violations, json: true, githubActions: true,
+      stdout: { write: (s) => { stdout += s; } }, stderr: { write: (s) => { stderr += s; } },
+    })).toBe(1);
+    expect(JSON.parse(stdout)).toEqual({ guard: "architecture", violations });
+    expect(stderr).toBe("::error file=a%2Cb.ts,line=4,col=2::[routes] line%0A100%25 (fix: move helper)\n");
+  });
+
+  it("traces dynamic imports from both TypeScript module formats", () => {
+    const root = fixture();
+    writeText(root, "src/app/content.mts", "export const x = 1;");
+    for (const ext of ["mts", "cts"]) {
+      writeText(root, `src/hooks/use-content.${ext}`, 'export const load = () => import("../app/content.mjs");');
+    }
+    expect(checkArchitectureBoundaries(root, ["frontend-routes"])).toEqual(["cts", "mts"].map((ext) =>
+      `frontend-routes: src/hooks/use-content.${ext} -> src/app/content.mts: forbidden dependency`));
+  });
+
   it("enforces route boundaries with canonical diagnostics through a symlinked repository root", () => {
     const root = fixture();
     const linkedRoot = join(makeRoot(), "repository");
@@ -361,6 +383,11 @@ describe("Telegram public surface", () => {
     writeText(root, `${dir}/index.ts`,
       'import leaf from "./leaf";\nexport const FAILURE_SCENARIO_CHECKS = { leaf };');
     expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([]);
+
+    writeText(root, `${dir}/leaf.ts`, 'import type { Context } from "./context"; void import("./helper");');
+    expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([
+      expect.stringContaining("imports ./context, ./helper"),
+    ]);
 
     writeText(root, `${dir}/leaf.ts`, 'import { helper } from "./helper";\nexport default helper;');
     expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([

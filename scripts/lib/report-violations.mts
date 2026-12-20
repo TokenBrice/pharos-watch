@@ -97,7 +97,7 @@ interface ReportViolationOptions {
  * }} options
  * @returns {0 | 1}
  */
-export function reportViolations({
+function reportLegacyViolations({
   label,
   violations,
   heading = `${label} violations`,
@@ -116,4 +116,59 @@ export function reportViolations({
 
   if (scannedCount !== undefined) stdout.write(formatScannedOk(label, scannedCount));
   return 0;
+}
+
+export interface GuardViolation {
+  rule: string;
+  file: string;
+  line?: number;
+  column?: number;
+  message: string;
+  fix?: string;
+  doc?: string;
+}
+
+interface GuardOptions {
+  guard: string;
+  violations: readonly GuardViolation[];
+  json?: boolean;
+  githubActions?: boolean;
+  summary?: string;
+  stdout?: OutputWriter;
+  stderr?: OutputWriter;
+}
+
+// Adapt existing public scanners that return "path:line message" or "path: field" strings.
+export function sourceViolation(rule: string, text: string, fallback: string): GuardViolation {
+  const match = /^([.\w/-]+\.[a-z0-9]+)[:\s](.*)$/is.exec(text);
+  if (!match) return { rule, file: fallback, message: text };
+  const location = /^(\d+)[:\s](.*)$/s.exec(match[2]);
+  return location ? { rule, file: match[1], line: Number(location[1]), message: location[2].trimStart() }
+    : { rule, file: match[1], message: match[2].trimStart() };
+}
+
+function escapeCommand(text: string): string {
+  return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+}
+
+export function reportViolations(options: GuardOptions | ReportViolationOptions): 0 | 1 {
+  if ("label" in options) return reportLegacyViolations(options);
+  const {
+    guard, violations, json, summary, githubActions = process.env.GITHUB_ACTIONS === "true",
+    stdout = process.stdout, stderr = process.stderr,
+  } = options;
+  if (json) writeJsonReport({ guard, violations, summary }, stdout);
+  else if (violations.length) stderr.write(`${guard} violations:\n`);
+  else stdout.write(`${summary ?? guard + ": OK"}\n`);
+
+  for (const { rule, file, line, column, message, fix, doc } of violations) {
+    const detail = message + (fix ? ` (fix: ${fix})` : "") + (doc ? ` (${doc})` : "");
+    if (githubActions) {
+      const path = escapeCommand(file).replaceAll(",", "%2C").replaceAll(":", "%3A");
+      const location = `file=${path}${line ? ",line=" + line : ""}${column ? ",col=" + column : ""}`;
+      stderr.write(`::error ${location}::${escapeCommand(`[${rule}] ${detail}`)}\n`);
+    }
+    if (!json) stderr.write(`  - ${[file, line, column].filter(Boolean).join(":")} ${detail}\n`);
+  }
+  return violations.length ? 1 : 0;
 }
