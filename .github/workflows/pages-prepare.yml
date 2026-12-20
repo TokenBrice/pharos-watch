@@ -52,9 +52,12 @@ jobs:
             public/openapi.json
             public/postman/pharos-api.postman_collection.json
             public/postman/pharos-api.postman_environment.json
+            shared/data/safety-score-v9/evidence-gap-classifications-v1.json
             shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json
+            shared/data/safety-score-v9/incident-reviews-v1.json
             shared/data/safety-score-v9/incident-runtime-v1.generated.json
             shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json
+            shared/data/safety-score-v9/mechanism-review-overlays-v1.json
             shared/data/stablecoins/coins.client.detail
             shared/data/stablecoins/coins.client.list.generated.json
             shared/data/stablecoins/coins.compliance.generated.json

@@ -708,17 +708,6 @@
           ]
         }
       },
-      "scripts/ci/check-seo-static.mjs": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "8c94afb406d4ad8c4a568545",
-            "3f6e9b89cbb50bb62a76f932"
-          ]
-        }
-      },
       "scripts/ci/check-worker-migrations.ts": {
         "eslint-disable": {
           "count": 1,
@@ -1035,7 +1024,7 @@
           "kind": "safety",
           "reason": "sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.",
           "fingerprints": [
-            "65d494517ceaaf751ace21d6"
+            "09fe89e0918cfc66ccb6b40e"
           ]
         }
       },

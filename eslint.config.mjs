@@ -183,7 +183,7 @@ const eslintConfig = defineConfig([
     // Type-scale guardrail (docs/design-tokens.md#type-scale): no grandfathered
     // call sites; src/lib class-string constants are covered too.
     files: ["src/components/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
-    // Editorial carve-outs keep their bespoke type registers (SWEEP.md §4).
+    // Editorial carve-outs keep their bespoke type registers (docs/design-tokens.md#type-scale).
     ignores: editorialDesignIgnores("textRadius"),
     rules: {
       "pharos/no-arbitrary-text-px": "error",

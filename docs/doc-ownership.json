@@ -1480,6 +1480,7 @@
         "scripts/lib/eslint-rules/**",
         "scripts/lib/agent-harness-dirs.mjs",
         "scripts/lib/script-catalog-manifest.mjs",
+        "scripts/lib/seo-static/**",
         "scripts/lib/report-violations.mts",
         "shared/contracts/tsconfig.json",
         "postcss.config.mjs",
@@ -1749,6 +1750,18 @@
           "tests": ["scripts/__tests__/pulse-report.test.ts"]
         },
         {
+          "sources": ["scripts/maintenance/agent-closure-check.ts", "scripts/maintenance/agent-gc.ts", "scripts/ci/check-review-registry-wiring.ts"],
+          "tests": ["scripts/maintenance/__tests__/continuity-tools.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/generate-design-docs.ts", "DESIGN.md", "src/styles/tokens/**"],
+          "tests": ["scripts/__tests__/generate-design-docs.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/ops-d1.ts", "scripts/ci/check-cron-liveness.ts", "scripts/ci/check-remote-d1-schema.ts"],
+          "tests": ["scripts/__tests__/watch-worker-cron.test.ts"]
+        },
+        {
           "sources": [".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
@@ -1773,15 +1786,21 @@
         ".codex/**",
         "docs/process/agent-start-here.md",
         "docs/process/agent-artifacts.md",
+        "docs/process/pinned-onchain-evidence.md",
+        "docs/process/adr-charter.md",
+        "docs/process/harness-and-hooks.md",
         "docs/process/architecture-appendix.md",
         "scripts/ci/pharos-change-contract.ts",
         "scripts/ci/pharos-hook-fast.mjs",
+        "scripts/ci/check-review-registry-wiring.ts",
         "scripts/lib/agent-harness-dirs.mjs",
         "scripts/lib/change-contract-*.ts",
         "scripts/lib/hook-manifest.mjs",
         "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",
         "scripts/lib/doc-ownership-registry.mts",
+        "scripts/maintenance/agent-closure-check.ts",
         "scripts/maintenance/agent-doctor.ts",
+        "scripts/maintenance/agent-gc.ts",
         "scripts/maintenance/run-focused-checks.ts",
         "scripts/maintenance/setup-agent-hooks.ts",
         "scripts/maintenance/sync-agent-skills.mjs",
@@ -1791,6 +1810,11 @@
         "docs/doc-ownership.json"
       ],
       "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }, { "path": "docs/process/agent-artifacts.md", "anchor": "agent-skills" }],
+      "background": [
+        "docs/process/pinned-onchain-evidence.md",
+        "docs/process/adr-charter.md",
+        "docs/process/harness-and-hooks.md"
+      ],
       "reading": [
         {
           "sources": ["docs/process/architecture-appendix.md"],

@@ -25,7 +25,7 @@
 # generated build artifacts
 /src/generated/*
 # Build-time API snapshots consumed only while exporting stablecoin detail pages.
-/src/generated/stablecoin-detail-snapshots/
+/data/generated/stablecoin-detail-snapshots/
 # Evergreen social previews rendered by the post-refresh build; R2 evergreen/v2/ keeps published history.
 /public/og/v2/
 
@@ -44,6 +44,9 @@
 /shared/data/stablecoins/coins.worker-runtime.generated.json
 /shared/data/stablecoins/legacy-llama-redirects.generated.json
 /shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
+/shared/data/safety-score-v9/incident-reviews-v1.json
+/shared/data/safety-score-v9/evidence-gap-classifications-v1.json
+/shared/data/safety-score-v9/mechanism-review-overlays-v1.json
 /src/app/learn/case-studies/content/client-index.ts
 
 # production

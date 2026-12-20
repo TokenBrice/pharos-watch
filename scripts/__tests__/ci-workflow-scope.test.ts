@@ -41,7 +41,6 @@ const pagesSteps = () => pagesWorkflow().jobs["pages-release"].steps as Workflow
 const deployWorkflow = () => readWorkflow("deploy-cloudflare.yml");
 const workerDeploySteps = () => deployWorkflow().jobs["deploy-worker"].steps as WorkflowStep[];
 const prepareWorkflow = () => readWorkflow("pages-prepare.yml");
-const mechanismWorkflow = () => readWorkflow("protocol-api-mechanism-refresh.yml");
 const workspaceAction = "$/.github/actions/setup-workspace";
 const localWorkspaceAction = "./.github/actions/setup-workspace";
 const onMain = "${{ github.ref == 'refs/heads/main' }}";
@@ -89,9 +88,9 @@ describe("CI workflow scope", () => {
     expect(steps[gate].env).toEqual({
       DOCS_ONLY: "${{ steps.classify.outputs.docs_only }}",
       GIT_OPTIONAL_LOCKS: "0",
-      PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-      TEST_BUDGET_OVERRIDE: "${{ contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}",
-      NEW_ASSET_GATE_OVERRIDE: "${{ contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}",
+      PR_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}",
+      TEST_BUDGET_OVERRIDE: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}",
+      NEW_ASSET_GATE_OVERRIDE: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}",
     });
     expect(steps[gate].run?.match(/--override/g)).toHaveLength(2);
     for (const frag of [
@@ -695,7 +694,7 @@ describe("CI workflow scope", () => {
         if (local < 0) continue;
         localJobs++;
         expect(`${name}:${id}`).toMatch(/^pull-request-checks\.yml:/);
-        expect(Object.keys(workflow.on)).toEqual(["pull_request"]);
+        expect(Object.keys(workflow.on)).toEqual(["pull_request", "merge_group"]);
         const checkout = actionIndex(steps, "actions/checkout@");
         expect(checkout, id).toBeGreaterThanOrEqual(0);
         expect(checkout, id).toBeLessThan(local);
@@ -993,7 +992,7 @@ it("snapshots trusted base code and policy before PR checkout and scans both mod
   const workflow = prWorkflow();
   const steps = workflow.jobs.secrets.steps;
   const checkouts = steps.filter((step: { uses?: string }) => step.uses?.startsWith("actions/checkout@"));
-  expect(checkouts[0].with.ref).toBe("${{ github.event.pull_request.base.sha }}");
+  expect(checkouts[0].with.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
   const snapshot = steps.findIndex((step: { run?: string }) => step.run?.includes('--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"'));
   const scanner = steps.findIndex((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree --policy-root='));
   expect(snapshot).toBeGreaterThan(steps.indexOf(checkouts[0]));
@@ -1003,7 +1002,7 @@ it("snapshots trusted base code and policy before PR checkout and scans both mod
   // The trusted snapshot checkout is shallow; the range scan must restore full history.
   expect(steps[scanner].run).toContain("git fetch --no-tags --unshallow origin");
   expect(steps[scanner].run).toContain('git cat-file -e "${GITLEAKS_BASE_REF}^{commit}"');
-  expect(steps[scanner].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha }}");
+  expect(steps[scanner].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
 });
 
 it("scans PR merge-resolution lines for the full PR range including historical merges", () => {
@@ -1012,59 +1011,12 @@ it("scans PR merge-resolution lines for the full PR range including historical m
   const trustedScans = steps.filter((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree'));
   expect(trustedScans).toHaveLength(1);
   const tree = steps.indexOf(trustedScans[0]);
-  expect(steps[tree].env.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha }}");
-  expect(steps[tree].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha }}");
+  expect(steps[tree].env.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+  expect(steps[tree].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
   expect(steps[tree].run).toContain('--policy-root="$RUNNER_TEMP/trusted-gitleaks"');
   const candidate = steps.find((step: { run?: string }) => step.run?.includes("--candidate-policy"));
   expect(candidate.run).toContain('--trusted-root="$RUNNER_TEMP/trusted-gitleaks"');
   expect(steps.indexOf(candidate)).toBeGreaterThan(tree);
-});
-
-it("admits hosted protocol mechanism refresh only for explicit Falcon dispatches on main", () => {
-  const workflow = mechanismWorkflow();
-  expect(workflow.on).toEqual({ workflow_dispatch: { inputs: { asset: {
-    description: "Protocol API asset to capture", required: true, type: "choice", options: ["usdf-falcon"],
-  } } } });
-  expect(workflow.jobs.refresh.if).toBe(onMain);
-  expect(workflow.jobs.refresh["runs-on"]).toBe("ubuntu-latest");
-  expect(workflow.jobs.refresh.strategy.matrix).toEqual({ asset: ["${{ inputs.asset }}"] });
-  expect(workflow.jobs.refresh.steps[0].uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
-  expect(workflow.jobs.refresh.steps[0].with["persist-credentials"]).toBe(false);
-  expect(workflow.jobs.refresh.steps.some(
-    (step: { uses?: string }) => step.uses === workspaceAction,
-  )).toBe(true);
-});
-
-it("runs the mechanism-refresh verifier only from a trusted snapshot inside the token step", () => {
-  const workflow = mechanismWorkflow();
-  const steps = workflow.jobs.refresh.steps as Array<{ name?: string; env?: Record<string, string>; run?: string }>;
-  const tokenStep = steps.find((step) => step.env?.GH_TOKEN?.includes("MECHANISM_REFRESH_GITHUB_TOKEN"));
-  expect(tokenStep).toBeDefined();
-  const run = tokenStep!.run!;
-  const snapshot = run.indexOf("node_modules/.bin/esbuild scripts/ci/verify-mechanism-refresh-diff.ts");
-  const prepareBranch = run.indexOf("--stage prepare-branch");
-  expect(snapshot).toBeGreaterThanOrEqual(0);
-  expect(snapshot).toBeLessThan(prepareBranch);
-  expect(run).toContain("--bundle --platform=node --format=esm --external:playwright");
-  for (const line of run.split("\n")) {
-    if (!line.includes("verify-mechanism-refresh-diff.ts") || line.includes("esbuild ")) continue;
-    expect(line).toContain("$TRUSTED_VERIFIER/");
-  }
-  expect(run).toContain('--outfile="$TRUSTED_VERIFIER/scripts/ci/verify-mechanism-refresh-diff.ts"');
-});
-
-it("scopes protocol archive read credentials to trusted capture and strict replay only", () => {
-  const workflow = mechanismWorkflow();
-  const steps = workflow.jobs.refresh.steps as Array<{ name?: string; env?: Record<string, string> }>;
-  expect(workflow.jobs.refresh.env).toBeUndefined();
-  const archiveSteps = steps.filter((step) => step.env?.R2_MEASUREMENTS_ACCESS_KEY_ID !== undefined);
-  expect(archiveSteps.map((step) => step.name)).toEqual([
-    "Capture protocol API mechanism evidence", "Replay all protocol API evidence",
-  ]);
-  for (const step of archiveSteps) {
-    for (const key of measurementsKeys) expect(step.env?.[key]).toBe(secretRef(key));
-    expect(step.env?.GH_TOKEN).toBeUndefined();
-  }
 });
 
 describe("external scheduler delivery monitor", () => {

@@ -524,24 +524,27 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
     if (id) {
       const account = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID ?? "");
       const query = async (job: Job, from: number, order: "ASC" | "DESC"): Promise<unknown[] | null> => {
-        const queue = QUEUES.get(job);
-        const v9 = job === "compute-safety-score-v9";
+        const asc = order === "ASC";
+        const sql = job === "pharos-reserve-continuation"
+          ? (asc
+            ? "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
+            : "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, NULL AS degraded_reason FROM reserve_continuation_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+          : job === "pharos-v9-continuation"
+            ? (asc
+              ? "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at ASC, rowid ASC LIMIT ?"
+              : "SELECT rowid AS id, ? AS job, started_at, worker_version, metadata, CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms, CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status, failure_reason AS degraded_reason FROM v9_eval_queue_executions WHERE started_at >= ? ORDER BY started_at DESC, rowid DESC LIMIT ?")
+            : job === "compute-safety-score-v9"
+              ? (asc
+                ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
+                : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive, v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation, v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata) THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?")
+              : (asc
+                ? "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?"
+                : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive FROM cron_runs c WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at DESC, c.id DESC LIMIT ?");
         const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
           method: "POST",
           headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            // SAFETY: Queue table names come only from QUEUES. Order is an internal ASC/DESC literal.
-            sql: queue ? `SELECT rowid AS id, ? AS job, started_at, worker_version, metadata,
-                CASE WHEN state = 'finished' THEN (finished_at - started_at) * 1000 ELSE 0 END AS duration_ms,
-                CASE WHEN state = 'finished' THEN result_status WHEN deadline_ms < unixepoch() * 1000 THEN 'error' ELSE 'running' END AS status,
-                ${job === "pharos-v9-continuation" ? "failure_reason" : "NULL"} AS degraded_reason
-                FROM ${queue.table} WHERE started_at >= ? ORDER BY started_at ${order}, rowid ${order} LIMIT ?`
-              : "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.degraded_reason, c.metadata, c.worker_version, c.productive"
-              + (v9 ? ", v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation,"
-                + " v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata)"
-                + " THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END"
-                : " FROM cron_runs c")
-              + ` WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ${order}, c.id ${order} LIMIT ?`,
+            sql,
             params: [job, String(from), String(ROW_LIMIT)],
           }),
         });

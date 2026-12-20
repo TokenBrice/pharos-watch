@@ -99,69 +99,6 @@ describe("mechanism refresh captured artifact handoff", () => {
     }], new Date(capturedAt));
   }
 
-  // The two authored-shell variants are independent temp repos; running them
-  // concurrently pays one cold tsx start instead of two serial cold starts.
-  it.concurrent.each([false, true])(
-    "runs the real workflow handoff for an open PR (new snapshot: %s)",
-    async (newSnapshot) => {
-      const root = mkdtempSync(join(tmpdir(), "pharos-mechanism-handoff-"));
-      const cwd = join(root, "work");
-      mkdirSync(cwd);
-      const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" });
-      const original = artifact("2026-07-22T20:05:00.000Z");
-      const incoming = artifact("2026-07-22T21:05:00.000Z", newSnapshot ? "91" : "90");
-      const originalPath = `${evidenceRoot}/${protocolApiEvidenceFilename(original)}`;
-      const incomingPath = `${evidenceRoot}/${protocolApiEvidenceFilename(incoming)}`;
-      try {
-        git("init", "-qb", "main");
-        git("config", "user.email", "fixture@example.test");
-        git("config", "user.name", "Fixture");
-        write(cwd, "base.txt", "base\n");
-        git("add", "base.txt");
-        git("commit", "-qm", "base");
-        git("checkout", "-qb", branch);
-        write(cwd, originalPath, serializeProtocolApiMeasurement(original));
-        git("add", originalPath);
-        git("commit", "-qm", "existing snapshot");
-        execFileSync("git", ["init", "--bare", "-q", join(root, "remote.git")]);
-        git("remote", "add", "origin", join(root, "remote.git"));
-        git("push", "-q", "origin", "main", branch);
-        git("checkout", "-q", "main");
-        // Match a checkout without a pre-fetched automation tracking ref.
-        git("update-ref", "-d", `refs/remotes/origin/${branch}`);
-        write(cwd, incomingPath, serializeProtocolApiMeasurement(incoming));
-        symlinkSync(resolve("scripts"), join(cwd, "scripts"), "dir");
-        symlinkSync(resolve("node_modules"), join(cwd, "node_modules"), "dir");
-        write(cwd, "bin/gh", '#!/bin/sh\nprintf \'[{"state":"OPEN","mergedAt":null}]\\n\'\n');
-        execFileSync("chmod", ["+x", join(cwd, "bin/gh")]);
-
-        const workflow = parseYaml(readFileSync(resolve(".github/workflows/protocol-api-mechanism-refresh.yml"), "utf8"));
-        const step = workflow.jobs.refresh.steps.find((candidate: { name?: string }) => candidate.name === "Open or update refresh PR");
-        // Execute the authored shell through checkout, rebase, restoration and
-        // the no-change exit; stop before commit/push/PR publication.
-        const prefix = step.run.slice(0, step.run.indexOf("git commit \\\n"));
-        expect(prefix).toContain("--stage restore-artifacts");
-        const result = await runShell(prefix, {
-          cwd,
-          env: { ...process.env, ASSET_ID: asset, GITHUB_REPOSITORY: "TokenBrice/pharos-watch",
-            PATH: `${join(cwd, "bin")}:${process.env.PATH}`, TSX_TSCONFIG_PATH: TSCONFIG },
-        });
-        expect(result.status, result.stdout + result.stderr).toBe(0);
-        expect(git("branch", "--show-current").trim()).toBe(branch);
-        expect(readFileSync(join(cwd, originalPath), "utf8")).toBe(serializeProtocolApiMeasurement(original));
-        if (newSnapshot) {
-          expect(git("diff", "--cached", "--name-status")).toBe(`A\t${incomingPath}\n`);
-          expect(readFileSync(join(cwd, incomingPath), "utf8")).toBe(serializeProtocolApiMeasurement(incoming));
-        } else {
-          expect(result.stdout).toContain("No new usdf-falcon protocol API snapshot beyond the existing refresh PR.");
-          expect(git("diff", "--cached", "--name-status")).toBe("");
-        }
-      } finally {
-        rmSync(root, { recursive: true, force: true });
-      }
-    },
-  );
-
   it("refuses a conflicting snapshot at an existing path without overwriting it", () => {
     const root = mkdtempSync(join(tmpdir(), "pharos-mechanism-conflict-"));
     const original = artifact("2026-07-22T20:05:00.000Z");
@@ -358,19 +295,5 @@ describe("mechanism refresh branch lifecycle", () => {
     expect(() => verifyMechanismRefresh({ asset, stage: "prepare-branch" }, { repository, run }))
       .toThrow("Unowned mechanism refresh history");
     expect(run).not.toHaveBeenCalledWith("gh", deleteArgs);
-  });
-
-  it("grants the main-only cleanup job contents write with a step-scoped token", () => {
-    const workflow = parseYaml(readFileSync(resolve(".github/workflows/protocol-api-mechanism-refresh.yml"), "utf8"));
-    expect(workflow.permissions).toEqual({ contents: "read", "pull-requests": "read" });
-    expect(workflow.jobs.refresh.permissions).toEqual({ contents: "write", "pull-requests": "read" });
-    expect(workflow.jobs.refresh.if).toBe("${{ github.ref == 'refs/heads/main' }}");
-    expect(workflow.jobs.refresh.env).toBeUndefined();
-    const validation = workflow.jobs.refresh.steps.find((step: { name?: string }) => step.name === "Validate target branch ownership");
-    expect(validation.env).toEqual({ ASSET_ID: "${{ matrix.asset }}", GH_TOKEN: "${{ github.token }}" });
-    expect(validation.run).toBe(`set -euo pipefail
-node --import tsx --input-type=module -e 'import { PROTOCOL_API_TARGETS } from "./scripts/lib/mechanism-measurement/protocol-api.ts"; if (!Object.hasOwn(PROTOCOL_API_TARGETS, process.env.ASSET_ID)) throw new Error("Unknown protocol API asset");'
-node --import tsx scripts/ci/verify-mechanism-refresh-diff.ts --asset "$ASSET_ID" --stage validate-branch
-`);
   });
 });

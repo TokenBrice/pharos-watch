@@ -118,8 +118,8 @@ describe("PR lane manifest", () => {
     expect(buildPrWorkflowMatrix({ docsOnly: true }).include).toEqual([]);
     const docs = WORKFLOW.jobs.prepare.steps.find((step) => step.id === "docs");
     expect(docs?.env).toMatchObject({
-      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha }}",
+      PR_LANE_ID: "docs-inline", PR_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}",
+      PR_HEAD_SHA: "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}",
     });
     expect(selectInlineDocCommands(["docs/testing.md"])).toEqual(PR_DOC_COMMANDS);
     expect(selectInlineDocCommands(["docs/doc-ownership.json"])).toEqual([

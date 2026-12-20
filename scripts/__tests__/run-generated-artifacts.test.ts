@@ -207,7 +207,7 @@ describe("generated-artifact runner lifecycle selection", () => {
 
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 7], ["--check", 0, 7], ["--dry-run", 0, 0], ["--check", 1, 6]] as const)(
+  it.each([["", 0, 8], ["--check", 0, 8], ["--dry-run", 0, 0], ["--check", 1, 7]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -216,7 +216,7 @@ describe("evaluation manifest scheduling", () => {
       });
       expect((await run([only, ...(mode ? [mode] : [])], child)).status).toBe(failure);
       expect(child).toHaveBeenCalledTimes(count);
-      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts", mode].filter(Boolean).join(" "));
+      if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts", mode].filter(Boolean).join(" "));
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
   );
@@ -278,7 +278,7 @@ describe("generated artifact lifecycle", () => {
     expect(snapshot({ bootstrap: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP=1");
     expect(snapshot({ buildLifecycles: ["compile-input"] })).toBeUndefined();
     expect(snapshot({ buildLifecycles: ["post-refresh"] }).command).toBe(
-      "node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts",
+      "node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts --execute",
     );
     expect(snapshot({ check: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_CHECK=1");
     expect(selectedIds({ only: [detail] })).toEqual([catalog, detail]);
@@ -548,7 +548,7 @@ it("rejects bootstrap/cache repairs of a stale committed manifest, including sta
     git("config", "user.email", "fixture@example.invalid");
     git("config", "user.name", "Fixture");
     git("config", "core.hooksPath", "/dev/null");
-    write(".gitignore", "src/generated/\n");
+    write(".gitignore", "src/generated/\ndata/generated/\n");
     // JSON data members hash their canonical parse, so fixtures must be valid JSON.
     for (const source of V9_EVALUATION_BUILD_SOURCE_PATHS) write(source, source.endsWith(".json") ? `${JSON.stringify({ source })}\n` : `${source}\n`);
     write(output, generate());
@@ -561,7 +561,7 @@ it("rejects bootstrap/cache repairs of a stale committed manifest, including sta
     git("commit", "-qm", "Source-only change");
     const repaired = generate();
     write(output, repaired); // The bootstrap repairs this before --check runs.
-    write("src/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
+    write("data/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
     expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
     git("checkout", "--", output);
     write(output, repaired); // A restore-only consumer receives those same cache bytes.

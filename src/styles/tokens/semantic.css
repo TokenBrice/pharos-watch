@@ -163,7 +163,7 @@
 
   /* ── Component: Code Surface ──────────────────────────────────── */
   /* Terminal code blocks stay deliberately dark in both themes; the ink
-     matches DESIGN.md control-ink so the surface reads as one system. */
+     matches the dark surface scale so the surface reads as one system. */
   --code-surface-bg: oklch(0.19 0.01 255);
   --code-surface-fg: oklch(0.97 0 0);
   --code-surface-muted: oklch(0.72 0.005 260);

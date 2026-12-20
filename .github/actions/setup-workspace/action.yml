@@ -139,6 +139,7 @@ runs:
       with:
         path: |
           .cache/eslint
+          .cache/tsbuildinfo
           *.tsbuildinfo
           worker/*.tsbuildinfo
         key: static-cache-${{ runner.os }}-${{ steps.cache-key.outputs.node-key }}-${{ hashFiles('package-lock.json', 'tsconfig.json', 'tsconfig.typecheck.json', 'worker/tsconfig.json') }}-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -232,6 +233,7 @@ runs:
         WORKSPACE_PATHS: |
           node_modules
           src/generated
+          data/generated/stablecoin-detail-snapshots
           src/lib/case-study-client-index.ts
           src/data/changelogs/index.ts
           public/llms.txt
@@ -248,7 +250,11 @@ runs:
           worker/.generated/catalog.jsonl.gz
           shared/data/stablecoins/report-card-registry-fingerprint.generated.ts
           shared/data/stablecoins/legacy-llama-redirects.generated.json
+          shared/data/safety-score-v9/evidence-gap-classifications-v1.json
+          shared/data/safety-score-v9/incident-reviews-v1.json
+          shared/data/safety-score-v9/mechanism-review-overlays-v1.json
           shared/data/safety-score-v9/shock-coverage-measurements-v1.json
+          shared/data/safety-score-v9/shock-coverage-runtime.generated.json
           shared/data/safety-score-v9/evaluation-build-manifest-v1.ts
       run: |
         mkdir -p "${RUNNER_TEMP}/pharos-workspace"

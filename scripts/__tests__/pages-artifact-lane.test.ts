@@ -28,7 +28,7 @@ const stub = (k: string, v?: string) => vi.stubEnv(k, v);
 const runDeg = (repoRoot: string) => runPagesArtifactLane({ repoRoot, acquireReleaseData: false });
 const findCall = (t: string) => spawn.mock.calls.find((c) => c[1].includes(t));
 const callsWith = (t: string) => spawn.mock.calls.filter((c) => c[1].some((a: string) => a.includes(t)));
-const SNAP = "src/generated/stablecoin-detail-snapshots", POST = "generated:post-refresh", COMP = "generated:compile-input";
+const SNAP = "data/generated/stablecoin-detail-snapshots", POST = "generated:post-refresh", COMP = "generated:compile-input";
 const SMOKE = "smoke:static-export-ui";
 const RERUN_IDS = ["editorial-style", "legacy-stablecoin-redirects", "mint-burn-conservation-runtime"];
 

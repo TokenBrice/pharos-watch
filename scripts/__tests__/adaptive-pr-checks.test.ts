@@ -207,7 +207,7 @@ describe("adaptive PR checks", () => {
     const changedFiles = [
       "worker/src/lib/safety-score-v9/extension.ts",
       "src/lib/classification.ts",
-      "docs/editorial-style.md",
+      "shared/data/editorial-policy.json",
     ];
     const compile = buildPrStaticCheckPlan(changedFiles, { group: "compile" });
     expect(names(compile.commands)).toEqual([
@@ -594,10 +594,12 @@ describe("adaptive PR checks", () => {
       "check:editorial-content",
       "check:agent-skills",
       "check:agent-guides",
+      "check:safety-score-v9-data",
+      "check:review-registry-wiring",
     ]);
   });
 
-  it.each([[], [0, 9, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]].map((failedIndexes) => ({ failedIndexes })))(
+  it.each([[], [0, 11, 12], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]].map((failedIndexes) => ({ failedIndexes })))(
     "collects every structural outcome sequentially when failures occur at $failedIndexes",
     async ({ failedIndexes }) => {
       const calls: string[] = [];

@@ -293,7 +293,6 @@ export async function collectWorkerCronSnapshot(args, {
   const limit = Math.floor(args.limit);
   const metadataBytes = Math.floor(args.metadataBytes);
 
-  // SAFETY: sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.
   const truncated = [];
   function bounded(name, rows, cap) {
     if (rows.length > cap) truncated.push(name);
@@ -303,6 +302,7 @@ export async function collectWorkerCronSnapshot(args, {
     try { return await select(args, sql); }
     catch { throw new Error(`D1 read unavailable for ${table}`); }
   }
+  // SAFETY: sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.
   const recentRuns = bounded("recentRuns", await requiredRows("cron_runs", `
     SELECT job, started_at, duration_ms, status, error, degraded_reason, item_count, slot_started_at,
            schedule_key, invocation_id, worker_version, productive, publication_count,
