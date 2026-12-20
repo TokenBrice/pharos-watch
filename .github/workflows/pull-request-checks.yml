@@ -4,9 +4,11 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+  merge_group:
+    types: [checks_requested]
 
 concurrency:
-  group: pull-request-checks-${{ github.event.pull_request.number }}
+  group: pull-request-checks-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
 
 env:
@@ -27,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           persist-credentials: false
           # The trusted snapshot reads only this revision's working tree.
           fetch-depth: 1
@@ -42,8 +44,8 @@ jobs:
           fetch-depth: 0
       - name: Scan PR commits and merge-resolution lines with the trusted scanner and policy
         env:
-          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
           # The snapshot checkout is shallow; the range scan needs full history.
           if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
@@ -54,8 +56,8 @@ jobs:
           node "$RUNNER_TEMP/trusted-gitleaks/scripts/ci/run-gitleaks.ts" --range --tree --policy-root="$RUNNER_TEMP/trusted-gitleaks"
       - name: Check changed candidate scanner and policy
         env:
-          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-gitleaks.ts --range --candidate-policy --trusted-root="$RUNNER_TEMP/trusted-gitleaks"
 
   prepare:
@@ -131,9 +133,9 @@ jobs:
       - name: Classify PR changes
         id: classify
         env:
-          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           DEPLOY_EVENT_NAME: push
-          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
       - name: Plan PR tests and run prepare checks
         # Runs the test planner (unless docs-only) concurrently with the four
@@ -145,9 +147,9 @@ jobs:
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           GIT_OPTIONAL_LOCKS: "0"
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          TEST_BUDGET_OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}
-          NEW_ASSET_GATE_OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          TEST_BUDGET_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}
+          NEW_ASSET_GATE_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
         run: |
           mkdir -p .tmp
           start=$(date +%s%3N)
@@ -250,16 +252,16 @@ jobs:
           PAGES_ARTIFACT_REQUIRED: ${{ steps.classify.outputs.pages_artifact_required }}
           PAGES_OG_RENDER_CHECK: ${{ steps.classify.outputs.pages_og_render_check }}
           V9_RESOURCE_REQUIRED: ${{ steps.classify.outputs.v9_resource_required }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --matrix
       - name: Run docs-only validation inline
         id: docs
         if: ${{ steps.classify.outputs.docs_only == 'true' }}
         env:
           PR_LANE_ID: docs-inline
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: &run-manifest |
           set -o pipefail
           start=$(date +%s%3N)
@@ -315,8 +317,8 @@ jobs:
       - name: Run manifest lane
         env:
           PHAROS_STABLECOIN_WORKSPACE_DIGEST: ${{ steps.restore-workspace.outputs.stablecoin-workspace-digest }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           PR_LANE_ID: ${{ matrix.lane }}
           PR_LANE_SHARD: ${{ matrix.shard }}
           PR_LANE_SHARD_COUNT: ${{ matrix.shardCount }}
@@ -380,7 +382,7 @@ jobs:
         # candidate npm scripts, generators, or build commands.
         env:
           GH_TOKEN: ${{ github.token }}
-          TRUSTED_PAGES_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TRUSTED_PAGES_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           TRUSTED_PAGES_MODULE_PATH: ${{ runner.temp }}/trusted-pages-release-data.mts
           PAGES_RELEASE_DATA_DIR: ${{ runner.temp }}/pharos-pages-release-data
           NODE_OPTIONS: ""
@@ -510,11 +512,12 @@ jobs:
         if: ${{ always() }}
         with:
           node-version-file: .nvmrc
+      # Review metadata belongs to the individual PR and is absent on merge groups.
       - name: Check cross-model review
-        if: ${{ always() }}
+        if: ${{ always() && github.event_name == 'pull_request' }}
         env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           CROSS_MODEL_REVIEW_ENFORCE: ${{ vars.CROSS_MODEL_REVIEW_ENFORCE }}
         run: |
           jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.txt"

@@ -1,6 +1,6 @@
 # Protocol API Mechanism Refresh
 
-The protocol API producer captures first-party mechanism evidence for `usde-ethena` and `usdf-falcon`. The [Protocol API Mechanism Refresh workflow](../../.github/workflows/protocol-api-mechanism-refresh.yml) is manual-dispatch only; Ethena is collected locally from a permitted region. Manual collection and reviewed refresh PRs are permanent non-publishing evidence tooling, not a shadow score engine. Collection cannot update a Safety Score overlay, fact set, evaluation identity, or score; useful economic facts still require human-reviewed curation.
+The protocol API producer captures first-party mechanism evidence for `usde-ethena` and `usdf-falcon`. Hosted refresh has retired, including manual dispatch. The [manual CLI](#manual-use) remains available. Capture has no authority to update Safety Score overlays, fact sets, evaluation identities or scores. Economic facts require human review.
 
 ## Artifact Contract
 
@@ -42,27 +42,13 @@ The separately published `reserves` total has unresolved scope, is never admitte
 
 ## Automation
 
-The hosted workflow has no schedule. USDe has been geo-restricted since 2026-10-14; `usdf-falcon` was excluded from automatic refresh on 2026-11-12 after PR #1464 was closed unmerged. Manual dispatch requires the explicit `asset` choice `usdf-falcon`, validated against the producer's known asset IDs before branch inspection, and uses `automated/protocol-api-mechanism-refresh/usdf-falcon`. The closed-unmerged history guard remains binding: dispatch still refuses capture until the owner resolves that branch history. Hosted Ethena collection is excluded because provider restrictions remain unresolved; its asset, reserve adapter, producer target, retained evidence and strict replay remain supported. Use [Manual Use](#manual-use) from a permitted region instead.
+There is no scheduled or dispatch workflow. Ethena requires permitted-region access. For Falcon, resolve any closed-unmerged branch history (including PR #1464) with the owner before restarting work.
 
-The refresh job admits manual dispatches only on `refs/heads/main`; non-main manual dispatches are skipped before checkout or credentials. The workflow captures and replays evidence from that trusted checkout. It inspects the target branch and PR history before capture, deleting only a confirmed merged target branch when squash-merge history requires cleanup. It does not check out an existing automation branch until after the focused producer test, repository-wide replay, and local additions-only artifact validation pass. This keeps repository-local actions, npm lifecycle behavior, and producer scripts sourced from `main` rather than from an unreviewed refresh PR branch.
-
-Only the trusted capture and strict archive-replay steps receive `CLOUDFLARE_ACCOUNT_ID`, `R2_MEASUREMENTS_ACCESS_KEY_ID`, and `R2_MEASUREMENTS_SECRET_ACCESS_KEY`. No R2 credential is job-wide, supplied to tests or present in the branch-checkout/PR-write step. The existing archive credentials must permit original-byte GET readback; absent secrets or unreadable objects stop the workflow rather than creating a green summary-only replay. Secret provisioning and actual R2 preservation/readback remain operator operations, not inferred from these environment bindings.
-
-If a target already has an open refresh PR and capture produced an artifact absent from `main`, the token-gated update step **moves** the validated artifact aside before checkout, rather than leaving an untracked file that could collide with an artifact already committed in the PR. It bundles `scripts/ci/verify-mechanism-refresh-diff.ts` with its complete import closure from trusted `main` into the temporary directory. It explicitly fetches the existing branch, checks it out, rebases it onto `origin/main`, and revalidates the pre-existing PR diff as append-only target artifacts. All subsequent verification and artifact restoration use that absolute trusted bundle; no verifier or protocol helper is loaded from the unreviewed branch while the automation token is present. With no open PR, the workflow inspects branch ownership before starting from `origin/main`; closed-unmerged, orphaned, or otherwise ambiguous branch state fails for operator review.
-
-Restoration replays both incoming and any existing same-path V2 artifact, then uses the producer's source-snapshot equality contract. Matching snapshots retain the PR's immutable first-capture bytes (capture time and transport metadata may legitimately differ); different source content or derivation fails without overwriting retained evidence. New paths are restored and staged, then only genuine additions are committed. If capture is already recorded on `main`, the PR step is skipped. If capture is already recorded only in the open PR, the update step exits successfully with “No new … protocol API snapshot beyond the existing refresh PR,” without a commit, push, or PR edit.
-
-Jobs use target-specific concurrency, stage only the target's evidence directory, run focused tests and repository-wide replay, and require the PR diff to contain additions only under that directory. They open or update a non-auto-merge PR only after those checks pass.
-
-With no open PR and no closed-unmerged history, a branch whose tip is already an ancestor of `origin/main` can restart from current `main`. A squash merge can leave the branch tip unreachable from `main`; in that case the trusted verifier queries merged PRs targeting `main` with the exact automation branch as their head and requires a merged PR's `headRefOid` to match the current branch tip. It then deletes only `automated/protocol-api-mechanism-refresh/<assetId>`, clears that branch's local remote-tracking ref so the next force-with-lease push expects an absent remote branch, and prepares the next refresh from `origin/main`, never replaying the stale merged branch. Branch preparation also clears a stale tracking ref when the remote branch is already absent. Both branch-validation and branch-preparation stages enforce this lifecycle. An older merged PR does not authorize deleting later unreviewed commits. Multiple open PRs, an open PR with no remote branch, closed-unmerged history without an open PR, and unowned commits without a matching merged PR still fail for operator review; lookup or cleanup failures stop the run. The main-only refresh job grants its step-scoped `github.token` `contents: write` for branch deletion and `pull-requests: read` for ownership checks; the separate automation token remains required to publish a normally checked PR. Manual branch validation likewise needs an authenticated `gh` token with those permissions if cleanup is required. No repository-wide auto-delete setting is changed.
-
-The PR records the snapshot identity, measured and unavailable metrics, adoption blockers, and the expected confirmatory or indeterminate effect. Automation never edits an overlay or grants an artifact score authority.
-
-The November 4 operations packet remains an observability/cost inventory, not a sunset decision: record actual scheduled/manual attempts and failures, changed snapshots versus idempotent no-ops, real PR/branch outcomes, reviewer and privileged-write maintenance cost, original-byte R2 readback, and economic facts used/deferred in curation. Committed snapshot counts and a denied status read are not execution or inactivity evidence. Retention of automation does not admit a source into scoring.
+Use trusted current `main` for verification. The [branch verifier](../../scripts/ci/verify-mechanism-refresh-diff.ts) checks the target branch and PR history. Branch validation or preparation may remove a previously merged automation branch after verifying ownership, which requires authenticated branch-write and PR-read access. Stop on ambiguous history. Preserve existing snapshots and verify only append-only target changes. Never expose archive credentials to unreviewed branch code.
 
 ## Manual Use
 
-Live capture requires an explicit allowlisted target. Refresh Ethena manually from a provider-permitted region; GitHub workflow dispatch does not run the Ethena capture:
+Live capture requires an explicit allowlisted target. Collect Ethena only from a provider-permitted region.
 
 ```bash
 npx tsx scripts/maintenance/measure-protocol-api-mechanism-metrics.ts --asset usde-ethena
@@ -80,7 +66,7 @@ Live options, explicit replay paths, and `--replay-all` are mutually exclusive. 
 
 ### Accepting a manual Ethena refresh
 
-Use the same evidence acceptance and reviewed PR procedure as hosted collection:
+Use this procedure for Ethena. For Falcon, select `usdf-falcon` throughout.
 
 1. Start from trusted current `main` and inspect the target refresh branch/history with `GITHUB_REPOSITORY=TokenBrice/pharos-watch node --import tsx scripts/ci/verify-mechanism-refresh-diff.ts --asset usde-ethena --stage validate-branch`. Resolve any ownership refusal explicitly; never overwrite unowned history.
 2. From a permitted region, run `npx tsx scripts/maintenance/measure-protocol-api-mechanism-metrics.ts --asset usde-ethena`. The default output directory is the reviewed evidence root; `--out-dir <path>` is available for an exploratory capture but does not include that directory in `--replay-all`. Both configured endpoints must pass transport, schema, freshness, and deterministic derivation checks without bypassing provider restrictions.
