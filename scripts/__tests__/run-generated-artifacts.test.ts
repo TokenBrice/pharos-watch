@@ -93,15 +93,22 @@ describe("generated-artifact runner lifecycle selection", () => {
     });
   });
 
-  it.each(["sitemap-dates", "runbook-index,sitemap-dates"])("rejects explicit uncheckable selection %s before any child executes", async (ids) => {
+  it.each([
+    ...["sitemap-dates", "runbook-index,sitemap-dates"].map(id =>
+      [["--check", `--only=${id}`], /sitemap-dates.*git-history-derived.*bootstrap:generated:history/] as const),
+    ...["", ",", "a,,b"].map(ids => [[`--only=${ids}`], /--only/] as const),
+    [["--only", "runbook-index, "], /--only/],
+    [["--only=runbook-index", "--build-lifecycle=compile-input,post-refresh"], /--build-lifecycle=.*run-generated-artifacts.ts --only=runbook-index/],
+    [["--only=runbook-index", "--check", "--phase=2"], /--check --phase=2.*npm run check:generated-artifacts -- --only=runbook-index/],
+  ] as const)("rejects malformed or filtered selection %j before scheduling", async (argv, message) => {
     const child = vi.fn(async () => 0);
-    await expect(run(["--check", `--only=${ids}`], child)).rejects.toThrow(/sitemap-dates.*git-history-derived.*bootstrap:generated:history/);
+    await expect(run([...argv], child)).rejects.toMatchObject({ exitCode: 2, message: expect.stringMatching(message) });
     expect(child).not.toHaveBeenCalled();
   });
 
-  it("reports a legitimate empty intersection without running children", async () => {
+  it("reports an empty automatic selection without running children", async () => {
     const log = vi.fn(), child = vi.fn(async () => 0);
-    expect(await run(["--check", "--only=runbook-index", "--phase=2"], child, log)).toMatchObject({ status: 0, results: [] });
+    expect(await run(["--check", "--build-lifecycle=compile-input", "--phase=3"], child, log)).toMatchObject({ status: 0, results: [] });
     expect(child).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalledWith(expect.stringContaining("no checks executed"));
   });
