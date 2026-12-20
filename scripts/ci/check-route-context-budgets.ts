@@ -29,7 +29,10 @@ function measureRoutes(): Route[] {
     const context = buildRouteContext(contract, { documents });
     // Match the router's grouping, independent of the first tracked filename in a group.
     const groups = signature.map(({ id, selectors }) => selectors.length ? `${id}[${selectors.join(",")}]` : id);
-    const key = [mode, contract.contextMode.effective, context.class, ...groups, ...contract.scopedContext].join(" ");
+    const req = contract.requiredDocs
+      .map((doc) => (doc.anchor ? `${doc.path}#${doc.anchor}` : doc.path))
+      .sort();
+    const key = [mode, contract.contextMode.effective, context.class, ...groups, ...contract.scopedContext, ...(req.length ? [`req:${req.join(",")}`] : [])].join(" ");
     return { key, file, bytes: context.total.bytes, ceiling: context.ceiling };
   });
 }
@@ -60,9 +63,16 @@ runDirectCli(import.meta.url, () => {
   const base = typeof values.base === "string" ? values.base : process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD";
   const frozen = readBudgetAtBase(PATH, base);
   const update = values["update-baseline"] === true;
-  const routes = measureRoutes();
+  const routesByKey = new Map<string, Route>();
+  for (const route of measureRoutes()) {
+    const existing = routesByKey.get(route.key);
+    if (existing && (existing.bytes !== route.bytes || existing.ceiling !== route.ceiling)) {
+      throw new Error(`Ambiguous reading signature: ${route.key} (${existing.file}=${existing.bytes} vs ${route.file}=${route.bytes})`);
+    }
+    if (!existing) routesByKey.set(route.key, route);
+  }
+  const routes = [...routesByKey.values()];
   const current: Lock = Object.fromEntries(routes.map(({ key, bytes }) => [key, bytes]));
-  if (Object.keys(current).length !== routes.length) throw new Error("Ambiguous reading signature");
   const lock = update && !existsSync(PATH) ? current : Lock.parse(JSON.parse(readFileSync(PATH, "utf8")));
   const violations = routeViolations(routes, lock, frozen === undefined ? undefined : Lock.parse(frozen));
   if (update && !violations.length) {

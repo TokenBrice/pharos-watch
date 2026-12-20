@@ -342,7 +342,7 @@
         ".codex/skills/dependency-coverage-drain/**",
         ".claude/skills/dependency-coverage-drain/**",
         "docs/runbooks/dependency-network.md",
-        "docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json",
+        "shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json",
         "docs/access-lookthrough.md",
         "docs/dependency-map.md",
         "docs/live-reserves.md",
@@ -362,7 +362,7 @@
       "background": [
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "adapter-specific-evidence-boundaries"},
         {"path": "docs/process/live-reserves-appendix.md", "anchor": "packet-admission-details"},
-        {"path": "docs/process/reserve-expansion-scoping-2026-12.md", "anchor": "common-acceptance-tests"},
+        {"path": "docs/process/live-reserves-appendix.md", "anchor": "reserve-expansion-acceptance-tests"},
         {"path": "docs/architecture.md", "anchor": "adr-36"},
         {"path": "docs/dependency-map.md", "anchor": "offline-modeled-scenarios"},
         {"path": "docs/dependency-map.md", "anchor": "shared-failure-domains-board"},
@@ -682,8 +682,6 @@
         "worker/src/cron/**",
         "worker/src/cron/rpc-provider-parity/**",
         "docs/README.md",
-        "docs/process/adr-20-25-cron-incident-evidence.md",
-        "docs/process/adr-26-workflows-measurements.md",
         "docs/process/cron-trigger-policy.md",
         "docs/process/worker-runtime-experiments.md",
         "docs/runbooks/blocked-digest-edition.md",
@@ -721,14 +719,12 @@
         { "path": "docs/architecture.md", "anchor": "adr-26" },
         { "path": "docs/architecture.md", "anchor": "adr-38" },
         { "path": "docs/architecture.md", "anchor": "adr-45" },
-        "docs/process/adr-20-25-cron-incident-evidence.md",
         {"path": "docs/worker-and-api-limits.md", "anchor": "connection-budget-operating-assumption"},
         {"path": "docs/data-flow-map.md", "anchor": "risk-and-reserve-flows"},
         {"path": "docs/worker-infrastructure.md", "anchor": "cron-scheduling"},
         {"path": "docs/README.md", "anchor": "stale-output-diagnosis"},
         {"path": "docs/deployment-process.md", "anchor": "monitoring-without-model-polling"},
         {"path": "docs/worker-infrastructure.md", "anchor": "remote-d1-inspection"},
-        "docs/process/adr-26-workflows-measurements.md",
         "docs/process/worker-runtime-experiments.md",
         { "path": "docs/runbooks/cron-delivery-stall.md", "runbook": { "label": "Scheduled delivery stall", "kind": "symptom" } },
         { "path": "docs/runbooks/cron-slot-abandonment.md", "anchor": "first-checks", "runbook": { "label": "Cron slot abandonment", "kind": "symptom" } },
@@ -968,11 +964,14 @@
         "docs/process/mechanism-overlay-evidence-standard.md",
         "docs/chain-health.md",
         "docs/depeg-detection.md",
+        "docs/process/depeg-detection-appendix.md",
         "docs/depeg-resolver.md",
         "docs/dews.md",
         "docs/dex-liquidity.md",
+        "shared/lib/dex-quality-multipliers.ts",
         "docs/methodology-page.md",
         "docs/mint-burn-flows.md",
+        "docs/process/mint-burn-flows-appendix.md",
         "docs/process/dex-liquidity-appendix.md",
         "docs/report-cards.md",
         "docs/runbooks/depeg-artifact-removal.md",
@@ -1038,6 +1037,8 @@
         {"path": "docs/process/mechanism-overlay-evidence-standard.md", "anchor": "evidence-classes"},
         {"path": "docs/process/mechanism-overlay-evidence-standard.md", "anchor": "component-applicability-states"},
         {"path": "docs/process/dex-liquidity-appendix.md", "anchor": "methodology-versioning"},
+        {"path": "docs/process/depeg-detection-appendix.md", "anchor": "database-schema"},
+        {"path": "docs/process/mint-burn-flows-appendix.md", "anchor": "sync-algorithm"},
         "docs/chain-health.md",
         { "path": "docs/runbooks/depeg-artifact-removal.md", "runbook": { "label": "Reviewed depeg artifact removal", "kind": "procedure" } },
         { "path": "docs/runbooks/depeg-lifecycle-review.md", "runbook": { "label": "Depeg lifecycle review", "kind": "procedure" } },
@@ -1340,6 +1341,7 @@
         "docs/process/lane-freshness-matrix.md",
         "docs/runbooks/**",
         "docs/runbooks/blacklist-sync.md",
+        "docs/process/blacklist-sync-architecture.md",
         "docs/runbooks/dated-source-age-caps.md",
         "docs/runbooks/review-renewal.md",
         "docs/status-dashboard.md"
@@ -1438,7 +1440,10 @@
         "scripts/lib/post-deploy-acceptance.mts",
         "scripts/lib/pr-*.mts",
         "scripts/lib/critical-*.m*",
+        ".ci/adr3-methodology-ledger.json",
         ".ci/critical-coverage-baseline.json",
+        ".ci/doc-corpus-budget.json",
+        ".ci/route-budgets.lock.json",
         ".ci/static-guard-baselines.json",
         ".ci/test-corpus-budget.json",
         "scripts/lib/static-guard-baseline.mjs",
@@ -1504,7 +1509,7 @@
           "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }]
         },
         {
-          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"],
+          "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/ci/check-doc-corpus-budget.ts", "scripts/ci/check-route-context-budgets.ts", "scripts/ci/check-agent-guides.ts", ".ci/doc-corpus-budget.json", ".ci/route-budgets.lock.json", ".ci/adr3-methodology-ledger.json"],
           "local": [
             { "path": "docs/README.md", "anchor": "documentation-rules" },
             { "path": "docs/testing.md", "anchor": "generated-artifact-failure-playbook" }
@@ -1676,6 +1681,14 @@
           "tests": ["scripts/__tests__/check-test-corpus-budget.test.ts"]
         },
         {
+          "sources": ["scripts/ci/check-doc-corpus-budget.ts", ".ci/doc-corpus-budget.json"],
+          "tests": ["scripts/__tests__/check-doc-corpus-budget.test.ts"]
+        },
+        {
+          "sources": ["scripts/ci/check-agent-guides.ts", "AGENTS.md"],
+          "tests": ["scripts/__tests__/check-agent-guides.test.ts"]
+        },
+        {
           "sources": [".github/workflows/deploy-cloudflare.yml"],
           "tests": [
             "scripts/__tests__/ci-workflow-scope.test.ts",
@@ -1805,7 +1818,7 @@
       ],
       "docs": [{ "path": "docs/depeg-page.md", "anchor": "route-shape" }],
       "reading": [
-        { "sources": ["data/depeg-events/**"], "local": [{ "path": "docs/depeg-detection.md", "anchor": "build-time-event-archive" }] }
+        { "sources": ["data/depeg-events/**"], "local": [{ "path": "docs/process/depeg-detection-appendix.md", "anchor": "build-time-event-archive" }] }
       ],
       "background": [{ "path": "docs/architecture.md", "anchor": "adr-45" }, { "path": "docs/design-language.md", "anchor": "context" }],
       "alsoRead": ["src/app/AGENTS.md"],
@@ -2058,8 +2071,8 @@
         {"path": "docs/process/worker-infrastructure-appendix.md", "anchor": "event-entry-recovery-details"},
         {"path": "docs/process/worker-infrastructure-appendix.md", "anchor": "database-maintenance-details"},
         {"path": "docs/blacklist-tracker.md", "anchor": "public-exposure-contract"},
-        {"path": "docs/runbooks/blacklist-sync.md", "anchor": "public-exposure-contract"},
-        {"path": "docs/runbooks/blacklist-sync.md", "anchor": "storage-semantics"}
+        {"path": "docs/process/blacklist-sync-architecture.md", "anchor": "public-exposure-contract"},
+        {"path": "docs/process/blacklist-sync-architecture.md", "anchor": "storage-semantics"}
       ],
       "alsoRead": ["worker/AGENTS.md"],
       "testOwnership": [
@@ -2137,7 +2150,7 @@
     { "skill": "funding-update", "sources": ["shared/data/funding/donations.json"] },
     { "skill": "changelog-collect", "sources": ["src/data/changelogs/**"] },
     { "skill": "yield-coverage-audit-drain", "sources": ["worker/src/lib/yield-config/**", "worker/src/cron/yield-coverage-audit/**", "shared/lib/yield-auto-lending.ts", "shared/lib/yield-source-risk-registry.ts", "shared/data/yield-source-risk-evidence.json", "shared/data/yield/review-ledger.json", "shared/types/review-ledgers.ts"] },
-    { "skill": "dependency-coverage-drain", "sources": ["docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
+    { "skill": "dependency-coverage-drain", "sources": ["shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json", "shared/data/coverage-dispositions/dependency-target-dispositions.ts", "scripts/maintenance/generate-dependency-coverage-audit.ts"] },
     { "skill": "review-registry-renewal", "sources": ["docs/runbooks/review-renewal.md", "scripts/maintenance/weekly-curation-digest.mjs", "worker/src/lib/reserve-feed-reviews.ts", "worker/src/lib/stablecoin-publication-reviews.ts", "worker/src/lib/supply-integrity.ts", "worker/src/lib/canary-checks-depeg.ts", "worker/src/cron/sync-stablecoins/chain-dropout-seed.ts", "worker/src/cron/dex-liquidity/orchestrator-drift.ts", "shared/lib/dex-deployment-coverage.ts"] },
     { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
     { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },

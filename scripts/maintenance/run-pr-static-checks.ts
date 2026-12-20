@@ -187,6 +187,9 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["audit:deps", 3],
   ["check:sql-safety", 2],
   ["check:doc-sync", 2],
+  ["check:agent-guides", 1],
+  ["check:doc-corpus-budget", 1],
+  ["check:route-context-budgets", 2],
   ["check:html-fixture-metadata", 1],
   ["check:sensitive-page-copy", 1],
   ["check:homepage-health-copy", 1],
@@ -208,6 +211,7 @@ export const STRUCTURAL_CHECKS = [
   "check:dependency-review-gaps",
   "check:editorial-content",
   "check:agent-skills",
+  "check:agent-guides",
 ] as const;
 
 function resolveStructuralConcurrency(env: NodeJS.ProcessEnv = process.env): number {

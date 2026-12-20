@@ -89,6 +89,9 @@ export const PR_PREPARE_COMMANDS = [
 /** Shared by docs-only inline validation and mixed-PR static guards. */
 export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [
   { id: "verified-doc-links", program: "npm", args: ["run", "check:verified-doc-links"] },
+  { id: "agent-guides", program: "npm", args: ["run", "check:agent-guides"] },
+  { id: "doc-corpus-budget", program: "npm", args: ["run", "check:doc-corpus-budget"] },
+  { id: "route-context-budgets", program: "npm", args: ["run", "check:route-context-budgets"] },
   { id: "doc-sync", program: "npm", args: ["run", "check:doc-sync"] },
   { id: "doc-ownership-invariants", program: "npm", args: ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"] },
 ];

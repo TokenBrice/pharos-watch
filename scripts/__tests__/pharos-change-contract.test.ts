@@ -913,8 +913,8 @@ describe("representative --file routing", () => {
   it("loads one authored root through the Claude import without mirror warnings", () => {
     expect(readFileSync("CLAUDE.md", "utf8")).toBe("@AGENTS.md\n");
     const root = readFileSync("AGENTS.md", "utf8");
-    expect(root).toContain("<!-- BEGIN:nextjs-agent-rules -->");
-    expect(root).toContain("<!-- END:nextjs-agent-rules -->");
+    expect(root).not.toContain("<!-- BEGIN:nextjs-agent-rules -->");
+    expect(root).not.toContain("<!-- END:nextjs-agent-rules -->");
     const contract = routeFile("AGENTS.md");
     expect(contract.hardRules).toContain("Root AGENTS.md is the single authored instruction file; CLAUDE.md imports it.");
     expect(contract.warnings).toEqual([]);
@@ -956,7 +956,7 @@ describe("representative --file routing", () => {
 
   it.each([
     ["SECURITY.md", "security-governance.md#rules"], ["DESIGN.md", "design-language.md#context"],
-    ["data/depeg-events/index.json", "depeg-detection.md#build-time-event-archive"],
+    ["data/depeg-events/index.json", "process/depeg-detection-appendix.md#build-time-event-archive"],
     ["src/components/stablecoin-detail/example.tsx", "stablecoin-detail-page.md#section-responsibilities"],
     ["src/styles/tokens/semantic.css", "design-tokens.md#architecture"],
     ["worker/src/api/api-keys.ts", "api-reference-admin.md#post-apiapi-keysidrotate"],

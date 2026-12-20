@@ -355,6 +355,9 @@ describe("adaptive PR checks", () => {
     const docs = guards.filter((command) => command.manifestCommand);
     expect(docs.map((command) => createPrStaticLeafCommand(command, []).args)).toEqual([
       ["run", "check:verified-doc-links"],
+      ["run", "check:agent-guides"],
+      ["run", "check:doc-corpus-budget"],
+      ["run", "check:route-context-budgets"],
       ["run", "check:doc-sync"],
       ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"],
     ]);
@@ -590,10 +593,11 @@ describe("adaptive PR checks", () => {
       "check:dependency-review-gaps",
       "check:editorial-content",
       "check:agent-skills",
+      "check:agent-guides",
     ]);
   });
 
-  it.each([[], [0, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]].map((failedIndexes) => ({ failedIndexes })))(
+  it.each([[], [0, 9, 10], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]].map((failedIndexes) => ({ failedIndexes })))(
     "collects every structural outcome sequentially when failures occur at $failedIndexes",
     async ({ failedIndexes }) => {
       const calls: string[] = [];

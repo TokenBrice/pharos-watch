@@ -127,7 +127,7 @@ describe("PR lane manifest", () => {
       { id: "doc-artifacts", program: "npm", args: ["run", "check:generated-artifacts", "--", "--only=runbook-index"] },
     ]);
     expect(PR_DOC_COMMANDS.map((command) => command.id)).toEqual([
-      "verified-doc-links", "doc-sync",
+      "verified-doc-links", "agent-guides", "doc-corpus-budget", "route-context-budgets", "doc-sync",
       "doc-ownership-invariants",
     ]);
     const invariants = PR_DOC_COMMANDS.find((command) => command.id === "doc-ownership-invariants");
