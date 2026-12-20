@@ -19,7 +19,7 @@ Rankings, PYS, provenance, and detail panels may be stale or unavailable. Histor
 
 Start with the [shared read-only Yield Health checks](./yield-health.md#first-checks), focusing on ranking freshness and `sync-yield-data` metadata and leases. Also check `/status/` for public cache/probe impact and the admin Endpoint probes for `/api/yield-rankings`, then read `GET https://api.pharos.watch/api/yield-rankings`. Use [Source Decision Evidence](#source-decision-evidence) below for generation and per-asset queries.
 
-Use the [publication contract](../yield-intelligence.md#persistence-and-publication), [wire fields](../yield-intelligence.md#public-wire-contract) and [operator thresholds](./yield-health.md#threshold-table) to compare response-time `_meta`, source/anchor age and independent safety age. Inspect `metadata.reason` separately from `metadata.quality.reasons` / `advisoryReasons`.
+Use the [publication contract](../process/yield-intelligence-appendix.md#persistence-and-publication), [wire fields](../yield-intelligence.md#public-wire-contract) and [operator thresholds](./yield-health.md#threshold-table) to compare response-time `_meta`, source/anchor age and independent safety age. Inspect `metadata.reason` separately from `metadata.quality.reasons` / `advisoryReasons`.
 
 Readback must match `freshness:yield-data` generation/time to rankings `publication.generationId` / publication time, including applied publications with quality findings. Status/health generation/time may be null for legacy/fallback evidence; last clean cron time is not served publication age.
 
@@ -36,7 +36,7 @@ WHERE stablecoin_id = '<stablecoin_id>'
 ORDER BY recorded_at DESC, alt_source_key ASC;
 ```
 
-Keep generation/decision reads bounded (normally 10/25 rows) and distinguish staged, published and failed state. The [publication contract](../yield-intelligence.md#persistence-and-publication) owns abort, abandoned-staging and losing-generation semantics.
+Keep generation/decision reads bounded (normally 10/25 rows) and distinguish staged, published and failed state. The [publication contract](../process/yield-intelligence-appendix.md#persistence-and-publication) owns abort, abandoned-staging and losing-generation semantics.
 
 ## Read-Only D1 Snippets
 
@@ -87,7 +87,7 @@ The `alternatives_json` ledger is intentionally compact and bounded to 4 KB per 
 
 `/yield/` showing every row as Safety NR — blank scatter chart, `—` hero PYS, zeroed risk-tolerance bands — while APYs still populate is the *safety hydration* failure mode, not a rankings-cache failure. The read path hydrates safety from the live V9 publication only when the identity stamped into the `yield-rankings` cache shares its scoring contract (`safetyScorePublicationIdentitiesShareScoringContract`). Hydration recomputes every safety-derived field from the live cards, so an evaluation-build digest rotation alone keeps live hydration and raises no warning; a methodology, policy or schema change opens a mismatch window until the next two-hourly `sync-yield-data` publish.
 
-An incompatible or unavailable live publication can use publish-time safety (`yield-safety-hydration-stale`, `liveSafetyHydration.fallback: "publish-time-snapshot"`) only inside the [original-clock failure contract](../yield-intelligence.md#failure-semantics), which owns its clocks and the Warning 110/199 split; [safety hydration mechanics](../process/yield-intelligence-appendix.md#safety-hydration-mechanics) owns `countRowSafetyCoverage`. `provenance.liveSafetyHydration.reason` joins every applicable cause, including the upstream snapshot's own.
+An incompatible or unavailable live publication can use publish-time safety (`yield-safety-hydration-stale`, `liveSafetyHydration.fallback: "publish-time-snapshot"`) only inside the [original-clock failure contract](../process/yield-intelligence-appendix.md#failure-semantics), which owns its clocks and the Warning 110/199 split; [safety hydration mechanics](../process/yield-intelligence-appendix.md#safety-hydration-mechanics) owns `countRowSafetyCoverage`. `provenance.liveSafetyHydration.reason` joins every applicable cause, including the upstream snapshot's own.
 
 Investigate only when `/api/health` is `degraded` with a `yield-safety-unrated-serving:<reason>` warning — that means the public surface is actually serving NR safety:
 
@@ -115,7 +115,7 @@ Yield compatibility requires equal model, schema version, methodology version, `
 - `sync-yield-data` is stale, failing, or stuck behind an active lease.
 - The cache publication guard skipped overwrite because the new payload failed schema validation, had duplicate IDs, or shrank severely versus the previous cache.
 - Core inputs were degraded: safety snapshot coverage below threshold, retained/stale benchmark fallback, unavailable DeFiLlama pools, deterministic on-chain outage without alternative coverage, or supplemental source loss reducing coverage.
-- Staged rows and `publication-skipped` progress/event evidence indicate schema/cache/CAS failure; compare the winning published generation under [publication semantics](../yield-intelligence.md#persistence-and-publication), never promote losing rows.
+- Staged rows and `publication-skipped` progress/event evidence indicate schema/cache/CAS failure; compare the winning published generation under [publication semantics](../process/yield-intelligence-appendix.md#persistence-and-publication), never promote losing rows.
 - `no-yield-bearing-coins` is a degraded empty-cohort failure, not success.
 - `safety-snapshot-unavailable:<upstream reason>` defers before source resolution, preserving the prior generation. Inspect `safetySnapshotHeld` and `acceptedPublicationAgeSeconds`: a held accepted generation inside budget is usable and reports an advisory instead, while sparse coverage remains a separate quality finding.
 - Authoritative history publication cutoff lookup failed. Readable history remains available with `_meta.status: "stale"`, `reason: "publication-cutoff-unavailable"`, and `Cache-Control: no-store`, even if cache metadata supplies a fallback cap. An unavailable authority is not a fresh history claim.

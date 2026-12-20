@@ -8,7 +8,7 @@ freezing or delisting a coin remains a manual decision with its own runbook
 ## Why this exists
 
 An open lifecycle is not proof of a recoverable coin. Closure follows the
-detector's [close-reason contract](../depeg-detection.md#database-schema) and
+detector's [close-reason contract](../process/depeg-detection-appendix.md#database-schema) and
 [recovery thresholds](../depeg-detection.md#thresholds--constants). A permanent
 collapse can satisfy none of these conditions, so the flags below prompt manual
 lifecycle review rather than auto-close.

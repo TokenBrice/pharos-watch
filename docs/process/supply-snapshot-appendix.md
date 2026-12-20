@@ -1,6 +1,6 @@
 # Supply Snapshot — Review Evidence Appendix
 
-> **Agent navigation** — Start with the [supply contract](../supply-snapshot.md) and [ADR-8](../architecture.md#adr-8). Search by ticker, asset ID or issue number, or jump to [native supply](#native-supply-reviews), [provider perimeters](#provider-perimeters), [coverage](#coverage-reviews) or [chain dropouts](#chain-dropout-reviews).
+> **Agent navigation** — Start with the [supply contract](../supply-snapshot.md) and [ADR-8](../architecture.md#adr-8). Search by ticker, asset ID or issue number, or jump to [native supply](#native-supply-reviews), [provider perimeters](#provider-perimeters), [coverage](#coverage-reviews) ~27 KB or [chain dropouts](#chain-dropout-reviews).
 
 ## Using supply review evidence
 

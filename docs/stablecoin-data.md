@@ -2,7 +2,7 @@
 
 Stablecoin metadata is the checked-in source of truth for the asset universe. Use this document when adding, removing, or correcting a stablecoin entry.
 
-> **Agent navigation** — Start at [Registry editing entry](#registry-editing-entry), then [Editing Rules](#editing-rules), [Source Files](#source-files), or [Mint Authority and Bridge Risk ownership](#mint-authority-and-bridge-risk-ownership). Grep the field name (`reserveReview`, `sharedBookRef`, `variantOf`) to find its authoring contract.
+> **Agent navigation** — Start at [Registry editing entry](#registry-editing-entry), then [Editing Rules](#editing-rules) ~27 KB, [Source Files](#source-files), or [Mint Authority and Bridge Risk ownership](#mint-authority-and-bridge-risk-ownership). Grep the field name (`reserveReview`, `sharedBookRef`, `variantOf`) to find its authoring contract.
 
 ## Registry editing entry
 

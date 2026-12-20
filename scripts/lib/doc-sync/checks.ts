@@ -11,6 +11,8 @@ import {
 } from "@shared/lib/isolate-local-state-registry";
 import { docContractStartMarker, findDocContractDrift } from "./contract-blocks";
 import { checkReportCardsEvidenceLog } from "./report-cards-evidence-log";
+import { findMethodologyLedgerDrift, METHODOLOGY_LEDGER_FILE, parseMethodologyLedger } from "./methodology-ledger";
+import { checkDocNavigation } from "./navigation";
 import { END_MARKER, renderLaneFreshnessMatrix, START_MARKER } from "../../maintenance/generate-lane-freshness-matrix";
 
 function checkGeneratedDocContractBlocks(failures: Failure[], readDocument: typeof read): void {
@@ -122,6 +124,25 @@ function checkMintBurnFreshnessOwners(failures: Failure[], readDocument: typeof 
   }
 }
 
+const LEDGER_GUIDANCE: Record<string, string> = {
+  missing: "record the lane with --record-methodology-ledger",
+  "unrecorded-version": "record the bumped version with --record-methodology-ledger",
+  "unbumped-policy-change": "bump the methodology version (ADR-3) or accept a reviewed non-semantic change",
+  "unknown-lane": "remove the retired lane",
+};
+
+/** ADR-3: score-bearing constants cannot change under an unchanged methodology version. */
+function checkMethodologyLedger(failures: Failure[], readDocument: typeof read): void {
+  for (const drift of findMethodologyLedgerDrift(parseMethodologyLedger(readDocument(METHODOLOGY_LEDGER_FILE)))) {
+    failures.push({
+      file: METHODOLOGY_LEDGER_FILE,
+      label: `${drift.lane} ${drift.reason}: ${LEDGER_GUIDANCE[drift.reason]}`,
+      expected: drift.expected,
+      found: drift.found,
+    });
+  }
+}
+
 export function runDocSyncChecks(readDocument: typeof read = read): Failure[] {
   const failures: Failure[] = [];
 
@@ -131,6 +152,8 @@ export function runDocSyncChecks(readDocument: typeof read = read): Failure[] {
   checkRedemptionBackstopsDoc(failures, readDocument);
   checkReportCardsEvidenceLog(failures, readDocument);
   checkMintBurnFreshnessOwners(failures, readDocument);
+  checkMethodologyLedger(failures, readDocument);
+  checkDocNavigation(failures, readDocument);
 
   return failures;
 }
