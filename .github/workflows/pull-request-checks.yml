@@ -3,7 +3,7 @@ name: Pull Request Checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 concurrency:
   group: pull-request-checks-${{ github.event.pull_request.number }}
@@ -165,9 +165,11 @@ jobs:
           npm run check:incident-review-keys > .tmp/prepare-incident-keys.log 2>&1 &
           incident_pid=$!
 
-          budget_args=()
+          budget_args=(--timings=.tmp/test-timings.json)
           if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
-          npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
+          # Keep PR text out of the shell script and the other prepare checks.
+          TEST_BUDGET_PR_BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")" \
+            npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
           budget_pid=$!
 
           new_asset_args=()
@@ -203,15 +205,14 @@ jobs:
           cat .tmp/test-corpus-budget.log
           echo "::endgroup::"
           echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
-          if [[ "${budget_status}" != "0" ]]; then
-            {
-              echo "### Test corpus budget failed (exit ${budget_status})"
-              echo ""
-              echo '```'
-              tail -n 40 .tmp/test-corpus-budget.log
-              echo '```'
-            } >> "${GITHUB_STEP_SUMMARY}"
-          fi
+          {
+            echo "### Test corpus budget (exit ${budget_status})"
+            echo ""
+            echo '```'
+            # Preserve byte totals, delta and headroom even on long violation lists.
+            head -n 40 .tmp/test-corpus-budget.log
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
 
           new_asset_status=0
           wait "${new_asset_pid}" || new_asset_status=$?

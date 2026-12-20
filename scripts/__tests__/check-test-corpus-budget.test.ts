@@ -24,7 +24,7 @@ import FileTimingsReporter from "../test/vitest-file-timings-reporter.mts";
 const roots: string[] = [];
 const testFile = (name: string) => `shared/lib/__tests__/${name}.test.ts`;
 
-function createRepo(): { root: string; git: (...args: string[]) => void; write: (path: string, content: string) => void; commit: (message: string) => void } {
+function createRepo() {
   const root = mkdtempSync(join(tmpdir(), "pharos-test-corpus-"));
   roots.push(root);
   const git = (...args: string[]) => {
@@ -52,7 +52,7 @@ function capture() {
   return { text: "", write(value: string) { this.text += value; return true; } };
 }
 
-function check(root: string, argv: string[], stdout = capture(), stderr = stdout, env?: NodeJS.ProcessEnv): number {
+function check(root: string, argv: string[], stdout = capture(), stderr = stdout, env: NodeJS.ProcessEnv = { NODE_ENV: "test" }): number {
   return runTestCorpusBudgetCheck({ root, argv, stdout, stderr, env });
 }
 
@@ -63,7 +63,7 @@ function metrics(overrides: Partial<TestCorpusMetrics> = {}): TestCorpusMetrics 
 const BUDGET: TestCorpusMetrics = metrics({ testFiles: 1, testBytes: 10, testSupportFiles: 1, testSupportBytes: 10, fixtureBytes: 10 });
 
 function evaluateBudget(overrides: Partial<Parameters<typeof evaluateTestCorpusBudget>[0]>) {
-  return evaluateTestCorpusBudget({ metrics: BUDGET, budget: BUDGET, addedTestFiles: [], override: false, ...overrides });
+  return evaluateTestCorpusBudget({ metrics: BUDGET, budget: BUDGET, addedTestFiles: [], ...overrides });
 }
 
 describe("test corpus metric classification", () => {
@@ -136,7 +136,6 @@ describe("test corpus budget", () => {
     expect(findings[1].detail).toContain("testBytes: 20 > budget 10 (+10)");
     expect(findings[2].detail).toContain(`3 net new test files > cap ${MAX_NEW_TEST_FILES}`);
     expect(findings[2].detail).toContain("(3 added, 0 deleted)");
-    expect(findings[2].detail).toContain("Test justification");
   });
 
   it("counts net new test files so a move or consolidation is not a new file", () => {
@@ -167,11 +166,16 @@ describe("test corpus budget", () => {
     expect(deleted[0].detail).toContain(TEST_CORPUS_BUDGET_PATH);
   });
 
-  it("admits the cap exactly and suppresses every finding under the owner override", () => {
-    const atCap = Array.from({ length: MAX_NEW_TEST_FILES }, (_, index) => `new-${index}.test.ts`);
-    expect(evaluateBudget({ addedTestFiles: atCap })).toEqual([]);
-    const everything: TestCorpusMetrics = metrics({ testFiles: 99, testBytes: 99, testSupportFiles: 99, testSupportBytes: 99, fixtureBytes: 99 });
-    expect(evaluateBudget({ metrics: everything, baseMetrics: BUDGET, baseBudget: BUDGET, budgetDeleted: true, addedTestFiles: atCap, removedTestFiles: 0, override: true })).toEqual([]);
+  it("limits net PR growth independently of nightly slack and support limits", () => {
+    const metrics = { ...BUDGET, testBytes: BUDGET.testBytes + 10_240 };
+    expect(evaluateBudget({ metrics, baseMetrics: BUDGET })).toEqual([]);
+    const over = evaluateBudget({
+      metrics: { ...metrics, testBytes: metrics.testBytes + 1, testSupportFiles: 2 },
+      budget: { ...BUDGET, testBytes: 99_999 }, baseMetrics: BUDGET,
+    });
+    expect(over.map(({ detail }) => detail)).toEqual([
+      expect.stringContaining("+10241 > PR allowance +10240"), expect.stringContaining("testSupportFiles"),
+    ]);
   });
 });
 
@@ -243,11 +247,10 @@ describe("test corpus budget CLI", () => {
     expect(grown.text).toContain("added test files: not evaluated (--metrics-only");
     expect(grownErr.text).toContain("[budget] testFiles: 1 > budget 0 (+1)");
 
-    expect(() => check(root, [], capture(), capture(), { NODE_ENV: "test" }))
-      .toThrow("need the frozen PR base");
+    expect(() => check(root, [])).toThrow("need the frozen PR base");
   });
 
-  it("caps net added test files against the frozen base and admits them only with the override", () => {
+  it("requires a justified owner override above the net file cap", () => {
     const { root, write, commit } = createRepo();
     write(testFile("owner"), "x");
     write(testFile("retired"), "x");
@@ -271,23 +274,26 @@ describe("test corpus budget CLI", () => {
 
     const capped = capture();
     const cappedErr = capture();
-    expect(check(root, [`--base=${base}`], capped, cappedErr, { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`], capped, cappedErr)).toBe(0);
     expect(capped.text).toContain("added test files: net 2/2");
     expect(capped.text).toContain("(3 added, 1 deleted)");
     expect(cappedErr.text).toBe("");
 
-    const overCap = capture();
     const overCapErr = capture();
     write(testFile("four"), "4");
     commit("add a fourth test file");
-    expect(check(root, [`--base=${base}`], overCap, overCapErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, [`--base=${base}`], overCapErr)).toBe(1);
     expect(overCapErr.text).toContain("[new-test-files] 3 net new test files > cap 2 (4 added, 1 deleted)");
 
-    const budgetBefore = readFileSync(join(root, TEST_CORPUS_BUDGET_PATH), "utf8");
+    const budgetBefore = readBudget(root);
     const overridden = capture();
-    expect(check(root, [`--base=${base}`, "--override"], overridden, capture(), { NODE_ENV: "test" })).toBe(0);
-    expect(overridden.text).toContain("test-budget-override: growth, a ceiling raise and the new-file cap admitted");
-    expect(readFileSync(join(root, TEST_CORPUS_BUDGET_PATH), "utf8")).toBe(budgetBefore);
+    const args = [`--base=${base}`, "--override"];
+    expect(check(root, args)).toBe(1);
+    const waive = (body: string) => check(root, args, overridden, capture(), { NODE_ENV: "test", TEST_BUDGET_PR_BODY: body });
+    expect(waive("Test-Budget-Justification:  \r\nUnrelated")).toBe(1);
+    expect(waive("Summary\nTest-Budget-Justification: Separate runtimes")).toBe(0);
+    expect(overridden.text).toContain("1 justified waiver");
+    expect(readBudget(root)).toEqual(budgetBefore);
   });
 
   it("holds a PR to the frozen base's ceilings and sizes, not to its own tree", () => {
@@ -299,37 +305,58 @@ describe("test corpus budget CLI", () => {
     const base = headOf(root);
 
     const flat = capture();
-    expect(check(root, [`--base=${base}`], flat, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`], flat, capture())).toBe(0);
     expect(flat.text).toContain(`frozen base ${base}:`);
     expect(flat.text).toContain("test corpus budget: OK");
 
     // Raising the ceiling in the PR tree fails without the owner label.
     seedBudget(root, metrics({ testFiles: 5, testBytes: 500 }));
     commit("raise the ceiling");
-    const raised = capture();
     const raisedErr = capture();
-    expect(check(root, [`--base=${base}`], raised, raisedErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, [`--base=${base}`], raisedErr)).toBe(1);
     expect(raisedErr.text).toContain("[ceiling-raise] testFiles: ceiling raised 0 → 5");
 
-    const labelled = capture();
-    expect(check(root, [`--base=${base}`, "--override"], labelled, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, [`--base=${base}`, "--override"], capture(), capture(), {
+      NODE_ENV: "test", TEST_BUDGET_JUSTIFICATION: "Approved reset",
+    })).toBe(0);
   });
 
   it("sizes the frozen base from Git objects, not from the worktree", () => {
     const { root, write, commit } = createRepo();
     write(testFile("a"), "x".repeat(40));
-    const generous: TestCorpusMetrics = metrics({ testFiles: 1, testBytes: 100_000 });
-    seedBudget(root, generous);
+    seedBudget(root, metrics({ testFiles: 1, testBytes: 100_000 }));
     commit("base");
-    const base = headOf(root);
-    // Uncommitted growth: the base measurement must stay the committed 40 bytes.
     write(testFile("a"), "y".repeat(4_000));
 
     const out = capture();
-    expect(check(root, [`--base=${base}`], out, capture(), { NODE_ENV: "test" })).toBe(0);
+    expect(check(root, ["--base=HEAD"], out)).toBe(0);
     expect(out.text).toContain("testBytes 4000");
-    expect(out.text).toContain("frozen base");
+    expect(out.text).toContain("PR delta +3960 bytes, PR headroom 6280 bytes");
     expect(out.text).toContain("testBytes 40");
+  });
+
+  it("checks recorded durations for added and modified PR tests only", () => {
+    const { root, write, commit } = createRepo();
+    const files = { [OWNER]: 10001, [SWEEP]: 20000, [testFile("new")]: 12000, [testFile("same")]: 13000, [testFile("tag")]: 14000 };
+    seedBudget(root, metrics({ testFiles: 5 }));
+    for (const path of [OWNER, SWEEP, testFile("same"), testFile("tag")]) write(path, "base");
+    commit("base");
+    write(OWNER, "edited");
+    write(SWEEP, "edited");
+    write(testFile("tag"), `it("slow", { tags: ["${NIGHTLY_TEST_TAG}"] }, fn)`);
+    write(testFile("new"), "new");
+    commit("head");
+    const args = ["--base=HEAD~1", "--timings=times.json"];
+    const record = () => write("times.json", JSON.stringify({ version: 1, generatedAt: new Date().toISOString(), files }));
+    record();
+    const out = capture();
+    expect(check(root, args, out)).toBe(1);
+    expect(out.text).toContain(`${OWNER}: 10001 ms`);
+    expect(out.text).toContain("new.test.ts: 12000 ms");
+    files[OWNER] = 10000;
+    files[testFile("new")] = 10000;
+    record();
+    expect(check(root, args)).toBe(0);
   });
 
   it("fails when the PR deletes the committed budget file", () => {
@@ -337,14 +364,12 @@ describe("test corpus budget CLI", () => {
     write(testFile("a"), "x".repeat(40));
     seedBudget(root, metrics({ testFiles: 1, testBytes: 40 }));
     commit("base");
-    const base = headOf(root);
     rmSync(join(root, TEST_CORPUS_BUDGET_PATH));
     write(testFile("b"), "y");
     commit("delete the budget");
 
-    const deleted = capture();
     const deletedErr = capture();
-    expect(check(root, [`--base=${base}`], deleted, deletedErr, { NODE_ENV: "test" })).toBe(1);
+    expect(check(root, ["--base=HEAD~1"], deletedErr)).toBe(1);
     expect(deletedErr.text).toContain("[budget-deleted]");
     expect(deletedErr.text).toContain("is deleted here");
   });
