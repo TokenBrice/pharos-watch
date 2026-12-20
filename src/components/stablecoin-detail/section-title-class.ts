@@ -1,9 +1,7 @@
 /**
  * Two title scales, two shells — the split is a **density tier**, not drift
- * (owner ruling 2026-08-11). PRODUCT.md calls for density calibrated by
- * surface tier, so the dense 22rem rail and the default-density main column
- * deliberately differ, and the difference is confined to exactly two
- * properties:
+ * (owner ruling 2026-08-11). See docs/design-language.md#stablecoin-detail-module-contract.
+ * The dense 22rem rail and the main column differ in two properties:
  *
  * | | rail (`RailCard`) | main column (`DETAIL_MODULE_*`) |
  * |---|---|---|

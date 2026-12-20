@@ -145,6 +145,7 @@ export function nextBuildId(cwd: string = process.cwd(), env: Record<string, str
 }
 
 const baseConfig: NextConfig = {
+  agentRules: false,
   output: "export",
   trailingSlash: true,
   generateBuildId: () => nextBuildId(),
@@ -162,6 +163,7 @@ const baseConfig: NextConfig = {
     ],
   },
   experimental: {
+    agentUpgrade: false,
     serverMinification: false,
     optimizePackageImports: [
       "recharts",
