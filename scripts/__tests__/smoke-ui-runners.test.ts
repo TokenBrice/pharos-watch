@@ -543,6 +543,13 @@ describe("assertNonceProtectedHtml", () => {
       return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
     });
     expect(paths).toEqual(["/", "/404", "/stablecoin/usdt-tether/"]);
+    let detailHits = 0;
+    await verifyPagesDeploymentNonces(origin, async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/stablecoin/usdt-tether/" && ++detailHits === 1) return new Response("not ready", { status: 404 });
+      return new Response(good, { headers, status: path === "/404" ? 404 : 200 });
+    }, { attempts: 2, delayMs: 0, sleepImpl: async () => {} });
+    expect(detailHits).toBe(2);
     await expect(verifyPagesDeploymentNonces(origin, async () => new Response("", { headers }))).rejects.toThrow("no inline");
   });
   it.each([
