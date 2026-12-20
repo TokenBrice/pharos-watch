@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 
 import {
+  MAX_ACTIVE_MIGRATION_TAIL,
   REQUIRED_DATA_MIGRATION_MODE,
   REQUIRED_ROLLOUT_SAFETY_MODE,
   ROLLOUT_SAFETY_ENFORCEMENT_PREFIX,
@@ -190,6 +191,15 @@ describe("validateDuplicatePrefixes", () => {
 });
 
 describe("parseDataMigrationManifestRows", () => {
+  it("rejects placeholder bookmarks and tail growth before replay", async () => {
+    const rows = parseDataMigrationManifestRows("## Reviewed Data Migrations\n| 0244 | \`0244_cleanup.sql\` | p | c | TBD | b |\n");
+    expect(() => validateDataMigrationManifestRows(rows, ["0244_cleanup.sql"], new Map())).toThrow(/rollbackBookmark/);
+    const dir = mkdtempSync(join(tmpdir(), "migration-tail-"));
+    try {
+      for (let i = 0; i <= MAX_ACTIVE_MIGRATION_TAIL; i++) writeFileSync(join(dir, i + ".sql"), "");
+      await expect(validateWorkerMigrations({ migrationsDir: dir })).rejects.toThrow(/baseline squash/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
   it.each(["predicate", "oldWorkerCompatibility", "rollbackBookmark", "expectedRowBounds"] as const)(
     "rejects empty and whitespace-only mandatory %s review cells",
     (field) => {

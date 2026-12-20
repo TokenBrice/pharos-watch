@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { getWorkerMigrationFiles } from "../lib/worker-migration-files.mts";
 
 interface ManifestMigrationRow {
@@ -57,6 +57,8 @@ interface WorkerMigrationResult {
   uniqueDuplicates: string[];
 }
 
+// Lower this ratchet after the scheduled baseline squash.
+export const MAX_ACTIVE_MIGRATION_TAIL = 102;
 export const ROLLOUT_SAFETY_ENFORCEMENT_PREFIX = "0071";
 export const REQUIRED_ROLLOUT_SAFETY_MODE = "backward-compatible";
 export const REQUIRED_DATA_MIGRATION_MODE = "reviewed";
@@ -470,6 +472,9 @@ export function validateDataMigrationManifestRows(
         throw new Error(`reviewed data-migration ${row.filename} is missing mandatory field: ${field}`);
       }
     }
+    if (!/\b(?:(?:capture|retain) (?:the |a )?(?:pre-(?:deploy|window|migration) (?:Time Travel )?|Time Travel )bookmark|Time Travel bookmark before deploy)\b/i.test(row.rollbackBookmark)) {
+      throw new Error(`Invalid rollbackBookmark for ${row.filename}. Capture the pre-deploy Time Travel bookmark.`);
+    }
     if (!migrationFiles.includes(row.filename)) {
       throw new Error(`reviewed data-migration row has no active migration file: ${row.filename}`);
     }
@@ -769,6 +774,10 @@ export async function validateWorkerMigrations({
   writeSchemaManifest = false,
 }: ValidateWorkerMigrationsOptions = {}): Promise<WorkerMigrationResult> {
   const migrationFiles = getWorkerMigrationFiles(migrationsDir);
+  const tail = migrationFiles.filter(file => file !== "0000_baseline.sql").length;
+  if (tail > MAX_ACTIVE_MIGRATION_TAIL) {
+    throw new Error(`Active migration tail ${tail} exceeds ${MAX_ACTIVE_MIGRATION_TAIL}. Schedule the operator baseline squash before adding migrations.`);
+  }
   if (migrationFiles.length === 0) {
     throw new Error(`No migration files found in ${migrationsDir}`);
   }
@@ -873,43 +882,14 @@ export async function validateWorkerMigrations({
   };
 }
 
-function parseCliArgs(argv: readonly string[]) {
-  let writeSchemaManifest = false;
-
-  for (const arg of argv) {
-    if (arg === "--write-schema-manifest") {
-      writeSchemaManifest = true;
-      continue;
-    }
-    throw new Error(`Unknown argument: ${arg}`);
-  }
-
-  return { writeSchemaManifest };
-}
-
-async function main() {
-  try {
-    const options = parseCliArgs(process.argv.slice(2));
-    const result = await validateWorkerMigrations({
-      writeSchemaManifest: options.writeSchemaManifest,
-    });
-    console.log(
-      `Validated ${result.migrationCount} worker migrations with ${result.backend} (manifest rows: ${result.manifestParity.activeManifestCount} active, ${result.manifestParity.retiredManifestCount} retired; rollout safety checked: ${result.rolloutSafetyCheckedCount}; seeded data migrations checked: ${result.dataMigrationFixtureCheckedCount}).`,
-    );
-    console.log(
-      `${options.writeSchemaManifest ? "Regenerated" : "Validated"} fresh-replay schema manifest (${result.schemaObjectCount} objects).`,
-    );
-
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(message);
-    if (message.startsWith("Duplicate migration sequence numbers:")) {
-      console.error("Each migration must have a unique numeric prefix.");
-    }
-    process.exit(1);
-  }
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void main();
-}
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { "write-schema-manifest": { type: "boolean" }, json: { type: "boolean" } },
+  });
+  if (values.help) return console.log("Usage: npm run check:migrations -- [--write-schema-manifest] [--json]");
+  const writeSchemaManifest = values["write-schema-manifest"] === true;
+  const result = await validateWorkerMigrations({ writeSchemaManifest });
+  if (values.json) return console.log(JSON.stringify(result));
+  console.log(`Validated ${result.migrationCount} worker migrations with ${result.backend} (manifest rows: ${result.manifestParity.activeManifestCount} active, ${result.manifestParity.retiredManifestCount} retired; rollout safety checked: ${result.rolloutSafetyCheckedCount}; seeded data migrations checked: ${result.dataMigrationFixtureCheckedCount}).`);
+  console.log(`${writeSchemaManifest ? "Regenerated" : "Validated"} fresh-replay schema manifest (${result.schemaObjectCount} objects).`);
+});

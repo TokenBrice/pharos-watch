@@ -1,0 +1,53 @@
+name: Reconcile monitored incident
+description: Call from a serialized workflow. Keep one bot-owned incident per marker.
+inputs:
+  key:
+    required: true
+    description: Stable incident identifier
+  title:
+    required: true
+    description: Issue title
+  outcome:
+    required: true
+    description: success or failure
+  runbook:
+    required: true
+    description: Repository-relative runbook
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_REPO: ${{ github.repository }}
+        GH_TOKEN: ${{ github.token }}
+        KEY: ${{ inputs.key }}
+        TITLE: ${{ inputs.title }}
+        OUTCOME: ${{ inputs.outcome }}
+        RUNBOOK: ${{ inputs.runbook }}
+      run: |
+        set -euo pipefail
+        [[ "$KEY" =~ ^[a-z0-9-]+$ && "$OUTCOME" =~ ^(success|failure)$ ]]
+        marker="<!-- pharos-incident:$KEY -->"
+        url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+        body=$(printf '%s\n\n[Monitor run](%s) failed. [Runbook](%s/%s/blob/main/%s)' "$marker" "$url" "$GITHUB_SERVER_URL" "$GH_REPO" "$RUNBOOK")
+        lookup() {
+          gh api --paginate --slurp "repos/$GH_REPO/issues?state=open&per_page=100" |
+            jq -r --arg marker "$marker" --arg title "$TITLE" '[.[][] | select(.pull_request == null and .user.login == "github-actions[bot]" and
+              (((.body // "") | startswith($marker)) or (.title == $title and ((.body // "") | contains("<!-- pharos-incident:") | not)))) | .number] | sort | .[]'
+        }
+        numbers=$(lookup)
+        if [[ "$OUTCOME" == success ]]; then
+          for n in $numbers; do gh issue close "$n" --reason completed --comment "Recovered in $url"; done
+          exit 0
+        fi
+        if [[ -z "$numbers" ]]; then
+          gh issue create --title "$TITLE" --body "$body"
+          # A concurrent retry may have created a duplicate. Keep the oldest.
+          numbers=$(lookup)
+        fi
+        primary=${numbers%%$'\n'*}
+        [[ -n "$primary" ]]
+        gh issue edit "$primary" --body "$body"
+        for n in $numbers; do
+          if [[ "$n" != "$primary" ]]; then gh issue close "$n" --comment "Duplicate of #$primary"; fi
+        done

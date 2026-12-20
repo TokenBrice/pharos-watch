@@ -96,11 +96,43 @@ describe("post-deploy first-execution monitor", () => {
   const deployments = { "stablecoin-api": [deploy(workerVersion)], "stablecoin-heavy": [deploy(heavy)] };
   const nowSec = notBefore + 120;
   const cronRuns = byJob(coins, dex, v9);
-  const check = (patch: Partial<Parameters<typeof monitor>[0]> = {}) =>
-    monitor({ nowSec, lookbackSec: 21_600, deployments, cronRuns, publishedStablecoins: publication(), ...patch });
+  const check = (patch: Partial<Parameters<typeof monitor>[0]> = {}) => {
+    const input = { nowSec, lookbackSec: 22_500, deployments, cronRuns, publishedStablecoins: publication(), ...patch };
+    const active = (input.deployments as typeof deployments)["stablecoin-api"]?.[0];
+    const critical = ["sync-fx-rates", "reserve-recovery", "sync-blacklist", "sync-mint-burn", "sync-yield-data"];
+    if (active && input.cronRuns) input.cronRuns = {
+      ...Object.fromEntries(critical.map(name => [name, [{ ...coins, job: name, worker_version: active.id, metadata: null,
+        started_at: Math.max(Date.parse(active.created_on) / 1000 + 1, input.nowSec - 10) }]])),
+      "pharos-reserve-continuation": [], "pharos-v9-continuation": [], ...input.cronRuns,
+    };
+    return monitor(input);
+  };
+
+  it("checks changed jobs, critical producers and both event-driven consumers", () => {
+    const changedFiles = ["worker/src/cron/daily-digest.ts", "worker/src/handlers/scheduled/daily-0800.ts"];
+    const changed = check({ changedFiles, cronRuns: { ...cronRuns, "daily-digest": [] } });
+    expect(changed.jobs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ job: "daily-digest", outcome: "pending" }),
+      expect.objectContaining({ job: "fetch-tbill-rate", outcome: "unavailable" }),
+      expect.objectContaining({ job: "sync-blacklist", outcome: "passed" }),
+      expect.objectContaining({ job: "pharos-reserve-continuation", outcome: "skip" }),
+    ]));
+    const queue = "pharos-v9-continuation";
+    expect(check({ cronRuns: { ...cronRuns, [queue]: [{ ...v9, job: queue, status: "error" }] } }).status).toBe("failed");
+    expect(check({ deploySha: "b".repeat(40) }).status).toBe("unavailable");
+  });
+
+  it("retains a recurrence marker only after three same-reason failures", () => {
+    const rows = [1, 2, 3].map(id => ({ ...dex, id, status: "degraded", degraded_reason: "source-stale" }));
+    const summary = (count: number) => render(check({ cronRuns: { ...cronRuns, [dex.job]: rows.slice(0, count) } }), nowSec);
+    expect(summary(2)).not.toContain("<!-- recurring:");
+    expect(summary(3)).toContain("<!-- recurring: stablecoin-heavy:sync-dex-liquidity:source-stale -->");
+    rows[1].status = "ok";
+    expect(summary(3)).not.toContain("<!-- recurring:");
+  });
 
   // An active version past the lookback stays graded until it records a confirmed execution.
-  it.each([[4_499, "pending"], [4_500, "failed"], [21_601, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
+  it.each([[4_499, "pending"], [4_500, "failed"], [22_501, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
     expect(check({ nowSec: notBefore + age, cronRuns: byJob(coins, v9, { ...dex, worker_version: workerVersion }) }).status).toBe(status);
   });
 
@@ -266,7 +298,7 @@ describe("post-deploy first-execution monitor", () => {
     const patch = { openIssue, publishedStablecoins: null };
     const result = check({ ...patch, cronRuns: byJob(coins, { ...dex, status: "degraded", degraded_reason: "source-stale" }, v9) });
     expect(result).toMatchObject({ status: "failed", canCloseIssue: false, reason: "publication-input-unavailable" });
-    expect(result.jobs).toMatchObject([
+    expect(result.jobs.filter(entry => [job, dex.job, v9.job].includes(entry.job))).toMatchObject([
       { job, outcome: "unavailable" }, { job: dex.job, outcome: "failed", degradedReason: "source-stale" },
       { job: v9.job, outcome: "passed" },
     ]);
