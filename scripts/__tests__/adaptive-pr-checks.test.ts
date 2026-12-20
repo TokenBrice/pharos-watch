@@ -36,6 +36,11 @@ describe("PR dataset integrity selection", () => {
 });
 
 describe("adaptive PR checks", () => {
+  it("routes the compressed Frax balance evidence to its observer", () => {
+    expect(selectPrTestFiles([], [], ["worker/src/lib/__tests__/fixtures/sfrxusd-balances-20261212.json.br"]))
+      .toContain("worker/src/lib/__tests__/safety-score-v9-economic-supply-observer.test.ts");
+  });
+
   it("checks metadata for a gzip-only reserve fixture diff", () => {
     expect(staticNames(["worker/src/cron/reserve-adapters/__tests__/fixtures/circle-usdc.html.gz"]))
       .toContain("check:html-fixture-metadata");
@@ -262,11 +267,12 @@ describe("adaptive PR checks", () => {
     ]);
   });
 
-  it("runs guards concurrently in LPT order, preserves declaration-order lane reports, and aborts siblings on failure", async () => {
+  it.each([false, true])("runs guards in LPT order and reports every outcome in plan order (failures=%s)", async (fail) => {
     const changedFiles = ["worker/src/cron/sync-stablecoins.ts", "README.md"];
     const expected = buildPrStaticCheckPlan(changedFiles, { group: "guards" }).commands;
     const expectedLptOrder = names(partitionPrStaticCheckPlan(expected).parallel);
 
+    const failures = fail ? ["check:unused-code", expectedLptOrder.at(-1)!] : [];
     const started: string[] = [];
     let active = 0;
     let maxActive = 0;
@@ -285,52 +291,18 @@ describe("adaptive PR checks", () => {
         let ticks = expectedLptOrder.length - expectedLptOrder.indexOf(command.scriptName);
         while (ticks-- > 0) await Promise.resolve();
         active -= 1;
-        return { status: 0, aborted: false, output: "" };
+        if (command.scriptName === failures[1]) throw new Error("spawn failed");
+        return { status: failures.includes(command.scriptName) ? 1 : 0, aborted: false, output: "unused export" };
       },
     });
-    expect(code).toBe(0);
+    expect(code).toBe(fail ? 1 : 0);
     expect(maxActive).toBe(3);
-    expect(started.slice(0, 3)).toEqual(["check:structural", "check:unused-code", "doc-ownership-invariants"]);
+    expect(started).toEqual(expectedLptOrder);
     const report = JSON.parse(stdout.write.mock.calls.map(([chunk]) => chunk).join(""));
-    expect(report.lanes.map((lane: { id: string }) => lane.id)).toEqual(names(expected));
-    expect(report.lanes.every((lane: { status: string }) => lane.status === "passed")).toBe(true);
-
-    const abortedSiblings: string[] = [];
-    const failStarted: string[] = [];
-    const failStdout = { write: vi.fn<(chunk: string) => unknown>() };
-    const failCode = await runPrStaticChecks({
-      argv: ["--json", "--group=guards", "--base=HEAD", "--head=HEAD"],
-      changedFiles,
-      env: { ...process.env, PR_STATIC_MAX_PARALLEL: "3" },
-      stderr: { write: vi.fn() },
-      stdout: failStdout,
-      runCommandImpl: (command, _env, options) => {
-        failStarted.push(command.scriptName);
-        if (command.scriptName === "check:unused-code") {
-          return Promise.resolve({ status: 1, aborted: false, output: "unused export" });
-        }
-        return new Promise((resolve) => {
-          const onAbort = () => {
-            abortedSiblings.push(command.scriptName);
-            resolve({ status: 130, aborted: true, output: "" });
-          };
-          if (options?.signal?.aborted) onAbort();
-          else options?.signal?.addEventListener("abort", onAbort, { once: true });
-        });
-      },
-    });
-    expect(failCode).toBe(1);
-    expect(failStarted).toEqual(["check:structural", "check:unused-code", "doc-ownership-invariants"]);
-    expect(abortedSiblings.sort()).toEqual(["check:structural", "doc-ownership-invariants"]);
-    const failReport = JSON.parse(failStdout.write.mock.calls.map(([chunk]) => chunk).join(""));
-    expect(failReport.status).toBe("failed");
-    expect(failReport.lanes.map((lane: { id: string }) => lane.id)).toEqual(names(expected));
-    expect(failReport.lanes.find((lane: { id: string }) => lane.id === "check:unused-code")?.status).toBe("failed");
-    expect(
-      failReport.lanes
-        .filter((lane: { id: string }) => lane.id !== "check:unused-code")
-        .every((lane: { status: string }) => lane.status === "skipped"),
-    ).toBe(true);
+    expect(report.status).toBe(fail ? "failed" : "passed");
+    expect(report.lanes).toMatchObject(names(expected).map((id) => ({
+      id, status: failures.includes(id) ? "failed" : "passed",
+    })));
   });
 
   it.each(["compile", "guards"] as const)("executes only the %s group with unchanged range arguments", async (group) => {

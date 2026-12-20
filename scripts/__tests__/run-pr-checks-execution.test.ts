@@ -3,6 +3,8 @@ import { dirname, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { createTempRepoTracker } from "./helpers/test-state.ts";
+import { runFocusedChecks } from "../maintenance/run-focused-checks.ts";
+import { runPrStaticChecks } from "../maintenance/run-pr-static-checks.ts";
 import { inspectPrCheckout, runPrChecks, type RunPrChecksOptions } from "../maintenance/run-pr-checks.ts";
 import { writePrCheckReceipt, type PrCheckReceipt } from "../lib/pr-check-receipt.mts";
 import { assertFaithfulResourceReport, assertRequiredResourceCases, decideV9Contagion, PR_QUEUE_CASES, QUEUE_CASES, RESOURCE_TEST_FILE, runV9ResourceLane } from "../maintenance/run-v9-resource-lane.ts";
@@ -335,6 +337,30 @@ describe("isolated V9 resource execution", () => {
     expect(calls).toHaveLength(1);
     expect(h.receipt.leaves.filter((l) => l.id === "v9-resource")).toEqual([expect.objectContaining({ status: "failed", command: "npm run test:v9-resource" })]);
   });
+});
+
+it("summarizes failures across static pools and keeps focused success logs quiet", async () => {
+  const file = "scripts/maintenance/__tests__/freeze-validation-archive.test.ts";
+  const root = tempDirectory();
+  const env = { ...testEnv, GITHUB_STEP_SUMMARY: resolve(root, "summary") };
+  const { stdout, stderr } = h;
+  const runCommandImpl = vi.fn(({ cmd }: { cmd: string }) => /lint:|doc-sync/.test(cmd)
+    ? commandResult(cmd, 1, "Error: first | cause\n" + "x".repeat(4100) + "tail")
+    : commandResult(cmd, 0, "noisy success"));
+  const options = { stdout, stderr, env, runCommandImpl };
+  expect(await runPrStaticChecks({ ...options, changedFiles: [file], argv: ["--base=HEAD"] })).toBe(1);
+  const summary = readText(root, "summary");
+  expect(summary).toContain("leaf | status | command | firstError");
+  expect(summary).toContain("lint:changed | failed");
+  expect(summary).toContain("check:doc-sync | failed | npm run check:doc-sync | Error: first \\| cause");
+  stderr.write.mockClear();
+  expect(await runFocusedChecks({ ...options, argv: ["--file", file] })).toBe(1);
+  expect(outputOf(stdout)).not.toContain("noisy success");
+  expect(outputOf(stderr)).toContain("tail");
+  expect(outputOf(stderr)).toContain("FAILED: npm run check:doc-sync");
+  const tests = runCommandImpl.mock.calls.find(([c]) => c.cmd.includes("vitest"))?.[0].cmd;
+  expect(tests).toContain(file);
+  expect(tests).toContain("--tagsFilter=!nightly");
 });
 
 const staticLeaf = (id: string, status: "passed" | "failed", details: object = {}) =>

@@ -28,6 +28,9 @@ jobs:
           bootstrap-history: "true"
           node-modules-cache: "true"
           static-cache: "true"
+      - name: Run Python maintenance tests
+        if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
+        run: python3 -m unittest discover -s scripts/maintenance/__tests__ -p 'test_*.py'
       - run: npm run lint
         id: lint
         if: ${{ !cancelled() && steps.workspace.outcome == 'success' }}
