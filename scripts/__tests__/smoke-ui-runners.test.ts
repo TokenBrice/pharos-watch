@@ -1,4 +1,8 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
+import { parsePreviewOptions } from "../maintenance/preview-agent";
+import { contactSheet, parseVisualOptions, visualReport } from "../maintenance/qa-visual";
+import { changedVisualRoutes } from "../ci/run-pages-artifact-lane";
+import { CliUsageError } from "../lib/cli-args.mjs";
 import { JSDOM } from "jsdom";
 import { chunkOverflowRoutes, getOverflowWorkerCount, isAnalyticsCspViolation, runSmokeRun, HOMEPAGE_RECENT_EVENTS_SMOKE_PATH } from "../maintenance/smoke-ui.mjs";
 import {
@@ -54,6 +58,49 @@ import {
   waitForStaticExportServer,
 } from "../lib/smoke-runtime.mjs";
 import { checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
+
+describe("offline operator previews", () => {
+  it("plans loopback URLs without a build, secret or socket", () => {
+    expect(parsePreviewOptions(["--help"])).toBeNull();
+    expect(parsePreviewOptions(["--check-only"])?.urls).toHaveLength(5);
+    expect(parsePreviewOptions(["--port", "4312", "--no-build", "--routes", "/,/status/", "--json", "--dry-run"]))
+      .toMatchObject({ dryRun: true, build: false, json: true, urls: ["http://127.0.0.1:4312/", "http://127.0.0.1:4312/status/"] });
+    for (const args of [["--port", "65536"], ["--port", "1px"], ["--routes", "//example.org"], ["--unknown"]]) {
+      expect(() => parsePreviewOptions(args)).toThrow(CliUsageError);
+    }
+  });
+
+  it("plans the full matrix and strictly validates visual overrides", () => {
+    expect(parseVisualOptions(["--help"])).toBeNull();
+    expect(parseVisualOptions(["--dry-run"])?.captures).toHaveLength(30);
+    const plan = parseVisualOptions(["--routes", "/status/", "--viewports", "320x640", "--themes", "dark", "--fail-on-issues", "--json"]);
+    expect(plan).toMatchObject({ json: true, failOnIssues: true, captures: [{ route: "/status/", width: 320, height: 640, theme: "dark" }] });
+    for (const args of [["--viewports", "0x12"], ["--themes", "system"], ["--routes", "/,"], ["--out-dir", ".", "--base-dir", "./"]]) {
+      expect(() => parseVisualOptions(args)).toThrow(CliUsageError);
+    }
+  });
+
+  it("aggregates issues and embeds escaped before/after pairs in a portable sheet", () => {
+    const [light, dark] = parseVisualOptions(["--routes", "/?q=<script>", "--viewports", "390x844"])!.captures;
+    const report = visualReport([
+      { ...light, captured: true, issues: [{ kind: "touch", message: "<script>" }, { kind: "touch", message: "tiny" }] },
+      { ...dark, captured: false, issues: [{ kind: "capture", message: "timeout" }] },
+    ], new Date(0));
+    expect(report).toMatchObject({ captured: 1, issueCount: 3, counts: { touch: 2, capture: 1 } });
+    withTempRepo("visual", { [light.file]: "after", [`base/${light.file}`]: "before" }, (dir) => {
+      const html = contactSheet(report, dir, join(dir, "base"));
+      expect(html).not.toContain("<script>");
+      expect(html).toContain("No capture");
+      for (const value of ["before", "after"]) expect(html).toContain(`data:image/png;base64,${Buffer.from(value).toString("base64")}`);
+    });
+  });
+
+  it("targets exported routes, samples dynamic detail and bounds the Pages lane", () => {
+    const routes = changedVisualRoutes(["src/app/(public)/status/page.tsx", "src/app/stablecoin/[id]/page.tsx",
+      "src/components/ui/button.tsx", "src/app/yield/page.tsx"], (route) => route !== "/ui/");
+    expect(routes).toEqual(["/status/", "/stablecoin/usdt-tether/", "/"]);
+  });
+});
 
 function makeFixture(html: string, { stubGeometry = false } = {}) {
   const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, { url: "https://example.com" });
