@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
@@ -40,6 +40,44 @@ async function stopProxy(child: ChildProcess): Promise<void> {
 }
 
 describe("dev-api-proxy", () => {
+  it("fails before listening and explains both secret-free workflows when the secret is absent", () => {
+    const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/maintenance/dev-api-proxy.ts"], {
+      cwd: resolve(import.meta.dirname, "../.."), encoding: "utf8", timeout: 10_000,
+      env: { ...process.env, SITE_API_SHARED_SECRET: " ", DEV_PROXY_UPSTREAM: "", DEV_PROXY_PORT: "3001" },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Set SITE_API_SHARED_SECRET in .env.local");
+    expect(result.stderr).toContain("npm run dev -- --offline-replay");
+    expect(result.stderr).toContain("npm run preview:agent");
+  });
+
+  it("routes Next to an ephemeral replay instead of spawning the authenticated proxy", async () => {
+    const child = Object.assign(new EventEmitter(), { kill: vi.fn() });
+    const spawnNext = vi.fn().mockReturnValue(child);
+    const close = vi.fn();
+    vi.resetModules();
+    vi.doMock("node:child_process", () => ({ spawn: spawnNext }));
+    vi.doMock("../maintenance/preview-agent", () => ({
+      startReplay: async () => ({ port: 4321, origin: "http://127.0.0.1:4321", close }),
+    }));
+    const on = vi.spyOn(process, "on").mockReturnValue(process);
+    try {
+      const { runDev } = await import("../maintenance/dev");
+      await runDev(["--offline-replay"]);
+      expect(spawnNext).toHaveBeenCalledExactlyOnceWith("next", ["dev", "--webpack"], expect.objectContaining({
+        env: expect.objectContaining({ DEV_PROXY_PORT: "4321", NEXT_PUBLIC_API_BASE: "", NEXT_PUBLIC_FORCE_SITE_DATA_PROXY: "false" }),
+      }));
+      on.mock.calls.find(([name]) => name === "SIGINT")?.[1]("SIGINT");
+      expect(close).toHaveBeenCalledOnce();
+      expect(child.kill).toHaveBeenCalledWith("SIGINT");
+    } finally {
+      vi.doUnmock("../maintenance/preview-agent");
+      vi.doUnmock("node:child_process");
+      vi.restoreAllMocks();
+      vi.resetModules();
+    }
+  });
+
   it.each([[0, false], [1, false], [1, true]] as const)("signals survivors before child %i spawn failure exits (proxy skipped: %s)", async (failed, skipped) => {
     const children = [0, 1].map(() => Object.assign(new EventEmitter(), { kill: vi.fn() }));
     const stopped = new Error("supervisor exited");
@@ -55,7 +93,8 @@ describe("dev-api-proxy", () => {
       throw stopped;
     });
     try {
-      await import("../maintenance/dev");
+      const { runDev } = await import("../maintenance/dev");
+      await runDev([]);
       if (skipped) {
         children[0].emit("exit", 0, null);
         expect(exit).not.toHaveBeenCalled();
