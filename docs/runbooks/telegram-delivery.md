@@ -36,7 +36,7 @@ Compare at least two five-minute runs. Per-run counters come from the Access-pro
 - **No raw clear, replay or TTL extension.** Do not delete, re-insert or re-time `telegram_jobs` or `telegram_deliveries` rows. `sending` and `unknown` rows are never returned to the queue. A replay would need a separately reviewed, audited control.
 - **Protect risk work.** Stop admin broadcasts during 429 pressure or expiry risk. Broadcast rows have priority 90, behind every risk family.
 - **User-side fixes.** A blocked user unblocks the bot and re-subscribes; `/start` alone does not restore follows that auto-disable cleared. Snooze and quiet hours are user choices (`/pause off`, settings).
-- **Registration drift.** Inspect `budgetOnlySurfaces` for `telegram-registration-reconciliation`. Force `npx tsx scripts/maintenance/register-telegram.ts --action webhook` only when automatic repair cannot wait.
+- **Registration drift.** Inspect `budgetOnlySurfaces` for `telegram-registration-reconciliation`. Force `npm run register:telegram -- --execute --action webhook` only when automatic repair cannot wait.
 - **Emergency stop.** There is no operator pause. Use a Worker rollback.
 - **Preserve operator evidence.** Retain turnover pending payloads, acknowledgement state, delivery-risk notification history and receipts during rollback.
 - **Paired rollout.** Deploy public and heavy Workers together; verify `TELEGRAM_BOT_TOKEN` and `TELEGRAM_OPERATOR_CHAT_ID` on both. Observe the first relevant watchdog execution, [genuine receipts](./cron-delivery-stall.md#evidence-and-prerequisite), an admitted turnover evaluation, stable pending age, acknowledgement clearing and steady silence. If no natural event occurs, record transport acceptance as unexercised.

@@ -541,7 +541,7 @@ A case that provably cannot run inside the PR budget (a registry-wide or full-co
 
 ## Anti-creep
 
-Repeat the measurement-and-backlog campaign with the [`ci-slim-pass`](../.codex/skills/ci-slim-pass/SKILL.md) skill — baseline, finder fan-out, adversarial verification, verified backlog — on the monthly cadence or when a lane is over budget two weeks running.
+Repeat the measurement and backlog review with the [`ci-slim-pass`](../.agents/skills/ci-slim-pass/SKILL.md) skill — baseline, finder fan-out, adversarial verification, verified backlog — monthly or when a lane exceeds its budget for two consecutive weeks.
 
 ## ESLint Configuration
 

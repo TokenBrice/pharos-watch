@@ -1511,7 +1511,7 @@
         },
         {
           "sources": ["scripts/ci/pharos-change-contract.ts"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }]
+          "local": [{ "path": "docs/process/harness-and-hooks.md", "anchor": "local-hook-setup" }]
         },
         {
           "sources": ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/ci/check-doc-corpus-budget.ts", "scripts/ci/check-route-context-budgets.ts", "scripts/ci/check-agent-guides.ts", ".ci/doc-corpus-budget.json", ".ci/route-budgets.lock.json", ".ci/adr3-methodology-ledger.json"],
@@ -1809,8 +1809,9 @@
         "scripts/__tests__/sync-agent-skills.test.ts",
         "docs/doc-ownership.json"
       ],
-      "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }, { "path": "docs/process/agent-artifacts.md", "anchor": "agent-skills" }],
+      "docs": ["docs/process/agent-start-here.md", { "path": "docs/process/harness-and-hooks.md", "anchor": "harness-configuration" }, { "path": "docs/process/harness-and-hooks.md", "anchor": "agent-skills" }],
       "background": [
+        "docs/process/agent-artifacts.md",
         "docs/process/pinned-onchain-evidence.md",
         "docs/process/adr-charter.md",
         "docs/process/harness-and-hooks.md"
@@ -1818,11 +1819,11 @@
       "reading": [
         {
           "sources": ["docs/process/architecture-appendix.md"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "architectural-decisions" }]
+          "local": [{ "path": "docs/process/adr-charter.md", "anchor": "architectural-decisions" }]
         },
         {
           "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/ci/pharos-hook-fast.mjs", "scripts/lib/hook-manifest.mjs", "scripts/maintenance/agent-doctor.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
-          "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }, { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }]
+          "local": [{ "path": "docs/process/harness-and-hooks.md", "anchor": "local-hook-setup" }, { "path": "docs/process/harness-and-hooks.md", "anchor": "harness-configuration" }]
         }
       ],
       "checks": ["npm run check:agent-skills", "npx vitest run scripts/__tests__/pharos-change-contract.test.ts scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/sync-agent-skills.test.ts"],

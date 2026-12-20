@@ -208,10 +208,11 @@ export function runCli(argv: readonly string[] = process.argv.slice(2), deps: Ru
     console.log(JSON.stringify(buildSessionStartHookOutput(contract)));
     return;
   }
-  if (!options.noChecks && !contract.unmappedPaths.length && contract.mappings.some(({ id }) => id !== "agent-guides")) {
-    // The import graph dominates cold starts. For a single explicit path the
-    // focused runner is itself the exact command. JSON and batches expand it.
-    if (options.format === "text" && source === "explicit files" && changedFiles.length === 1) {
+  if (!options.noChecks && !contract.unmappedPaths.length && contract.mappings.length) {
+    // Expand the shared baseline for guides, batches and JSON. Other single-file
+    // text routes avoid loading the import graph until the focused runner starts.
+    const guidesOnly = contract.mappings.every(({ id }) => id === "agent-guides");
+    if (!guidesOnly && options.format === "text" && source === "explicit files" && changedFiles.length === 1) {
       const quoted = "'" + changedFiles[0].replaceAll("'", "'\\''") + "'";
       contract.checks = ["npm run check:focused -- --file " + quoted];
     } else {

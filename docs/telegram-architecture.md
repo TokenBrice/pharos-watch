@@ -400,7 +400,7 @@ retained.
 
 The complete binding contract is [Worker Env](./worker-infrastructure.md#env-interface) and its [generated binding inventory](./process/worker-infrastructure-appendix.md#binding-inventory). Do not mirror the inventory here. [Operational notes](./telegram-alerts.md#operational-notes) owns token absence, registration and audience/operator credential separation.
 
-Webhook reconciliation uses the configured public webhook URL and **current** secret, with allowed updates derived from `shared/lib/telegram-bot-registration.ts`. The five-minute lane reconciles webhook, commands, profile and menu; cache/rate-limit skips and failures are distinct outcomes. Manual recovery uses `npx tsx scripts/maintenance/register-telegram.ts --action webhook` (or `commands` / `profile`).
+Webhook reconciliation uses the configured public webhook URL and **current** secret, with allowed updates derived from `shared/lib/telegram-bot-registration.ts`. The five-minute lane reconciles webhook, commands, profile and menu; cache/rate-limit skips and failures are distinct outcomes. Manual recovery uses `npm run register:telegram -- --execute --action webhook` (or `commands` / `profile`).
 
 The reconciled menu is `Manage Alerts`, a Web App link to `https://pharos.watch/pharoswatchbot/app/`. BotFather profile/preview/loading state is not reconciled; [launch surfaces](./telegram-mini-app.md#launch-surfaces) and the [BotFather runbook](./runbooks/telegram-mini-app-operations.md#botfather-configuration) own it. `web_app_data` would arrive inside `message`; adopting `sendData` requires a trust-boundary review, never implicit authorization.
 

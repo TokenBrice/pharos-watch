@@ -1,6 +1,6 @@
 # Adding a Stablecoin
 
-Process for adding a tracked asset. Per-coin JSON under `shared/data/stablecoins/coins/*.json` plus research sidecars under `shared/data/stablecoins/domains/<domain>/*.json` are the source of truth, validated by `shared/lib/stablecoins/schema.ts`. Pre-launch entries are per-coin files with `status: "pre-launch"`. Eligibility and lifecycle follow [Stablecoin Listing Policy](../listing-policy.md); sidecar ownership follows [Stablecoin Research Sidecars](./stablecoin-research-sidecars.md). The [`stablecoin-addition-orchestrator`](../../.codex/skills/stablecoin-addition-orchestrator/SKILL.md) skill routes each phase to its specialist skill; skills scaffold research and never replace primary-source review.
+Process for adding a tracked asset. Per-coin JSON under `shared/data/stablecoins/coins/*.json` plus research sidecars under `shared/data/stablecoins/domains/<domain>/*.json` are the source of truth, validated by `shared/lib/stablecoins/schema.ts`. Pre-launch entries are per-coin files with `status: "pre-launch"`. Eligibility and lifecycle follow [Stablecoin Listing Policy](../listing-policy.md); sidecar ownership follows [Stablecoin Research Sidecars](./stablecoin-research-sidecars.md). The [`stablecoin-addition-orchestrator`](../../.agents/skills/stablecoin-addition-orchestrator/SKILL.md) skill routes each phase to its specialist skill; skills scaffold research and never replace primary-source review.
 
 > Completion gate: evaluate every phase. An addition changes the per-coin source, `canonical-order.json` and `listing-decisions.json`, adds a logo and summary or records the allowed gap, and passes Phase 4 generation and tests. Record yield, live reserves, redemption, mint/burn, Mint Authority, Safety Score scoreability and history backfill explicitly.
 
@@ -47,7 +47,7 @@ A credible primary-source issuer, regulator or bank announcement of an in-scope 
 - One dated milestone (`announcement`, or `regulatory` for a licence) and `announcedDate`; phase and dates only when stated.
 - `blacklistabilityReview` in `domains/risk-review/<id>.json`, with a `sourceFreeRationale` tied to the announced issuer model when no holder-control source exists.
 
-Maintainer decision (2026-11-14): discovery runs daily over announcements and unmatched Search Console queries and opens at most one stub-only PR, because each stub rotates the Safety Score manifest. A compliant primary-source stub needs no per-coin approval. Secondary-only candidates are reported for a maintainer decision. Deeper research follows [`pre-launch-update`](../../.codex/skills/pre-launch-update/SKILL.md); promotion never skips Phase 1a.
+Maintainer decision (2026-11-14): discovery runs daily over announcements and unmatched Search Console queries and opens at most one stub-only PR, because each stub rotates the Safety Score manifest. A compliant primary-source stub needs no per-coin approval. Secondary-only candidates are reported for a maintainer decision. Deeper research follows [`pre-launch-update`](../../.agents/skills/pre-launch-update/SKILL.md); promotion never skips Phase 1a.
 
 ### 0b. Plan the per-coin file and canonical order
 
