@@ -11,7 +11,7 @@
  *
  * Usage:
  *   npm run safety-score-v9:movers -- --before <replay.json> --after <replay.json>
- *     [--manifest <manifest.json>] [--markdown] [--json <path>] [--assert-declared]
+ *     [--manifest <manifest.json>] [--markdown] [--json <path>] [--assert-declared] [--strict-reconcile]
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { CliUsageError, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
@@ -27,6 +27,7 @@ import {
 } from "./diff-safety-score-v9-replays";
 import { validateReplayCardProjection } from "./lib/safety-score-v9-replay-validation";
 import { z } from "zod";
+import { V9_QUALITY_PILLARS } from "@shared/types/safety-score-v9-quality-pillars";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
 import { V9RatingStatusSchema } from "@shared/types/safety-score-v9-causes";
 import { ReviewDateSchema } from "@shared/types/stablecoin-meta-primitives";
@@ -42,6 +43,7 @@ Options:
   --json <path>         Write the machine-readable mover report here
   --markdown            Emit a Markdown table instead of text
   --assert-declared     Fail on an undeclared grade/status change (implies --assert-monotone)
+  --strict-reconcile    Require exact declarations, including NR and census changes (use "absent" for a missing card)
   --assert-monotone     Fail on any unwaived score/preCap/status rise caused by evidence weakening
   -h, --help            Show this help`;
 
@@ -112,19 +114,22 @@ export interface Mover {
   pillarDeltas: Record<string, number | null>;
   capBefore: string | null;
   capAfter: string | null;
+  capLimitBefore: number | null;
+  capLimitAfter: number | null;
   declared: ManifestEntry | null;
 }
 
-function readCards(parsed: unknown, _path: string): Map<string, ReplayCard> {
+function readCards(parsed: unknown): Map<string, ReplayCard> {
   return new Map(validateReplayCardProjection(parsed).map(card => [card.id, card as ReplayCard]));
 }
 
 export function parseMoverManifest(value: unknown): Manifest {
+  const endpoint = V9GradeSchema.nullable().or(z.literal("absent"));
   const manifest = z.object({
     movers: z.array(z.object({
       id: z.string().trim().min(1),
-      from: V9GradeSchema.nullable(),
-      to: V9GradeSchema.nullable(),
+      from: endpoint,
+      to: endpoint,
       ratingStatusFrom: V9RatingStatusSchema.optional(),
       ratingStatusTo: V9RatingStatusSchema.optional(),
       reason: z.string().trim().min(1),
@@ -136,10 +141,10 @@ export function parseMoverManifest(value: unknown): Manifest {
   for (const entry of manifest.movers) {
     if (seen.has(entry.id)) throw new Error(`Duplicate mover declaration: ${entry.id}`);
     seen.add(entry.id);
-    const status = (grade: string | null) => grade === null ? "pipeline-gap" : grade === "NR" ? "not-rated" : "rated";
+    const status = (grade: string | null) => grade === "absent" ? undefined : grade === null ? "pipeline-gap" : grade === "NR" ? "not-rated" : "rated";
     if ((entry.ratingStatusFrom !== undefined && entry.ratingStatusFrom !== status(entry.from)) ||
       (entry.ratingStatusTo !== undefined && entry.ratingStatusTo !== status(entry.to)) ||
-      (entry.from === entry.to && entry.ratingStatusFrom === entry.ratingStatusTo)) {
+      entry.from === entry.to) {
       throw new Error(`Invalid mover transition: ${entry.id}`);
     }
   }
@@ -243,9 +248,6 @@ export function evaluateMultiCaptureMonotonicityGate(
   };
 }
 
-const PILLARS = ["backing", "exit", "control"] as const;
-
-
 export function collectMovers(
   before: Map<string, ReplayCard>,
   after: Map<string, ReplayCard>,
@@ -272,13 +274,15 @@ export function collectMovers(
     if (changes.length === 0) continue;
     const categories = Object.fromEntries(Object.entries(categorizeReplayChanges(baseline, candidate)).filter(([, entries]) => entries.length > 0));
     const pillarDeltas: Record<string, number | null> = {};
-    for (const pillar of PILLARS) {
+    // Older projections can include additional named pillars.
+    const pillars = new Set([...V9_QUALITY_PILLARS, ...Object.keys(b.pillars ?? {}), ...Object.keys(a.pillars ?? {})]);
+    for (const pillar of pillars) {
       const bp = b.pillars?.[pillar]?.score;
       const ap = a.pillars?.[pillar]?.score;
       if (typeof bp === "number" && typeof ap === "number" && Math.abs(ap - bp) > 0.005) {
         pillarDeltas[pillar] = +(ap - bp).toFixed(2);
       }
-      if (bp !== ap && (bp === null || ap === null)) pillarDeltas[pillar] = null;
+      if (bp !== ap && (bp == null || ap == null)) pillarDeltas[pillar] = null;
     }
     movers.push({
       id,
@@ -296,6 +300,8 @@ export function collectMovers(
       pillarDeltas,
       capBefore: b.bindingCap?.kind ?? null,
       capAfter: a.bindingCap?.kind ?? null,
+      capLimitBefore: b.bindingCap?.limit ?? null,
+      capLimitAfter: a.bindingCap?.limit ?? null,
       declared: declaredById.get(id) ?? null,
     });
   }
@@ -310,8 +316,46 @@ export function collectMovers(
   };
 }
 
-async function main(): Promise<void> {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+/** Compare each capture independently. A missing card is distinct from a pipeline gap (null). */
+export function reconcileReplayArtifacts(beforeArtifact: unknown, afterArtifact: unknown, manifest: Manifest | null) {
+  const before = readCards(beforeArtifact);
+  const after = readCards(afterArtifact);
+  if (manifest) manifest = parseMoverManifest(manifest);
+  const { movers, appeared, disappeared } = collectMovers(before, after, manifest);
+  const unchangedScoreIds = [...before.values()].filter((card) =>
+    card.score !== null && card.score === after.get(card.id)?.score && card.grade === after.get(card.id)?.grade,
+  ).map((card) => card.id);
+  const flips = movers.filter((m) => m.gradeFlipped || m.ratingStatusChanged);
+  const undeclaredFlips = flips.filter((m) => m.declared === null);
+  const observed = new Set([...appeared, ...disappeared, ...flips.map((m) => m.id)]);
+  const declarations = new Map(manifest?.movers.map((entry) => [entry.id, entry]));
+  const absentDeclarations = [...declarations.values()].filter((entry) => !observed.has(entry.id));
+  const wrongDirections = [];
+  const censusChanges = [];
+  for (const id of [...observed].sort()) {
+    const gradeBefore = before.has(id) ? before.get(id)!.grade : "absent";
+    const gradeAfter = after.has(id) ? after.get(id)!.grade : "absent";
+    const declared = declarations.get(id) ?? null;
+    const explained = declared !== null && declared.from === gradeBefore && declared.to === gradeAfter;
+    const transition = { id, gradeBefore, gradeAfter, declared };
+    if (declared && !explained) wrongDirections.push(transition);
+    const kind = gradeBefore === "absent" ? "added" : gradeAfter === "absent" ? "removed"
+      : gradeBefore === "NR" || gradeAfter === "NR" ? "nr-transition" : null;
+    if (kind) censusChanges.push({ ...transition, kind, explained });
+  }
+  const sameGradeMaterialChanges = movers
+    .filter((m) => !m.gradeFlipped && m.scoreBefore !== null && m.scoreAfter !== null && Math.abs(m.scoreAfter - m.scoreBefore) >= 2)
+    .map(({ id, gradeBefore, scoreBefore, scoreAfter, scoreDelta }) => ({ id, gradeBefore, scoreBefore, scoreAfter, scoreDelta }));
+  const reconciled = !undeclaredFlips.length && !absentDeclarations.length && !wrongDirections.length &&
+    censusChanges.every((change) => change.explained);
+  return {
+    movers, appeared, disappeared, flips, undeclaredFlips, absentDeclarations, wrongDirections,
+    censusChanges, sameGradeMaterialChanges, reconciled, unchangedScoreIds,
+  };
+}
+
+export async function runMoverCli(argv: string[]): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
     options: {
       before: { type: "string", multiple: true },
       after: { type: "string", multiple: true },
@@ -319,6 +363,7 @@ async function main(): Promise<void> {
       json: { type: "string" },
       markdown: { type: "boolean" },
       "assert-declared": { type: "boolean" },
+      "strict-reconcile": { type: "boolean" },
       "assert-monotone": { type: "boolean" },
     },
   });
@@ -345,33 +390,9 @@ async function main(): Promise<void> {
       ? detectMonotonicityViolations(beforeArtifact, afterArtifact)
       : null;
     const artifactCategories = categorizeReplayChanges(beforeArtifact, afterArtifact);
-    const { movers, appeared, disappeared } = collectMovers(
-      readCards(beforeArtifact, beforePath),
-      readCards(afterArtifact, afterPath),
-      manifest,
-    );
-    const flips = movers.filter((m) => m.gradeFlipped || m.ratingStatusChanged);
-    const undeclaredFlips = flips.filter((m) => m.declared === null);
-    const wrongDirection = flips.filter(
-      (m) => m.declared !== null && (m.declared.from !== m.gradeBefore || m.declared.to !== m.gradeAfter ||
-        (m.declared.ratingStatusFrom !== undefined && m.declared.ratingStatusFrom !== m.ratingStatusBefore) ||
-        (m.declared.ratingStatusTo !== undefined && m.declared.ratingStatusTo !== m.ratingStatusAfter)),
-    );
-    const declaredButAbsent = (manifest?.movers ?? []).filter(
-      (entry) => !flips.some((m) => m.id === entry.id),
-    );
     return {
-      beforePath,
-      afterPath,
-      monotonicityResult,
-      artifactCategories,
-      movers,
-      appeared,
-      disappeared,
-      flips,
-      undeclaredFlips,
-      wrongDirection,
-      declaredButAbsent,
+      beforePath, afterPath, monotonicityResult, artifactCategories,
+      ...reconcileReplayArtifacts(beforeArtifact, afterArtifact, manifest),
     };
   });
 
@@ -408,7 +429,10 @@ async function main(): Promise<void> {
           Object.entries(m.pillarDeltas)
             .map(([p, d]) => `${p} ${d === null ? "availability transition" : `${d > 0 ? "+" : ""}${d}`}`)
             .join(", ") || "—";
-        const cap = m.capBefore === m.capAfter ? (m.capAfter ?? "—") : `${m.capBefore ?? "none"} → ${m.capAfter ?? "none"}`;
+        const describeCap = (kind: string | null, limit: number | null) => kind ? `${kind} (${limit ?? "?"})` : "none";
+        const fromCap = describeCap(m.capBefore, m.capLimitBefore);
+        const toCap = describeCap(m.capAfter, m.capLimitAfter);
+        const cap = fromCap === toCap ? toCap : `${fromCap} → ${toCap}`;
         console.log(
           `| \`${m.id}\` | ${m.scoreBefore ?? "—"} → ${m.scoreAfter ?? "—"} (${m.scoreDelta ?? "—"}) | ${m.gradeBefore ?? "—"} → ${m.gradeAfter ?? "—"} | ${m.ratingStatusBefore} → ${m.ratingStatusAfter} | ${pd} | ${cap} | ${Object.keys(m.categories).join(", ") || "other diagnostics"} | ${m.declared ? `${m.declared.workstream}: ${m.declared.reason}` : m.gradeFlipped || m.ratingStatusChanged ? "**UNDECLARED**" : "n/a" } |`,
         );
@@ -442,12 +466,12 @@ async function main(): Promise<void> {
     }
     if (run.appeared.length > 0) console.log(`\nassets only in --after: ${run.appeared.join(", ")}`);
     if (run.disappeared.length > 0) console.log(`assets only in --before: ${run.disappeared.join(", ")}`);
-    if (run.declaredButAbsent.length > 0) {
-      console.log(`\ndeclared in manifest but did not flip: ${run.declaredButAbsent.map((e) => e.id).join(", ")}`);
+    if (run.absentDeclarations.length > 0) {
+      console.log(`\ndeclared in manifest but did not flip: ${run.absentDeclarations.map((e) => e.id).join(", ")}`);
     }
-    if (run.wrongDirection.length > 0) {
+    if (run.wrongDirections.length > 0) {
       console.log(
-        `\nflipped differently than declared:\n${run.wrongDirection.map((m) => `  ${m.id}: declared ${m.declared?.from}->${m.declared?.to}, observed ${m.gradeBefore}->${m.gradeAfter}`).join("\n")}`,
+        `\nflipped differently than declared:\n${run.wrongDirections.map((m) => `  ${m.id}: declared ${m.declared?.from}->${m.declared?.to}, observed ${m.gradeBefore}->${m.gradeAfter}`).join("\n")}`,
       );
     }
     return monotonicityGate;
@@ -458,38 +482,22 @@ async function main(): Promise<void> {
   }
 
   if (typeof values.json === "string") {
-    if (pairRuns.length === 1) {
-      const run = pairRuns[0]!;
-      const monotonicityGate = pairGates[0]!;
-      writeFileSync(
-        values.json,
-        `${JSON.stringify({
-          attributionSemantics: "observed-diagnostic-changes-not-independent-point-effects",
-          artifactCategories: run.artifactCategories,
-          movers: run.movers,
-          appeared: run.appeared,
-          disappeared: run.disappeared,
-          flips: run.flips.length,
-          undeclaredFlips: run.undeclaredFlips.length,
-          ...(monotonicityGate === null ? {} : { monotonicity: monotonicityGate }),
-        }, null, 2)}\n`,
-      );
-    } else {
-      writeFileSync(
-        values.json,
-        `${JSON.stringify({
-          attributionSemantics: "observed-diagnostic-changes-not-independent-point-effects",
-          captures: pairRuns.map((run, index) => ({
-            before: run.beforePath,
-            after: run.afterPath,
-            artifactCategories: run.artifactCategories,
-            movers: run.movers,
-            appeared: run.appeared,
-            disappeared: run.disappeared,
-            flips: run.flips.length,
-            undeclaredFlips: run.undeclaredFlips.length,
-            ...(pairGates[index] === null ? {} : { monotonicity: pairGates[index] }),
-          })),
+    const reports = pairRuns.map((run, index) => {
+      const { beforePath, afterPath, monotonicityResult: _result, unchangedScoreIds: _unchanged, flips, undeclaredFlips, ...report } = run;
+      return {
+        ...(pairRuns.length > 1 ? { before: beforePath, after: afterPath } : {}),
+        ...report,
+        flips: flips.length,
+        undeclaredFlips: undeclaredFlips.length,
+        ...(pairGates[index] === null ? {} : { monotonicity: pairGates[index] }),
+      };
+    });
+    writeFileSync(
+      values.json,
+      `${JSON.stringify({
+        attributionSemantics: "observed-diagnostic-changes-not-independent-point-effects",
+        ...(pairRuns.length === 1 ? reports[0] : {
+          captures: reports,
           ...(multiMonotonicity === null ? {} : {
             monotonicitySummary: {
               unwaivedViolationCount: multiMonotonicity.unwaivedViolationCount,
@@ -498,15 +506,24 @@ async function main(): Promise<void> {
               expiredWaiverIds: multiMonotonicity.expiredWaiverIds,
             },
           }),
-        }, null, 2)}\n`,
-      );
-    }
+        }),
+      }, null, 2)}\n`,
+    );
   }
 
   const gateErrors: string[] = [];
+  if (values["strict-reconcile"] === true) {
+    for (const [index, run] of pairRuns.entries()) {
+      if (!run.reconciled) gateErrors.push(
+        `capture ${index + 1} reconciliation failed: ${run.undeclaredFlips.length} undeclared, ` +
+        `${run.absentDeclarations.length} absent, ${run.wrongDirections.length} wrong directions, ` +
+        `${run.censusChanges.filter((change) => !change.explained).length} unexplained census changes`,
+      );
+    }
+  }
   if (values["assert-declared"] === true) {
     const totalUndeclared = pairRuns.reduce((sum, run) => sum + run.undeclaredFlips.length, 0);
-    const totalWrong = pairRuns.reduce((sum, run) => sum + run.wrongDirection.length, 0);
+    const totalWrong = pairRuns.reduce((sum, run) => sum + run.wrongDirections.length, 0);
     if (totalUndeclared > 0 || totalWrong > 0) {
       gateErrors.push(
         `expected-movers gate failed: ${totalUndeclared} undeclared grade/status change(s), ${totalWrong} mis-declared`,
@@ -529,5 +546,5 @@ async function main(): Promise<void> {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  void runCliEntrypoint(main, { label: "safety-score-v9:movers", usage: USAGE });
+  void runCliEntrypoint(() => runMoverCli(process.argv.slice(2)), { label: "safety-score-v9:movers", usage: USAGE });
 }

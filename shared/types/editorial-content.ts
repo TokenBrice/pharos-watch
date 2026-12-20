@@ -31,6 +31,10 @@ export const MethodologyContentSchema = z.array(z.object({
   effectiveAt: z.number().int().nonnegative(),
   summary: text,
   impact: z.array(text),
+  movers: z.array(z.object({
+    assetId: z.string(), symbol: z.string().optional(),
+    fromGrade: z.string(), toGrade: z.string(), reason: z.string(),
+  })).optional(),
   /** Ordered rich body; absent detail renders summary plus impact. */
   detail: z.array(detail).optional(),
   /** Real hashes, best-effort independently of reconstructed; empty provenance is valid for contemporaneous entries too. */
