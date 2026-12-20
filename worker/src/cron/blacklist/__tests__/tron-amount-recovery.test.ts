@@ -501,7 +501,7 @@ describe("recoverTronFreezeAmountForRow", () => {
     const recovery = await recoverDefaultRow();
     expect(recovery.amount).toBeNull();
     // Too-young index evidence is a transient state race, never a counted
-    // evidence failure (docs/runbooks/blacklist-sync.md#event-and-coverage-rules).
+    // evidence failure (docs/process/blacklist-sync-architecture.md#event-and-coverage-rules).
     expect(recovery.lastErrorClass).toBe("state_raced");
   });
 

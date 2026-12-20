@@ -1,7 +1,7 @@
 # Stablecoin Detail Page
 
 Route contract for `/stablecoin/[id]/`, the central per-asset analytics surface.
-> **Agent navigation** — Grep the heading you need: Route Shape (lifecycle/SEO) · View-Model Contract · Section Order (route/module evidence authority) · Evidence composition and responsive ownership · Scrollspy vs section rules · Market, activity and history evidence · Fallback And Staleness Rules · Build snapshot hydration · Reserve presentation · Shared stale banner.
+> **Agent navigation** — Grep the heading you need: Route Shape (lifecycle/SEO) · View-Model Contract · Section Order (route/module evidence authority) · Evidence composition and responsive ownership · Scrollspy vs section rules · Market, activity and history evidence · Fallback And Staleness Rules · Build snapshot hydration · Reserve presentation · Shared stale banner. Largest sections: [Section Order](#section-order) ~70 KB · [Fallback And Staleness Rules](#fallback-and-staleness-rules) ~39 KB.
 
 ---
 

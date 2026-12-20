@@ -163,7 +163,7 @@ On 2026-12-18 (Ethereum block 26658459), `nusd-nexus` (`0x1b84765de8b7566e4ceaf4
 
 ## December 18, 2026 sfrxUSD v1.2.0 build review and D8 reopening
 
-The owner reopened [D8](https://github.com/TokenBrice/pharos-watch/issues/2480) for reserve telemetry. At 19:33:32–33 UTC, EIP-1967 implementation slot and runtime reads matched [all four candidate addresses and code hashes](reserve-expansion-scoping-2026-12.md#sfrxusd--298m). The finalized headers before and after each chain's reads agreed.
+The owner reopened [D8](https://github.com/TokenBrice/pharos-watch/issues/2480) for reserve telemetry. At 19:33:32–33 UTC, EIP-1967 implementation slot and runtime reads matched [all four candidate addresses and code hashes](https://github.com/TokenBrice/pharos-watch/blob/55d54a8afdbb79b57a2b26c463056a1afd11f70d/docs/process/reserve-expansion-scoping-2026-12.md#sfrxusd--298m). The finalized headers before and after each chain's reads agreed.
 
 - Ethereum via `eth-mainnet.g.alchemy.com` at 26659264 (19:15:35 UTC, `0xc9ef88a3885ec2dc44d85e8631b73d1f4f9d5b3bc10410be405e9af3ebce1cf3`). Sourcify supplied the [frxUSD](https://sourcify.dev/server/v2/contract/1/0x765d9cacf678e1a7c3530f84871cedd155608d75?fields=all) and [sfrxUSD](https://sourcify.dev/server/v2/contract/1/0x7786c1d12f0e5ef1c1ec47dc00faa846e6c84c68?fields=all) build inputs.
 - Fraxtal via `https://rpc.frax.com` at 45405064 (19:07:19 UTC, `0x39000dd50bd596062ddd3b9f5a0fc3ea7e72177fca3c598d3613b4947ea1ba05`). Etherscan V2 chain 252 identified [frxUSD](https://fraxscan.com/address/0xee5cad1f02cf1cb5507c363077d0238b5fe71232#code) as a similar match to [sfrxUSD](https://fraxscan.com/address/0xc6d5da387baf20931688e9a1116683a97fc5ae0c#code). Both underwent independent runtime comparison.

@@ -69,34 +69,34 @@ External source construction runs hourly at `:10`. Both `:16` and `:46` use the 
 
 | Pool Type                  | Multiplier | Detection                                                   |
 | -------------------------- | ---------- | ----------------------------------------------------------- |
-| Curve StableSwap A>=500    | 1.0x       | `registryId` not containing `crypto` + A>=500               |
-| Curve StableSwap A<500     | 0.85x      | `registryId` not containing `crypto` + A<500                |
-| Curve CryptoSwap           | 0.5x       | `registryId` containing `crypto`/`twocrypto`/`tricrypto`    |
-| Uniswap V3 1bp             | 1.1x       | fee tier <= 100                                             |
-| Uniswap V3 5bp             | 0.85x      | fee tier <= 500                                             |
-| Uniswap V3 30bp+           | 0.4x       | fee tier > 500                                              |
-| Fluid DEX                  | 0.85x      | project contains `fluid`                                    |
-| Aerodrome Stable (sAMM)    | 0.85x      | direct-source label only; DeFiLlama rows never resolve here |
-| Aerodrome Volatile (vAMM)  | 0.4x       | project contains `aerodrome`, no concentrated-liquidity tag |
-| Balancer Stable            | 0.85x      | project contains `balancer` + stable pattern                |
-| Balancer Weighted          | 0.4x       | project contains `balancer`, non-stable                     |
-| Raydium CLMM               | 0.85x      | direct API type, or DL `poolMeta` marked Concentrated       |
-| Raydium AMM                | 0.4x       | standard AMM, wider spreads                                 |
-| Orca Whirlpool             | 0.85x      | concentrated liquidity (direct API or DL)                   |
-| Meteora DLMM               | 0.85x      | protocol contains `meteora`                                 |
-| PancakeSwap V3 1bp         | 1.1x       | protocol contains `pancakeswap` + fee tier <= 1 bp          |
-| PancakeSwap V3 5bp         | 0.85x      | protocol contains `pancakeswap` + fee tier <= 5 bp          |
-| PancakeSwap V3 25bp        | 0.7x       | protocol contains `pancakeswap` + fee tier <= 25 bp         |
-| PancakeSwap V3 30bp        | 0.4x       | protocol contains `pancakeswap` + fee tier <= 30 bp         |
-| PancakeSwap V3 100bp       | 0.25x      | protocol contains `pancakeswap` + fee tier > 30 bp          |
-| Aerodrome Slipstream 1bp   | 1.1x       | protocol contains `aerodrome-slipstream` + fee tier <= 1 bp |
-| Aerodrome Slipstream 5bp   | 0.85x      | protocol contains `aerodrome-slipstream` + fee tier <= 5 bp |
-| Aerodrome Slipstream 30bp+ | 0.4x       | protocol contains `aerodrome-slipstream` + fee tier > 5 bp  |
-| Velodrome Slipstream 1bp   | 1.1x       | protocol contains `velodrome-slipstream` + fee tier <= 1 bp |
-| Velodrome Slipstream 5bp   | 0.85x      | protocol contains `velodrome-slipstream` + fee tier <= 5 bp |
-| Velodrome Slipstream 30bp+ | 0.4x       | protocol contains `velodrome-slipstream` + fee tier > 5 bp  |
+| Curve StableSwap A>=500 | <!-- GENERATED-START: liquidity-quality-curve-stableswap-high-a -->1.0x<!-- GENERATED-END: liquidity-quality-curve-stableswap-high-a --> | `registryId` not containing `crypto` + A>=500               |
+| Curve StableSwap A<500 | <!-- GENERATED-START: liquidity-quality-curve-stableswap -->0.85x<!-- GENERATED-END: liquidity-quality-curve-stableswap --> | `registryId` not containing `crypto` + A<500                |
+| Curve CryptoSwap | <!-- GENERATED-START: liquidity-quality-curve-cryptoswap -->0.5x<!-- GENERATED-END: liquidity-quality-curve-cryptoswap --> | `registryId` containing `crypto`/`twocrypto`/`tricrypto`    |
+| Uniswap V3 1bp | <!-- GENERATED-START: liquidity-quality-uniswap-v3-1bp -->1.1x<!-- GENERATED-END: liquidity-quality-uniswap-v3-1bp --> | fee tier <= 100                                             |
+| Uniswap V3 5bp | <!-- GENERATED-START: liquidity-quality-uniswap-v3-5bp -->0.85x<!-- GENERATED-END: liquidity-quality-uniswap-v3-5bp --> | fee tier <= 500                                             |
+| Uniswap V3 30bp+ | <!-- GENERATED-START: liquidity-quality-uniswap-v3-30bp -->0.4x<!-- GENERATED-END: liquidity-quality-uniswap-v3-30bp --> | fee tier > 500                                              |
+| Fluid DEX | <!-- GENERATED-START: liquidity-quality-fluid-dex -->0.85x<!-- GENERATED-END: liquidity-quality-fluid-dex --> | project contains `fluid`                                    |
+| Aerodrome Stable (sAMM) | <!-- GENERATED-START: liquidity-quality-aerodrome-stable -->0.85x<!-- GENERATED-END: liquidity-quality-aerodrome-stable --> | direct-source label only; DeFiLlama rows never resolve here |
+| Aerodrome Volatile (vAMM) | <!-- GENERATED-START: liquidity-quality-aerodrome-volatile -->0.4x<!-- GENERATED-END: liquidity-quality-aerodrome-volatile --> | project contains `aerodrome`, no concentrated-liquidity tag |
+| Balancer Stable | <!-- GENERATED-START: liquidity-quality-balancer-stable -->0.85x<!-- GENERATED-END: liquidity-quality-balancer-stable --> | project contains `balancer` + stable pattern                |
+| Balancer Weighted | <!-- GENERATED-START: liquidity-quality-balancer-weighted -->0.4x<!-- GENERATED-END: liquidity-quality-balancer-weighted --> | project contains `balancer`, non-stable                     |
+| Raydium CLMM | <!-- GENERATED-START: liquidity-quality-raydium-clmm -->0.85x<!-- GENERATED-END: liquidity-quality-raydium-clmm --> | direct API type, or DL `poolMeta` marked Concentrated       |
+| Raydium AMM | <!-- GENERATED-START: liquidity-quality-raydium-amm -->0.4x<!-- GENERATED-END: liquidity-quality-raydium-amm --> | standard AMM, wider spreads                                 |
+| Orca Whirlpool | <!-- GENERATED-START: liquidity-quality-orca-whirlpool -->0.85x<!-- GENERATED-END: liquidity-quality-orca-whirlpool --> | concentrated liquidity (direct API or DL)                   |
+| Meteora DLMM | <!-- GENERATED-START: liquidity-quality-meteora-dlmm -->0.85x<!-- GENERATED-END: liquidity-quality-meteora-dlmm --> | protocol contains `meteora`                                 |
+| PancakeSwap V3 1bp | <!-- GENERATED-START: liquidity-quality-pancakeswap-v3-1bp -->1.1x<!-- GENERATED-END: liquidity-quality-pancakeswap-v3-1bp --> | protocol contains `pancakeswap` + fee tier <= 1 bp          |
+| PancakeSwap V3 5bp | <!-- GENERATED-START: liquidity-quality-pancakeswap-v3-5bp -->0.85x<!-- GENERATED-END: liquidity-quality-pancakeswap-v3-5bp --> | protocol contains `pancakeswap` + fee tier <= 5 bp          |
+| PancakeSwap V3 25bp | <!-- GENERATED-START: liquidity-quality-pancakeswap-v3-25bp -->0.7x<!-- GENERATED-END: liquidity-quality-pancakeswap-v3-25bp --> | protocol contains `pancakeswap` + fee tier <= 25 bp         |
+| PancakeSwap V3 30bp | <!-- GENERATED-START: liquidity-quality-pancakeswap-v3-30bp -->0.4x<!-- GENERATED-END: liquidity-quality-pancakeswap-v3-30bp --> | protocol contains `pancakeswap` + fee tier <= 30 bp         |
+| PancakeSwap V3 100bp | <!-- GENERATED-START: liquidity-quality-pancakeswap-v3-100bp -->0.25x<!-- GENERATED-END: liquidity-quality-pancakeswap-v3-100bp --> | protocol contains `pancakeswap` + fee tier > 30 bp          |
+| Aerodrome Slipstream 1bp | <!-- GENERATED-START: liquidity-quality-aerodrome-slipstream-1bp -->1.1x<!-- GENERATED-END: liquidity-quality-aerodrome-slipstream-1bp --> | protocol contains `aerodrome-slipstream` + fee tier <= 1 bp |
+| Aerodrome Slipstream 5bp | <!-- GENERATED-START: liquidity-quality-aerodrome-slipstream-5bp -->0.85x<!-- GENERATED-END: liquidity-quality-aerodrome-slipstream-5bp --> | protocol contains `aerodrome-slipstream` + fee tier <= 5 bp |
+| Aerodrome Slipstream 30bp+ | <!-- GENERATED-START: liquidity-quality-aerodrome-slipstream-30bp -->0.4x<!-- GENERATED-END: liquidity-quality-aerodrome-slipstream-30bp --> | protocol contains `aerodrome-slipstream` + fee tier > 5 bp  |
+| Velodrome Slipstream 1bp | <!-- GENERATED-START: liquidity-quality-velodrome-slipstream-1bp -->1.1x<!-- GENERATED-END: liquidity-quality-velodrome-slipstream-1bp --> | protocol contains `velodrome-slipstream` + fee tier <= 1 bp |
+| Velodrome Slipstream 5bp | <!-- GENERATED-START: liquidity-quality-velodrome-slipstream-5bp -->0.85x<!-- GENERATED-END: liquidity-quality-velodrome-slipstream-5bp --> | protocol contains `velodrome-slipstream` + fee tier <= 5 bp |
+| Velodrome Slipstream 30bp+ | <!-- GENERATED-START: liquidity-quality-velodrome-slipstream-30bp -->0.4x<!-- GENERATED-END: liquidity-quality-velodrome-slipstream-30bp --> | protocol contains `velodrome-slipstream` + fee tier > 5 bp  |
 | Aero                       | as Aerodrome | [Aero sources](process/dex-liquidity-appendix.md#aero-factory-sources) |
-| Generic AMM                | 0.3x       | fallback                                                    |
+| Generic AMM | <!-- GENERATED-START: liquidity-quality-generic -->0.3x<!-- GENERATED-END: liquidity-quality-generic --> | fallback                                                    |
 
 Direct concentrated-liquidity fetchers (PancakeSwap V3 and Aerodrome Slipstream) derive their `-1bp`/`-5bp`/`-25bp`/`-30bp`/`-100bp` bucket from the fee the source actually decoded. When the upstream fee is absent or out of range — a missing or malformed subgraph `feeTier`, a Sugar `pool_fee` outside `[1, 10000]` bps — the row keeps `feeRate: null` and publishes the neutral `<protocol>-unknown-fee` bucket (`CL_UNKNOWN_FEE_BUCKET` in `worker/src/cron/dex-liquidity/direct-source-helpers.ts`) instead of a fabricated tier, so the bucket never contradicts the row's own null fee. That bucket carries no tier multiplier and falls through to the generic 0.3x weight; pool-shape family and measured-execution targeting are unchanged. Optimism Velodrome Slipstream's direct Sugar reader was retired in v7.3 below the owner's $5M line; surviving CoinGecko Onchain and GeckoTerminal Velodrome rows keep the Velodrome tiers above.
 

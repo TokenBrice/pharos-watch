@@ -1,6 +1,6 @@
 # Live Reserve Sync: Technical and Evidence Reference
 
-> **Agent navigation** — Start with the [current contract](../live-reserves.md). Use [family boundaries](#adapter-specific-evidence-boundaries), [snapshot evidence](#snapshot-metadata-and-warning-effects), [producer/recovery](#cron-behavior), [storage](#storage-model), [liability review](#reviewed-liability-scopes), [adapter maintenance](#adapter-maintenance-entry), or [helpers](#adapter-helper-contracts). Declarations, coin configs, manifests and research sidecars own inventories and exact reviewed values; this reference does not duplicate them.
+> **Agent navigation** — Start with the [current contract](../live-reserves.md). Use [family boundaries](#adapter-specific-evidence-boundaries), [snapshot evidence](#snapshot-metadata-and-warning-effects), [producer/recovery](#cron-behavior), [storage](#storage-model), [liability review](#reviewed-liability-scopes), [adapter maintenance](#adapter-maintenance-entry), or [helpers](#adapter-helper-contracts). Declarations, coin configs, manifests and research sidecars own inventories and exact reviewed values; this reference does not duplicate them. Largest sections: [Metadata Contract](#metadata-contract) ~54 KB · [Adapter Registry](#adapter-registry) ~50 KB.
 
 ## Overview
 
@@ -528,3 +528,14 @@ Redemption-only admission preserves measured zero from a currently configured es
 Sky's unpaged groups request requires an explicit nonnegative integer publisher count equal to the received census, unique nonempty module identities, and no declared next/previous page. An incomplete census rejects before on-chain attribution or normalization; the adapter neither follows unreviewed pagination nor treats nonempty results as a whole book.
 
 Retained sfrxUSD cross-chain packets require a positive vault-oracle answer before computing stored-price deviation. A zero denominator or any raw amount that fails its integer grammar is a schema rejection, so accepted-packet parsing and exit-observation construction return unavailable (`null`) rather than throwing. These guards do not prohibit zero fees or zero native inventory when the existing quote-funding and capacity checks permit them.
+
+## Reserve expansion acceptance tests
+
+New reserve adapters and look-through candidates must pass these tests before production admission ([owner scope #2732](https://github.com/TokenBrice/pharos-watch/issues/2732)). Apply [ADR-28 through ADR-35](../architecture.md#adr-28) and the [snapshot gates](../live-reserves.md#snapshot-admission-gates) to each candidate. Extend the owning suites with a good capture, one missing required input, identity drift, an exact budget boundary and a stale successor attempt.
+
+- **R1/R2.** Validate schemas, units, identity and complete populations before computing. Keep observed zero. A missing member, failed request or unsupported chain leaves its result unavailable. No partial sum, implied solvency or executable exit.
+- **R3/R6.** Bind the actual URLs, hashes, pins, effective budgets and original measurement times to the accepted generation. Recompute age on read. Fetch, filing and review dates cannot renew holdings. Keep latest attempt and accepted evidence separate.
+- **R4/R5.** Return typed rejection reasons, separate input quality from execution failure and use one shared registry for each policy. Proposed age limits below reference `shared/types/live-reserve-adapter-policy.ts`. Honor tighter coin limits and the separate fetch-age gate.
+- **R7/R8.** Retain raw decimal totals and signed differences. Mark display normalization. Quarantine the affected asset with its reason, enforce the cohort floor and retain the accepted generation on floor failure. Never advance dependent evidence on a failed observation.
+
+Pinned observations used the [research RPC procedure](agent-artifacts.md#pinned-on-chain-evidence), numeric block tags and matching before/after headers. Alchemy hosts use the keyless path `/v2/`. A successful read establishes one provider's result at that block. Require the same pin discipline, fresh identity and complete reads on every production run. Keep the existing serial reserve lane, at most two concurrent adapter requests and six across the trigger. Drain bodies, respect inherited deadlines and use authorized provider APIs only.

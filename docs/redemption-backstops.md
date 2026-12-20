@@ -2,7 +2,7 @@
 
 Modeled redemption-route coverage for tracked stablecoins. This subsystem estimates how credibly a holder can exit to par or near-par outside secondary-market DEX liquidity, then exposes that estimate through a standalone snapshot API. Since redemption `v4.3` the legacy `effectiveExitScore` blend is retired: same-notional exit is published by the Safety Score V9 Exit pillar alone, which composes the same route-scoring primitives from `shared/lib/exit-route-scoring.ts`.
 
-> **Agent navigation** — Current scoring contract: Coverage · Scoring Model · Captured local-fiat costs · Physical-to-USD Exit · Exact-request execution certificates · Reviewed channel suspension · Output-key identity contract · Capacity Models · API Endpoint · Frontend Consumers. Implementation and storage details live in the [technical appendix](process/redemption-backstops-appendix.md#cron-schedule). Current configs own the inventory; structured methodology changelogs own release history.
+> **Agent navigation** — Current scoring contract: Coverage · Scoring Model · Captured local-fiat costs · Physical-to-USD Exit · Exact-request execution certificates · Reviewed channel suspension · Output-key identity contract · Capacity Models · API Endpoint · Frontend Consumers. Implementation and storage details live in the [technical appendix](process/redemption-backstops-appendix.md#cron-schedule). Current configs own the inventory; structured methodology changelogs own release history. Largest sections: [Route Modeling](#route-modeling) ~33 KB.
 
 ---
 
@@ -71,13 +71,26 @@ Redemption snapshots refresh after the reserve producer completes its cohort, us
 
 ### Component Weights
 
-Canonical weights are authored in `shared/lib/exit-route-scoring.ts`; `shared/lib/redemption-backstop-scoring.ts` aliases that table for the standalone diagnostic. The current values are generated into the `/api/redemption-backstops` response example in the [API reference](https://github.com/TokenBrice/pharos-watch/blob/6982c122e5e4bf9648cfc8d7dfb207f1aafa7d3f/docs/api-reference.md#get-apiredemption-backstops); do not restate them here.
+Canonical weights are authored in `shared/lib/exit-route-scoring.ts`; `shared/lib/redemption-backstop-scoring.ts` aliases that table for the standalone diagnostic. The table below is generated from `EXIT_ROUTE_SCORING_TABLES`; do not restate these values elsewhere.
+
+<!-- GENERATED-START: exit-route-scoring-constants -->
+| Component | Weight |
+| --- | ---: |
+| Access | 20% |
+| Settlement | 15% |
+| Execution Certainty | 15% |
+| Capacity | 25% |
+| Output Asset Quality | 15% |
+| Cost | 10% |
+
+Same-notional requests use the $100K/$1M/$10M/$25M grid (reference $1M), at most 200 bps all-in cost and a 300-second settlement horizon. Route-family caps: `queue-redeem` 70, `offchain-issuer` 65; unbounded physical delivery caps at 55.
+<!-- GENERATED-END: exit-route-scoring-constants -->
 
 If `capacityScore` is unavailable, `computeRedemptionBackstopScore()` returns `null` and the route is treated as unrated. When executable capacity is measured, zero capacity returns a zero headline with `zero-executable-capacity`; positive capacity below both the first 1% request-completion and $100,000 absolute-capacity breakpoints returns zero with `immaterial-executable-capacity`. Other components cannot manufacture a positive route score without a material executable exit.
 
 ### Route-Family Caps
 
-Some route families are intentionally capped even when their component mix scores higher: `queue-redeem` and `offchain-issuer`. The current cap values are generated in the same response example.
+Some route families are intentionally capped even when their component mix scores higher: `queue-redeem` and `offchain-issuer`. The [generated constants](#component-weights) state the current caps.
 
 An optional per-config `totalScoreCap` can apply an additional `config-cap`.
 
