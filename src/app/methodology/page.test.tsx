@@ -37,6 +37,7 @@ import {
 } from "@/lib/methodology-content";
 import { METHODOLOGY_HISTORY_ARCHIVES, methodologyHistoryAnchor } from "@shared/lib/methodology-versions/archives";
 import { SAFETY_GRADE_SCALE_TIERS } from "@/app/methodology/sections/core/safety-scores-overview";
+import { KRAKEN_MARKETS } from "@shared/lib/pricing-provider-config";
 
 // The page is static (no props, constant date): render once and reuse the parsed document.
 let cachedHtml: string | null = null;
@@ -322,8 +323,26 @@ describe("MethodologyPage", () => {
     for (const id of ["methodology-pricing-source-weights", "methodology-pricing-confidence-levels"]) {
       expect(section.querySelector(`[data-table-id="${id}"]`)).not.toBeNull();
     }
-    for (const rule of ["ONED / PYUSDx", "do not establish direct-wrapper", "1.05", "1.45", "1.02", "1.50", "Since Pricing v7.4, Initia iUSD inherits the tracked Circle USDC price"]) {
+    for (const rule of ["ONED / PYUSDx", "do not establish direct-wrapper", "1.05", "1.45", "1.02", "1.50", "Initia iUSD inherits the tracked Circle USDC price"]) {
       expect(section.textContent).toContain(rule);
+    }
+  });
+
+  it("derives the Kraken clocked-depth roster and Coinbase pacing from the provider configuration", () => {
+    const depth = KRAKEN_MARKETS.filter((market) => market.clockedDepth === true);
+    const paragraph = PRICING_PIPELINE_SECTION_CONTENT.markdownParagraphs.find((text) => text.includes("/0/public/Depth?count=1"))!;
+    expect(depth.length).toBeGreaterThan(13);
+    for (const { symbol } of depth) expect(paragraph.toUpperCase()).toContain(symbol);
+    expect(paragraph).not.toMatch(/^Thirteen /);
+    expect(sectionText("pricing-pipeline-methodology")).toContain(paragraph);
+    expect(PRICING_PIPELINE_SECTION_CONTENT.markdown).toContain("Coinbase requests pace serially at <= 1 req/s");
+    expect(PRICING_PIPELINE_SECTION_CONTENT.markdown).not.toContain("<= 2 req/s");
+  });
+
+  it.each([SAFETY_SCORES_SECTION_CONTENT, PRICING_PIPELINE_SECTION_CONTENT])("keeps release-number prefixes out of $id current rules", (content) => {
+    for (const paragraph of content.markdownParagraphs) {
+      expect(paragraph).not.toMatch(/\b(?:Since (?:Pricing )?v\d|Safety v\d|Pricing v\d)/);
+      expect(paragraph).not.toMatch(/\b(?:sourceGapId|materialSupplyShare|nativeUsdFeed|preferMcap|stateClockRequired|convertToAssets)\b/);
     }
   });
 
@@ -427,8 +446,10 @@ describe("MethodologyPage", () => {
       expect(text, `#${sectionId} retained internal engine prefix`).not.toMatch(internalPrefix);
     }
     expect(SAFETY_SCORES_SECTION_CONTENT.markdown).not.toMatch(internalPrefix);
-    // Historical V8.17 archive disclosure remains intact.
-    expect(root.querySelector("#safety-scores-methodology")!.textContent).toContain("Historical V8.17 methodology");
+    // Retired V8.17 methodology is reached through the structured changelog, not re-rendered here.
+    const safety = root.querySelector("#safety-scores-methodology")!;
+    expect(safety.querySelector('a[href="/methodology/scoring-changelog/archive/v8/#scoring-v8-17"]')).not.toBeNull();
+    expect(safety.textContent).not.toContain("V8.17 Decentralization Scoring");
   });
 
 });
