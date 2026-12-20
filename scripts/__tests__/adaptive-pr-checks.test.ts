@@ -582,6 +582,7 @@ describe("adaptive PR checks", () => {
     expect(STRUCTURAL_CHECKS).toEqual([
       "check:provider-resilience",
       "check:fetch-body-timeouts",
+      "check:inline-escape-comments",
       "check:runtime-reachability",
       "check:architecture-boundaries",
       "check:script-entrypoints",
@@ -592,7 +593,7 @@ describe("adaptive PR checks", () => {
     ]);
   });
 
-  it.each([[], [0, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7, 8]].map((failedIndexes) => ({ failedIndexes })))(
+  it.each([[], [0, 8, 9], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]].map((failedIndexes) => ({ failedIndexes })))(
     "collects every structural outcome sequentially when failures occur at $failedIndexes",
     async ({ failedIndexes }) => {
       const calls: string[] = [];

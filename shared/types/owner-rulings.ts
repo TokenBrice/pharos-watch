@@ -19,7 +19,7 @@ const BoundPathSchema = CanonicalTextSchema.refine(
   "Expected a repository-relative path",
 );
 
-export const OwnerRulingSchema = z.object({
+const OwnerRulingSchema = z.object({
   id: OwnerRulingIdSchema,
   date: StrictIsoDateSchema,
   domain: CanonicalTextSchema,
@@ -58,6 +58,3 @@ export const OwnerRulingsRegistrySchema = z.object({
     }
   });
 });
-
-export type OwnerRuling = z.output<typeof OwnerRulingSchema>;
-export type OwnerRulingsRegistry = z.output<typeof OwnerRulingsRegistrySchema>;

@@ -615,14 +615,6 @@ function checkUnvalidatedJsonGenerics(cwd: string, sites: UnvalidatedJsonGeneric
     checkStale: hasBaselineFile,
     required: hasBaselineFile,
   });
-  // Temporary until the shared G4 ledger includes this pre-existing assertion.
-  // Match one exact site only, and never stack the waiver on a ledger entry.
-  const chartFile = "worker/src/cron/sync-stablecoin-charts.ts";
-  const ledger = hasBaselineFile ? loadStaticGuardBaselines(cwd).guards[JSON_PARSE_ASSERTION_GUARD] : undefined;
-  if (ledger && !ledger[chartFile]) {
-    const legacy = parseSites.findIndex((site) => site.file === chartFile && site.text === "parsedBody.value as RawChartPoint[]");
-    if (legacy !== -1) parseSites.splice(legacy, 1);
-  }
   const parseResult = applyGuardBaselineToViolations(JSON_PARSE_ASSERTION_GUARD, parseSites, {
     cwd,
     checkStale: hasBaselineFile,

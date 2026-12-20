@@ -157,22 +157,26 @@ async function runStablecoinChartsPublication(
       metadata: { reason: "DL API invalid JSON", apiStatus: res.status },
     });
   }
-  const raw = parsedBody.value as RawChartPoint[];
+  const rawCandidate = parsedBody.value;
 
-  if (!Array.isArray(raw) || raw.length < 100) {
+  if (!Array.isArray(rawCandidate) || rawCandidate.length < 100) {
+    const rawLength = Array.isArray(rawCandidate) ? rawCandidate.length : undefined;
     logWorkerEvent({
       scope: "lib",
       job: "sync-stablecoin-charts",
       event: "defillama-payload-too-small",
       message: "Unexpected data length; skipping cache write",
-      metadata: { rawLength: raw?.length },
+      metadata: { rawLength },
     });
     return createCronResult({
       status: "degraded",
       itemCount: 0,
-      metadata: { reason: "DL API payload too small", rawLength: raw?.length ?? 0 },
+      metadata: { reason: "DL API payload too small", rawLength: rawLength ?? 0 },
     });
   }
+  const raw: RawChartPoint[] = rawCandidate.filter(
+    (entry): entry is RawChartPoint => typeof entry === "object" && entry !== null,
+  );
 
   let invalidDateCount = 0;
   let invalidBucketCount = 0;

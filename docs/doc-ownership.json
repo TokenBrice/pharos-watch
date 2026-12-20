@@ -1591,6 +1591,10 @@
         "next.config.ts",
         "eslint.config.mjs",
         "eslint.typed.config.mjs",
+        "scripts/lib/eslint-architecture-rules.mjs",
+        "scripts/lib/eslint-rules/**",
+        "scripts/lib/report-violations.mts",
+        "shared/contracts/tsconfig.json",
         "postcss.config.mjs",
         "tsconfig*.json",
         "vitest.config.ts",
@@ -1812,6 +1816,10 @@
         {
           "sources": [".github/workflows/nightly-validation.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts", "scripts/__tests__/setup-workspace-cache.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/weekly-validation.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         },
         {
           "sources": [".github/workflows/post-deploy-first-execution.yml", "scripts/ci/check-post-deploy-first-execution.ts"],

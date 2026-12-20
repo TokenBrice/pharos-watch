@@ -200,6 +200,7 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
 export const STRUCTURAL_CHECKS = [
   "check:provider-resilience",
   "check:fetch-body-timeouts",
+  "check:inline-escape-comments",
   "check:runtime-reachability",
   "check:architecture-boundaries",
   "check:script-entrypoints",
@@ -295,6 +296,7 @@ function staticLeaf(command: NpmScriptCommand, result: ExecutionResult & { durat
     id: command.scriptName,
     command: command.cmd,
     durationMs: result.durationMs,
+    exitCode: result.status,
     status: result.aborted ? "skipped" : result.status === 0 ? "passed" : "failed",
     failureTail: result.status === 0 || result.aborted ? "" : formatFailureTail(
       result.output || result.error?.message || formatNpmFailure(result),

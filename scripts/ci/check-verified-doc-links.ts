@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { collectMarkdownFiles, getVerifiedDocFiles, iterInlineCodeSpans, splitLines } from "../lib/doc-files.mts";
@@ -228,10 +228,21 @@ export interface AdrReferenceCatalog {
 }
 
 function loadAdrReferenceCatalog(repoRoot: string): AdrReferenceCatalog {
-  const eslint = readFileSync(resolve(repoRoot, "eslint.config.mjs"), "utf8");
+  const eslintSources = [readFileSync(resolve(repoRoot, "eslint.config.mjs"), "utf8")];
+  const eslintRulesDir = resolve(repoRoot, "scripts/lib/eslint-rules");
+  if (existsSync(eslintRulesDir) && statSync(eslintRulesDir).isDirectory()) {
+    for (const entry of readdirSync(eslintRulesDir)) {
+      if (entry.endsWith(".mjs")) {
+        eslintSources.push(readFileSync(resolve(eslintRulesDir, entry), "utf8"));
+      }
+    }
+  }
+  const eslintRules = new Set(
+    eslintSources.flatMap((source) => [...source.matchAll(/["'](pharos\/[\w-]+)["']/g)].map((match) => match[1])),
+  );
   return {
     npmScripts: loadSkillReferenceCatalog(repoRoot).npmScripts,
-    eslintRules: new Set([...eslint.matchAll(/["'](pharos\/[\w-]+)["']/g)].map((match) => match[1])),
+    eslintRules,
     exists: (path) => {
       const full = resolve(repoRoot, path);
       return existsSync(full) && statSync(full).isFile();

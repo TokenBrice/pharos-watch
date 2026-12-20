@@ -12,7 +12,7 @@ import { z } from "zod";
 import { CanonicalTextSchema, StrictIsoDateOrUtcInstantSchema, issue } from "./safety-schema-primitives";
 
 export const REVIEW_LEDGER_SCHEMA_VERSION = 1;
-export const REVIEW_LEDGER_DOMAINS = ["annotations", "yield"] as const;
+const REVIEW_LEDGER_DOMAINS = ["annotations", "yield"] as const;
 export const REVIEW_LEDGER_STATUSES = ["promoted", "dismissed", "deferred", "watched"] as const;
 /** Statuses that keep an item open; each must name what reopens it. */
 export const OPEN_REVIEW_LEDGER_STATUSES = ["deferred", "watched"] as const;
@@ -37,8 +37,6 @@ export const ReviewLedgerSchema = z.object({
 }).strict();
 
 export type ReviewLedgerDomain = (typeof REVIEW_LEDGER_DOMAINS)[number];
-export type ReviewLedgerStatus = (typeof REVIEW_LEDGER_STATUSES)[number];
-export type ReviewLedgerEntry = z.output<typeof ReviewLedgerEntrySchema>;
 export type ReviewLedger = z.output<typeof ReviewLedgerSchema>;
 
 /** Parse a ledger and reject one recorded for a different domain. */
