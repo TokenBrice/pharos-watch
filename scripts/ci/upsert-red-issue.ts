@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { actionableLines } from "../lib/gate-lanes.mts";
+
+type Lane = "nightly" | "weekly";
+const usage = `Usage: upsert-red-issue --lane nightly|weekly --run-url URL --summary-file needs.json
+  [--failure-log file] [--dry-run] [--json]
+Supply the GitHub Actions needs object. Dry runs only read local files.`;
+
+export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = "") {
+  const id = /^https:\/\/[^\s]+\/actions\/runs\/(\d+)$/.exec(url)?.[1];
+  assertCliUsage(id && Number.isSafeInteger(Number(id)), "Invalid Actions run URL");
+  if (!summary || typeof summary !== "object" || Array.isArray(summary) || !Object.keys(summary).length) {
+    throw new Error("Missing validation outcomes");
+  }
+  const failures: string[] = [];
+  let cancelled = false;
+  for (const [job, value] of Object.entries(summary)) {
+    if (!/^[\w-]+$/.test(job) || !value || !["success", "failure", "skipped", "cancelled"].includes(value.result)) {
+      throw new Error(`Invalid outcome for ${job}`);
+    }
+    if (value.result === "failure") failures.push(job);
+    if (value.result === "cancelled") cancelled = true;
+  }
+  const name = lane === "weekly" ? "Weekly" : "Nightly";
+  const state = cancelled ? "cancelled" : failures.length ? "red" : "green";
+  const marker = `<!-- pharos-red-lane:${lane} -->`;
+  const body = [marker, `<!-- ${lane}-red-run: ${id} -->`, "",
+    `${name} validation on main is ${state}. [Latest run](${url}).`].join("\n");
+  const errors = actionableLines(log).slice(0, 5).map((line) => "    " + line.slice(0, 300));
+  const comment = [`[${name} validation](${url}) is ${state}.`, "", ...failures.map((job) => `- ${job}`),
+    "", ...(failures.length ? errors : [])].join("\n").trim();
+  return { lane, id: Number(id), title: `${name} validation is red`, label: `ci:${lane}-red`, marker, state, body, comment };
+}
+
+function github(...args: string[]) {
+  return execFileSync("gh", args, { encoding: "utf8" }).trim();
+}
+
+// Both workflows serialize publication by lane. Keep the previous run marker
+// on closed issues too, so a late red job cannot undo a newer green run.
+export function reconcileRedIssue(plan: ReturnType<typeof redIssuePlan>, gh = github) {
+  const { lane, id, title, label, state, body, comment } = plan;
+  if (state === "cancelled") return "cancelled";
+  const newer = gh("run", "list", "--workflow", `${lane}-validation.yml`, "--branch", "main", "--limit", "20",
+    "--json", "databaseId,status,conclusion", "--jq",
+    `[.[] | select(.databaseId > ${id} and .status == "completed" and .conclusion != "cancelled")] | length`);
+  if (!/^\d+$/.test(newer)) throw new Error("Could not verify newer runs");
+  if (Number(newer)) return "superseded";
+  const trackers = gh("api", `repos/{owner}/{repo}/issues?labels=${label}&state=all&per_page=100`, "--jq",
+    `.[] | select(.pull_request == null and .title == "${title}" and .user.login == "github-actions[bot]") |
+     [.number, .state, ((.body // "" | [capture("<!-- ${lane}-red-run: (?<id>[0-9]+) -->").id] | first) // "0")] | @tsv`);
+  const open: string[] = [];
+  for (const row of trackers.split("\n").filter(Boolean)) {
+    const match = /^(\d+)\t(open|closed)\t(\d+)$/.exec(row);
+    if (!match) throw new Error("Invalid tracker metadata");
+    if (Number(match[3]) > id) return "superseded";
+    if (match[2] === "open") open.push(match[1]);
+  }
+  if (state === "red" && !open.length) {
+    gh("label", "create", label, "--color", "B60205", "--description", title, "--force");
+    const issue = gh("issue", "create", "--title", title, "--label", label, "--body", body);
+    gh("issue", "comment", issue, "--body", comment);
+  }
+  for (const issue of open) {
+    gh("issue", "edit", issue, "--body", body);
+    if (state === "red") gh("issue", "comment", issue, "--body", comment);
+    else gh("issue", "close", issue, "--comment", comment);
+  }
+  return state;
+}
+
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
+    lane: { type: "string" }, "run-url": { type: "string" }, "summary-file": { type: "string" },
+    "failure-log": { type: "string" }, "dry-run": { type: "boolean" }, json: { type: "boolean" },
+  } });
+  if (writeCliHelpIfRequested(values, usage)) return;
+  const lane = values.lane;
+  assertCliUsage(lane === "nightly" || lane === "weekly", "--lane must be nightly or weekly");
+  const url = requireCliString(values["run-url"], "--run-url");
+  const summary = JSON.parse(readFileSync(requireCliString(values["summary-file"], "--summary-file"), "utf8"));
+  let plan = redIssuePlan(lane, url, summary, values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
+  if (!values["dry-run"] && !values["failure-log"] && plan.state === "red") {
+    // The run is still open. Use finished step names, never republish raw
+    // logs from credential-bearing jobs in a public issue.
+    try {
+      const steps = github("api", `repos/{owner}/{repo}/actions/runs/${plan.id}/jobs?per_page=100`, "--jq",
+        `.jobs[] | select(.conclusion == "failure" and .name != "Weekly CI report") |
+         .name as $job | .steps[] | select(.conclusion == "failure") | "Failed: \($job) / \(.name)"`);
+      plan = redIssuePlan(lane, url, summary, steps);
+    } catch {
+      console.error("Step details unavailable. Reporting the blocking job outcomes.");
+    }
+  }
+  const outcome = values["dry-run"] ? "dry-run" : reconcileRedIssue(plan);
+  console.log(values.json ? JSON.stringify({ ...plan, outcome }) : `${plan.label} — ${outcome}\n${plan.comment}`);
+});

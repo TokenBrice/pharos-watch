@@ -11,6 +11,8 @@ Use for failed gates/runs, a red nightly, or authorized repair loops. Not for ro
 
 ## Classify The Operation
 
+For PR checks, start with `npm run ci:failures -- --run <id>` (also `npm run ci:failures -- <run>`). Check setup failures and unavailable artifacts in the job logs.
+
 Capture run ID/URL, event, head SHA/currentness, **every failed leaf job/step**, exact command and first actionable error, and selected/skipped reusable jobs:
 
 ```bash
@@ -30,7 +32,7 @@ Start with narrow diagnosis, not broad release gates, retries, or timeout change
 
 - **Generated artifact:** read [failure playbook](../../../docs/testing.md#generated-artifact-failure-playbook) and the reported registry/generator owner.
 - **Docs/test:** read routed owner anchors and the failed check's source; preserve intended behavior. `scripts/lib/pr-lanes.mts` owns lane selection, so a conditional lane absent from a run is not a failure. Reproduce typing with `npm run typecheck`, `npm run typecheck:worker` or `npm run typecheck:tests`, never bare `tsc`: it resolves to the older compiler that only `npm run lint:typed` uses ([Testing commands](../../../docs/testing.md#commands)).
-- **`PR gate` red with no failed validation leaf:** the corpus-budget step is non-fatal in `prepare` and enforced by `PR gate`, so `--log-failed` shows no violation. Read the `prepare` job summary or run `npm run check:test-corpus-budget -- --base=origin/main` ([Test corpus budget](../../../docs/testing.md#test-corpus-budget)), then trim or retire tests. Never apply the owner-only `test-budget-override` or `new-asset-gate-override` labels; a label counts only on a new push, never on a re-run.
+- **`PR gate` red with no failed validation leaf:** the corpus-budget step is non-fatal in `prepare` and enforced by `PR gate`, so `--log-failed` shows no violation. Read the `prepare` job summary or run `npm run check:test-corpus-budget -- --base=origin/main` ([Test corpus budget](../../../docs/testing.md#test-corpus-budget)), then trim or retire tests. Apply `test-budget-override` only with a non-empty `Test-Budget-Justification:` PR-body line approved by cross-model review. Keep `new-asset-gate-override` owner-only. A re-run reuses the original labels.
 - **Nightly red:** read [nightly triage](references/nightly-triage.md) and [Scheduled validation](../../../docs/testing.md#scheduled-validation). Never close the `ci:nightly-red` issue by hand.
 - **Pages/Worker/deployment:** read [CI Deploy Sequence](../../../docs/deployment-process.md#ci-deploy-sequence) and the classifier-selected surface's acceptance requirements. Deployment proof and runtime health are separate: a deploy red only in `post-deploy-acceptance` with `failureKind: "operational"` is activated, not a failed activation. Fix the condition, then re-run failed jobs only while that SHA is still the production release ([Operational Acceptance](../../../docs/deployment-process.md#operational-acceptance)). A deploy waiting behind another production workflow is queued on the shared `production-deploy` group, not stalled.
 - **External prerequisite/transient:** collect URL, status, non-secret headers and consumed response body. Verify current dependency-advisory and provider-access blockers against their owning testing, coverage and deployment docs; a local green repro cannot clear them.
@@ -41,7 +43,7 @@ Start with narrow diagnosis, not broad release gates, retries, or timeout change
 
 ## Checks Owned By The Verifier
 
-The assigned verifier reruns focused reproductions after causal edits; these are authoring feedback, not readiness proof. Readiness and optional receipt diagnostics follow [Pre-push readiness](../../../docs/testing.md#pre-push-readiness). Push once through the protected-main PR path, never directly to `main`; release policy owns authorization. `check:release` is only a requested production rehearsal.
+The assigned verifier reruns focused reproductions after causal edits; these are authoring feedback, not readiness proof. Readiness and local diagnostics follow [Pre-push readiness](../../../docs/testing.md#pre-push-readiness). Push once through the protected-main PR path, never directly to `main`; release policy owns authorization. `check:release` is only a requested production rehearsal.
 
 ## Completion Evidence
 

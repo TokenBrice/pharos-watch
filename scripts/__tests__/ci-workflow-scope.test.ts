@@ -2,6 +2,9 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
+import { collectNightlyTestFiles } from "../lib/nightly-test-tier.mts";
+import { reconcileRedIssue, redIssuePlan } from "../ci/upsert-red-issue.ts";
 import { criticalCoverageShards } from "../lib/critical-test-files.mts";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
@@ -138,8 +141,7 @@ describe("CI workflow scope", () => {
     const shards = jobs["critical-coverage"], merge = jobs["all-critical-ratchet"];
     expect(shards.strategy).toEqual({ "fail-fast": false, matrix: { shard: criticalCoverageShards().map(({ id }) => Number(id)) } });
     expect(merge.needs).toBe("critical-coverage");
-    expect(jobs["weekly-red"].env?.CRITICAL_COVERAGE_RESULT).toBe("${{ needs.critical-coverage.result }}");
-    expect(jobs["weekly-red"].steps?.[0].run).toContain('critical-coverage:${CRITICAL_COVERAGE_RESULT}');
+    expect(jobs["weekly-red"].needs).toContain("critical-coverage");
     for (const job of [shards, merge]) {
       const steps = job.steps!;
       expect(job.env?.CRITICAL_COVERAGE_RATCHET_ALL).toBe("1");
@@ -232,6 +234,11 @@ describe("CI workflow scope", () => {
       "--outputFile=.tmp/vitest-shard-${{ matrix.shard }}.json",
       "--reporter=./scripts/test/vitest-file-timings-reporter.mts",
     ]) expect(shardRun?.run).toContain(frag);
+    // Every PR-excluded file has an executable project. No nightly shard
+    // filters files, projects or tags, including case-level nightly tags.
+    assertExecutableTestFiles(collectNightlyTestFiles());
+    expect(shardRun?.run).not.toMatch(/--(?:tagsFilter|exclude|project|testNamePattern|changed)\b/);
+    expect(readRepoFile("scripts/maintenance/run-all-tests.ts")).toContain('createLocalVitestCommand(["run", ...process.argv.slice(2)])');
     expect(shardRun?.env).toEqual({ PHAROS_VITEST_FILE_TIMINGS: ".tmp/vitest-file-timings-${{ matrix.shard }}.json" });
   });
 
@@ -435,7 +442,7 @@ describe("CI workflow scope", () => {
         expect(checkout).toBeLessThan(setup);
       }
     }
-    expect(jobs).toEqual(["plan", "post-deploy-acceptance", "pages-release", "secrets", "pages-artifact", "gitleaks", "ci-report", "test-timings"]);
+    expect(jobs).toEqual(["plan", "post-deploy-acceptance", "pages-release", "secrets", "pages-artifact", "pr-gate", "gitleaks", "ci-report", "weekly-red", "test-timings", "nightly-red"]);
   });
 
   it("rejects absent bulk credentials before running release generators", () => {
@@ -757,20 +764,17 @@ describe("CI workflow scope", () => {
     expect([prepareSteps[acquire]["timeout-minutes"], prepareSteps[acquire]["continue-on-error"], prepareSteps[acquire].if]).toEqual([2, true, undefined]);
 
     const nightly = nightlyWorkflow() as Workflow;
-    const red = nightly.jobs["nightly-red"];
-    expect(red.permissions).toEqual({ contents: "read", issues: "write" });
-    expect(red.if).toContain("refs/heads/main");
-    expect(red.steps?.every((step) => step.uses === undefined)).toBe(true);
-    // weekly-red needs every blocking weekly leaf, never advisory node26-proof or dependent-free ci-report.
-    const weekly = weeklyWorkflow() as Workflow;
-    const weeklyRed = weekly.jobs["weekly-red"];
-    expect([weeklyRed.permissions, weeklyRed.if, weeklyRed.needs]).toEqual([{ actions: "read", contents: "read", issues: "write" },
-      "${{ always() && github.ref == 'refs/heads/main' }}", Object.keys(weekly.jobs).filter((job) => !["node26-proof", "ci-report", "weekly-red"].includes(job))]);
-    expect(weeklyRed.steps?.every((step) => step.uses === undefined)).toBe(true);
-    // Serialized, bot-owned, and an older run never overrides a newer run's reconciliation.
-    expect((weeklyRed as { concurrency?: unknown }).concurrency).toEqual({ group: "weekly-validation-red-publication", "cancel-in-progress": false });
-    for (const guard of ['.user.login == "github-actions[bot]"', "<!-- weekly-red-run: ${RUN_ID} -->", "recorded > RUN_ID", ".databaseId > ${RUN_ID}", '.status == \\"completed\\"']) {
-      expect(weeklyRed.steps?.[0].run).toContain(guard);
+    for (const lane of ["nightly", "weekly"]) {
+      const { jobs } = lane === "nightly" ? nightly : weeklyWorkflow() as Workflow;
+      const red = jobs[lane + "-red"];
+      expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
+      expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
+      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", lane + "-red"].includes(id)).sort());
+      expect(red).toMatchObject({ concurrency: { group: lane + "-validation-red-publication", "cancel-in-progress": false } });
+      const writers = red.steps!.filter((step) => step.env?.GH_TOKEN);
+      expect(writers).toHaveLength(1);
+      expect(writers[0].env?.NEEDS_JSON).toBe("${{ toJSON(needs) }}");
+      expect(writers[0].run).toContain(`scripts/ci/upsert-red-issue.ts --lane ${lane}`);
     }
     expect(namedStep(nightly.jobs["test-timings"].steps, "Merge the shard timing reports")?.["continue-on-error"]).toBe(true);
   });
@@ -784,7 +788,6 @@ describe("CI workflow scope", () => {
     expect(job.steps?.some((step) => step.run?.includes("npm run check:test-plan-parity"))).toBe(true);
     const red = nightly.jobs["nightly-red"];
     expect(red.needs).toContain("test-plan-parity");
-    expect(red.env?.TEST_PLAN_PARITY_RESULT).toBe("${{ needs.test-plan-parity.result }}");
   });
 
   it("shards only the isolated worker-shared control and reports both results", () => {
@@ -798,7 +801,6 @@ describe("CI workflow scope", () => {
       expect([job.needs, job["timeout-minutes"]]).toEqual([undefined, 30]);
       expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([`npm test -- --project worker-shared ${args}`]);
       expect(red.needs).toContain(id);
-      expect(red.env?.[id.toUpperCase().replaceAll("-", "_") + "_RESULT"]).toBe(`\${{ needs.${id}.result }}`);
     }
     expect(jobs["worker-shared-stability"].strategy).toBeUndefined();
     expect(jobs["worker-shared-isolated"].strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
@@ -892,55 +894,28 @@ describe("CI workflow scope", () => {
     }
   });
 
-  it("opens the nightly-red issue on the first red run and never closes it on cancellation", () => {
-    const nightly = nightlyWorkflow() as Workflow;
-    const script = namedStep(nightly.jobs["nightly-red"].steps, "Upsert the nightly-red issue")?.run;
-    expect(script).toBeDefined();
-    const root = mkdtempSync(join(tmpdir(), "pharos-nightly-red-"));
-    const log = join(root, "gh.log");
-    const gh = join(root, "gh");
-    writeFileSync(gh, [
-      "#!/usr/bin/env bash",
-      'printf "%s\\n" "$*" >> "$GH_LOG"',
-      'if [[ "$1" == "issue" && "$2" == "list" && -n "${OPEN_ISSUE:-}" ]]; then printf "%s\\n" "$OPEN_ISSUE"; fi',
-      "exit 0",
-      "",
-    ].join("\n"), { mode: 0o755 });
-    const base: NodeJS.ProcessEnv = {
-      ...process.env, PATH: `${root}:${process.env.PATH ?? ""}`, GH_LOG: log, RUNNER_TEMP: root,
-      RUN_URL: "https://example.test/run/1", FULL_STATIC_RESULT: "success", FULL_TESTS_RESULT: "success",
-      SAFETY_MAP_RENDER_RESULT: "success", V9_RESOURCE_RESULT: "success", V9_MONOTONICITY_RESULT: "success", LIGHTHOUSE_RESULT: "success",
-      WEB_VITALS_RESULT: "skipped", TEST_TIMINGS_RESULT: "success", TEST_PLAN_PARITY_RESULT: "success",
-      WORKER_SHARED_STABILITY_RESULT: "success", WORKER_SHARED_ISOLATED_RESULT: "success",
+  it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {
+    const run = (result: string, tracker = "", newer = "0") => {
+      const calls: string[] = [];
+      const plan = redIssuePlan(lane, "https://github.com/example/repo/actions/runs/12", { tests: { result } }, "Error: first");
+      expect(plan.body).toContain(`<!-- pharos-red-lane:${lane} -->`);
+      reconcileRedIssue(plan, (...args) => {
+        calls.push(args.join(" "));
+        if (args[0] === "api") {
+          expect(args.at(-1)).toContain('.user.login == "github-actions[bot]"');
+          return tracker;
+        }
+        return newer;
+      });
+      return calls.filter((call) => /^(issue|label) /.test(call)).join("\n");
     };
-    const run = (overrides: Partial<NodeJS.ProcessEnv>): string => {
-      writeFileSync(log, "");
-      const result = spawnSync("bash", ["-c", script!], { env: { ...base, ...overrides }, encoding: "utf8" });
-      expect(result.status, result.stderr).toBe(0);
-      return readFileSync(log, "utf8");
-    };
-    try {
-      expect(run({ WORKER_SHARED_ISOLATED_RESULT: "failure" })).toContain("issue create");
-      const red = run({ FULL_TESTS_RESULT: "failure" });
-      expect(red).toContain("issue create --title Nightly validation is red");
-      expect(red).not.toContain("issue close");
-      const cancelled = run({ FULL_TESTS_RESULT: "cancelled", OPEN_ISSUE: "7" });
-      for (const fragment of [
-        "issue close",
-        "issue create",
-        "issue comment",
-        "label create",
-      ]) expect(cancelled).not.toContain(fragment);
-      const green = run({ OPEN_ISSUE: "7" });
-      expect(green).toContain("issue close 7");
-      expect(green).not.toContain("issue create");
-      // Any non-success/skipped leaf (e.g. a tool failure) keeps it open.
-      const failed = run({ OPEN_ISSUE: "7", SAFETY_MAP_RENDER_RESULT: "failure" });
-      expect(failed).toContain("issue comment 7");
-      expect(failed).not.toContain("issue close");
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    expect(run("failure")).toMatch(/issue create[\s\S]*tests[\s\S]*Error: first/);
+    expect(run("failure", "7\topen\t11")).toContain("issue comment 7");
+    expect(run("success", "7\topen\t11")).toContain("issue close 7");
+    expect(run("cancelled", "7\topen\t11")).toBe("");
+    expect(run("failure", "7\tclosed\t13")).toBe("");
+    expect(run("success", "7\topen\t10", "1")).toBe("");
+    expect(() => run("missing")).toThrow(/Invalid outcome/);
   });
 
   it("deduplicates reminders per due date, flags invalid dates and summarizes overdue decisions", () => {

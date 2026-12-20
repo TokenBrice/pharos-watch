@@ -40,7 +40,7 @@ Files that open `shared/test-utils/latest-schema-sqlite.ts` restore a per-run mi
 
 ## Corpus Budget And Labels
 
-[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): ceilings only move down. `npm run check:test-corpus-budget -- --base=origin/main` is the authoring check and `npm run test-corpus:update` lowers ceilings after a trim. Never apply the owner-only `test-budget-override` label.
+[Test corpus budget](../../../../docs/testing.md#test-corpus-budget): ceilings only move down. `npm run check:test-corpus-budget -- --base=origin/main` is the authoring check and `npm run test-corpus:update` lowers ceilings after a trim. Apply `test-budget-override` only with a non-empty `Test-Budget-Justification:` PR-body line approved by cross-model review.
 
 ## Lane Hygiene
 
