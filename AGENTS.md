@@ -13,9 +13,18 @@ Static Next.js 16 export on Cloudflare Pages; API on a Cloudflare Worker + D1. L
 ## Tool routing
 
 - Native read/grep/glob/edit tools first; Bash only for commands that need a shell. If the harness rejects a shell command as shadowed by a native tool, switch tools — never retry it.
-- Codex/omp: `CLAUDE.md` only imports this file; do not read it again.
+- Harness: Hobotnica orchestrates Claude Code, Codex and Antigravity over this one guide; `CLAUDE.md` only imports it, so never read it twice. An orchestrator-assigned worktree or branch counts as asked. Delegates answer in the parent's schema and omit `Follow-ups:` when it forbids extra fields.
 - Start broad searches with explicit roots, together or individually. For example, `rg '<pattern>' src worker shared/lib shared/types shared/contracts scripts functions docs -g '!**/__tests__/**' -g '!**/*.test.*'`. This keeps `shared/data/` out of discovery. Include applicable integration files (`package.json`, `eslint.config.mjs`, `.github/workflows/`, `public/_headers`, `worker/wrangler*.toml`).
 - Before finalizing scope or claiming completion, repeat the pattern from the repo root without paths or exclusions. Reconcile every new hit, including authoritative `shared/data/stablecoins`. Search data, fixtures and tests directly for data, curation or test work.
+
+## Operator & Autonomy Contract
+
+No human reads or writes code here. The Operator is a non-developer stablecoin domain expert. Each decision has exactly one authority:
+
+- **Agent (autonomous):** implementation, tests, static guards, refactors, CI/workflow plumbing and routine within-cap evidence renewals. Do them; never ask the Operator.
+- **Cross-model agent review:** engineering, CI and architecture memos, test-budget justifications, and CI tier, lane and gate-scope changes. A reviewer from a different model family than the author (for example Astra reviewing Opus) approves; record reviewer model and verdict in the PR's engineering section.
+- **Operator:** methodology semantics, score- or grade-moving changes, listing, delisting and waivers, public copy, UX posture, and explicit ship/release approval. Ask as plain stablecoin-domain choices (affected coins, before/after grades, recommended default if silent) with local preview screenshots for visible changes — never raw JSON diffs, repo paths or CI jargon.
+- Unsure? If readers would see a different number, grade, coin list or sentence, it is the Operator's; otherwise it is engineering. Cite rulings as `DEC-YYYYMMDD-N` or an issue-comment permalink.
 
 ## Working rules
 
@@ -23,7 +32,7 @@ Static Next.js 16 export on Cloudflare Pages; API on a Cloudflare Worker + D1. L
 - Code, schemas, registries, and checked runtime data are authoritative when prose disagrees.
 - Use your harness's native delegation for independent, disjoint work; never assume it exists.
 - No canonical formatter: match nearby style, no formatting-only churn, `git diff --check` clean (`docs/testing.md#source-formatting-policy`).
-- Extend the owning suite; do not add sibling test files per fix. Slow or registry-wide cases belong to the nightly tier, and the test corpus budget only moves down; only the owner applies the `test-budget-override` label (`docs/testing.md#extending-tests`).
+- Extend the owning suite; do not add sibling test files per fix. Slow or registry-wide cases belong to the nightly tier, and the test corpus budget only moves down; growth beyond the per-PR allowance needs a `Test-Budget-Justification:` PR-body line and the `test-budget-override` label, approved by cross-model review, never escalated to the Operator (`docs/testing.md#extending-tests`).
 - Credentials: check the ignored root `.env.local` and the documented source before reporting one missing; names only, never values. Worker secrets stay Wrangler-managed.
 - Runtime: `check:pr` requires the exact `.nvmrc` Node and npm 11.x; the mise setup is in [Pre-push readiness](docs/testing.md#pre-push-readiness).
 - Scratch lives in ignored `agents/`; delete bulky intermediates you created when done. Durable guidance in `docs/` (`docs/process/agent-artifacts.md`).
@@ -52,7 +61,7 @@ Static Next.js 16 export on Cloudflare Pages; API on a Cloudflare Worker + D1. L
 
 Agents run without memory, so required loops go in GitHub issues — **default to `Follow-ups: none`**.
 
-- Standing authorization covers only unmonitored post-deploy checks or soaks with no open owner, confirmed out-of-scope bugs or external blockers, untracked deadlines or readouts, and unanswered owner decisions.
+- Standing authorization covers only unmonitored post-deploy checks or soaks with no open owner, confirmed out-of-scope bugs or external blockers, untracked deadlines or readouts, and unanswered Operator decisions.
 - **Do not file** for work covered by `#945`, `#1302`, `digest:curation`, review registries, CI, liveness, memory or first-execution monitors. Check actual monitor coverage. Skip polish, optional refactors, unverified notes and plans. Reuse open issues. Delegates pass follow-ups to the lead.
 - Follow [issue criteria, dates, template and labels](docs/process/agent-artifacts.md#follow-up-issues). Keep credentials, row-level D1 data, chat IDs, partner and commercial details private. Use private advisories for security gaps.
 - End the final report with `Follow-ups:` and issue numbers, or `none`.

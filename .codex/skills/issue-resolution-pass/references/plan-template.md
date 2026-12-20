@@ -5,7 +5,16 @@ Write `agents/<YYYY-MM-DD>-issue-resolution/PLAN.md` in the main checkout. The e
 ```markdown
 # Issue resolution plan — <YYYY-MM-DD>
 
-- Status: awaiting owner verification (nothing executed)
+## Operator Brief
+(at most one page, plain stablecoin language; no repo paths, lane names, test or CI jargon)
+- What readers will notice after this pass: <2–4 bullets, or "nothing visible">
+- Coins, grades or pages that would move: <plain table, or none>
+- Your decisions (domain class only):
+  | D# | Question | Options, recommended first | Default if silent | Preview |
+- Shipping: <what would be released and when; nothing ships without your explicit approval>
+- Settled without you: <n> engineering calls by cross-model review (section 2)
+
+- Status: awaiting Operator verification (nothing executed)
 - origin/main at planning: <sha> · open issues: <n> · open PRs: <list>
 - Retention: keep until every row is closed or moved to an issue; delete after owner confirmation
 
@@ -16,8 +25,8 @@ Write `agents/<YYYY-MM-DD>-issue-resolution/PLAN.md` in the main checkout. The e
 - Expected net issue delta: closed (<n>) − newly filed (<n>) = <delta>
 - Consolidation / pruning: <tracker duplicates, split-date merges, and retired low-value rows>
 
-## 2. Owner decisions
-(the decision table, rulings verbatim; unanswered rows marked)
+## 2. Decisions
+(the decision table with `class`, rulings verbatim with who ruled; unanswered rows marked)
 
 ## 3. Resolvable issues
 ### #<n> <title> — <verdict>
@@ -36,16 +45,16 @@ Write `agents/<YYYY-MM-DD>-issue-resolution/PLAN.md` in the main checkout. The e
 ## 5. Lanes, batches and order
 | Wave | Lane | Issues | Write scope | Depends on | Release PR batch |
 - Ordering constraints: <shared generated artifacts, methodology versions, budget, expiries>
-- Design-first lanes (cap 1–2 bounded, buildable in-pass): <design memo → review → owner approval → Build-ready: comment → build>
+- Design-first lanes (cap 1–2 bounded, buildable in-pass): <design memo → review → approval (Operator for `domain`, cross-model review for `engineering`) → Build-ready: comment → build>
 
 ## 6. Review
-Every write lane gets an independent diff review before integration. Cap: 3 rounds per lane, then re-scope or escalate to the owner.
+Every write lane gets an independent diff review before integration. Cap: 3 rounds per lane, then re-scope through cross-model review; only a resulting `domain` question goes to the Operator.
 
 ## 7. Deploy windows
 | Release PR | Surfaces | Window constraint | First execution to observe |
 
 ## 8. Executor prerequisites
-<installed dependencies, tool logins by name, owner-only steps, files to leave untouched>
+<installed dependencies, tool logins by name, Operator-only steps, files to leave untouched>
 
 ## 9. Worker common brief
 <the brief from references/worker-common-brief.md, with the evidence path filled in>
@@ -63,6 +72,7 @@ Every write lane gets an independent diff review before integration. Cap: 3 roun
 
 ## Filling Rules
 
+- The Operator Brief comes first and stands alone: it lists only `domain`-class decisions, each with a default if silent, and links local preview screenshots or a visual QA contact sheet for every visible change. Engineering detail stays in sections 1–11.
 - Section 3 holds only `close-now`, `close-redundant`, `fix`, `partial-advance` and `design-first` rows; a `partial-advance` row names the clauses that stay open and their gate.
 - Every hypothesis cites the evidence that supports it. A hypothesis with no supporting read goes under `Unverified`, not under `Root-cause hypothesis`.
 - A lane's write scope is a file or directory list. Two lanes that write the same file are one lane or strictly ordered.

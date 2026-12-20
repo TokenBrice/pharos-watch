@@ -10,7 +10,7 @@ One row per triaged open issue (`ops:calendar` and `ops:upstream-wait` issues wi
 | Verdict | Exactly one value from the table below. |
 | Done when | Each open closing clause, quoted, with `met`, `today` or `later`. |
 | Evidence read | Files at `origin/main`, commands, live reads with UTC time. |
-| Owner question | Decision number, or empty. |
+| Decision | Decision number and its `class`, or empty. |
 | Today's action | What the plan would do, or empty for excluded rows. |
 | Next gate | Date or event for anything left open. |
 
@@ -26,7 +26,7 @@ One row per triaged open issue (`ops:calendar` and `ops:upstream-wait` issues wi
 | Excluded | `excluded-dated` | The next step is an observation or readout that cannot happen before a date **and** the row is not `close-redundant`; record the date and flag a `Due:` line that disagrees. `ops:calendar` issues with `Due: > today + 7d` auto-skip in `clearance-plan` without triage rows. |
 | Excluded | `excluded-blocked` | An upstream, external, credential or owner-only prerequisite blocks it; name the blocker and the re-check date. `ops:upstream-wait` issues with `Due: > today + 7d` auto-skip in `clearance-plan`; when due, apply the **Upstream-Wait Backoff & 3-Strike Rule** below. |
 | Excluded | `standing-tracker` | An automated tracker or self-closing incident monitor (e.g. `#945`, `#1302`, `ci:weekly-report`, `ci:nightly-red`, `Scheduled delivery incident`, `Worker capacity headroom`, `Post-deploy first-execution failure`); act on items inside their lead time directly in the pass, and never spawn manual `ops:followup` issues for queued/future items or incidents the monitor already owns. |
-| Needs owner | `needs-decision` | Policy, scope, methodology, listing or two defensible readings. Transient: re-verdict after the ruling; a row still here at session end is an unanswered decision. |
+| Needs decision | `needs-decision` | Policy, scope, methodology, listing or two defensible readings; the decision row's `class` names who rules. Transient: re-verdict after the ruling; a `domain` row still here at session end is an unanswered Operator decision. |
 
 ## Per-Issue Verification
 
@@ -60,12 +60,15 @@ Applies to `ops:upstream-wait` issues (and `excluded-blocked` external waits) wh
 - **2nd unchanged re-check:** comment `Upstream unchanged (strike 2/3): <evidence>` and move `Due:` to `+30d`.
 - **3rd unchanged re-check (or >30 days idle):** comment `Upstream unchanged (strike 3/3): <evidence>` and escalate to `needs-decision` — codify the blocker as a documented limitation/disposition and close, or park on a quarterly (`+90d`) `ops:upstream-wait` re-check (subsequent unchanged quarterly checks comment `Upstream unchanged (quarterly check): <evidence>` and advance `+90d` until resolved or retired).
 
-## Owner Decision Table
+## Decision Table
 
-| D# | Issue(s) | Question | Options | Recommended default and why | Owner ruling (verbatim, date) | Effect on verdict and plan |
-| --- | --- | --- | --- | --- | --- | --- |
+| D# | Class | Issue(s) | Question | Options | Recommended default and why | Ruling (verbatim, who, date) | Effect on verdict and plan |
+| --- | --- | --- | --- | --- | --- | --- | --- |
 
+- `class: domain` covers methodology semantics, score- or grade-moving changes, listing, delisting and waivers, public copy, UX posture and ship/release approval: only these go to the Operator, phrased as plain stablecoin choices in the plan's Operator Brief with affected coins and local preview screenshots for visible changes.
+- `class: engineering` covers code, tests, CI lanes, tiers, budgets and gate scope, test-budget justifications and architecture memos: route to cross-model agent review (a reviewer from a different model family than the author) and record the reviewer model; never ask the Operator.
+- When unsure, a call is `domain` if readers would see a different number, grade, coin list or sentence; otherwise `engineering`.
 - One decision per row, with concrete mutually exclusive options and the recommended default first.
-- Put the evidence the owner needs inside the question; they may see only the question.
+- Put the evidence the decider needs inside the question; the Operator may see only the question, so it carries no repo paths, lane names, JSON or CI jargon.
 - Do not ask what code, docs or an earlier owner comment already settles, or what cannot be decided until data exists (that row is `excluded-dated`; prepare the evidence packet instead).
 - Record the ruling verbatim. An override of the default is re-checked against the plan before the plan is written.

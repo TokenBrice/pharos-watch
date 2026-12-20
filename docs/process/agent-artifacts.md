@@ -11,7 +11,7 @@ Use existing feature/route docs for behavior, structured methodology changelogs 
 ## Architectural decisions
 
 - **Admission:** cross-domain constraints or changes to write authority, interface meaning or authoritative runtime. An ADR owns the enduring cross-domain invariant, why it exists, and how it is enforced; owning docs (and process appendices for operator/transport internals, never bloating public methodology docs) own thresholds, coin/ticker lists, calendars, rehearsal telemetry, rollout procedures and acceptance evidence; the [architecture appendix](architecture-appendix.md) owns per-ADR application indexes and shared implementation boundaries. Domain rulings, versions, release targets, incident telemetry and deploy steps stay in their owners. Never hardcode volatile inventory counts (coins, bindings, triggers, origins, markets, file caps) in an ADR; cite the source-of-truth constant or owning doc.
-- **Identity/approval:** next ID is highest existing `#### ADR-N` + 1; never reuse absent IDs 11–18, delete a heading or renumber records. Maintainer merge to protected main is approval. Add/amend/supersede only when asked; call ADR changes out separately in commit body/PR.
+- **Identity/approval:** next ID is highest existing `#### ADR-N` + 1; never reuse absent IDs 11–18, delete a heading or renumber records. Approval is a recorded ruling, never the authoring agent's own merge: the Operator's plain-language domain approval (`DEC-YYYYMMDD-N` or an issue-comment permalink) when the record changes methodology, scores, listing scope or public meaning, otherwise cross-model agent review under root [Operator & Autonomy Contract](../../AGENTS.md#operator--autonomy-contract); cite it under the PR's Owner Decisions Applied. Add/amend/supersede only when asked; call ADR changes out separately in commit body/PR.
 - **Amendment:** clarify scope/enforcement or correct falsified clauses in place. Reversals, consolidations and demotions keep a tombstone; lifecycle relations are reciprocal in the same change: `supersedes`/`superseded by`, `consolidates`/`consolidated into`, `falsifies`/`falsified by`, `narrows`/`narrowed by`. Descriptive clauses (`paired with`, `applies`, `extends`) need no reciprocal.
 - **Metadata:** leave headings status-free for stable anchors. The first non-blank line after `#### ADR-N`, before the `- **ADR-N — …**` bullet, is the only metadata line: `**Status:** … · **Relations:** … · **Enforcement:** … · **Evidence:** …`, segments separated by ` · `, each key at most once and non-empty. Omit `Status:` on ordinary active records; active non-default values start `Partially superseded` or `Parity gate active`; tombstones start `Superseded`, `Consolidated into ` or `Demoted to `. `Relations:` holds `;`-separated typed clauses with individual `[ADR-N](#adr-n)` links, never ranges or self-links. Every active record carries `**Enforcement:**` naming verifiable npm scripts, `pharos/*` ESLint rules, repo files or tests. `Evidence:` is a verified doc, commit SHA or PR, never scratch alone. ADR metadata has no `Acceptance:` or `Approval:` segment: completed receipts live in the owning doc or deploy log, and open rollouts follow the [follow-up bar](#follow-up-issues).
 - **Tombstones:** keep the heading, the quick-nav entry and a body of at most 40 words whose pointer is a relative Markdown link (`[owner](process/foo.md#anchor)` or `[ADR-N](#adr-n)`), never an inline-code path. Tombstones never appear in `docs/doc-ownership.json`. The ADR quick-nav stays one line starting `Read an individual decision rather than the entire record collection:`.
@@ -51,14 +51,14 @@ Issues are public: write them as if published, with no row-level D1 data, chat I
 - `ops:campaign`: only owner-approved multi-PR work the owner asked to track (use a milestone only when a campaign spans several PRs).
 - `bug`: plain defects.
 
-The body must stand alone after scratch cleanup. For the three dated labels, put `Due: YYYY-MM-DD` on its own line. The [daily reminder](../../.github/workflows/ops-followups.yml) ignores dates followed by comments or other text.
+The body must stand alone after scratch cleanup, so `Evidence:` names durable sources, never a bare `agents/` path. For the three dated labels, put `Due: YYYY-MM-DD` on its own line. In the web UI, the [follow-up form](../../.github/ISSUE_TEMPLATE/ops_followup.yml) prefills the block below and the [Operator acceptance form](../../.github/ISSUE_TEMPLATE/ops_acceptance.yml) frames an `ops:decision` as a plain domain question with options, a default if silent, affected coins and pages, and local preview proof. The [daily reminder](../../.github/workflows/ops-followups.yml) ignores dates followed by comments or other text.
 
 ```
 Due: YYYY-MM-DD
 Origin: PR #N / commit / ADR-N
 Check: exact query, command or URL that answers it
 Done when: closing condition
-Evidence: agents/<path> (local, may be gone)
+Evidence: PR, run, issue-comment permalink or verified doc anchor
 ```
 
 Use the next check date for event-gated work. For stepped checks, advance the date to the earliest remaining gate. The reminder uses the first matching date and includes today (UTC). Search all issue states before filing, add evidence to an existing issue and update its date when rescheduling. Close with the PR (`Closes #N`) or an evidence comment after recording durable facts in the owning doc. Avoid duplicating CI failures or user intake.
@@ -89,13 +89,11 @@ Multi-branch operational playbooks use compact entries: Trigger And Exclusions; 
 
 ## Harness Configuration
 
-Read tracked `.omp/config.yml` for the local overlay (isolation disabled, approval `yolo`); model roles are global, not a repo fleet. Claude uses `.claude/settings.json`; Codex has no project `config.toml` and hooks are [opt-in](#local-hook-setup). Discover effective session permissions and capabilities without copying personal config. Skills describe native delegation, web search, primary-source fetch, MCP and browser inspection by capability, not a harness-specific tool roster.
+Hobotnica is the meta-harness: it assigns each delegate a worktree, brief and output schema and runs it on Claude Code, Codex or Antigravity. Every delegate starts from root `AGENTS.md` (Claude Code loads it through the `CLAUDE.md` import; a harness that does not auto-load it gets it from the brief) and the canonical [skills](#agent-skills) tree. Claude's stateless hooks live in `.claude/settings.json`; Codex has no project `config.toml` and its hooks are [opt-in](#local-hook-setup). Model roles and permissions come from the orchestrator or global config, never a tracked repo overlay. Discover effective session permissions and capabilities without copying personal config. Skills describe native delegation, web search, primary-source fetch, MCP and browser inspection by capability, not a harness-specific tool roster.
+
+An orchestrator-assigned worktree, branch and schema count as asked. Delegates stay inside their write scope, push or open PRs only when briefed, answer in the parent's schema and hand follow-ups to the parent (omitting `Follow-ups:` when the schema forbids it). Cross-model review means a reviewer from a different model family than the author; record both models with the verdict.
 
 Use a bounded no-write contract for reviewers. Without delegation, perform discovery/skeptical reopening sequentially and disclose non-independence. Prior authorization remains valid for its stated cohort/action; ask only for uncovered scope or required row-specific approval. Unavailable tools permit the next safe read-only option, never inferred write/delegation authority or credential movement.
-
-## Claude Workflow Orchestrators
-
-Batch fan-out lives in canonical skills; compliance and documentation maintenance use their respective workflows. Retired adapters are not preserved.
 
 ## Recurring Maintenance
 
