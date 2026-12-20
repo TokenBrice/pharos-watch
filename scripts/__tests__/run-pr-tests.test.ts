@@ -566,7 +566,10 @@ describe("focused checks", () => {
     expect(checks).toEqual(expect.arrayContaining([
       expect.objectContaining({ command: "npm run lint:changed -- --file src/components/query-error-notice.tsx", source: "baseline" }),
       expect.objectContaining({ command: "npm run typecheck", source: "baseline" }),
-      expect.objectContaining({ command: "npx vitest related --run --passWithNoTests=false src/components/query-error-notice.tsx", source: "frontend-routes" }),
+      expect.objectContaining({
+        command: expect.stringMatching(/^npx vitest run .*query-error-notice\.test\.tsx.* --tagsFilter=!nightly$/),
+        source: "pr-test-selection",
+      }),
     ]));
     expect(checks.some((check) => check.command === "npm run check:structural")).toBe(false);
     expect(report.lanes).toEqual(expect.arrayContaining([
@@ -581,7 +584,7 @@ describe("focused checks", () => {
     expect(stderr.output()).toContain("[check:focused]");
   });
 
-  it("reports the failing command and its output tail", async () => {
+  it("reports every failing command and its output tail without aborting siblings", async () => {
     const stdout = writer();
     const stderr = writer();
     const runCommandImpl = vi.fn(async () => ({
@@ -597,7 +600,7 @@ describe("focused checks", () => {
       stdout,
     })).resolves.toBe(1);
 
-    expect(runCommandImpl).toHaveBeenCalledTimes(1);
+    expect(runCommandImpl.mock.calls.length).toBeGreaterThan(1);
     expect(stderr.output()).toContain("[check:focused] FAILED: npm run lint:changed");
     expect(stderr.output()).toContain("last actionable line");
   });

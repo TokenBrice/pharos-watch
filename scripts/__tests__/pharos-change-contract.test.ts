@@ -495,14 +495,17 @@ describe("reading selectors and context modes", () => {
     expect(mappingIds(contract)).toEqual(["pricing-pipeline", "worker-cron", "worker-runtime"]);
     for (const field of ["docs", "requiredDocs", "background", "hardRules", "deploy"] as const) expect(contract[field]).toEqual(peer[field]);
     const plan = buildFocusedCheckPlan([file]);
-    expect(plan.checks.map((check) => check.command.replaceAll(file, stage))).toEqual(buildFocusedCheckPlan([stage]).checks.map((check) => check.command));
+    const nonVitest = (checks: typeof plan.checks, target: string) =>
+      checks.filter((check) => check.source !== "pr-test-selection").map((check) => check.command.replaceAll(target, "<target>"));
+    expect(nonVitest(plan.checks, file)).toEqual(nonVitest(buildFocusedCheckPlan([stage]).checks, stage));
+    expect(plan.checks.some((check) => check.source === "pr-test-selection" && check.command.includes("sync-stablecoins.test.ts"))).toBe(true);
+    expect(buildFocusedCheckPlan([stage]).checks.some((check) => check.source === "pr-test-selection" && check.command.includes("sync-stablecoins-stages.test.ts"))).toBe(true);
+    expect(plan.checks.some((check) => check.command === "npm run audit:pricing-providers")).toBe(false);
+    expect(buildFocusedCheckPlan([file], { includeLive: true }).checks.some((check) => check.command === "npm run audit:pricing-providers")).toBe(true);
     const pricing = PATH_FAMILIES.find((family) => family.id === "pricing-pipeline")!, sources = pricing.sourceGlobs;
     try {
       pricing.sourceGlobs = sources.filter((source) => source !== file);
-      const before = buildFocusedCheckPlan([file]), extra = plan.checks.filter((check) => check.source === pricing.id);
-      expect(extra.map((check) => check.command)).toEqual(["npm run audit:pricing-providers", "npx vitest run worker/src/lib"]);
-      const index = before.checks.findIndex((check) => check.source === "worker-cron");
-      expect(plan.checks).toEqual([...before.checks.slice(0, index), ...extra, ...before.checks.slice(index)]);
+      const before = buildFocusedCheckPlan([file]);
       expect(plan.classification.deploy).toEqual(before.classification.deploy);
     } finally { pricing.sourceGlobs = sources; }
     for (const file of ["public/og-editorial-about.png", "public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
