@@ -135,7 +135,7 @@ function upstreamPillarCause(result: V9EvaluatedAsset, pillar: V9QualityPillar) 
 export class V9AssetEvaluationError extends Error {
   readonly assetId: string;
   readonly fieldPath: string | null;
-  readonly cause: unknown;
+  override readonly cause: unknown;
 
   constructor(assetId: string, cause: unknown) {
     const fieldPath = evaluationFieldPath(cause);

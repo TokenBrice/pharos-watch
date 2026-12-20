@@ -117,7 +117,7 @@ export function prepareMintBurnPublicationPolicy(db: D1Database) {
 
 /** The stored value was read, but it is not a usable key list; a writer may replace it. */
 export class MintBurnPublicationPolicyDecodeError extends Error {
-  cause?: unknown;
+  override cause?: unknown;
 
   constructor(message: string, options?: { cause?: unknown }) {
     super(message);

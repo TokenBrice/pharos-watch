@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PATH_FAMILIES } from "../lib/doc-ownership-registry.mts";
 
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
+import { selectTypedLintWithImporters } from "../ci/run-changed-eslint.ts";
 import { collectStagedFiles } from "../lib/changed-files.mts";
 import { ALWAYS_RUN_TEST_FILES, parseVitestFileList, selectPrTestFiles } from "../lib/pr-test-selection.mts";
 import {
@@ -202,7 +203,7 @@ describe("adaptive PR checks", () => {
       .toBe(false);
   });
 
-  it("keeps both compilers concurrent and schedules every guard in LPT parallel order", () => {
+  it("groups production and test compilers and schedules every guard in LPT parallel order", () => {
     const changedFiles = [
       "worker/src/lib/safety-score-v9/extension.ts",
       "src/lib/classification.ts",
@@ -210,11 +211,11 @@ describe("adaptive PR checks", () => {
     ];
     const compile = buildPrStaticCheckPlan(changedFiles, { group: "compile" });
     expect(names(compile.commands)).toEqual([
-      "lint:changed", "lint:typed:changed", "typecheck", "typecheck:worker",
+      "lint:changed", "lint:typed:changed", "typecheck", "typecheck:tests", "typecheck:worker",
     ]);
     const partition = partitionPrStaticCheckPlan(compile.commands);
     const fullTypedCompile = buildPrStaticCheckPlan(["package-lock.json", "worker/src/cron/x.ts"], { group: "compile" });
-    expect(names(partition.parallel)).toEqual(["lint:typed:changed", "typecheck", "typecheck:worker"]);
+    expect(names(partition.parallel)).toEqual(["lint:typed:changed", "typecheck", "typecheck:tests", "typecheck:worker"]);
     expect(names(partition.sequential)).toEqual(["lint:changed"]);
     // In the compile job a typed-lint leaf runs the pool serially (16 GB runner, #2440).
     expect([3, 2, 1].map((configured) => resolvePrStaticMaxParallel(partition.parallel, configured, "compile"))).toEqual([1, 1, 1]);
@@ -244,6 +245,7 @@ describe("adaptive PR checks", () => {
       "check:migrations",
       "check:doc-sync",
       "check:sql-safety",
+      "git:diff-check",
       "check:site-csp-sync",
       "check:cron-connections",
       "check:worker-config",
@@ -343,7 +345,7 @@ describe("adaptive PR checks", () => {
     await expect(runPrStaticChecks({
       argv: [`--group=${group}`, "--base=HEAD", "--head=HEAD"],
       runCommandImpl,
-    })).rejects.toThrow(/Unknown --group value.*Expected compile or guards/);
+    })).rejects.toThrow(group ? /Unknown --group value.*Expected compile or guards/ : /--group requires a non-empty value/);
     expect(runCommandImpl).not.toHaveBeenCalled();
   });
 
@@ -506,8 +508,38 @@ describe("adaptive PR checks", () => {
     for (const input of ["package.json", "package-lock.json", "shared/contracts/package.json"]) expect(typed(input), input).toEqual(["lint:typed"]);
     // The typed config's own test ignores apply when ESLint runs.
     expect(typed("shared/lib/supply.ts", "worker/src/lib/__tests__/auth.test.ts")).toEqual(["lint:typed:changed"]);
-    expect(typed("scripts/ci/run-changed-eslint.ts", "src/components/x.tsx", "worker/src/lib/deleted.ts")).toEqual([]);
+    expect(typed("shared/types/status.ts")).toEqual(["lint:typed:changed"]);
+    expect(typed("src/components/x.tsx", "worker/src/lib/deleted.ts")).toEqual([]);
     expect(prStaticLeafArgs({ name: "lint:typed:changed" }, { base: "B", head: "H" })).toEqual(["--base=B", "--head=H"]);
+  });
+
+  it("includes direct type consumers and re-exports, falling back on broad fan-out", async () => {
+    await withTempRepo("typed-importers", {
+      "shared/types/input.ts": "export interface Input {}",
+      "src/lib/api.ts": 'import type { Input } from "@shared/types/input";',
+      "src/hooks/reexport.ts": 'export type { Input } from "../../shared/types/input";',
+      "src/hooks/transitive.ts": 'import type { Input } from "./reexport";',
+      "src/components/view.ts": 'import type { Input } from "@shared/types/input";',
+    }, async (cwd) => {
+      const files = ["shared/types/input.ts"];
+      expect((await selectTypedLintWithImporters(files, cwd))?.sort()).toEqual(["src/hooks/reexport.ts", "src/lib/api.ts"]);
+      expect(await selectTypedLintWithImporters(files, cwd, 1)).toBeNull();
+    });
+  });
+
+  it("selects compiler, domain and whitespace checks from their inputs", () => {
+    const compile = { group: "compile" } as const;
+    expect(staticNames(["scripts/lib/eslint-rules/rule.mjs"], compile)).toEqual(expect.arrayContaining(["lint", "typecheck:guards"]));
+    expect(staticNames(["scripts/a.test.ts"], compile)).toContain("typecheck:tests");
+    expect(staticNames(["shared/contracts/api-meta.ts"], compile)).toContain("typecheck:contracts");
+    const audit = (file: string) => buildPrStaticCheckPlan([file]).commands.find((c) => c.name === "audit:coverage")?.args;
+    expect(audit("shared/data/stablecoins/coins/usdc.json")).toEqual(["--domain=oracle-risk", "--domain=mechanism-archetype", "--domain=redemption-backstops"]);
+    expect(audit("scripts/ci/check-oracle-risk-coverage.ts")).toEqual(["--domain=oracle-risk"]);
+    expect(audit("src/app/page.tsx")).toBeUndefined();
+    const diff = { name: "git:diff-check" };
+    const args = prStaticLeafArgs(diff, { base: "B", head: "H" });
+    expect(createPrStaticLeafCommand(diff, args)).toMatchObject({ executable: "git", args: ["diff", "--check", "--end-of-options", "B...H", "--"] });
+    expect(staticNames([])).not.toContain(diff.name);
   });
 
   it("selects full lint and owner-triggered config, freeze and scenario guards", () => {

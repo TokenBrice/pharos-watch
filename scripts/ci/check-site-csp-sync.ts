@@ -1,6 +1,8 @@
 #!/usr/bin/env tsx
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { readSourceText } from "../lib/ts-ast.mts";
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildStaticContentSecurityPolicy } from "@shared/lib/site-csp";
 
@@ -11,16 +13,6 @@ const MANAGED_CSP_BY_SECTION = new Map([
   ["/pharoswatchbot/app", buildStaticContentSecurityPolicy({ telegramMiniApp: true })],
   ["/pharoswatchbot/app/*", buildStaticContentSecurityPolicy({ telegramMiniApp: true })],
 ]);
-
-function parseArgs(argv: string[]): { write: boolean } {
-  const allowed = new Set(["--write"]);
-  for (const arg of argv) {
-    if (!allowed.has(arg)) {
-      throw new Error(`Unknown argument: ${arg}`);
-    }
-  }
-  return { write: argv.includes("--write") };
-}
 
 function replaceManagedCspLines(contents: string): { next: string; errors: string[]; changed: boolean } {
   const lines = contents.split("\n");
@@ -68,11 +60,12 @@ function replaceManagedCspLines(contents: string): { next: string; errors: strin
 }
 
 export function runSiteCspSyncCheck(argv = process.argv.slice(2)): void {
-  const { write } = parseArgs(argv);
-  const contents = readFileSync(HEADERS_PATH, "utf8");
+  const { values } = parseStrictCliArgs(argv, { options: { write: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-site-csp-sync.ts [--write]")) return;
+  const contents = readSourceText(HEADERS_PATH);
   let result = replaceManagedCspLines(contents);
 
-  if (write && result.changed) {
+  if (values.write && result.changed) {
     writeFileSync(HEADERS_PATH, result.next);
     console.log("Updated public/_headers CSP lines from shared site-csp policy.");
     result = replaceManagedCspLines(result.next);
@@ -93,4 +86,4 @@ export function runSiteCspSyncCheck(argv = process.argv.slice(2)): void {
   console.log("Site CSP/static header sync check passed.");
 }
 
-runSiteCspSyncCheck();
+runDirectCli(import.meta.url, () => runSiteCspSyncCheck());
