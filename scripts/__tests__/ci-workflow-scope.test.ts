@@ -1,7 +1,15 @@
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
+import { CRON_SLOT_EXECUTIONS_RETENTION_SEC } from "@shared/lib/retention-policy";
+import { getScheduledLaneLivenessThresholds } from "@shared/lib/status-thresholds";
+import { reviewVerdict } from "../ci/cross-model-review-gate";
+import { checkCronLiveness } from "../ci/check-cron-liveness";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
+import { collectNightlyTestFiles } from "../lib/nightly-test-tier.mts";
+import { reconcileRedIssue, redIssuePlan } from "../ci/upsert-red-issue.ts";
 import { criticalCoverageShards } from "../lib/critical-test-files.mts";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
@@ -37,7 +45,6 @@ const pagesSteps = () => pagesWorkflow().jobs["pages-release"].steps as Workflow
 const deployWorkflow = () => readWorkflow("deploy-cloudflare.yml");
 const workerDeploySteps = () => deployWorkflow().jobs["deploy-worker"].steps as WorkflowStep[];
 const prepareWorkflow = () => readWorkflow("pages-prepare.yml");
-const mechanismWorkflow = () => readWorkflow("protocol-api-mechanism-refresh.yml");
 const workspaceAction = "$/.github/actions/setup-workspace";
 const localWorkspaceAction = "./.github/actions/setup-workspace";
 const onMain = "${{ github.ref == 'refs/heads/main' }}";
@@ -52,10 +59,21 @@ const measurementsKeys = ["CLOUDFLARE_ACCOUNT_ID", "R2_MEASUREMENTS_ACCESS_KEY_I
 const secretRef = (name: string) => `\${{ secrets.${name} }}`;
 
 describe("CI workflow scope", () => {
+  it("requires explicit cross-provider approval only under enforcement", () => {
+    const check = (body: string, enforce = true) => reviewVerdict([".github/actions/x/action.yml"], { body, enforce }).status;
+    expect(check("- Cross-model review: claude-opus-4 (author: gpt-6) — APPROVE_WITH_FIXES")).toBe("verified");
+    const line = "Cross-Model-Review: carbon (author: sol)";
+    expect(check(line + " -> PASS")).toBe("verified");
+    for (const body of [line, line + " -> REQUEST_CHANGES", line.replace("sol", "gemini-3") + " -> APPROVE"]) {
+      expect(check(body)).toBe("failed");
+      expect(check(body, false)).toBe("advisory");
+    }
+  });
+
   it.each([
     ["weekly-validation", "ci-report"], ["agent-maintenance-candidates", null],
     ["curation-expiry-sweep", null], ["ddr-curation-watch", null], ["ops-followups", null],
-    ["post-deploy-first-execution", null],
+    ["post-deploy-first-execution", null], ["scenario-verification", null],
   ])("serializes %s issue publication without cancellation", (name, job) => {
     const workflow = readWorkflow(`${name}.yml`);
     expect((job ? workflow.jobs[job] : workflow).concurrency).toEqual({ group: `${name}-publication`, "cancel-in-progress": false });
@@ -85,12 +103,13 @@ describe("CI workflow scope", () => {
     expect(steps[gate].env).toEqual({
       DOCS_ONLY: "${{ steps.classify.outputs.docs_only }}",
       GIT_OPTIONAL_LOCKS: "0",
-      PR_BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-      TEST_BUDGET_OVERRIDE: "${{ contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}",
-      NEW_ASSET_GATE_OVERRIDE: "${{ contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}",
+      PR_BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}",
+      TEST_BUDGET_OVERRIDE: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}",
+      NEW_ASSET_GATE_OVERRIDE: "${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}",
     });
     expect(steps[gate].run?.match(/--override/g)).toHaveLength(2);
     for (const frag of [
+      'if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then',
       'if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi',
       'if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi',
       'echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"',
@@ -138,8 +157,7 @@ describe("CI workflow scope", () => {
     const shards = jobs["critical-coverage"], merge = jobs["all-critical-ratchet"];
     expect(shards.strategy).toEqual({ "fail-fast": false, matrix: { shard: criticalCoverageShards().map(({ id }) => Number(id)) } });
     expect(merge.needs).toBe("critical-coverage");
-    expect(jobs["weekly-red"].env?.CRITICAL_COVERAGE_RESULT).toBe("${{ needs.critical-coverage.result }}");
-    expect(jobs["weekly-red"].steps?.[0].run).toContain('critical-coverage:${CRITICAL_COVERAGE_RESULT}');
+    expect(jobs["weekly-red"].needs).toContain("critical-coverage");
     for (const job of [shards, merge]) {
       const steps = job.steps!;
       expect(job.env?.CRITICAL_COVERAGE_RATCHET_ALL).toBe("1");
@@ -232,6 +250,11 @@ describe("CI workflow scope", () => {
       "--outputFile=.tmp/vitest-shard-${{ matrix.shard }}.json",
       "--reporter=./scripts/test/vitest-file-timings-reporter.mts",
     ]) expect(shardRun?.run).toContain(frag);
+    // Every PR-excluded file has an executable project. No nightly shard
+    // filters files, projects or tags, including case-level nightly tags.
+    assertExecutableTestFiles(collectNightlyTestFiles());
+    expect(shardRun?.run).not.toMatch(/--(?:tagsFilter|exclude|project|testNamePattern|changed)\b/);
+    expect(readRepoFile("scripts/maintenance/run-all-tests.ts")).toContain('createLocalVitestCommand(["run", ...process.argv.slice(2)])');
     expect(shardRun?.env).toEqual({ PHAROS_VITEST_FILE_TIMINGS: ".tmp/vitest-file-timings-${{ matrix.shard }}.json" });
   });
 
@@ -309,7 +332,7 @@ describe("CI workflow scope", () => {
   });
 
   it("adopts a title-matched tracking issue only when the bot opened it", () => {
-    for (const name of ["post-deploy-first-execution", "cron-liveness", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+    for (const name of ["scenario-verification", "post-deploy-first-execution", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
       const lookups = readRepoFile(`.github/workflows/${name}.yml`).split("\n").filter((line) => line.includes(".title == "));
       expect(lookups.length, name).toBeGreaterThan(0);
       for (const line of lookups) expect(line, name).toMatch(/\.user\.login == "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
@@ -435,7 +458,7 @@ describe("CI workflow scope", () => {
         expect(checkout).toBeLessThan(setup);
       }
     }
-    expect(jobs).toEqual(["plan", "post-deploy-acceptance", "pages-release", "secrets", "pages-artifact", "gitleaks", "ci-report", "test-timings"]);
+    expect(jobs).toEqual(["plan", "post-deploy-acceptance", "pages-release", "secrets", "pages-artifact", "pr-gate", "gitleaks", "ci-report", "weekly-red", "test-timings", "nightly-red"]);
   });
 
   it("rejects absent bulk credentials before running release generators", () => {
@@ -554,7 +577,9 @@ describe("CI workflow scope", () => {
     const upload = steps.findIndex((step) => step.run?.includes("generate-worker-stablecoin-catalog.ts --upload"));
     expect(upload).toBeGreaterThan(packageStep);
     expect(migrations[0]).toBeGreaterThan(upload);
-    expect(heavyDeploy).toBeGreaterThan(migrations[0]);
+    const parity = stepIndex(steps, "Verify post-apply D1 schema");
+    expect(parity).toBeGreaterThan(migrations[0]);
+    expect(heavyDeploy).toBeGreaterThan(parity);
     expect(heavyVerify).toBeGreaterThan(heavyDeploy);
     expect(publicDeploy).toBeGreaterThan(heavyVerify);
     expect(publicVerify).toBeGreaterThan(publicDeploy);
@@ -588,10 +613,13 @@ describe("CI workflow scope", () => {
       ["plan", "deploy-worker", "pages-release"], undefined, { contents: "read" }, undefined, "${{ always() }}",
     ]);
     expect(acceptance?.run).toContain("scripts/ci/run-post-deploy-acceptance.ts");
+    const probes = workflow.jobs["worker-canaries"].steps;
+    expect(namedStep(probes, "Check ops canary")?.env?.SMOKE_OPS_SCOPE).toBe("canary");
+    expect(namedStep(probes, "Check authenticated site-api")?.run).toContain("apiFetchHeaders");
     const kick = workflow.jobs["first-execution-kick"];
     expect([kick.needs, kick.if, kick.permissions, kick.steps?.map((step) => step.run)]).toEqual([
       ["deploy-worker"], "${{ always() && needs.deploy-worker.result == 'success' }}", { actions: "write" },
-      ["gh workflow run post-deploy-first-execution.yml --ref main"],
+      ['gh workflow run post-deploy-first-execution.yml --ref main -f deploy_sha="$GITHUB_SHA"'],
     ]);
     expect(workflow.jobs["deploy-worker"].outputs).toEqual({
       worker_version: "${{ steps.verify-worker-deployment.outputs.worker_version }}",
@@ -654,11 +682,13 @@ describe("CI workflow scope", () => {
     expect(steps.indexOf(stepById(steps, "registry")!)).toBeLessThan(steps.indexOf(sentinels));
     expect(renewals.run).toContain("--days 14 --by-week");
     expect(calendar.run).toContain('--horizon "$RENEWAL_HORIZON" --by-week');
-    expect(calendar.env?.RENEWAL_HORIZON).toBe("2027-01-19");
+    expect(calendar.env?.RENEWAL_HORIZON).toBe("${{ inputs.renewal_horizon }}");
+    expect(calendar.run).toContain("date -u -d '+45 days' +%F");
     expect(steps.indexOf(sentinels)).toBeLessThan(steps.indexOf(renewals));
     expect(steps.indexOf(renewals)).toBeLessThan(steps.indexOf(calendar));
     for (const step of [sentinels, renewals, calendar]) expect(step["timeout-minutes"]).toBe(10);
-    expect(stepById(steps, "snapshots")!.with?.path).toBe("agents/sweep/");
+    expect(steps.filter((s) => s.uses?.startsWith("actions/upload-artifact@")).map((s) => s.with?.name))
+      .toEqual(["curation-queues", "curation-replay-raw"]);
   });
 
   it("rolls the validation archive with a retry slot, dry-run dispatch and step-scoped secrets", () => {
@@ -680,7 +710,7 @@ describe("CI workflow scope", () => {
         if (local < 0) continue;
         localJobs++;
         expect(`${name}:${id}`).toMatch(/^pull-request-checks\.yml:/);
-        expect(Object.keys(workflow.on)).toEqual(["pull_request"]);
+        expect(Object.keys(workflow.on)).toEqual(["pull_request", "merge_group"]);
         const checkout = actionIndex(steps, "actions/checkout@");
         expect(checkout, id).toBeGreaterThanOrEqual(0);
         expect(checkout, id).toBeLessThan(local);
@@ -755,20 +785,17 @@ describe("CI workflow scope", () => {
     expect([prepareSteps[acquire]["timeout-minutes"], prepareSteps[acquire]["continue-on-error"], prepareSteps[acquire].if]).toEqual([2, true, undefined]);
 
     const nightly = nightlyWorkflow() as Workflow;
-    const red = nightly.jobs["nightly-red"];
-    expect(red.permissions).toEqual({ contents: "read", issues: "write" });
-    expect(red.if).toContain("refs/heads/main");
-    expect(red.steps?.every((step) => step.uses === undefined)).toBe(true);
-    // weekly-red needs every blocking weekly leaf, never advisory node26-proof or dependent-free ci-report.
-    const weekly = weeklyWorkflow() as Workflow;
-    const weeklyRed = weekly.jobs["weekly-red"];
-    expect([weeklyRed.permissions, weeklyRed.if, weeklyRed.needs]).toEqual([{ actions: "read", contents: "read", issues: "write" },
-      "${{ always() && github.ref == 'refs/heads/main' }}", Object.keys(weekly.jobs).filter((job) => !["node26-proof", "ci-report", "weekly-red"].includes(job))]);
-    expect(weeklyRed.steps?.every((step) => step.uses === undefined)).toBe(true);
-    // Serialized, bot-owned, and an older run never overrides a newer run's reconciliation.
-    expect((weeklyRed as { concurrency?: unknown }).concurrency).toEqual({ group: "weekly-validation-red-publication", "cancel-in-progress": false });
-    for (const guard of ['.user.login == "github-actions[bot]"', "<!-- weekly-red-run: ${RUN_ID} -->", "recorded > RUN_ID", ".databaseId > ${RUN_ID}", '.status == \\"completed\\"']) {
-      expect(weeklyRed.steps?.[0].run).toContain(guard);
+    for (const lane of ["nightly", "weekly"]) {
+      const { jobs } = lane === "nightly" ? nightly : weeklyWorkflow() as Workflow;
+      const red = jobs[lane + "-red"];
+      expect(red.permissions).toEqual({ actions: "read", contents: "read", issues: "write" });
+      expect(red.if).toBe("${{ always() && github.ref == 'refs/heads/main' }}");
+      expect([...red.needs!].sort()).toEqual(Object.keys(jobs).filter((id) => !["node26-proof", "ci-report", lane + "-red"].includes(id)).sort());
+      expect(red).toMatchObject({ concurrency: { group: lane + "-validation-red-publication", "cancel-in-progress": false } });
+      const writers = red.steps!.filter((step) => step.env?.GH_TOKEN);
+      expect(writers).toHaveLength(1);
+      expect(writers[0].env?.NEEDS_JSON).toBe("${{ toJSON(needs) }}");
+      expect(writers[0].run).toContain(`scripts/ci/upsert-red-issue.ts --lane ${lane} --execute`);
     }
     expect(namedStep(nightly.jobs["test-timings"].steps, "Merge the shard timing reports")?.["continue-on-error"]).toBe(true);
   });
@@ -782,7 +809,6 @@ describe("CI workflow scope", () => {
     expect(job.steps?.some((step) => step.run?.includes("npm run check:test-plan-parity"))).toBe(true);
     const red = nightly.jobs["nightly-red"];
     expect(red.needs).toContain("test-plan-parity");
-    expect(red.env?.TEST_PLAN_PARITY_RESULT).toBe("${{ needs.test-plan-parity.result }}");
   });
 
   it("shards only the isolated worker-shared control and reports both results", () => {
@@ -794,9 +820,11 @@ describe("CI workflow scope", () => {
     ]) {
       const job = jobs[id];
       expect([job.needs, job["timeout-minutes"]]).toEqual([undefined, 30]);
-      expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([`npm test -- --project worker-shared ${args}`]);
+      expect(job.steps?.flatMap((s) => s.run ?? [])).toEqual([
+        ...(id === "worker-shared-stability" ? ["npm run validate:worker-smoke", "npm run validate:worker-heavy-runtime-smoke"] : []),
+        `npm test -- --project worker-shared ${args}`,
+      ]);
       expect(red.needs).toContain(id);
-      expect(red.env?.[id.toUpperCase().replaceAll("-", "_") + "_RESULT"]).toBe(`\${{ needs.${id}.result }}`);
     }
     expect(jobs["worker-shared-stability"].strategy).toBeUndefined();
     expect(jobs["worker-shared-isolated"].strategy).toEqual({ "fail-fast": false, matrix: { shard: [1, 2, 3, 4] } });
@@ -890,94 +918,86 @@ describe("CI workflow scope", () => {
     }
   });
 
-  it("opens the nightly-red issue on the first red run and never closes it on cancellation", () => {
-    const nightly = nightlyWorkflow() as Workflow;
-    const script = namedStep(nightly.jobs["nightly-red"].steps, "Upsert the nightly-red issue")?.run;
-    expect(script).toBeDefined();
-    const root = mkdtempSync(join(tmpdir(), "pharos-nightly-red-"));
-    const log = join(root, "gh.log");
-    const gh = join(root, "gh");
-    writeFileSync(gh, [
-      "#!/usr/bin/env bash",
-      'printf "%s\\n" "$*" >> "$GH_LOG"',
-      'if [[ "$1" == "issue" && "$2" == "list" && -n "${OPEN_ISSUE:-}" ]]; then printf "%s\\n" "$OPEN_ISSUE"; fi',
-      "exit 0",
-      "",
-    ].join("\n"), { mode: 0o755 });
-    const base: NodeJS.ProcessEnv = {
-      ...process.env, PATH: `${root}:${process.env.PATH ?? ""}`, GH_LOG: log, RUNNER_TEMP: root,
-      RUN_URL: "https://example.test/run/1", FULL_STATIC_RESULT: "success", FULL_TESTS_RESULT: "success",
-      SAFETY_MAP_RENDER_RESULT: "success", V9_RESOURCE_RESULT: "success", V9_MONOTONICITY_RESULT: "success", LIGHTHOUSE_RESULT: "success",
-      WEB_VITALS_RESULT: "skipped", TEST_TIMINGS_RESULT: "success", TEST_PLAN_PARITY_RESULT: "success",
-      WORKER_SHARED_STABILITY_RESULT: "success", WORKER_SHARED_ISOLATED_RESULT: "success",
+  it.each(["nightly", "weekly"] as const)("reconciles only current, complete %s results on bot-owned issues", (lane) => {
+    const run = (result: string, tracker = "", newer = "0") => {
+      const calls: string[] = [];
+      const plan = redIssuePlan(lane, "https://github.com/example/repo/actions/runs/12", { tests: { result } }, "Error: first");
+      expect(plan.body).toContain(`<!-- pharos-red-lane:${lane} -->`);
+      reconcileRedIssue(plan, (...args) => {
+        calls.push(args.join(" "));
+        if (args[0] === "api") {
+          expect(args).toContain("--paginate");
+          expect(args.at(-1)).toContain('.user.login == "github-actions[bot]"');
+          return tracker;
+        }
+        return newer;
+      });
+      return calls.filter((call) => /^(issue|label) /.test(call)).join("\n");
     };
-    const run = (overrides: Partial<NodeJS.ProcessEnv>): string => {
-      writeFileSync(log, "");
-      const result = spawnSync("bash", ["-c", script!], { env: { ...base, ...overrides }, encoding: "utf8" });
-      expect(result.status, result.stderr).toBe(0);
-      return readFileSync(log, "utf8");
-    };
-    try {
-      expect(run({ WORKER_SHARED_ISOLATED_RESULT: "failure" })).toContain("issue create");
-      const red = run({ FULL_TESTS_RESULT: "failure" });
-      expect(red).toContain("issue create --title Nightly validation is red");
-      expect(red).not.toContain("issue close");
-      const cancelled = run({ FULL_TESTS_RESULT: "cancelled", OPEN_ISSUE: "7" });
-      for (const fragment of [
-        "issue close",
-        "issue create",
-        "issue comment",
-        "label create",
-      ]) expect(cancelled).not.toContain(fragment);
-      const green = run({ OPEN_ISSUE: "7" });
-      expect(green).toContain("issue close 7");
-      expect(green).not.toContain("issue create");
-      // Any non-success/skipped leaf (e.g. a tool failure) keeps it open.
-      const failed = run({ OPEN_ISSUE: "7", SAFETY_MAP_RENDER_RESULT: "failure" });
-      expect(failed).toContain("issue comment 7");
-      expect(failed).not.toContain("issue close");
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    expect(run("failure")).toMatch(/issue create[\s\S]*tests[\s\S]*Error: first/);
+    expect(run("failure", "7\topen\t11")).toContain("issue comment 7");
+    expect(run("success", "7\topen\t11")).toContain("issue close 7");
+    expect(run("cancelled", "7\topen\t11")).toBe("");
+    expect(run("failure", "7\tclosed\t13")).toBe("");
+    expect(run("success", "7\topen\t10", "1")).toBe("");
+    expect(() => run("missing")).toThrow(/Invalid outcome/);
   });
 
-  it("scans ops:followup, ops:calendar, and ops:upstream-wait in ops-followups with dedup", () => {
+  it("deduplicates reminders per due date, flags invalid dates and summarizes overdue decisions", () => {
     const workflow = readWorkflow("ops-followups.yml") as Workflow;
     expect(workflow.permissions).toEqual({ issues: "write" });
-    const step = workflow.jobs.remind.steps?.[0];
-    for (const fragment of [
-      "ops:followup ops:calendar ops:upstream-wait",
-      "unique_by(.number)",
-      "<!-- ops-followup-overdue -->",
-    ]) expect(step?.run).toContain(fragment);
     const root = mkdtempSync(join(tmpdir(), "pharos-ops-followups-"));
-    const log = join(root, "gh.log"), gh = join(root, "gh");
+    const log = join(root, "gh.log"), summary = join(root, "summary");
     const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-    writeFileSync(join(root, "fixtures.json"), JSON.stringify({
-      "ops:followup": [
-        { number: 11, body: "Due: 2020-01-01\nCheck: dual", comments: [] },
-        { number: 12, body: "Due: 2020-01-01", comments: [{ body: "<!-- ops-followup-overdue -->", createdAt: now }] },
-      ],
-      "ops:calendar": [
-        { number: 11, body: "Due: 2020-01-01\nCheck: dual", comments: [] },
-        { number: 13, body: "Due: 2099-01-01", comments: [] },
-      ],
-      "ops:upstream-wait": [{ number: 14, body: "Due: 2020-01-02", comments: [] }],
+    const issue = (number: number, body: string | null, ...labels: string[]) => ({
+      number, body, labels: labels.map((name) => ({ name })), comments: 1, created_at: "2020-01-01T00:00:00Z",
+    });
+    const comment = (marker: string, created_at = now) => ({
+      body: `<!-- ops-followup-reminder:${marker} -->`, created_at, user: { login: "github-actions[bot]" },
+    });
+    const pages = [[
+      issue(11, "Due: 2020-01-02\r\nCheck: dual", "ops:followup", "ops:calendar"),
+      issue(12, "Due: 2020-01-01", "ops:calendar"),
+      issue(13, "Due: 2099-01-01", "ops:upstream-wait"),
+      issue(14, "Due: 2020-01-01", "ops:upstream-wait"),
+    ], [
+      issue(15, null, "ops:followup"),
+      issue(16, "Due: 2026-02-29", "ops:calendar"),
+      issue(17, "Due: 2020-01-01 trailing", "ops:upstream-wait"),
+      issue(18, "", "ops:decision"),
+      { ...issue(19, "", "ops:decision"), created_at: now },
+      { ...issue(20, null, "ops:followup"), pull_request: {} },
+    ]];
+    writeFileSync(join(root, "comments"), JSON.stringify({
+      11: [comment("due=2020-01-01")], 12: [comment("due=2020-01-01")],
+      14: [comment("due=2020-01-01", "2020-01-01T00:00:00Z")], 15: [comment("missing-due")],
     }));
-    writeFileSync(gh, [
+    writeFileSync(join(root, "gh"), [
       "#!/usr/bin/env bash",
-      'if [[ "$1" == "issue" && "$2" == "list" ]]; then jq -c --arg l "$4" \'.[$l] // []\' "$FIXTURES"; exit 0; fi',
-      'printf "%s\\n" "$*" >> "$GH_LOG"',
+      'if [[ "$1" == api && "$4" =~ issues/([0-9]+)/comments ]]; then jq --arg n "${BASH_REMATCH[1]}" \'[.[$n] // []]\' comments',
+      'elif [[ "$1" == api ]]; then cat issues',
+      'else printf "%s\\n" "$*" >> gh.log; fi',
       "",
     ].join("\n"), { mode: 0o755 });
     try {
-      const result = spawnSync("bash", ["-c", step!.run!], {
-        env: { ...process.env, PATH: `${root}:${process.env.PATH ?? ""}`, GH_LOG: log, FIXTURES: join(root, "fixtures.json") },
-        encoding: "utf8",
+      const run = () => spawnSync("bash", ["-c", workflow.jobs.remind.steps![0].run!], {
+        cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${root}:${process.env.PATH}`, GH_REPO: "example/pharos",
+          GITHUB_SERVER_URL: "https://github.com", GITHUB_STEP_SUMMARY: summary },
       });
-      expect(result.status, result.stderr).toBe(0);
-      const commented = readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("issue comment "));
-      expect(commented.map((l) => l.split(" ")[2])).toEqual(["11", "14"]);
+      writeFileSync(join(root, "issues"), JSON.stringify(pages));
+      const result = run();
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stdout).toContain("::error::");
+      const comments = readFileSync(log, "utf8");
+      expect([...comments.matchAll(/^issue comment (\d+)/gm)].map((m) => m[1])).toEqual(["11", "14", "16", "17"]);
+      expect(comments).toContain("<!-- ops-followup-reminder:due=2020-01-02 -->");
+      expect(comments).toContain("Due: YYYY-MM-DD");
+      const report = readFileSync(summary, "utf8");
+      expect(report).toMatch(/decisions older than 2 days.*#18/);
+      expect(report).toMatch(/invalid standalone.*#15.*#16.*#17/);
+      expect(report).not.toMatch(/#19|#20/);
+      writeFileSync(join(root, "issues"), JSON.stringify([pages[0]]));
+      expect(run().status).toBe(0);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -989,7 +1009,7 @@ it("snapshots trusted base code and policy before PR checkout and scans both mod
   const workflow = prWorkflow();
   const steps = workflow.jobs.secrets.steps;
   const checkouts = steps.filter((step: { uses?: string }) => step.uses?.startsWith("actions/checkout@"));
-  expect(checkouts[0].with.ref).toBe("${{ github.event.pull_request.base.sha }}");
+  expect(checkouts[0].with.ref).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
   const snapshot = steps.findIndex((step: { run?: string }) => step.run?.includes('--snapshot-trusted="$RUNNER_TEMP/trusted-gitleaks"'));
   const scanner = steps.findIndex((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree --policy-root='));
   expect(snapshot).toBeGreaterThan(steps.indexOf(checkouts[0]));
@@ -999,7 +1019,7 @@ it("snapshots trusted base code and policy before PR checkout and scans both mod
   // The trusted snapshot checkout is shallow; the range scan must restore full history.
   expect(steps[scanner].run).toContain("git fetch --no-tags --unshallow origin");
   expect(steps[scanner].run).toContain('git cat-file -e "${GITLEAKS_BASE_REF}^{commit}"');
-  expect(steps[scanner].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha }}");
+  expect(steps[scanner].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
 });
 
 it("scans PR merge-resolution lines for the full PR range including historical merges", () => {
@@ -1008,80 +1028,27 @@ it("scans PR merge-resolution lines for the full PR range including historical m
   const trustedScans = steps.filter((step: { run?: string }) => step.run?.includes('run-gitleaks.ts" --range --tree'));
   expect(trustedScans).toHaveLength(1);
   const tree = steps.indexOf(trustedScans[0]);
-  expect(steps[tree].env.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha }}");
-  expect(steps[tree].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha }}");
+  expect(steps[tree].env.GITLEAKS_BASE_REF).toBe("${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}");
+  expect(steps[tree].env.GITLEAKS_HEAD_REF).toBe("${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}");
   expect(steps[tree].run).toContain('--policy-root="$RUNNER_TEMP/trusted-gitleaks"');
   const candidate = steps.find((step: { run?: string }) => step.run?.includes("--candidate-policy"));
   expect(candidate.run).toContain('--trusted-root="$RUNNER_TEMP/trusted-gitleaks"');
   expect(steps.indexOf(candidate)).toBeGreaterThan(tree);
 });
 
-it("admits hosted protocol mechanism refresh only for explicit Falcon dispatches on main", () => {
-  const workflow = mechanismWorkflow();
-  expect(workflow.on).toEqual({ workflow_dispatch: { inputs: { asset: {
-    description: "Protocol API asset to capture", required: true, type: "choice", options: ["usdf-falcon"],
-  } } } });
-  expect(workflow.jobs.refresh.if).toBe(onMain);
-  expect(workflow.jobs.refresh["runs-on"]).toBe("ubuntu-latest");
-  expect(workflow.jobs.refresh.strategy.matrix).toEqual({ asset: ["${{ inputs.asset }}"] });
-  expect(workflow.jobs.refresh.steps[0].uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
-  expect(workflow.jobs.refresh.steps[0].with["persist-credentials"]).toBe(false);
-  expect(workflow.jobs.refresh.steps.some(
-    (step: { uses?: string }) => step.uses === workspaceAction,
-  )).toBe(true);
-});
-
-it("runs the mechanism-refresh verifier only from a trusted snapshot inside the token step", () => {
-  const workflow = mechanismWorkflow();
-  const steps = workflow.jobs.refresh.steps as Array<{ name?: string; env?: Record<string, string>; run?: string }>;
-  const tokenStep = steps.find((step) => step.env?.GH_TOKEN?.includes("MECHANISM_REFRESH_GITHUB_TOKEN"));
-  expect(tokenStep).toBeDefined();
-  const run = tokenStep!.run!;
-  const snapshot = run.indexOf("node_modules/.bin/esbuild scripts/ci/verify-mechanism-refresh-diff.ts");
-  const prepareBranch = run.indexOf("--stage prepare-branch");
-  expect(snapshot).toBeGreaterThanOrEqual(0);
-  expect(snapshot).toBeLessThan(prepareBranch);
-  expect(run).toContain("--bundle --platform=node --format=esm --external:playwright");
-  for (const line of run.split("\n")) {
-    if (!line.includes("verify-mechanism-refresh-diff.ts") || line.includes("esbuild ")) continue;
-    expect(line).toContain("$TRUSTED_VERIFIER/");
-  }
-  expect(run).toContain('--outfile="$TRUSTED_VERIFIER/scripts/ci/verify-mechanism-refresh-diff.ts"');
-});
-
-it("scopes protocol archive read credentials to trusted capture and strict replay only", () => {
-  const workflow = mechanismWorkflow();
-  const steps = workflow.jobs.refresh.steps as Array<{ name?: string; env?: Record<string, string> }>;
-  expect(workflow.jobs.refresh.env).toBeUndefined();
-  const archiveSteps = steps.filter((step) => step.env?.R2_MEASUREMENTS_ACCESS_KEY_ID !== undefined);
-  expect(archiveSteps.map((step) => step.name)).toEqual([
-    "Capture protocol API mechanism evidence", "Replay all protocol API evidence",
-  ]);
-  for (const step of archiveSteps) {
-    for (const key of measurementsKeys) expect(step.env?.[key]).toBe(secretRef(key));
-    expect(step.env?.GH_TOKEN).toBeUndefined();
-  }
-});
-
 describe("external scheduler delivery monitor", () => {
   const makeLiveness = (now: number, overrides: Record<string, unknown> = {}) => ({
-    status: "healthy", observedAt: now, lastAnyStartedAt: now - 30, lastFiveMinuteStartedAt: now - 30,
+    status: "healthy", unavailableReason: null, observedAt: now, lastAnyStartedAt: now - 30, lastFiveMinuteStartedAt: now - 30,
     ageSeconds: 30, warningAfterSec: 600, staleAfterSec: 1200,
     lanes: ["fiveMinuteReserveRecovery", "fiveMinuteTelegramAlerts", "digestTriggerPoll"].map((scheduleKey) => ({ scheduleKey, lastStartedAt: now - 30 })),
     heavy: { status: "healthy", scheduleKey: ["v9", "SupplyAttributionOffset"].join(""), lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, unavailableReason: null },
-    expectedLanes: ["statusSelfCheckOffset", "daily0300Utc"].map((scheduleKey) => ({
-      scheduleKey, lastStartedAt: now - 30, ageSeconds: 30,
-      warningAfterSec: scheduleKey === "statusSelfCheckOffset" ? 1800 : 172_800,
-      staleAfterSec: scheduleKey === "statusSelfCheckOffset" ? 2700 : 259_200,
+    expectedLanes: Object.entries(CRON_SCHEDULE_CADENCES).map(([scheduleKey, { intervalSec }]) => ({
+      scheduleKey, lastStartedAt: now - 30, ageSeconds: 30, ...getScheduledLaneLivenessThresholds(intervalSec),
       status: "healthy", unavailableReason: null,
-    })),
+    })).filter(l => l.staleAfterSec <= CRON_SLOT_EXECUTIONS_RETENTION_SEC),
     ...overrides,
   });
-  const healthyLane = (now: number) => ({ scheduleKey: "statusSelfCheckOffset", lastStartedAt: now - 30, ageSeconds: 30, warningAfterSec: 1800, staleAfterSec: 2700, status: "healthy", unavailableReason: null });
   function runMonitor(overrides: Record<string, unknown> = {}) {
-    const workflow = readWorkflow("cron-liveness.yml");
-    const run = workflow.jobs.delivery.steps.find((step: { id?: string }) => step.id === "health").run as string;
-    const script = run.split("<<'NODE'\n")[1].split("\nNODE")[0];
     const now = Math.floor(Date.now() / 1000);
     const health = {
       status: "healthy", timestamp: now, warnings: [],
@@ -1093,9 +1060,13 @@ describe("external scheduler delivery monitor", () => {
       },
       ...overrides,
     };
-    return spawnSync(process.execPath, ["-e",
-      `require('node:fs').readFileSync = () => process.argv[1];\n${script}`, JSON.stringify(health)], { encoding: "utf8" });
+    const result = checkCronLiveness(health, now);
+    return { status: result.ok ? 0 : 1, stdout: result.warnings.join(" ") };
   }
+  it("rejects malformed health without echoing provider details", () => {
+    expect(checkCronLiveness({ status: "healthy", schedulerLiveness: "private" }))
+      .toEqual({ ok: false, errors: ["Scheduler health schema invalid"], warnings: [] });
+  });
   it("accepts healthy delivery from both roles", () => {
     expect(runMonitor().status).toBe(0);
   });
@@ -1104,27 +1075,22 @@ describe("external scheduler delivery monitor", () => {
       expect(runMonitor({ warnings: [warning] }).status).toBe(1);
     },
   );
-  it.each(["degraded", "stale", "unavailable"])("fails on a non-healthy heavy status (%s)", (status) => {
-    const now = Math.floor(Date.now() / 1000);
-    expect(runMonitor({ schedulerLiveness: makeLiveness(now, {
-      lastAnyStartedAt: undefined, lastFiveMinuteStartedAt: undefined, ageSeconds: undefined,
-      heavy: { status, scheduleKey: ["v9", "SupplyAttributionOffset"].join(""), warningAfterSec: 1800, staleAfterSec: 2700 },
-      expectedLanes: [healthyLane(now)],
-    }) }).status).toBe(1);
-  });
-  it("fails on an aged registry lane or a stale operator channel", () => {
-    const now = Math.floor(Date.now() / 1000);
-    expect(runMonitor({ schedulerLiveness: makeLiveness(now, { expectedLanes: [healthyLane(now), { scheduleKey: "daily0300Utc", lastStartedAt: now - 259_201, ageSeconds: 259_201, warningAfterSec: 172_800, staleAfterSec: 259_200, status: "stale", unavailableReason: null }] }) }).status).toBe(1);
-    expect(runMonitor({ operatorAlerts: { status: "stale", operatorConfigured: false, lastDeliveredAt: null, pendingSince: now - 86_401, pendingAgeSec: 86_401, maxPendingSec: 86_400, pendingProducers: ["freshness"], reason: "operator-alert-delivery-pending", unavailableReason: null } }).status).toBe(1);
+  it("rejects missing clocks, partial registries, invalid Heavy evidence and stale lanes", () => {
+    const s = makeLiveness(Math.floor(Date.now() / 1000));
+    for (const patch of [
+      { lanes: s.lanes.map(l => ({ ...l, lastStartedAt: null })) }, { expectedLanes: s.expectedLanes.slice(1) },
+      { heavy: { ...s.heavy, scheduleKey: "quarterHourly" } },
+      ...["degraded", "stale", "unavailable"].map(status => ({ heavy: { ...s.heavy, status } })),
+      { expectedLanes: s.expectedLanes.map(l => ({ ...l, ageSeconds: l.staleAfterSec + 1 })) },
+    ]) expect(runMonitor({ schedulerLiveness: { ...s, ...patch } }).status).toBe(1);
+    expect(runMonitor({ operatorAlerts: { status: "stale", operatorConfigured: false, lastDeliveredAt: null, pendingSince: s.observedAt - 86_401, pendingAgeSec: 86_401, maxPendingSec: 86_400, pendingProducers: ["freshness"], reason: "operator-alert-delivery-pending", unavailableReason: null } }).status).toBe(1);
   });
   it("warns on a degraded lane inside its stale budget instead of opening an incident", () => {
     const now = Math.floor(Date.now() / 1000);
-    const result = runMonitor({ schedulerLiveness: makeLiveness(now, {
-      expectedLanes: [
-        healthyLane(now),
-        { scheduleKey: "fiveMinuteTelegramAlerts", lastStartedAt: now - 601, ageSeconds: 601, warningAfterSec: 600, staleAfterSec: 900, status: "degraded", unavailableReason: null },
-      ],
-    }) });
+    const s = makeLiveness(now);
+    Object.assign(s.expectedLanes.find(l => l.scheduleKey === "statusSelfCheckOffset")!,
+      { lastStartedAt: now - 1801, ageSeconds: 1801, status: "degraded" });
+    const result = runMonitor({ schedulerLiveness: s });
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Scheduled lane delivery degraded");
   });
@@ -1136,9 +1102,13 @@ describe("external scheduler delivery monitor", () => {
   it("closes the delivery incident on a passing run", () => {
     const workflow = readWorkflow("cron-liveness.yml");
     const steps = workflow.jobs.delivery.steps as WorkflowStep[];
-    const close = namedStep(steps, "Close recovered delivery incident");
-    expect(close?.if).toBe("steps.health.outcome == 'success'");
-    expect(close?.run).toContain("gh issue close");
+    expect(stepById(steps, "workspace")?.["continue-on-error"]).toBeUndefined();
+    expect(stepById(steps, "health")?.run).toContain("check-cron-liveness.ts --execute");
+    const action = "$/.github/actions/upsert-incident-issue";
+    expect(actionStep(steps, action)?.with?.outcome).toContain("steps.health.outcome");
+    expect(actionStep(readWorkflow("production-canaries.yml").jobs.incident.steps, action)).toBeDefined();
+    const source = readRepoFile(action.slice(2) + "/action.yml");
+    for (const expected of ["github-actions[bot]", "gh issue close", "pharos-incident:", "lookup", "Runbook"]) expect(source).toContain(expected);
   });
 });
 
@@ -1165,7 +1135,7 @@ describe("Cloudflare deployment credential scope", () => {
   it.each([
     ["deploy-worker", "deploy-cloudflare.yml", [
       "Run read-only Worker preflights before D1 mutation", upload, "Apply production D1 migrations",
-      "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker",
+      "Verify post-apply D1 schema", "Deploy heavy Worker", "Verify active heavy Worker deployment", "Deploy public Worker",
       "Verify active public Worker deployment", "Record verified Worker activation markers",
     ]],
     ["pages-release", "pages-release.yml", ["Publish immutable preview objects before Pages activation", "Deploy Pages", "Resolve active Pages deployment"]],
@@ -1209,8 +1179,8 @@ describe("Cloudflare deployment credential scope", () => {
     expect(steps.filter((s) => s.env?.GH_TOKEN !== undefined).map((s) => s.id)).toEqual(["open-issue", "issue"]);
     expect(steps.filter((s) => s.env?.PHAROS_API_KEY !== undefined).map((s) => s.id)).toEqual(["stablecoins"]);
     expect(stepById(steps, "evaluate")?.env).toBeUndefined();
-    expect(JSON.stringify(steps)).not.toMatch(/npm ci|setup-workspace|--import tsx/);
-    for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("--import ./scripts/lib/first-execution-imports.mjs");
+    expect(actionStep(steps, "actions/checkout@")?.with?.["fetch-depth"]).toBe(0);
+    for (const id of ["cloudflare", "evaluate"]) expect(stepById(steps, id)?.run).toContain("node --import tsx scripts/ci/check-post-deploy-first-execution.ts");
   });
 
   it("separates Pages build secrets and confines preview S3 credentials to the execution publisher", () => {

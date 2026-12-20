@@ -1,0 +1,66 @@
+name: Failure scenario verification
+
+on:
+  schedule:
+    - cron: "15 6 1 * *"
+  workflow_dispatch:
+
+concurrency: { group: scenario-verification-publication, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+      - name: Read pinned facts and document fingerprints
+        id: verify
+        env:
+          ALCHEMY_API_KEY: ${{ secrets.ALCHEMY_API_KEY }}
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          npm run --silent verify:failure-scenarios -- --json > "$RUNNER_TEMP/report.json"
+      - name: Report drift and unavailable evidence
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          report="$RUNNER_TEMP/report.json"
+          body="$RUNNER_TEMP/notification.md"
+          echo '<!-- scenario-verification -->' > "$body"
+          echo "Review the [monthly verification]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). No approval or record changed." >> "$body"
+          issues=$(gh issue list --state open --search 'in:title "Failure scenario verification" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Failure scenario verification" and .author.login == "app/github-actions" and (.body | contains("<!-- scenario-verification -->"))) | .number')
+          if jq -e '.summary and (.coins | length > 0)' "$report" >/dev/null; then
+            jq '.summary' "$report" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.coins[] as $coin | ($coin.falsifiers[], $coin.figures[], $coin.observations[], $coin.documents[]) |
+              select(.verdict != "holds") | "- \($coin.coinId) (\($coin.reviewStatus)) / \(.id) — \(.verdict)"' "$report" > "$RUNNER_TEMP/findings"
+            if [[ ! -s "$RUNNER_TEMP/findings" && "$OUTCOME" == success ]]; then
+              while IFS= read -r issue; do
+                if [[ -n "$issue" ]]; then
+                  gh issue close "$issue" --reason completed --comment "No drift or unavailable evidence in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+                fi
+              done <<< "$issues"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/findings" >> "$body"
+          else
+            echo "Verification report unavailable. Inspect the failed run." >> "$body"
+          fi
+          cat "$body" >> "$GITHUB_STEP_SUMMARY"
+          issue=${issues%%$'\n'*}
+          if [[ -n "$issue" ]]; then
+            gh issue edit "$issue" --body-file "$body"
+          else
+            gh issue create --title "Failure scenario verification" --body-file "$body"
+          fi
+          [[ "$OUTCOME" == success && -s "$RUNNER_TEMP/findings" ]]

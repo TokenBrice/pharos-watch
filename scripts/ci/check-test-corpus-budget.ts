@@ -13,11 +13,9 @@
  * committing a bigger ceiling. A per-metric raise or a deleted budget file fails
  * unless `--override`. The head file may lower a ceiling freely.
  *
- * The per-metric limit is `max(ceiling, the base tree's own measurement)`, sized
- * from one `git ls-tree -r -l <base>`: a PR that does not grow a metric never
- * fails because main is already over. The nightly `--metrics-only` mode has no
- * PR base and keeps the absolute check against the checked-out file, which is
- * how debt admitted by the label stays visible until the tests are retired.
+ * PR testBytes may grow by MAX_NEW_TEST_BYTES over the frozen base. Other
+ * metrics keep max(ceiling, base measurement). Nightly --metrics-only checks
+ * every absolute ceiling, keeping cumulative growth visible.
  *
  * H3 caps the net test files one PR adds — added minus deleted test paths against
  * the same frozen `PR_BASE_SHA` — so a move or a consolidation is not a new
@@ -25,9 +23,8 @@
  * skipping the cap there must be explicit rather than an empty-diff guess. A
  * missing base without `--metrics-only` is a usage error, never a pass.
  *
- * `test-budget-override` (owner label) admits growth, a ceiling raise and the cap
- * for one run only, and the label is read from the pull request event: apply it
- * before pushing, because GitHub does not re-run checks on `labeled`.
+ * Only the override label with a cross-model reviewed justification waives findings for
+ * one run. Report waived violations alongside the remaining PR allowance.
  *
  * The globs below are the single definition for both the metrics and the cap.
  * Test files mirror the executable-test pattern in `critical-ownership.mts`,
@@ -45,12 +42,17 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { collectGitPaths, splitNullDelimited } from "../lib/changed-files.mts";
 import { CliUsageError, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { declaresNightlyTag, isNightlyTestFile } from "../lib/nightly-test-tier.mts";
+import { readTestTimings } from "../lib/pr-test-plan.mts";
+import { SLOW_TEST_FILE_SECONDS } from "../maintenance/report-ci-weekly.ts";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 export const TEST_CORPUS_BUDGET_PATH = ".ci/test-corpus-budget.json";
 /** One owner-tunable constant (R5): a PR may add at most this many net test files. */
 export const MAX_NEW_TEST_FILES = 2;
+export const MAX_NEW_TEST_BYTES = 10_240;
+const MAX_TEST_DURATION_MS = SLOW_TEST_FILE_SECONDS * 1000;
 export const TEST_BUDGET_OVERRIDE_LABEL = "test-budget-override";
 
 /** Executable test files: the same pattern `critical-ownership.mts` selects with. */
@@ -98,8 +100,8 @@ export type TestCorpusMetrics = Record<TestCorpusMetricKey, number>;
  * Authoring headroom per metric (R5: defined once). `test-corpus:update` writes
  * `min(existing ceiling, current + slack)`, so the ceiling still only moves down
  * while a fix may add its regression case — `docs/testing.md#extending-tests`
- * allows up to 40 test lines — without needing the owner label. Cumulative
- * growth stays bounded by the slack until someone trims and re-seeds.
+ * allows up to 40 test lines — without needing the override label. The PR byte
+ * allowance is independent of this nightly slack.
  */
 export const TEST_CORPUS_SLACK: TestCorpusMetrics = {
   testFiles: 4,
@@ -111,7 +113,7 @@ export const TEST_CORPUS_SLACK: TestCorpusMetrics = {
 
 const METRIC_HINTS: Record<TestCorpusMetricKey, string> = {
   testFiles: "add cases to the owning suite instead of a new file; retire tests this change replaces",
-  testBytes: "trim or retire tests; move corpus-wide cases to the nightly tier",
+  testBytes: "trim or retire tests",
   testSupportFiles: "extend the existing `*.test-support.ts` instead of adding a sibling module",
   testSupportBytes: "trim the support module; extend the existing `*.test-support.ts`",
   fixtureBytes: "shrink the fixture corpus and delete fixtures this change replaces",
@@ -122,8 +124,8 @@ const USAGE = `Usage: npm run check:test-corpus-budget -- [options]
 Anti-creep guard for the test corpus (docs/testing.md#test-corpus-budget).
 
   H2  each metric in ${TEST_CORPUS_BUDGET_PATH} is a ceiling measured over the
-      Git index. A PR is held to the frozen base's ceilings and to
-      max(ceiling, the base tree's own measurement); a per-metric raise or a
+      Git index. PRs may grow testBytes by ${MAX_NEW_TEST_BYTES} bytes over the
+      frozen base. Other metrics use max(ceiling, base size). A raise or a
       deleted budget file fails. \`npm run test-corpus:update\` lowers the
       ceilings to min(current + slack, existing) and never raises one.
   H3  a PR may add at most ${MAX_NEW_TEST_FILES} net test files against its frozen base.
@@ -132,7 +134,9 @@ Options:
       --base=<ref>      Frozen PR base for H3, the base ceilings and the base sizes (default: PR_BASE_SHA, GITHUB_BASE_SHA)
       --head=<ref>      Head under test (default: PR_HEAD_SHA, GITHUB_HEAD_SHA, HEAD)
       --metrics-only    Check H2 only, against the checked-out file; skip H3 (nightly and main runs, which have no PR base)
-      --override        The ${TEST_BUDGET_OVERRIDE_LABEL} owner label is present; admits growth, a ceiling raise and the cap for this run only
+      --timings=<path>  Nightly timings for touched PR tests (default: .ci/test-timings.json, limit ${MAX_TEST_DURATION_MS} ms)
+      --override        ${TEST_BUDGET_OVERRIDE_LABEL} label with cross-model review and a Test-Budget-Justification:
+                        line in TEST_BUDGET_PR_BODY or a non-empty TEST_BUDGET_JUSTIFICATION
       --update          Rewrite the ceilings as min(current + slack, existing); never evaluates H3
   -h, --help            Show this help
 
@@ -170,7 +174,7 @@ const FrozenBudgetSchema = z.object({
 export type FrozenBudgetMetrics = Partial<TestCorpusMetrics>;
 
 export interface TestCorpusFinding {
-  readonly code: "budget" | "ceiling-raise" | "budget-deleted" | "new-test-files";
+  readonly code: "budget" | "ceiling-raise" | "budget-deleted" | "new-test-files" | "slow-test-file";
   readonly detail: string;
 }
 
@@ -305,6 +309,7 @@ export function measureTestCorpus(
 export interface TestFileDelta {
   readonly added: string[];
   readonly removed: string[];
+  readonly modified: string[];
 }
 
 /**
@@ -316,10 +321,10 @@ export function collectNetNewTestFiles({
   base,
   head = "HEAD",
 }: { root?: string; base: string; head?: string }): TestFileDelta {
-  const collect = (diffFilter: "A" | "D") =>
+  const collect = (diffFilter: "A" | "D" | "M") =>
     collectGitPaths({ kind: "range", base, head, noRenames: true, diffFilter }, { cwd: root })
       .filter((file) => classifyTestCorpusPath(file) === "testFiles");
-  return { added: collect("A"), removed: collect("D") };
+  return { added: collect("A"), removed: collect("D"), modified: collect("M") };
 }
 
 function formatMetricLine(metrics: TestCorpusMetrics): string {
@@ -332,7 +337,6 @@ export interface TestCorpusEvaluationInput {
   readonly budget: TestCorpusMetrics;
   /** Null when H3 was not evaluated (`--metrics-only`). */
   readonly addedTestFiles: readonly string[] | null;
-  readonly override: boolean;
   /** PR mode: test files this range deletes, so the cap counts net growth. */
   readonly removedTestFiles?: number;
   /** PR mode: the frozen base tree's own measurement. */
@@ -343,18 +347,16 @@ export interface TestCorpusEvaluationInput {
   readonly budgetDeleted?: boolean;
 }
 
-/** Ceiling raise, growth and cap findings, in that order. An override suppresses all. */
+/** Keep all findings visible, even when waived. */
 export function evaluateTestCorpusBudget({
   metrics,
   budget,
   addedTestFiles,
-  override,
   removedTestFiles = 0,
   baseMetrics,
   baseBudget,
   budgetDeleted = false,
 }: TestCorpusEvaluationInput): TestCorpusFinding[] {
-  if (override) return [];
   const findings: TestCorpusFinding[] = [];
   if (budgetDeleted) {
     findings.push({
@@ -372,13 +374,23 @@ export function evaluateTestCorpusBudget({
       detail:
         `${key}: ceiling raised ${base} → ${budget[key]} (+${budget[key] - base}) against the frozen base. ` +
         "`npm run test-corpus:update` never raises a ceiling; a raise needs the " +
-        `\`${TEST_BUDGET_OVERRIDE_LABEL}\` label or an owner-approved base edit.`,
+        `\`${TEST_BUDGET_OVERRIDE_LABEL}\` label and cross-model review of the Test-Budget-Justification: line.`,
     });
   }
   for (const key of METRIC_KEYS) {
     const current = metrics[key];
     const ceiling = budget[key];
     const base = baseMetrics?.[key];
+    if (key === "testBytes" && base !== undefined) {
+      const growth = current - base;
+      if (growth > MAX_NEW_TEST_BYTES) {
+        findings.push({
+          code: "budget",
+          detail: `testBytes: +${growth} > PR allowance +${MAX_NEW_TEST_BYTES} bytes. ${METRIC_HINTS[key]}.`,
+        });
+      }
+      continue;
+    }
     // A PR that does not grow a metric never fails because main is already over:
     // the frozen base's own size is the floor of its limit.
     const limit = base === undefined ? ceiling : Math.max(ceiling, base);
@@ -401,12 +413,52 @@ export function evaluateTestCorpusBudget({
         detail:
           `${net} net new test files > cap ${MAX_NEW_TEST_FILES} ` +
           `(${addedTestFiles.length} added, ${removedTestFiles} deleted): ${addedTestFiles.join(", ")}. ` +
-          "Add cases to the owning suite; a new file needs the `test-budget-override` label and a " +
-          '"Test justification" section in the PR body.',
+          "Add cases to the owning suite.",
       });
     }
   }
   return findings;
+}
+
+function checkTestDurations(
+  root: string,
+  path: string,
+  delta: TestFileDelta,
+  stdout: TestCorpusWriter,
+): TestCorpusFinding[] {
+  const touched = [...delta.added, ...delta.modified].filter((file) => TEST_FILE_PATTERN.test(file) && !isNightlyTestFile(file));
+  if (touched.length === 0) {
+    stdout.write("test durations: no touched PR test files\n");
+    return [];
+  }
+  const result = readTestTimings(resolve(root, path));
+  if (!result.ok) {
+    stdout.write(`test durations: unavailable for ${touched.length} touched file(s) — ${result.reason}\n`);
+    return [];
+  }
+  const { files, generatedAt } = result.timings;
+  const findings: TestCorpusFinding[] = [];
+  let recorded = 0;
+  for (const file of touched) {
+    // Match the weekly report's summed assertions, excluding import and setup.
+    const duration = files[file];
+    if (duration === undefined) continue;
+    recorded++;
+    if (duration <= MAX_TEST_DURATION_MS || declaresNightlyTag(readFileSync(resolve(root, file), "utf8"))) continue;
+    findings.push({
+      code: "slow-test-file",
+      detail: `${file}: ${duration} ms > ${MAX_TEST_DURATION_MS} ms. Split or optimize the test, or move slow cases to .nightly.test.ts.`,
+    });
+  }
+  stdout.write(`test durations: ${recorded}/${touched.length} touched file(s) recorded at ${generatedAt} (limit ${MAX_TEST_DURATION_MS} ms)\n`);
+  return findings;
+}
+
+function formatByteHeadroom(total: number, ceiling: number, base?: number): string {
+  const absolute = `testBytes: ${total} bytes, nightly ceiling ${ceiling}, nightly headroom ${ceiling - total} bytes`;
+  if (base === undefined) return absolute;
+  const delta = total - base;
+  return `${absolute}; PR delta ${delta >= 0 ? "+" : ""}${delta} bytes, PR headroom ${MAX_NEW_TEST_BYTES - delta} bytes (allowance +${MAX_NEW_TEST_BYTES})`;
 }
 
 function readBudgetFile(path: string, label: string): TestCorpusBudget {
@@ -495,10 +547,13 @@ export function runTestCorpusBudgetCheck({
       ["update", "metrics-only"],
       ["update", "base"],
       ["metrics-only", "base"],
+      ["metrics-only", "timings"],
+      ["update", "timings"],
     ],
     options: {
       base: { type: "string" },
       head: { type: "string" },
+      timings: { type: "string" },
       update: { type: "boolean" },
       "metrics-only": { type: "boolean" },
       override: { type: "boolean" },
@@ -524,9 +579,8 @@ export function runTestCorpusBudgetCheck({
       version: 2,
       note:
         "Ceilings for the test corpus (docs/testing.md#test-corpus-budget), measured over the Git index by " +
-        "scripts/ci/check-test-corpus-budget.ts. Each is the corpus plus a fixed per-metric slack; " +
-        "npm run test-corpus:update writes min(existing, current + slack) and never raises one. " +
-        "Raising one needs the test-budget-override label for one run or an owner-approved edit.",
+        "scripts/ci/check-test-corpus-budget.ts. Nightly checks all ceilings. PRs use net growth over " +
+        "the frozen base for testBytes. npm run test-corpus:update never raises a ceiling.",
       metrics: next,
     };
     const target = budgetPath(root);
@@ -538,6 +592,7 @@ export function runTestCorpusBudgetCheck({
       const movement = before === undefined ? "seeded" : before === next[key] ? "held" : `lowered from ${before}`;
       stdout.write(`  ${key}: ${next[key]} (${movement})\n`);
     }
+    stdout.write(`${formatByteHeadroom(snapshot.metrics.testBytes, next.testBytes)}\n`);
     stdout.write(`${TEST_CORPUS_BUDGET_PATH} updated.\n`);
     return 0;
   }
@@ -578,6 +633,7 @@ export function runTestCorpusBudgetCheck({
   const removedTestFiles = delta?.removed.length ?? 0;
 
   stdout.write(`test corpus: ${formatMetricLine(snapshot.metrics)} (budget ${formatMetricLine(budget)})\n`);
+  stdout.write(`${formatByteHeadroom(snapshot.metrics.testBytes, budget.testBytes, baseMetrics?.testBytes)}\n`);
   if (baseMetrics !== null) {
     stdout.write(
       `frozen base ${base}: ${formatMetricLine(baseMetrics)} ` +
@@ -590,30 +646,36 @@ export function runTestCorpusBudgetCheck({
       : `added test files: net ${delta.added.length - removedTestFiles}/${MAX_NEW_TEST_FILES} against ${base} ` +
         `(${delta.added.length} added, ${removedTestFiles} deleted)\n`,
   );
-  if (override) {
-    stdout.write(
-      `${TEST_BUDGET_OVERRIDE_LABEL}: growth, a ceiling raise and the new-file cap admitted for this run only; ` +
-        `${TEST_CORPUS_BUDGET_PATH} is unchanged.\n`,
-    );
-  }
-
   const findings = evaluateTestCorpusBudget({
     metrics: snapshot.metrics,
     budget,
     addedTestFiles: delta?.added ?? null,
-    override,
     removedTestFiles,
     ...(baseMetrics === null ? {} : { baseMetrics }),
     ...(frozenBudget === null ? {} : { baseBudget: frozenBudget }),
     budgetDeleted: checkedOut === null && frozenBudget !== null,
   });
+  if (delta !== null) {
+    const path = typeof values.timings === "string" ? values.timings : ".ci/test-timings.json";
+    findings.push(...checkTestDurations(root, path, delta, stdout));
+  }
   if (findings.length === 0) {
     stdout.write("test corpus budget: OK\n");
+    return 0;
+  }
+  const justified = env.TEST_BUDGET_JUSTIFICATION?.trim() ||
+    /^[ \t]*Test-Budget-Justification:[ \t]*\S/im.test(env.TEST_BUDGET_PR_BODY ?? "");
+  if (override && justified) {
+    stdout.write(`${TEST_BUDGET_OVERRIDE_LABEL}: ${findings.length} justified waiver(s) for this run only.\n`);
+    for (const finding of findings) stdout.write(`  - [${finding.code}] ${finding.detail}\n`);
     return 0;
   }
   stderr.write("Test corpus budget violations:\n\n");
   for (const finding of findings) stderr.write(`  - [${finding.code}] ${finding.detail}\n`);
   stderr.write(`\n${findings.length} violation(s) found.\n`);
+  stderr.write(
+    `A waiver requires cross-model review, the ${TEST_BUDGET_OVERRIDE_LABEL} label and a non-empty Test-Budget-Justification: line in the PR body or TEST_BUDGET_JUSTIFICATION.\n`,
+  );
   stderr.write(
     "Hint: extend the owning suite or retire tests, then run `npm run test-corpus:update` to lock in the smaller corpus.\n",
   );

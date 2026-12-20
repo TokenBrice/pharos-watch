@@ -1,0 +1,118 @@
+{
+  "overlays": [
+    {
+      "_order": 248,
+      "assetId": "sdola-inverse-finance",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Inverse sDOLA product documentation (ERC-4626 wrapper around the DOLA Savings Account, instant permissionless unwrap, no lock-up, no rehypothecation)",
+          "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+        },
+        {
+          "label": "Inverse sDola.sol verified source at pinned commit (immutable ERC-4626 share accounting, MIN_SHARES/MIN_BALANCE withdrawal dust, gov sweep excluding DBR)",
+          "url": "https://raw.githubusercontent.com/InverseFinance/dola-savings/f9467b932c4cce460dc1267c6bc280327cf66a72/src/sDola.sol"
+        },
+        {
+          "label": "Inverse core concepts documentation (sDOLA as senior tranche protected by the jrDOLA junior buffer)",
+          "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/getting-started/core-concepts"
+        },
+        {
+          "label": "Inverse jrDOLA first-loss documentation (junior tranche slashed for FiRM bad debt before senior sDOLA holders are affected)",
+          "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/jrdola"
+        },
+        {
+          "label": "Inverse FiRM Liquidations & Replenishments documentation (underlying DOLA debt-side liquidation design sDOLA inherits)",
+          "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-liquidations-and-replenishments"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the eth_call reads at block 25572058",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "jrDOLA v2 0x6f80a22a57c7f0257094ea8d426af3f747defbc7 verified JDola source (sDOLA asset, totalAssets/MIN_ASSETS, approved-module slashing, withdrawal-escrow restriction)",
+          "url": "https://etherscan.io/address/0x6f80a22a57c7f0257094ea8d426af3f747defbc7#code"
+        },
+        {
+          "label": "FiRMSlashingModule v2 0x316a01f878aa6d5a4c7ea2080d64d364f9538aa2 verified source (permissionless slash, market activation and borrower eligibility)",
+          "url": "https://etherscan.io/address/0x316a01f878aa6d5a4c7ea2080d64d364f9538aa2#code"
+        },
+        {
+          "label": "Ethereum block 26296822, hash 0xd9a1213a6ee74b12106e77b6293c317a268a6669fb7609eda8465214559875c6, timestamp 2026-10-29T07:12:23Z; pinned jrDOLA v2 and sDOLA vault reads",
+          "url": "https://etherscan.io/block/26296822"
+        }
+      ],
+      "notes": "Measured 2026-07-20 at Ethereum block 25572058 via eth_call over https://ethereum-rpc.publicnode.com on the canonical Ethereum sDOLA 0xb45ad160634c528cc3d2926d9807104fa3157305: asset() = DOLA 0x865377367054516e17014ccded1e7d814edc9ce4, totalSupply() = 3,654,056.350154 shares, totalAssets() = 5,121,790.839912 DOLA, convertToAssets(1e18) = previewRedeem(1e18) = 1.401672648 DOLA per sDOLA (previewRedeem equals convertToAssets, so no redemption fee), and previewRedeem(totalSupply) = 5,121,790.839912 = totalAssets exactly, so the full share supply converts into vault DOLA at the current exchange rate. The pinned verified source establishes an immutable ERC-4626 wrapper over the DOLA Savings Account with no proxy/upgrade slot; its only withdrawal caveats are dust-level (MIN_SHARES 1e18 shares always unwithdrawable and MIN_BALANCE 0.01 DOLA remaining, per the constructor warning), and governance (a Timelock per the reviewed coin record) can set operator/gov and sweep non-DBR tokens but cannot change share accounting. COLLATERALIZATION PARAMETERS and LIQUIDATION MECHANICS are structurally not-applicable: the documented wrapper originates no borrower debt positions and operates no liquidation engine; the CDP mechanics live on the underlying DOLA parent (FiRM). Both CDP metrics are therefore null with not-applicable metricApplicability. STRUCTURAL REDEMPTION (adequate): the docs describe instant, permissionless, lock-up-free unwrapping into DOLA, and the measured full-supply previewRedeem path confirms 1:1 backing at the current exchange rate — adequate for redemption into the tracked DOLA parent without claiming DOLA itself has an adequate exit (DOLA's own PSM redemption facility read supply() = 0 at the same block, noted on the parent review). BACKSTOP (limited): the documented design makes sDOLA the senior tranche protected by the jrDOLA junior buffer, but at block 25572058 the junior vault held only 438.754496 sDOLA (~615 DOLA, 0.012% of the wrapper's 5.12M DOLA assets), so the buffer currently protects against nothing material; protection effectively reduces to the parent's unquantified protocol reserves. BRANCH ISOLATION (limited): the wrapper itself has no collateral branches; sDOLA holders are passively exposed to whichever FiRM markets generate the underlying DOLA, inheriting the parent's isolation properties without a wrapper-local control. SHUTDOWN AND BAD DEBT (limited): inherits the parent's bad-debt path (jrDOLA slash then reserves, with DBR auction proceeds repaying legacy 2022 bad debt); the wrapper source documents no local shutdown or settlement facility, and bad debt inside FiRM would flow through the DOLA exchange rate. NOT ESTABLISHED this session: no audit report for the sDOLA wrapper was fetched (the docs reference audits generally); the cross-chain CCIP exchange-rate synchronization for L2 sDOLA was not re-verified; the DBR auction revenue path that drives the exchange rate was documented but not independently replayed.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "sDOLA is an ERC-4626 savings wrapper over DOLA (the DOLA Savings Account) and originates no collateralized debt positions, so no separate system collateralization ratio exists; the DOLA parent carries the FiRM collateralization measurement.",
+          "sourceUrl": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "sDOLA has no liquidation engine and no dedicated liquidation pool; holder shares unwrap into the tracked DOLA parent at the vault exchange rate, so no committed liquidation-capacity ratio exists at the wrapper level.",
+          "sourceUrl": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingDolaConversionRatio": 1.401673,
+        "vaultDolaAssets": 5121790.839912,
+        "fullSupplyRedeemCoverage": 1
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "sDOLA is an ERC-4626 savings wrapper over DOLA with no borrower positions and no local collateralization parameters.",
+          "sourceUrl": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The wrapper creates no debt positions and liquidates nothing; DOLA-side liquidations occur on the parent FiRM system.",
+          "sourceUrl": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/sdola"
+        },
+        "backstop": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-10-29T07:12:23Z",
+            "reviewer": "Inverse follow-up sDOLA backstop refresh 2026-10-29",
+            "rationale": "Component-scoped re-review superseding the July 2026-07-20 backstop premise in this overlay's global notes (jrDOLA held 438.754496 sDOLA and 'currently protects against nothing material', measured at block 25572058): at Ethereum block 26296822 (hash 0xd9a1213a6ee74b12106e77b6293c317a268a6669fb7609eda8465214559875c6, 2026-10-29T07:12:23Z), jrDOLA v2 0x6f80a22a57c7f0257094ea8d426af3f747defbc7 has asset() = sDOLA 0xb45ad160634c528cc3d2926d9807104fa3157305, totalAssets 147,836.836794 sDOLA (approximately 210,833.23 DOLA gross; source-defined slash ceiling 210,831.81 DOLA after the 1 sDOLA MIN_ASSETS) and is wired to FiRMSlashingModule 0x316a01f878aa6d5a4c7ea2080d64d364f9538aa2 — about 0.2953% of the same-block 71,394,111.00 DOLA FiRM debt, or about 1.08% of sDOLA supply. The superseded v1 vault 0x633821b8e003344e5223509277f2084ea809a452 (still holding 438.75 sDOLA) is not the current buffer. sDOLA remains the senior tranche: the first-loss buffer is now real but thin, and losses beyond it rest on the parent's treasury-liability / DAO repayment policy, an issuer statement only (Inverse 2026-10-28 response, first confirmed 2026-10-20), not a funded or enforceable obligation. Limited retained. Same-pin wrapper figures carried in this review: totalSupply 13,654,046.657321 sDOLA, totalAssets 19,472,324.145355 DOLA, convertToAssets(1e18) = 1.426121107833979190 DOLA per sDOLA; the global July pin (block 25572058: 3,654,056.35 shares, 5,121,790.84 DOLA, 1.401673) and analogousMetrics retain their original clock per the evidence standard's no-renewal rule.",
+            "sources": [
+              {
+                "label": "Inverse jrDOLA first-loss documentation",
+                "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola/jrdola"
+              },
+              {
+                "label": "jrDOLA v2 verified JDola source (asset() = sDOLA; totalAssets/MIN_ASSETS)",
+                "url": "https://etherscan.io/address/0x6f80a22a57c7f0257094ea8d426af3f747defbc7#code"
+              },
+              {
+                "label": "FiRMSlashingModule v2 verified source",
+                "url": "https://etherscan.io/address/0x316a01f878aa6d5a4c7ea2080d64d364f9538aa2#code"
+              },
+              {
+                "label": "Ethereum block 26296822 pinned jrDOLA v2 and sDOLA vault reads (2026-10-29T07:12:23Z)",
+                "url": "https://etherscan.io/block/26296822"
+              }
+            ]
+          }
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

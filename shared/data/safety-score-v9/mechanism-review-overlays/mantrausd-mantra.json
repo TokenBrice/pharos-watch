@@ -1,0 +1,60 @@
+{
+  "overlays": [
+    {
+      "_order": 367,
+      "assetId": "mantrausd-mantra",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Verified token implementation",
+          "url": "https://blockscout.mantrascan.io/api/v2/smart-contracts/0x9d7a7b406568668e7943740f5b370c86e13dcca8"
+        },
+        {
+          "label": "Pinned mantra RPC at block 18858665",
+          "url": "https://evm.mantrachain.io"
+        },
+        {
+          "label": "M0 published platform deployments",
+          "url": "https://docs.m0.org/resources/addresses/m0-platform"
+        },
+        {
+          "label": "M0 liquidity routes and issuer onboarding",
+          "url": "https://docs.m0.org/build/accessing-liquidity"
+        },
+        {
+          "label": "M0 published EVM-extension security audits (framework scope only)",
+          "url": "https://docs.m0.org/resources/audits"
+        },
+        {
+          "label": "Guardian JMI/MYieldToOne/Freezable/SwapFacility code review, 2025-12-12; not a reserve audit or exact deployment certification",
+          "url": "https://github.com/m0-foundation/evm-m-extensions/blob/main/audits/JMI/M0_EVM-M_Extensions_Review_report.pdf"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed M0 liquidity documentation describes technical swaps, solver inventory and issuer onboarding, but does not establish enforceable mantraUSD child-holder insolvency priority, child-specific loss allocation or a funded recapitalization commitment. Those recovery safeguards remain unverified.",
+          "sourceUrl": "https://docs.m0.org/build/accessing-liquidity"
+        }
+      },
+      "collateralizationMeasurement": {
+        "measurementId": "mantrausd-mantra:mantra:block:18858665:local-parent-custody",
+        "ratio": 1.0125241811728067,
+        "rationale": "At MANTRA block 18858665, timestamp 2026-10-15T10:35:30Z, local M balance was 440,148.155415 against 434,703.845695 mantraUSD totalSupply, ratio 1.0125241811728067. This is only local parent-token accounting, not upstream Treasury collateralization, independent financial assurance or reserve-surplus credit.",
+        "sourceUrl": "https://evm.mantrachain.io"
+      },
+      "notes": "At MANTRA block 18858665, hash 0x3b827926013ded60b6eb0f1702689a63b7668ae0bb0511887dffa1cbcb4a67be, timestamp 2026-10-15T10:35:30Z, symbol/decimals and EIP-1967 implementation/admin were re-read. Local backing balance was 440,148.155415 M against 434,703.845695 mantraUSD supply. The verified implementation transfers M before minting and burns the matching nominal child amount on unwrap. The unprivileged sample canSwapViaPath(0x1,child,wM) returned true and child-to-M returned false; SwapFacility paused() was false. These calls establish conditional technical path eligibility, not a sent transaction, measured full-position capacity or a cash-redemption right. Claim/seniority, NAV valuation and duration/liquidity retain their limited evidence grades: the reproducible local M claim does not establish enforceable fund-holder priority, independent valuation, upstream duration, solver capacity or assured fiat settlement. Loss recovery remains unavailable rather than measured adverse. Framework audit scope and local proxy/role controls remain separate from inherited M risk."
+    }
+  ]
+}

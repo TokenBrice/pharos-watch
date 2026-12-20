@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { summarizeIssueHygiene } from "../maintenance/report-ci-weekly";
 import { describe, expect, it } from "vitest";
 import { CHAIN_MATURITY_REVIEWS_V1 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
 import { VENUE_RISK_SCORE_MAX_AGE_DAYS, YIELD_RISK_CONFIG } from "@shared/lib/yield-source-risk-registry";
@@ -6,6 +8,13 @@ import { loadDigestModule, renderDigest } from "./weekly-curation-digest.test-su
 const DAY_MS = 24 * 60 * 60 * 1000;
 const coin = (id: string, overrides: Record<string, unknown> = {}) => ({ id, ...overrides });
 describe("weekly curation coverage", () => {
+
+  it("recognizes a renamed tracker alongside legacy issues", () => {
+    expect(summarizeIssueHygiene({ version: 1, openedInWindow: [], closedInWindow: [], openNow: [
+      { number: 1, title: "New heading", labels: ["ops:tracker"] },
+      { number: 2, title: "Agent maintenance candidates", labels: [] },
+    ] }, "2026-01-01", "2026-01-08")).toMatchObject({ standingTrackers: 2, actionableOpen: 0 });
+  });
 
   it("reports stale and missing active summaries at the 180-day boundary", () => {
     const report = renderDigest({
@@ -35,25 +44,19 @@ describe("weekly curation coverage", () => {
     expect(report).toContain("0/0 have an archetype (0.0%)");
     expect(report).toContain("attestorTier: 0/0 (0.0%)");
     expect(report).not.toMatch(/NaN|Infinity|WARN:/);
-    expect(report).toContain("Queue file `agents/annotation-candidates.md` not present");
+    expect(report).toContain("**UNAVAILABLE** — queue file");
   });
 
-  it("reports populated annotation queue health without the retired last-swept line", () => {
-    const report = renderDigest({
-      queue: [
-        "# Annotation Candidates",
-        "",
-        "## 2026-06-15",
-        "- usdc-circle | depeg | Sample event",
-        "- usdt-tether | governance | Another event",
-        "",
-      ].join("\n"),
-    });
-    const queue = report.split("## Annotation queue health")[1].split("## Dated-review expiry lookahead")[0];
-    expect(queue).toContain("Rows pending review: 2");
-    expect(queue).toContain("Oldest dated row: 2026-06-15");
-    expect(queue).not.toContain("Last swept:");
-    expect(queue).not.toContain("(never recorded)");
+  it("flags unverified or stale degraded queues and reads the quarterly ledger", async () => {
+    const { analyzeAnnotationQueue, renderQueueHealth } = await loadDigestModule();
+    expect(renderQueueHealth(analyzeAnnotationQueue("x", [], { generatedAt: null, reason: "r" }, 0))).toContain("**UNKNOWN** — generation unverifiable (r)");
+    const report = renderDigest({ queue: "## 2026-06-15\n- a | depeg | x\n",
+      snapshot: { generatedAt: "2026-06-01T00:00:00Z", collection: { status: "degraded", unresolvedGaps: [{}] } },
+      ledgers: { annotations: { schemaVersion: 1, domain: "annotations", lastQuarterlyReviewAt: "2026-03-01", entries: {} } } });
+    expect(report).toContain("overdue by 32 days");
+    expect(report).toContain("**STALE + DEGRADED** — generation 2026-06-01T00:00:00Z is 30d old");
+    expect(report).toContain("Rows pending review: 1\nOldest dated row: 2026-06-15");
+    expect(report).toContain("- yield: unavailable");
   });
 
   it("rolls up active notice health on UTC days and prints it right after the header", async () => {
@@ -174,6 +177,10 @@ describe("weekly curation coverage", () => {
 
     const farFutureMs = Date.parse("2099-01-01T00:00:00Z");
     const wiredRegistries = buildDatedReviewRegistries(farFutureMs);
+    for (const row of wiredRegistries) {
+      expect(row).toHaveProperty("ownerSkill");
+      expect(existsSync(`.agents/skills/${Reflect.get(row, "ownerSkill")}/SKILL.md`), row.registry).toBe(true);
+    }
     const farFutureReport = collectDatedReviewExpiries(farFutureMs);
     const coveredRegistries = new Set(farFutureReport.groups.map((group) => group.registry));
     for (const marker of [
@@ -199,6 +206,8 @@ describe("weekly curation coverage", () => {
       nowIso: new Date(boundary).toISOString(),
       coins: [{ ...coin("paused"), liveReservesConfig: { suspended: { reviewBy: sampleChain.nextReviewAt } } }],
     });
+    expect(cliReport).toContain("label:ops:tracker");
+    expect(cliReport).toContain("— safety-score-curation");
     const expirySection = cliReport.split("## Dated-review expiry lookahead (14d)")[1];
     expect(expirySection).toContain(`- paused — ${sampleChain.nextReviewAt} (in 14d)`);
     expect(expirySection).toContain("CHAIN_MATURITY_REVIEWS_V1");

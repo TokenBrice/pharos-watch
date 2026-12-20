@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { AGENT_HARNESS_DIRS } from "../lib/agent-harness-dirs.mjs";
 import { execFileSync } from "node:child_process";
 import { matchesGlob } from "node:path";
 import {
@@ -23,7 +24,7 @@ import {
   LANE_TEST_FILE_PATTERNS,
   type LaneInputSpec,
 } from "../lib/lane-input-closure.mts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import type { PrImportGraphFs } from "../lib/pr-import-graph.mts";
 import { hasV9ContagionInput } from "../../worker/scripts/lib/v9-contagion-inputs.ts";
 import { selectChangedGeneratedArtifactIds } from "./select-generated-artifacts.mts";
@@ -100,6 +101,7 @@ const V9_RESOURCE_PATHS = [
   "scripts/lib/automation-registry.mjs",
   "scripts/lib/changed-files.mts",
   // The selector is its own input: a change here redefines what the lane measures.
+  "scripts/lib/agent-harness-dirs.mjs",
   "scripts/lib/lane-input-closure.mts",
   "scripts/lib/pr-lanes.mts",
   "scripts/lib/safety-score-v9-evaluation-inputs.mts",
@@ -110,7 +112,7 @@ const V9_RESOURCE_PATHS = [
 // schema and the catalog JSON feeds the packed full-registry input.
 const V9_RESOURCE_PREFIXES = ["shared/data/stablecoins/", "worker/migrations/"];
 const KNOWN_NON_V9_PREFIXES = [
-  ".agents/", ".ci/", ".claude/", ".codex/", ".github/", ".impeccable/", ".omp/", "agents/", "data/", "docs/",
+  ...AGENT_HARNESS_DIRS, ".ci/", ".github/", "agents/", "data/", "docs/",
   "functions/", "public/", "scripts/", "shared/", "src/", "tests/", "worker/",
 ];
 const V9_RESOURCE_TOOLCHAIN_PATTERN =
@@ -296,13 +298,17 @@ export function emitGithubOutputs(classification: DeployClassification): void {
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
 }
 
-export function runCli(env: NodeJS.ProcessEnv = process.env): void {
+export function runCli(env: NodeJS.ProcessEnv = process.env, json = false): void {
   const classification = classifyDeployChanges({
     baseSha: env.DEPLOY_BASE_SHA,
     eventName: env.DEPLOY_EVENT_NAME,
     headSha: env.DEPLOY_HEAD_SHA,
   });
 
+  if (json) {
+    console.log(JSON.stringify(classification));
+    return;
+  }
   console.error(`[deploy-changes] ${classification.reason}`);
   if (classification.changedFiles.length > 0) {
     for (const file of classification.changedFiles) {
@@ -326,6 +332,8 @@ export function runCli(env: NodeJS.ProcessEnv = process.env): void {
   emitGithubOutputs(classification);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runCli();
-}
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { json: { type: "boolean" } } });
+  if (writeCliHelpIfRequested(values, "Usage: node scripts/ci/classify-deploy-changes.ts [--json]")) return;
+  runCli(process.env, values.json === true);
+});

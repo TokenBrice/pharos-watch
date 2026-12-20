@@ -1,0 +1,642 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 101,
+      "reviewId": "i22ustbb-ussd-sonic-labs-9c0c4b079b070e7cc329-20261011",
+      "assetId": "ussd-sonic-labs",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x000000000eccff26b795f73fb0a70d48da657fef",
+        "controlIds": [
+          "ussd-cross-chain-router",
+          "ussd-cross-chain-router-safe-admin",
+          "ussd-ethereum-branded-custodian",
+          "ussd-ethereum-branded-factory",
+          "ussd-ethereum-proxyadmin-owner",
+          "ussd-fraxtal-hop",
+          "ussd-fraxtal-hop-proxy-upgrade",
+          "ussd-sonic-hop-proxy-upgrade",
+          "ussd-sonic-remote-hop"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I22USTBb)",
+      "windowStartSec": 1772503871,
+      "windowEndSec": 1791697047,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bed409259dd799dfdc07d585",
+        "surface:c0147fb508111d44aeaf3656",
+        "surface:5ff9616dc9713e28ed950b61"
+      ],
+      "sourcesRefs": [
+        "source:a7eead2eec1293a6d3206527",
+        "source:57c507e387296c189eb7eec6",
+        "source:0e13ae5d81d09477a6291a1f",
+        "source:e8d3d54e7488f23d9186126e",
+        "source:775b25ccf3fff5f55959b26d",
+        "source:0e3f2098ae667a1405f99b01",
+        "source:23c83b5c6f8c92df250c1b2a",
+        "source:e18c938581d64d5ba473c61f",
+        "source:5c00b6e46398592a40061b52"
+      ]
+    },
+    {
+      "_order": 459,
+      "reviewId": "j18brlv-ussd-sonic-labs-65a6a0ff1d76498d415e-20261011",
+      "assetId": "ussd-sonic-labs",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x000000000eccff26b795f73fb0a70d48da657fef",
+        "controlIds": [
+          "ussd-arbitrum-branded-custodian",
+          "ussd-arbitrum-branded-factory",
+          "ussd-arbitrum-proxyadmin-owner",
+          "ussd-cross-chain-router",
+          "ussd-cross-chain-router-safe-admin",
+          "ussd-fraxtal-hop",
+          "ussd-fraxtal-hop-proxy-upgrade",
+          "ussd-sonic-hop-proxy-upgrade",
+          "ussd-sonic-remote-hop"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1772503840,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:478fe42549e0a5b04a98210a",
+        "surface:6a3a44be25780bdaf2804295",
+        "surface:3935d6b07bfe96d08402d14c",
+        "surface:2c2e66f3775b0f3aed1b610b",
+        "surface:6bad9f8178cd1d4018daa228",
+        "surface:df6730f86067c2de09cfaebf"
+      ],
+      "sourcesRefs": [
+        "source:a01d4a9f7c9659975efbb065",
+        "source:2fe90a3221a016cd4cbcf3c0",
+        "source:afc5e558dbb28eb533a2ba41",
+        "source:57cdf8b133c41ab6b1f152e0",
+        "source:2b8cfff128304141f6fc3db2",
+        "source:1c745174079ab3eecf70bca4",
+        "source:df6f060974456082adc65c37",
+        "source:17623279dbe0742e425edb9b",
+        "source:b69e1312e35b9f1db24a0175",
+        "source:e05df6355d69af792dd85485"
+      ]
+    },
+    {
+      "_order": 460,
+      "reviewId": "j18brlv-ussd-sonic-labs-cb42f38d8843a7665ac1-20261011",
+      "assetId": "ussd-sonic-labs",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x000000000eccff26b795f73fb0a70d48da657fef",
+        "controlIds": [
+          "ussd-cross-chain-router",
+          "ussd-cross-chain-router-safe-admin",
+          "ussd-fraxtal-hop",
+          "ussd-fraxtal-hop-proxy-upgrade",
+          "ussd-optimism-branded-custodian",
+          "ussd-optimism-branded-factory",
+          "ussd-optimism-proxyadmin-owner",
+          "ussd-sonic-hop-proxy-upgrade",
+          "ussd-sonic-remote-hop"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1772503847,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:478fe42549e0a5b04a98210a",
+        "surface:6a3a44be25780bdaf2804295",
+        "surface:3935d6b07bfe96d08402d14c",
+        "surface:2c2e66f3775b0f3aed1b610b",
+        "surface:6bad9f8178cd1d4018daa228",
+        "surface:ec6db280e614db9554032d3b"
+      ],
+      "sourcesRefs": [
+        "source:a01d4a9f7c9659975efbb065",
+        "source:1c745174079ab3eecf70bca4",
+        "source:f2971fde42b4d4351718522d",
+        "source:36fe1eba7d468fde318c82d5",
+        "source:764a65cdf9ef3e46d3e47899",
+        "source:df6f060974456082adc65c37",
+        "source:fc0b014bb4f177d604a03956",
+        "source:17623279dbe0742e425edb9b",
+        "source:b69e1312e35b9f1db24a0175",
+        "source:e05df6355d69af792dd85485"
+      ]
+    },
+    {
+      "_order": 461,
+      "reviewId": "j18brlv-ussd-sonic-labs-feb013da2990dcf20a65-20261011",
+      "assetId": "ussd-sonic-labs",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x000000000eccff26b795f73fb0a70d48da657fef",
+        "controlIds": [
+          "ussd-base-branded-custodian",
+          "ussd-base-branded-factory",
+          "ussd-base-proxyadmin-owner",
+          "ussd-cross-chain-router",
+          "ussd-cross-chain-router-safe-admin",
+          "ussd-fraxtal-hop",
+          "ussd-fraxtal-hop-proxy-upgrade",
+          "ussd-sonic-hop-proxy-upgrade",
+          "ussd-sonic-remote-hop"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1772503839,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:478fe42549e0a5b04a98210a",
+        "surface:6a3a44be25780bdaf2804295",
+        "surface:3935d6b07bfe96d08402d14c",
+        "surface:2c2e66f3775b0f3aed1b610b",
+        "surface:6bad9f8178cd1d4018daa228",
+        "surface:4cfff2f15bbf11ef6d5f4316"
+      ],
+      "sourcesRefs": [
+        "source:a01d4a9f7c9659975efbb065",
+        "source:0b4c67450eb45ef9f5dd4f22",
+        "source:83ca23450c67a7ee24914e4e",
+        "source:3b20f2fdc338ab2ac3ea3ba4",
+        "source:a848153ab702eca69b9d11f0",
+        "source:1c745174079ab3eecf70bca4",
+        "source:df6f060974456082adc65c37",
+        "source:17623279dbe0742e425edb9b",
+        "source:b69e1312e35b9f1db24a0175",
+        "source:e05df6355d69af792dd85485"
+      ]
+    },
+    {
+      "_order": 462,
+      "reviewId": "j18brlv-ussd-sonic-labs-c93096cb83a50a990052-20261011",
+      "assetId": "ussd-sonic-labs",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x000000000eccff26b795f73fb0a70d48da657fef",
+        "controlIds": [
+          "ussd-fraxtal-hop",
+          "ussd-fraxtal-hop-proxy-upgrade",
+          "ussd-sonic-hop-proxy-upgrade",
+          "ussd-sonic-remote-hop"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:34:45Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J18BRLV)",
+      "windowStartSec": 1772503882,
+      "windowEndSec": 1791704085,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:478fe42549e0a5b04a98210a",
+        "surface:6a3a44be25780bdaf2804295",
+        "surface:3935d6b07bfe96d08402d14c",
+        "surface:2c2e66f3775b0f3aed1b610b",
+        "surface:6bad9f8178cd1d4018daa228",
+        "surface:e9ae38f8e46c7b2a3d72fa72",
+        "surface:ba98462faeb2b6dcb507e25d"
+      ],
+      "sourcesRefs": [
+        "source:e5a6dd03a04ef1388fea6789",
+        "source:a01d4a9f7c9659975efbb065",
+        "source:1c745174079ab3eecf70bca4",
+        "source:df6f060974456082adc65c37",
+        "source:17623279dbe0742e425edb9b",
+        "source:b69e1312e35b9f1db24a0175",
+        "source:5ee46c36f583d7f444e18dad",
+        "source:51ddd238885a81f3da24d5f9",
+        "source:29fba4dbd1f939fa5b00efee",
+        "source:e05df6355d69af792dd85485"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 322,
+      "id": "source:a7eead2eec1293a6d3206527",
+      "value": {
+        "label": "Pinned Ethereum USSD pause",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:34:49.592Z",
+        "location": "26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z",
+        "excerpt": "Exact Ethereum USSD 0x000000000eccff26b795f73fb0a70d48da657fef displayed events include October 8 Transfer/Approval mint/burn activity. First returned page only, not lifetime census. Verified GeniusDollar emergency getter is isPaused(), not paused(); isPaused()=false, selector 0xb187bd26, at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. Relevant shared Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36 paused()=false at Fraxtal block 42436231, hash 0x4623c5649120fd0049dfd6209f4ad518659eb3c45b511b041af8ff32266824ce, UTC 2026-10-11T01:46:13Z. No state inferred for sibling-chain local tokens."
+      }
+    },
+    {
+      "_order": 323,
+      "id": "source:0e13ae5d81d09477a6291a1f",
+      "value": {
+        "label": "Frax branded bridge topology",
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "BrandedCustodian, CrossChainRouter and factory",
+        "excerpt": "Branded redemption converts to frxUSD, sends across LayerZero, then remints branded destination token. CCTP is secondary off-ramp."
+      }
+    },
+    {
+      "_order": 324,
+      "id": "source:e8d3d54e7488f23d9186126e",
+      "value": {
+        "label": "Ethereum USSD displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "First returned page",
+        "excerpt": "Exact Ethereum USSD 0x000000000eccff26b795f73fb0a70d48da657fef displayed events include October 8 Transfer/Approval mint/burn activity. First returned page only, not lifetime census. Verified GeniusDollar emergency getter is isPaused(), not paused(); isPaused()=false, selector 0xb187bd26, at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. Relevant shared Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36 paused()=false at Fraxtal block 42436231, hash 0x4623c5649120fd0049dfd6209f4ad518659eb3c45b511b041af8ff32266824ce, UTC 2026-10-11T01:46:13Z. No state inferred for sibling-chain local tokens."
+      }
+    },
+    {
+      "_order": 325,
+      "id": "source:775b25ccf3fff5f55959b26d",
+      "value": {
+        "label": "Ethereum USSD creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xa0fc73df5bda39f9739a8903f5f51fb096dd06fec0e8578ecba151c3a25054b8",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Exact address API creation transaction; factory compose block 24573859",
+        "excerpt": "Creation timestamp 2026-03-03T02:11:11Z, earlier than issuer launch."
+      }
+    },
+    {
+      "_order": 326,
+      "id": "source:e18c938581d64d5ba473c61f",
+      "value": {
+        "label": "Pinned shared Hop pause",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T05:32:40.813Z",
+        "location": "Fraxtal block 42436231, UTC 2026-10-11T01:46:13Z",
+        "excerpt": "Exact Hop paused()=false; does not prove every remoteHop destination is connected."
+      }
+    },
+    {
+      "_order": 327,
+      "id": "source:5c00b6e46398592a40061b52",
+      "value": {
+        "label": "Sonic USSD issuer launch",
+        "url": "https://www.soniclabs.com/blog/ussd-sonics-native-permissionless-usd-stablecoin-built-with-frax/",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Issuer March 9 launch and exact token binding",
+        "excerpt": "Sonic issuer launch March 9 2026 binds USSD token and Frax cross-chain mint/redemption. Inherited issuer/rail searches for USSD, Sonic, Frax and bridge pause/hack/security found no exact Ethereum USSD adverse event. Frax May 21 security statement is general frxUSD rail evidence, not a lifetime USSD census. Scroll deprecated/disconnected route is excluded from this exact Ethereum negative review and remains U independently."
+      }
+    },
+    {
+      "_order": 2392,
+      "id": "source:a01d4a9f7c9659975efbb065",
+      "value": {
+        "label": "DefiLlama full hacks API",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Full text473498bytes; asset/issuer/rail/chain alias search",
+        "excerpt": "No exact USSD local-control incident found; Kelp rail history and chain collisions not exact deployment attribution."
+      }
+    },
+    {
+      "_order": 2393,
+      "id": "source:2fe90a3221a016cd4cbcf3c0",
+      "value": {
+        "label": "Pinned local emergency flags",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:32:42.779Z",
+        "location": "J18BRLV-ussd-arbitrum-paused.json and -frozen.json;513725700/hash0x0b02e69c66a05a4fe9b9e34661ed29ae28d31cf240f781285858574b9f5698b3/time2026-10-11T05:12:48Z",
+        "excerpt": "Exact arbitrum:0x000000000eccff26b795f73fb0a70d48da657fef. 24records:Transfer11,Approval5,RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 513725700/hash0x0b02e69c66a05a4fe9b9e34661ed29ae28d31cf240f781285858574b9f5698b3/time2026-10-11T05:12:48Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 2394,
+      "id": "source:afc5e558dbb28eb533a2ba41",
+      "value": {
+        "label": "Exact USSD deployment creation",
+        "url": "https://arbiscan.io/tx/0xc4bf6e4fdaf1a04e703cf36fce72cf97f2027a716db7f218d8b08976c1cb7e14",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Successful creation receipt/block437749205",
+        "excerpt": "Exact arbitrum:0x000000000eccff26b795f73fb0a70d48da657fef created at2026-03-03T02:10:40Z; not later March9 issuer launch."
+      }
+    },
+    {
+      "_order": 2395,
+      "id": "source:57cdf8b133c41ab6b1f152e0",
+      "value": {
+        "label": "Bounded exact deployment logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "First API page; pagination disclosed",
+        "excerpt": "24records:Transfer11,Approval5,RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null"
+      }
+    },
+    {
+      "_order": 2396,
+      "id": "source:2b8cfff128304141f6fc3db2",
+      "value": {
+        "label": "Verified GeniusDollar source/ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Exact local implementation0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "excerpt": "Exposes isPaused(),frozen(),isFrozen(address),pause/unpause,freeze/thaw. Declares Paused(),Unpaused(),AccountFrozen(address),AccountThawed(address),role events; default-admin update bypass is explicit, not a safety guarantee."
+      }
+    },
+    {
+      "_order": 2397,
+      "id": "source:1c745174079ab3eecf70bca4",
+      "value": {
+        "label": "Frax branded-stablecoin docs",
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Fraxnet/BrandedCustodian; secondary USDC off-ramp",
+        "excerpt": "BrandedCustodian0x54e14489646fd9693ea5071cb5dfeb1f5afa8f03/router0x2f30bef74c1f7572a3ea5e101d1f587287d06c94. USDC CCTP off-ramp is not the primary USSD bridge."
+      }
+    },
+    {
+      "_order": 2398,
+      "id": "source:df6f060974456082adc65c37",
+      "value": {
+        "label": "LayerZero primary Kelp incident disposition",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "May20 report; April18 Kelp rsETH incident",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 2399,
+      "id": "source:17623279dbe0742e425edb9b",
+      "value": {
+        "label": "Rekt bounded feed/index search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Current feed plus USSD/Sonic/Frax indexed bridge searches",
+        "excerpt": "No exact USSD local-control incident found; generic chain and FRAX-collateral history not exact attribution."
+      }
+    },
+    {
+      "_order": 2400,
+      "id": "source:b69e1312e35b9f1db24a0175",
+      "value": {
+        "label": "Retained shared Fraxtal Hop emergency pin",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T05:32:40.813Z",
+        "location": "I22USTBb-ussd-hop-paused.json;42436231/hash0x4623c5649120fd0049dfd6209f4ad518659eb3c45b511b041af8ff32266824ce/time2026-10-11T01:46:13Z",
+        "excerpt": "Hop0x00000000e18afc20afe54d4b2c8688bb60c06b36 paused=false; no all-peer activity claim."
+      }
+    },
+    {
+      "_order": 2401,
+      "id": "source:e05df6355d69af792dd85485",
+      "value": {
+        "label": "Sonic Labs exact USSD launch",
+        "url": "https://www.soniclabs.com/blog/ussd-sonics-native-permissionless-usd-stablecoin-built-with-frax/",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "March9 2026 launch and bounded indexed issuer incident search",
+        "excerpt": "Exact USSD token listed on Sonic/Ethereum/Base/Arbitrum with Frax-backed design. No exact incident found in bounded issuer searches; 2025 USDC.e migration is another asset and time."
+      }
+    },
+    {
+      "_order": 2402,
+      "id": "source:f2971fde42b4d4351718522d",
+      "value": {
+        "label": "Bounded exact deployment logs",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "First API page; pagination disclosed",
+        "excerpt": "8records:RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null"
+      }
+    },
+    {
+      "_order": 2403,
+      "id": "source:36fe1eba7d468fde318c82d5",
+      "value": {
+        "label": "Verified GeniusDollar source/ABI",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Exact local implementation0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "excerpt": "Exposes isPaused(),frozen(),isFrozen(address),pause/unpause,freeze/thaw. Declares Paused(),Unpaused(),AccountFrozen(address),AccountThawed(address),role events; default-admin update bypass is explicit, not a safety guarantee."
+      }
+    },
+    {
+      "_order": 2404,
+      "id": "source:764a65cdf9ef3e46d3e47899",
+      "value": {
+        "label": "Exact USSD deployment creation",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0xc497ac6d893bc1d0878ac0d1226fe647c1b65382a549978442d8754f8e5629aa",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Successful creation receipt/block148452535",
+        "excerpt": "Exact optimism:0x000000000eccff26b795f73fb0a70d48da657fef created at2026-03-03T02:10:47Z; not later March9 issuer launch."
+      }
+    },
+    {
+      "_order": 2405,
+      "id": "source:fc0b014bb4f177d604a03956",
+      "value": {
+        "label": "Pinned local emergency flags",
+        "url": "https://opt-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:32:43.017Z",
+        "location": "J18BRLV-ussd-optimism-paused.json and -frozen.json;158052050/hash0x266044f2feeef462ae7f9495d39896e4d24cf99c6cb1bee3d94821c7eca4ca6e/time2026-10-11T07:14:37Z",
+        "excerpt": "Exact optimism:0x000000000eccff26b795f73fb0a70d48da657fef. 8records:RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 158052050/hash0x266044f2feeef462ae7f9495d39896e4d24cf99c6cb1bee3d94821c7eca4ca6e/time2026-10-11T07:14:37Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 2406,
+      "id": "source:0b4c67450eb45ef9f5dd4f22",
+      "value": {
+        "label": "Pinned local emergency flags",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:32:43.618Z",
+        "location": "J18BRLV-ussd-base-paused.json and -frozen.json;52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z",
+        "excerpt": "Exact base:0x000000000eccff26b795f73fb0a70d48da657fef. 50records:Transfer31,Approval19;cursor={index:758,block_number:42979713,items_count:50};older pages not exhausted. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 2407,
+      "id": "source:83ca23450c67a7ee24914e4e",
+      "value": {
+        "label": "Bounded exact deployment logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "First API page; pagination disclosed",
+        "excerpt": "50records:Transfer31,Approval19;cursor={index:758,block_number:42979713,items_count:50};older pages not exhausted"
+      }
+    },
+    {
+      "_order": 2408,
+      "id": "source:3b20f2fdc338ab2ac3ea3ba4",
+      "value": {
+        "label": "Verified GeniusDollar source/ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Exact local implementation0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "excerpt": "Exposes isPaused(),frozen(),isFrozen(address),pause/unpause,freeze/thaw. Declares Paused(),Unpaused(),AccountFrozen(address),AccountThawed(address),role events; default-admin update bypass is explicit, not a safety guarantee."
+      }
+    },
+    {
+      "_order": 2409,
+      "id": "source:a848153ab702eca69b9d11f0",
+      "value": {
+        "label": "Exact USSD deployment creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x65e37bd2fd8644deaf48e5bbb5b0425a5130332b5694959617b7b1f5f08f1f49",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Successful creation receipt/block42857246",
+        "excerpt": "Exact base:0x000000000eccff26b795f73fb0a70d48da657fef created at2026-03-03T02:10:39Z; not later March9 issuer launch."
+      }
+    },
+    {
+      "_order": 2410,
+      "id": "source:e5a6dd03a04ef1388fea6789",
+      "value": {
+        "label": "Pinned local emergency flags",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:34:12.181Z",
+        "location": "J18BRLV-ussd-sonic-paused.json and -frozen.json;80736352/hash0x43dbdd4a35e58dd3c3d808c989c54a846eaa3ad94dd696974fdddf6eb7d330b1/time2026-10-11T07:14:52Z",
+        "excerpt": "Exact sonic:0x000000000eccff26b795f73fb0a70d48da657fef. Creation receipt19logs total,8exact-token logs:Upgraded2,AdminChanged1,RoleGranted3,RoleAdminChanged1,Initialized1. JSON address/log alternatives404 and EtherscanV2Missing/InvalidAPIKey. WaveF3 substitute: exact successful creation receipt plus authenticated recent50000block emergency/role/upgrade-topic scan80686353..80736352, observed07:34:12.181Z, zero matches. Start blocktime2026-10-10T11:33:44Z/hash0x57f3d51acef1b514bc2a91dd1e449d24214ebcb8604d481cff9ccd888a92be92. Empty scan alone is not absence; no lifetime scan claimed.. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 80736352/hash0x43dbdd4a35e58dd3c3d808c989c54a846eaa3ad94dd696974fdddf6eb7d330b1/time2026-10-11T07:14:52Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 2411,
+      "id": "source:5ee46c36f583d7f444e18dad",
+      "value": {
+        "label": "Displayed exact Sonic activities",
+        "url": "https://sonicscan.org/address/0x000000000eccff26b795f73fb0a70d48da657fef#events",
+        "observedAt": "2026-10-11T07:32:42Z",
+        "location": "Latest25 of6391; Events area Loading",
+        "excerpt": "Latest25 transactions Approve/Transfer. Token implementation and creator receipt shown. Loading events panel alone is not absence; exact creation+recent50000block RPC supplies bounded substitute."
+      }
+    },
+    {
+      "_order": 2412,
+      "id": "source:51ddd238885a81f3da24d5f9",
+      "value": {
+        "label": "Verified GeniusDollar source/ABI",
+        "url": "https://sonicscan.org/address/0x155384be16fa171e6d97e4136643a9ac31678d04#code",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Exact local implementation0x155384be16fa171e6d97e4136643a9ac31678d04",
+        "excerpt": "Exposes isPaused(),frozen(),isFrozen(address),pause/unpause,freeze/thaw. Declares Paused(),Unpaused(),AccountFrozen(address),AccountThawed(address),role events; default-admin update bypass is explicit, not a safety guarantee."
+      }
+    },
+    {
+      "_order": 2413,
+      "id": "source:29fba4dbd1f939fa5b00efee",
+      "value": {
+        "label": "Exact USSD deployment creation",
+        "url": "https://sonicscan.org/tx/0x1652a7ca9ff87638fc66e43afd7836b359b421dd07e73957fd4e5644124e67a9",
+        "observedAt": "2026-10-11T07:34:45Z",
+        "location": "Successful creation receipt/block64151860",
+        "excerpt": "Exact sonic:0x000000000eccff26b795f73fb0a70d48da657fef created at2026-03-03T02:11:22Z; not later March9 issuer launch."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 175,
+      "id": "surface:bed409259dd799dfdc07d585",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.soniclabs.com/blog/ussd-sonics-native-permissionless-usd-stablecoin-built-with-frax/",
+        "finding": "Sonic issuer launch March 9 2026 binds USSD token and Frax cross-chain mint/redemption. Inherited issuer/rail searches for USSD, Sonic, Frax and bridge pause/hack/security found no exact Ethereum USSD adverse event. Frax May 21 security statement is general frxUSD rail evidence, not a lifetime USSD census. Scroll deprecated/disconnected route is excluded from this exact Ethereum negative review and remains U independently."
+      }
+    },
+    {
+      "_order": 176,
+      "id": "surface:5ff9616dc9713e28ed950b61",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "finding": "Exact Ethereum USSD 0x000000000eccff26b795f73fb0a70d48da657fef displayed events include October 8 Transfer/Approval mint/burn activity. First returned page only, not lifetime census. Verified GeniusDollar emergency getter is isPaused(), not paused(); isPaused()=false, selector 0xb187bd26, at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. Relevant shared Fraxtal Hop 0x00000000e18afc20afe54d4b2c8688bb60c06b36 paused()=false at Fraxtal block 42436231, hash 0x4623c5649120fd0049dfd6209f4ad518659eb3c45b511b041af8ff32266824ce, UTC 2026-10-11T01:46:13Z. No state inferred for sibling-chain local tokens."
+      }
+    },
+    {
+      "_order": 1204,
+      "id": "surface:478fe42549e0a5b04a98210a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.soniclabs.com/blog/ussd-sonics-native-permissionless-usd-stablecoin-built-with-frax/",
+        "finding": "Retrieved March9 2026 exact USSD launch and searched indexed Sonic Labs USSD announcements for bridge/pause/incident/exploit. Launch names exact token across Sonic/Ethereum/Base/Arbitrum. 2025 USDC.e migration precautionary pause is another asset/predeployment, not USSD. No exact adverse notice found in bounded issuer searches."
+      }
+    },
+    {
+      "_order": 1205,
+      "id": "surface:6a3a44be25780bdaf2804295",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins",
+        "finding": "Retrieved Frax branded-stablecoin docs; official HopV2 binds shared issuer/Fraxnet/Hop design. Scroll disconnected route stays U and is not fanout to four local controls. Retained shared Fraxtal Hop paused=false at42436231/hash0x4623c5649120fd0049dfd6209f4ad518659eb3c45b511b041af8ff32266824ce/2026-10-11T01:46:13Z, observation05:32:40.813Z; does not certify every peer route."
+      }
+    },
+    {
+      "_order": 1206,
+      "id": "surface:3935d6b07bfe96d08402d14c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full text complete473498byte hacks API searched for USSD/Sonic Labs/Frax/LayerZero/Kelp and chain aliases. No exact local USSD incident found; chain-name collisions and Kelp rail history are not exact-control attribution."
+      }
+    },
+    {
+      "_order": 1207,
+      "id": "surface:2c2e66f3775b0f3aed1b610b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current Rekt feed and searched indexed exact USSD/Sonic/Frax bridge incidents. Other Sonic projects and FRAX market-collateral history are not exact USSD controls. No exact adverse event found; not a lifetime census."
+      }
+    },
+    {
+      "_order": 1208,
+      "id": "surface:6bad9f8178cd1d4018daa228",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Retrieved full May20 2026 LayerZero KelpDAO report on April18 rsETH loss. Provider explicitly says \"No other OApps, channels or transactions were compromised.\" USSD not implicated Kelp OApp; event-specific exclusion, not lifetime rail absence."
+      }
+    },
+    {
+      "_order": 1209,
+      "id": "surface:df6730f86067c2de09cfaebf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "finding": "Exact arbitrum:0x000000000eccff26b795f73fb0a70d48da657fef. 24records:Transfer11,Approval5,RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 513725700/hash0x0b02e69c66a05a4fe9b9e34661ed29ae28d31cf240f781285858574b9f5698b3/time2026-10-11T05:12:48Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 1210,
+      "id": "surface:ec6db280e614db9554032d3b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "finding": "Exact optimism:0x000000000eccff26b795f73fb0a70d48da657fef. 8records:RoleGranted3,Initialized1,RoleAdminChanged1,Upgraded2,AdminChanged1;next_page_params=null. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 158052050/hash0x266044f2feeef462ae7f9495d39896e4d24cf99c6cb1bee3d94821c7eca4ca6e/time2026-10-11T07:14:37Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 1211,
+      "id": "surface:4cfff2f15bbf11ef6d5f4316",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x000000000eccff26b795f73fb0a70d48da657fef/logs",
+        "finding": "Exact base:0x000000000eccff26b795f73fb0a70d48da657fef. 50records:Transfer31,Approval19;cursor={index:758,block_number:42979713,items_count:50};older pages not exhausted. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 52442694/hash0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175/time2026-10-10T23:25:35Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 1212,
+      "id": "surface:e9ae38f8e46c7b2a3d72fa72",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/tx/0x1652a7ca9ff87638fc66e43afd7836b359b421dd07e73957fd4e5644124e67a9",
+        "finding": "Exact sonic:0x000000000eccff26b795f73fb0a70d48da657fef. Creation receipt19logs total,8exact-token logs:Upgraded2,AdminChanged1,RoleGranted3,RoleAdminChanged1,Initialized1. JSON address/log alternatives404 and EtherscanV2Missing/InvalidAPIKey. WaveF3 substitute: exact successful creation receipt plus authenticated recent50000block emergency/role/upgrade-topic scan80686353..80736352, observed07:34:12.181Z, zero matches. Start blocktime2026-10-10T11:33:44Z/hash0x57f3d51acef1b514bc2a91dd1e449d24214ebcb8604d481cff9ccd888a92be92. Empty scan alone is not absence; no lifetime scan claimed.. Verified GeniusDollar local isPaused() selector0xb187bd26=false and frozen() selector0x054f7d9c=[] at numeric 80736352/hash0x43dbdd4a35e58dd3c3d808c989c54a846eaa3ad94dd696974fdddf6eb7d330b1/time2026-10-11T07:14:52Z. No current local pause/frozen accounts found. Exact-control negative after named searches, no lifetime census. Scroll remains U."
+      }
+    },
+    {
+      "_order": 1213,
+      "id": "surface:ba98462faeb2b6dcb507e25d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "finding": "Creation receipt19logs total,8exact-token logs:Upgraded2,AdminChanged1,RoleGranted3,RoleAdminChanged1,Initialized1. JSON address/log alternatives404 and EtherscanV2Missing/InvalidAPIKey. WaveF3 substitute: exact successful creation receipt plus authenticated recent50000block emergency/role/upgrade-topic scan80686353..80736352, observed07:34:12.181Z, zero matches. Start blocktime2026-10-10T11:33:44Z/hash0x57f3d51acef1b514bc2a91dd1e449d24214ebcb8604d481cff9ccd888a92be92. Empty scan alone is not absence; no lifetime scan claimed.;numeric end80736352/hash0x43dbdd4a35e58dd3c3d808c989c54a846eaa3ad94dd696974fdddf6eb7d330b1/time2026-10-11T07:14:52Z; verified pause/freeze/role/proxy-upgrade topics retained in J18BRLV-ussd-sonic-emergency-50000.json."
+      }
+    }
+  ]
+}

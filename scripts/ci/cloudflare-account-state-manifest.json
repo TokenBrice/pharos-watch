@@ -104,6 +104,21 @@
    "site-api.pharos.watch"
   ]
  },
+ "publicWorker": {
+  "rateLimits": {
+   "TELEGRAM_MINI_APP_SESSION_PREAUTH_RATE_LIMIT": { "namespace_id": "2026071002", "limit": 1600 },
+   "TELEGRAM_MINI_APP_MUTATION_PREAUTH_RATE_LIMIT": { "namespace_id": "2026071003", "limit": 9600 },
+   "TELEGRAM_MINI_APP_SESSION_SOURCE_RATE_LIMIT": { "namespace_id": "2026090602", "limit": 800 },
+   "TELEGRAM_MINI_APP_MUTATION_SOURCE_RATE_LIMIT": { "namespace_id": "2026090603", "limit": 4800 }
+  },
+  "email": { "name": "SEND_EMAIL", "allowed_sender_addresses": ["keys@mail.pharos.watch"] },
+  "queue": { "name": "RESERVE_CONTINUATION_QUEUE", "queue_name": "pharos-reserve-continuation" },
+  "archive": {
+   "name": "PUBLIC_SNAPSHOT_ARCHIVE",
+   "bucket_name": "pharos-public-snapshot-archive",
+   "permanentPrefixes": ["pinned/public-snapshots/v1/", "manifests/"]
+  }
+ },
  "heavyWorker": {
   "scriptName": "stablecoin-heavy",
   "publicScriptName": "stablecoin-api",

@@ -1,0 +1,306 @@
+{
+  "entries": [
+    {
+      "_order": 577,
+      "id": "uw-eurot-token-teknoloji-e0e0157f96680edb",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:b5131d17009eeb5265f3b6a8",
+        "source:13be02acf69a19692d3326b7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:12c8ee1a7929b2de12a690bc",
+        "surface:8c3af43f3fdaddcbcc2f2ec4",
+        "surface:780bc3629e353cf33e244079",
+        "surface:dbab61e44ceabc0689968c71",
+        "surface:632b55bd2fcd258ea6d51ed8",
+        "surface:55de1d0fd5d5e660116dbd88",
+        "surface:30ccee7f83c09ad2f7f3a9dd",
+        "surface:f93fa182cd0e32df7c4817fe",
+        "surface:dc4ee2c264a1c743f49686a7"
+      ],
+      "rationale": "No current dated measured whole-book EUROT reserve composition or periodic aggregate Ethereum/Avalanche/Polygon supply-to-backing financial reconciliation is disclosed. The reserve media archive ends in 2024; product pages give 1:1 euros/bank marketing and historical account letters rather than current holdings attribution or same-clock reserve/liability comparisons. Historical bank balances cannot be promoted to current reserve percentages."
+    },
+    {
+      "_order": 578,
+      "id": "uw-eurot-token-teknoloji-db4a60cb5a29fe9b",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R79)",
+      "sourcesRefs": [
+        "source:b5131d17009eeb5265f3b6a8",
+        "source:13be02acf69a19692d3326b7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:12c8ee1a7929b2de12a690bc",
+        "surface:8c3af43f3fdaddcbcc2f2ec4",
+        "surface:780bc3629e353cf33e244079",
+        "surface:dbab61e44ceabc0689968c71",
+        "surface:632b55bd2fcd258ea6d51ed8",
+        "surface:55de1d0fd5d5e660116dbd88",
+        "surface:30ccee7f83c09ad2f7f3a9dd",
+        "surface:f93fa182cd0e32df7c4817fe",
+        "surface:dc4ee2c264a1c743f49686a7"
+      ],
+      "rationale": "No current dated measured whole-book EUROT reserve composition or periodic aggregate Ethereum/Avalanche/Polygon supply-to-backing financial reconciliation is disclosed. The reserve media archive ends in 2024; product pages give 1:1 euros/bank marketing and historical account letters rather than current holdings attribution or same-clock reserve/liability comparisons. Historical bank balances cannot be promoted to current reserve percentages."
+    },
+    {
+      "_order": 1553,
+      "id": "rs-083-eurot-assurance-reconciliation-20261029",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:e5728c5d0f22d1a4f119fe31",
+        "source:cf808d19e61e96804f3e2e35",
+        "source:6664bedcfa84e5625ae399e4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:12c8ee1a7929b2de12a690bc",
+        "surface:8c3af43f3fdaddcbcc2f2ec4",
+        "surface:61d6255c13454f642ac329a5",
+        "surface:dbab61e44ceabc0689968c71",
+        "surface:6dc7f86b3b913b325d6c50f1",
+        "surface:a8f1f2326b6bd54d4b25077b",
+        "surface:739a8ad54732df4db7f14cb3",
+        "surface:86bb9420cc7b9c115d007250"
+      ],
+      "rationale": "No EUROT-specific assurance or reconciliation is published. The issuer's only reserve surface (last modified 2024-08-09) still offers two 2024 bank documents by bank logo and describes them as articles about reserves held at the Central Bank and banks; nothing states an engagement scope, an auditor, a recurrence, a control framework or a reconciliation of EUROT liabilities to reserve assets. The product page's transparency claim covers viewing on-chain supply, not an independent reconciliation. Across the 24-URL English corpus there is no audit, review, agreed-upon-procedures, proof-of-liabilities or periodic report in which EUROT liabilities are the subject of an independent opinion."
+    },
+    {
+      "_order": 1554,
+      "id": "rs-083-eurot-claim-segregation-20261029",
+      "assetId": "eurot-token-teknoloji",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:claimAndSegregation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:claimAndSegregation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS083 research sprint 2026-10-29 (RS-083)",
+      "sourcesRefs": [
+        "source:cd1c0bd2d0765d5aad3bf68e",
+        "source:7b8d4e73ef0e1a3774f19b49",
+        "source:0f9f4e740dbb408ad01f0f75"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:12c8ee1a7929b2de12a690bc",
+        "surface:8c3af43f3fdaddcbcc2f2ec4",
+        "surface:61d6255c13454f642ac329a5",
+        "surface:dbab61e44ceabc0689968c71",
+        "surface:6dc7f86b3b913b325d6c50f1",
+        "surface:a8f1f2326b6bd54d4b25077b",
+        "surface:739a8ad54732df4db7f14cb3",
+        "surface:86bb9420cc7b9c115d007250"
+      ],
+      "rationale": "No enforceable holder claim or segregated-reserve arrangement is published. Backing is described as euros added to 'the company's coffers' and 'stored in secure vaults', with reserves placed at Akbank and Ziraat Participation Bank; the 24-URL English corpus contains no trust, escrow or custody agreement, no account held for the benefit of holders, no statement of insolvency remoteness, creditor priority or anti-rehypothecation restriction, and no terms of use at all. The generic risk notice warns that investors may lose their entire investment and expressly excludes token-specific risks, so it cannot support a claim or priority structure either."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 624,
+      "id": "source:b5131d17009eeb5265f3b6a8",
+      "value": {
+        "url": "https://www.token.com.tr/en/proof-of-reserves/",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": null,
+        "location": "EUROT reserves",
+        "excerpt": "EURO reserves are kept in EURO at Ziraat Participation Bank and Akbank.",
+        "assertion": "Issuer names reserve banks but not current holdings weights/as-of or a whole-liability same-clock reconciliation."
+      }
+    },
+    {
+      "_order": 625,
+      "id": "source:13be02acf69a19692d3326b7",
+      "value": {
+        "url": "https://www.token.com.tr/wp-content/uploads/2024/08/rezerv_akbank_20240809.pdf",
+        "observedAt": "2026-10-03T23:15:55Z",
+        "datumAsOf": "2024-08-09",
+        "location": "One-page bank letter, visually rendered; date and balance table",
+        "excerpt": "09/08/2024",
+        "assertion": "Historical bank-account balance letter is dated August 2024, not current measured EUROT reserves, token liabilities or ongoing financial reconciliation."
+      }
+    },
+    {
+      "_order": 2136,
+      "id": "source:e5728c5d0f22d1a4f119fe31",
+      "value": {
+        "url": "https://www.token.com.tr/en/proof-of-reserves/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2024-08-09",
+        "location": "Proof of Reserves — index copy",
+        "excerpt": "You can access the articles about the reserves of our GramG, GramS, GramP, USDOT, EUROT, GBPOT and TRYT reserve tokens held in the Central Bank and banks below.",
+        "assertion": "The reserve index offers bank articles only: no assurance report, engagement scope, recurrence, reconciliation or auditor is published for EUROT liabilities."
+      }
+    },
+    {
+      "_order": 2137,
+      "id": "source:cf808d19e61e96804f3e2e35",
+      "value": {
+        "url": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2024-07-28",
+        "location": "EUROT — Transparent Structure",
+        "excerpt": "You can always view the EUROT supply and its physical counterpart on the blockchain.",
+        "assertion": "The transparency claim is on-chain supply visibility, not an independent reconciliation of reserve assets against EUROT liabilities."
+      }
+    },
+    {
+      "_order": 2138,
+      "id": "source:6664bedcfa84e5625ae399e4",
+      "value": {
+        "url": "https://www.token.com.tr/en/page-sitemap.xml",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "English page sitemap",
+        "excerpt": "<loc>https://www.token.com.tr/en/proof-of-reserves/</loc> … <loc>https://www.token.com.tr/en/risk-notice/</loc> (24 URLs)",
+        "assertion": "The issuer's complete English page corpus is 24 URLs; it contains no terms-of-use, legal, security, control-identity, assurance or whitepaper page."
+      }
+    },
+    {
+      "_order": 2139,
+      "id": "source:cd1c0bd2d0765d5aad3bf68e",
+      "value": {
+        "url": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": "2024-07-28",
+        "location": "EUROT — 1:1 Physical Euro Equivalent",
+        "excerpt": "The ratio between the Euro Token (EUROT) and the physical euro stored in secure vaults is 1:1.",
+        "assertion": "Backing is asserted as company-held euros in 'secure vaults'; no trust, escrow, holder beneficiary, priority or insolvency-remoteness term is named."
+      }
+    },
+    {
+      "_order": 2140,
+      "id": "source:7b8d4e73ef0e1a3774f19b49",
+      "value": {
+        "url": "https://www.token.com.tr/en/proof-of-reserves/",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2024-08-09",
+        "location": "Proof of Reserves — EUROT",
+        "excerpt": "EURO reserves are kept in EURO at Ziraat Participation Bank and Akbank. [documents: rezerv_akbank_20240503.pdf, rezerv_ziraatkatilim_20240724.pdf]",
+        "assertion": "The only reserve surface offers 2024 bank-supplied documents by bank logo, publishes no composition, amounts, assurances or reconciliation, and names no custody or control arrangement."
+      }
+    },
+    {
+      "_order": 2141,
+      "id": "source:0f9f4e740dbb408ad01f0f75",
+      "value": {
+        "url": "https://www.token.com.tr/en/risk-notice/",
+        "observedAt": "2026-10-29T19:09:30Z",
+        "datumAsOf": "2022-11-15",
+        "location": "Risk Notice — scope",
+        "excerpt": "This Notice aims to inform you about the potential risks associated with cryptocurrencies. However, this Risk Notice may not cover the risks specific to the cryptocurrency you are trading.",
+        "assertion": "The issuer's only risk document is generic, addresses no EUROT control authority, loss allocation or reserve claim, and expressly excludes token-specific risks."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1663,
+      "id": "surface:12c8ee1a7929b2de12a690bc",
+      "value": "https://www.token.com.tr/en/proof-of-reserves/"
+    },
+    {
+      "_order": 1664,
+      "id": "surface:8c3af43f3fdaddcbcc2f2ec4",
+      "value": "https://www.token.com.tr/en/reserve-tokens/euro-token-eurot-2/"
+    },
+    {
+      "_order": 1665,
+      "id": "surface:780bc3629e353cf33e244079",
+      "value": "https://www.token.com.tr/rezerv-tokenlar/euro-token-eurot/"
+    },
+    {
+      "_order": 1666,
+      "id": "surface:dbab61e44ceabc0689968c71",
+      "value": "https://www.token.com.tr/en/our-services/"
+    },
+    {
+      "_order": 1667,
+      "id": "surface:632b55bd2fcd258ea6d51ed8",
+      "value": "https://www.token.com.tr/en/about-us/"
+    },
+    {
+      "_order": 1668,
+      "id": "surface:55de1d0fd5d5e660116dbd88",
+      "value": "https://www.token.com.tr/wp-json/wp/v2/media?search=rezerv&per_page=100&_fields=date,source_url,title"
+    },
+    {
+      "_order": 1669,
+      "id": "surface:30ccee7f83c09ad2f7f3a9dd",
+      "value": "https://www.token.com.tr/wp-json/wp/v2/pages?search=terms&per_page=100&_fields=link,title"
+    },
+    {
+      "_order": 1670,
+      "id": "surface:f93fa182cd0e32df7c4817fe",
+      "value": "https://www.token.com.tr/wp-content/uploads/2024/08/rezerv_akbank_20240809.pdf"
+    },
+    {
+      "_order": 1671,
+      "id": "surface:dc4ee2c264a1c743f49686a7",
+      "value": "https://www.token.com.tr/wp-content/uploads/2024/08/Ziraat-Katilim-08082024.pdf"
+    },
+    {
+      "_order": 3201,
+      "id": "surface:61d6255c13454f642ac329a5",
+      "value": "https://www.token.com.tr/en/risk-notice/"
+    },
+    {
+      "_order": 3202,
+      "id": "surface:6dc7f86b3b913b325d6c50f1",
+      "value": "https://www.token.com.tr/en/page-sitemap.xml"
+    },
+    {
+      "_order": 3203,
+      "id": "surface:a8f1f2326b6bd54d4b25077b",
+      "value": "https://www.token.com.tr/en/sitemap.xml"
+    },
+    {
+      "_order": 3204,
+      "id": "surface:739a8ad54732df4db7f14cb3",
+      "value": "https://www.token.com.tr/wp-content/uploads/2024/05/rezerv_akbank_20240503.pdf"
+    },
+    {
+      "_order": 3205,
+      "id": "surface:86bb9420cc7b9c115d007250",
+      "value": "https://www.token.com.tr/wp-content/uploads/2024/07/rezerv_ziraatkatilim_20240724.pdf"
+    }
+  ]
+}

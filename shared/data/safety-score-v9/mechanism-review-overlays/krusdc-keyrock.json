@@ -1,0 +1,114 @@
+{
+  "overlays": [
+    {
+      "_order": 366,
+      "assetId": "krusdc-keyrock",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Keyrock Prime USDC exact vault identity and accounting",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 mechanism documentation",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Pinned VaultV2 primary source, gate and loss semantics",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Pinned MorphoMarketV1AdapterV2 primary source",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+        },
+        {
+          "label": "arc fixed-block RPC observation 23952285",
+          "url": "https://rpc.mainnet.arc.io"
+        },
+        {
+          "label": "ChainSecurity VaultV2 code assessment, 2025-09-16 (reference code, not financial assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-09-15-chainsecurity.pdf"
+        },
+        {
+          "label": "Cantina Managed adapter review, report 2025-12-15; final code tag 2025-12-04 (not exact-vault assurance)",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/main/audits/2025-12-04-market-v1-adapter-v2-spearbit.pdf"
+        },
+        {
+          "label": "Exact Arc VaultV2 partial verified source and runtime correspondence at block 23952285",
+          "url": "https://explorer.arc.io/api/v2/smart-contracts/0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123"
+        },
+        {
+          "label": "Arc block 26080279, 2026-10-15T10:44:09Z; full accounting, role, cap and oracle census",
+          "url": "https://rpc.mainnet.arc.io"
+        },
+        {
+          "label": "Exact Arc adapter source and matching runtime at block 26998363, retrieved 2026-10-20",
+          "url": "https://explorer.arc.io/api/v2/smart-contracts/0x6adc3de83e00c4a74fda9403043828b831d0f5c3"
+        },
+        {
+          "label": "Exact Arc Morpho liquidation/write-off source and matching runtime at block 26998363, retrieved 2026-10-20",
+          "url": "https://explorer.arc.io/api/v2/smart-contracts/0x34cd04070dd72b14e241112f6d83812df5af7fcd"
+        },
+        {
+          "label": "Morpho documented bad-debt recognition and pro-rata shareholder loss procedure, retrieved 2026-10-20",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+        },
+        {
+          "label": "Morpho emergency cap reduction and timelocked adapter write-off procedure, retrieved 2026-10-20",
+          "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+        }
+      ],
+      "notes": "At Arc block 26080279 (hash 0xd45fba23210a5662823d06f1e292ca0e0798748413f29663b523b30568b955cf; 2026-10-15T10:44:09Z), totalSupply=75022024133358070384877635 raw 18-decimal shares; totalAssets=accrueInterestView assets=75080951234671 raw 6-decimal USDC; pending fee shares=0/0. Idle USDC=0. One adapter 0x6adc3de83e00c4a74fda9403043828b831d0f5c3 holds one cirBTC/USDC market 0xc2db905f174e5defcce01d321b09f15f78856a36a21b90cc7e1abbc29225815d. realAssets=expectedSupplyAssets=totalAssets; supplyShares=75004112723053268694, borrowShares=postedCollateral=0. LLTV=860000000000000000. convertToAssets(1e18)=1000785 raw USDC. HOLDER CLAIM limited: pro-rata ERC-4626 lending claim, not a fixed-face fiat obligation. CONSERVATION limited: complete one-adapter inventory reconciles to assets at the same block; fee-adjusted conversion includes virtual shares. CUSTODY limited: the complete local claim locations are pinned, without upgrading borrower cirBTC reserve custody or legal protection. ALLOCATION limited: zero adapter borrow/collateral positions and all three current adapter/collateral/market allocation IDs have uint128-max absolute caps and 100% relative caps; stored allocation=75080653168135, which is not an interest-accrued total-assets promise. addAdapter/cap-increase delays remain 604800 seconds; fees are zero and fee-setting delays zero. DEFAULT RECOVERY remains unavailable: no exact-holder insolvency priority or funded stressed cash-recovery guarantee is established. Published code security reports remain reference-code assurance, not exact-vault financial audits. Component qualities and empty metric set are unchanged.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-10-20T22:37:23Z",
+            "reviewer": "C18 bottom-up refinement 2026-10-21",
+            "rationale": "Component-only review; the October 15 whole-overlay start and sibling evidence are unchanged. At Arc block 26998363, hash 0x5fec21f3edcac429a0c040f5e07d289f29c56e75f5cbec0e6b7357ab6e95eb08, timestamp 2026-10-20T20:15:01Z, independent numbered RPC reads identify the exact USDC VaultV2, its sole MorphoMarketV1AdapterV2 0x6adc3de83e00c4a74fda9403043828b831d0f5c3, exact Morpho core 0x34cd04070dd72b14e241112f6d83812df5af7fcd and sole cirBTC market 0xc2db905f174e5defcce01d321b09f15f78856a36a21b90cc7e1abbc29225815d. Explorer-published deployed bytecode matches RPC runtime byte-for-byte for all three; explorer source verification is partial, not represented as an independent code audit. Adapter realAssets and expectedSupplyAssets reconcile to accrueInterestView assets 75110852311431 raw USDC; idle USDC and pending fee shares are zero. Exact Morpho liquidate writes off debt remaining after collateral reaches zero against totalSupplyAssets; adapter expectedSupplyAssets transmits that lender loss; VaultV2 accrual reduces totalAssets and shares bear the post-recognition residual loss pro rata through conversion, with no senior share class in that local accounting. Curator-submitted adapter burnShares is an irreversible write-off with a pinned 259200-second delay, not recovery proceeds. This establishes the limited operational default/loss procedure and scoped onchain shareholder priority, corroborated by the protocol's bad-debt and emergency instructions. Unrealized bad debt can retain phantom interest and advantage early exits; liquidators are not obliged to act, and ordinary or in-kind exits do not guarantee dollar recovery. No funded insurance, enforceable offchain insolvency priority, cirBTC collateral recovery, independent financial assurance, measured default outcome or same-notional execution capacity is established. The former absence of adequate-grade funded/legal safeguards does not itself make this independently anchored limited procedure unavailable.",
+            "sources": [
+              {
+                "label": "Exact Arc VaultV2 published source; runtime matched at block 26998363",
+                "url": "https://explorer.arc.io/api/v2/smart-contracts/0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123"
+              },
+              {
+                "label": "Exact Arc adapter source; runtime matched at block 26998363",
+                "url": "https://explorer.arc.io/api/v2/smart-contracts/0x6adc3de83e00c4a74fda9403043828b831d0f5c3"
+              },
+              {
+                "label": "Exact Arc Morpho source; runtime matched at block 26998363",
+                "url": "https://explorer.arc.io/api/v2/smart-contracts/0x34cd04070dd72b14e241112f6d83812df5af7fcd"
+              },
+              {
+                "label": "Independent Arc block 26998363 header, runtime and complete current adapter/market accounting, observed 2026-10-20T22:35:46Z and 2026-10-20T22:36:38Z",
+                "url": "https://rpc.mainnet.arc.io"
+              },
+              {
+                "label": "Morpho bad-debt and pro-rata loss procedure, retrieved 2026-10-20",
+                "url": "https://docs.morpho.org/curate/tutorials-v2/bad-debt/"
+              },
+              {
+                "label": "Morpho emergency and adapter write-off procedure, retrieved 2026-10-20",
+                "url": "https://docs.morpho.org/curate/tutorials-v2/emergency/"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

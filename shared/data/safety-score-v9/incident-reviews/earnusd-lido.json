@@ -1,0 +1,339 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 0,
+      "reviewId": "mint-ctrl-5-earnusd-sharemanager-negative-2026-10-07",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "kind": "control",
+        "controlId": "Lido EarnUSD ShareManager"
+      },
+      "reviewedAt": "2026-10-07T15:45:07.431392+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_B)",
+      "windowStartSec": 1772848475,
+      "windowEndSec": 1791385319,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:685fae28c228e9d9f77d5240",
+        "surface:41ef35c9f9f2f97de9563d6c",
+        "surface:8bd67bcf612c9b0ddd051f2b",
+        "surface:48e497c6c8b19e1c8077aa6d"
+      ],
+      "sourcesRefs": [
+        "source:a7e9f31b7765a90142783ae5",
+        "source:a63027532aa0b44024f7b176",
+        "source:0da16a5afd846494a236fc55",
+        "source:c94d0bdb55a02409a0ba39ef",
+        "source:06f5a4ab75700a7fec660470",
+        "source:4d0e9e4c62881cab02fa1f58",
+        "source:50c607e7d5119feacdae5049"
+      ]
+    },
+    {
+      "_order": 32,
+      "reviewId": "incident-e-earnusd-01b7e766009f5bd6b71c-20261007",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "kind": "control",
+        "controlId": "Lido EarnUSD Proxy Admin Safe"
+      },
+      "reviewedAt": "2026-10-07T17:57:35.084237+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_E)",
+      "windowStartSec": 1772848475,
+      "windowEndSec": 1791394007,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4108e364b51ed0a76b345fb9",
+        "surface:45962d5a9ba2250f4f817cb8",
+        "surface:391c9a506dda9314ebc30518",
+        "surface:e957357d373c0c43946b50eb"
+      ],
+      "sourcesRefs": [
+        "source:c2a37a7bbcef3a0fe21e4213",
+        "source:4f47ec743c9ba94e72fed448",
+        "source:e5f9e4e56ad920090c49c9cc",
+        "source:3ed3c06cdd999d3af6a7acdc",
+        "source:67c12ad4dee17a80dc7b52f3"
+      ]
+    },
+    {
+      "_order": 33,
+      "reviewId": "incident-e-earnusd-7199def3b50d7094744a-20261007",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "kind": "control",
+        "controlId": "Lido EarnUSD curator Safe"
+      },
+      "reviewedAt": "2026-10-07T17:57:35.084237+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_E)",
+      "windowStartSec": 1772848475,
+      "windowEndSec": 1791394007,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4108e364b51ed0a76b345fb9",
+        "surface:45962d5a9ba2250f4f817cb8",
+        "surface:391c9a506dda9314ebc30518",
+        "surface:e957357d373c0c43946b50eb"
+      ],
+      "sourcesRefs": [
+        "source:c2a37a7bbcef3a0fe21e4213",
+        "source:4f47ec743c9ba94e72fed448",
+        "source:e5f9e4e56ad920090c49c9cc",
+        "source:3ed3c06cdd999d3af6a7acdc",
+        "source:67c12ad4dee17a80dc7b52f3"
+      ]
+    },
+    {
+      "_order": 34,
+      "reviewId": "incident-e-earnusd-87f8f76514e83baeaea3-20261007",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "kind": "control",
+        "controlId": "Lido EarnUSD Active Vault Admin Safe"
+      },
+      "reviewedAt": "2026-10-07T17:57:35.084237+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_E)",
+      "windowStartSec": 1772848475,
+      "windowEndSec": 1791394007,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4108e364b51ed0a76b345fb9",
+        "surface:45962d5a9ba2250f4f817cb8",
+        "surface:391c9a506dda9314ebc30518",
+        "surface:e957357d373c0c43946b50eb"
+      ],
+      "sourcesRefs": [
+        "source:c2a37a7bbcef3a0fe21e4213",
+        "source:4f47ec743c9ba94e72fed448",
+        "source:e5f9e4e56ad920090c49c9cc",
+        "source:3ed3c06cdd999d3af6a7acdc",
+        "source:67c12ad4dee17a80dc7b52f3"
+      ]
+    },
+    {
+      "_order": 35,
+      "reviewId": "incident-e-earnusd-d4820d60b8218389c4e6-20261007",
+      "assetId": "earnusd-lido",
+      "scope": {
+        "kind": "control",
+        "controlId": "Lido EarnUSD Lazy Vault Admin Safe"
+      },
+      "reviewedAt": "2026-10-07T17:57:35.084237+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_E)",
+      "windowStartSec": 1772848475,
+      "windowEndSec": 1791394007,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4108e364b51ed0a76b345fb9",
+        "surface:45962d5a9ba2250f4f817cb8",
+        "surface:391c9a506dda9314ebc30518",
+        "surface:e957357d373c0c43946b50eb"
+      ],
+      "sourcesRefs": [
+        "source:c2a37a7bbcef3a0fe21e4213",
+        "source:4f47ec743c9ba94e72fed448",
+        "source:e5f9e4e56ad920090c49c9cc",
+        "source:3ed3c06cdd999d3af6a7acdc",
+        "source:67c12ad4dee17a80dc7b52f3"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1,
+      "id": "source:a63027532aa0b44024f7b176",
+      "value": {
+        "label": "Earlier Kelp incident exact product exclusion",
+        "url": "https://blog.lido.fi/lido-poolside-recap-tokenholder-update-may-2026/",
+        "observedAt": "2026-10-07T15:26:32.899582+00:00",
+        "location": "Published2026-05-29, updated2026-06-01; The April Kelp DAO Incident section",
+        "excerpt": "EarnUSD withdrawals were neither frozen nor affected by the incident."
+      }
+    },
+    {
+      "_order": 2,
+      "id": "source:0da16a5afd846494a236fc55",
+      "value": {
+        "label": "Issuer security disclosure chronology",
+        "url": "https://docs.lido.fi/security/disclosures/",
+        "observedAt": "2026-10-07T15:25:23.443561+00:00",
+        "location": "Reverse-chronological disclosure index, including2025 Chorus One oracle compromise; last updated2026-03-24",
+        "excerpt": "A reverse-chronological (most recent first) record of security-related disclosures and post-mortem reports published by Lido."
+      }
+    },
+    {
+      "_order": 3,
+      "id": "source:c94d0bdb55a02409a0ba39ef",
+      "value": {
+        "label": "Pinned complete event history",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T15:23:41.015639+00:00",
+        "location": "eth_getLogs no topics exact proxy0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981, inclusive24602425–26141272;5796 results; pin hash0xfde23c74e58188704d5c230ab5d1366ff866dbab84a4c9a69a8f0a05553c9a2f; scratch/INCIDENT_B/earnusd-full-events.json",
+        "excerpt": "0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981"
+      }
+    },
+    {
+      "_order": 4,
+      "id": "source:06f5a4ab75700a7fec660470",
+      "value": {
+        "label": "Verified exact mint implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x000000000c79d2b5cd58ae545afc83030233d7b6",
+        "observedAt": "2026-10-07T15:21:34.393007+00:00",
+        "location": "ShareManager.sol mint and onlyVaultOrQueue authorization; complete verified ABI decoded all5796 events",
+        "excerpt": "function mint(address account, uint256 value) public onlyVaultOrQueue {"
+      }
+    },
+    {
+      "_order": 5,
+      "id": "source:4d0e9e4c62881cab02fa1f58",
+      "value": {
+        "label": "Exact ShareManager creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x5097bdcbdf5be3b9b9e4210d2938d411bc1391bd498eb30c5b373471e3e7300e",
+        "observedAt": "2026-10-07T15:20:38.550250+00:00",
+        "location": "block24602425; complete deployment origin, not October-only activity",
+        "excerpt": "2026-03-07T01:54:35.000000Z"
+      }
+    },
+    {
+      "_order": 6,
+      "id": "source:50c607e7d5119feacdae5049",
+      "value": {
+        "label": "Governance post-mortem infrastructure scope",
+        "url": "https://research.lido.fi/t/kelp-incident-review-earneth-exposure-response-and-risk-framework-changes/11579",
+        "observedAt": "2026-10-07T15:25:23.443561+00:00",
+        "location": "May21 2026; section2.2 EarnETH Exposure & Impact",
+        "excerpt": "Lido Earn vault infrastructure and curator controls were not compromised in the Kelp incident."
+      }
+    },
+    {
+      "_order": 67,
+      "id": "source:c2a37a7bbcef3a0fe21e4213",
+      "value": {
+        "label": "Independent incident tracker whole dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T17:40:03.654692+00:00",
+        "location": "All1295 rows searched exact Lido/EarnUSD/Lido Earn/Mellow names and exact contract labels; no exact incident entry; adjacent Kelp/EarnETH issue adjudicated using primary issuer disclosure",
+        "excerpt": "Lazy Summer Protocol"
+      }
+    },
+    {
+      "_order": 68,
+      "id": "source:4f47ec743c9ba94e72fed448",
+      "value": {
+        "label": "Issuer EarnUSD versus EarnETH Kelp scope resolution",
+        "url": "https://blog.lido.fi/lido-poolside-recap-tokenholder-update-may-2026.md",
+        "observedAt": "2026-10-07T17:55:09.565599+00:00",
+        "location": "The April Kelp DAO Incident; published29May2026, updated1June2026",
+        "excerpt": "EarnETH withdrawals are now unfrozen and operating normally. EarnUSD withdrawals were neither frozen nor affected by the incident."
+      }
+    },
+    {
+      "_order": 69,
+      "id": "source:e5f9e4e56ad920090c49c9cc",
+      "value": {
+        "label": "Issuer exact administered deployment and actor directory",
+        "url": "https://docs.lido.fi/earn/deployment-contracts/",
+        "observedAt": "2026-10-07T17:55:09.633007+00:00",
+        "location": "earnUSD and Actors tables;11 Vault/queue/subvault emitters plus ShareManager and controllers",
+        "excerpt": "0x014e6DA8F283C4aF65B2AA0f201438680A004452"
+      }
+    },
+    {
+      "_order": 70,
+      "id": "source:3ed3c06cdd999d3af6a7acdc",
+      "value": {
+        "label": "Current complete issuer security disclosure index",
+        "url": "https://docs.lido.fi/security/disclosures/",
+        "observedAt": "2026-10-07T17:55:09.507921+00:00",
+        "location": "Whole reverse-chronological index, last updated24Mar2026; no EarnUSD-specific incident disclosure",
+        "excerpt": "A reverse-chronological (most recent first) record of security-related disclosures and post-mortem reports published by Lido."
+      }
+    },
+    {
+      "_order": 71,
+      "id": "source:67c12ad4dee17a80dc7b52f3",
+      "value": {
+        "label": "Pinned complete exact EarnUSD target/controller/issuance census",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T17:51:16.726307+00:00",
+        "location": "Ethereum26141995 hash0x1fffe80ed0d11e5be8cfbc8ca2cb2f4bbe74703f026de183f1810a9e5a75488e; target ranges0–25940090 and25940091–26141995, controller and ShareManager0–26141995; retained INCIDENT_E/*complete.json, routine-privileged-events.json; pin before/after identical",
+        "excerpt": "0x1fffe80ed0d11e5be8cfbc8ca2cb2f4bbe74703f026de183f1810a9e5a75488e"
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 0,
+      "id": "surface:685fae28c228e9d9f77d5240",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.lido.fi/security/disclosures/",
+        "finding": "Reviewed entire security disclosure index, not just October2026. Earlier2025 Chorus One oracle compromise and prior bETH integration incidents concern staking/oracle infrastructure, not this March2026 ShareManager. Reviewed May21 Kelp post-mortem and May29/June1 issuer update: EarnETH had strategy contagion and27-day pause, but EarnUSD withdrawals were expressly neither frozen nor affected. No exact EarnUSD ShareManager incident disclosure found for complete creation-to-pin window."
+      }
+    },
+    {
+      "_order": 1,
+      "id": "surface:41ef35c9f9f2f97de9563d6c",
+      "value": {
+        "kind": "governance",
+        "url": "https://blog.lido.fi/lido-poolside-recap-tokenholder-update-may-2026/",
+        "finding": "Issuer tokenholder governance update explicitly distinguishes EarnUSD from EarnETH during earlier Kelp incident. No unresolved exact ShareManager controversy identified. Other controller Safe owner rotations remain unexplained and are NOT assigned negative reviews by this record."
+      }
+    },
+    {
+      "_order": 2,
+      "id": "surface:8bd67bcf612c9b0ddd051f2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned whole-history exact ShareManager eth_getLogs Ethereum24602425–26141272, creation2026-03-07T01:54:35Z through2026-10-07T15:01:59+00:00, no topic filter:5796 logs in one successful response, below10000 provider cap; RPC has no pagination. Complete counts Transfer2907, Mint1655, Lock467, Burn422, AllocateShares216, Approval124, Initialized2, Upgraded1, AdminChanged1, SetVault1. The sole Upgraded and AdminChanged occur in creation block24602425 and install current implementation0x000000000c79d2b5cd58ae545afc83030233d7b6 and ProxyAdmin0x98a876b68eecb730e692d0ec699b3378bdc71d6f. SetVault also initialization-only, binding0x014e6da8f283c4af65b2aa0f201438680a004452. No later upgrade/admin/vault/flags/whitelist changes, Paused/Unpaused, RoleGranted/RoleRevoked, OwnershipTransferred, Blacklist/Freeze event. All1655 Mint events match same-transaction Transfer-from-zero aggregate shares with0 unexplained mint-transfer mismatches; exact source restricts mint to vault or registered queue. Stable pinned header checked before/after. This is a scoped public incident finding, not complete controller execution or financial reconciliation. Initialization privileged events (block,transactionHash,event): [[24602425,\"0x5097bdcbdf5be3b9b9e4210d2938d411bc1391bd498eb30c5b373471e3e7300e\",\"Upgraded(address)\"],[24602425,\"0x5097bdcbdf5be3b9b9e4210d2938d411bc1391bd498eb30c5b373471e3e7300e\",\"AdminChanged(address,address)\"],[24602425,\"0x5097bdcbdf5be3b9b9e4210d2938d411bc1391bd498eb30c5b373471e3e7300e\",\"SetVault\"]]"
+      }
+    },
+    {
+      "_order": 3,
+      "id": "surface:48e497c6c8b19e1c8077aa6d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1295 DefiLlama hacks rows searched for Lido/EarnUSD/Mellow and exact label; no exact deployment incident row. Solido Cash substring match is not Lido. Supplementary indexed searches across rekt.news, hacked.slowmist.io, de.fi with (EarnUSD OR Lido Earn OR Mellow) hack exploit incident surfaced Kelp EarnETH exposure, not direct EarnUSD compromise; issuer primary update explicitly resolves distinction. Not claimed exhaustive absence from those indexed sites."
+      }
+    },
+    {
+      "_order": 50,
+      "id": "surface:4108e364b51ed0a76b345fb9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.lido.fi/security/disclosures/",
+        "finding": "Complete disclosure index reviewed. Older Chorus One oracle compromise, staking-module weaknesses and integration incidents do not bind exact EarnUSD targets. No reported EarnUSD controller compromise/key loss/unbacked mint."
+      }
+    },
+    {
+      "_order": 51,
+      "id": "surface:45962d5a9ba2250f4f817cb8",
+      "value": {
+        "kind": "governance",
+        "url": "https://blog.lido.fi/lido-poolside-recap-tokenholder-update-may-2026.md",
+        "finding": "Issuer explicitly says EarnUSD withdrawals were neither frozen nor affected by Kelp. EarnETH27-day emergency pause and relief are real but excluded only by this primary exact-asset statement and the complete EarnUSD no-pause histories, not by a generic clean Lido assumption."
+      }
+    },
+    {
+      "_order": 52,
+      "id": "surface:391c9a506dda9314ebc30518",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "finding": "Ethereum complete unfiltered eth_getLogs from block0 through finalized pin26141995 hash0x1fffe80ed0d11e5be8cfbc8ca2cb2f4bbe74703f026de183f1810a9e5a75488e timestamp2026-10-07T17:26:47Z, with identical before/after header. Eleven exact Vault/queue/subvault emitters12501 logs, inclusive successful ranges0–25940090 (9996) and25940091–26141995 (2505); four Safe controllers plus ProxyAdmin and Timelock549 logs in one successful0–pin range. ShareManager5796 logs in one successful0–pin range. No truncation/pagination; each range ends at its specified inclusive boundary. All eight QueueCreated and two SubvaultCreated addresses match the eleven-address current directory; no historical removed/disconnected emitter is missing (QueueRemoved/SubvaultDisconnected/SubvaultReconnected=0). Complete six implementation event ABIs plus proxy ABI decode every target topic with0 unknown topics. All eleven Upgraded/AdminChanged pairs occur in each target's creation block; no post-creation target upgrade. SetQueueStatus=0, so no exact EarnUSD security-linked pause is observed. ShareManager1655 Mint events /1641 tx-recipient groups exactly match zero-from Transfer totals,0 unmatched; this is issuance-event consistency, NOT reserve-backing or NAV assurance. Safe controller logs:491 ExecutionSuccess,18 AddedOwner,6 RemovedOwner,3 ChangedThreshold,4 SafeSetup,8 SafeReceived; all27 owner/quorum changes share a transaction with ExecutionSuccess. No module/guard/fallback changes, ExecutionFailure or module-execution events. Timelock events7 CallScheduled,8 RoleGranted,2 RoleRevoked,1 MinDelayChange; ProxyAdmin1 OwnershipTransferred. Authorized source-gated role grants, role definitions/removals, queue configs, Safe owner rotations/quorum changes, and creation upgrades are routine administration, not incidents. This researched negative covers these Safes only as EarnUSD controllers, not their distinct EarnETH activity; issuer explicitly separates EarnUSD from the Kelp EarnETH emergency. No complete arbitrary-call/trace/financial-reconciliation certification is implied. Routine privileged event listing (block, tx, event, emitter): block 20012150 tx 0x4869367cb3f26d8ec6bf54ff0cbf749b0f839127a26b1e15af54df9f149a7cf8 events SafeSetup@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0; block 20048742 tx 0xb23c8d474ad61e0a0114a25dac01e51eedea99a380d492fad98802ad920b5d67 events AddedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0, AddedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0, AddedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0, AddedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0; block 20048894 tx 0x1a0473ad966fd9e21e94cdf420844f22e1395e1340e981c1006bdb322c74a64e events ChangedThreshold@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0; block 24298986 tx 0x432403b36f5682f0f7fe84a400cb042b33e7fe09611747cbd155084d03d8ac89 events SafeSetup@0x982ab69785f5329bb59c36b19cbd4865353fef10; block 24299109 tx 0x826f74e5c9162d9179f85bd975e0cb5e2437137e56a6cc6029436f1ddea4a19a events SafeSetup@0x0dd73341d6158a72b4d224541f1094188f57076e; block 24299150 tx 0xd48de1d72253739b792a09084cefc4e249225b74918a18e1fdccbf2d60faf81c events SafeSetup@0xe5abcc40196174ae0d12153de286f0d8e401769d; block 24577762 tx 0x58fb0e20708e5e36af430a0cd989c150bb1c7603513f9dc5536e9768b4fbb1c4 events AddedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0, RemovedOwner@0x81698f87c6482bf1ce9bfcfc0f103c4a0adf0af0; block 24583581 tx 0xb4b5311125c712390102479ae0c53c4246c4d4a31ad69a2cc4ff92ea7c4a9c43 events AddedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e, AddedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e, AddedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e, AddedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e; block 24583616 tx 0x75da517900cafdde66ca1e31f1db95063c9586bfbe60ecdcd1e92d6c39b9fb20 events ChangedThreshold@0x0dd73341d6158a72b4d224541f1094188f57076e; block 24584013 tx 0x3531aa5fd08487869e0e3ed37cac18075e2ec0cc2684c8a2143c2159b94e2c0a events AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d, AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d; block 24602424 tx 0x2eeb3bbfb4cd2516065cbba16182942fd6f73720e188f55dad094a84e9b6164b events MinDelayChange@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845, RoleGranted@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602425 tx 0x5097bdcbdf5be3b9b9e4210d2938d411bc1391bd498eb30c5b373471e3e7300e events AdminChanged@0x014e6da8f283c4af65b2aa0f201438680a004452, OwnershipTransferred@0x98a876b68eecb730e692d0ec699b3378bdc71d6f, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602426 tx 0xe0a24f95866b9a9bf88a23ee55e9fe04120a75e302d4763142a69d5497bd3d99 events AdminChanged@0xc75e7e73b25fea8bb23eb55cc48ba55067b5be76, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0xc75e7e73b25fea8bb23eb55cc48ba55067b5be76; block 24602427 tx 0xcae19e5b4c9c10f52294a383fd75c79900e99498cdb9db1b2fd7608e817d2000 events AdminChanged@0xf6afaf6afcae116dd37a779d50fe6c5fa6f8c8f5, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, SyncDepositParamsSet@0xf6afaf6afcae116dd37a779d50fe6c5fa6f8c8f5, Upgraded@0xf6afaf6afcae116dd37a779d50fe6c5fa6f8c8f5; block 24602428 tx 0x947d96b6c751640ad411bdfeda6ce72d24c3f02d21aaa2b4a82e452a93d7c7b1 events AdminChanged@0xeec5041c47cba1e31321ac6941bf09ad60645b73, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0xeec5041c47cba1e31321ac6941bf09ad60645b73; block 24602430 tx 0x24746c27d9b923906d8ff135ff12e2fe6cf4be85041cb3a68a65d76549332ac1 events AdminChanged@0x534d0beb82c47cf703bfb9e959297658b65ec8e9, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, SyncDepositParamsSet@0x534d0beb82c47cf703bfb9e959297658b65ec8e9, Upgraded@0x534d0beb82c47cf703bfb9e959297658b65ec8e9; block 24602432 tx 0xcd4521a4427af8363bf3941f17a3e48eedff0af984db3c14c707927a3a6a531f events AdminChanged@0x9e36a74fe278906a76e7615263e46a83fc40c47f, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0x9e36a74fe278906a76e7615263e46a83fc40c47f; block 24602437 tx 0xdc1e7e831ad5a911592c439e06a0839ac9f9f154cfb1a6f0ed80cd724c27658b events AdminChanged@0x77b9441d5cb89fca435190a9b6d108ad4b00ccfd, SubvaultCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0x77b9441d5cb89fca435190a9b6d108ad4b00ccfd; block 24602440 tx 0xc67d99157ebdabab62ab3d57f5ce1cea48ee3f690a6e29783a122fc7f0048e18 events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602442 tx 0xc8de0f278fa59b1a67b17f40e646ca7d70170afb965b2d2fd71b6b889e2a7cc4 events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602443 tx 0x60e1ee797d66b046ebe4193614f8596ddfdfd63d239445dc46c69d7f861e0e53 events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602444 tx 0xa9d9c0357de53bd687ae360819cd7d0beb890138fa99df1f0b4313ff00c181ce events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602445 tx 0x40d82eeac68663bc0884a5f8d80f8bff8ac3b15d8f038537f0d6bccac31e952d events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602446 tx 0xdfcb09288993b99e437eec1aab6aba488fad4bdc125a2a3538d5264a7838f4d1 events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602447 tx 0x56d4b554eb53bc2771ade43dd39492ad52eefad3bb8c8738ce64ef5f3c49443f events CallScheduled@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602448 tx 0x22b38cd14c1ee3fb4762a961c640a91a315acc7ccf8c632dcc47f828d2372185 events RoleRevoked@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602449 tx 0xea778013c5221b961ddd7b79943fda69a57ab486991e5a14ca81eccd7c021060 events RoleRevoked@0xda6da82dff8cd29d828e4775cc003f504a968845; block 24602451 tx 0x274a3d60563247935af5e048ca21f8787af71afde6cb30a418a30cfc938b9544 events RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602452 tx 0x7e679d5b67f8a5a898221553ad47cb3e44181083930ac0232e3ae621ffb8a571 events RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602453 tx 0xea3ffafc249efeabc980b15c86ae5ffa4359655b7ee7a8b1b51e3efa500f3ddf events RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602454 tx 0x8325833f8d06d69358aa2354e16c0de2e270e0a7082c570e78754cd925c3b316 events RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602455 tx 0x9bcd50bf7aea98f96f3349ead2b214666634b4666c8e087eee132c3ef4dcc306 events RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602461 tx 0x0fca70e2c9db0c093c91cc45b662731e5b140b40f1cfe2099c5b0f1e14cf315d events RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602462 tx 0x7789f0d111e60cfa9c9529f03d760b11d4d7e87e8fbacdcefa9f379603f1ef99 events RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24602463 tx 0xcc69975ee0f3f333dda33c5bd555458adf9fae77bdbc40d254fab71f0b977211 events RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24612773 tx 0x90161acdc5f83140ab046683d4947dc89e7e38040ad910cd004241fa1cd43565 events AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d, ChangedThreshold@0xe5abcc40196174ae0d12153de286f0d8e401769d, RemovedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d, RemovedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d; block 24628050 tx 0x92037de90ccee7f889ddc4659d4446c0127c6c7e2c8c00a0fce578d95fa6965c events RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24629864 tx 0x11e2d7253ed836da6f549e2dda9a24cc7ea8fb03f4d4085e17e776d2d8a67294 events RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24684529 tx 0xa0860385acff298bca6de0aa6fd7fee051302d3f3a282927805b748d3e1251da events AddedOwner@0x982ab69785f5329bb59c36b19cbd4865353fef10; block 24686347 tx 0xf39dc59dd26e54859f8da563d74fa588412e6e4782045d3629d620edd2779113 events RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, SyncDepositParamsSet@0x534d0beb82c47cf703bfb9e959297658b65ec8e9, SyncDepositParamsSet@0xf6afaf6afcae116dd37a779d50fe6c5fa6f8c8f5; block 24707795 tx 0x238fb8aedd146154587739d5e11f6f57505e29d5aff5bcf2fc79a142241be855 events RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 24720906 tx 0x7831e5b0c126ebc182ce50a364ceb4edd3a1f89c39986be47ed120e9a04474fe events AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d, RemovedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d; block 24729244 tx 0x6f660f66dd06390c61006a7c9482e9b1867a9d12375d73925de0782d43984fc9 events AddedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e, RemovedOwner@0x0dd73341d6158a72b4d224541f1094188f57076e; block 24820325 tx 0xf4dd6d8181f0b6ab5971b32695aa0a318c2e37fdcdbb4d15e404d32c23417c30 events AdminChanged@0xe3e0111e31fa3aeb7a528128f2dbae1c15397242, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, SubvaultCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0xe3e0111e31fa3aeb7a528128f2dbae1c15397242; block 24884883 tx 0xa757b3f169bad26191ff001e20c7cc503ad1175c7c64f5e6a61fe07fa9e4f5e3 events AddedOwner@0x982ab69785f5329bb59c36b19cbd4865353fef10; block 25272007 tx 0x9e2dfd670b408d5e1e5483b61dd15004ff0b08f92d8ac5a1fd497733d55a8175 events AdminChanged@0xeec37568b01e0c4d5028501a49e024b475e2d7ca, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, QueueLimitSet@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0xeec37568b01e0c4d5028501a49e024b475e2d7ca; block 25272923 tx 0x6ab53e150bc1f6091f4d0d1aade82b8a587392a19e0d7cd45036156da53cac30 events RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 25458578 tx 0x9abdb7d640d735c7f5cc79166d2892899441ecd452e73ed98859055c1c64c10e events AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d, RemovedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d; block 25596369 tx 0x8b151c0b870d87de38211252e548bd7a19d9bca593a63af7a59197e237b3a57c events AdminChanged@0xe0eee7e956a94bd00546d9ca07e5012f11a5059d, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, QueueLimitSet@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, SyncRedeemParamsSet@0xe0eee7e956a94bd00546d9ca07e5012f11a5059d, Upgraded@0xe0eee7e956a94bd00546d9ca07e5012f11a5059d; block 25751897 tx 0xe208c05616d0f7f1f935a44e7bb257bb6919469596f8e563d16ae32182bd15d9 events AdminChanged@0x95092a7a86715246be6395b8d514b3d60a270cd3, QueueCreated@0x014e6da8f283c4af65b2aa0f201438680a004452, QueueLimitSet@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleAdded@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRemoved@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452, Upgraded@0x95092a7a86715246be6395b8d514b3d60a270cd3; block 25802314 tx 0xdea59e414f869ae4962ea15147102105d12520912cb5078ae0d52364dc526f0d events RoleGranted@0x014e6da8f283c4af65b2aa0f201438680a004452, RoleRevoked@0x014e6da8f283c4af65b2aa0f201438680a004452; block 25912641 tx 0xd518f9e1990cb575143d39b23bf7f91ec4bf8a73b6bb855c5bdf2c5750961afc events AddedOwner@0xe5abcc40196174ae0d12153de286f0d8e401769d"
+      }
+    },
+    {
+      "_order": 53,
+      "id": "surface:e957357d373c0c43946b50eb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Whole1295-row independent dataset queried for exact EarnUSD/Lido Earn/Mellow and controller labels. No exact-control incident entry. Substring-only Solido Cash and generic Future Protocol records are false positives, not Lido incidents. Tracker absence alone is not proof; exact primary incident scope and creation-to-pin logs are load-bearing."
+      }
+    }
+  ]
+}

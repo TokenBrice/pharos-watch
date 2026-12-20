@@ -1,1 +1,1 @@
-../../../.codex/skills/stablecoin-runtime-price-marketcap-gate/SKILL.md
+../../../.agents/skills/stablecoin-runtime-price-marketcap-gate/SKILL.md

@@ -8,7 +8,7 @@ The snapshot does **not** call upstream APIs or on-chain RPCs. DefiLlama remains
 
 The generic single-contract on-chain fallback in `fiat-cg.ts` preserves its successful probe's chain label and canonical chain ID as one public `chainCirculating` row. CoinGecko-detail caps may also receive the bounded share partition described in [Supply Pipeline](#supply-pipeline). Current-only rows omit unobserved historical amounts.
 
-> **Agent navigation** — Start with [ADR-8](./architecture.md#adr-8), [snapshot writes](#algorithm), [source admission](#supply-data-source), [nullable helpers](#supply-admission-and-nullable-helpers), [supply pipeline](#supply-pipeline), [gap-fill limits](#coingecko-aggregate-gap-fill-limits-dec-01), [aggregate chart publication](#aggregate-chart-publication), [DefiLlama list vs detail](#defillama-list-vs-detail-api), [coverage decisions](#coverage-decisions) or [chain dropout guard](#chain-dropout-guard). Search the [review evidence appendix](./process/supply-snapshot-appendix.md) by ticker or asset ID for dated decisions and pins.
+> **Agent navigation** — Start with [ADR-8](./architecture.md#adr-8), [snapshot writes](#algorithm), [source admission](#supply-data-source) ~47 KB, [nullable helpers](#supply-admission-and-nullable-helpers), [supply pipeline](#supply-pipeline), [gap-fill limits](#coingecko-aggregate-gap-fill-limits-dec-01), [aggregate chart publication](#aggregate-chart-publication), [DefiLlama list vs detail](#defillama-list-vs-detail-api), [coverage decisions](#coverage-decisions) or [chain dropout guard](#chain-dropout-guard) ~37 KB. Search the [review evidence appendix](./process/supply-snapshot-appendix.md) by ticker or asset ID for dated decisions and pins.
 
 ---
 

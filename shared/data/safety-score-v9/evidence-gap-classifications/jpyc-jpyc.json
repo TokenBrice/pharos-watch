@@ -1,0 +1,127 @@
+{
+  "entries": [
+    {
+      "_order": 208,
+      "id": "uw-jpyc-jpyc-e8142c370add207d",
+      "assetId": "jpyc-jpyc",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:17:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:acefacc739b437162e447819"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6051c44f5d6700bc2b227cc",
+        "surface:11cbceb7ee2b694310aa3052",
+        "surface:f2731f6e756338646dd5240d",
+        "surface:5ed70a5cd7ba8b8f9674a4e8",
+        "surface:5be1e8578d6f73ce8383a769",
+        "surface:2b0f3040976322a7feeb7909",
+        "surface:521418b488d055ce22920121"
+      ],
+      "rationale": "No dated current reserve composition with measured deposit/JGB weights and complete holdings is published. Launch discloses only a 100%+ deposit/JGB envelope; statutory safeguarding names trust/guarantee counterparties but not allocation. Historical 2022 corporate accounts are not the 2025 regulated token reserve book."
+    },
+    {
+      "_order": 209,
+      "id": "uw-jpyc-jpyc-b6759a3434a262b3",
+      "assetId": "jpyc-jpyc",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:17:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:c62f1f0e8843d372de69bc8a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6051c44f5d6700bc2b227cc",
+        "surface:11cbceb7ee2b694310aa3052",
+        "surface:f2731f6e756338646dd5240d",
+        "surface:5ed70a5cd7ba8b8f9674a4e8",
+        "surface:5be1e8578d6f73ce8383a769",
+        "surface:2b0f3040976322a7feeb7909",
+        "surface:521418b488d055ce22920121"
+      ],
+      "rationale": "No dated performed whole-JPYC supply-to-reserve reconciliation procedure and cadence covering every native-chain liability, mint/burn and backing at one clock is disclosed. Weekly statutory maximum-undelivered-debt safeguarding and customer history are not a public common-clock token/reserve reconciliation; the homepage says reserve publication is planned."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 237,
+      "id": "source:acefacc739b437162e447819",
+      "value": {
+        "url": "https://corporate.jpyc.co.jp/news/posts/jpyc-ex-launch",
+        "observedAt": "2026-10-03T23:15:15Z",
+        "datumAsOf": "2025-10-24",
+        "location": "JPYC features / reserve backing",
+        "excerpt": "発行価値の裏付け資産は、日本円（預貯金および国債）によって発行残高の100%以上を保全",
+        "assertion": "Issuer discloses deposits/JGB basket and 100%+ backing, not current measured category weights or dated whole-reserve holdings."
+      }
+    },
+    {
+      "_order": 238,
+      "id": "source:c62f1f0e8843d372de69bc8a",
+      "value": {
+        "url": "https://jpyc.co.jp/legal/pre-contract-disclosure.pdf",
+        "observedAt": "2026-10-03T23:04:52Z",
+        "datumAsOf": null,
+        "location": "Section 2.2 statutory safeguarding",
+        "excerpt": "利用者から受け入れた資金を未達債務として毎週金曜日\nから翌木曜日までの1週間の期間において算定し",
+        "assertion": "Weekly safeguarding debt calculation is disclosed; it does not provide a dated performed all-chain token-supply versus reserve reconciliation procedure/report."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 593,
+      "id": "surface:f6051c44f5d6700bc2b227cc",
+      "value": "https://jpyc.co.jp/"
+    },
+    {
+      "_order": 594,
+      "id": "surface:11cbceb7ee2b694310aa3052",
+      "value": "https://corporate.jpyc.co.jp/news/posts/jpyc-ex-launch"
+    },
+    {
+      "_order": 595,
+      "id": "surface:f2731f6e756338646dd5240d",
+      "value": "https://jpyc.co.jp/legal/pre-contract-disclosure.pdf"
+    },
+    {
+      "_order": 596,
+      "id": "surface:5ed70a5cd7ba8b8f9674a4e8",
+      "value": "https://jpyc.co.jp/legal/terms.pdf"
+    },
+    {
+      "_order": 597,
+      "id": "surface:5be1e8578d6f73ce8383a769",
+      "value": "https://corporate.jpyc.co.jp/terms/financialreporting"
+    },
+    {
+      "_order": 598,
+      "id": "surface:2b0f3040976322a7feeb7909",
+      "value": "https://corporate.jpyc.co.jp/news"
+    },
+    {
+      "_order": 599,
+      "id": "surface:521418b488d055ce22920121",
+      "value": "https://assets.jpyc.co.jp/ir/Financial-results/kessan-3.pdf"
+    }
+  ]
+}

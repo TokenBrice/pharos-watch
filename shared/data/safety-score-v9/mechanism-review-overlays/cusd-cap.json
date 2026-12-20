@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 137,
+      "assetId": "cusd-cap",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Cap Vault documentation (mint/burn at oracle value with staleness disable, atomic proportional-basket redemption, dynamic borrow interest, regulated-asset whitelist, fractional-reserve deployment)",
+          "url": "https://docs.cap.app/concepts/vault"
+        },
+        {
+          "label": "Cap Lender documentation (borrowing only against delegated underwriting collateral at 50% initial LTV, 80% liquidation threshold, 12-hour grace, 3-day expiry, 125% target health, 10% bonus cap, Insurance Fund, underwriting premium)",
+          "url": "https://docs.cap.app/concepts/lender"
+        },
+        {
+          "label": "WisdomTree Treasury Money Market Digital Fund SEC Form N-MFP3, report date 2026-06-30 (government money market fund; average portfolio maturity 43 days, average life maturity 48 days, 100% daily liquid assets)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526296145/primary_doc.xml"
+        },
+        {
+          "label": "Cap Ethereum cUSD vault read interface (assets, totalSupplies, totalSupply)",
+          "url": "https://etherscan.io/address/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc#readProxyContract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at finalized block 25571970",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Cap real-time cUSD reserves dashboard",
+          "url": "https://cap.app/vault/reserves/cUSD"
+        },
+        {
+          "label": "Cap platform terms of use (raw Markdown)",
+          "url": "https://docs.cap.app/resources/terms-and-conditions/platform-terms-of-use.md"
+        },
+        {
+          "label": "Cap risk disclosures (raw Markdown)",
+          "url": "https://docs.cap.app/overview/risks.md"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-20 at finalized Ethereum block 25571970 (hash 0x1c8314fce1406c54b91f9295cfbd9e7168e8b348d8457ace778856436c357872) via eth_call against ethereum-rpc.publicnode.com: the cUSD vault assets() returned exactly USDC 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 and WTGXX 0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c, totalSupplies(address) returned 67,357,610.344270 USDC and 5,093,761.040062723 WTGXX, reconciling to 99.9986% of the same-block cUSD totalSupply of 72,452,414.90180787. weightedAverageMaturityDays 3.023155 is a composite of that observed measurement and one documented filing figure, not a Cap-published WAM: the measured vault weights (92.9694% USDC treated as a 0-day demand claim, 7.0306% WTGXX) applied to the 43-day average portfolio maturity that the WisdomTree Treasury Money Market Digital Fund reports in its SEC Form N-MFP3 for report date 2026-06-30 (a government money market fund administered by BNY Mellon Investment Servicing, 100% daily liquid assets, 48-day average life maturity). valuationCadenceDays is 0 as the documented policy figure for a continuous mechanism: Cap's vault documentation states mint and burn execute at oracle value and are disabled while oracle prices are stale, and the public reserves dashboard is real-time, so valuation is effectively per-block rather than periodic. The vault documentation restricts backing to governance-whitelisted, regulated dollar-denominated assets, and the measured composition is only USDC plus an SEC-registered government money market fund, supporting adequate credit quality; it also establishes atomic redemption for a proportional basket of all reserve assets (socializing any single-asset depeg across redeemers) with dynamic borrow interest designed to keep utilization below 100% so redemptions remain atomic, supporting adequate maturity-and-liquidity, custody (on-chain vault with measured balances), and valuation-cadence qualities. The Lender documentation establishes that registered operators may borrow vault assets only when collateralized at least 2x by delegated underwriting collateral (50% initial LTV, 80% liquidation threshold, 12-hour grace period, 3-day expiry, 125% target health, 10% bonus cap) and that an Insurance Fund receives mint/burn fees, a documented first-loss coverage structure beneath cUSD claims; seniority and recovery remain limited because current per-borrower delegation levels, the Insurance Fund balance, and realized liquidation performance were not measured. NOT established: any legal issuer entity or legally enforceable holder claim (the protocol's own GENIUS review found no disclosed issuer entity and the docs describe code-enforced mechanics only), so legalEnforceability is left bounded; borrower identities and realized coverage; and the maturity transformation introduced when idle assets are deployed into fractional-reserve strategies, which the vault-level WAM above does not capture. Re-reviewed 2026-07-29 for the full manifest claim group. Task conclusions: legalEnforceability=weak. Component nondisclosures and access blockers remain outside the overlay; only evidence-supported quality grades are materialized. Every unrelated metric, applicability ruling, component, source URL, profile field, analogous metric, venue share, and optional field is preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 0
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "Source-scope correction, reviewed 2026-10-20: the historical 3.023155-day calculation described in notes treated the entire USDC-denominated sleeve as a zero-day demand claim and applied the underlying WTGXX fund WAM to the other sleeve. Cap's vault and fractional-reserve documents explicitly include borrower receivables and invested strategies; denomination weights and a minority fund's WAM do not establish whole-book asset maturity. The inferred metric is withdrawn without renewing the original overlay or any sibling claim. No issuer-published or fully reconciled whole-book WAM is established.",
+          "sourceUrl": "https://docs.cap.app/concepts/vault"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

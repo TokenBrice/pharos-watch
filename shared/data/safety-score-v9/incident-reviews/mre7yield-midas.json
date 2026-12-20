@@ -1,0 +1,159 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 480,
+      "reviewId": "j24usdo-mre7yield-midas-1045881e355e69e5196f-20261011",
+      "assetId": "mre7yield-midas",
+      "scope": {
+        "kind": "control",
+        "routeId": "starknet:0x04be8945e61dc3e19ebadd1579a6bd53b262f51ba89e6f8b0c4bc9a7e3c633fc",
+        "controlIds": [
+          "mre7yield-starknet-token-governance",
+          "starkgate-mre7yield-l2-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:39:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J24USDO)",
+      "windowStartSec": 1756718133,
+      "windowEndSec": 1791704370,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1c2ce6ed60361d5f34b508e3",
+        "surface:f6d70e7c21a9bc7110122ae2",
+        "surface:eca4d7146adc0a98dd636cd2",
+        "surface:7c19cf273d9392e2629e16e5"
+      ],
+      "sourcesRefs": [
+        "source:89b306731b09ed47b8db63bc",
+        "source:6909b5788237aa948d947f6f",
+        "source:6d59379ac9e6ca4153d962a3",
+        "source:63ab94d49bf1da6a1f24dc99",
+        "source:46ab98b9545138c87d652adb",
+        "source:6e25536398c3e9576cb268bf",
+        "source:22bc9aa1f4c462ef3357c7ca",
+        "source:1e81d33d566b189de7d927c6",
+        "source:6716c349aa838a6dc8dab5d3"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2538,
+      "id": "source:89b306731b09ed47b8db63bc",
+      "value": {
+        "label": "Exact current withdrawal quota",
+        "url": "https://api-starknet-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:30:12.652Z",
+        "location": "agents/curation-campaign/research/J24USDO-mre7-starknet-withdrawal-quota.json",
+        "excerpt": "Block-bound token and exact bridge ABIs at16130981 have no pause/freeze/block status getter. Exposed get_remaining_withdrawal_quota(L1token87c9053c819bb28e0d73d33059e1b3da80afb0cf) returns uint256maximum (both limbs0xffffffffffffffffffffffffffffffff), not a containment-level limiter. Numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observation2026-10-11T07:30:12.652Z. Current upgradeability is not proof of a past compromise."
+      }
+    },
+    {
+      "_order": 2539,
+      "id": "source:6d59379ac9e6ca4153d962a3",
+      "value": {
+        "label": "Issuer precautionary response and restoration",
+        "url": "https://blog.midas.app/midas-in-april-2026-recap/",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Issuer April2026 recap response timeline retrieved during this review",
+        "excerpt": "Issuer April recap discloses precautionary April18 mToken mint/redemption pause, progressively restored, and separately LayerZero OFT bridging restored April28 with stronger DVN configuration. No mint/supply compromise is asserted; the resolved precautionary action is not projected into a StarkGate suspension. Prior Midas/Re7 launch/status and rail disclosures also reviewed."
+      }
+    },
+    {
+      "_order": 2540,
+      "id": "source:63ab94d49bf1da6a1f24dc99",
+      "value": {
+        "label": "Exact token block-bound ABI",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x04be8945e61dc3e19ebadd1579a6bd53b262f51ba89e6f8b0c4bc9a7e3c633fc/entrypoints?block_tag=16130981",
+        "observedAt": "2026-10-11T07:29:53.177772+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Block-bound token and exact bridge ABIs at16130981 have no pause/freeze/block status getter. Exposed get_remaining_withdrawal_quota(L1token87c9053c819bb28e0d73d33059e1b3da80afb0cf) returns uint256maximum (both limbs0xffffffffffffffffffffffffffffffff), not a containment-level limiter. Numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observation2026-10-11T07:30:12.652Z. Current upgradeability is not proof of a past compromise."
+      }
+    },
+    {
+      "_order": 2541,
+      "id": "source:46ab98b9545138c87d652adb",
+      "value": {
+        "label": "Exact token current event API",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x04be8945e61dc3e19ebadd1579a6bd53b262f51ba89e6f8b0c4bc9a7e3c633fc/events?limit=100",
+        "observedAt": "2026-10-11T07:29:52.717911+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Recovered same-Starkscan API exact token event page (100 newest events; continuation cursor13225642:0:37) and exact bridge page (100 newest events; continuation cursor15903887:0:1). Returned token events are Transfer/Approval, bridge events DepositHandled/WithdrawInitiated; no exact adverse event observed in these bounded pages. First exact deployment-handling activity is successful accepted L1_HANDLER tx285c26df017c401ea951e51b65b73321d4caf2722431eec1ea56f9017a12ccd at block1946086 on2025-09-01T09:15:33Z: token initialization plus bridge DeployHandled bind L1 token87c9053c819bb28e0d73d33059e1b3da80afb0cf to exact Starknet token. No standalone UDC birth metadata or lifetime census is required."
+      }
+    },
+    {
+      "_order": 2542,
+      "id": "source:6e25536398c3e9576cb268bf",
+      "value": {
+        "label": "Exact bridge block-bound ABI",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x0616757a151c21f9be8775098d591c2807316d992bbc3bb1a5c1821630589256/entrypoints?block_tag=16130981",
+        "observedAt": "2026-10-11T07:29:53.064682+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Block-bound token and exact bridge ABIs at16130981 have no pause/freeze/block status getter. Exposed get_remaining_withdrawal_quota(L1token87c9053c819bb28e0d73d33059e1b3da80afb0cf) returns uint256maximum (both limbs0xffffffffffffffffffffffffffffffff), not a containment-level limiter. Numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observation2026-10-11T07:30:12.652Z. Current upgradeability is not proof of a past compromise."
+      }
+    },
+    {
+      "_order": 2543,
+      "id": "source:22bc9aa1f4c462ef3357c7ca",
+      "value": {
+        "label": "Exact bridge current event API",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x0616757a151c21f9be8775098d591c2807316d992bbc3bb1a5c1821630589256/events?limit=100",
+        "observedAt": "2026-10-11T07:35:06.055267+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Recovered same-Starkscan API exact token event page (100 newest events; continuation cursor13225642:0:37) and exact bridge page (100 newest events; continuation cursor15903887:0:1). Returned token events are Transfer/Approval, bridge events DepositHandled/WithdrawInitiated; no exact adverse event observed in these bounded pages. First exact deployment-handling activity is successful accepted L1_HANDLER tx285c26df017c401ea951e51b65b73321d4caf2722431eec1ea56f9017a12ccd at block1946086 on2025-09-01T09:15:33Z: token initialization plus bridge DeployHandled bind L1 token87c9053c819bb28e0d73d33059e1b3da80afb0cf to exact Starknet token. No standalone UDC birth metadata or lifetime census is required."
+      }
+    },
+    {
+      "_order": 2544,
+      "id": "source:1e81d33d566b189de7d927c6",
+      "value": {
+        "label": "Exact first deployment-handling receipt",
+        "url": "https://starkscan.co/v1/SN_MAIN/tx/0x285c26df017c401ea951e51b65b73321d4caf2722431eec1ea56f9017a12ccd",
+        "observedAt": "2026-10-11T07:29:52.887210+00:00",
+        "location": "agents/curation-campaign/research/J24USDO-starkscan-observations.json",
+        "excerpt": "Recovered same-Starkscan API exact token event page (100 newest events; continuation cursor13225642:0:37) and exact bridge page (100 newest events; continuation cursor15903887:0:1). Returned token events are Transfer/Approval, bridge events DepositHandled/WithdrawInitiated; no exact adverse event observed in these bounded pages. First exact deployment-handling activity is successful accepted L1_HANDLER tx285c26df017c401ea951e51b65b73321d4caf2722431eec1ea56f9017a12ccd at block1946086 on2025-09-01T09:15:33Z: token initialization plus bridge DeployHandled bind L1 token87c9053c819bb28e0d73d33059e1b3da80afb0cf to exact Starknet token. No standalone UDC birth metadata or lifetime census is required."
+      }
+    },
+    {
+      "_order": 2545,
+      "id": "source:6716c349aa838a6dc8dab5d3",
+      "value": {
+        "label": "Provider resolved network postmortem",
+        "url": "https://www.starknet.io/blog/starknet-incident-report-january-5-2026/",
+        "observedAt": "2026-10-11T07:37:40Z",
+        "location": "Provider January5 2026 postmortem body retrieved during this review",
+        "excerpt": "Provider January5 postmortem: outage/reorg resolved January5 at14:17UTC and incorrect execution never reached L1 finality. No exact mRe7/StarkGate supply compromise disclosed. This historical network outage is not converted into a perpetual suspension or exact token incident."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1261,
+      "id": "surface:1c2ce6ed60361d5f34b508e3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.midas.app/midas-in-april-2026-recap/",
+        "finding": "Issuer April recap discloses precautionary April18 mToken mint/redemption pause, progressively restored, and separately LayerZero OFT bridging restored April28 with stronger DVN configuration. No mint/supply compromise is asserted; the resolved precautionary action is not projected into a StarkGate suspension. Prior Midas/Re7 launch/status and rail disclosures also reviewed."
+      }
+    },
+    {
+      "_order": 1262,
+      "id": "surface:eca4d7146adc0a98dd636cd2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.starknet.io/blog/starknet-incident-report-january-5-2026/",
+        "finding": "Provider January5 postmortem: outage/reorg resolved January5 at14:17UTC and incorrect execution never reached L1 finality. No exact mRe7/StarkGate supply compromise disclosed. This historical network outage is not converted into a perpetual suspension or exact token incident."
+      }
+    },
+    {
+      "_order": 1263,
+      "id": "surface:7c19cf273d9392e2629e16e5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://starkscan.co/v1/SN_MAIN/contract/0x04be8945e61dc3e19ebadd1579a6bd53b262f51ba89e6f8b0c4bc9a7e3c633fc/events?limit=100",
+        "finding": "Recovered same-Starkscan API exact token event page (100 newest events; continuation cursor13225642:0:37) and exact bridge page (100 newest events; continuation cursor15903887:0:1). Returned token events are Transfer/Approval, bridge events DepositHandled/WithdrawInitiated; no exact adverse event observed in these bounded pages. First exact deployment-handling activity is successful accepted L1_HANDLER tx285c26df017c401ea951e51b65b73321d4caf2722431eec1ea56f9017a12ccd at block1946086 on2025-09-01T09:15:33Z: token initialization plus bridge DeployHandled bind L1 token87c9053c819bb28e0d73d33059e1b3da80afb0cf to exact Starknet token. No standalone UDC birth metadata or lifetime census is required. Block-bound token and exact bridge ABIs at16130981 have no pause/freeze/block status getter. Exposed get_remaining_withdrawal_quota(L1token87c9053c819bb28e0d73d33059e1b3da80afb0cf) returns uint256maximum (both limbs0xffffffffffffffffffffffffffffffff), not a containment-level limiter. Numeric pin16130981/hash0x34b64c7506a5433f1dc8ec3b8dd57095a1de5d61a2c8076c092e628556f4af6/timestamp2026-10-09T15:21:18Z; observation2026-10-11T07:30:12.652Z. Current upgradeability is not proof of a past compromise."
+      }
+    }
+  ]
+}

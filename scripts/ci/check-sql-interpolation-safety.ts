@@ -11,12 +11,12 @@ import {
   STATIC_GUARD_BASELINE_PATH,
   verifyStaticGuardBaselineRatchet,
 } from "../lib/static-guard-baseline.mjs";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import ts from "typescript";
 
 export const DEFAULT_SQL_SAFETY_ROOTS = ["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"];
 export const SQL_INTERPOLATION_PATTERN = /`\s*(?:UPDATE\s+\$\{|(?:SELECT|DELETE|UPDATE|INSERT|REPLACE)[^`]*(?:FROM|INTO|UPDATE|JOIN)\s+\$\{|(?:SELECT|DELETE|UPDATE)[^`]*(?:WHERE|AND|OR|SET)\s+[\w.]+\s*=\s*['"]?\$\{)/i;
-export const SQL_SAFETY_PATTERN = /^\/\/\s*SAFETY:\s*\S/;
+export const SQL_SAFETY_PATTERN = /^\/\/\s*SAFETY:\s*(\S.*)/;
 export const SQL_SAFETY_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"]);
 
 const ALLOW_D1_OVERLOAD_PATTERN = /^\/\/\s*pharos-allow-d1-overload:\s*(\S[\s\S]*)/;
@@ -97,6 +97,7 @@ export interface SqlSafetyViolation {
   text: string;
   root: string;
   rule: SqlSafetyRule;
+  snippet?: string;
 }
 
 interface SqlInsertArityMismatch {
@@ -259,7 +260,7 @@ function hasReviewedComment(
 }
 
 function hasSafetyReview(template: ts.TemplateExpression, sourceFile: ts.SourceFile): boolean {
-  return hasReviewedComment(template, sourceFile, SQL_SAFETY_PATTERN);
+  return hasReviewedComment(template, sourceFile, SQL_SAFETY_PATTERN, MIN_ESCAPE_REASON_LEN);
 }
 
 function extractSqlFromExpression(node: ts.Expression): string | null {
@@ -489,6 +490,7 @@ function checkSqlQueryRules(
       text: `${lineText} (${reason})`,
       root,
       rule: "d1-heavy-table-scan",
+      snippet: `${reason} ${node.getText(sourceFile)}`,
     });
   };
 
@@ -722,6 +724,7 @@ export function scanSqlSafetySource(
             text: `${lines[line - 1]?.trim() ?? ""} (unbatched D1 write .${method}() inside loop)`,
             root,
             rule: "d1-unbatched-loop-write",
+            snippet: node.getText(sourceFile),
           });
         }
       }
@@ -827,21 +830,28 @@ export function printSqlInterpolationSafetyReport(report: SqlSafetyReport): numb
     heading: "SQL interpolation, INSERT arity, or D1 query/write-cost safety violations",
     violations: report.violations.map((violation) =>
       `${violation.file}:${violation.line}: ${violation.rule === "interpolation" ? "" : `[${violation.rule}] `}${violation.text}`),
-    hint: "Fix: guard SQL interpolations with an allowlist or // SAFETY: <reason>, wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
+    hint: "Fix: bind values with ? placeholders and use a static table allowlist with a directly preceding .has() guard for identifiers. Legacy // SAFETY: explanations require at least 8 characters. Wrap D1 calls in high-overload lanes with runWithOverloadRetry/batchExecute, parenthesize OR predicates beside AND, keep compound SELECT <= 5 terms, bound heavy-table scans/deletes, and batch loop writes. Shrink .ci/static-guard-baselines.json when fixing baselined sites (inline // pharos-allow-* escapes are capped by the shrink-only inline-escape-comments section).",
     scannedCount: report.scannedFiles.length,
   });
 }
 
+const USAGE = "Usage: npm run check:sql-safety [-- [root ...] [--help]]";
+
+function parseSqlArgs(argv: readonly string[]) {
+  const { values, positionals } = parseStrictCliArgs(argv, { allowPositionals: true });
+  return { values, roots: positionals.length > 0 ? positionals : DEFAULT_SQL_SAFETY_ROOTS };
+}
+
 export function parseSqlSafetyRoots(argv: readonly string[] = process.argv.slice(2)): string[] {
-  const positionalRoots = argv.filter((arg) => !arg.startsWith("-"));
-  return positionalRoots.length > 0 ? positionalRoots : DEFAULT_SQL_SAFETY_ROOTS;
+  return parseSqlArgs(argv).roots;
 }
 
 export function main(argv: readonly string[] = process.argv.slice(2), cwd = process.cwd()): number {
-  const report = scanSqlInterpolationSafety(parseSqlSafetyRoots(argv), cwd);
-  return printSqlInterpolationSafetyReport(report);
+  const { values, roots } = parseSqlArgs(argv);
+  if (writeCliHelpIfRequested(values, USAGE)) return 0;
+  return printSqlInterpolationSafetyReport(scanSqlInterpolationSafety(roots, cwd));
 }
 
 runDirectCli(import.meta.url, () => {
   process.exitCode = main();
-});
+}, { usage: USAGE });

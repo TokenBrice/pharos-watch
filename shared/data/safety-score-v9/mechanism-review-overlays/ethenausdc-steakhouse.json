@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 353,
+      "assetId": "ethenausdc-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+        },
+        {
+          "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+        },
+        {
+          "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
+          "url": "https://basescan.org/block/52635700"
+        },
+        {
+          "label": "Morpho complete current vault inventory",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 gates",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Morpho share accounting and loss realization",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Exact Morpho lending adapter",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
+        },
+        {
+          "label": "Vault holder exit and liquidity limits",
+          "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md"
+        }
+      ],
+      "notes": "Ethena x Steakhouse USDC (ethenaUSDC) is the Base ERC-4626 VaultV2 share at 0xbeeff0be997cca5b1c13a7433c2004637975739e, with USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913 as its accounting and redemption asset. Deposits transfer USDC before minting; configured fees can mint shares and adapter losses reduce NAV. Holder rights are proportional code-enforced NAV redemption, not direct beneficial ownership of Circle reserves or a fixed-dollar issuer promise. At Base block 52635700 (2026-10-15T10:39:07.000Z), one adapter 0x8c47e3c9a99b819222e37b91635bb9fed29c5319 retained only market 0x54cf9be57fdfa6457a660991907434ff9d295c465a603a50126ff647d50b7354, against USDe collateral, with 0.000500 USDC supplied and 131918.894879 USDC idle. This protocol-position archetype intentionally differs from the fiat-cash parent. The exact deployment was created at block 47248682 on 2026-06-12T17:51:51Z; creation does not establish a separate commercial launch announcement. At Base block 52635700 (2026-10-15T10:39:07.000Z), receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were irreversibly abdicated. sendAssetsGate was zero; its setter remains mutable with a 604800-second selector delay. Verified VaultV2 transfer/transferFrom and withdraw/redeem check the first three gates; deposit/mint checks sendAssetsGate. Deposit-dependent in-kind exits can still be constrained. USDC freeze exposure is inherited from usdc-circle, not a direct share blacklist. Same-block idle plus complete adapter lender assets reconcile to current totalAssets; local share conservation is not independent financial assurance. Holder claim remains limited to code-enforced residual NAV without proven statutory priority. Custody covers the direct vault/adapter/Morpho inventory only, not Circle reserve custody or legal continuity. Non-idle capital reuse is a residual USDe-collateralized lender claim; future allocation remains mutable. Default recovery is limited to borrower liquidation, code loss recognition and liquidity-dependent withdraw/redeem/forceDeallocate. No funded guarantee, exact-vault independently signed financial assurance or full-supply stressed unwind is established. Existing limited component qualities are retained rather than upgraded from the refreshed technical census.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

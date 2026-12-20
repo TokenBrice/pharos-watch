@@ -1,0 +1,908 @@
+{
+  "entries": [
+    {
+      "_order": 479,
+      "id": "w1b01-20261206-idrx-idrx-offchain-issuer-exit-cost",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:idrx-idrx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:21775dc60ef319220572e6ba",
+        "source:7503dbb8209ed1bae1234d74",
+        "source:8ba86c8558d35dc7514a914a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:04ac3cb22a917be0035549e6",
+        "surface:ebecd666a87a9d912269b7fc",
+        "surface:c1337a1b54da1b14856ab763"
+      ],
+      "rationale": "Live IDRX documentation read 2026-12-06 publishes only a base redeem tariff: Rp5,000 below Rp250,000,000 via BI-FAST and Rp35,000 at or above via RTGS, deducted from the IDR received. The same page states that some banks have a lower BI-FAST limit so the RTGS fee applies instead, and the additional-fees API documentation states that some redeem fees depend on the receiving bank and amount and that the fee returned without bankCode/payment is not necessarily the fee charged. The bank- and amount-dependent additional fees are not enumerated publicly, so no all-in cost ceiling is published for redemption:idrx-idrx:offchain-issuer. The catalog holds only the IDR 35,000 base component without a feeBpsMax. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
+    },
+    {
+      "_order": 481,
+      "id": "uw-idrx-idrx-1b1d928ee27e879e",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2fb48797045babd839df7961",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:48:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R22)",
+      "sourcesRefs": [
+        "source:ffc998e67b6c5fd2626f8bdc",
+        "source:b48be1540466ea826c941ddb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:169a79646e7563c879bdd1ad",
+        "surface:63d283cfc9f5c7c0c5aedc6c",
+        "surface:b415983ca210e997e4fdb956",
+        "surface:a5b47bc96826b361fe7332d1",
+        "surface:9aeed18f2be44f6f0b7bbd4a",
+        "surface:2b3ca93d65544d3f62af623f",
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:570e696c2132c0f1da6c1abb"
+      ],
+      "rationale": "Exact ORI030 maturityDaysMax and liquidityHorizon and Ina/BRI account maturityDaysMax are not disclosed in the issuer site, report archive/current AUP with visually inspected bank/ORI appendices, whitepaper landing/docs, or governing customer terms. ORI030 is an aggregate secondary account label, not a series/ISIN; a general government-security maturity cannot be assigned to it. Bank balance/GIRO disclosure is not an explicit maturity maximum. No fabricated zero or maturity extrapolation is used."
+    },
+    {
+      "_order": 482,
+      "id": "uw-idrx-idrx-171b73550960d26a",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2fb48797045babd839df7961",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:48:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R22)",
+      "sourcesRefs": [
+        "source:ffc998e67b6c5fd2626f8bdc",
+        "source:b48be1540466ea826c941ddb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:169a79646e7563c879bdd1ad",
+        "surface:63d283cfc9f5c7c0c5aedc6c",
+        "surface:b415983ca210e997e4fdb956",
+        "surface:a5b47bc96826b361fe7332d1",
+        "surface:9aeed18f2be44f6f0b7bbd4a",
+        "surface:2b3ca93d65544d3f62af623f",
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:570e696c2132c0f1da6c1abb"
+      ],
+      "rationale": "Exact ORI030 maturityDaysMax and liquidityHorizon and Ina/BRI account maturityDaysMax are not disclosed in the issuer site, report archive/current AUP with visually inspected bank/ORI appendices, whitepaper landing/docs, or governing customer terms. ORI030 is an aggregate secondary account label, not a series/ISIN; a general government-security maturity cannot be assigned to it. Bank balance/GIRO disclosure is not an explicit maturity maximum. No fabricated zero or maturity extrapolation is used."
+    },
+    {
+      "_order": 483,
+      "id": "uw-idrx-idrx-5f448584b6631db4",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:49785466b99abe3671ca321f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:48:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R22)",
+      "sourcesRefs": [
+        "source:ffc998e67b6c5fd2626f8bdc",
+        "source:b48be1540466ea826c941ddb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:169a79646e7563c879bdd1ad",
+        "surface:63d283cfc9f5c7c0c5aedc6c",
+        "surface:b415983ca210e997e4fdb956",
+        "surface:a5b47bc96826b361fe7332d1",
+        "surface:9aeed18f2be44f6f0b7bbd4a",
+        "surface:2b3ca93d65544d3f62af623f",
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:570e696c2132c0f1da6c1abb"
+      ],
+      "rationale": "Exact ORI030 maturityDaysMax and liquidityHorizon and Ina/BRI account maturityDaysMax are not disclosed in the issuer site, report archive/current AUP with visually inspected bank/ORI appendices, whitepaper landing/docs, or governing customer terms. ORI030 is an aggregate secondary account label, not a series/ISIN; a general government-security maturity cannot be assigned to it. Bank balance/GIRO disclosure is not an explicit maturity maximum. No fabricated zero or maturity extrapolation is used."
+    },
+    {
+      "_order": 484,
+      "id": "uw-idrx-idrx-6315e4807d4ae26a",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6844e403a5152afde98fcc71",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:48:43Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R22)",
+      "sourcesRefs": [
+        "source:ffc998e67b6c5fd2626f8bdc",
+        "source:b48be1540466ea826c941ddb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:169a79646e7563c879bdd1ad",
+        "surface:63d283cfc9f5c7c0c5aedc6c",
+        "surface:b415983ca210e997e4fdb956",
+        "surface:a5b47bc96826b361fe7332d1",
+        "surface:9aeed18f2be44f6f0b7bbd4a",
+        "surface:2b3ca93d65544d3f62af623f",
+        "surface:870bdf84ad3c411ad9846295",
+        "surface:570e696c2132c0f1da6c1abb"
+      ],
+      "rationale": "Exact ORI030 maturityDaysMax and liquidityHorizon and Ina/BRI account maturityDaysMax are not disclosed in the issuer site, report archive/current AUP with visually inspected bank/ORI appendices, whitepaper landing/docs, or governing customer terms. ORI030 is an aggregate secondary account label, not a series/ISIN; a general government-security maturity cannot be assigned to it. Bank balance/GIRO disclosure is not an explicit maturity maximum. No fabricated zero or maturity extrapolation is used."
+    },
+    {
+      "_order": 1312,
+      "id": "w2l11-idrx-6844e403a5152afde98fcc71-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6844e403a5152afde98fcc71",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:4f7569506deb1f34c045b89b",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Ina Perdana Tbk: The September 30 giro screenshot establishes a historical available IDR balance, not current availability under the 10,800-second bound budget or a stressed realization horizon. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1313,
+      "id": "w2l11-idrx-e0caabb30a060b194a576bd5-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e0caabb30a060b194a576bd5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:244c536ccd831357280bc456",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR balance held at Duitku (PT Kharisma Catur Mandala): The payment dashboard establishes a historical wallet balance, without a claim-specific maximum realization time or complete current available-funds reconciliation. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1314,
+      "id": "w2l11-idrx-ff4051fa938807f328287034-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ff4051fa938807f328287034",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:7c97ed5f2afcdc8b96ccb538",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR balance held at PINTU (PT Pintu Kemana Saja): The Pintu Pro screenshot separates available and locked balances. Their displayed sum differs from the stated total by one rupiah. Neither an unreconciled historical fraction nor the existence of a withdrawal button establishes a current or stressed full-exposure realization horizon. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1315,
+      "id": "w2l11-idrx-2704e3479acc40f38c2b334e-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:2704e3479acc40f38c2b334e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:2556290840bc5d7c128b250c",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR balance held at Indodax (PT Indodax Nasional Indonesia): The Indodax screenshot separates active and frozen balances. A September 30 historical fraction is stale under current-availability admission and cannot supply a present full-exposure realization bound; no stress or final-settlement commitment is disclosed. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1316,
+      "id": "w2l11-idrx-e76160d36494d6d94909ef88-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e76160d36494d6d94909ef88",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:e9066e6ade959f464e2976e9",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Nationalnobu Tbk: The bank-account summary establishes a historical balance and transactions, without a current availability denominator or a claim-specific stressed realization horizon. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1317,
+      "id": "w2l11-idrx-e76160d36494d6d94909ef88-maturity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e76160d36494d6d94909ef88",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:e9b754acdcb110601fd1d9bc",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Nationalnobu Tbk: The summary identifies a bank-account balance but supplies no governing account agreement, exact deposit product, contractual maturity maximum or source-bound whole-exposure maturity-applicability clause. A generic bank-deposit label does not prove N/A or open-ended maturity. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1318,
+      "id": "w2l11-idrx-49785466b99abe3671ca321f-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:49785466b99abe3671ca321f",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:f9207f0b066d15ae067faecc",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Rakyat Indonesia (Persero) Tbk: The bank dashboard establishes a historical balance, without a current availability denominator or a claim-specific stressed realization horizon. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1319,
+      "id": "w2l11-idrx-49dddaa229734348fbba34b9-liquidity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:49dddaa229734348fbba34b9",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:3eeaa569dc68d6e70f1aac01",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Mandiri (Persero) Tbk: The account dashboard establishes a historical balance, without a current availability denominator or a claim-specific stressed realization horizon. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1320,
+      "id": "w2l11-idrx-49dddaa229734348fbba34b9-maturity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:49dddaa229734348fbba34b9",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:44:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L11Idrx)",
+      "sourcesRefs": [
+        "source:945fe8aea3aa00f3d516f4f3",
+        "source:06b3e1bafbcfbd6e0259cd38"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d5e1d1f89e91fe0ca50e12e1",
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87"
+      ],
+      "rationale": "IDR bank deposits at PT Bank Mandiri (Persero) Tbk: The balance detail supplies no governing account agreement, exact deposit product, contractual maturity maximum or source-bound whole-exposure maturity-applicability clause. A dashboard account balance does not prove N/A or open-ended maturity. Issuer redemption release and bank-rail descriptions govern a holder service, not realization of this exact reserve exposure. Preserve the dated composition and all raw unknown liquidity/maturity fields; no historical snapshot, ordinary transfer estimate or product-category inference is promoted into a favorable bound."
+    },
+    {
+      "_order": 1698,
+      "id": "rs2008-idrx-solana-route-control-20261030",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:idrx-idrx:342acbdee322d5081e4c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:idrx-idrx:342acbdee322d5081e4c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:3563e7c80bd0aa0d80d10314",
+        "source:843f2b1512f272aefccd193c",
+        "source:ffab0ecee3e1ef9a9ffb4306"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75d4b05fcc1ce921db06c55b",
+        "surface:41e3343016fe34012706eeff",
+        "surface:2b3ca93d65544d3f62af623f"
+      ],
+      "rationale": "The the current Solana token and its deprecated predecessor deployment solana:idrxZcP8xiKkYk6XGD4uz1dxEYCWSgKDHqgjsBbwDur is identified in Pharos, but its control economics remain unresolved: the route authority is a Solana EOA (solana:bpqui7hhcjfhoxwbkk4dw1gbb86rt1dhejqu8mr7g8tn) holding bridge-mint and burn, the control is modelled at global-claim scope with unbounded claim impairment and no reviewed delay. IDRX publishes the deployment address table, the burn -> bridge-request -> mint flow and a 24-hour credit commitment; its indexed documentation carries no controller identity, key custody, role inventory, per-lane limit, pause authority or conservation rule for this deployment. This records issuer non-disclosure of the deployment control semantics only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1699,
+      "id": "rs2008-idrx-klaytn-route-control-20261030",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:idrx-idrx:6fbb7f3cc26497a08ac0",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:idrx-idrx:6fbb7f3cc26497a08ac0"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:3563e7c80bd0aa0d80d10314",
+        "source:843f2b1512f272aefccd193c",
+        "source:ffab0ecee3e1ef9a9ffb4306"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75d4b05fcc1ce921db06c55b",
+        "surface:41e3343016fe34012706eeff",
+        "surface:2b3ca93d65544d3f62af623f"
+      ],
+      "rationale": "The Kaia deployment klaytn:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 is identified in Pharos, but its control economics remain unresolved: the route authority is the issuer's off-chain bridge API processor (offchain:idrx-bridge-api-processor) behind bridge-mint and burn, the control is modelled at global-claim scope with unbounded claim impairment and no reviewed delay. IDRX publishes the deployment address table, the burn -> bridge-request -> mint flow and a 24-hour credit commitment; its indexed documentation carries no controller identity, key custody, role inventory, per-lane limit, pause authority or conservation rule for this deployment. This records issuer non-disclosure of the deployment control semantics only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1700,
+      "id": "rs2008-idrx-etherlink-route-control-20261030",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:idrx-idrx:b060794554d843460f3d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:idrx-idrx:b060794554d843460f3d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:3563e7c80bd0aa0d80d10314",
+        "source:843f2b1512f272aefccd193c",
+        "source:ffab0ecee3e1ef9a9ffb4306"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75d4b05fcc1ce921db06c55b",
+        "surface:41e3343016fe34012706eeff",
+        "surface:2b3ca93d65544d3f62af623f"
+      ],
+      "rationale": "The Etherlink deployment etherlink:0x18bc5bcc660cf2b9ce3cd51a404afe1a0cbd3c22 is identified in Pharos, but its control economics remain unresolved: the route authority is the issuer's off-chain bridge API processor (offchain:idrx-bridge-api-processor) behind bridge-mint and burn, the control is modelled at global-claim scope with unbounded claim impairment and no reviewed delay. IDRX publishes the deployment address table, the burn -> bridge-request -> mint flow and a 24-hour credit commitment; its indexed documentation carries no controller identity, key custody, role inventory, per-lane limit, pause authority or conservation rule for this deployment. This records issuer non-disclosure of the deployment control semantics only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1701,
+      "id": "rs2008-idrx-etherlink-incident-state-20261030",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:idrx-idrx:b060794554d843460f3d",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:3563e7c80bd0aa0d80d10314",
+        "source:ffab0ecee3e1ef9a9ffb4306",
+        "source:843f2b1512f272aefccd193c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75d4b05fcc1ce921db06c55b",
+        "surface:41e3343016fe34012706eeff",
+        "surface:2b3ca93d65544d3f62af623f"
+      ],
+      "rationale": "The deployment-scoped incident state of the Etherlink control control:bridge-meta:idrx-idrx:b060794554d843460f3d is not published. The existing negative-incident review in this registry covers the reviewed route controls, not this deployment, and IDRX publishes no incident register, pause/compromise notice or post-mortem page for any deployment (its documentation index has no security or incident section). Absence of a disclosed incident is recorded as non-disclosure of the datum, never as incident absence; the datum stays bounded and unresolved."
+    },
+    {
+      "_order": 1702,
+      "id": "rs2008-idrx-deployment-controls-20261030",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:57Z",
+      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
+      "sourcesRefs": [
+        "source:3563e7c80bd0aa0d80d10314",
+        "source:ffab0ecee3e1ef9a9ffb4306",
+        "source:843f2b1512f272aefccd193c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75d4b05fcc1ce921db06c55b",
+        "surface:41e3343016fe34012706eeff",
+        "surface:2b3ca93d65544d3f62af623f"
+      ],
+      "rationale": "Reviewed on-chain metadata identifies the IDRX control set (per-chain role holders, minter Safes, default-admin EOAs, upgrade timelocks and the issuer API bridge processor), but the issuer publishes no control inventory of its own: no multisig or timelock disclosure, no key-custody statement, no reconciliation or conservation rule, no incident register and no economic-loss or materiality semantics. The aggregate inventory therefore stays bounded by the reviewed controls rather than completed by an issuer disclosure. Retains every known role, timelock and Safe finding; infers no native mint path, no human-custody conclusion and no safe-authority claim."
+    },
+    {
+      "_order": 2031,
+      "id": "xnd-20261106-idrx-idrx-capacity",
+      "assetId": "idrx-idrx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:idrx-idrx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:b96cd0882287e0967683e558",
+        "source:b6026c7b09e66858d3bbab63",
+        "source:d0d1b71997922685b02fec58"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:570e696c2132c0f1da6c1abb",
+        "surface:a6de7b4d3bab446c8edb4b87",
+        "surface:4624fd76534730486dd799d9"
+      ],
+      "rationale": "IDRX terms publish \"Maximum transaction: IDR 1,000,000,000 per transaction\", while the current guide documents reviewed bank payout and release within 24 hours of confirmed burn. This per-transaction limit and processing/release timing do not establish an issuer-wide funded executable payout amount; requests above the limit require support."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 538,
+      "id": "source:ffc998e67b6c5fd2626f8bdc",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20August%202026.pdf",
+        "observedAt": "2026-10-03T22:48:43Z",
+        "datumAsOf": "2026-08-28",
+        "location": "Appendix 1 pp. 5–9 and 13; bank/ORI030 supporting images visually inspected",
+        "excerpt": "the Company's designated ORI030 (secondary) account",
+        "assertion": "Report identifies ORI030 secondary balance and Ina/BRI accounts; Ina images show GIRO/GIRO PREMI. No ORI030 series/ISIN/maturity or sale-completion horizon, or bank-account maturity maximum appears."
+      }
+    },
+    {
+      "_order": 539,
+      "id": "source:b48be1540466ea826c941ddb",
+      "value": {
+        "url": "https://app.idrx.co/assets/docs/idrx-terms-n-condition-en.pdf",
+        "observedAt": "2026-10-03T22:48:43Z",
+        "datumAsOf": "2026-05-04",
+        "location": "Definitions and service terms",
+        "excerpt": "IDRX reserves the right to modify, update, or discontinue part or all of the services on the Platform at any time with or without prior notice, at its discretion.",
+        "assertion": "Customer redemption/service terms do not disclose terms of the exact underlying reserve bank accounts or a realizability bound on the GHP ORI030 secondary position."
+      }
+    },
+    {
+      "_order": 1473,
+      "id": "source:4f7569506deb1f34c045b89b",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1a, PDF page 8",
+        "excerpt": "Jenis Produk: GIRO; Saldo Tersedia: 16,740,530,150.32",
+        "assertion": "The September 30 giro screenshot establishes a historical available IDR balance, not current availability under the 10,800-second bound budget or a stressed realization horizon."
+      }
+    },
+    {
+      "_order": 1474,
+      "id": "source:06b3e1bafbcfbd6e0259cd38",
+      "value": {
+        "url": "https://app.idrx.co/assets/docs/idrx-terms-n-condition-en.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-05-04",
+        "location": "Terms and Conditions, PDF page 10, C.17 and C.20",
+        "excerpt": "IDRX does not guarantee that the IDRX Platform or Services will always be accessible at all times; IDRX is not responsible for the services and performance of Third Party services.",
+        "assertion": "Issuer service terms disclose no governing instrument or full-exposure reserve realization/maturity guarantee for this exact provider balance."
+      }
+    },
+    {
+      "_order": 1475,
+      "id": "source:244c536ccd831357280bc456",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1f, PDF page 11",
+        "excerpt": "Saldo: Rp 1.604.097.929",
+        "assertion": "The payment dashboard establishes a historical wallet balance, without a claim-specific maximum realization time or complete current available-funds reconciliation."
+      }
+    },
+    {
+      "_order": 1476,
+      "id": "source:7c97ed5f2afcdc8b96ccb538",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1g, PDF page 12",
+        "excerpt": "IDR total 996.226.547; Tersedia 339.250; Locked 995.887.296",
+        "assertion": "The Pintu Pro screenshot separates available and locked balances. Their displayed sum differs from the stated total by one rupiah. Neither an unreconciled historical fraction nor the existence of a withdrawal button establishes a current or stressed full-exposure realization horizon."
+      }
+    },
+    {
+      "_order": 1477,
+      "id": "source:2556290840bc5d7c128b250c",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1e, PDF page 10",
+        "excerpt": "Rupiah active balance 73,430,008 IDR; frozen balance 633,482,180 IDR; estimated IDR value 706,912,188 IDR",
+        "assertion": "The Indodax screenshot separates active and frozen balances. A September 30 historical fraction is stale under current-availability admission and cannot supply a present full-exposure realization bound; no stress or final-settlement commitment is disclosed."
+      }
+    },
+    {
+      "_order": 1478,
+      "id": "source:e9066e6ade959f464e2976e9",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1b, PDF page 8",
+        "excerpt": "Rekening Utama; Saldo Akhir IDR 67.784.983,00",
+        "assertion": "The bank-account summary establishes a historical balance and transactions, without a current availability denominator or a claim-specific stressed realization horizon."
+      }
+    },
+    {
+      "_order": 1479,
+      "id": "source:e9b754acdcb110601fd1d9bc",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1b, PDF page 8",
+        "excerpt": "Rekening Utama; Saldo Akhir IDR 67.784.983,00",
+        "assertion": "The summary identifies a bank-account balance but supplies no governing account agreement, exact deposit product, contractual maturity maximum or source-bound whole-exposure maturity-applicability clause. A generic bank-deposit label does not prove N/A or open-ended maturity."
+      }
+    },
+    {
+      "_order": 1480,
+      "id": "source:f9207f0b066d15ae067faecc",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1c, PDF page 9",
+        "excerpt": "Saldo Rekening Rp10.244.545",
+        "assertion": "The bank dashboard establishes a historical balance, without a current availability denominator or a claim-specific stressed realization horizon."
+      }
+    },
+    {
+      "_order": 1481,
+      "id": "source:3eeaa569dc68d6e70f1aac01",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1d, PDF page 9",
+        "excerpt": "Balance Detail; IDR 10,085,000.14",
+        "assertion": "The account dashboard establishes a historical balance, without a current availability denominator or a claim-specific stressed realization horizon."
+      }
+    },
+    {
+      "_order": 1482,
+      "id": "source:945fe8aea3aa00f3d516f4f3",
+      "value": {
+        "url": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf",
+        "observedAt": "2026-10-09T11:44:16Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Appendix 1d, PDF page 9",
+        "excerpt": "Balance Detail; IDR 10,085,000.14",
+        "assertion": "The balance detail supplies no governing account agreement, exact deposit product, contractual maturity maximum or source-bound whole-exposure maturity-applicability clause. A dashboard account balance does not prove N/A or open-ended maturity."
+      }
+    },
+    {
+      "_order": 2378,
+      "id": "source:3563e7c80bd0aa0d80d10314",
+      "value": {
+        "url": "https://docs.idrx.co/introduction/supported-chain-and-contract-address",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Supported Chain and Contract Address > deployment table",
+        "excerpt": "IDRX has been deployed on many networks. Here you will find the contract address on each network:",
+        "assertion": "Lists nine current deployments with contract address and decimals: Polygon, BNB Chain, Base, Celo, Etherlink, Kaia, World Chain, Gnosis and Solana. Lisk is absent from the issuer's own table even though Pharos carries a Lisk contract for the asset. Addresses only: no authority, controller, role, endpoint, rate limit, conservation or incident datum accompanies any row."
+      }
+    },
+    {
+      "_order": 2379,
+      "id": "source:843f2b1512f272aefccd193c",
+      "value": {
+        "url": "https://docs.idrx.co/integration/processing-bridge-idrx-request",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Processing Bridge IDRX Request > burn, API request and destination credit",
+        "excerpt": "To bridge IDRX, first execute a burnBridge transaction on the source blockchain. ... The balance will be processed and credited to destinationWalletAddress max 24 hours after your request is submitted.",
+        "assertion": "Documents the issuer-operated burn -> API (txHashBurn, source/destination chain id, amount, bridgeNonce) -> mint/mintBridge flow with a 24-hour credit commitment. It discloses no per-lane control, validator, DVN, peer, rate limit, nonce authority, emergency pause disposition or deployment-scoped incident record."
+      }
+    },
+    {
+      "_order": 2380,
+      "id": "source:ffab0ecee3e1ef9a9ffb4306",
+      "value": {
+        "url": "https://docs.idrx.co/llms.txt",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "IDRX Documentation index (llms.txt)",
+        "excerpt": "IDRX Whitepaper ... Supported Chain and Contract Address ... Mint IDRX ... Redeem IDR ... Send IDRX ... Processing Bridge IDRX Request",
+        "assertion": "The indexed documentation exposes product, API and integration pages only. It contains no security, audit, key-custody, multisig, control-inventory, pause or incident page for any deployment."
+      }
+    },
+    {
+      "_order": 2901,
+      "id": "source:b96cd0882287e0967683e558",
+      "value": {
+        "url": "https://app.idrx.co/assets/docs/idrx-terms-n-condition-en.pdf",
+        "observedAt": "2026-11-06T19:31:55Z",
+        "datumAsOf": "2026-05-04",
+        "location": "Version 3 / H(1)(b), PDF page 25",
+        "excerpt": "Maximum transaction: IDR 1,000,000,000 per transaction.",
+        "assertion": "The issuer terms effective 4 May 2026 cap ordinary IDRX redemption per transaction and refer larger requests to support; they also retain acceptance-conditioned execution timing. Direct HTTP was blocked; the primary PDF clause was read via the web reader."
+      }
+    },
+    {
+      "_order": 2902,
+      "id": "source:b6026c7b09e66858d3bbab63",
+      "value": {
+        "url": "https://docs.idrx.co/services/redeem-idr.md",
+        "observedAt": "2026-11-06T19:28:33Z",
+        "datumAsOf": null,
+        "location": "Redeem IDR / review and payout release",
+        "excerpt": "Payouts are released within 24 hours of the burn being confirmed.",
+        "assertion": "The current issuer guide documents reviewed IDRX-to-IDR bank payouts and release timing, without a funded aggregate amount."
+      }
+    },
+    {
+      "_order": 2903,
+      "id": "source:d0d1b71997922685b02fec58",
+      "value": {
+        "url": "https://docs.idrx.co/api/transaction-api/post-api-transaction-redeem-request.md",
+        "observedAt": "2026-11-06T19:28:33Z",
+        "datumAsOf": null,
+        "location": "Redeem API / large IDRX requests",
+        "excerpt": "For large IDRX amounts, send your request to <support@idrx.co> to be processed.",
+        "assertion": "The API retains support processing for large IDRX requests; other-stablecoin limits are not IDRX capacity."
+      }
+    },
+    {
+      "_order": 3247,
+      "id": "source:21775dc60ef319220572e6ba",
+      "value": {
+        "url": "https://docs.idrx.co/services/fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Redeem (IDRX → IDR) fee table",
+        "excerpt": "Redeem fees are deducted from the IDR amount you receive.",
+        "assertion": "The published base redeem tariff is Rp5,000 below Rp250,000,000 via BI-FAST and Rp35,000 at or above via RTGS; it is a base rail fee only, not an all-in ceiling."
+      }
+    },
+    {
+      "_order": 3248,
+      "id": "source:7503dbb8209ed1bae1234d74",
+      "value": {
+        "url": "https://docs.idrx.co/services/fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "Redeem (IDRX → IDR) rail note",
+        "excerpt": "Some banks have a lower BI-FAST limit. When the amount is above that bank's limit, the transfer goes through RTGS and the RTGS fee applies.",
+        "assertion": "The applicable rail and fee depend on the receiving bank's limits, so the cost is not a deterministic function of notional alone."
+      }
+    },
+    {
+      "_order": 3249,
+      "id": "source:8ba86c8558d35dc7514a914a",
+      "value": {
+        "url": "https://docs.idrx.co/api/transaction-api/get-api-transaction-get-additional-fees",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "GET /transaction/get-additional-fees; Parameters",
+        "excerpt": "Pass payment and bankCode whenever you know them. The fee returned without them is not necessarily the fee that will be charged.",
+        "assertion": "Additional bank- and amount-dependent redeem fees exist beyond the published base tariff and are not enumerated publicly, so no all-in cost ceiling is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1395,
+      "id": "surface:169a79646e7563c879bdd1ad",
+      "value": "https://idrx.co/en"
+    },
+    {
+      "_order": 1396,
+      "id": "surface:63d283cfc9f5c7c0c5aedc6c",
+      "value": "https://idrx.co/en/docs"
+    },
+    {
+      "_order": 1397,
+      "id": "surface:b415983ca210e997e4fdb956",
+      "value": "https://idrx.co/api/documents?page=1&take=100"
+    },
+    {
+      "_order": 1398,
+      "id": "surface:a5b47bc96826b361fe7332d1",
+      "value": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20August%202026.pdf"
+    },
+    {
+      "_order": 1399,
+      "id": "surface:9aeed18f2be44f6f0b7bbd4a",
+      "value": "https://docs.idrx.co/introduction/readme"
+    },
+    {
+      "_order": 1400,
+      "id": "surface:2b3ca93d65544d3f62af623f",
+      "value": "https://docs.idrx.co/llms.txt"
+    },
+    {
+      "_order": 1401,
+      "id": "surface:870bdf84ad3c411ad9846295",
+      "value": "https://docs.idrx.co/services/fees"
+    },
+    {
+      "_order": 1402,
+      "id": "surface:570e696c2132c0f1da6c1abb",
+      "value": "https://app.idrx.co/assets/docs/idrx-terms-n-condition-en.pdf"
+    },
+    {
+      "_order": 2786,
+      "id": "surface:d5e1d1f89e91fe0ca50e12e1",
+      "value": "https://idrx-prod-public-docs.s3.ap-southeast-3.amazonaws.com/Reserve%20Transparency%20Report%20IDRX%20September%202026.pdf"
+    },
+    {
+      "_order": 2787,
+      "id": "surface:a6de7b4d3bab446c8edb4b87",
+      "value": "https://docs.idrx.co/services/redeem-idr.md"
+    },
+    {
+      "_order": 3318,
+      "id": "surface:75d4b05fcc1ce921db06c55b",
+      "value": "https://docs.idrx.co/introduction/supported-chain-and-contract-address"
+    },
+    {
+      "_order": 3319,
+      "id": "surface:41e3343016fe34012706eeff",
+      "value": "https://docs.idrx.co/integration/processing-bridge-idrx-request"
+    },
+    {
+      "_order": 3598,
+      "id": "surface:4624fd76534730486dd799d9",
+      "value": "https://docs.idrx.co/api/transaction-api/post-api-transaction-redeem-request.md"
+    },
+    {
+      "_order": 3876,
+      "id": "surface:04ac3cb22a917be0035549e6",
+      "value": "https://docs.idrx.co/api/transaction-api/get-api-transaction-get-additional-fees"
+    },
+    {
+      "_order": 3877,
+      "id": "surface:ebecd666a87a9d912269b7fc",
+      "value": "https://docs.idrx.co/services/redeem-idr"
+    },
+    {
+      "_order": 3878,
+      "id": "surface:c1337a1b54da1b14856ab763",
+      "value": "https://docs.idrx.co/api/transaction-api/post-api-transaction-redeem-request"
+    }
+  ]
+}

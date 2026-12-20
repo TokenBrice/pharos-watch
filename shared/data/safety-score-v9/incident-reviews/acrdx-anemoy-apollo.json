@@ -1,0 +1,509 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 102,
+      "reviewId": "i22ustbb-acrdx-anemoy-apollo-5ff88ff82f85bc8445cd-20261011",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x9477724bb54ad5417de8baff29e59df3fb4da74f",
+        "controlIds": [
+          "acrdx-ethereum-protocolguardian-safe",
+          "acrdx-ethereum-root-bridge-admin",
+          "acrdx-ethereum-spoke-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I22USTBb)",
+      "windowStartSec": 1765795967,
+      "windowEndSec": 1791697047,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:52ace4dc58e61716da775d91",
+        "surface:2d0bf385afcad022b025caa4",
+        "surface:f08104f1a1c304edb7d885ef"
+      ],
+      "sourcesRefs": [
+        "source:87c39496587986d7b8017554",
+        "source:57c507e387296c189eb7eec6",
+        "source:859547ade2956928351cddd4",
+        "source:b175b93febf6de23bc6dcd4e",
+        "source:2ca3161c614227e2432644e3",
+        "source:86c2d527dc34e76a0cc3f286",
+        "source:23c83b5c6f8c92df250c1b2a",
+        "source:87284619fe4c874737cfa595"
+      ]
+    },
+    {
+      "_order": 434,
+      "reviewId": "j19tgbp-acrdx-anemoy-apollo-6f8eb6b79b5b67229a7c-20261011",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x9477724bb54ad5417de8baff29e59df3fb4da74f",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1758205801,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b28e573d30627fc88bf9f04e",
+        "surface:8159aa1c7cf0f9fea38f04d3",
+        "surface:3c1a29ba9660bd210145da55"
+      ],
+      "sourcesRefs": [
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:446b219136d365a849c5f311",
+        "source:cb8d820bf198eb5dd21e6139",
+        "source:8f94df70aa1fa11069000e91",
+        "source:d0161de86048b4ed8e3286ac",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:5d18d75648d7bff782b2d92b",
+        "source:98e678f3801c74bae7ad20cd"
+      ]
+    },
+    {
+      "_order": 435,
+      "reviewId": "j19tgbp-acrdx-anemoy-apollo-cffe9727efb32045ba05-20261011",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1770907817,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e9bf8542021b95784ed3ed4e",
+        "surface:8159aa1c7cf0f9fea38f04d3",
+        "surface:1e33af53abfe0a52ee434f9e"
+      ],
+      "sourcesRefs": [
+        "source:1cae7c7fbb9aa7cc9ed92415",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:446b219136d365a849c5f311",
+        "source:cb8d820bf198eb5dd21e6139",
+        "source:65df7c79f3558a5e9257c3a0",
+        "source:3d149e2c504fc841200808d3",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:98e678f3801c74bae7ad20cd"
+      ]
+    },
+    {
+      "_order": 436,
+      "reviewId": "j19tgbp-acrdx-anemoy-apollo-df3b6b1b918daa6af06d-20261011",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x9477724bb54ad5417de8baff29e59df3fb4da74f",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1760994093,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2c3e67d89e02da4fafdf419e",
+        "surface:8159aa1c7cf0f9fea38f04d3",
+        "surface:feea3e2618f26ab9f317de38"
+      ],
+      "sourcesRefs": [
+        "source:f7b4ae7cb4b70eb4308eb644",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:d5452b8d2b47ad73d87ff539",
+        "source:046ad397b9a4ff4633f7935e",
+        "source:446b219136d365a849c5f311",
+        "source:cb8d820bf198eb5dd21e6139",
+        "source:f503f106225f7f86b0eb2161",
+        "source:e9b7cfaa1000072080019254",
+        "source:98e678f3801c74bae7ad20cd"
+      ]
+    },
+    {
+      "_order": 437,
+      "reviewId": "j19tgbp-acrdx-anemoy-apollo-d5dd4fbf478a414fa847-20261011",
+      "assetId": "acrdx-anemoy-apollo",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:35:33.179Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J19TGBP)",
+      "windowStartSec": 1774017300,
+      "windowEndSec": 1791704133,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ccaa339c212c3f67b9dc0072",
+        "surface:8159aa1c7cf0f9fea38f04d3",
+        "surface:9387c98be03281e777d74896"
+      ],
+      "sourcesRefs": [
+        "source:ba990e73299ad3fecfc4ea65",
+        "source:1ae33bfb8c5e5ec68489ff4b",
+        "source:446b219136d365a849c5f311",
+        "source:cb8d820bf198eb5dd21e6139",
+        "source:f503f106225f7f86b0eb2161",
+        "source:9e8aa889d864f84152e74034",
+        "source:cd6d378b51d1e06d1de7d617",
+        "source:45ab3c18cb03b7240a11b43e",
+        "source:e9b7cfaa1000072080019254",
+        "source:98e678f3801c74bae7ad20cd"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 328,
+      "id": "source:87c39496587986d7b8017554",
+      "value": {
+        "label": "Pinned exact Root pause",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:41.359Z",
+        "location": "26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z",
+        "excerpt": "Exact Ethereum ShareToken 0x9477724bb54ad5417de8baff29e59df3fb4da74f displayed events include September SetHookData and routine Transfer records; bounded first page. Compiled exact Root authority 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. No negative conclusion propagated to sibling Spoke authorities/chains; their local emergency state remains unadmitted."
+      }
+    },
+    {
+      "_order": 329,
+      "id": "source:859547ade2956928351cddd4",
+      "value": {
+        "label": "Centrifuge exact deployment inventory",
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "ACRDX and Spoke/Gateway contracts",
+        "excerpt": "Ethereum ACRDX exact share token 0x9477724bb54ad5417de8baff29e59df3fb4da74f; other chain states not substituted."
+      }
+    },
+    {
+      "_order": 330,
+      "id": "source:b175b93febf6de23bc6dcd4e",
+      "value": {
+        "label": "Centrifuge protocol security",
+        "url": "https://docs.centrifuge.io/developer/protocol/security/",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Security record and monitoring",
+        "excerpt": "Platform discloses zero exploits since 2019 and monitoring/audits; not a full exact-control lifetime census."
+      }
+    },
+    {
+      "_order": 331,
+      "id": "source:2ca3161c614227e2432644e3",
+      "value": {
+        "label": "ACRDX Ethereum displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "First returned explorer page",
+        "excerpt": "Exact Ethereum ShareToken 0x9477724bb54ad5417de8baff29e59df3fb4da74f displayed events include September SetHookData and routine Transfer records; bounded first page. Compiled exact Root authority 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. No negative conclusion propagated to sibling Spoke authorities/chains; their local emergency state remains unadmitted."
+      }
+    },
+    {
+      "_order": 332,
+      "id": "source:86c2d527dc34e76a0cc3f286",
+      "value": {
+        "label": "ACRDX Ethereum token creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x6df74346f993b760bbafcf083ebbbdde912e8af4549d21ce08850e1f4fa068a8",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Address API exact creation transaction, block 24017527",
+        "excerpt": "Exact ShareToken first activity 2025-12-15T10:52:47Z."
+      }
+    },
+    {
+      "_order": 333,
+      "id": "source:87284619fe4c874737cfa595",
+      "value": {
+        "label": "Anemoy ACRDX launch",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "September 16 2025 issuer launch",
+        "excerpt": "Anemoy September 16 2025 launch binds ACRDX with Centrifuge/Plume and Wormhole interoperability. Inherited Anemoy news/business-continuity and rail security search identifies no exact ACRDX control incident. Centrifuge security states maintained since 2019 with zero exploits; this is corroborating platform disclosure, not exact lifetime proof. 2022 Wormhole Portal event predates this exact token creation; original primary postmortem body failed retrieval and is not used as evidence of incident absence."
+      }
+    },
+    {
+      "_order": 2241,
+      "id": "source:446b219136d365a849c5f311",
+      "value": {
+        "label": "Centrifuge exact deployments",
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-10-11T07:24:52.373Z",
+        "location": "Local Spoke/Gateway inventory",
+        "excerpt": "Local exact ShareTokens authorize Spoke 0xec3582fcdc34078a4b7a8c75a5a3ae46f48525ab; RPC confirms Spoke.gateway() 0x19a524d03aa94ecee41a80341537bcfcb47d3172 and poolId 281474976710664 independently on each local chain."
+      }
+    },
+    {
+      "_order": 2242,
+      "id": "source:cb8d820bf198eb5dd21e6139",
+      "value": {
+        "label": "Centrifuge protocol security disclosures",
+        "url": "https://docs.centrifuge.io/developer/protocol/security/",
+        "observedAt": "2026-10-11T07:24:52.373Z",
+        "location": "Security record and emergency controls",
+        "excerpt": "Protocol reports live since 2019 with zero exploits, audits, monitoring and emergency controls. Platform statement is corroborating disclosure only, not a local token lifetime census."
+      }
+    },
+    {
+      "_order": 2243,
+      "id": "source:8f94df70aa1fa11069000e91",
+      "value": {
+        "label": "Exact plume contract explorer activity",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Bounded exact contract page/activity API",
+        "excerpt": "Displayed exact token JSON events page returns 50 decoded logs with pagination; Transfer, File, SetHookData, VaultUpdate and Deny/Rely administrative records are not labeled an emergency. No claim that the page exhausts history."
+      }
+    },
+    {
+      "_order": 2244,
+      "id": "source:d0161de86048b4ed8e3286ac",
+      "value": {
+        "label": "Exact plume creation witness",
+        "url": "https://explorer.plume.org/api/v2/transactions/0x7420bf69bf8cdec4d015c00768c8506ee3c0b4e03b063ce998e6d02c1148ad36",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Creation transaction block 28873096",
+        "excerpt": "Exact token address API links this successful factory creation transaction; first activity 2025-09-18T14:30:01Z at block 28873096."
+      }
+    },
+    {
+      "_order": 2247,
+      "id": "source:5d18d75648d7bff782b2d92b",
+      "value": {
+        "label": "Pinned local plume emergency state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T07:15:56.028Z",
+        "location": "research/J19TGBP-acrdx-plume-{bindings,outgoing,paused}.json",
+        "excerpt": "At block 98725091, hash 0xae381eeb6396054f05a984653442c9f3a2be9b37a6a9f5d2ec6550cf366e7089, UTC 2026-10-11T07:14:59.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0x7ed48c31f2fdc40d37407cbabf0870b2b688368f and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 2248,
+      "id": "source:98e678f3801c74bae7ad20cd",
+      "value": {
+        "label": "Anemoy ACRDX issuer launch",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "observedAt": "2026-10-11T07:24:52.373Z",
+        "location": "September 16 2025 launch and related announcements",
+        "excerpt": "ACRDX is an Apollo Diversified Credit Fund feeder deployed with Centrifuge/Plume and Wormhole interoperability; no exact bridge-control incident described. Retained issuer news/business-continuity research is reused."
+      }
+    },
+    {
+      "_order": 2249,
+      "id": "source:1cae7c7fbb9aa7cc9ed92415",
+      "value": {
+        "label": "Pinned local optimism emergency state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:56.577Z",
+        "location": "research/J19TGBP-acrdx-optimism-{bindings,outgoing,paused}.json",
+        "excerpt": "At block 158052053, hash 0x0418f889d12bcaf8a18bd855edc26cef28cf5466c1e2aa408921a745ec226769, UTC 2026-10-11T07:14:43.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0xdc9456e7e20f15029c8231ec433a20f404b7235e and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 2250,
+      "id": "source:65df7c79f3558a5e9257c3a0",
+      "value": {
+        "label": "Exact optimism contract explorer activity",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245/logs",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Bounded exact contract page/activity API",
+        "excerpt": "Exact explorer JSON activity API returns 15 decoded SetHookData, Transfer, VaultUpdate, File and Deny/Rely events, with null next-page cursor. This describes the displayed index, not certified complete chain history."
+      }
+    },
+    {
+      "_order": 2251,
+      "id": "source:3d149e2c504fc841200808d3",
+      "value": {
+        "label": "Exact optimism creation witness",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x8f46d940ec149be5ec374487f3d56a7549aada6ec68b42ca8c5f8816467164d7",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Creation transaction block 147654520",
+        "excerpt": "Exact token address API links this successful factory creation transaction; first activity 2026-02-12T14:50:17Z at block 147654520."
+      }
+    },
+    {
+      "_order": 2252,
+      "id": "source:f7b4ae7cb4b70eb4308eb644",
+      "value": {
+        "label": "Pinned local base emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:57.162Z",
+        "location": "research/J19TGBP-acrdx-base-{bindings,outgoing,paused}.json",
+        "excerpt": "At block 52453037, hash 0x19bd9cc1527621cc174b71c97409f481f73ba32855461d1fc189222df2aa0ca6, UTC 2026-10-11T05:10:21.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0x7ed48c31f2fdc40d37407cbabf0870b2b688368f and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 2253,
+      "id": "source:d5452b8d2b47ad73d87ff539",
+      "value": {
+        "label": "Exact base contract explorer activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Bounded exact contract page/activity API",
+        "excerpt": "Reader retrieves exact explorer JSON events: March 9 File hook update and older VaultUpdate, Deny/Rely and Transfer records. Initial programmatic 403 is retained as a failed surface; successful reader body is the substitute. No claim of complete history."
+      }
+    },
+    {
+      "_order": 2254,
+      "id": "source:046ad397b9a4ff4633f7935e",
+      "value": {
+        "label": "Exact base creation witness",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x35cb43d5375d80a3e151259c017316cee3fd2c5b446f60249466c12588fec93e",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Creation transaction block 37102373",
+        "excerpt": "Exact token address API links this successful factory creation transaction; first activity 2025-10-20T21:01:33Z at block 37102373."
+      }
+    },
+    {
+      "_order": 2255,
+      "id": "source:ba990e73299ad3fecfc4ea65",
+      "value": {
+        "label": "Pinned local monad emergency state",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:57.835Z",
+        "location": "research/J19TGBP-acrdx-monad-{bindings,outgoing,paused}.json",
+        "excerpt": "At block 112394985, hash 0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6, UTC 2026-10-11T06:17:53.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0xdc9456e7e20f15029c8231ec433a20f404b7235e and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 2256,
+      "id": "source:9e8aa889d864f84152e74034",
+      "value": {
+        "label": "Exact monad contract explorer activity",
+        "url": "https://monadscan.com/address/0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245#events",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Bounded exact contract page/activity API",
+        "excerpt": "Exact verified token and Gateway explorer pages retrieved as displayed; dynamic cross-chain Loading is not decoded event absence. Earlier setup attempt at block 62683009 emitted FailMessage, but the exact message hash 0x3d236bd44d46249c6b3d258068c36794319bd52b62827444e0d449193a8ddc93 was successfully retried at block 62683271, 2026-03-20T14:36:45Z, creating this token and emitting AddShareClass and ExecuteMessage. Review starts 105 seconds earlier to include the resolved pre-creation failure. No unresolved supply-integrity incident established."
+      }
+    },
+    {
+      "_order": 2257,
+      "id": "source:cd6d378b51d1e06d1de7d617",
+      "value": {
+        "label": "Resolved pre-creation Monad failed message",
+        "url": "https://monadscan.com/tx/0x605a9026dabbcb8895ac96b1a95c8444ebac1b84f8a96ae2a13019f1487b5a5f",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "62683009, 2026-03-20T14:35:00Z",
+        "excerpt": "Initial setup emitted FailMessage for hash 0x3d236bd44d46249c6b3d258068c36794319bd52b62827444e0d449193a8ddc93. Successful exact same-hash retry 0x845969275de037d75327b0e0f93884d40266d544f53c333cb84a0e50327d75c1 emitted ExecuteMessage and created ACRDX 105 seconds later. This is resolved setup execution, not observed minted-supply loss."
+      }
+    },
+    {
+      "_order": 2258,
+      "id": "source:45ab3c18cb03b7240a11b43e",
+      "value": {
+        "label": "Exact monad creation witness",
+        "url": "https://monadscan.com/tx/0x845969275de037d75327b0e0f93884d40266d544f53c333cb84a0e50327d75c1",
+        "observedAt": "2026-10-11T07:26:01.035Z",
+        "location": "Creation transaction block 62683271",
+        "excerpt": "Exact verified token and Gateway explorer pages retrieved as displayed; dynamic cross-chain Loading is not decoded event absence. Earlier setup attempt at block 62683009 emitted FailMessage, but the exact message hash 0x3d236bd44d46249c6b3d258068c36794319bd52b62827444e0d449193a8ddc93 was successfully retried at block 62683271, 2026-03-20T14:36:45Z, creating this token and emitting AddShareClass and ExecuteMessage. Review starts 105 seconds earlier to include the resolved pre-creation failure. No unresolved supply-integrity incident established."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 177,
+      "id": "surface:52ace4dc58e61716da775d91",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "finding": "Anemoy September 16 2025 launch binds ACRDX with Centrifuge/Plume and Wormhole interoperability. Inherited Anemoy news/business-continuity and rail security search identifies no exact ACRDX control incident. Centrifuge security states maintained since 2019 with zero exploits; this is corroborating platform disclosure, not exact lifetime proof. 2022 Wormhole Portal event predates this exact token creation; original primary postmortem body failed retrieval and is not used as evidence of incident absence."
+      }
+    },
+    {
+      "_order": 178,
+      "id": "surface:f08104f1a1c304edb7d885ef",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "finding": "Exact Ethereum ShareToken 0x9477724bb54ad5417de8baff29e59df3fb4da74f displayed events include September SetHookData and routine Transfer records; bounded first page. Compiled exact Root authority 0x7ed48c31f2fdc40d37407cbabf0870b2b688368f paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. No negative conclusion propagated to sibling Spoke authorities/chains; their local emergency state remains unadmitted."
+      }
+    },
+    {
+      "_order": 1144,
+      "id": "surface:b28e573d30627fc88bf9f04e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "finding": "Retained and fresh Anemoy launch/news plus Centrifuge security/deployment disclosures bind ACRDX and the local plume control. No exact control incident disclosed in these checked surfaces; platform zero-exploit statement is corroboration only."
+      }
+    },
+    {
+      "_order": 1145,
+      "id": "surface:8159aa1c7cf0f9fea38f04d3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All serialized fields searched for asset names, rail providers and local chain names. No exact tGBP, FRNT, ACRDX or Bridge/Phantom CASH control incident identified. Portal 2022 precedes these reviewed ACRDX deployments; Kelp 2026 affects rsETH, not every LayerZero OApp. Cashio, Phantom Galaxies, Echo Bridge and Hyperliquid-name matches do not identify the reviewed deployments. Reused Rekt Wormhole/Kelp research and current index. Centrifuge current security disclosure reviewed; original Wormhole 2022 primary retrieval failure is not used as favorable evidence."
+      }
+    },
+    {
+      "_order": 1146,
+      "id": "surface:3c1a29ba9660bd210145da55",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "finding": "Displayed exact token JSON events page returns 50 decoded logs with pagination; Transfer, File, SetHookData, VaultUpdate and Deny/Rely administrative records are not labeled an emergency. No claim that the page exhausts history. At block 98725091, hash 0xae381eeb6396054f05a984653442c9f3a2be9b37a6a9f5d2ec6550cf366e7089, UTC 2026-10-11T07:14:59.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0x7ed48c31f2fdc40d37407cbabf0870b2b688368f and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 1147,
+      "id": "surface:e9bf8542021b95784ed3ed4e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "finding": "Retained and fresh Anemoy launch/news plus Centrifuge security/deployment disclosures bind ACRDX and the local optimism control. No exact control incident disclosed in these checked surfaces; platform zero-exploit statement is corroboration only."
+      }
+    },
+    {
+      "_order": 1148,
+      "id": "surface:1e33af53abfe0a52ee434f9e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245/logs",
+        "finding": "Exact explorer JSON activity API returns 15 decoded SetHookData, Transfer, VaultUpdate, File and Deny/Rely events, with null next-page cursor. This describes the displayed index, not certified complete chain history. At block 158052053, hash 0x0418f889d12bcaf8a18bd855edc26cef28cf5466c1e2aa408921a745ec226769, UTC 2026-10-11T07:14:43.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0xdc9456e7e20f15029c8231ec433a20f404b7235e and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 1149,
+      "id": "surface:2c3e67d89e02da4fafdf419e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "finding": "Retained and fresh Anemoy launch/news plus Centrifuge security/deployment disclosures bind ACRDX and the local base control. No exact control incident disclosed in these checked surfaces; platform zero-exploit statement is corroboration only."
+      }
+    },
+    {
+      "_order": 1150,
+      "id": "surface:feea3e2618f26ab9f317de38",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x9477724bb54ad5417de8baff29e59df3fb4da74f/logs",
+        "finding": "Reader retrieves exact explorer JSON events: March 9 File hook update and older VaultUpdate, Deny/Rely and Transfer records. Initial programmatic 403 is retained as a failed surface; successful reader body is the substitute. No claim of complete history. At block 52453037, hash 0x19bd9cc1527621cc174b71c97409f481f73ba32855461d1fc189222df2aa0ca6, UTC 2026-10-11T05:10:21.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0x7ed48c31f2fdc40d37407cbabf0870b2b688368f and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    },
+    {
+      "_order": 1151,
+      "id": "surface:ccaa339c212c3f67b9dc0072",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.anemoy.io/news/acrdx-launched",
+        "finding": "Retained and fresh Anemoy launch/news plus Centrifuge security/deployment disclosures bind ACRDX and the local monad control. No exact control incident disclosed in these checked surfaces; platform zero-exploit statement is corroboration only."
+      }
+    },
+    {
+      "_order": 1152,
+      "id": "surface:9387c98be03281e777d74896",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x2fabf1c784b8583d63c00c5c9c0377d8cf1a3245#events",
+        "finding": "Exact verified token and Gateway explorer pages retrieved as displayed; dynamic cross-chain Loading is not decoded event absence. Earlier setup attempt at block 62683009 emitted FailMessage, but the exact message hash 0x3d236bd44d46249c6b3d258068c36794319bd52b62827444e0d449193a8ddc93 was successfully retried at block 62683271, 2026-03-20T14:36:45Z, creating this token and emitting AddShareClass and ExecuteMessage. Review starts 105 seconds earlier to include the resolved pre-creation failure. No unresolved supply-integrity incident established. At block 112394985, hash 0x2a5b56b2c40f1caf9a581f29bfb8590ddcffaddb8a44214bc2149e95009467a6, UTC 2026-10-11T06:17:53.000Z, exact local Spoke gateway binds 0x19a524d03aa94ecee41a80341537bcfcb47d3172, poolId 281474976710664; token wards(Spoke)=1. Gateway.pauser()=0xdc9456e7e20f15029c8231ec433a20f404b7235e and that exact local pauser paused()=false. Gateway.isOutgoingBlocked(id,poolId)=false for queried centrifugeIds 1..14. No Ethereum state substituted for any sibling chain."
+      }
+    }
+  ]
+}

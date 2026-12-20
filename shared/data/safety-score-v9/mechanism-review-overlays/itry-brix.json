@@ -1,0 +1,66 @@
+{
+  "overlays": [
+    {
+      "_order": 174,
+      "assetId": "itry-brix",
+      "archetype": "tbill",
+      "reviewedAt": "2026-11-15T23:01:48Z",
+      "sources": [
+        {
+          "label": "Brix iTRY Token Terms, updated March 25 2026; issuer owns reserves and holding users have no reserve rights (retrieved November 15 2026)",
+          "url": "https://docs.brix.money/resources/terms-and-policies/itry-token-terms.md"
+        },
+        {
+          "label": "Brix backing documentation: DLF Turkish money-market fund basket, daily administrator NAV, hybrid custody (retrieved November 15 2026)",
+          "url": "https://docs.brix.money/itry/backing.md"
+        },
+        {
+          "label": "Brix oracle documentation: Redstone conveys administrator NAV for mint/redeem and reward calculations (retrieved November 15 2026)",
+          "url": "https://docs.brix.money/technical/oracles.md"
+        },
+        {
+          "label": "Accountable Brix assets-and-liabilities JSON, source timestamp November 15 2026 22:31:00.165 UTC",
+          "url": "https://accountable.brix.money:8443/dashboard"
+        },
+        {
+          "label": "Brix proof-of-reserves disclosure: Accountable read-only custody-location verification (retrieved November 15 2026)",
+          "url": "https://docs.brix.money/itry/proof-of-reserves.md"
+        },
+        {
+          "label": "Brix mint/redemption documentation: permissioned primary route and potentially delayed larger redemptions (retrieved November 15 2026)",
+          "url": "https://docs.brix.money/itry/mint-and-redemption.md"
+        },
+        {
+          "label": "iTRY Ethereum token and issuer verified deployments; pinned total supply and DLF custody accounting at block 26423424",
+          "url": "https://etherscan.io/address/0xb492b4afd9658093694cf9452d5c272e8230f3b0#code"
+        },
+        {
+          "label": "Ethereum Alchemy RPC, block 26423424 hash 0x6c345ceffeb90c07e2a1a17c1d462474c88927f4814c8108f2d87d0963b2e7ed, November 15 2026 22:33:59 UTC",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Current iTRY issuer oracle pointer and administrator replacement powers, pinned Ethereum block 26423424",
+          "url": "https://etherscan.io/address/0x9a40dce442013e6664c308016206da4ba2a9e824#code"
+        }
+      ],
+      "notes": "Evidence re-opened November 15 2026 at 22:47 UTC. Fund claim and seniority is weak: the iTRY Token Terms identify iTRY Limited as issuer, explicitly deny holders rights in the company-owned reserves and restrict primary redemption to onboarded, whitelisted users. iTRY is a fixed-TRY issuer obligation, not a DLF fund share owned directly by holders; the terms provide no protected holder priority. NAV valuation is limited: Brix documents a business-day licensed-administrator NAV and Redstone relay, while Accountable publishes itemized reserve/liability totals, a dated DLF NAV check and current onchain collateral quantities. The named fund administrator, underlying constituent positions and independently verified valuation methodology remain undisclosed. Duration and liquidity remains unavailable: the docs promise a limited fast-redemption buffer but establish no current capacity, complete realization horizon, fund maturity maximum or same-notional completion bound. Loss recovery design is limited solely as an operational reconciliation control: Accountable's November 15 22:31 UTC response reports TRY 105531241.50 of reserves versus TRY 105526365.31 of iTRY liabilities and separately shows wiTRY shares/underlying iTRY value, with DLF NAV timestamp November 13 07:30 UTC. This is source-reported cryptographic/onchain proof, not an independently reviewed financial audit or legal recovery waterfall; cryptographic signatures and whole-book custodial rights have not been independently validated. No fund look-through, maturity, segregation, bankruptcy-remoteness or holder recovery priority is inferred. Onchain reads acquired at 22:53 UTC at Ethereum block 26423424 (hash 0x6c345ceffeb90c07e2a1a17c1d462474c88927f4814c8108f2d87d0963b2e7ed, block time 22:33:59 UTC) corroborate iTRY totalSupply 105526365.307175497186410053, issuer collateralToken 0x861e702e9d0fa68eae8f8735080b6ad1f5878f54 and getCollateralUnderCustody 80527695.886401242458870551 DLF units. The Fast Access Vault getAvailableBalance is zero at that block; this measures only its local available buffer and establishes neither exhaustion nor zero realizable value of the complete custody book. transferState is WHITELIST_ENABLED at the same pin, so permissionless secondary transfer is not asserted. The pinned current issuer oracle pointer differs from the older published NAV-feed address. Redstone is the documented publication arrangement, not a verified identity or signer characterization of the current replacement feed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "Brix discloses a limited fast-redemption buffer and possible larger-redemption delay but publishes no current executable buffer amount, complete fund realization bound or maximum maturity.",
+          "sourceUrl": "https://docs.brix.money/itry/mint-and-redemption.md"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

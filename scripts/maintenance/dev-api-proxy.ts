@@ -3,9 +3,7 @@
  * Dev-only proxy that authenticates local API requests against the production
  * site-api, mimicking the Cloudflare Pages Functions site-data proxy.
  *
- * Reads SITE_API_SHARED_SECRET from the environment (loaded via --env-file).
- * If the secret is missing the process exits silently so `npm run dev` still
- * starts the Next.js dev server — just without authenticated API data.
+ * Requires SITE_API_SHARED_SECRET from the environment or .env.local.
  */
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -89,12 +87,10 @@ const FORWARDED_HEADERS = [
 ];
 
 if (!SECRET) {
-  console.warn(
-    "[dev-proxy] SITE_API_SHARED_SECRET not found in environment.\n" +
-      "            Add it to .env.local for authenticated API access in dev.\n" +
-      "            Protected endpoints will return 401 without it.",
+  console.error(
+    "[dev-proxy] Set SITE_API_SHARED_SECRET in .env.local or run npm run dev -- --offline-replay / npm run preview:agent",
   );
-  process.exit(0);
+  process.exit(1);
 }
 
 const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {

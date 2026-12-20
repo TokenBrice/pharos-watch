@@ -1,0 +1,433 @@
+{
+  "entries": [
+    {
+      "_order": 245,
+      "id": "uw-usdu-universal-70710eb41ecaaa20",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9aa6907919efd87e0fbde46b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:d5b8ae3cd245535a3124c231",
+        "source:fd71f04421f8ab2373766dd3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:51157f1e692b3c79fc8c38a8"
+      ],
+      "rationale": "The USD bank-deposit slice has no disclosed contractual maturity maximum or full-book realization horizon. Crowe confirms aggregate bank balances without account terms. Whitepaper reserve mandate, transparency archive, issuer banking disclosures and FSRA register do not supply deposit certificates or withdrawal/lock terms; typical client redemption is not reserve liquidity."
+    },
+    {
+      "_order": 246,
+      "id": "uw-usdu-universal-6bc842b99a7e8e6e",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9aa6907919efd87e0fbde46b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:21:02Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R75)",
+      "sourcesRefs": [
+        "source:d5b8ae3cd245535a3124c231",
+        "source:fd71f04421f8ab2373766dd3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:51157f1e692b3c79fc8c38a8"
+      ],
+      "rationale": "The USD bank-deposit slice has no disclosed contractual maturity maximum or full-book realization horizon. Crowe confirms aggregate bank balances without account terms. Whitepaper reserve mandate, transparency archive, issuer banking disclosures and FSRA register do not supply deposit certificates or withdrawal/lock terms; typical client redemption is not reserve liquidity."
+    },
+    {
+      "_order": 968,
+      "id": "uw-usdu-universal-b5cb550d14faadef",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "control:mint-meta:usdu-universal:4da0a6d4227e1d265a81",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:fb6910891ab8d04e50cc9b64",
+        "source:96c54a541af0ec5e1d0accff",
+        "source:2687477f11fb0de746fc4889"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:032d2318de68f90901e90124",
+        "surface:a6b6dfec1191d3c32abf6bee",
+        "surface:bc2b3fa4f95b73083f6c82b4",
+        "surface:1bc14de84765b3ea6025fb60",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:51157f1e692b3c79fc8c38a8",
+        "surface:ca76fab2217bb8bc72083379",
+        "surface:4df7b1db9eebcec92a1d06a8"
+      ],
+      "rationale": "MPC use is disclosed for the USDU system and a transfer policy is mentioned, but no primary evidence binds that custody arrangement or published signing policy to these four exact owner/controller/minter EOAs. Fireblocks deployment support is not proof of current operational custody; Zodia HSM-backed client holdings are a different key role. The missing exact-role binding, human independence and policy boundaries are researched non-disclosure, not unknown onchain signer topology."
+    },
+    {
+      "_order": 969,
+      "id": "uw-usdu-universal-064fe7c8b3a19ade",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "control:mint-meta:usdu-universal:5b213a6c0dec0e2ef5b0",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:fb6910891ab8d04e50cc9b64",
+        "source:96c54a541af0ec5e1d0accff",
+        "source:2687477f11fb0de746fc4889"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:032d2318de68f90901e90124",
+        "surface:a6b6dfec1191d3c32abf6bee",
+        "surface:bc2b3fa4f95b73083f6c82b4",
+        "surface:1bc14de84765b3ea6025fb60",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:51157f1e692b3c79fc8c38a8",
+        "surface:ca76fab2217bb8bc72083379",
+        "surface:4df7b1db9eebcec92a1d06a8"
+      ],
+      "rationale": "MPC use is disclosed for the USDU system and a transfer policy is mentioned, but no primary evidence binds that custody arrangement or published signing policy to these four exact owner/controller/minter EOAs. Fireblocks deployment support is not proof of current operational custody; Zodia HSM-backed client holdings are a different key role. The missing exact-role binding, human independence and policy boundaries are researched non-disclosure, not unknown onchain signer topology."
+    },
+    {
+      "_order": 970,
+      "id": "uw-usdu-universal-55a4af75e5b5c86c",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "control:mint-meta:usdu-universal:d1299e4873690f15b8fc",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:fb6910891ab8d04e50cc9b64",
+        "source:96c54a541af0ec5e1d0accff",
+        "source:2687477f11fb0de746fc4889"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:032d2318de68f90901e90124",
+        "surface:a6b6dfec1191d3c32abf6bee",
+        "surface:bc2b3fa4f95b73083f6c82b4",
+        "surface:1bc14de84765b3ea6025fb60",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:51157f1e692b3c79fc8c38a8",
+        "surface:ca76fab2217bb8bc72083379",
+        "surface:4df7b1db9eebcec92a1d06a8"
+      ],
+      "rationale": "MPC use is disclosed for the USDU system and a transfer policy is mentioned, but no primary evidence binds that custody arrangement or published signing policy to these four exact owner/controller/minter EOAs. Fireblocks deployment support is not proof of current operational custody; Zodia HSM-backed client holdings are a different key role. The missing exact-role binding, human independence and policy boundaries are researched non-disclosure, not unknown onchain signer topology."
+    },
+    {
+      "_order": 971,
+      "id": "uw-usdu-universal-c4deccd545427187",
+      "assetId": "usdu-universal",
+      "scope": {
+        "componentKey": "control:mint-meta:usdu-universal:eb6ed2f37f9ce2439d78",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:fb6910891ab8d04e50cc9b64",
+        "source:96c54a541af0ec5e1d0accff",
+        "source:2687477f11fb0de746fc4889"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:56af68c2204acb7c14f276d5",
+        "surface:c5c4ce6286d9cb6629e48242",
+        "surface:032d2318de68f90901e90124",
+        "surface:a6b6dfec1191d3c32abf6bee",
+        "surface:bc2b3fa4f95b73083f6c82b4",
+        "surface:1bc14de84765b3ea6025fb60",
+        "surface:85a8b486853a3f72aa65c873",
+        "surface:2f9e3c73ce1d8a11c2f59da6",
+        "surface:51157f1e692b3c79fc8c38a8",
+        "surface:ca76fab2217bb8bc72083379",
+        "surface:4df7b1db9eebcec92a1d06a8"
+      ],
+      "rationale": "MPC use is disclosed for the USDU system and a transfer policy is mentioned, but no primary evidence binds that custody arrangement or published signing policy to these four exact owner/controller/minter EOAs. Fireblocks deployment support is not proof of current operational custody; Zodia HSM-backed client holdings are a different key role. The missing exact-role binding, human independence and policy boundaries are researched non-disclosure, not unknown onchain signer topology."
+    },
+    {
+      "_order": 1168,
+      "id": "campaign-Lane19Sygnum-v9g-baded2b549701a17",
+      "assetId": "usdu-universal",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdu-universal:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:83f50906b049a1b18120e226"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85a8b486853a3f72aa65c873"
+      ],
+      "rationale": "USDU whitepaper describes fees payable in addition but publishes no numeric redemption schedule. No issuer-side or banking cost is assumed zero."
+    },
+    {
+      "_order": 1169,
+      "id": "campaign-Lane19Sygnum-v9g-8fdd00ad3b223334",
+      "assetId": "usdu-universal",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdu-universal:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:41891906069e478882b5d5ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85a8b486853a3f72aa65c873"
+      ],
+      "rationale": "The issuer distinguishes redemption into the Aquanow client-money account from withdrawal. Typical two-business-day processing is extendable and does not bound final bank credit. No calendar-day bound is extrapolated."
+    },
+    {
+      "_order": 1170,
+      "id": "campaign-Lane19Sygnum-v9g-a0a8873409a7bc2f",
+      "assetId": "usdu-universal",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdu-universal:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:15cd7c8fc98b04262a84e11a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:85a8b486853a3f72aa65c873"
+      ],
+      "rationale": "The primary whitepaper establishes a conditional eventual entitlement, not a measured executable amount at the scoring request. No public notional capacity or throughput certificate is supplied; reserve balances are not treated as route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 287,
+      "id": "source:d5b8ae3cd245535a3124c231",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6aba3d94e9697870784a49e5_Final%20USDU%20Examination%20Report%20-%20August%202026%20Countersigned.pdf",
+        "observedAt": "2026-10-03T23:18:49Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Reserve report notes",
+        "excerpt": "USDU reserves will only be invested in fiat deposits in UAE Central Bank regulated Banks (and short-term USD UAE government securities in the future, if and when available).",
+        "assertion": "Deposit category is disclosed without contractual maturity or reserve-account withdrawal/realization maximum."
+      }
+    },
+    {
+      "_order": 288,
+      "id": "source:fd71f04421f8ab2373766dd3",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf",
+        "observedAt": "2026-10-03T23:18:49Z",
+        "datumAsOf": "2026-01-30",
+        "location": "Page 10",
+        "excerpt": "Typically burning and redemption will take 2 business days, following the completion of any required customer due diligence.",
+        "assertion": "Typical customer redemption is not a bank-deposit maturity or entire reserve realization covenant."
+      }
+    },
+    {
+      "_order": 1025,
+      "id": "source:fb6910891ab8d04e50cc9b64",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": "2026-01-30",
+        "location": "Page 22, Appendix: Key Management System",
+        "excerpt": "It uses a custody MPC based wallet to secure the movement of funds and operates within a well-defined policy document for transfers.",
+        "assertion": "Issuer-level MPC/transfer-policy statement does not identify custody or policy for the four exact owner/controller/minter EOAs; policy document is not published here."
+      }
+    },
+    {
+      "_order": 1026,
+      "id": "source:96c54a541af0ec5e1d0accff",
+      "value": {
+        "url": "https://github.com/AquaNow/usdu-smart-contracts",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Deployment; Prerequisites for Deployment",
+        "excerpt": "In your `.env` file, specify the deployment method by setting `DEPLOY_METHOD=fireblocks`.",
+        "assertion": "Deployment tooling supports Fireblocks but does not bind production owner/controller/minter keys or their current MPC share/approval policy."
+      }
+    },
+    {
+      "_order": 1027,
+      "id": "source:2687477f11fb0de746fc4889",
+      "value": {
+        "url": "https://www.universal.ae/news/usdu-is-now-live-with-zodia-custody",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": "2026-07-24",
+        "location": "Regulated USD settlement, now in institutional custody",
+        "excerpt": "Hold USDU in fully segregated, HSM-backed cold wallets",
+        "assertion": "Zodia disclosure concerns institutional clients holding USDU, not custody of token/ProxyAdmin/controller/minter administrative keys."
+      }
+    },
+    {
+      "_order": 1228,
+      "id": "source:83f50906b049a1b18120e226",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2026-01-30",
+        "location": "Version 2, January 30, 2026; page 10 Burning (Redemption), item 1",
+        "excerpt": "The client will need to pay any fees in addition.",
+        "assertion": "The exact-token whitepaper requires fees but provides no current numeric redemption fee schedule or all-in cost bound."
+      }
+    },
+    {
+      "_order": 1229,
+      "id": "source:41891906069e478882b5d5ae",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2026-01-30",
+        "location": "Page 10 Burning (Redemption), items 3 and 5",
+        "excerpt": "Typically burning and redemption will take 2 business days, following the completion of any required customer due diligence.",
+        "assertion": "The period may extend in extreme market conditions with FSRA notice or direction; CMA credit and optional subsequent withdrawal are not an unconditional final bank-credit SLA."
+      }
+    },
+    {
+      "_order": 1230,
+      "id": "source:15cd7c8fc98b04262a84e11a",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2026-01-30",
+        "location": "Page 10 Burning (Redemption), item 4",
+        "excerpt": "Redemption of each USDU will be at par value, for USD 1.",
+        "assertion": "An eligible eventual legal claim is not public measurement of same-notional executable capacity, queue depth, reserve availability or daily processing throughput."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 712,
+      "id": "surface:56af68c2204acb7c14f276d5",
+      "value": "https://www.universal.ae/"
+    },
+    {
+      "_order": 713,
+      "id": "surface:c5c4ce6286d9cb6629e48242",
+      "value": "https://www.universal.ae/transparency"
+    },
+    {
+      "_order": 714,
+      "id": "surface:2f9e3c73ce1d8a11c2f59da6",
+      "value": "https://cdn.prod.website-files.com/68cf1072d23d4d5b68d8f496/6aba3d94e9697870784a49e5_Final%20USDU%20Examination%20Report%20-%20August%202026%20Countersigned.pdf"
+    },
+    {
+      "_order": 715,
+      "id": "surface:85a8b486853a3f72aa65c873",
+      "value": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf"
+    },
+    {
+      "_order": 716,
+      "id": "surface:51157f1e692b3c79fc8c38a8",
+      "value": "https://www.adgm.com/public-registers/fsra/firms/financial-firms/universal-digital-intl-limited-250089"
+    },
+    {
+      "_order": 2534,
+      "id": "surface:032d2318de68f90901e90124",
+      "value": "https://www.universal.ae/ecosystem"
+    },
+    {
+      "_order": 2535,
+      "id": "surface:a6b6dfec1191d3c32abf6bee",
+      "value": "https://www.universal.ae/news"
+    },
+    {
+      "_order": 2536,
+      "id": "surface:bc2b3fa4f95b73083f6c82b4",
+      "value": "https://www.universal.ae/legal/terms-of-services"
+    },
+    {
+      "_order": 2537,
+      "id": "surface:1bc14de84765b3ea6025fb60",
+      "value": "https://www.universal.ae/news/usdu-is-now-live-with-zodia-custody"
+    },
+    {
+      "_order": 2538,
+      "id": "surface:ca76fab2217bb8bc72083379",
+      "value": "https://github.com/AquaNow/usdu-smart-contracts"
+    },
+    {
+      "_order": 2539,
+      "id": "surface:4df7b1db9eebcec92a1d06a8",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe4972d660340cd915ae10b19064ca4854f7ca32f"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 191,
+      "assetId": "pathusd-bridge",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "Tempo quote-token documentation: pathUSD issuance, 1:1 backing, and Bridge mint/redemption route",
+          "url": "https://tempo.xyz/developers/docs/protocol/exchange/quote-tokens"
+        },
+        {
+          "label": "Bridge issuance FAQ: reserve assets, segregation, bankruptcy remoteness, BlackRock and Fidelity custody, and planned audits",
+          "url": "https://apidocs.bridge.xyz/platform/issuance/faq"
+        },
+        {
+          "label": "Bridge reporting and transparency documentation",
+          "url": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency"
+        },
+        {
+          "label": "Bridge public pathUSD transparency API",
+          "url": "https://transparency.bridge.xyz/v0/stablecoins/path_usd"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-13. Tempo identifies Bridge as the issuer and states that pathUSD is backed 1:1 and minted from USDC.e/redeemed to USDC. Bridge states that reserves comprise cash, short-dated Treasuries, overnight Treasury repo, and money-market funds held in segregated bankruptcy-remote accounts for token holders with BlackRock and Fidelity. Those issuer claims plus Tempo's independent identification of the route support limited claim/segregation and custody continuity, but no account-level agreement, allocation between named custodians, or corroborating pathUSD report is public. The public transparency API now publishes a dated on-chain amount, reserve cash and treasury split, and 1.0 coverage ratio without an API key, which is a dated issuer A/L pair rather than an independent exam, so assurance is limited.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 271,
+      "reviewId": "i43apxusdb-apyusd-apyx-2b70ded260a028f94040-20261011",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x2c271ddf484ac0386d216eb7eb9ff02d4dc0f6aa",
+        "controlIds": [
+          "apyusd-base-access-manager-safe",
+          "apyusd-base-ccip-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1774921417,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88defa22405ae87f40951afb",
+        "surface:81bc89bae5be57f22a2ecff0",
+        "surface:5d0e43f8f2596f578f659777",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:4c1828f320928d81f6ef68e8",
+        "surface:915f5a20650d42141b4d9e83",
+        "surface:de3dd2c3c2b18e15bd6d5c6f"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:139efc4ad41b71823a7522ac",
+        "source:d0a077949e7e88180b127f4e",
+        "source:1e88504ccd5a30229a44d6a9",
+        "source:603935798bfb0551a59890e1",
+        "source:15f5d1e1dd94f51026384cb9",
+        "source:dd03aaf1e63fb9560c0a97eb",
+        "source:b0b210670b5b2770fb15dab5"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1309,
+      "id": "source:d0a077949e7e88180b127f4e",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xed23fc184a3fe5d12ca92ca4f5cefa640decf21d/logs",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "First50 returned explorer event labels plus pagination",
+        "excerpt": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    },
+    {
+      "_order": 1310,
+      "id": "source:1e88504ccd5a30229a44d6a9",
+      "value": {
+        "label": "Exact token first deployment",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xef35d78421f5618149a9938542ef58bc638a7891272c4eaa9a9cf7d03f959809",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "Successful created_contract receipt",
+        "excerpt": "Exact token creation2026-03-31T01:43:37Z; conservative window begins at token first deployment, before the associated pool deployment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 695,
+      "id": "surface:5d0e43f8f2596f578f659777",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xed23fc184a3fe5d12ca92ca4f5cefa640decf21d/logs",
+        "finding": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    }
+  ]
+}

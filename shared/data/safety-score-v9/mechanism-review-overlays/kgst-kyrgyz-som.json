@@ -1,0 +1,33 @@
+{
+  "overlays": [
+    {
+      "_order": 123,
+      "assetId": "kgst-kyrgyz-som",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "KGST official disclosure (1:1 Kyrgyz som backing in licensed Kyrgyz banks, claimed regulatory oversight and attestation process)",
+          "url": "https://www.kgstoken.kg/"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed KGST disclosure describes an attestation process but does not publish a dated independent attestation artifact or reserve-to-liability reconciliation.",
+          "sourceUrl": "https://www.kgstoken.kg/"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Kyrgyz Som Stablecoin disclosure surface at https://www.kgstoken.kg/ does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://www.kgstoken.kg/"
+        }
+      },
+      "notes": "KGSToken's official disclosure states that KGST is fully backed 1:1 by Kyrgyz som fiat reserves held in licensed Kyrgyz banks and custodial institutions, describes an attestation process intended to keep circulating supply continuously backed, and claims oversight by the State Service for Regulation and Supervision of the Financial Market with registration of the first public offering. Claim and segregation is limited: the 1:1 backing and redemption commitment is self-reported issuer disclosure only, and no reviewed document establishes holder beneficial ownership, a trust, or bankruptcy-remote segregation. Custody continuity and assurance and reconciliation are deliberately left uncurated: no named reserve banks, custodian shares, or anti-rehypothecation terms were established, and no dated independent reserve report or attestation artifact was published on the reviewed page.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. custodyContinuity = unavailable: The reviewed Kyrgyz Som Stablecoin disclosure surface at https://www.kgstoken.kg/ does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources. It is non-score-bearing pending independent review and later curation authorization."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "overlays": [
+    {
+      "_order": 74,
+      "assetId": "sofid-sofi",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "SoFi SOFID terms (denial of reserve interest, trust, bailment, and custodial relationship)",
+          "url": "https://www.sofi.com/crypto/legal/sofid-terms/"
+        },
+        {
+          "label": "SoFiUSD product disclosure",
+          "url": "https://www.sofi.com/crypto/sofiusd/"
+        }
+      ],
+      "notes": "SoFi's current SOFID terms expressly deny holders any interest or security interest in reserve assets and deny a trust, bailment, or custodial relationship; they also warn that an insolvency claim may be only a general unsecured obligation. This affirmative contrary evidence supports weak claim and segregation despite SoFi Bank's OCC oversight, Federal Reserve settlement disclosure, and monthly reserve reporting. The reviewed sources do not name external reserve custodians or establish provider allocation, non-rehypothecation, or failure continuity, so custody continuity remains uncurated.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "overlays": [
+    {
+      "_order": 392,
+      "assetId": "susdx-axis",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Axis parent backing and custody disclosure",
+          "url": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        {
+          "label": "Axis parent portfolio and capital-location dashboard",
+          "url": "https://app.axis.to/transparency"
+        },
+        {
+          "label": "Accountable parent reserve-account feed",
+          "url": "https://axis.accountable.capital:8443/dashboard"
+        },
+        {
+          "label": "Axis parent indicative redemption and unwind terms",
+          "url": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem.md"
+        },
+        {
+          "label": "Axis savings-vault accounting and servicing boundary",
+          "url": "https://docs.axis.to/reference/staking-contracts.md"
+        },
+        {
+          "label": "Fresh canonical vault accounting and role-state pin, Ethereum 26197360 at 2026-10-15T10:37:11Z",
+          "url": "https://etherscan.io/block/26197360"
+        },
+        {
+          "label": "Keyless Dwellir Ethereum block 26197360, captured 2026-10-15T10:46:17.371Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "sUSDx is a 100% USDx savings-passthrough exposure, so the parent's synthetic-delta-neutral risk dimensions remain applicable rather than being made not-applicable by the ERC-4626 wrapper. Fresh Ethereum block 26197360 (2026-10-15T10:37:11Z) verifies asset() = canonical USDx, totalAssets=36018311186761451471271827 wei and exchangeRate=1.038078328727608177 USDx/share. getVaultState reports solvent=true and USDx balance=requiredAssets=45534526553486274453968047 wei across active assets, liabilities and unvested rewards. Cancellation was paused, while requests, servicing and claims were unpaused. These local accounting facts are not parent financial assurance or stressed-exit capacity. Reopened October 15 backing, primary-market, capital-location and Accountable surfaces do not supply authenticated hedge coverage, margin headroom, funding stress tests or legally committed first-loss capital. Parent reserve-account totals include legacy Plasma dust and a different observation time; no wrapper collateralization measurement is inferred. Do not copy Ethena protections or assume a seven-day servicing-completion deadline.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The sole reserve is parent USDx; its backing disclosure describes hedging intent without independently reconciled hedge notionals. The wrapper's internal exchange rate measures share accounting, not hedge coverage.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "USDx's published dashboard lacks an authenticated margin-buffer percentage. Onchain assets reserved for savings requests do not establish the parent's venue liquidation headroom.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Neither parent backing disclosures nor the savings accounting description quantify a legally committed first-loss layer. Vested or unvested rewards are not assumed to be an insurance fund.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Direct vault custody is onchain, but ultimate USDx venue/legal safeguards remain unpublished and the qualified-custody category contradicts no-off-exchange-custody prose.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The inherited portfolio has no disclosed independently reconciled hedge coverage; exact local share accounting does not close this parent gap.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The parent source does not quantify authenticated stressed funding/basis coverage or realized loss tests, and vested rewards are not a substitute for these protections.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "Parent venue margin and liquidation headroom remain undisclosed; vault request reserves concern local USDx liquidity rather than offchain margin.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "Parent unwind capacity is indicative, and the child's seven-day cooldown plus privileged servicing is not a completion guarantee or authenticated stressed exit capacity.",
+          "sourceUrl": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem.md"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "No quantified enforceable parent first-loss layer is established; the savings wrapper does not independently add a disclosed loss-absorption fund.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,359 @@
+{
+  "entries": [
+    {
+      "_order": 247,
+      "id": "w1b01-20261206-vchf-vnx-offchain-issuer-exit-cost",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:vchf-vnx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:b61be4599cc554bfb2182e8b",
+        "source:24ace1666da4900135a73b77",
+        "source:26628ef68b1ec8b2667836bd",
+        "source:4c28b7858420abcaa9ee3e28"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede0f06f736509fa272169b8",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:95cba69efd9d4695081ed2a2"
+      ],
+      "rationale": "Live VNX Global Terms (Annex III, PDF Last-Modified 2026-06-25) read 2026-12-06 publish conditional fee components but no all-in cost ceiling for redemption:vchf-vnx:offchain-issuer. Annex III C(a) charges CHF 30 per SWIFT fiat withdrawal from the platform account; Annex III C(b) charges 3% on fiat funds exceeding USD 100,000-equivalent when the user has not spent at least 75% of funds transferred since registration, which depends on account history; Annex III A charges a 2% conversion fee for the separately instructed conversion service. The institutional product pages promise at-par redemption for verified customers with a CHF 100,000 minimum and publish no fee amount or ceiling. Which service and rail a given exit uses, the account-history test and third-party charges are unbounded, so the catalog's CHF 30 component without feeBpsMax remains correct and cost is held open under the config's bounded-terms-gap. The 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure."
+    },
+    {
+      "_order": 248,
+      "id": "uw-vchf-vnx-6d00ae72f2dbfd80",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-17T00:00:00Z",
+      "reviewer": "Pharos VNX correction review (issue #1462)",
+      "sourcesRefs": [
+        "source:fef7617024b41a3b810844d9",
+        "source:c85de4c35484a65732f899d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:9e9bd6046145936568de41a9",
+        "surface:b9c10ce4593c9644b8d0aa89",
+        "surface:1170833ec61e001563ed6955",
+        "surface:ede0f06f736509fa272169b8",
+        "surface:705236ca3d75b41503436a4d"
+      ],
+      "rationale": "Reviewed/retrieved 2026-10-17 at date granularity (UTC midnight normalization). Current VNX Global Ltd. cash composition and named Bermuda Commercial Bank custody are disclosed and independently examined for the six-chain covered book; the report period remains 2026-08-31, signed 2026-09-08, not the retrieval date. Whole-VCHF composition remains bounded because neither the report nor the current registry supplies a complete current liability/deployment/migration join for all retained deployments. This is not an AREVA-only or no-monthly-attestation gap: genuine July and August Apex reports are published. The reviewed archive has no September report. Promote whole-book composition only on issuer disclosure reconciling every retained liability or a verified complete current economic partition and covered/excluded-book join."
+    },
+    {
+      "_order": 249,
+      "id": "uw-vchf-vnx-87b280d41e0226d5",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-17T00:00:00Z",
+      "reviewer": "Pharos VNX correction review (issue #1462)",
+      "sourcesRefs": [
+        "source:c3c4a7183b2bdd22e166d93d",
+        "source:faed2be31cf94ec582e5d8e5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:9e9bd6046145936568de41a9",
+        "surface:b9c10ce4593c9644b8d0aa89",
+        "surface:1170833ec61e001563ed6955",
+        "surface:ede0f06f736509fa272169b8",
+        "surface:705236ca3d75b41503436a4d"
+      ],
+      "rationale": "Reviewed/retrieved 2026-10-17 at date granularity (UTC midnight normalization). VNX Global's current minting-and-redemption docs describe daily bank/on-chain/internal-ledger reconciliation and M-of-N mint/burn controls with at least two signatories; the July and August Apex examinations independently test the named six-chain covered book. These are genuine current disclosures, not missing monthly attestations, but issuer-described daily controls do not establish independently verified whole-VCHF reconciliation across every retained liability. The August report period is 2026-08-31, signed 2026-09-08; no September report is published in the reviewed archive. Retain this specific whole-liability reconciliation gap until the issuer supplies a complete deployment/migration join and independent scope-matched reconciliation; do not infer all-contract signing independence or control certification from the operational summary."
+    },
+    {
+      "_order": 250,
+      "id": "uw-vchf-vnx-559f1e6d00625760",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-17T00:00:00Z",
+      "reviewer": "Pharos VNX correction review (issue #1462)",
+      "sourcesRefs": [
+        "source:695dd730b3921a5c8e32eb56",
+        "source:2a54dd7be3e21c71b92003e6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:9e9bd6046145936568de41a9",
+        "surface:b9c10ce4593c9644b8d0aa89",
+        "surface:1170833ec61e001563ed6955",
+        "surface:ede0f06f736509fa272169b8",
+        "surface:705236ca3d75b41503436a4d"
+      ],
+      "rationale": "Reviewed/retrieved 2026-10-17 at date granularity (UTC midnight normalization). Genuine July and August Apex ISAE 3000 reasonable-assurance reserve-to-liability examinations supersede any historical claim that only a 2024 AREVA report exists. August 31 is the latest published report period, signed September 8; the reviewed archive has no September report. Whole-VCHF assurance remains bounded specifically because the examined six-chain book is not joined to every retained deployment and its current liabilities. No current whole-book partition, complete covered/excluded-liability join or legacy migration reconciliation is disclosed. Leave assuranceAndReconciliation out of the mechanism overlay and let the compiler enforce report-scope admission; promote whole-token assurance only when that missing current scope is proved, not merely when another scoped monthly PDF appears."
+    },
+    {
+      "_order": 1830,
+      "id": "rs2-019-vchf-reserve-residual-20261030",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:988f2de975b22959b346244c",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:00:00Z",
+      "reviewer": "RS2-019 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4c9eda2f13dcec808768b9fa",
+        "source:c3e3fc37380979092a424112"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:79c32e0c12bceb01388a746d",
+        "surface:9e9bd6046145936568de41a9"
+      ],
+      "rationale": "VCHF's authored backing slice is a single 100% residual, 'Unreconciled whole-token reserve allocation (Apex cash subset documented)'. The 30 September 2026 Apex ISAE 3000 reasonable-assurance report (signed 7 October 2026) is the current whole-book primary evidence: it publishes one aggregate CHF cash balance (CHF 1,955,962.35) in a single designated Bermuda Commercial Bank account ending 5557, measured only against Covered Stablecoins on XLM, Ethereum, Solana, ICP, CELO and Base, and it expressly limits assurance to two testing times while disclaiming any liquidity or peg assurance. It does not allocate the book across the Tezos, Arbitrum, Avalanche, Polygon, XRPL or Fraxtal deployments, publishes no deposit-level or per-counterparty composition, and the current report index adds no other report. The required whole-token reserveClassification therefore cannot be established from issuer disclosure; the residual stays bounded, and no slice composition, custody weighting or zero-liquidity claim is inferred. The existing 2026-10-29 reserve renewal is retained unchanged."
+    },
+    {
+      "_order": 2272,
+      "id": "a1-20261124-vchf-vnx-exit-capacity",
+      "assetId": "vchf-vnx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:29c6c496-1eae-4d4e-8f23-e87cbd98110c:redemption:vchf-vnx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T12:45:00Z",
+      "reviewer": "Pharos 2026-11-24 v10.54 run (A1 lane, owner ruling 2026-11-24)",
+      "sourcesRefs": [
+        "source:f78bfbeccf780a568188ec9b",
+        "source:70690ba822e398b07036f8d6",
+        "source:c81e6c9df30809d5d23bd7fb",
+        "source:73c12063d02d81995c60db29"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede0f06f736509fa272169b8",
+        "surface:6f473d46fcfbcfe8e71740a6",
+        "surface:ef3a523a9f046f979042fc0e",
+        "surface:5d778810f0762761267466ef",
+        "surface:dc952751cac30d562f4feb29",
+        "surface:c3fc15ae8dcba3a48f2bf1fa",
+        "surface:8232093ad5f14b703acb0a08",
+        "surface:3ec3801d7a0d8bc35ac27597",
+        "surface:d33583e42a299425400a1bec",
+        "surface:9ff46d2a2b1291219c203018",
+        "surface:04285fa947d37cf608692016",
+        "surface:95cba69efd9d4695081ed2a2"
+      ],
+      "rationale": "No binding executable redemption capacity bound is published for VNX Swiss Franc (VCHF) on its offchain-issuer redemption route. Although VNX Global Ltd.'s non-binding institutional GitBook pages state a \">=10% of total reserves\" (\"at least 10%\") T+0 fiat cash floor and a \">10% of supply\" daily redemption-pressure review trigger (alongside a CHF 100,000 institutional minimum), the governing VNX Global Terms (VNX-Global-Terms.pdf, Clause 3.2) place reserve composition \"within the sole control and at the sole and absolute discretion of the Company\", reserve \"the right to delay the redemption or withdrawal of VNX Stablecoins if such delay is necessitated by the illiquidity or unavailability or loss of any VNX Stablecoin Reserves\", and reserve \"the right to redeem VNX Stablecoins by in-kind redemptions of securities and other assets held in VNX Stablecoin Reserves\". In addition, VNX's own GitBook pages contradict each other—and liquidity-buffers contradicts itself on the same page—stating \"15%\" (\"a further 15% redeemable within 48 hours\" on reserve-transparency; \"The additional 15% layer\" and \"~25% of reserves\" in liquidity-buffers prose) versus \"90%\" (\"90% of total reserves\" / \">=90%\" in 48-hour deposits in liquidity-buffers overview/table, reserve-management table, investment-policy, and stablecoin-specific-risks). Consequently, the published \">=10%\" T+0 cash floor is not a binding capacity bound, and no binding same-notional executable capacity bound is published."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 290,
+      "id": "source:fef7617024b41a3b810844d9",
+      "value": {
+        "url": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Sections 1.2 and 2.1-2.4; report signed 2026-09-08",
+        "excerpt": "For purposes of this report, the Covered Stablecoins are limited to the VCHF and VGBP tokens listed below on the identified blockchains.",
+        "assertion": "At the August 31 and August 14 testing times, VNX Global Ltd.'s six-chain covered VCHF book has CHF 2,035,934.72 liabilities versus CHF 2,035,962.35 solely cash at Bermuda Commercial Bank, separately maintained from operating accounts; this is not a current all-deployment composition join."
+      }
+    },
+    {
+      "_order": 291,
+      "id": "source:c85de4c35484a65732f899d3",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/transparency/standards-and-contracts",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Overview and VCHF contract registry",
+        "excerpt": "Every deployment listed below represents the same underlying claim against VNX's segregated reserves.",
+        "assertion": "The current registry additionally lists Tezos outside the six-chain Apex VCHF table. It does not reconcile the retained Arbitrum, Avalanche, Polygon, XRPL or Fraxtal deployments to the attested current liability book."
+      }
+    },
+    {
+      "_order": 292,
+      "id": "source:c3c4a7183b2bdd22e166d93d",
+      "value": {
+        "url": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Sections 1.1-1.2 and 2.1-2.4; report signed 2026-09-08",
+        "excerpt": "For purposes of this report, the Covered Stablecoins are limited to the VCHF and VGBP tokens listed below on the identified blockchains.",
+        "assertion": "Apex independently reconciles the six-chain VCHF cash-reserve book at August 31 and August 14 testing times. It does not establish independent reconciliation of every retained legacy deployment or continuous mint-to-reserve reconciliation."
+      }
+    },
+    {
+      "_order": 293,
+      "id": "source:faed2be31cf94ec582e5d8e5",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/transparency/standards-and-contracts",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Overview and VCHF contract registry",
+        "excerpt": "Every deployment listed below represents the same underlying claim against VNX's segregated reserves.",
+        "assertion": "Current VNX Global deployment disclosure includes Tezos outside the Apex table and supplies no complete legacy-deployment/current-book migration reconciliation."
+      }
+    },
+    {
+      "_order": 294,
+      "id": "source:695dd730b3921a5c8e32eb56",
+      "value": {
+        "url": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Sections 1.1-1.2 and 2.1-2.4; report signed 2026-09-08",
+        "excerpt": "For purposes of this report, the Covered Stablecoins are limited to the VCHF and VGBP tokens listed below on the identified blockchains.",
+        "assertion": "Apex provides ISAE 3000 reasonable assurance on the six-chain covered VCHF cash-reserve book, not a financial-statement audit or a reconciliation of every retained VCHF deployment."
+      }
+    },
+    {
+      "_order": 295,
+      "id": "source:2a54dd7be3e21c71b92003e6",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/transparency/standards-and-contracts",
+        "observedAt": "2026-10-17T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Overview and VCHF contract registry",
+        "excerpt": "Every deployment listed below represents the same underlying claim against VNX's segregated reserves.",
+        "assertion": "Tezos is registry-listed but omitted from Apex's VCHF liability table; the current disclosure does not bridge all retained legacy deployments into the covered book."
+      }
+    },
+    {
+      "_order": 2501,
+      "id": "source:4c9eda2f13dcec808768b9fa",
+      "value": {
+        "url": "https://vnx.io/reports/vnx-attestation-report-2026-09-30.pdf",
+        "observedAt": "2026-10-30T10:48:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Cover page; section 2.2 Outstanding Stablecoins; section 2.3 Reserve Assets; section 2.4 Reserve Sufficiency Test",
+        "excerpt": "Covered Stablecoins: VCHF XLM, VCHF ETH, VCHF SOL, VGBP SOL, VCHF ICP, VCHF CELO, VGBP CELO, VCHF BASE and VGBP BASE. Reserve Assets: Bermuda Commercial Bank, Bermuda Stablecoin Reserve (CHF), account ending 5557, CHF 1,955,962.35 at 30 September 2026 23:59:59 UTC. The reserve assets consisted solely of cash balances. This report provides assurance only as of the specified Testing Times and does not address reserve levels at any other time. No assurance is provided regarding the secondary-market price or liquidity.",
+        "assertion": "The current examined reserve book is one aggregate CHF cash balance measured only against VCHF on XLM, Ethereum, Solana, ICP, CELO and Base; it publishes no allocation to the Tezos, Arbitrum, Avalanche, Polygon, XRPL or Fraxtal deployments, no deposit-level or per-counterparty composition, and no redemption-liquidity commitment."
+      }
+    },
+    {
+      "_order": 2502,
+      "id": "source:c3e3fc37380979092a424112",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/transparency/audits",
+        "observedAt": "2026-10-30T10:49:00Z",
+        "datumAsOf": null,
+        "location": "Scope of Verification; Published Reports",
+        "excerpt": "VNX Global publishes monthly independent reserve attestation reports prepared by Apex Fund Services Ltd. The monthly independent reserve attestation procedures include: Verification of outstanding stablecoin balances against public blockchain records. ... Published Reports: September 2026 PDF, August 2026 PDF, July 2026 PDF - assets covered VCHF, VGBP; reserve ratio 100.00%.",
+        "assertion": "The complete current report index offers only aggregate VCHF/VGBP sufficiency attestations and no report publishes a per-deployment, per-institution or classified whole-token reserve composition."
+      }
+    },
+    {
+      "_order": 3259,
+      "id": "source:b61be4599cc554bfb2182e8b",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III C(a), fiat currency withdrawal fees",
+        "excerpt": "Every time you withdraw fiat funds from your Platform User Account you will be charged the fee in the amount of GBP 30 and CHF 30 for SWIFT transfers.",
+        "assertion": "CHF 30 binds one SWIFT withdrawal from the platform account only; it is not an all-in ceiling across payout rails."
+      }
+    },
+    {
+      "_order": 3260,
+      "id": "source:24ace1666da4900135a73b77",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III C(b), large amount unused fiat funds withdrawal fee",
+        "excerpt": "If (i) you wish to withdraw fiat funds from your User Account on the Platform and if (ii) you have not spent at least 75% of the funds earlier transferred to your User Account, you will be charged the fee in the amount of three (3) per cent on the fiat funds amount exceeding USD 100,000 (or equivalent in other currencies Fiat and/or digital assets) of the total amount of fiat funds you transferred to your User Account on the Platform from the date of registration of your User Account on the Platform.",
+        "assertion": "A conditional 3% unused-funds withdrawal fee depends on cumulative account history since registration and cannot be bounded without that history."
+      }
+    },
+    {
+      "_order": 3261,
+      "id": "source:26628ef68b1ec8b2667836bd",
+      "value": {
+        "url": "https://prod-global-terms.s3.sa-east-1.amazonaws.com/VNX-Global-Terms.pdf",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": "2026-06-25",
+        "location": "Annex III A, conversion fee",
+        "excerpt": "Conversion fee is equal to 2% of the transaction value.",
+        "assertion": "A separate 2% conversion fee applies to the instructed conversion service; the product pages do not fix which service a given exit uses."
+      }
+    },
+    {
+      "_order": 3262,
+      "id": "source:4c28b7858420abcaa9ee3e28",
+      "value": {
+        "url": "https://vnx.gitbook.io/vnx-global/institutional/products/minting-and-redemption",
+        "observedAt": "2026-12-06T15:52:24Z",
+        "datumAsOf": null,
+        "location": "Institutional minting and redemption summary",
+        "excerpt": "VNX stablecoins (VCHF, VGBP) are minted upon confirmation of fiat funding of the segregated fiduciary account, and redeemed at par at any time per customer instruction.",
+        "assertion": "The product pages promise at-par redemption for verified customers with a CHF/GBP 100,000 minimum but publish no fee amount or all-in cost ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 720,
+      "id": "surface:b9c10ce4593c9644b8d0aa89",
+      "value": "https://vnx.io/reports/vnx-attestation-report-2026-07-31.pdf"
+    },
+    {
+      "_order": 721,
+      "id": "surface:1170833ec61e001563ed6955",
+      "value": "https://vnx.io/reports/vnx-attestation-report-2026-08-31.pdf"
+    },
+    {
+      "_order": 3381,
+      "id": "surface:79c32e0c12bceb01388a746d",
+      "value": "https://vnx.io/reports/vnx-attestation-report-2026-09-30.pdf"
+    },
+    {
+      "_order": 3830,
+      "id": "surface:95cba69efd9d4695081ed2a2",
+      "value": "https://vnx.io/swiss-franc"
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "entries": [
+    {
+      "_order": 404,
+      "id": "uw-msusd-metronome-48d98c866f460f5e",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:58:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R45)",
+      "sourcesRefs": [
+        "source:90b8122f156cf783bf148376",
+        "source:37efdf9926f48c44c2983caf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d777c935f7295f3a9d5d0463",
+        "surface:ad9a734edd9a94500d1598fb",
+        "surface:aaae0c17a56ca95376072ffa",
+        "surface:b08df7755201f7582ac28df2",
+        "surface:e0dc7b8ff2cc4e638e10c101",
+        "surface:3659a14ebf4860c5850fdc99",
+        "surface:404fd6629b8f5ff2cadb64f8",
+        "surface:f235c5d106d2c90ea84db4f5"
+      ],
+      "rationale": "The exact whole-supply backing reconciliation procedure and cadence remain undisclosed, separately from computable onchain balances. Dashboard Backed is debt, not the collateral book, with July 29 AMO and other hardcoded circulation exclusions. Recovery prose reports surplus and treasury loops but no recurring common-clock reconciliation covering all five native synth deployments, cross-chain mint/burn and backing/excluded treasury positions. Do not assert none or continuous from this dashboard."
+    },
+    {
+      "_order": 1295,
+      "id": "rs-076-msusd-metronome-reserve-composition-20261029",
+      "assetId": "msusd-metronome",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "RS-076 research sprint 2026-10-29 (SprintRS076)",
+      "sourcesRefs": [
+        "source:b17fcdf3219af4bf1340366b",
+        "source:45bccbc43c22551823ee3ab7",
+        "source:66f1dd3d0b54eb6de4ee6c1e",
+        "source:d3766d7dac89526245e9c810"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d777c935f7295f3a9d5d0463",
+        "surface:5d93c90f673c340660a652d7",
+        "surface:d95b007459284febacfc4c7c",
+        "surface:4db129c42c0182da8b0b2dfa",
+        "surface:5a4f4cc6ff56ca461ca03332",
+        "surface:1625026c66b9ffafa8abcefc",
+        "surface:3659a14ebf4860c5850fdc99"
+      ],
+      "rationale": "Re-opened 2026-10-29 for reserve-composition. The supported-assets page still lists eligible collateral per network without measured shares, the deposit-cap page publishes only per-asset maxima, the treasury page covers the MET/ETH DAO treasury rather than synth collateral, and the September 16 recovery update still says a full breakdown \"will be published in a separate, dedicated report\" that the publication index shows was never posted. Cross-margin multi-synth pooling therefore still blocks a measured msUSD-only allocation; selected-slices, compositionAsOf 2026-08-08, the unknown basket and the basket-needs-split disposition stay unchanged. Replaces campaign-lane51-msusd-metronome-reserve-composition (2026-10-09) with fresh dated observations and an explicit check that the promised breakdown report is outstanding."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 460,
+      "id": "source:90b8122f156cf783bf148376",
+      "value": {
+        "url": "https://dune.com/dom_xyz1549/metronome-synth-backing",
+        "observedAt": "2026-10-03T23:52:21Z",
+        "datumAsOf": null,
+        "location": "Dashboard accounting definitions",
+        "excerpt": "Everything is live onchain except the rows flagged \"Snapshot\" (xUSD, AMO LP), which are hardcoded. Verify links are on those rows.",
+        "assertion": "The issuer-linked dashboard mixes debt/supply observations with historical excluded-circulation balances; it does not document common-clock whole-supply collateral reconciliation cadence."
+      }
+    },
+    {
+      "_order": 461,
+      "id": "source:37efdf9926f48c44c2983caf",
+      "value": {
+        "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+        "observedAt": "2026-10-03T23:52:21Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Additional Notes and Next Steps",
+        "excerpt": "The team is committed to publishing and maintaining an itemized backing and transparency dashboard, and will take community feedback on its presentation.",
+        "assertion": "Transparency commitment does not establish complete mint/burn-to-collateral reconciliation process or cadence."
+      }
+    },
+    {
+      "_order": 2063,
+      "id": "source:b17fcdf3219af4bf1340366b",
+      "value": {
+        "url": "https://paragraph.com/@metronomedao/metronome-recovery-update",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Additional Notes and Next Steps",
+        "excerpt": "A full breakdown of the recovery, including total volume spent and treasury and position trends over time, will be published in a separate, dedicated report that will also expand on the Metronome business model.",
+        "assertion": "The issuer's recovery update still defers the complete breakdown to a future dedicated report and supplies no dated msUSD-only collateral allocation."
+      }
+    },
+    {
+      "_order": 2064,
+      "id": "source:45bccbc43c22551823ee3ab7",
+      "value": {
+        "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Supported Assets table",
+        "excerpt": "Ethereum | ETH / WBTC / DAI / USDC / FRAX / sfrxETH / vaETH / vaUSDC / vaFRAX / vacbETH / varETH / vastETH | msUSD / msETH / msBTC",
+        "assertion": "Eligible collateral is listed per network for three synthetic assets sharing the same collateral pools; no measured msUSD-only share, weight or claim-allocation rule is published."
+      }
+    },
+    {
+      "_order": 2065,
+      "id": "source:66f1dd3d0b54eb6de4ee6c1e",
+      "value": {
+        "url": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-synth-mintage-and-deposit-caps",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Deposit Caps table",
+        "excerpt": "Deposit caps restrict the amount of any one collateral that can be deposited on the Metronome Synth application. These numbers are expected to increase over time.",
+        "assertion": "The published per-asset figures (USDC 10,000,000, DAI 10,000,000, FRAX 9,000,000, ETH 4,286, WBTC 311, vaFRAX 7,000,000, vaUSDC 8,000,000, sfrxETH 3,333, vaETH 3,190, vastETH 2,857, varETH 2,381, vacbETH 2,381) are deposit maxima, not current weights or msUSD debt attribution."
+      }
+    },
+    {
+      "_order": 2066,
+      "id": "source:d3766d7dac89526245e9c810",
+      "value": {
+        "url": "https://paragraph.com/@metronomedao",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Publication index",
+        "excerpt": "MetronomeDAO Sep 16 Metronome has fully resolved its $20M underbacking and established a surplus without token dilution or outside capital",
+        "assertion": "The publication index shows the September 16, 2026 recovery update as the newest post; no dedicated recovery-breakdown report has been posted there as of this review."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1164,
+      "id": "surface:d777c935f7295f3a9d5d0463",
+      "value": "https://docs.metronome.io/llms.txt"
+    },
+    {
+      "_order": 1165,
+      "id": "surface:ad9a734edd9a94500d1598fb",
+      "value": "https://docs.metronome.io/metronome-synth/contracts.md"
+    },
+    {
+      "_order": 1166,
+      "id": "surface:aaae0c17a56ca95376072ffa",
+      "value": "https://docs.metronome.io/contract-overview/pool.md"
+    },
+    {
+      "_order": 1167,
+      "id": "surface:b08df7755201f7582ac28df2",
+      "value": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-dashboard.md"
+    },
+    {
+      "_order": 1168,
+      "id": "surface:e0dc7b8ff2cc4e638e10c101",
+      "value": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets.md"
+    },
+    {
+      "_order": 1169,
+      "id": "surface:3659a14ebf4860c5850fdc99",
+      "value": "https://paragraph.com/@metronomedao/metronome-recovery-update"
+    },
+    {
+      "_order": 1170,
+      "id": "surface:404fd6629b8f5ff2cadb64f8",
+      "value": "https://dune.com/dom_xyz1549/metronome-synth-backing"
+    },
+    {
+      "_order": 1171,
+      "id": "surface:f235c5d106d2c90ea84db4f5",
+      "value": "https://metronome.octav.fi/app/Treasury?board=snapshot-reports"
+    },
+    {
+      "_order": 2766,
+      "id": "surface:5d93c90f673c340660a652d7",
+      "value": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/supported-assets"
+    },
+    {
+      "_order": 2767,
+      "id": "surface:d95b007459284febacfc4c7c",
+      "value": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-synth-mintage-and-deposit-caps"
+    },
+    {
+      "_order": 3163,
+      "id": "surface:4db129c42c0182da8b0b2dfa",
+      "value": "https://docs.metronome.io/metronome-synth/metronome-synth-protocol/metronome-dashboard"
+    },
+    {
+      "_order": 3164,
+      "id": "surface:5a4f4cc6ff56ca461ca03332",
+      "value": "https://docs.metronome.io/metronome-synth/treasury-management"
+    },
+    {
+      "_order": 3165,
+      "id": "surface:1625026c66b9ffafa8abcefc",
+      "value": "https://paragraph.com/@metronomedao"
+    }
+  ]
+}

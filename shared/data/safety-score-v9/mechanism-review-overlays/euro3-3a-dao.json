@@ -1,0 +1,65 @@
+{
+  "overlays": [
+    {
+      "_order": 298,
+      "assetId": "euro3-3a-dao",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "3A Polygon contracts registry",
+          "url": "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/polygon-mainnet-contracts.md"
+        },
+        {
+          "label": "3A Linea contracts registry",
+          "url": "https://docs.3adao.org/3a-protocol/technical-documentation/smart-contracts/linea-mainnet-contracts.md"
+        },
+        {
+          "label": "3A liquidation documentation (three-stage router: Stability Pool, AuctionManager, LastResortLiquidation)",
+          "url": "https://docs.3adao.org/3a-protocol/protocol-documentation/lending/liquidation.md"
+        },
+        {
+          "label": "3A EURO3 documentation (redemption against redeemable vaults)",
+          "url": "https://docs.3adao.org/3a-protocol/protocol-documentation/euro3-coin"
+        },
+        {
+          "label": "Verified 3A VaultFactory source and ABI",
+          "url": "https://sourcify.dev/server/v2/contract/137/0x4760847023fa0833221ae76E01Db1E483A5D20e0"
+        },
+        {
+          "label": "Polygon public RPC (journaled reads at blocks 90977781-90979167)",
+          "url": "https://polygon-bor-rpc.publicnode.com"
+        },
+        {
+          "label": "Linea public RPC (journaled reads at blocks 31537160-31537469)",
+          "url": "https://rpc.linea.build"
+        }
+      ],
+      "notes": "Measured 2026-07-27 by traversing both VaultFactory linked lists — 125 Polygon vaults and 585 Linea vaults, counts matching the 2026-07-14 review — and summing per-vault debt() and collateral(token) over every registered collateral token, valued at the protocol's own TokenToPriceFeed EUR prices (reads 2026-07-27T17:01-17:36Z, Polygon blocks ~90977781-90979167, Linea blocks ~31537160-31537469; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/euro3-3a-dao/2026-07-27-polygon-linea-vaults.json). Total vault collateral is €1,585,917.87 (Polygon €221.79, Linea €1,585,696.08, dominated by meUSDC 73,452,050.78 at €0.0204438 and meUSDT 3,892,327.21 at €0.0207579 protocol-registered feeds) against total EURO3 supply of 22,866.22 (Polygon 8,470.780084 at block 90977781 plus Linea 14,395.441033 at block 31537160), a collateralizationRatio of 69.356; contrary to the 2026-07-14 review, Linea vaults now carry 14,395.44 EURO3 of debt exactly equal to Linea supply, while Polygon is a residue of dust debt and 8,470.3 EURO3 of legacy supply with no vault backing. liquidationCapacityRatio 0.919 is the combined Stability Pool balances (Polygon 1,772.962355 plus Linea 11,458.773905 = 13,231.74 EURO3) over total vault debt of 14,395.91. Per-token MCRs of 110-175% and MLRs registered on-chain grade collateralizationParameters adequate, with all collateral caps currently zero; the documented three-stage liquidation router grades liquidationMechanics adequate; the measured 91.9% stability-pool coverage of residual vault debt grades backstop adequate. All branches share one Chainlink EUR/USD denominator and per-chain shared SP/router (branchIsolation limited); zero caps freeze new deposits and LastResortLiquidation handles residual collateral and bad debt, but Polygon carries 8,470.3 EURO3 of unbacked legacy supply and the issuer API is offline (shutdownAndBadDebt limited); docs describe redemption against redeemable vaults but redeemable residual debt is dust, so practical redemption capacity is negligible (structuralRedemption limited).",
+      "metrics": {
+        "collateralizationRatio": 69.356,
+        "liquidationCapacityRatio": 0.919
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

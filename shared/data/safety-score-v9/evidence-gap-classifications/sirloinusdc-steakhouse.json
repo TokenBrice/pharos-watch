@@ -1,0 +1,577 @@
+{
+  "entries": [
+    {
+      "_order": 226,
+      "id": "uw-sirloinusdc-steakhouse-3f083bd42e0170f8",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:aba2e513b3bc8a269615eb9d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R15)",
+      "sourcesRefs": [
+        "source:7f27ca31fc8e64e0f21c7203",
+        "source:e03352975d0cb9dfd3f5ac3b",
+        "source:e4985de8ac56d532e62073f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84a0cf10ce36d5ab6c4409a7",
+        "surface:6335ae092866d4c672a3ca93",
+        "surface:876c02483bbd8a24ee351379",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:6369269ab91770640875081f",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:608e8bdc3b6e07c66387680c",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:d1912d825b2921d9b4e8f329",
+        "surface:0357bd7a259d77044da0abf1",
+        "surface:c6696e3cff4bf51f10ff88fd"
+      ],
+      "rationale": "The exact whole-position liquidityHorizon for this denominated Morpho lending claim is not disclosed as a guaranteed maximum. Product liquidity targets and instant/Repo marketing do not promise realization of every lender claim; verified exit and adapter code depend on available idle/market liquidity and borrower repayments. Legal terms disclaim operator custody and performance obligations. No timed full-position realization covenant or attestation is published on the searched issuer/docs/legal/contract surfaces."
+    },
+    {
+      "_order": 925,
+      "id": "uw-sirloinusdc-steakhouse-783bcb233a2f8669",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:68938022f9b845782d19",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:20743a81c35cb84570f2bcf8",
+        "source:fe1d90c00a6eb9077b9732bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:320f118e26591b495d794501",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:3855c1b0b12d2895f475fff3",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:0357bd7a259d77044da0abf1"
+      ],
+      "rationale": "Exact Base curator Safe 0x827e86072b06674a077f592a531dce4590adecdb and ultimate supervisor-owner Safe 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd lack role-bound key-custody and beneficial signer-independence attestations. General Steakhouse five-person owner/internal-validation statements describe a typical configuration and expressly warn configurations/signers vary; they do not identify these owner keys or attest their separation. Typed questions retained."
+    },
+    {
+      "_order": 926,
+      "id": "uw-sirloinusdc-steakhouse-6f91eb27f1b8c385",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:7b903ab6be2495ebe1d3",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:30Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K05)",
+      "sourcesRefs": [
+        "source:20743a81c35cb84570f2bcf8",
+        "source:fe1d90c00a6eb9077b9732bd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:320f118e26591b495d794501",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:3855c1b0b12d2895f475fff3",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:0357bd7a259d77044da0abf1"
+      ],
+      "rationale": "Exact Base curator Safe 0x827e86072b06674a077f592a531dce4590adecdb and ultimate supervisor-owner Safe 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd lack role-bound key-custody and beneficial signer-independence attestations. General Steakhouse five-person owner/internal-validation statements describe a typical configuration and expressly warn configurations/signers vary; they do not identify these owner keys or attest their separation. Typed questions retained."
+    },
+    {
+      "_order": 1970,
+      "id": "rs2-049-sirloinusdc-curator-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:7b903ab6be2495ebe1d3",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:7b903ab6be2495ebe1d3"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "Steakhouse's current control documentation publishes program-level owner practice (Safe multisig, quorum of five keys), a 7-day market-onboarding timelock, an Aragon DAO Guardian veto, and a warning that integrated vaults may use different owner multisigs; its page for this exact vault (Base 0xbeeff249…) names only the vault address. No Steakhouse surface publishes this curator Safe's signer names, offchain key custody, approval/recovery policy or a per-controller call allowance. The pinned Base read at block 53284370 (2026-10-30T11:01:27Z) re-establishes only that 0x827e8607… is a Safe v1.4.1 proxy at threshold 3 with unchanged vault, allocator and sentinel bindings. Generic 'five keys' language is not an address-bound attestation, and a failed lookup is not used as nondisclosure proof. The 2026-10-15 custody classification and the 2026-10-29 scoped question retain the residual facts; this records documentary omission, not safe authority or signing independence."
+    },
+    {
+      "_order": 1971,
+      "id": "rs2-049-sirloinusdc-supervisor-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:68938022f9b845782d19",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:68938022f9b845782d19"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "Steakhouse publishes the Supervisor v2 contract class and names Base 0x639bfa26… as its deployment; that contract is this vault's authored owner, so the owner role is a documented governance contract rather than an unlabelled multisig. Its Supervisor Owner is described only as a 'high-security multisig' under the program-level 'quorum of five keys' statement, with no address. The pinned Base read shows the authored ultimate supervisor-owner Safe 0x0a0e559b… is a Safe v1.4.1 proxy at threshold 5 with unchanged vault and role bindings, consistent with but not proof of that generic statement. Steakhouse publishes no Guardian roster, fixed timelock duration for this vault, duplicate-signer/delegate/guard/fallback configuration, pending-change or reactivation inventory, or key-recovery policy. This classification records those omissions; it makes no closure, custody or signer-independence claim."
+    },
+    {
+      "_order": 1972,
+      "id": "rs2-049-sirloinusdc-allocator-safe-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:04af1c2d14851a01201a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:04af1c2d14851a01201a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0x0000aeb7… remains a Safe v1.3.0 proxy whose on-chain threshold is 1 at the pin, so a single key satisfies that account's approval requirement for any call the vault authorizes for it. Steakhouse publishes no allocation allow-list, target/selector/parameter bounds, signer identity, custody or approval policy for this address, and its program-level owner-timelock statements concern owner actions, not allocator execution. The pinned Base read establishes runtime, version and threshold only; the 2026-10-29 scoped question keeps delegated-code, downstream-call and custody closure open. No closure, safe-authority or incident claim is made."
+    },
+    {
+      "_order": 1973,
+      "id": "rs2-049-sirloinusdc-allocator-eoa-feed46-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:1009071b3774f9527af7",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:1009071b3774f9527af7"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0xfeed46c1… returns 0x to eth_getCode at the pin, i.e. no code and no EIP-7702 designator, so its execution reach is whatever the vault authorizes for that address and cannot extend to delegated code. Steakhouse publishes no allowance, key-custody, recovery or signer-identity fact for this address, and the vault page names no allocator. The pinned read establishes codelessness only; the 2026-10-29 scoped question keeps the exact downstream-call and custody facts open. This records documentary omission, not an absence of economic reach."
+    },
+    {
+      "_order": 1974,
+      "id": "rs2-049-sirloinusdc-allocator-proxy-1be9b8-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:4e78a90667d76d5f855d",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:4e78a90667d76d5f855d"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0x1be9b8c4… still carries an EIP-1967 proxy runtime at the pin, matching the class the 2026-10-29 review identified as VaultV2AllocatorProxy. Steakhouse publishes no description of its delegated implementation, upgrade authority, guard, target/selector constraints or custody, and the vault page names no allocator. The pinned read establishes runtime identity only; the 2026-10-29 scoped question keeps delegated-code and downstream-call closure open. No closure or authority conclusion is drawn."
+    },
+    {
+      "_order": 1975,
+      "id": "rs2-049-sirloinusdc-allocator-7702-fc580f-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:88fe87af600d1e57abcb",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:88fe87af600d1e57abcb"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0xfc580f2a… still returns the EIP-7702 designator 0xef0100beef1d6cf4f7bd10c1f2cd45864a7ce53888beef at the pin, so it executes delegated code rather than acting as a plain EOA. Steakhouse publishes no description of that delegated implementation's call domain, the account's key custody or its recovery policy, and the vault page names no allocator. The pinned read establishes the designator only; the 2026-10-29 scoped question keeps delegated-code and downstream-call closure open."
+    },
+    {
+      "_order": 1976,
+      "id": "rs2-049-sirloinusdc-allocator-7702-bbf1ad-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:f8acab373466729f77ea",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:f8acab373466729f77ea"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0xbbf1ad10… still returns the EIP-7702 designator 0xef0100beef1d6cf4f7bd10c1f2cd45864a7ce53888beef at the pin, so it executes delegated code rather than acting as a plain EOA. Steakhouse publishes no description of that delegated implementation's call domain, the account's key custody or its recovery policy, and the vault page names no allocator. The pinned read establishes the designator only; the 2026-10-29 scoped question keeps delegated-code and downstream-call closure open."
+    },
+    {
+      "_order": 1977,
+      "id": "rs2-049-sirloinusdc-allocator-bluepublic-aed282-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:b4b43133801cca114ada",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:b4b43133801cca114ada"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored allocator 0xaed282b8… still runs a distinct allocator contract runtime at the pin, matching the class the 2026-10-29 review identified as the BluePublicAllocator. Steakhouse publishes no description of its call domain, configuration authority or relationship to the vault's per-address allowance, and the vault page names no allocator. The pinned read establishes runtime identity only; the 2026-10-29 scoped question keeps downstream-call and custody closure open."
+    },
+    {
+      "_order": 1978,
+      "id": "rs2-049-sirloinusdc-guardian-sentinel-control-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:sirloinusdc-steakhouse:6b3f21d0c26f035ce84c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:sirloinusdc-steakhouse:6b3f21d0c26f035ce84c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The authored guardian/sentinel 0x9e0fddda… returns 0x to eth_getCode at the pin, confirming a codeless account; the 2026-10-29 scoped question records isSentinel(address)=true and an unchanged binding. Steakhouse publishes the Sentinel role only as a contract-class concept (Supervisor v2 holds and can never remove itself as Sentinel, addSentinel is immediate) and names no individual sentinel address, its key custody, revocation policy or execution constraints. The pinned read establishes codelessness only. This records the documentary omission; it does not infer that the sentinel is inert or that its key is protected."
+    },
+    {
+      "_order": 1979,
+      "id": "rs2-049-sirloinusdc-deployment-controls-20261030",
+      "assetId": "sirloinusdc-steakhouse",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-049 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:b16871a45dcd201140beb9f7",
+        "source:e330067f3b40de42da463354",
+        "source:4ce27a60830d82cbf784f0e9",
+        "source:de54a1349ec96528ffbc220b",
+        "source:c7f98bc893da470619ad20ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:c5783cc58b9749f76532daf7",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:447e0aae12331e25e91ccc53",
+        "surface:8ab73a6af318441ef0d1483f"
+      ],
+      "rationale": "The aggregate control inventory remains bounded only because each identified controller's complete execution closure and address-bound custody are unpublished. Steakhouse publishes the owner-Safe quorum, the 7-day market-onboarding timelock, the Aragon DAO Guardian veto and the Supervisor v2 contract class, and its page for this exact vault names only the vault address. Pinned Base reads at block 53284370 confirm the controller runtimes, versions and thresholds are unchanged (Safe 1.4.1 at 3 and 5, Safe 1.3.0 at 1, two codeless accounts, two EIP-7702 accounts, two contract runtimes). Existing immutable-core, delegation, asset-backed issuance and prior adverse facts are preserved; no new native mint/upgrade path, custody conclusion or incident absence is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 265,
+      "id": "source:e4985de8ac56d532e62073f4",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff2490feffa212fac2f6553682c219e6a8845?fields=all",
+        "observedAt": "2026-10-03T22:45:44Z",
+        "datumAsOf": null,
+        "location": "VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "Exact deployed withdrawal code requires deallocation when idle funds are insufficient; it does not promise a full-position availability horizon."
+      }
+    },
+    {
+      "_order": 992,
+      "id": "source:20743a81c35cb84570f2bcf8",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Owner Multisig",
+        "excerpt": "Any “owner” action also requires an internal process to ensure proper signature is enforced internally and ensure the signers of the validity of the operation.",
+        "assertion": "General owner approval process disclosed; exact Safe-owner key protection/independence not named."
+      }
+    },
+    {
+      "_order": 993,
+      "id": "source:fe1d90c00a6eb9077b9732bd",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+        "observedAt": "2026-10-05T12:21:56Z",
+        "datumAsOf": null,
+        "location": "Operator/curator description",
+        "excerpt": "We act solely as Vault curators, establishing strategy parameters through the Vault smart contracts and related interfaces.",
+        "assertion": "Legal operator/curation scope disclosed, not privileged key-custody controls."
+      }
+    },
+    {
+      "_order": 2682,
+      "id": "source:b16871a45dcd201140beb9f7",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "\"Owner\" Multisig; Action Timelock; Veto Mechanism",
+        "excerpt": "Steakhouse’s “owner” employs a Safe multisig with a quorum of five keys, meaning that five persons must coordinate to introduce any owner-level operations. ... Some of our vault configurations can have different owner multisigs, such as vaults that are integrated in fintech apps or wallets. ... Steakhouse vaults 7-day timelocks (above the minimum, protocol-enforced 3-day timelock)",
+        "assertion": "Steakhouse publishes program-level owner-quorum, timelock and Guardian-veto practice and notes that integrated vaults may use different owner multisigs; it publishes no exact controller roster, signer identities, offchain key custody or per-controller authority allow-list for this vault."
+      }
+    },
+    {
+      "_order": 2683,
+      "id": "source:e330067f3b40de42da463354",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "Overview; Roles; Timelock and veto; Immediate vault operations; Deployments",
+        "excerpt": "Holds the Owner and Sentinel roles on each supervised vault. Cannot remove itself as Sentinel, so the role is permanent once set. ... Non-material actions are executed without a timelock and pass through the Supervisor v2 with no delay. ... Base 0x639bfA26472906Ccd40513408284a8aD292bC5D6",
+        "assertion": "The Base vault owner 0x639bfa26… is the publicly documented Supervisor v2 contract class: material Owner actions pass one fixed timelock that Guardians can veto, while setCurator/setName/setSymbol/addSentinel/setSkimRecipient/setSupervisorAsSentinel are immediate. The page publishes no per-vault Guardian roster, timelock duration, Supervisor Owner signer identities or custody attestation."
+      }
+    },
+    {
+      "_order": 2684,
+      "id": "source:4ce27a60830d82cbf784f0e9",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/coinbase/steakhouse-high-yield-edition-coinbase",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": null,
+        "location": "Vault address on Base; Risk management",
+        "excerpt": "Vault address on Base: 0xbeeff2490FEffa212faC2f6553682C219E6a8845",
+        "assertion": "The issuer page for this exact vault publishes its address, strategy and collateral composition but names no curator, allocator, owner, guardian or sentinel address and publishes no signer or execution-authority terms."
+      }
+    },
+    {
+      "_order": 2685,
+      "id": "source:de54a1349ec96528ffbc220b",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "Preamble; Section 1 Services; Section 5 Acknowledgement of Risk",
+        "excerpt": "We act solely as Vault curators, establishing strategy parameters through the Vault smart contracts and related interfaces. ... WE ARE NOT A BROKER, INTERMEDIARY, AGENT, CUSTODIAN, OR ADVISOR. ... DECISIONS MADE IN CONNECTION WITH THE VAULTS ARE PROGRAMMATIC AND NON-DISCRETIONARY",
+        "assertion": "The governing terms disclaim custody, fiduciary duty and discretionary authority and name Carniceria Tropical SA as operator; they publish no signer roster, key-custody arrangement or approval policy for any controller."
+      }
+    },
+    {
+      "_order": 2686,
+      "id": "source:c7f98bc893da470619ad20ff",
+      "value": {
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-30T11:02:02Z",
+        "datumAsOf": "2026-10-30T11:01:27Z",
+        "location": "Base block 53284370, hash 0x84651d589f8d650185967c482af8a6c750ac0b317e03e2f40dc3e0d63e89c0a6, timestamp 2026-10-30T11:01:27Z",
+        "excerpt": "eth_getCode(0x827e8607…)=Safe proxy runtime, VERSION()=1.4.1, getThreshold()=3; eth_getCode(0x0a0e559b…)=Safe proxy runtime, VERSION()=1.4.1, getThreshold()=5; eth_getCode(0x0000aeb7…)=Safe proxy runtime, VERSION()=1.3.0, getThreshold()=1; eth_getCode(0xfeed46c1…)=0x; eth_getCode(0x9e0fddda…)=0x; eth_getCode(0xfc580f2a…)=eth_getCode(0xbbf1ad10…)=0xef0100beef1d6cf4f7bd10c1f2cd45864a7ce53888beef; eth_getCode(0x1be9b8c4…)=EIP-1967 proxy runtime; eth_getCode(0xaed282b8…)=distinct allocator runtime.",
+        "assertion": "At this pin the authored controller set still resolves to two Safe 1.4.1 proxies, one Safe 1.3.0 proxy, two codeless accounts, two EIP-7702 accounts delegating to 0xbeef1d6c…, and two contract runtimes. The read establishes runtime identity and thresholds only; it does not establish delegated-code contents, Safe guard/fallback/delegate configuration, pending-change paths or signer custody."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 665,
+      "id": "surface:d1912d825b2921d9b4e8f329",
+      "value": "https://app.morpho.org/base/vault/0xbeeff2490feffa212fac2f6553682c219e6a8845"
+    },
+    {
+      "_order": 666,
+      "id": "surface:0357bd7a259d77044da0abf1",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0xbeeff2490feffa212fac2f6553682c219e6a8845?fields=all"
+    },
+    {
+      "_order": 667,
+      "id": "surface:c6696e3cff4bf51f10ff88fd",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x4a70dc70cef79f51cc7f79c08f863b2841311165?fields=all"
+    },
+    {
+      "_order": 2465,
+      "id": "surface:320f118e26591b495d794501",
+      "value": "https://www.steakhouse.financial/docs/risk-management/monitoring/ongoing-risk-monitoring"
+    },
+    {
+      "_order": 2466,
+      "id": "surface:3855c1b0b12d2895f475fff3",
+      "value": "https://www.steakhouse.financial/docs/products"
+    },
+    {
+      "_order": 3470,
+      "id": "surface:c5783cc58b9749f76532daf7",
+      "value": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2"
+    },
+    {
+      "_order": 3471,
+      "id": "surface:447e0aae12331e25e91ccc53",
+      "value": "https://www.steakhouse.financial/docs/products/coinbase/steakhouse-high-yield-edition-coinbase"
+    }
+  ]
+}

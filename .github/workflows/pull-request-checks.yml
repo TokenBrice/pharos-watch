@@ -3,11 +3,16 @@ name: Pull Request Checks
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+  merge_group:
+    types: [checks_requested]
 
 concurrency:
-  group: pull-request-checks-${{ github.event.pull_request.number }}
+  group: pull-request-checks-${{ github.event.pull_request.number || github.event.merge_group.head_sha }}
   cancel-in-progress: true
+
+env:
+  NO_COLOR: "1"
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           persist-credentials: false
           # The trusted snapshot reads only this revision's working tree.
           fetch-depth: 1
@@ -39,8 +44,8 @@ jobs:
           fetch-depth: 0
       - name: Scan PR commits and merge-resolution lines with the trusted scanner and policy
         env:
-          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
           # The snapshot checkout is shallow; the range scan needs full history.
           if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
@@ -51,8 +56,8 @@ jobs:
           node "$RUNNER_TEMP/trusted-gitleaks/scripts/ci/run-gitleaks.ts" --range --tree --policy-root="$RUNNER_TEMP/trusted-gitleaks"
       - name: Check changed candidate scanner and policy
         env:
-          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          GITLEAKS_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GITLEAKS_HEAD_REF: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ci/run-gitleaks.ts --range --candidate-policy --trusted-root="$RUNNER_TEMP/trusted-gitleaks"
 
   prepare:
@@ -128,30 +133,30 @@ jobs:
       - name: Classify PR changes
         id: classify
         env:
-          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           DEPLOY_EVENT_NAME: push
-          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
       - name: Plan PR tests and run prepare checks
-        # Runs the test planner (unless docs-only) concurrently with the four
-        # per-PR data/budget gates. Unconditional so test-only PRs still run
-        # test-corpus-budget; its exit code is non-fatal here and enforced by
+        # Run the planner and prepare checks concurrently. The per-PR
+        # budget exit code is non-fatal here and enforced by
         # `PR gate` so a budget failure cannot hide validation lane outcomes.
         id: test-corpus-budget
         timeout-minutes: 5
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           GIT_OPTIONAL_LOCKS: "0"
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          TEST_BUDGET_OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}
-          NEW_ASSET_GATE_OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          TEST_BUDGET_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'test-budget-override') }}
+          NEW_ASSET_GATE_OVERRIDE: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'new-asset-gate-override') }}
         run: |
           mkdir -p .tmp
+          start=$(date +%s%3N)
           plan_pid=""
           if [[ "${DOCS_ONLY}" != "true" ]]; then
             plan_args=(--base="${PR_BASE_SHA}" --plan-out=.tmp/pr-test-plan.json)
             if [[ -s .tmp/test-timings.json ]]; then plan_args+=(--timings=.tmp/test-timings.json); fi
-            npm run test:pr -- "${plan_args[@]}" > .tmp/prepare-plan.log 2>&1 &
+            npm run test:pr -- "${plan_args[@]}" > .tmp/plan.log 2>&1 &
             plan_pid=$!
           fi
 
@@ -159,70 +164,93 @@ jobs:
             if ! git diff --quiet "$PR_BASE_SHA" -- shared/data/funding/donations.json; then
               git show "${PR_BASE_SHA}:shared/data/funding/donations.json" | node --import tsx scripts/ci/check-donation-ledger-transition.ts
             fi
-          ) > .tmp/prepare-donor.log 2>&1 &
+          ) > .tmp/donor.log 2>&1 &
           donor_pid=$!
 
-          npm run check:incident-review-keys > .tmp/prepare-incident-keys.log 2>&1 &
+          npm run check:incident-review-keys > .tmp/incident-review-keys.log 2>&1 &
           incident_pid=$!
 
-          budget_args=()
-          if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
-          npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
-          budget_pid=$!
+          # Queued PRs already passed both gates with their own labels and body.
+          if [[ "$GITHUB_EVENT_NAME" != "merge_group" ]]; then
+            budget_args=(--timings=.tmp/test-timings.json)
+            if [[ "${TEST_BUDGET_OVERRIDE}" == "true" ]]; then budget_args+=(--override); fi
+            # Keep PR text out of the shell script and the other prepare checks.
+            TEST_BUDGET_PR_BODY="$(jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH")" \
+              npm run check:test-corpus-budget -- "${budget_args[@]}" > .tmp/test-corpus-budget.log 2>&1 &
+            budget_pid=$!
 
-          new_asset_args=()
-          if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
-          npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/prepare-new-asset.log 2>&1 &
-          new_asset_pid=$!
+            new_asset_args=()
+            if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
+            npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
+            new_asset_pid=$!
+          fi
 
           plan_status=0
           if [[ -n "${plan_pid}" ]]; then
             wait "${plan_pid}" || plan_status=$?
             echo "::group::Plan PR tests (exit ${plan_status})"
-            cat .tmp/prepare-plan.log
+            cat .tmp/plan.log
             echo "::endgroup::"
           fi
 
           donor_status=0
           wait "${donor_pid}" || donor_status=$?
-          if [[ -s .tmp/prepare-donor.log || "${donor_status}" != "0" ]]; then
+          if [[ -s .tmp/donor.log || "${donor_status}" != "0" ]]; then
             echo "::group::Donor credit continuity (exit ${donor_status})"
-            cat .tmp/prepare-donor.log
+            cat .tmp/donor.log
             echo "::endgroup::"
           fi
 
           incident_status=0
           wait "${incident_pid}" || incident_status=$?
           echo "::group::Incident review keys (exit ${incident_status})"
-          cat .tmp/prepare-incident-keys.log
+          cat .tmp/incident-review-keys.log
           echo "::endgroup::"
 
+          leaves=(--leaf "donor=$donor_status" --leaf "incident-review-keys=$incident_status")
           budget_status=0
-          wait "${budget_pid}" || budget_status=$?
-          echo "::group::Test corpus budget (exit ${budget_status})"
-          cat .tmp/test-corpus-budget.log
-          echo "::endgroup::"
-          echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
-          if [[ "${budget_status}" != "0" ]]; then
+          new_asset_status=0
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            echo "Skipped per-PR test budget and new-asset evidence checks on merge_group." >> "$GITHUB_STEP_SUMMARY"
+          else
+            wait "${budget_pid}" || budget_status=$?
+            echo "::group::Test corpus budget (exit ${budget_status})"
+            cat .tmp/test-corpus-budget.log
+            echo "::endgroup::"
             {
-              echo "### Test corpus budget failed (exit ${budget_status})"
+              echo "### Test corpus budget (exit ${budget_status})"
               echo ""
               echo '```'
-              tail -n 40 .tmp/test-corpus-budget.log
+              # Preserve byte totals, delta and headroom even on long violation lists.
+              head -n 40 .tmp/test-corpus-budget.log
               echo '```'
             } >> "${GITHUB_STEP_SUMMARY}"
-          fi
 
-          new_asset_status=0
-          wait "${new_asset_pid}" || new_asset_status=$?
-          echo "::group::New-asset evidence packet (exit ${new_asset_status})"
-          cat .tmp/prepare-new-asset.log
-          echo "::endgroup::"
+            wait "${new_asset_pid}" || new_asset_status=$?
+            echo "::group::New-asset evidence packet (exit ${new_asset_status})"
+            cat .tmp/new-asset-evidence-packet.log
+            echo "::endgroup::"
+
+            leaves+=(--leaf "test-corpus-budget=$budget_status" --leaf "new-asset-evidence-packet=$new_asset_status")
+          fi
+          echo "exit-code=${budget_status}" >> "${GITHUB_OUTPUT}"
+          if [[ -n "$plan_pid" ]]; then leaves+=(--leaf "plan=$plan_status"); fi
+          node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( $(date +%s%3N) - start ))" "${leaves[@]}"
 
           if [[ "${plan_status}" != "0" || "${donor_status}" != "0" || "${incident_status}" != "0" || "${new_asset_status}" != "0" ]]; then
             echo "::error::Prepare checks failed: plan=${plan_status}, donor=${donor_status}, incident-keys=${incident_status}, new-asset=${new_asset_status}"
             exit 1
           fi
+
+      - name: Upload compact lane result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-result-prepare.json
+          path: ${{ runner.temp }}/lane-result-prepare.json
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
       - name: Generate validation matrix
         id: matrix
         env:
@@ -230,17 +258,34 @@ jobs:
           PAGES_ARTIFACT_REQUIRED: ${{ steps.classify.outputs.pages_artifact_required }}
           PAGES_OG_RENDER_CHECK: ${{ steps.classify.outputs.pages_og_render_check }}
           V9_RESOURCE_REQUIRED: ${{ steps.classify.outputs.v9_resource_required }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --matrix
       - name: Run docs-only validation inline
         id: docs
         if: ${{ steps.classify.outputs.docs_only == 'true' }}
         env:
           PR_LANE_ID: docs-inline
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: &run-manifest |
+          set -o pipefail
+          start=$(date +%s%3N)
+          export PHAROS_STATIC_RESULTS="$RUNNER_TEMP/static-results.json"
+          status=0
+          node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run 2>&1 | tee "$RUNNER_TEMP/lane.log" || status=$?
+          node scripts/ci/summarize-pr-failures.ts --record "$PR_LANE_ID${PR_LANE_SHARD:+-$PR_LANE_SHARD}" \
+            --duration-ms "$(( $(date +%s%3N) - start ))" --exit-code "$status"
+          exit "$status"
+      - name: Upload compact lane result
+        if: ${{ always() && steps.classify.outputs.docs_only == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-result-docs-inline.json
+          path: ${{ runner.temp }}/lane-result-docs-inline.json
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         id: publish-workspace
         with:
@@ -278,14 +323,23 @@ jobs:
       - name: Run manifest lane
         env:
           PHAROS_STABLECOIN_WORKSPACE_DIGEST: ${{ steps.restore-workspace.outputs.stablecoin-workspace-digest }}
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
           PR_LANE_ID: ${{ matrix.lane }}
           PR_LANE_SHARD: ${{ matrix.shard }}
           PR_LANE_SHARD_COUNT: ${{ matrix.shardCount }}
           PR_TEST_PLAN_FILE: ${{ matrix.lane == 'tests' && '.tmp/pr-test-plan.json' || '' }}
           V9_CONTAGION_REQUIRED: ${{ needs.prepare.outputs.v9_contagion_required }}
-        run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run
+        run: *run-manifest
+      - name: Upload compact lane result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-result-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}.json
+          path: ${{ runner.temp }}/lane-result-${{ matrix.lane }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}.json
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
       - name: Upload V9 resource results
         if: ${{ always() && startsWith(matrix.lane, 'v9-resource') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -334,7 +388,7 @@ jobs:
         # candidate npm scripts, generators, or build commands.
         env:
           GH_TOKEN: ${{ github.token }}
-          TRUSTED_PAGES_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          TRUSTED_PAGES_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           TRUSTED_PAGES_MODULE_PATH: ${{ runner.temp }}/trusted-pages-release-data.mts
           PAGES_RELEASE_DATA_DIR: ${{ runner.temp }}/pharos-pages-release-data
           NODE_OPTIONS: ""
@@ -393,7 +447,16 @@ jobs:
           PHAROS_DISABLE_WEBPACK_FS_CACHE: "1"
           PHAROS_NEXT_BUILD_CPUS: "4"
           PR_LANE_ID: pages-artifact
-        run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run
+        run: *run-manifest
+      - name: Upload compact lane result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lane-result-pages-artifact.json
+          path: ${{ runner.temp }}/lane-result-pages-artifact.json
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: warn
 
   pr-gate:
     name: PR gate
@@ -445,3 +508,38 @@ jobs:
             echo "Unexpected unselected Pages artifact state: selected=${PAGES_ARTIFACT_REQUIRED}, result=${PAGES_ARTIFACT_RESULT}."
             exit 1
           fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ always() }}
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ always() }}
+        with:
+          node-version-file: .nvmrc
+      # Review metadata belongs to the individual PR and is absent on merge groups.
+      - name: Check cross-model review
+        if: ${{ always() && github.event_name == 'pull_request' }}
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          CROSS_MODEL_REVIEW_ENFORCE: ${{ vars.CROSS_MODEL_REVIEW_ENFORCE }}
+        run: |
+          jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-body.txt"
+          node scripts/ci/cross-model-review-gate.ts --pr-body "$RUNNER_TEMP/pr-body.txt"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ always() }}
+        continue-on-error: true
+        with:
+          pattern: lane-result-*.json
+          path: ${{ runner.temp }}/lane-results
+      - name: Summarize failed leaves
+        if: ${{ always() }}
+        continue-on-error: true
+        run: |
+          # Job setup can fail before a writer starts. Keep those outcomes
+          # visible alongside the detailed validation rows.
+          echo "Jobs — secrets $SECRETS_RESULT, prepare $PREPARE_RESULT, validation $VALIDATION_RESULT, Pages $PAGES_ARTIFACT_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/summarize-pr-failures.ts --dir "$RUNNER_TEMP/lane-results" >> "$GITHUB_STEP_SUMMARY" ||
+            echo "Lane results unavailable. Inspect failed job steps." >> "$GITHUB_STEP_SUMMARY"

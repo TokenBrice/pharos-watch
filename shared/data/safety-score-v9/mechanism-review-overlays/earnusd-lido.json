@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 352,
+      "assetId": "earnusd-lido",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Lido earnUSD holder deposits and withdrawals",
+          "url": "https://docs.lido.fi/earn/"
+        },
+        {
+          "label": "Lido earnUSD deployment and actor registry",
+          "url": "https://docs.lido.fi/earn/deployment-contracts"
+        },
+        {
+          "label": "Lido ShareManager holder controls",
+          "url": "https://docs.lido.fi/earn/architecture/managers/sharemanager/"
+        },
+        {
+          "label": "Verified deployed contract 0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4ce1ac8f43e0e5bd7a346a98af777bf8fbea1981"
+        },
+        {
+          "label": "Verified deployed contract 0x000000000c79d2b5cd58ae545afc83030233d7b6",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x000000000c79d2b5cd58ae545afc83030233d7b6"
+        },
+        {
+          "label": "Verified deployed contract 0x0000000615b2771511daa693ac07be5622869e01",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0000000615b2771511daa693ac07be5622869e01"
+        },
+        {
+          "label": "Ethereum block 26196064, hash 0xe6f654f44af520639428ea34fb84099ac644ba690486e30b6253488d0d4a74fe, 2026-10-15T06:16:59Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Lido internal Oracle reporting and privileged roles",
+          "url": "https://docs.lido.fi/earn/architecture/oracle"
+        },
+        {
+          "label": "Mellow earnUSD two-underlying-vault structure; current weights/encumbrances unpublished",
+          "url": "https://docs.mellow.finance/lido-earn/earnusd"
+        },
+        {
+          "label": "Exact holder interface and strategy risk disclosure",
+          "url": "https://stake.lido.fi/earn/usd/withdraw"
+        },
+        {
+          "label": "Exact lido-earn-usd API row, aggregate fields do not establish look-through allocation",
+          "url": "https://points.mellow.finance/v1/vaults"
+        }
+      ],
+      "notes": "Rev_EarnusdLido, 2026-10-15. Ethereum block 26196064 (2026-10-15T06:16:59Z) confirms exact ShareManager implementation, decimals18, totalSupply55763458395796490454989108 raw, totalShares56133373680342920157751741 raw, vault0x014e6da8f283c4af65b2aa0f201438680a004452, two subvaults and all-zero share flags. The curator remains3-of-6 and now matches the official actor table; the Timelock minimum remains zero. Product launch is March12, distinct from March7 share deployment. Ordinary queued USDC exits and a conditional synchronous USDC rail are public. The interface discloses leverage and liquidity-provision risk. Sampled immediate subvault balances identify earnUSDc/earnUSDe shares, not complete look-through holdings or reconciled portfolio weights. Limited holderClaim and all four unavailable economic protection components remain unchanged; current quantities or source retrieval do not manufacture assurance, custody or recovery credit.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "applicability": "unavailable",
+          "rationale": "Share supply and oracle architecture are verified, but a dated complete asset inventory, matched total share liabilities and all residual/derivative encumbrances with reproducible valuation were not retrieved. Oracle publication is not complete financial reconciliation.",
+          "sourceUrl": "https://docs.lido.fi/earn/architecture/oracle"
+        },
+        "positionCustody": {
+          "applicability": "unavailable",
+          "rationale": "Vault and two subvault identities are public, but current immediate asset holders and all downstream strategy custody/continuity arrangements are not reconciled to the whole share claim. A curator Safe identifies control, not complete custody.",
+          "sourceUrl": "https://docs.lido.fi/earn/deployment-contracts"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Mellow identifies conservative earnUSDc (Ethereum/Base) and experimental earnUSDe (Ethereum/Plasma/Mantle); the current Lido registry additionally lists earnUSDe on Robinhood. The interface discloses leverage and liquidity provision, but no matched current whole-book allocation, gearing, debt or encumbrance inventory. Sampled immediate share balances do not close downstream holdings or create synthetic look-through weights.",
+          "sourceUrl": "https://docs.mellow.finance/lido-earn/earnusd"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "The ordinary queued USDC exit is documented, but exact whole-position insolvency/default priority, recovery waterfall and contingent-loss treatment were not retrieved. A typical withdrawal wait is not a stress recovery guarantee.",
+          "sourceUrl": "https://docs.lido.fi/earn/"
+        }
+      }
+    }
+  ]
+}

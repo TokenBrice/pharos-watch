@@ -1,0 +1,180 @@
+{
+  "entries": [
+    {
+      "_order": 464,
+      "id": "uw-usdpt-western-union-e6e68e13b05bdbe4",
+      "assetId": "usdpt-western-union",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdpt-western-union:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:16Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R45)",
+      "sourcesRefs": [
+        "source:08d45f0248de8c5639392279"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:b3d11da23447b4489474b783",
+        "surface:1b6eee63aee2e961889c49aa",
+        "surface:026c83a1ad17102408a70177",
+        "surface:7110a9823bfb0bdb3ac6dc3e"
+      ],
+      "rationale": "No maximum time to final USD delivery is published for USDPT client redemption. Covered Stablecoin Terms section 6 permits compliance, liquidity, technical and operational delays; Solana transfer speed is not issuer bank-redemption settlement."
+    },
+    {
+      "_order": 465,
+      "id": "uw-usdpt-western-union-4e17b76d6e1f5539",
+      "assetId": "usdpt-western-union",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:47dbdcc0d92288beae0b6332",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:16Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R45)",
+      "sourcesRefs": [
+        "source:3c61c55617de505c1b8fd590",
+        "source:681211267a0ab5b63fa3d212"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:026c83a1ad17102408a70177",
+        "surface:07657c13d02da98ae4acd07c",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:287d680a220e5ec43788ec3d",
+        "surface:d8c7500817ef6c5e6b233074"
+      ],
+      "rationale": "No finite maturityDaysMax for the actual demand-deposit claims or held money-market-fund share claims is published. The report gives demand deposits and fund Maturity Date N/A, not portfolio maxima. Underlying bill limits/WAM/WAL do not establish expiry of the fund-share claims. Do not invent zero or apply an underlying mandate across the mixed fund bucket."
+    },
+    {
+      "_order": 2072,
+      "id": "xnd-20261106-usdpt-western-union-capacity",
+      "assetId": "usdpt-western-union",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdpt-western-union:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:e4faaa8945e36ae00346c422",
+        "source:a16c64eb8d5cb220aa69d97a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:1b6eee63aee2e961889c49aa",
+        "surface:b8f4b8b0395aa7541e37a76d"
+      ],
+      "rationale": "Western Union identifies Anchorage as the USDPT issuer and the direct USD par-redemption right; Anchorage terms make redemption client-only and subject to discretionary limits and liquidity-related delay. These surfaces publish no executable amount, funded facility size or completed-payout SLA. Western Union retail cash-out marketing and reserves are not issuer redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 520,
+      "id": "source:08d45f0248de8c5639392279",
+      "value": {
+        "url": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": "2025-10-13",
+        "location": "Section 6 Timing",
+        "excerpt": "ADB uses commercially reasonable efforts to process redemption requests promptly.",
+        "assertion": "Only reasonable-efforts processing is promised; no numeric final USD settlement maximum."
+      }
+    },
+    {
+      "_order": 521,
+      "id": "source:3c61c55617de505c1b8fd590",
+      "value": {
+        "url": "https://learn.anchorage.com/08.31.26_USDPT_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Schedule II, page 5",
+        "excerpt": "Demand deposit accounts at FDIC-insured depository institutions, held directly",
+        "assertion": "Demand deposit category is disclosed without a fixed maximum contractual term."
+      }
+    },
+    {
+      "_order": 522,
+      "id": "source:681211267a0ab5b63fa3d212",
+      "value": {
+        "url": "https://learn.anchorage.com/08.31.26_USDPT_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Schedule II, page 5",
+        "excerpt": "Money market funds hold investments in cash, cash equivalents, and short-term debt securities.",
+        "assertion": "Both held fund-share CUSIPs have Maturity Date N/A; no finite share-claim maturity maximum is disclosed."
+      }
+    },
+    {
+      "_order": 2838,
+      "id": "source:a16c64eb8d5cb220aa69d97a",
+      "value": {
+        "url": "https://www.westernunion.com/global/en/digital-assets-stablecoin.html",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "What is USDPT?",
+        "excerpt": "USDPT is a US dollar stablecoin that is redeemable 1:1 for US dollars.",
+        "assertion": "Identifies USDPT issued by Anchorage Digital Bank on Solana and par USD redemption; gives no quantified redemption capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 376,
+      "id": "surface:b3d11da23447b4489474b783",
+      "value": "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule"
+    },
+    {
+      "_order": 1351,
+      "id": "surface:1b6eee63aee2e961889c49aa",
+      "value": "https://www.westernunion.com/global/en/digital-assets-stablecoin.html"
+    },
+    {
+      "_order": 1352,
+      "id": "surface:026c83a1ad17102408a70177",
+      "value": "https://www.anchorage.com/platform/usdpt-reserve-attestations-anchorage-digital"
+    },
+    {
+      "_order": 1353,
+      "id": "surface:7110a9823bfb0bdb3ac6dc3e",
+      "value": "https://developers.anchorage.com/docs/settlement-process"
+    },
+    {
+      "_order": 1354,
+      "id": "surface:07657c13d02da98ae4acd07c",
+      "value": "https://learn.anchorage.com/08.31.26_USDPT_Stablecoin_Attestation_Report%20(FINAL)%20signed_9.28.26.pdf"
+    },
+    {
+      "_order": 1355,
+      "id": "surface:287d680a220e5ec43788ec3d",
+      "value": "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm"
+    },
+    {
+      "_order": 1356,
+      "id": "surface:d8c7500817ef6c5e6b233074",
+      "value": "https://www.blackrock.com/cash/en-us/products/282772/fed-trust-%28institutional%29-fund"
+    },
+    {
+      "_order": 3560,
+      "id": "surface:b8f4b8b0395aa7541e37a76d",
+      "value": "https://www.anchorage.com/press-room/anchorage-digital-western-union-partner-launch-usdpt-federally-regulated-stablecoin-solana"
+    }
+  ]
+}

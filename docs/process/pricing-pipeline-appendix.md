@@ -1,6 +1,6 @@
 # Pricing Pipeline — Historical and Implementation Appendix
 
-> **Agent navigation** — Read the relevant heading: Active Price Coverage Health · Primary Consensus · Provider-Specific Normalization · Authoritative Overrides / Current Scope · Quarter-Hour Fallback Refresh · Fallback Enrichment / CoinGecko low-volume lane · Current Operator Limitations · Data Integrity Guardrails. Start with the [current methodology](../pricing-pipeline.md); source registries own membership, structured changelogs own chronology, and this appendix explains implementation boundaries.
+> **Agent navigation** — Read the relevant heading: Active Price Coverage Health · Primary Consensus · Provider-Specific Normalization · Authoritative Overrides / Current Scope · Quarter-Hour Fallback Refresh · Fallback Enrichment / CoinGecko low-volume lane · Current Operator Limitations · Data Integrity Guardrails. Start with the [current methodology](../pricing-pipeline.md); source registries own membership, structured changelogs own chronology, and this appendix explains implementation boundaries. Largest sections: [Provider-Specific Normalization](#provider-specific-normalization) ~26 KB · [Authoritative Overrides](#authoritative-overrides) ~45 KB · [Fallback Enrichment](#fallback-enrichment) ~26 KB.
 ## Active Price Coverage Health
 
 Mento closure classification and reopening grace require a recorded first-missing clock inside that same closure. Older compact rows without onset and pre-close gaps retain ordinary eligibility. Assessment clocks and observed-price recovery preserve the continuity proof. The public breadth gate still measures all missing prices.
@@ -443,7 +443,7 @@ The integrity policy spine is [ADR-28/R1](../architecture.md#adr-28), [ADR-29/R2
 - [Worker HTTP handling](../worker-infrastructure.md#http-request-handling) owns auth, security headers, request/retry policy and registry cache bypass; [Worker infrastructure](../worker-infrastructure.md) owns pruning. `fetchWithRetry` is not duplicated here.
 - [Depeg guardrails](../depeg-detection.md#edge-cases--guardrails) own dedupe, interval/direction/tracking windows, active-event continuity and atomic backfill.
 - [Yield engineering](../yield-intelligence.md#engineering-contract) owns schema/publication guards, transformed-cache refusal and exact Safety provenance; [PSI storage](../stability-index.md#cron--storage) and [DEWS data pipeline](../dews.md#data-pipeline) own dependency/generation admission.
-- [Blacklist storage](../runbooks/blacklist-sync.md#storage-semantics) and [mint/burn ingestion](../mint-burn-flows.md#shared-ingestion-pipeline-boundaries) own source/run-state contracts.
+- [Blacklist storage](./blacklist-sync-architecture.md#storage-semantics) and [mint/burn ingestion](../mint-burn-flows.md#shared-ingestion-pipeline-boundaries) own source/run-state contracts.
 - [Status data quality](../status-dashboard.md#data-quality-status) owns sentinel validation and health display, never renewal of producer clocks or healthy claims from failed reads.
 
 The Kava USDX authoritative quote uses a six-second candidate deadline across up to two ordered host families (four serial, body-consumed requests per family, up to eight total; each remains capped at 2.2 seconds). The shared live-override budget and oracle identity, expiry, and dispersion guards still apply.

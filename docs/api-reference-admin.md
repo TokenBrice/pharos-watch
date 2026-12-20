@@ -1,6 +1,6 @@
 # Pharos API Admin Reference
 
-> **Agent navigation** — Read [auth/idempotency](#admin-auth-and-idempotency) and [endpoint entry](#admin-endpoint-entry), then grep the exact route heading. Families: status/history · API keys · DEWS repair · digest/yield triggers · blacklist/RPC diagnostics · action log · Telegram broadcast.
+> **Agent navigation** — Read [auth/idempotency](#admin-auth-and-idempotency) and [endpoint entry](#admin-endpoint-entry), then jump from the generated route index at the top of [Admin Endpoints](#admin-endpoints) ~106 KB to the exact route heading. Families: status/history · API keys · DEWS repair · digest/yield triggers · blacklist/RPC diagnostics · action log · Telegram broadcast.
 
 This operator-only companion to [api-reference.md](./api-reference.md) is not published through `/docs/` or listed in `PUBLIC_DOCS`.
 
@@ -46,6 +46,35 @@ The `/admin/` UI now sends an `Idempotency-Key` automatically for supported manu
 ---
 
 ## Admin Endpoints
+
+Route index, generated from the endpoint registry; each admin route must keep a matching `###` heading:
+<!-- GENERATED-START: admin-route-index -->
+- [GET /api/admin-action-log](#get-apiadmin-action-log)
+- [POST /api/admin-telegram-broadcast](#post-apiadmin-telegram-broadcast)
+- [GET /api/api-keys](#get-apiapi-keys)
+- [POST /api/api-keys](#post-apiapi-keys)
+- [POST /api/api-keys/:id/deactivate](#post-apiapi-keysiddeactivate)
+- [POST /api/api-keys/:id/rotate](#post-apiapi-keysidrotate)
+- [POST /api/api-keys/:id/update](#post-apiapi-keysidupdate)
+- [GET /api/api-keys/audit-log](#get-apiapi-keysaudit-log)
+- [GET /api/api-keys/email-deliveries](#get-apiapi-keysemail-deliveries)
+- [POST /api/api-keys/email-deliveries](#post-apiapi-keysemail-deliveries)
+- [POST /api/api-keys/email-deliveries/revoke](#post-apiapi-keysemail-deliveriesrevoke)
+- [GET /api/api-keys/lifecycle-summary](#get-apiapi-keyslifecycle-summary)
+- [GET /api/backfill-dews](#get-apibackfill-dews) · [GET /api/backfill-dews?mode=backtest-metrics](#get-apibackfill-dewsmodebacktest-metrics) · [GET /api/backfill-dews?repair=refresh-current&dry-run=true](#get-apibackfill-dewsrepairrefresh-currentdry-runtrue) · [GET /api/backfill-dews?repair=prune-history&dry-run=true](#get-apibackfill-dewsrepairprune-historydry-runtrue)
+- [POST /api/backfill-dews?repair=refresh-current](#post-apibackfill-dewsrepairrefresh-current) · [POST /api/backfill-dews?repair=prune-history](#post-apibackfill-dewsrepairprune-history)
+- [GET /api/debug-sync-state](#get-apidebug-sync-state)
+- [POST /api/remediate-blacklist-amount-gaps](#post-apiremediate-blacklist-amount-gaps)
+- [GET /api/request-source-stats](#get-apirequest-source-stats)
+- [GET /api/reserve-attempt-history](#get-apireserve-attempt-history)
+- [POST /api/reset-blacklist-sync](#post-apireset-blacklist-sync)
+- [GET /api/rpc-provider-trial](#get-apirpc-provider-trial)
+- [GET /api/status](#get-apistatus)
+- [GET /api/status-cron-detail](#get-apistatus-cron-detail)
+- [GET /api/status-history](#get-apistatus-history)
+- [POST /api/trigger-digest](#post-apitrigger-digest)
+- [POST /api/trigger-yield-coverage-audit](#post-apitrigger-yield-coverage-audit)
+<!-- GENERATED-END: admin-route-index -->
 
 ### Admin endpoint entry
 
@@ -728,7 +757,7 @@ A transport timeout assigned less than the full eight-second request budget is a
 
 ### `POST /api/remediate-blacklist-amount-gaps`
 
-Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. Candidate selection excludes Tron before the row limit; explicit `chainId=tron` returns `400` without event reads/writes. Tron amounts use the separate [transfer-replay lane](./runbooks/blacklist-sync.md#event-and-coverage-rules). Amountless EVM freezes/releases require complete same-block transfers to reconcile exactly with balances bracketing that block, then replay before the target log. Success uses `historical_balance`; proof failures are terminal `event_time_unreconciled`, provider failures retry. Recovered zero cannot trigger EURC mirror suppression. Existing amounts and suppressed history are not blindly rewritten; automatic legacy `event_time_unproven` re-review belongs to scheduled repair, outside this route's gap-only selection.
+Admin-only bounded remediation endpoint for recoverable **EVM** blacklist rows. Candidate selection excludes Tron before the row limit; explicit `chainId=tron` returns `400` without event reads/writes. Tron amounts use the separate [transfer-replay lane](./process/blacklist-sync-architecture.md#event-and-coverage-rules). Amountless EVM freezes/releases require complete same-block transfers to reconcile exactly with balances bracketing that block, then replay before the target log. Success uses `historical_balance`; proof failures are terminal `event_time_unreconciled`, provider failures retry. Recovered zero cannot trigger EURC mirror suppression. Existing amounts and suppressed history are not blindly rewritten; automatic legacy `event_time_unproven` re-review belongs to scheduled repair, outside this route's gap-only selection.
 
 Event-amount remediation hydrates chain RPC endpoints and uses the existing historical-balance provider stack, with optional dRPC. Emitted destroy amounts retain Etherscan receipt evidence. Independent current-balance snapshots keep their own evidence rules.
 

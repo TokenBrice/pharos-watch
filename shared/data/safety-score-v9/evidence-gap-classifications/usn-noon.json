@@ -1,0 +1,421 @@
+{
+  "entries": [
+    {
+      "_order": 296,
+      "id": "uw-usn-noon-1d0dcf83f4438985",
+      "assetId": "usn-noon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:878aaf9408af28c9ce0d9622",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:3a92a7131a34c2399bef14e8",
+        "source:81ddc1a522be4ba95fe4a311"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:999d8664952fd6951b466ae3",
+        "surface:907d5d1259947230334d4ace",
+        "surface:a2bd06cab04bb3da4bf8acb6",
+        "surface:1d80f1e607d070433080a934",
+        "surface:18af3c60a114be61a5d11675"
+      ],
+      "rationale": "Noon names F-TAC, discloses a 126-day average and quarterly normal redemption, and says it receives detailed monthly reports. The public strategy assessment, legal terms and Accountable allocation do not disclose the maximum maturity of this fund claim or an exhaustive all-loans bound. Average maturity and PLMS liquidity are not that datum."
+    },
+    {
+      "_order": 297,
+      "id": "uw-usn-noon-b41518b68c665835",
+      "assetId": "usn-noon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fe16475caece8845570d092c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:10:27Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R66)",
+      "sourcesRefs": [
+        "source:aa8f8e6eb41fa111e775bc8e",
+        "source:703797d1778912b7a20c7bb8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:999d8664952fd6951b466ae3",
+        "surface:a2bd06cab04bb3da4bf8acb6",
+        "surface:1d80f1e607d070433080a934",
+        "surface:95d58074ae56c5cdd987a440",
+        "surface:b19d234bcbdb943aaecb10d0",
+        "surface:bcc5a753eb551841e4e23e79",
+        "surface:7304eac0008ba0895f8ac5c6"
+      ],
+      "rationale": "These slices are Dinari USD+ and tokenized JAAA shares, not direct dated bonds. Public product, allocation, legal and underlying fund disclosures provide redemption windows, holdings and average duration but no hard terminal maturity for these exact token claims. Underlying bond maxima cannot be substituted for share-claim maturity."
+    },
+    {
+      "_order": 1278,
+      "id": "campaign-lane46-usn-noon-cost",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usn-noon:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane46Midas)",
+      "sourcesRefs": [
+        "source:6bc211c20b58226a0183ecf6",
+        "source:d3cb0dbd16c68b7edad3d0d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cea94cbdbe9f15ad2d8a539c",
+        "surface:1d80f1e607d070433080a934"
+      ],
+      "rationale": "Zero current protocol fees are disclosed, but the cost factor requires all-in same-notional cost. Binding terms allow applicable swap fees and fee changes; gas is excluded by the operational page. No numerical total-cost ceiling is evidenced. Preserve undisclosedReviewedFee rather than converting the protocol fee into a zero all-in cost."
+    },
+    {
+      "_order": 1279,
+      "id": "campaign-lane46-usn-noon-settlement",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usn-noon:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane46Midas)",
+      "sourcesRefs": [
+        "source:78688fc136cf8f643a2db3b8",
+        "source:355bcfd6fbca0f0d9cc47d0b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cea94cbdbe9f15ad2d8a539c",
+        "surface:1d80f1e607d070433080a934",
+        "surface:abbf5caed4cf6bc46021dbaa"
+      ],
+      "rationale": "The operational page states T+0 and the liquidity page describes T+5, while governing terms promise five-business-day processing and retain extraordinary delay, suspension and discretionary gating. These sources do not establish a binding calendar-second maximum to completed same-notional payout including exceptions. Retain bounded terms and classify the missing completion bound C; do not insert 86400 or 604800 seconds."
+    },
+    {
+      "_order": 1917,
+      "id": "rs235-v9g-5fa568e925068402",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usn-noon:890f3895a2be0a0c0a88",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usn-noon:890f3895a2be0a0c0a88"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "The Ethereum deployment deploys native USN through MinterHandlerV2/Redeemer with two published timelocks (Upgrade Timelock 0xE5e412C212B4FBbF550A94e7BD5e83dB0B315A7F, Generic Timelock 0x36857EF0B10A61A68d58C29eE256990fa9699722) and a shared BridgeRateLimiter, but Noon publishes no owner, threshold, signer set, guard/module, delay value, limiter ownership chain or key-custody provenance for any of them, and no deployment-scoped incident register or incident-notification commitment. Its security page asserts only generic multi-party quorum and published time-delays. The deployment-scoped control identity beyond the address roster is issuer-undisclosed; on-chain reads (pinned blocks) supply the address-bound topology, not the missing semantic and custody facts."
+    },
+    {
+      "_order": 1920,
+      "id": "rs235-v9g-df02cacf6bed70b6",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:495ea8d04755a8869b7b12f8",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "Noon publishes the bridge mechanism classes (USN burn-mint on all chains, sUSN lock-mint out of Ethereum plus cross-satellite burn-mint) and the LayerZero OFT 3-of-3 DVN names, but no economic-control inventory for the Hyperlane stack: no per-route peer/mailbox/ISM identity, validator set or quorum, executor/relayer policy, per-lane rate limit, mint cap, limiter authority, or deployment incident disposition is published for any route. The supported-chains page is an image and the deprecated Sophon/TAC deployments carry no route disposition. Control can therefore be bounded from on-chain topology but the issuer-side economic semantics and responsibility allocation the review requires remain undisclosed, not absent."
+    },
+    {
+      "_order": 1921,
+      "id": "rs235-v9g-ebc5d41c3a7e11cb",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "Across the five USN deployments (Ethereum native, zkSync/Sophon/Starknet Hyperlane representations, TAC) the reviewed inventory knows the token, timelock and operations addresses, but the issuer discloses no per-deployment control ownership, signer composition, key custody, cap authority, rate-limit authority, economic-loss allocation or deployment materiality, and no incident register. The supported-chains list is a rendered image; the Sophon and TAC entries are in a deprecated-chains disclosure with no route disposition. The asset-level inventory therefore remains bounded on issuer-side semantics; nothing published would let a reviewer certify the reconciliation, incident, cap or materiality datum."
+    },
+    {
+      "_order": 2176,
+      "id": "night-20261123-usn-btc-arb-liquidity",
+      "assetId": "usn-noon",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4df707dabef7b2af1744bf53",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:5ddf45db510176884b05bc56",
+        "source:d188fd8f480f022ccd4e5204",
+        "source:1a9890bec4789f701aae5fdd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2bd06cab04bb3da4bf8acb6",
+        "surface:1e431a98e09dbbb7575e93ce",
+        "surface:abbf5caed4cf6bc46021dbaa",
+        "surface:1d80f1e607d070433080a934"
+      ],
+      "rationale": "The required datum is a maximum whole-position cash-realization interval for Noon's Funding Rate Arb (BTC) slice (accountable:noon:deployment:funding-rate-arb-btc; $0.67 at Accountable ts 1795471264384). Noon's strategy documentation identifies BTC spot plus matched Binance COIN-M perpetual shorts under Ceffu MirrorX custody and cites historical venue volume, while Noon's Liquidity page describes an aggregate T+5 redemption waterfall backed by unpublished PLMS agreements; neither surface discloses a contractual per-slice maximum unwind or settlement horizon for the BTC funding-rate-arbitrage position."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 348,
+      "id": "source:3a92a7131a34c2399bef14e8",
+      "value": {
+        "url": "https://docs.noon.capital/llms-full.txt",
+        "observedAt": "2026-10-03T23:02:55Z",
+        "datumAsOf": null,
+        "location": "Private Credit, fund duration disclosure",
+        "excerpt": "The average maturity runs around 126 days, which keeps the book short and continuously re-underwritten.",
+        "assertion": "Publishes average maturity, not a maximum term for Noon's F-TAC claim or every underlying loan."
+      }
+    },
+    {
+      "_order": 349,
+      "id": "source:81ddc1a522be4ba95fe4a311",
+      "value": {
+        "url": "https://forum.noon.capital/t/risk-assessment-f-tac-private-credit/52",
+        "observedAt": "2026-10-03T23:09:34Z",
+        "datumAsOf": "2025-06-25",
+        "location": "Post 3, issuer response",
+        "excerpt": "We receive and review this on a monthly basis.",
+        "assertion": "Issuer receives detailed private fund reports; public assessment supplies no hard maximum maturity."
+      }
+    },
+    {
+      "_order": 350,
+      "id": "source:aa8f8e6eb41fa111e775bc8e",
+      "value": {
+        "url": "https://docs.dinari.com/docs/what-is-usd.md",
+        "observedAt": "2026-10-03T23:05:24Z",
+        "datumAsOf": null,
+        "location": "USD+ description and redemption",
+        "excerpt": "Redemptions settle in 0–3 days depending on size.",
+        "assertion": "Redeemability and short-term Treasury backing are disclosed; no terminal maturity of the USD+ claim is stated."
+      }
+    },
+    {
+      "_order": 351,
+      "id": "source:703797d1778912b7a20c7bb8",
+      "value": {
+        "url": "https://www.janushenderson.com/en-us/advisor/product/jaaa-aaa-clo-etf/",
+        "observedAt": "2026-10-03T23:09:41Z",
+        "datumAsOf": "2026-10-01",
+        "location": "Portfolio characteristics",
+        "excerpt": "Weighted Average Maturity",
+        "assertion": "Underlying ETF publishes weighted average and holdings; this is not the maturity maximum of Noon's Dinari tokenized ETF share claim."
+      }
+    },
+    {
+      "_order": 1412,
+      "id": "source:6bc211c20b58226a0183ecf6",
+      "value": {
+        "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/mint-and-redeem.md",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": null,
+        "location": "Redeem: Fees",
+        "excerpt": "Fees: 0 (other than Ethereum gas fees)",
+        "assertion": "The operational page publishes zero protocol fees, not a maximum for all-in transaction costs."
+      }
+    },
+    {
+      "_order": 1413,
+      "id": "source:d3cb0dbd16c68b7edad3d0d5",
+      "value": {
+        "url": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-usn-terms-of-service.md",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Sections 2, 6 and 7",
+        "excerpt": "less any applicable fees (including applicable swap fees)",
+        "assertion": "Binding terms retain applicable swap fees and permit published fee increases; a complete all-in same-notional cost ceiling is not provided."
+      }
+    },
+    {
+      "_order": 1414,
+      "id": "source:78688fc136cf8f643a2db3b8",
+      "value": {
+        "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/mint-and-redeem.md",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": null,
+        "location": "Redeem: Settlement time / SLA",
+        "excerpt": "Settlement time / SLA for a redeem to complete: T+0 (within 24hrs)",
+        "assertion": "The operational target is scoped to the permissioned institutional route and does not override governing gates."
+      }
+    },
+    {
+      "_order": 1415,
+      "id": "source:355bcfd6fbca0f0d9cc47d0b",
+      "value": {
+        "url": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-usn-terms-of-service.md",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Section 6 Redemption and Section 29 Redemption Gating",
+        "excerpt": "Standard redemption requests shall be processed within five (5) Business Days.",
+        "assertion": "Processing differs from guaranteed final payout. Extraordinary delay, suspension and discretionary gating have no unconditional maximum duration."
+      }
+    },
+    {
+      "_order": 3104,
+      "id": "source:5ddf45db510176884b05bc56",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/noon",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-23T22:01:04Z",
+        "location": "Accountable Noon dashboard payload (ts 1795471264384), data.reserves.deployment",
+        "excerpt": "\"Funding Rate Arb (BTC)\": 0.6697383127 (reserves_split Ceffu: 1.24)",
+        "assertion": "The live Accountable payload reports $0.67 in Funding Rate Arb (BTC) without disclosing hedge notional, margin terms, or a realization-time bound."
+      }
+    },
+    {
+      "_order": 3105,
+      "id": "source:d188fd8f480f022ccd4e5204",
+      "value": {
+        "url": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps.md",
+        "observedAt": "2026-11-24T00:00:37Z",
+        "datumAsOf": "2026-08-19",
+        "location": "Noon Funding Rate Arbitrage (Perps), $BTC / $ETH (on Binance)",
+        "excerpt": "The strategy holds BTC or ETH spot and shorts equivalent exposure through the corresponding COIN-M perpetual on Binance... Assets remain under institutional custody with Ceffu, whose MirrorX solution mirrors balances to Binance for trading.",
+        "assertion": "Noon's strategy documentation cites historical spot/perpetual volume and Ceffu MirrorX custody but publishes no contractual maximum time to unwind the whole BTC funding-rate-arbitrage position into cash."
+      }
+    },
+    {
+      "_order": 3106,
+      "id": "source:1a9890bec4789f701aae5fdd",
+      "value": {
+        "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/liquidity.md",
+        "observedAt": "2026-11-24T00:00:37Z",
+        "datumAsOf": null,
+        "location": "Noon Liquidity documentation, The redemption waterfall & PLMS",
+        "excerpt": "Noon's PLMS is a series of legal agreements with a variety of counterparties which allow Noon to ensure that it meets its guarantee to allow 100% of TVL to be redeemed within T+5... If required, Noon can provide an attestation from our private credit partner.",
+        "assertion": "Noon's aggregate T+5 redemption waterfall relies on unpublished PLMS agreements and publishes no per-slice maximum realization deadline for the Ceffu/Binance BTC funding-rate-arbitrage position."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 857,
+      "id": "surface:999d8664952fd6951b466ae3",
+      "value": "https://docs.noon.capital/llms-full.txt"
+    },
+    {
+      "_order": 858,
+      "id": "surface:907d5d1259947230334d4ace",
+      "value": "https://forum.noon.capital/t/risk-assessment-f-tac-private-credit/52"
+    },
+    {
+      "_order": 859,
+      "id": "surface:a2bd06cab04bb3da4bf8acb6",
+      "value": "https://cache.accountable.capital/dashboard/noon"
+    },
+    {
+      "_order": 861,
+      "id": "surface:18af3c60a114be61a5d11675",
+      "value": "https://www.fasanara.com/"
+    },
+    {
+      "_order": 862,
+      "id": "surface:95d58074ae56c5cdd987a440",
+      "value": "https://docs.dinari.com/llms.txt"
+    },
+    {
+      "_order": 863,
+      "id": "surface:b19d234bcbdb943aaecb10d0",
+      "value": "https://docs.dinari.com/docs/what-is-usd.md"
+    },
+    {
+      "_order": 865,
+      "id": "surface:7304eac0008ba0895f8ac5c6",
+      "value": "https://www.janushenderson.com/en-us/advisor/product/jaaa-aaa-clo-etf/"
+    },
+    {
+      "_order": 3744,
+      "id": "surface:1e431a98e09dbbb7575e93ce",
+      "value": "https://docs.noon.capital/3.-the-yield-engine/yield-strategies/funding-rate-arbitrage-perps.md"
+    }
+  ]
+}

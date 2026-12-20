@@ -1,0 +1,298 @@
+{
+  "entries": [
+    {
+      "_order": 496,
+      "id": "uw-sxsrlusd-sentora-bc99b6508c2435b8",
+      "assetId": "sxsrlusd-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:42248b0d7ad988f4726ea297",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:676767ccba749766bc91bca8",
+        "source:0d1ffdab944055969921ede2",
+        "source:e1df12e8e7bdac53f17404d6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b1433e516c86ab5b4ddbf42",
+        "surface:0e3cb4d87518436c664a1d80",
+        "surface:fcea4c3865eed3a0f0d3ff3e",
+        "surface:0cd3151a3ebaac6e6b5d7c64",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:02104660b92fdb0837bc2da7"
+      ],
+      "rationale": "The deployed RLUSD slice has no published cash-realization horizon. Morpho's terms give lenders a withdrawal right subject to the market's on-chain liquidity, and Vault V2 documents a liquidity adapter plus an in-kind forceDeallocate exit that shifts the holder's exposure to the underlying positions rather than paying cash. Sentora's RLUSD market prospectus likewise describes the liquidity adapter as the first source of withdrawal funds without any calendar maximum. No whole-slice realization bound (immediate, one-day, seven-day, or longer) is stated; an in-kind exit is not a cash horizon."
+    },
+    {
+      "_order": 1048,
+      "id": "uw-sxsrlusd-sentora-4bef616ea9108d95",
+      "assetId": "sxsrlusd-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:sxsrlusd-sentora:c1182c3279eb7bdb3d46",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:d797b86e9ab32babe55334f0",
+        "source:195f88d32332883daed26aae",
+        "source:b505ab7cf2a23837e91b9adf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:1b5023ac03bb38d1807aa677",
+        "surface:3b1433e516c86ab5b4ddbf42",
+        "surface:fcea4c3865eed3a0f0d3ff3e",
+        "surface:3c95f0d5bc98cb46821e3769",
+        "surface:0e3cb4d87518436c664a1d80",
+        "surface:6ebd4ff78d42d8cef4597952",
+        "surface:646d092aa6390446d5809cd5",
+        "surface:4e19628a2e416a1b3cfdb929",
+        "surface:032560da8387da4e88745ed6"
+      ],
+      "rationale": "For the exact Sky-governed owner execution chain and curator Safe 0xff070333654aae76a0a77465e4f0fd101c57c03f, Sentora’s full risk report/docs, Sky governance/delegate surfaces and exact contract/vault evidence do not name operational key custody, independent beneficial signing humans or transaction approval policy. Risk-committee and delegated-voting descriptions do not prove independent humans or MPC/HSM safeguards. Searches of issuer/provider and exact-address disclosures found no controller-bound attestation."
+    },
+    {
+      "_order": 1049,
+      "id": "uw-sxsrlusd-sentora-385c2cbcb3bfb954",
+      "assetId": "sxsrlusd-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:sxsrlusd-sentora:d9979bccf3f3efb45fae",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:d797b86e9ab32babe55334f0",
+        "source:195f88d32332883daed26aae",
+        "source:b505ab7cf2a23837e91b9adf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:1b5023ac03bb38d1807aa677",
+        "surface:3b1433e516c86ab5b4ddbf42",
+        "surface:fcea4c3865eed3a0f0d3ff3e",
+        "surface:3c95f0d5bc98cb46821e3769",
+        "surface:0e3cb4d87518436c664a1d80",
+        "surface:6ebd4ff78d42d8cef4597952",
+        "surface:646d092aa6390446d5809cd5",
+        "surface:4e19628a2e416a1b3cfdb929",
+        "surface:032560da8387da4e88745ed6"
+      ],
+      "rationale": "For the exact Sky-governed owner execution chain and curator Safe 0xff070333654aae76a0a77465e4f0fd101c57c03f, Sentora’s full risk report/docs, Sky governance/delegate surfaces and exact contract/vault evidence do not name operational key custody, independent beneficial signing humans or transaction approval policy. Risk-committee and delegated-voting descriptions do not prove independent humans or MPC/HSM safeguards. Searches of issuer/provider and exact-address disclosures found no controller-bound attestation."
+    },
+    {
+      "_order": 1568,
+      "id": "rs-094-sxsrlusd-sentora-encumbrance-allocation-20261029",
+      "assetId": "sxsrlusd-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:encumbranceAndAllocation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:encumbranceAndAllocation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:269b34b2db5f8598d115efbf",
+        "source:ceadd7bf1d848dd31e7ce34c",
+        "source:33c76a0ff1e1d4c16a386cd6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3b1433e516c86ab5b4ddbf42",
+        "surface:0e3cb4d87518436c664a1d80",
+        "surface:fcea4c3865eed3a0f0d3ff3e",
+        "surface:0cd3151a3ebaac6e6b5d7c64",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:02104660b92fdb0837bc2da7"
+      ],
+      "rationale": "The curator and protocol document the allocation mechanics (Vault V2 adapters, absolute/relative caps, role separation, timelocks, in-kind redemption) but publish no exact-holder enforceable allocation or encumbrance rights, no lien or pledge terms over the deployed RLUSD, and no competing-creditor or insolvency priority for vault holders. Sentora's own RLUSD market prospectus disclaims asset management, discretion and custody, and the Morpho terms give lenders only a liquidity-conditional withdrawal claim. The legal allocation/encumbrance boundary is issuer-unpublished."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1095,
+      "id": "source:d797b86e9ab32babe55334f0",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-05T12:40:33Z",
+        "datumAsOf": null,
+        "location": "June 2026 terms, 3.5 / 8.2 and Appendix B-1",
+        "excerpt": "Sentora does not have access to your private keys, cannot sign transactions on your behalf",
+        "assertion": "User-wallet non-custody language is not privileged-controller custody evidence for the identified curator Safe or Sky governance execution chain."
+      }
+    },
+    {
+      "_order": 1096,
+      "id": "source:195f88d32332883daed26aae",
+      "value": {
+        "url": "https://framerusercontent.com/assets/08xLa1aeFGVivwQpVj2ZG2ToEQ.pdf",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Section 2 governance layer",
+        "excerpt": "This framework is overseen by the Risk Committee, ensuring that any changes to exposure, capital deployment, or controls follow a governed and disciplined path.",
+        "assertion": "Names general risk governance, not custody or beneficial humans for the exact RLUSD curator Safe."
+      }
+    },
+    {
+      "_order": 1097,
+      "id": "source:b505ab7cf2a23837e91b9adf",
+      "value": {
+        "url": "https://developers.skyeco.com/protocol/governance/ovreview/",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Governance Components",
+        "excerpt": "The Governance Module has 3 core components consisting of the `Chief`, `Pause` and `Spell` contracts.",
+        "assertion": "Describes on-chain governance execution, not key custody/human independence of voting and execution participants."
+      }
+    },
+    {
+      "_order": 2235,
+      "id": "source:269b34b2db5f8598d115efbf",
+      "value": {
+        "url": "https://drive.google.com/file/d/1wxWqda5GuYsSDGDTFXNXE0Th0-YmoyVQ/view",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "FAQ — Important Notice (Sentora Morpho RLUSD Market prospectus, linked from the Sentora Vault Specifications docs page)",
+        "excerpt": "Sentora is not a financial institution, investment adviser, asset manager, broker-dealer, or custodian. Sentora does not manage assets, exercise discretion, or hold or control user funds.",
+        "assertion": "The curator disclaims asset management, discretion and custody while documenting on-chain Owner/Curator/Allocator/Sentinel Safes and timelocks; it publishes no beneficial-holder allocation, encumbrance, lien or competing-creditor priority terms."
+      }
+    },
+    {
+      "_order": 2236,
+      "id": "source:ceadd7bf1d848dd31e7ce34c",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Core Concepts — 3. Advanced Liquidity Curation / In-Kind Redemptions",
+        "excerpt": "In-kind redemption in Morpho Vault V2 transfers a user’s position from the vault itself to one of its underlying adapters. It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "The protocol documents mechanical allocation and in-kind transfer of exposure only; it states no enforceable holder allocation, encumbrance, or competing-creditor protection."
+      }
+    },
+    {
+      "_order": 2237,
+      "id": "source:33c76a0ff1e1d4c16a386cd6",
+      "value": {
+        "url": "https://morpho.org/terms-of-use/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-11",
+        "location": "§1 Definitions — Lender",
+        "excerpt": "Supplied assets, together with accrued interest, are withdrawable, subject to the liquidity conditions applicable to that Market.",
+        "assertion": "The contractual lender claim is a liquidity-conditional withdrawal right, not an allocated or encumbered claim on identified collateral with stated priority."
+      }
+    },
+    {
+      "_order": 2238,
+      "id": "source:676767ccba749766bc91bca8",
+      "value": {
+        "url": "https://morpho.org/terms-of-use/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-11",
+        "location": "§1 Definitions — Lender",
+        "excerpt": "Supplied assets, together with accrued interest, are withdrawable, subject to the liquidity conditions applicable to that Market.",
+        "assertion": "Withdrawal is conditioned on the market's liquidity with no stated maximum realization time."
+      }
+    },
+    {
+      "_order": 2239,
+      "id": "source:0d1ffdab944055969921ede2",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Core Concepts — 3. Advanced Liquidity Curation",
+        "excerpt": "If idle assets are insufficient to cover a withdrawal, the vault will automatically pull assets from this market.",
+        "assertion": "The documented liquidity path is the idle pool plus a liquidity adapter, and the last-resort exit is in-kind forceDeallocate; no cash-realization calendar is published."
+      }
+    },
+    {
+      "_order": 2240,
+      "id": "source:e1df12e8e7bdac53f17404d6",
+      "value": {
+        "url": "https://drive.google.com/file/d/1wxWqda5GuYsSDGDTFXNXE0Th0-YmoyVQ/view",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": null,
+        "location": "Liquidity Curation — Caps, Queues, and the Liquidity Adapter (Sentora Morpho RLUSD Market prospectus)",
+        "excerpt": "It is the first source of funds for user withdrawals if the vault's idle assets are insufficient.",
+        "assertion": "The curator's RLUSD market documentation names the liquidity adapter as the first withdrawal source and publishes no whole-position cash realization bound, queue maximum, or settlement window."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2623,
+      "id": "surface:1b5023ac03bb38d1807aa677",
+      "value": "https://sentora.com/research/articles/how-human-coordination-failures-are-creating-defi-s-next-systemic-crisis"
+    },
+    {
+      "_order": 2624,
+      "id": "surface:3b1433e516c86ab5b4ddbf42",
+      "value": "https://resources.vaults.sentora.com/llms.txt"
+    },
+    {
+      "_order": 2625,
+      "id": "surface:fcea4c3865eed3a0f0d3ff3e",
+      "value": "https://resources.vaults.sentora.com/vault-details-and-risk-reports/vault-risk-reports.md"
+    },
+    {
+      "_order": 2626,
+      "id": "surface:3c95f0d5bc98cb46821e3769",
+      "value": "https://framerusercontent.com/assets/08xLa1aeFGVivwQpVj2ZG2ToEQ.pdf"
+    },
+    {
+      "_order": 2627,
+      "id": "surface:0e3cb4d87518436c664a1d80",
+      "value": "https://resources.vaults.sentora.com/vault-details-and-risk-reports/vault-specifications-strategy-deposit-flow-and-risk-profile.md"
+    },
+    {
+      "_order": 2628,
+      "id": "surface:6ebd4ff78d42d8cef4597952",
+      "value": "https://developers.skyeco.com/protocol/governance/ovreview/"
+    },
+    {
+      "_order": 2629,
+      "id": "surface:646d092aa6390446d5809cd5",
+      "value": "https://vote.sky.money/delegates"
+    },
+    {
+      "_order": 2630,
+      "id": "surface:4e19628a2e416a1b3cfdb929",
+      "value": "https://app.morpho.org/ethereum/vault/0xfc8c624b6080a0a780583799f2a862de936f6e22"
+    },
+    {
+      "_order": 2631,
+      "id": "surface:032560da8387da4e88745ed6",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x929d9a1435662357f54adcf64dcee4d6b867a6f9"
+    },
+    {
+      "_order": 3225,
+      "id": "surface:0cd3151a3ebaac6e6b5d7c64",
+      "value": "https://drive.google.com/file/d/1wxWqda5GuYsSDGDTFXNXE0Th0-YmoyVQ/view"
+    }
+  ]
+}

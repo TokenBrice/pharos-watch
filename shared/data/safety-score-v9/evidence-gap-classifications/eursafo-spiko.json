@@ -1,0 +1,379 @@
+{
+  "entries": [
+    {
+      "_order": 48,
+      "id": "uw-eursafo-spiko-6c5125f8534cfa24",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:602e299779e194c1e9d4c440",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R12)",
+      "sourcesRefs": [
+        "source:750fb77c351e6e0c18871d88",
+        "source:390d8166a0f003e3b9a1d82b",
+        "source:405cdc415900cc947acbc960"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:231ecc83d423efe034a05ee8",
+        "surface:bd2c842daefe6790d628462f",
+        "surface:266c2934a67914266cc7835e",
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:60009c22602246967d0ecb6e",
+        "surface:a785d4b04106cea5b9d62c68",
+        "surface:54b03a3013714e08b67ebf73",
+        "surface:75b4c2838905966b65d88418",
+        "surface:a514114eb541f5d2c83d82fc",
+        "surface:df58878cfb40c64e44467750",
+        "surface:a024f6104027ca9a06020aee",
+        "surface:eaa8e6c4786f5dee286bd0e6"
+      ],
+      "rationale": "No binding maturityDaysMax for the entire EURSAFO/GBPSAFO fund-share claim is published. The KIDs give a 99-year product term and the Articles permit extension. The one-month rule limits only unhedged exposure; the mandate admits perpetual bonds/equities and hedged longer-duration instruments. Overnight yield and ordinary D+1 redemption are not instrument maturity. Public signed holdings do not supply a share-level maximum; no numeric maximum is extrapolated."
+    },
+    {
+      "_order": 1118,
+      "id": "campaign-Lane07Spiko-V9G-dc68ee940acce7f3",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:148d2f0cbea30fec3c6a",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:3b761afc5aaf6d7ca23d9d15",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1119,
+      "id": "campaign-Lane07Spiko-V9G-49573f9864c89f13",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:23f59e32ff8cac44ebdd",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:b2d44a4c12869fea9538b84e",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1120,
+      "id": "campaign-Lane07Spiko-V9G-32a9d3c80e8d5cb0",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:4f0426e0c5e6dc96f1e1",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:2ebc7f421bb4a53d32af5a41",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1121,
+      "id": "campaign-Lane07Spiko-V9G-5a53d1e126c1d6c5",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:5619f8f8080628d3f984",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:03538707b08b69570b87be49",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1122,
+      "id": "campaign-Lane07Spiko-V9G-9ce25d6efe3dea6d",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:6ad5c92562358f0198cd",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:7e35d31e7f0c63d0046fc9b8",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1123,
+      "id": "campaign-Lane07Spiko-V9G-e98c82532d893a9f",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:c43a57a163bb1e96cf57",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:f16414f5dbbdd0ad8f6bb815",
+        "source:5481c3d5855ae2f806934567",
+        "source:edc2afc3c21e233528ca7e6d"
+      ]
+    },
+    {
+      "_order": 1124,
+      "id": "campaign-Lane07Spiko-V9G-052f149d887f3001",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:feb3ca9aff13b0629ba4",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:d55c5bff02a2bb278775a1b1",
+        "source:4423525809f7c95a850e6f9d"
+      ]
+    },
+    {
+      "_order": 1125,
+      "id": "campaign-Lane07Spiko-V9G-062d2df5193107e4",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:eursafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:41Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane07Spiko)",
+      "sourcesRefs": [
+        "source:07e4eb36f9b134602de49a80",
+        "source:f7d45c2ec7aca293bec4f606"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3"
+      ],
+      "rationale": "Reviewed exact EURSAFO/SAFO fund and withdrawal terms disclose conditional ordinary D+1 business-day settlement and EURSAFO-only instant eligibility, not an unconditional same-notional final-recipient settlement bound. Existing bounded-terms-gap config is preserved; no T+0/T+1 elapsed-second SLA is invented."
+    },
+    {
+      "_order": 1925,
+      "id": "rs2-038-eursafo-daily-operator-backend-20261030",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:eursafo-spiko:154e8e3823fb57a68590",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:eursafo-spiko:154e8e3823fb57a68590"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-038 research sprint 2026-10-30 (control-identity)",
+      "sourcesRefs": [
+        "source:00710c4b1abb1b29e19bdf1a",
+        "source:ea2fdf614515be4fa61c1702",
+        "source:dfa1c2d9a2eb549f26df58ca",
+        "source:6142ff6adbd697c8afb72a2a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:abbda429e644fd61b5adcfb1",
+        "surface:4f7195c7a18476918563f1e4",
+        "surface:9288363671b0911943a4c40c",
+        "surface:b6941ad2693f7706eb8aa7a5"
+      ],
+      "rationale": "Re-opened 2026-10-30 against the issuer's current technical surfaces. The control names a role, not an address: the 2025-05-04 architecture post defines the daily-operator only as 'an in-house relayer responsible for minting tokens to investor addresses and handling redemptions'; the 2025-10-24 infrastructure post says relayer transactions are signed with 'a managed wallet from Dfns'; the 2026-07-10 Solana post describes per-capability Squads authorities with threshold 1 for the operational squads and states 'Signing itself is delegated to DFNS'. None of them publishes the current signing addresses the backend covers on each non-Ethereum deployment, the human or organisational principals behind them, or the configured Dfns wallet policy (approval quorum, address whitelist, velocity limits) that binds the exact key. The official Addresses page publishes token, Permission Manager, Redemption Manager and Minter contract addresses only, and the audits page adds no key-management attestation. Provider MPC capability plus an on-chain role census is not a controller binding, so the control keeps a null chain/address and its authority-semantics question is recorded as issuer non-disclosure rather than unread public data."
+    },
+    {
+      "_order": 1926,
+      "id": "rs2-038-eursafo-deployment-controls-20261030",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-038 research sprint 2026-10-30 (control-identity)",
+      "sourcesRefs": [
+        "source:00710c4b1abb1b29e19bdf1a",
+        "source:ea2fdf614515be4fa61c1702",
+        "source:dfa1c2d9a2eb549f26df58ca",
+        "source:6142ff6adbd697c8afb72a2a",
+        "source:8873a6c55d184bfdaa668676"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fe38ed3633a79a00d3662529",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:abbda429e644fd61b5adcfb1",
+        "surface:4f7195c7a18476918563f1e4",
+        "surface:9288363671b0911943a4c40c",
+        "surface:b6941ad2693f7706eb8aa7a5"
+      ],
+      "rationale": "Companion of the control-level review for the same unattributed backend. The component's residual is not the backend alone: the sibling control control:mint-meta:eursafo-spiko:c43a57a163bb1e96cf57:executionScope remains an open execution-scope question that this entry does not classify, so this review attributes only the daily-operator backend and does not claim the component is known. That backend still lacks an identified current signing-address set, its principals and a Dfns wallet-policy binding. The issuer's address registry stops at contract addresses, the audits page adds no key-management attestation, and the technical posts describe the role and the provider without binding either to a key. Resolving the component therefore needs operator, principal and signing-policy disclosure rather than another on-chain address lookup; this entry records that residual as issuer non-disclosure."
+    },
+    {
+      "_order": 2015,
+      "id": "xnd-20261106-eursafo-spiko-capacity",
+      "assetId": "eursafo-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eursafo-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:8474fad8b18585c081dd72a3",
+        "source:69ae806c2fc3763b67d2f33b",
+        "source:ba4d2df8113fe23290553f20",
+        "source:e06c4d893d3017f611c06d3d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b8cf5bfa4d7d9023dd62974c",
+        "surface:a2bf59c431bf0e7c32cfa765",
+        "surface:a3f535818bd155b9eb6f1f48",
+        "surface:81eb80f3da6d7d0638f99a0b"
+      ],
+      "rationale": "Spiko documents eurSAFO bank withdrawal and states \"Instant transfers are supported for amounts up to €500,000 per day\". This investor/share-class allowance depends on remaining allowance and destination-bank support, while the governing terms qualify instant timing; no issuer-wide funded executable capacity is quantified."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2621,
+      "id": "source:00710c4b1abb1b29e19bdf1a",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-smart-contracts/",
+        "observedAt": "2026-10-30T10:48:00Z",
+        "datumAsOf": "2025-05-04",
+        "location": "Managing Permissions",
+        "excerpt": "The daily-operator is an in-house relayer responsible for minting tokens to investor addresses and handling redemptions.",
+        "assertion": "Issuer names the daily-operator as an in-house relayer and gives no address, principal or custody detail for the role."
+      }
+    },
+    {
+      "_order": 2622,
+      "id": "source:ea2fdf614515be4fa61c1702",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-blockchain-infrastructure/",
+        "observedAt": "2026-10-30T10:51:00Z",
+        "datumAsOf": "2025-10-24",
+        "location": "Transaction Execution and Relaying — Transaction Signing",
+        "excerpt": "Transaction Signing: Secures transaction signing using a managed wallet from Dfns",
+        "assertion": "Relayer signing uses a Dfns managed wallet; the wallet identity, its configured policy and the operators behind it are not published."
+      }
+    },
+    {
+      "_order": 2623,
+      "id": "source:dfa1c2d9a2eb549f26df58ca",
+      "value": {
+        "url": "https://tech.spiko.io/posts/solana-integration/",
+        "observedAt": "2026-10-30T10:49:00Z",
+        "datumAsOf": "2026-07-10",
+        "location": "Role Management; Token-2022; Operations — Relaying and Squads",
+        "excerpt": "Each is an independent key (in practice a separate Squads multisig), so compromising one never escalates into the others. ... Signing itself is delegated to DFNS.",
+        "assertion": "Issuer describes per-capability Squads authorities and Dfns signing, but publishes no per-deployment operator address set, no member identities and no Dfns wallet-policy binding for the backend role."
+      }
+    },
+    {
+      "_order": 2624,
+      "id": "source:6142ff6adbd697c8afb72a2a",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/tokenization/addresses",
+        "observedAt": "2026-10-30T10:53:00Z",
+        "datumAsOf": null,
+        "location": "EVM contracts; Starknet contracts; Stellar contracts; Solana contracts",
+        "excerpt": "Spiko Euro (eurSAFO) ... Permission Manager ... Redemption Manager ... Minter — per-chain contract address tables for EVM, Starknet, Stellar and Solana.",
+        "assertion": "The official address registry enumerates contract addresses per chain only; no privileged-key, operator or wallet address and no signing policy is listed."
+      }
+    },
+    {
+      "_order": 2625,
+      "id": "source:8873a6c55d184bfdaa668676",
+      "value": {
+        "url": "https://docs.spiko.io/documentation/tokenization/audits",
+        "observedAt": "2026-10-30T10:53:30Z",
+        "datumAsOf": null,
+        "location": "Security Audits",
+        "excerpt": "Adevar Labs | June 2026 | Solana Minter Contract & Setup ; Formind | July 2026 | Full Spiko Platform",
+        "assertion": "The audit register lists scope and reports but states no key-management or signing-policy attestation for the deployed controllers."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

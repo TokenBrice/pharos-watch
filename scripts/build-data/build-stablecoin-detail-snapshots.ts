@@ -42,10 +42,10 @@ import {
   resolveApiPathUrl,
   resolveGeneratorApiBase,
 } from "../lib/sync-from-api";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const DETAIL_SNAPSHOT_OUTPUT_DIR = resolve(REPO_ROOT, "src/generated/stablecoin-detail-snapshots");
+export const DETAIL_SNAPSHOT_OUTPUT_DIR = resolve(REPO_ROOT, "data/generated/stablecoin-detail-snapshots");
 // 12 KiB: frxUSD's 33-chain 90-day supply envelope (9,179 B) overflowed the
 // previous 8 KiB target, which dropped its supply lane and left the dossier in
 // its loading state in the static export. The bound stays a hard cap; every
@@ -742,7 +742,20 @@ export function checkSnapshots(outputDir = DETAIL_SNAPSHOT_OUTPUT_DIR): Stableco
   });
 }
 
-export async function runCli(check = process.env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1"): Promise<void> {
+export async function runCli(argv = process.argv.slice(2)): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: { check: { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" } },
+    conflicts: [["check", "execute"]],
+  });
+  if (writeCliHelpIfRequested(values, "Usage: node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts [--check | --execute] [--json]")) return;
+  // Pages replay forces validation even when the lifecycle command passes --execute.
+  const check = values.check || process.env.PHAROS_DETAIL_SNAPSHOT_CHECK === "1";
+  // The offline bootstrap is explicitly requested by the workspace and Pages lanes.
+  if (!check && !values.execute && process.env.PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP !== "1") {
+    console.log(values.json ? JSON.stringify({ dryRun: true, count: TRACKED_STABLECOINS.length })
+      : "Dry run. Pass --execute to acquire and write stablecoin detail snapshots.");
+    return;
+  }
   const snapshots = check ? checkSnapshots() : await generateSnapshots();
   if (!check) writeSnapshots(snapshots);
   const sizes = reportSizes(snapshots);
@@ -761,7 +774,7 @@ export async function runCli(check = process.env.PHAROS_DETAIL_SNAPSHOT_CHECK ==
   if (oversized.length > 0) {
     console.warn(`[stablecoin-detail-snapshots] ${oversized.length} snapshots exceed the ${DETAIL_SNAPSHOT_TARGET_BYTES / 1024} KiB target`);
   }
-  console.log(`[stablecoin-detail-snapshots] ${check ? "validated" : "wrote"} ${snapshots.length} snapshots`);
+  if (!values.json) console.log(`[stablecoin-detail-snapshots] ${check ? "validated" : "wrote"} ${snapshots.length} snapshots`);
 }
 
 // Importing this module from the equivalence tool must never write repo outputs.

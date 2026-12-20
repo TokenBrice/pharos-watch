@@ -1,0 +1,80 @@
+{
+  "overlays": [
+    {
+      "_order": 431,
+      "assetId": "svzchf-frankencoin",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+        },
+        {
+          "label": "Verified immutable Frankencoin Savings, AbstractSavings, and Leadrate source on Ethereum Blockscout (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38"
+        },
+        {
+          "label": "Frankencoin Documentation: Savings module terms, Leadrate interest funded from equity, and non-lending attribution",
+          "url": "https://docs.frankencoin.com/savings"
+        },
+        {
+          "label": "Frankencoin Documentation: Risks, collateral shortfalls, and system reserve/equity loss order",
+          "url": "https://docs.frankencoin.com/risks"
+        },
+        {
+          "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:00Z against verified immutable SavingsVaultZCHF_2 (0xe5f130253ff137f9917c0107659a4c5262abf6b0), verified immutable Frankencoin Savings / AbstractSavings / Leadrate (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38), Frankencoin Savings and Risks documentation, and pinned Ethereum RPC reads at finalized block 26575010 (hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219, 2026-12-07T01:20:23Z). At block 26575010, asset() is Ethereum ZCHF (0xb58e61c3098d85632df34eecfb899a1ed80921cb), savings() is 0x27d9ad987bde08a0d083ef7e0e4043c857a17b38, both owner() and pendingOwner() are 0x0 (permanently renounced at block 24118275, disabling setReferral() with zero referral fee), totalSupply() is 881,800.254987563007221663 svZCHF, totalAssets() is 909,111.472065409092544834 ZCHF, and convertToAssets(1e18) equals previewRedeem(1e18) at 1.030972112928490007 ZCHF. Direct ZCHF.balanceOf(vault) is 0; savings.savings(vault).saved (909,107.377720968162637955 ZCHF) plus savings.accruedInterest(vault) (4.094344440929906879 ZCHF) reconciles totalAssets() to the exact atomic unit. Savings currentRatePPM is 35,000 (3.50% annual) with INTEREST_DELAY = 259,200 seconds (3-day weighted interest-accrual delay on fresh deposits, no withdrawal lock in Savings.sol). holderClaim is limited: immutable ERC-4626 code and Frankencoin Savings docs establish a deterministic pro-rata operational claim on saved ZCHF plus Leadrate interest redeemable synchronously without local lockup or fee, without enforceable legal segregation or statutory priority. liabilityConservation is limited: complete single-chain vault liabilities reconcile atomically to Savings principal plus tick-accrued interest at block 26575010 with oracleless valuation, without independent financial assurance; interest payouts call ZCHF.coverLoss() against upstream Frankencoin equity/reserves. positionCustody is limited: immediate custody sits solely in immutable SavingsVaultZCHF_2 and immutable Frankencoin Savings, which holds deposited ZCHF without lending it to borrowers, while legal segregation, insolvency priority, and parent ZCHF collateral custody remain unestablished. encumbranceAndAllocation is limited: complete immutable vault and Savings code with renounced ownership exposes zero external strategy deployment, zero borrowing/rehypothecation, zero fee-share minting, and zero discretionary transfer path, while enforceable legal creditor exclusion remains unproved. defaultRecovery is unavailable: synchronous ordinary ZCHF redemption does not establish a wrapper-local stressed loss/default waterfall, enforceable holder priority, or funded recovery backstop; parent ZCHF collateralization, auction shortfalls, and equity/minter-reserve loss absorption remain upstream on zchf-frankencoin.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
+          "sourceUrl": "https://docs.frankencoin.com/risks",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified SavingsVaultZCHF_2 and Frankencoin Savings establish synchronous ordinary withdrawal into ZCHF, and Frankencoin Risks documentation describes parent-level ZCHF minter-reserve and equity loss ordering, but no wrapper-local stressed default recovery waterfall, enforceable legal holder priority, or funded local backstop is established. Ordinary ERC-4626 conversion into parent ZCHF does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Frankencoin Documentation: Risks, collateral shortfalls, and system reserve/equity loss order",
+                "url": "https://docs.frankencoin.com/risks"
+              },
+              {
+                "label": "Verified immutable SavingsVaultZCHF_2 source on Ethereum Blockscout (0xe5f130253ff137f9917c0107659a4c5262abf6b0)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe5f130253ff137f9917c0107659a4c5262abf6b0"
+              },
+              {
+                "label": "Verified immutable Frankencoin Savings, AbstractSavings, and Leadrate source on Ethereum Blockscout (0x27d9ad987bde08a0d083ef7e0e4043c857a17b38)",
+                "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x27d9ad987bde08a0d083ef7e0e4043c857a17b38"
+              },
+              {
+                "label": "Frankencoin Documentation: Savings module terms, Leadrate interest funded from equity, and non-lending attribution",
+                "url": "https://docs.frankencoin.com/savings"
+              },
+              {
+                "label": "Ethereum PublicNode RPC: pinned reads at finalized block 26575010 (2026-12-07T01:20:23Z, hash 0x086ddceda4b6cebc4409173c82e459a9257304c955d01c82c2a31e2da7bcb219)",
+                "url": "https://ethereum-rpc.publicnode.com"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

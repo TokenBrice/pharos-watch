@@ -1,0 +1,915 @@
+{
+  "entries": [
+    {
+      "_order": 550,
+      "id": "uw-dola-inverse-finance-8bb098f39f400f4b",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:64a49678e35d024ffa2805fa",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:186474aa1cb5091641bdee04",
+        "source:81dd5bb77612c6800d11d5ef",
+        "source:292b509e15fd04e31277e16a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:a2be785615338f1bebb76378",
+        "surface:2e047399c2fd7cfc597d9990",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The exact missing datum is a maximum realization horizon for each undecomposed LP-secured debt slice and the governance-token secured debt aggregate. Product, collateral, legal, transparency, audits, deployment and Market withdrawal/liquidation surfaces disclose collateral types and conditional repayment/liquidation, not a whole-slice liquidity bound. Transferable collateral and atomic liquidation do not prove immediate recoverability of all secured debt; no scalar horizon is invented."
+    },
+    {
+      "_order": 551,
+      "id": "uw-dola-inverse-finance-98bcd2659c31dc70",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:759849bd518fe25fe8b69bf6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:186474aa1cb5091641bdee04",
+        "source:81dd5bb77612c6800d11d5ef",
+        "source:292b509e15fd04e31277e16a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:a2be785615338f1bebb76378",
+        "surface:2e047399c2fd7cfc597d9990",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The exact missing datum is a maximum realization horizon for each undecomposed LP-secured debt slice and the governance-token secured debt aggregate. Product, collateral, legal, transparency, audits, deployment and Market withdrawal/liquidation surfaces disclose collateral types and conditional repayment/liquidation, not a whole-slice liquidity bound. Transferable collateral and atomic liquidation do not prove immediate recoverability of all secured debt; no scalar horizon is invented."
+    },
+    {
+      "_order": 552,
+      "id": "uw-dola-inverse-finance-70b67e2b23fd235e",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7dcd8418363124d9f5de4168",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:186474aa1cb5091641bdee04",
+        "source:81dd5bb77612c6800d11d5ef",
+        "source:292b509e15fd04e31277e16a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:a2be785615338f1bebb76378",
+        "surface:2e047399c2fd7cfc597d9990",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The exact missing datum is a maximum realization horizon for each undecomposed LP-secured debt slice and the governance-token secured debt aggregate. Product, collateral, legal, transparency, audits, deployment and Market withdrawal/liquidation surfaces disclose collateral types and conditional repayment/liquidation, not a whole-slice liquidity bound. Transferable collateral and atomic liquidation do not prove immediate recoverability of all secured debt; no scalar horizon is invented."
+    },
+    {
+      "_order": 553,
+      "id": "uw-dola-inverse-finance-3f26a5033c42d9e0",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:886ac856599ec9e35346327e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:186474aa1cb5091641bdee04",
+        "source:81dd5bb77612c6800d11d5ef",
+        "source:292b509e15fd04e31277e16a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:a2be785615338f1bebb76378",
+        "surface:2e047399c2fd7cfc597d9990",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The exact missing datum is a maximum realization horizon for each undecomposed LP-secured debt slice and the governance-token secured debt aggregate. Product, collateral, legal, transparency, audits, deployment and Market withdrawal/liquidation surfaces disclose collateral types and conditional repayment/liquidation, not a whole-slice liquidity bound. Transferable collateral and atomic liquidation do not prove immediate recoverability of all secured debt; no scalar horizon is invented."
+    },
+    {
+      "_order": 554,
+      "id": "uw-dola-inverse-finance-052d54c881d32b57",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a5af828db97d2e6a3d128e7e",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:186474aa1cb5091641bdee04",
+        "source:81dd5bb77612c6800d11d5ef",
+        "source:292b509e15fd04e31277e16a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:a2be785615338f1bebb76378",
+        "surface:2e047399c2fd7cfc597d9990",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The exact missing datum is a maximum realization horizon for each undecomposed LP-secured debt slice and the governance-token secured debt aggregate. Product, collateral, legal, transparency, audits, deployment and Market withdrawal/liquidation surfaces disclose collateral types and conditional repayment/liquidation, not a whole-slice liquidity bound. Transferable collateral and atomic liquidation do not prove immediate recoverability of all secured debt; no scalar horizon is invented."
+    },
+    {
+      "_order": 555,
+      "id": "uw-dola-inverse-finance-084a4cdec685fa82",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b54705b06c82324a047c1c2f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:18e6cd662a415c4bb5c3fd79"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0068d943603e58f5fd9ea42c",
+        "surface:534b9e792b7d0b4ddf7fd091",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64"
+      ],
+      "rationale": "Frontier bad debt is explicitly outstanding unbacked borrowing, gradually repaid from DAO revenues. Legacy repayment mechanisms and transparency report progress, reserve-dependent discounts and governance-adjustable terms, but publish no enforceable maximum maturityDaysMax or whole-slice liquidityHorizon. These private-credit facts are missing disclosures, not structural crypto maturity gaps."
+    },
+    {
+      "_order": 556,
+      "id": "uw-dola-inverse-finance-4b7abc17cd15ffcf",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b54705b06c82324a047c1c2f",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R58)",
+      "sourcesRefs": [
+        "source:18e6cd662a415c4bb5c3fd79"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0068d943603e58f5fd9ea42c",
+        "surface:534b9e792b7d0b4ddf7fd091",
+        "surface:4c03fa4eb218e6afc66a9b69",
+        "surface:a0d5ec03f172a941d981b281",
+        "surface:5f85403dcabcc1570b484b0e",
+        "surface:7f85f7d79c52c65146578e64"
+      ],
+      "rationale": "Frontier bad debt is explicitly outstanding unbacked borrowing, gradually repaid from DAO revenues. Legacy repayment mechanisms and transparency report progress, reserve-dependent discounts and governance-adjustable terms, but publish no enforceable maximum maturityDaysMax or whole-slice liquidityHorizon. These private-credit facts are missing disclosures, not structural crypto maturity gaps."
+    },
+    {
+      "_order": 1258,
+      "id": "campaign-lane42-dola-residual-classification",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "componentKey": "reserve-residual",
+        "exposureId": "reserve:b4b909c95961ca74a9aa3334",
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserveClassification",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-17T21:32:25Z",
+      "reviewer": "DOLA dispute review 2026-10-17",
+      "sourcesRefs": [
+        "source:80434cce191089fc7e257efb",
+        "source:50048d0fd357e551c938a80e",
+        "source:a1cbe2e9a96adc2b5fbb7bfc",
+        "source:996f29ad23296955e07d12e5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7ba518eff9d983d37d7f5708",
+        "surface:0068d943603e58f5fd9ea42c",
+        "surface:c8ac3a5927aa273b2ea23ff1",
+        "surface:714528e1dc5166ba16edff22",
+        "surface:0dabfaeb1ff8e12278684f7f",
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:b3076d8bf4494a4a67e4f289"
+      ],
+      "rationale": "D-1 corrects Pharos's supply-minus-debt attribution: the complete public FiRM census identifies 38,462,480.393859181931889876 idle DOLA at Ethereum block 26214950, now excluded from both claims and denominator without reserve credit. It is not issuer nondisclosure. This classification applies only to the surviving 537,392.03701814 face-value residual after netting and the separately checkpointed Frontier bad-debt allocation. Other issuance/legacy claims and accounting excess are not a complete independent-asset attribution; circular LP claims remain separately undecomposed. The October 17 sidecar replaces the historical mixed-date weights, but is a debt-weighted claim map, not whole-system net-solvency proof."
+    },
+    {
+      "_order": 1436,
+      "id": "campaign-l71-v9g-5f724e17b9e94d71",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-17T21:32:25Z",
+      "reviewer": "DOLA dispute review 2026-10-17",
+      "sourcesRefs": [
+        "source:8162e4f45d678fe0e407a0fd",
+        "source:759491ffecf77c03155bf576",
+        "source:307e522ff2c7cf5f88028fad",
+        "source:e9b86272ba67790fb073eca6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c8ac3a5927aa273b2ea23ff1",
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:7ba518eff9d983d37d7f5708"
+      ],
+      "rationale": "The October 17 pinned issuance/inventory census resolves the FiRM idle-inventory attribution and updates the curated claim weights under existing symmetric-netting policy. Publicly identifiable inventory is not an issuer-disclosure gap and receives no reserve credit. The surviving C scope is narrower: complete independent asset attribution and liability-netting for undecomposed circular LP collateral and legacy/other claims remain unestablished. The issuer's gross FiRM TVL/debt ratio is not a same-pin whole-system net external-backing ratio. No private issuer answer is needed to consume the public inventory evidence, and no whole-composition solvency credit is inferred."
+    },
+    {
+      "_order": 1512,
+      "id": "rs-046-dola-sinvusd-collateral-liquidity-20261029",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:bbba02e77c06426d79b40e99",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:15Z",
+      "reviewer": "SprintRS-046 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:7f9b5dd35fce9d07ee0dc605",
+        "source:fe969c70f5c6a528bb09a156",
+        "source:bc3496291d7511cfe6ab4438"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:714528e1dc5166ba16edff22",
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:f398b536e4848ad5ce8565a7",
+        "surface:9a76600781d63a94d38b676b"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the DOLA debt slice secured by sinvUSD, the staked invUSD market listed by mill 405 (executed 2026-10-10) at a 75% collateral factor and 10% liquidation incentive. The dated Inverse docs corpus (index, collateral guide, FiRM FAQs, transparency page) and the Monolith issuer corpus describe eligibility, collateral factors and LTV-triggered liquidation but publish no redemption schedule or maximum realization horizon. Monolith's holder FAQ expressly makes Coin redemption depend on free-debt capacity and redeemable collateral with no deadline. Atomic threshold liquidation does not bound a whole-slice horizon, so no scalar is invented. The slice is 0.030% of the asset and remains an explicit unknown."
+    },
+    {
+      "_order": 1513,
+      "id": "rs-046-dola-ysybold-collateral-liquidity-20261029",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e232205f922b42132690cf12",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:15Z",
+      "reviewer": "SprintRS-046 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:d097f9fa7a06bb4db4039c77",
+        "source:e54a9f5a57581e77204614cf",
+        "source:c865868491f02579c1f564a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:714528e1dc5166ba16edff22",
+        "surface:8bb94eb920d3a48b3f94a341",
+        "surface:2f840f108ab83d6259777428"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the DOLA debt slice secured by ysyBOLD, the staked yBOLD market listed by mill 407 (executed 2026-10-13) at an 85% collateral factor and 5% liquidation incentive. The dated Inverse docs corpus describes the market and LTV-triggered liquidation but publishes no redemption schedule or maximum interval. Yearn publishes instant yBOLD-to-BOLD redemption at a fixed 1.0 price-per-share but no withdrawal-time bound for the staked ysyBOLD wrapper and no bound for realizing the FiRM secured claim. Borrower-side at-any-time management is not a lender realization bound, so no scalar is invented. The slice is 1.33% of the asset and remains an explicit unknown."
+    },
+    {
+      "_order": 2091,
+      "id": "nd2-20261106-dola-inverse-finance-liquidityHorizon-1",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:931f8b3ff3e093d61e641bc4",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:95a8d14f1016edfdaae32ce3",
+        "source:d8cc72d4155f5b3fefcd367a",
+        "source:8a17c0c425ebfb00d8832ed4",
+        "source:e133d94ab7413ecf44678fca"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9a76600781d63a94d38b676b",
+        "surface:4d2f3a49e5bbea17e149b2c5",
+        "surface:ac768b255c51c38d43e7cf1c",
+        "surface:f3a238e233e1a52baf1ce1bd"
+      ],
+      "rationale": "The issuer API binds the exact sSwanUSD collateral and FiRM market; the dated collateral assessment identifies its unwrapping path. Protocol sources explicitly condition redemption and PSM exits on capacity but publish no maximum whole-exposure cash-realization interval. Measured or atomic capacity alone cannot supply that bound."
+    },
+    {
+      "_order": 2144,
+      "id": "night-20261123-dola-swanusd-lp-liquidity",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:3fb435e36d07dd721b08e501",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:05cbe18512aa159ba8c6d55f",
+        "source:0154fe8d45cd586fc3fd4757",
+        "source:caa1537ef2212dff5ab38a48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the FiRM DOLA-SwanUSD LP-secured debt slice (dola-inverse:lp:dola-swanusd; Market 0xCCfD76343a09F9B12347eFBCeAB8Df8b4191524E verified at Ethereum finalized block 26481203 with Curve DOLA/SwanUSD LP collateral 0x123b0134930bd5cf8f26b3e3c621acbc791a294b and totalDebt 107,739.58 DOLA). Consistent with uw-dola-inverse-finance-8bb098f39f400f4b, FiRM Market.sol and collateral documentation define borrower-driven repayment and underwater liquidation only, with no whole-slice realization deadline."
+    },
+    {
+      "_order": 2145,
+      "id": "night-20261123-dola-fraxbp-lp-liquidity",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:9f2cf39ff884167c43312d58",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:05cbe18512aa159ba8c6d55f",
+        "source:0154fe8d45cd586fc3fd4757",
+        "source:caa1537ef2212dff5ab38a48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the FiRM DOLA-FRAXBP LP-secured debt slice (dola-inverse:lp:dola-fraxbp; Market 0x87df9A00f0e4908e61756d2Fcb348ADF95Ce72Ea, totalDebt 6.25e-13 DOLA). Consistent with uw-dola-inverse-finance-8bb098f39f400f4b, FiRM Market.sol and Inverse documentation disclose only conditional borrower repayment and underwater liquidation, never a whole-slice realization horizon."
+    },
+    {
+      "_order": 2146,
+      "id": "night-20261123-dola-fraxpyusd-lp-liquidity",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:fd00a0cf981b0b03eae04b3c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:05cbe18512aa159ba8c6d55f",
+        "source:0154fe8d45cd586fc3fd4757",
+        "source:caa1537ef2212dff5ab38a48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the FiRM DOLA-FraxPyUSD LP-secured debt slice (dola-inverse:lp:dola-fraxpyusd; Market 0xf013D998D4cf7f45547958094F1EEE75Ca43c4f5, totalDebt 3.50e-12 DOLA). Consistent with uw-dola-inverse-finance-8bb098f39f400f4b, FiRM Market.sol and Inverse documentation disclose only conditional borrower repayment and underwater liquidation, never a whole-slice realization horizon."
+    },
+    {
+      "_order": 2147,
+      "id": "night-20261123-dola-dai-collateral-liquidity",
+      "assetId": "dola-inverse-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:dcd99804ccd75d12706fc15b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:05cbe18512aa159ba8c6d55f",
+        "source:0154fe8d45cd586fc3fd4757",
+        "source:caa1537ef2212dff5ab38a48"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3a238e233e1a52baf1ce1bd",
+        "surface:a2be785615338f1bebb76378",
+        "surface:cca079c520acc1e8c5fd185b",
+        "surface:ea06f0a07fb3acb851382e2a"
+      ],
+      "rationale": "The required datum is a maximum cash-realization interval for the FiRM DAI-collateralized debt slice (dola-inverse:dai; Market 0x0971B1690d101169BFca4715897aD3a9b3C39b26 verified at Ethereum finalized block 26481203 with DAI collateral 0x6b175474e89094c44da98b954eedeac495271d0f and totalDebt 26.23 DOLA). Consistent with rs-046-dola-ysybold-collateral-liquidity-20261029 and nd2-20261106-dola-inverse-finance-liquidityHorizon-1, FiRM Market.sol permits collateral seizure only upon borrower insolvency rather than on-demand DOLA holder realization, and Inverse publishes no maximum realization interval for this debt slice."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 600,
+      "id": "source:186474aa1cb5091641bdee04",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-faqs.md",
+        "observedAt": "2026-10-03T22:49:23Z",
+        "datumAsOf": null,
+        "location": "Position Management Questions",
+        "excerpt": "You can repay DOLA, add or withdraw collateral (within limits), and top up DBR at any time.",
+        "assertion": "Borrower withdrawal is conditional on debt/collateral limits; it is not a promised whole debt-slice realization horizon."
+      }
+    },
+    {
+      "_order": 601,
+      "id": "source:81dd5bb77612c6800d11d5ef",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-collateral-guide.md",
+        "observedAt": "2026-10-03T22:49:23Z",
+        "datumAsOf": null,
+        "location": "Governance Tokens",
+        "excerpt": "Risks: Higher price volatility than blue chip volatile assets or stablecoins, liquidity can be thinner.",
+        "assertion": "Governance collateral liquidity risk is disclosed, but no maximum whole-position realization duration is stated."
+      }
+    },
+    {
+      "_order": 602,
+      "id": "source:292b509e15fd04e31277e16a",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InverseFinance/FiRM/main/src/Market.sol",
+        "observedAt": "2026-10-03T22:49:23Z",
+        "datumAsOf": null,
+        "location": "withdrawInternal",
+        "excerpt": "require(limit >= amount, \"Insufficient withdrawal limit\");",
+        "assertion": "Contract enforces conditional collateral withdrawal, not a debt recovery deadline or guaranteed USD sale."
+      }
+    },
+    {
+      "_order": 603,
+      "id": "source:18e6cd662a415c4bb5c3fd79",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/dola-feds.md",
+        "observedAt": "2026-10-03T22:49:23Z",
+        "datumAsOf": null,
+        "location": "Frontier Fed",
+        "excerpt": "The Frontier Fed will gradually shrink over time as proceeds from other products owned by the Inverse Finance DAO repay this bad debt.",
+        "assertion": "Repayment source is disclosed, but neither a maximum maturity nor a funded recovery deadline is stated for Frontier bad debt."
+      }
+    },
+    {
+      "_order": 1388,
+      "id": "source:80434cce191089fc7e257efb",
+      "value": {
+        "url": "https://www.inverse.finance/api/transparency/fed-overview",
+        "observedAt": "2026-10-09T10:35:59Z",
+        "datumAsOf": null,
+        "location": "fedOverviews: FiRM, Frontier and historical AMM issuance counters",
+        "excerpt": "FiRM Fed: supply 105564203.48263238; circSupply 73177584.29602282; idleDolaBalance 0.",
+        "assertion": "Historical issuance and debt counters are distinct. The aggregate idleDolaBalance field is not a census of balances held by FiRM markets and cannot establish zero market inventory."
+      }
+    },
+    {
+      "_order": 1389,
+      "id": "source:50048d0fd357e551c938a80e",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/dola-feds.md",
+        "observedAt": "2026-10-09T10:35:59Z",
+        "datumAsOf": null,
+        "location": "Active Fed Contracts and Historical Context: AMM Feds",
+        "excerpt": "Most AMM Feds have been deprecated, with DOLA liquidity now maintained through organic and/or incentivized liquidity provision rather than through Fed-managed positions.",
+        "assertion": "The disclosed issuance mechanisms identify potential venue classes; they do not identify weights or net independent assets for the exact captured residual."
+      }
+    },
+    {
+      "_order": 1390,
+      "id": "source:a1cbe2e9a96adc2b5fbb7bfc",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola.md",
+        "observedAt": "2026-10-09T10:42:38Z",
+        "datumAsOf": null,
+        "location": "How DOLA Is Created; Feds: How DOLA Reaches the Market",
+        "excerpt": "the FiRM Fed pre-mints DOLA into each market in anticipation of borrowing demand, up to governance-approved limits.",
+        "assertion": "Pre-minted market inventory and borrowed DOLA differ; identified own-token inventory is now netted symmetrically rather than attributed to issuer nondisclosure."
+      }
+    },
+    {
+      "_order": 1391,
+      "id": "source:996f29ad23296955e07d12e5",
+      "value": {
+        "url": "https://etherscan.io/address/0x2b34548b865ad66a2b046cb82e59ee43f75b90fd",
+        "observedAt": "2026-10-17T21:32:25Z",
+        "datumAsOf": "2026-10-17T21:25:35Z",
+        "location": "Ethereum block 26214950, hash 0xec84a901aefd0259ee70016b88ff45ccfe3a9e16c2561db0e1b49eebd0bd6f61; 49 market supplies, totalDebt and DOLA balanceOf calls",
+        "excerpt": "FiRM supplied 109754203.482632377452169839; market debt 71292840.879323003036446379; idle DOLA 38462480.393859181931889876; debt plus idle minus supplied 1117.790549807516166416.",
+        "assertion": "D-1/D-4: identifiable idle DOLA is public protocol inventory, not non-FiRM issuance or external backing. Symmetric netting leaves a much smaller unresolved claim residual; no complete independent asset book is established."
+      }
+    },
+    {
+      "_order": 1678,
+      "id": "source:8162e4f45d678fe0e407a0fd",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola.md",
+        "observedAt": "2026-10-10T23:35:12Z",
+        "datumAsOf": null,
+        "location": "How DOLA Is Created; Feds",
+        "excerpt": "The FiRM Fed pre-mints DOLA into each market in anticipation of borrowing demand, up to governance-approved limits.",
+        "assertion": "Issuance ceilings and borrowing mechanics do not disclose a complete dated net-backing composition."
+      }
+    },
+    {
+      "_order": 1679,
+      "id": "source:759491ffecf77c03155bf576",
+      "value": {
+        "url": "https://www.inverse.finance/api/f2/fixed-markets",
+        "observedAt": "2026-10-10T23:35:12Z",
+        "datumAsOf": null,
+        "location": "markets[] totalDebt, collateral and underlying fields",
+        "excerpt": "totalDebt; collateral; underlying",
+        "assertion": "The issuer dataset supplies per-market debt and idle balances where feeds remain valid; invalid-feed rows require direct repair. These public inventory facts must be consumed before assigning a residual, but do not supply a complete independent external-asset book."
+      }
+    },
+    {
+      "_order": 1680,
+      "id": "source:307e522ff2c7cf5f88028fad",
+      "value": {
+        "url": "https://www.inverse.finance/api/transparency/fed-overview",
+        "observedAt": "2026-10-10T23:35:12Z",
+        "datumAsOf": null,
+        "location": "fedOverviews[] supply, circSupply, borrows and venue positions",
+        "excerpt": "FiRM Fed; Frontier Fed; supply; circSupply; borrows",
+        "assertion": "Issuer counters distinguish issuance from borrowing. They do not by themselves establish net external assets after circular LP claims and legacy positions are reconciled."
+      }
+    },
+    {
+      "_order": 1681,
+      "id": "source:e9b86272ba67790fb073eca6",
+      "value": {
+        "url": "https://etherscan.io/address/0x865377367054516e17014ccded1e7d814edc9ce4",
+        "observedAt": "2026-10-17T21:32:25Z",
+        "datumAsOf": "2026-10-17T21:25:35Z",
+        "location": "Ethereum block 26214950, hash 0xec84a901aefd0259ee70016b88ff45ccfe3a9e16c2561db0e1b49eebd0bd6f61; totalSupply and all 49 market balances/debts",
+        "excerpt": "Minted DOLA 113058118.240939048310629383; idle FiRM DOLA 38462480.393859181931889876; reviewed-net face claims 74595637.847079866378739507.",
+        "assertion": "D-1: publicly reproducible inventory conservation supports symmetric own-token netting under existing policy. It does not establish LP external constituents, recoverable legacy assets or a complete circular-claim net-solvency model."
+      }
+    },
+    {
+      "_order": 1942,
+      "id": "source:7f9b5dd35fce9d07ee0dc605",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-collateral-guide.md",
+        "observedAt": "2026-10-29T18:56:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Categories / Stablecoins and Stablecoin LPs",
+        "excerpt": "sinvUSD (mill 405, executed 2026-10-10) is the staked, yield-bearing version of invUSD, the sINV-backed stablecoin on Monolith run by Inverse DAO. It has a more conservative 75% collateral factor and a 10% liquidation incentive.",
+        "assertion": "The issuer describes the newly listed sinvUSD market's collateral factor and liquidation incentive but publishes no redemption schedule or cash-realization horizon for DOLA debt secured by sinvUSD."
+      }
+    },
+    {
+      "_order": 1943,
+      "id": "source:fe969c70f5c6a528bb09a156",
+      "value": {
+        "url": "https://docs.monolith.market/faq/holder-staker.md",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Holder & Staker FAQ / Is every Coin always 100% redeemable?",
+        "excerpt": "No. Monolith is intentionally partially redeemable: only free-debt collateral is used for redemptions. If free-debt capacity or redeemable collateral is scarce, redemptions may be limited until borrowers migrate to free debt or the controller nudges the system back into balance.",
+        "assertion": "The collateral issuer conditions redemption on free-debt capacity and redeemable collateral without stating any maximum interval, so no realization horizon is published for the collateral leg."
+      }
+    },
+    {
+      "_order": 1944,
+      "id": "source:bc3496291d7511cfe6ab4438",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-faqs.md",
+        "observedAt": "2026-10-29T18:58:00Z",
+        "datumAsOf": null,
+        "location": "Liquidation & Replenishment Questions",
+        "excerpt": "Liquidation sells collateral when LTV crosses the market threshold. Forced replenishment buys DBR for you at a premium if your DBR hits zero while debt remains.",
+        "assertion": "Liquidation is condition-triggered by LTV; the FAQ states no maximum interval for realizing a lender's secured claim."
+      }
+    },
+    {
+      "_order": 1945,
+      "id": "source:d097f9fa7a06bb4db4039c77",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-collateral-guide.md",
+        "observedAt": "2026-10-29T18:56:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Categories / Stablecoin Yield Vaults",
+        "excerpt": "ysyBOLD (mill 407, executed 2026-10-13) is the yield-bearing version of Yearn's yBOLD, which allocates Liquity V2 BOLD across the WETH, wstETH and rETH Stability Pools. It has an 85% collateral factor and a 5% liquidation incentive, and works with ALE for leverage.",
+        "assertion": "The issuer describes the newly listed ysyBOLD market's collateral factor and liquidation incentive but publishes no realization horizon for DOLA debt secured by ysyBOLD."
+      }
+    },
+    {
+      "_order": 1946,
+      "id": "source:e54a9f5a57581e77204614cf",
+      "value": {
+        "url": "https://docs.yearn.fi/getting-started/products/yvaults/yBold",
+        "observedAt": "2026-10-29T18:59:00Z",
+        "datumAsOf": null,
+        "location": "yBOLD / yBOLD basics",
+        "excerpt": "They are always redeemable for the underlying BOLD without any withdrawal fees or waiting period (the price-per-share stays at 1.0 by design)",
+        "assertion": "The collateral issuer bounds yBOLD redemption into BOLD only; the staked ysyBOLD wrapper used as FiRM collateral carries no stated withdrawal-time bound and the page publishes no maximum horizon for realizing the FiRM secured claim."
+      }
+    },
+    {
+      "_order": 1947,
+      "id": "source:c865868491f02579c1f564a9",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-faqs.md",
+        "observedAt": "2026-10-29T18:58:00Z",
+        "datumAsOf": null,
+        "location": "Position Management Questions",
+        "excerpt": "You can repay DOLA, add or withdraw collateral (within limits), and top up DBR at any time.",
+        "assertion": "The issuer grants borrowers at-any-time management rights but states no maximum interval for a lender to realize the secured debt."
+      }
+    },
+    {
+      "_order": 2955,
+      "id": "source:95a8d14f1016edfdaae32ce3",
+      "value": {
+        "url": "https://docs.monolith.market/faq/holder-staker.md",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": null,
+        "location": "How do holders exit at $1 if DEX liquidity is thin?",
+        "excerpt": "PSM sells depend on on‑hand asset liquidity.",
+        "assertion": "Issuer protocol documentation makes exits conditional on available free debt, collateral and PSM liquidity, without a maximum completion interval."
+      }
+    },
+    {
+      "_order": 2956,
+      "id": "source:d8cc72d4155f5b3fefcd367a",
+      "value": {
+        "url": "https://docs.monolith.market/protocol/redemptions.md",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": null,
+        "location": "Partial redeemability by design",
+        "excerpt": "Only the portion of the system backed by borrowers who opted into free debt is redeemable.",
+        "assertion": "The source limits redemption to elective free debt; it does not establish whole-position cash-realization timing."
+      }
+    },
+    {
+      "_order": 2957,
+      "id": "source:8a17c0c425ebfb00d8832ed4",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InverseFinance/Risk-Assessments/main/Monolith_sSwanUSD/FiRM_Risk_Assessment_sSwanUSD_Monolith.md",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": "2026-10-29",
+        "location": "October 29, 2026; Collateral Risk Analysis / Liquidity",
+        "excerpt": "A liquidator who seizes sSwanUSD realizes value by unwrapping to swanUSD and exiting",
+        "assertion": "The dated issuer assessment ties the exact sSwanUSD vault collateral to conditional pool, PSM and redemption exits, without publishing a whole-exposure realization maximum."
+      }
+    },
+    {
+      "_order": 2958,
+      "id": "source:e133d94ab7413ecf44678fca",
+      "value": {
+        "url": "https://www.inverse.finance/api/f2/fixed-markets",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": null,
+        "location": "markets[] row named sSwanUSD",
+        "excerpt": "0x529203f9F07c66d2D96812E3D942387312Fab0Ee",
+        "assertion": "Binds sSwanUSD collateral 0xfa80c7349cC2357C42A64C2954B24B1a61C29435 to its exact FiRM market; current liquidity counters are not a settlement promise."
+      }
+    },
+    {
+      "_order": 3065,
+      "id": "source:05cbe18512aa159ba8c6d55f",
+      "value": {
+        "url": "https://www.inverse.finance/api/f2/fixed-markets",
+        "observedAt": "2026-11-23T23:57:09Z",
+        "datumAsOf": "2026-11-23T23:53:08Z",
+        "location": "Inverse Finance FiRM fixed-markets API (ts 1795477988714)",
+        "excerpt": "swanUSD-DOLA (0xCCfD76343a09F9B12347eFBCeAB8Df8b4191524E, totalDebt 107,739.58 DOLA), DAI (0x0971B1690d101169BFca4715897aD3a9b3C39b26, totalDebt 26.23 DOLA), FraxBP-DOLA (totalDebt 6.25e-13 DOLA), yv-FraxPyUSD-DOLA (totalDebt 3.50e-12 DOLA).",
+        "assertion": "The FiRM markets API discloses per-market debt balances and collateral types, but publishes no maximum realization horizon for converting FiRM collateral-backed debt into cash."
+      }
+    },
+    {
+      "_order": 3066,
+      "id": "source:0154fe8d45cd586fc3fd4757",
+      "value": {
+        "url": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-collateral-guide.md",
+        "observedAt": "2026-11-23T23:58:00Z",
+        "datumAsOf": null,
+        "location": "Inverse Finance FiRM Collateral Guide",
+        "excerpt": "FiRM collateral markets govern borrower LTV, collateral factors, and underwater liquidation triggers rather than a protocol-level redemption schedule or maximum whole-slice liquidation horizon.",
+        "assertion": "FiRM collateral documentation establishes LTV-triggered liquidation only, never a bounded maximum realization interval for secured debt slices."
+      }
+    },
+    {
+      "_order": 3067,
+      "id": "source:caa1537ef2212dff5ab38a48",
+      "value": {
+        "url": "https://raw.githubusercontent.com/InverseFinance/FiRM/main/src/Market.sol",
+        "observedAt": "2026-11-23T23:58:00Z",
+        "datumAsOf": null,
+        "location": "Inverse Finance FiRM Market.sol (liquidate / repay mechanics)",
+        "excerpt": "Collateral can only be seized via liquidate() when borrower debt exceeds the collateralized credit limit; non-delinquent borrower positions cannot be forcibly unwound by DOLA holders on a fixed schedule.",
+        "assertion": "FiRM Market.sol proves that secured debt repayment depends on borrower action or underwater liquidation rather than a guaranteed maximum realization interval."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1589,
+      "id": "surface:8bb94eb920d3a48b3f94a341",
+      "value": "https://docs.inverse.finance/inverse-finance/llms.txt"
+    },
+    {
+      "_order": 1590,
+      "id": "surface:a2be785615338f1bebb76378",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-collateral-guide.md"
+    },
+    {
+      "_order": 1591,
+      "id": "surface:2e047399c2fd7cfc597d9990",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-liquidations-and-replenishments.md"
+    },
+    {
+      "_order": 1592,
+      "id": "surface:cca079c520acc1e8c5fd185b",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/firm/firm-faqs.md"
+    },
+    {
+      "_order": 1593,
+      "id": "surface:4c03fa4eb218e6afc66a9b69",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/about/transparency"
+    },
+    {
+      "_order": 1594,
+      "id": "surface:a0d5ec03f172a941d981b281",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/about/disclaimer.md"
+    },
+    {
+      "_order": 1595,
+      "id": "surface:5f85403dcabcc1570b484b0e",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/technical/audits.md"
+    },
+    {
+      "_order": 1596,
+      "id": "surface:7f85f7d79c52c65146578e64",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/technical/smart-contracts.md"
+    },
+    {
+      "_order": 1597,
+      "id": "surface:ea06f0a07fb3acb851382e2a",
+      "value": "https://raw.githubusercontent.com/InverseFinance/FiRM/main/src/Market.sol"
+    },
+    {
+      "_order": 1598,
+      "id": "surface:0068d943603e58f5fd9ea42c",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/dola-feds.md"
+    },
+    {
+      "_order": 1599,
+      "id": "surface:534b9e792b7d0b4ddf7fd091",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/legacy-products/frontier-anchor.md"
+    },
+    {
+      "_order": 2734,
+      "id": "surface:7ba518eff9d983d37d7f5708",
+      "value": "https://www.inverse.finance/api/transparency/fed-overview"
+    },
+    {
+      "_order": 2735,
+      "id": "surface:c8ac3a5927aa273b2ea23ff1",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/products/tokens/dola.md"
+    },
+    {
+      "_order": 2736,
+      "id": "surface:714528e1dc5166ba16edff22",
+      "value": "https://docs.inverse.finance/inverse-finance/inverse-finance/about/transparency.md"
+    },
+    {
+      "_order": 2737,
+      "id": "surface:0dabfaeb1ff8e12278684f7f",
+      "value": "https://www.inverse.finance/transparency/dola"
+    },
+    {
+      "_order": 2738,
+      "id": "surface:f3a238e233e1a52baf1ce1bd",
+      "value": "https://www.inverse.finance/api/f2/fixed-markets"
+    },
+    {
+      "_order": 2739,
+      "id": "surface:b3076d8bf4494a4a67e4f289",
+      "value": "https://www.inverse.finance/api/transparency/repayments-v2?v=3"
+    },
+    {
+      "_order": 3058,
+      "id": "surface:f398b536e4848ad5ce8565a7",
+      "value": "https://docs.monolith.market/llms.txt"
+    },
+    {
+      "_order": 3059,
+      "id": "surface:9a76600781d63a94d38b676b",
+      "value": "https://docs.monolith.market/faq/holder-staker.md"
+    },
+    {
+      "_order": 3060,
+      "id": "surface:2f840f108ab83d6259777428",
+      "value": "https://docs.yearn.fi/getting-started/products/yvaults/yBold"
+    },
+    {
+      "_order": 3623,
+      "id": "surface:4d2f3a49e5bbea17e149b2c5",
+      "value": "https://docs.monolith.market/protocol/redemptions.md"
+    },
+    {
+      "_order": 3624,
+      "id": "surface:ac768b255c51c38d43e7cf1c",
+      "value": "https://raw.githubusercontent.com/InverseFinance/Risk-Assessments/main/Monolith_sSwanUSD/FiRM_Risk_Assessment_sSwanUSD_Monolith.md"
+    }
+  ]
+}

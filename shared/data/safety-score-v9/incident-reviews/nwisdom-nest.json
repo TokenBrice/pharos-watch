@@ -1,0 +1,250 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 533,
+      "reviewId": "j33wbrl-nwisdom-nest-744238e1fd98554a222f-20261011",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x29bf22381a5811dec89dc7b46a5ce57ad02c0240",
+        "controlId": "nwisdom-layerzero-evm-share-mesh"
+      },
+      "reviewedAt": "2026-10-11T07:44:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J33WBRL)",
+      "windowStartSec": 1761532379,
+      "windowEndSec": 1791704664,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2797f08215488721028af15",
+        "surface:9f772c9d398d5b40fc186244",
+        "surface:00a90b671a6535472746ff0d",
+        "surface:213b1b8e3870baa3305d17a4",
+        "surface:7150145be6f5830082187062",
+        "surface:efea18ba013582f371395b37"
+      ],
+      "sourcesRefs": [
+        "source:66e8731c94d42e54d932cf95",
+        "source:3d5fb7ced95f21249e76c134",
+        "source:b91c05e2795ec8ae4766bc81",
+        "source:c61fabb44b03bb2b550179a3",
+        "source:aa54927443be6f7ef2289a5b",
+        "source:f139168b4c144cdedbe5dd23",
+        "source:ba75f0c6e76cf14e6ed8cb1b",
+        "source:6c36045225a9bb9eaf5a745f",
+        "source:fb0b4d17afb32c135c032575",
+        "source:20f58390fd3f46978383cd40",
+        "source:8e8450d5aa88fd1cce305ce3",
+        "source:5a2a776f3e887b4f77a1d5a1",
+        "source:a65a7891dff11fd58b1866ed"
+      ]
+    },
+    {
+      "_order": 534,
+      "reviewId": "j33wbrl-nwisdom-nest-7d6e5d2d1aeae6506842-20261011",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0x29bf22381a5811dec89dc7b46a5ce57ad02c0240",
+        "controlIds": [
+          "nwisdom-layerzero-evm-share-mesh",
+          "nwisdom-solana-cctp-oft-settlement"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:44:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J33WBRL)",
+      "windowStartSec": 1761531550,
+      "windowEndSec": 1791704664,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c2797f08215488721028af15",
+        "surface:9f772c9d398d5b40fc186244",
+        "surface:00a90b671a6535472746ff0d",
+        "surface:213b1b8e3870baa3305d17a4",
+        "surface:7150145be6f5830082187062",
+        "surface:426930e5425bceaa58efec37"
+      ],
+      "sourcesRefs": [
+        "source:3d5fb7ced95f21249e76c134",
+        "source:b91c05e2795ec8ae4766bc81",
+        "source:c61fabb44b03bb2b550179a3",
+        "source:aa54927443be6f7ef2289a5b",
+        "source:f139168b4c144cdedbe5dd23",
+        "source:76d06a48996c97253a500546",
+        "source:dc81426a872f5db4f84f9d35",
+        "source:ed95b87558f57cbf48b717d0",
+        "source:9bc3a93a927ff2d9c7c5bf56",
+        "source:cb233fd3f930ccc75a778474",
+        "source:8e8450d5aa88fd1cce305ce3",
+        "source:5a2a776f3e887b4f77a1d5a1",
+        "source:a65a7891dff11fd58b1866ed",
+        "source:5d4d5ebb3611f81b5e65d3f9"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2862,
+      "id": "source:66e8731c94d42e54d932cf95",
+      "value": {
+        "label": "Current pinned external bridge transfer gate",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T07:36:55.377Z",
+        "location": "research/J33WBRL-nwisdom-ethereum-hook.json, -paused.json, -executor-binding.json",
+        "excerpt": "At ethereum block26165734 hash0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712 UTC2026-10-11T00:50:59.000Z, exact share hook() binds0xb9b833b35640428e09c2d450f36ac4f91f58cb47; isPaused()false. Same-pin external NestVaultOFT token() binds0x29bf22381a5811dec89dc7b46a5ce57ad02c0240; EIP1967 slot(s) bind verified implementation(s) 0x426c2a520503b602ee484663097feb8f460c1dfd. _debit runs SHARE.hook().beforeTransfer before SHARE.exit; _credit runs SHARE.enter. Verified executors expose no independent global paused getter. Source-bound bridge transfer gate, not native-minter duplication or proof of perpetual liveness; holder blacklist not enumerated."
+      }
+    },
+    {
+      "_order": 2863,
+      "id": "source:b91c05e2795ec8ae4766bc81",
+      "value": {
+        "label": "Issuer current exact deployment registry",
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Identifies exact share0x29bf..., Ethereum/Plume executor0x6330..., Plume pUSD executor0x4ecd... and v1/v2 composers; registry startBlock not substituted for independent creation."
+      }
+    },
+    {
+      "_order": 2864,
+      "id": "source:f139168b4c144cdedbe5dd23",
+      "value": {
+        "label": "Issuer announcements continuation",
+        "url": "https://blog.nest.credit/blog/introducing-the-new-nest",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "March23 2026 Nest interface rebuild and composable vault launch; no exact bridge incident announcement found."
+      }
+    },
+    {
+      "_order": 2865,
+      "id": "source:ba75f0c6e76cf14e6ed8cb1b",
+      "value": {
+        "label": "Exact share token event API",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x29bf22381a5811dec89dc7b46a5ce57ad02c0240/logs",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Inspected first50 decoded Enter/Exit/Transfer/Approval logs; pagination remains."
+      }
+    },
+    {
+      "_order": 2866,
+      "id": "source:6c36045225a9bb9eaf5a745f",
+      "value": {
+        "label": "Source-bound current NestVaultOFT implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x426c2a520503b602ee484663097feb8f460c1dfd",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "token() returns SHARE; _debit uses exact share hook before burning; _credit mints; no separate global pause getter."
+      }
+    },
+    {
+      "_order": 2867,
+      "id": "source:fb0b4d17afb32c135c032575",
+      "value": {
+        "label": "Exact hook verified emergency source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb9b833b35640428e09c2d450f36ac4f91f58cb47",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "BlacklistHook isPaused0xb187bd26; beforeTransfer reverts for global pause or blacklisted sender."
+      }
+    },
+    {
+      "_order": 2868,
+      "id": "source:20f58390fd3f46978383cd40",
+      "value": {
+        "label": "Exact deployment factory creation association",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x0d0d9ee2701da013eebdcd8165ab8163f0d4c24cafc5e35c025514006b335c66",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Exact address API associates token0x29bf... with successful CreateX creation0x0d0d9ee2701da013eebdcd8165ab8163f0d4c24cafc5e35c025514006b335c66 block23665830 UTC2025-10-27T02:32:59Z; top-level created_contract null, initialization data match nWISDOM."
+      }
+    },
+    {
+      "_order": 2869,
+      "id": "source:76d06a48996c97253a500546",
+      "value": {
+        "label": "Exact share token event API",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x29bf22381a5811dec89dc7b46a5ce57ad02c0240/logs",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Inspected first50 decoded Enter/Exit/Transfer/Approval logs; pagination remains."
+      }
+    },
+    {
+      "_order": 2870,
+      "id": "source:dc81426a872f5db4f84f9d35",
+      "value": {
+        "label": "Source-bound current NestVaultOFT implementation",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x85256b897c203766c126ddb30291538922f3af6a",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "token() returns SHARE; _debit uses exact share hook before burning; _credit mints; no separate global pause getter."
+      }
+    },
+    {
+      "_order": 2871,
+      "id": "source:ed95b87558f57cbf48b717d0",
+      "value": {
+        "label": "Source-bound current NestVaultOFT implementation",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0xb41370191de2f8c3f41e9a32f7258e71c148fe35",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "token() returns SHARE; _debit uses exact share hook before burning; _credit mints; no separate global pause getter."
+      }
+    },
+    {
+      "_order": 2872,
+      "id": "source:9bc3a93a927ff2d9c7c5bf56",
+      "value": {
+        "label": "Exact hook verified emergency source",
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0xb9b833b35640428e09c2d450f36ac4f91f58cb47",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "BlacklistHook isPaused0xb187bd26; beforeTransfer reverts for global pause or blacklisted sender."
+      }
+    },
+    {
+      "_order": 2873,
+      "id": "source:cb233fd3f930ccc75a778474",
+      "value": {
+        "label": "Exact deployment factory creation association",
+        "url": "https://explorer.plume.org/api/v2/transactions/0xe882396c4531bb77cb7720591927014f7097305db15ba1c3cc727f05fe83ee6f",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Exact address API associates token0x29bf... with successful CreateX creation0xe882396c4531bb77cb7720591927014f7097305db15ba1c3cc727f05fe83ee6f block35447294 UTC2025-10-27T02:19:10Z; top-level created_contract null, initialization data match nWISDOM."
+      }
+    },
+    {
+      "_order": 2874,
+      "id": "source:5d4d5ebb3611f81b5e65d3f9",
+      "value": {
+        "label": "Current pinned external bridge transfer gate",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T07:36:56.348Z",
+        "location": "research/J33WBRL-nwisdom-plume-hook.json, -paused.json, -executor-binding.json",
+        "excerpt": "At plume block98726016 hash0x89d0d5c26a2a955f53ed4022143d8576be975a7c6b06f220e38813b95104af2b UTC2026-10-11T07:21:16.000Z, exact share hook() binds0xb9b833b35640428e09c2d450f36ac4f91f58cb47; isPaused()false. Same-pin external NestVaultOFT token() binds0x29bf22381a5811dec89dc7b46a5ce57ad02c0240; EIP1967 slot(s) bind verified implementation(s) 0x85256b897c203766c126ddb30291538922f3af6a, 0xb41370191de2f8c3f41e9a32f7258e71c148fe35. _debit runs SHARE.hook().beforeTransfer before SHARE.exit; _credit runs SHARE.enter. Verified executors expose no independent global paused getter. Source-bound bridge transfer gate, not native-minter duplication or proof of perpetual liveness; holder blacklist not enumerated."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1408,
+      "id": "surface:efea18ba013582f371395b37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x29bf22381a5811dec89dc7b46a5ce57ad02c0240/logs",
+        "finding": "Exact token first50 JSON logs inspected: Enter/Exit/Transfer/Approval; no decoded emergency label in inspected page; pagination retained. Successful factory CreateX creation0x0d0d9ee2701da013eebdcd8165ab8163f0d4c24cafc5e35c025514006b335c66 block23665830 UTC2025-10-27T02:32:59Z, exact address API association and token init data; top-level created_contract null. At ethereum block26165734 hash0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712 UTC2026-10-11T00:50:59.000Z, exact share hook() binds0xb9b833b35640428e09c2d450f36ac4f91f58cb47; isPaused()false. Same-pin external NestVaultOFT token() binds0x29bf22381a5811dec89dc7b46a5ce57ad02c0240; EIP1967 slot(s) bind verified implementation(s) 0x426c2a520503b602ee484663097feb8f460c1dfd. _debit runs SHARE.hook().beforeTransfer before SHARE.exit; _credit runs SHARE.enter. Verified executors expose no independent global paused getter. Source-bound bridge transfer gate, not native-minter duplication or proof of perpetual liveness; holder blacklist not enumerated. No lifetime history, private status archive or complete peer/DVN inventory required or asserted."
+      }
+    },
+    {
+      "_order": 1409,
+      "id": "surface:426930e5425bceaa58efec37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x29bf22381a5811dec89dc7b46a5ce57ad02c0240/logs",
+        "finding": "Exact token first50 JSON logs inspected: Enter/Exit/Transfer/Approval; no decoded emergency label in inspected page; pagination retained. Successful factory CreateX creation0xe882396c4531bb77cb7720591927014f7097305db15ba1c3cc727f05fe83ee6f block35447294 UTC2025-10-27T02:19:10Z, exact address API association and token init data; top-level created_contract null. At plume block98726016 hash0x89d0d5c26a2a955f53ed4022143d8576be975a7c6b06f220e38813b95104af2b UTC2026-10-11T07:21:16.000Z, exact share hook() binds0xb9b833b35640428e09c2d450f36ac4f91f58cb47; isPaused()false. Same-pin external NestVaultOFT token() binds0x29bf22381a5811dec89dc7b46a5ce57ad02c0240; EIP1967 slot(s) bind verified implementation(s) 0x85256b897c203766c126ddb30291538922f3af6a, 0xb41370191de2f8c3f41e9a32f7258e71c148fe35. _debit runs SHARE.hook().beforeTransfer before SHARE.exit; _credit runs SHARE.enter. Verified executors expose no independent global paused getter. Source-bound bridge transfer gate, not native-minter duplication or proof of perpetual liveness; holder blacklist not enumerated. No lifetime history, private status archive or complete peer/DVN inventory required or asserted."
+      }
+    }
+  ]
+}

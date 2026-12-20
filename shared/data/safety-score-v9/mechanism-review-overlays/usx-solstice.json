@@ -1,0 +1,70 @@
+{
+  "overlays": [
+    {
+      "_order": 301,
+      "assetId": "usx-solstice",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Solstice Accountable Proof-of-Solvency dashboard API (ZKP-verified collateral $525,039,528.63 vs liabilities $522,988,257.04, delta_neutral=true, snapshot ts 1785169904367 = 2026-07-27T16:31:44Z, fetched 2026-07-27T16:41:33Z)",
+          "url": "https://attestation-api.solstice.finance/dashboard"
+        },
+        {
+          "label": "Solstice USX product and custody documentation (Copper and Ceffu off-exchange settlement)",
+          "url": "https://docs.solstice.finance/solstice-for-users/usx.md"
+        },
+        {
+          "label": "Solstice attestations and Proof-of-Solvency documentation (weekly third-party TEE/ZKP verification across wallets, custodians, banks)",
+          "url": "https://docs.solstice.finance/legal-documents/attestations-and-proof-of-solvency.md"
+        },
+        {
+          "label": "Solstice risk disclosures (funding-rate volatility, strategy reallocation response, no reserve or insurance fund)",
+          "url": "https://docs.solstice.finance/legal-documents/risk-disclosures.md"
+        }
+      ],
+      "notes": "Measured 2026-07-27 from Solstice's Accountable Proof-of-Solvency API (snapshot ts 1785169904367 = 2026-07-27T16:31:44Z, fetched 2026-07-27T16:41:33Z; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/usx-solstice/2026-07-27-accountable-pos.json). hedgeCoverageRatio 1 is an attested policy-state value: the weekly Accountable PoS reports delta_neutral=true with verifiability 100 at this snapshot and at every weekly timeline point since 2026-01-06; position-level hedge notionals are not published. marginBufferPct 0.392222 (percent) is the ZKP-verified excess of collateral $525,039,528.63 over supply $522,988,257.04 at the same snapshot (the API's collateralization 1.003922 corroborates), a protocol-wide excess-backing buffer, not per-venue margin headroom. lossAbsorptionShare 0 because no reserve or insurance fund is documented in any current Solstice source. Documented Copper and Ceffu off-exchange settlement custody plus weekly third-party TEE/ZKP verification across wallets, custodians, and banks grade venueAndCustody adequate; the weekly ZKP assets-vs-liabilities verification with the delta_neutral flag, from a single verifier without published position-level notionals, grades hedgeReconciliation adequate. Risk disclosures acknowledge funding-rate volatility with only strategy reallocation as the response and nothing quantified (fundingBasisStress limited); a documented above-100% collateralization target with VaR management but no published margin or liquidation thresholds (marginAndLiquidation limited); no-spread KYC institutional mint/redeem with retail exit DEX-only and a December 2025 $0.10 depeg precedent (unwindCapacity limited); and no reserve or insurance fund, leaving only the ~0.39% aggregate excess collateral between supply and undercollateralization (lossAbsorption weak). Source-scoped correction, 2026-10-20 a delta_neutral boolean does not measure a hedge-coverage ratio, and aggregate reserve surplus is not venue margin headroom. These two metrics are withdrawn to null/unavailable with their original numbers retained as analogous diagnostics. The current API and risk documentation publish no resolving numerical measurements. Original July 27 review start, snapshot, component grades and separately reviewed loss-absorption adversity remain unchanged.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": 0
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The original July 27 delta_neutral=true flag is an attested policy-state assertion, not a numerical comparison of position-level hedge and exposed-asset notionals.",
+          "sourceUrl": "https://attestation-api.solstice.finance/dashboard"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The original July 27 value of 0.392222 percent is aggregate collateral surplus over token liabilities, not exchange account equity versus maintenance-margin requirements or liquidation headroom.",
+          "sourceUrl": "https://attestation-api.solstice.finance/dashboard"
+        }
+      },
+      "analogousMetrics": {
+        "policyHedgeCoverageRatioJuly2026": 1,
+        "aggregateReserveExcessPctJuly2026": 0.392222
+      },
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "adequate"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "overlays": [
+    {
+      "_order": 360,
+      "assetId": "gtusdtp-gauntlet",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Gauntlet USDT Prime V2 Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xf3557ad5e984211ac8a0874a670344f2c3376471"
+        },
+        {
+          "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf3557ad5e984211ac8a0874a670344f2c3376471"
+        },
+        {
+          "label": "Ethereum RPC pinned block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://eth-mainnet.g.alchemy.com"
+        },
+        {
+          "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho gate semantics and irreversible abdication",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Exact current MorphoMarketV1AdapterV2 source",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0fc9b889756e1241a4d89472db701c0417c26d89"
+        },
+        {
+          "label": "Exact immutable Morpho Blue deployment: liquidate recovery and affected-market supplier bad-debt allocation; linked by verified adapter constructor",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+        },
+        {
+          "label": "Morpho primary liquidation/default-loss procedure and Vault V2 proportional loss socialization; undated specification, applicability anchored to 2026-10-02 exact vault/adapter census",
+          "url": "https://docs.morpho.org/learn/concepts/liquidation/"
+        },
+        {
+          "label": "Ethereum block 26197394, hash 0xb3e5604e82dba582540491dd864b3db2325110e5155a603c3c6f06b33e2ac9cc, timestamp 2026-10-15T10:43:59.000Z; pinned on-chain review 2026-10-15",
+          "url": "https://eth-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Functional VaultV2 compiler/runtime correspondence; declared immutables and metadata masks only",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
+        },
+        {
+          "label": "Gauntlet branded vault disclaimer: no custodial product, guarantee or vault-user contractual obligation",
+          "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        },
+        {
+          "label": "WBTC primary disclosure: Bitcoin held in custody; downstream borrower-collateral layer, not direct vault custody",
+          "url": "https://www.wbtc.network/"
+        }
+      ],
+      "notes": "At Ethereum block 26197394 (2026-10-15T10:43:59.000Z), asset()=0xdac17f958d2ee523a2206206994597c13d831ec7; totalSupply()=256704082652908784980765 raw 18-decimal shares; totalAssets()=263483878807 raw 6-decimal USDT. The sole adapter 0x0fc9b889756e1241a4d89472db701c0417c26d89 enumerates eight current markets; expectedSupplyAssets sums to 263483878807, equal to adapter realAssets() and vault totalAssets(), with zero idle USDT. Each adapter position has zero borrow shares and zero posted collateral. Current lender allocation by borrower collateral is WBTC 147170.970642 USDT (55.855778% of NAV), sUSDS 116312.189320 USDT (44.143949% of NAV), cbBTC 0.391864 USDT (0.000149% of NAV), wstETH 0.326981 USDT (0.000124% of NAV). Operational holderClaim remains limited: exact code burns shares for available USDT without proving a fixed-value issuer claim or statutory priority. liabilityConservation remains limited: current eight-market expectedSupplyAssets plus zero idle USDT reconcile exactly to the whole operational NAV denominator, not an independent financial engagement. positionCustody remains limited for the immediate vault/adapter/Morpho lender positions; the downstream WBTC custody layer supports mixed scalar whole-book custody and supplies no blanket institutional or on-chain-only claim. encumbranceAndAllocation remains unavailable because source code and the curator disclaimer do not establish complete legal encumbrance, external creditor priority or collateral-custodian reuse/recovery rights. defaultRecovery remains limited: the exact verified adapter binds this native vault to Morpho Blue; permissionless liquidators repay unhealthy borrower debt against seized collateral, and collateral exhaustion removes remaining bad debt from affected-market totalSupplyAssets. Adapter realAssets carries supplier losses into proportional VaultV2 share NAV; no guaranteed liquidation execution, recovery amount/timing, insurance or funded recapitalization is established. Functional executable correspondence was independently reproduced against Sourcify match 30034094: all bytes match after masking only compiler-declared asset/decimals/virtualShares immutables and CBOR metadata; every immutable occurrence matches exact-deployment getters. Normalized runtime SHA-256=cf17ab0161388ea9277000e692e929216da2618e441c54bcd677def1000dd12e. Blockscout remains partially verified; functional correspondence does not establish complete metadata or creation-bytecode identity, financial assurance or legal segregation. Zero maxWithdraw/maxRedeem are conservative interface underestimates, not zero capacity. No current loss is inferred from zero adapter borrow shares/collateral, which describe the lender account rather than all borrowers. The old selected-route liquidity observation is superseded and is not used as current exact-request execution evidence.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The complete current lender-position census is pinned, but the Gauntlet vault disclaimer supplies no enforceable whole-holder segregation or insolvency-priority claim, and neither it nor the contract data establishes complete external encumbrance or downstream collateral-custodian reuse and recovery rights.",
+          "sourceUrl": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

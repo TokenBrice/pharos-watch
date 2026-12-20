@@ -1,1 +1,1 @@
-../../../.codex/skills/dependency-coverage-drain/SKILL.md
+../../../.agents/skills/dependency-coverage-drain/SKILL.md

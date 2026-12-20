@@ -1,0 +1,87 @@
+{
+  "entries": [
+    {
+      "_order": 286,
+      "id": "uw-syzusd-yuzu-9fa8402715c41797",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "componentKey": "access:graph:unresolved:yzusd-underlying-strategy-claims",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:graph:unresolved:yzusd-underlying-strategy-claims",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:103c05459e4cae8f65b811a9",
+        "source:15570d812aabdd12216df6c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c07ebbe6b13bed2564153d7b",
+        "surface:7d9c677739cea594b73f11af",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:c1464665224d82927ec8d532",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6"
+      ],
+      "rationale": "The exact underlying strategy claim/controller access graph is undisclosed: current exposure_split provides labels and amounts but not all chain/contract/expiry identifiers, gross versus net loop accounting, or enforceable controller reach into each held claim. Native yzUSD/syzUSD pause authorities are separately verified; they do not establish the upstream strategy graph."
+    },
+    {
+      "_order": 1828,
+      "id": "rs2-018-syzusd-yuzu-plasma-ccip-execution-scope-20261030",
+      "assetId": "syzusd-yuzu",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syzusd-yuzu:e8e161d0c77f6e9ff712",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-018 research sprint 2026-10-30 (RS2-018)",
+      "sourcesRefs": [
+        "source:5412087acd54cd45d75de004"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9eb7f2b9d17ea1a1fb49c866",
+        "surface:865b5b5ec19110654f8211ce",
+        "surface:7d9c677739cea594b73f11af"
+      ],
+      "rationale": "The unresolved datum is the execution-scope inventory of the Plasma CCIP LockRelease pool route (plasma:0xc8a8df9b210243c55d31c73090f06787ad0a1bf6): which paths can be activated from that control, their reach, and whether a root-reach path carries an unbounded cap or claim impairment. Yuzu's published syzUSD page documents only the wrapper (an ERC-4626 vault token over staked yzUSD), the weekly yield epoch and the near-instant unstake, and the documentation index exposes no pool-owner, CCIP administrator, rate-limit or cross-chain execution-scope page; the repository's own bridge-route review records the pool's controller deployment but no path set, and its cap-semantics review covers wrapper-local minting, not the CCIP pool. The issuer therefore publishes no binding for this datum. Existing pinned findings (Plasma StakedYuzuUSDV3, the Safe plus 48-hour timelock ProxyAdmin, the seven configured satellite selectors) are retained as authored; no claim is made that the CCIP pool owner is delayed, bounded, or independent."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2497,
+      "id": "source:5412087acd54cd45d75de004",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Staked yzUSD (syzUSD)",
+        "excerpt": "syzUSD is a technical wrapper, an ERC-4626 vault token that represents staked yzUSD for composability in DeFi. ... Unstaking syzUSD back to yzUSD is a one-step process, simply unstake and the process completes almost instantly.",
+        "assertion": "Issuer documents the wrapper, yield epoch and unstake only; no CCIP pool owner, rate-limit, path or cross-chain execution-scope binding is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3377,
+      "id": "surface:9eb7f2b9d17ea1a1fb49c866",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+    },
+    {
+      "_order": 3378,
+      "id": "surface:865b5b5ec19110654f8211ce",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd.md"
+    }
+  ]
+}

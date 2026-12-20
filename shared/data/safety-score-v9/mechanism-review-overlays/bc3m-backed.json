@@ -1,0 +1,35 @@
+{
+  "overlays": [
+    {
+      "_order": 75,
+      "assetId": "bc3m-backed",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Backed bC3M product disclosure",
+          "url": "https://assets.backed.fi/products/bc3m"
+        },
+        {
+          "label": "Backed legal-documentation index and May 2026 prospectus",
+          "url": "https://assets.backed.fi/legal-documentation"
+        }
+      ],
+      "notes": "bC3M is an FMA-approved tracker certificate rather than an Amundi fund share. Backed's May 2026 prospectus creates a product-specific collateral lien for certificate investors through Security Agent Services AG, supporting adequate fund claim and seniority. The reviewed sources do not establish a product-specific independently administered NAV method or cadence, and the underlying index's zero-to-six-month target is not a measured portfolio maturity table, so NAV valuation and duration and liquidity remain uncurated. 2026-07-20 follow-up: Re-fetched the product page and legal-documentation index; bTokens are now redemption-only ('no longer available for new issuance', with redemption fully supported for existing holders). No product-specific NAV method or cadence, no measured maturity/WAM table, and no publicly accessible current reserve attestation (the issuance app requires JavaScript and is not reviewable as evidence) was established; navValuation, durationAndLiquidity, and lossRecoveryDesign remain uncurated; no change to curated components. 2026-07-29 preparation-only candidate: durationAndLiquidity=known/limited, navValuation=unavailable. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed bC3M product and legal disclosures do not publish a product-specific independently administered NAV method, cadence, or current dated reserve attestation.",
+          "sourceUrl": "https://assets.backed.fi/products/bc3m"
+        }
+      }
+    }
+  ]
+}

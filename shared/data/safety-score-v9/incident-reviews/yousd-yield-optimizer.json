@@ -1,0 +1,129 @@
+{
+  "incidents": [
+    {
+      "_order": 57,
+      "incidentId": "yousd-2026-01-12-harvest-swap-reserve-shortfall",
+      "assetId": "yousd-yield-optimizer",
+      "domain": "operational",
+      "kind": "material-operational-outage",
+      "occurredAt": "2026-01-12",
+      "resolvedAt": "2026-01-14",
+      "status": "resolved",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "category": "reserve",
+        "blocker": "active-material-incident"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "Ethereum block 24218806: YO Rewards Harvester executes the lossmaking swap at 2026-01-12 13:02:59 UTC",
+          "url": "https://etherscan.io/tx/0x6aff59e800dc219ff0d1614b3dc512e7a07159197b2a6a26969a9ca25c3e33b4",
+          "publishedAt": "2026-01-12"
+        },
+        {
+          "label": "Ethereum block 24221672: 3,711,640.477024321032215381 stkGHO transferred back to the yoUSD vault at 2026-01-12 22:39:23 UTC",
+          "url": "https://etherscan.io/tx/0x50f62ffaea191b1355d5812be6007f0d673e6a473fefe38bd48b02128d267969",
+          "publishedAt": "2026-01-12"
+        },
+        {
+          "label": "Rekt investigation: swap parameters, reserve loss, temporary Pendle pause and treasury backstop",
+          "url": "https://rekt.news/yo-protocols-slippage-bomb",
+          "publishedAt": "2026-01-14"
+        },
+        {
+          "label": "YO primary incident disclosure: USD 3.7 million shortfall covered, balances unaffected, guardrails standardized",
+          "url": "https://x.com/yield/status/2011492717889798348",
+          "publishedAt": "2026-01-14"
+        }
+      ],
+      "finding": "On January 12, 2026, yoUSD's own automated harvester executed an unfavorable stkGHO-to-USDC swap against assets of the Ethereum yoUSD vault 0x0000000f2eb9f69274678c76222b35eec7588a65. The source transaction sent 3,840,651.397502403762632376 stkGHO from the vault and ultimately returned approximately 112,036 USDC; YO subsequently confirmed a USD 3.7 million reserve shortfall. Independent analysis attributes the execution to an unreasonable starting quote and ineffective slippage guardrails, not a malicious exploit. The Pendle yoUSD market was temporarily paused. A same-day replenishment transferred 3,711,640.477024321032215381 stkGHO back to the vault. YO's January 14 disclosure states that treasury funds fully covered the shortfall, user balances were unaffected and protocol solvency was not impaired. The roughly 97% loss was on the swapped position, not on total vault NAV or the yoUSD market price. This row records the realized reserve-management failure and associated operational interruption, not a mint compromise, share-accounting/oracle exploit, documented whole-token depeg, or currently active loss.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-01-14",
+        "summary": "The January 12 transfer verifies the replenishment amount and destination. On January 14 YO publicly confirmed full operational restoration, treasury coverage and standardized trading guardrails. resolvedAt is that dated primary confirmation, not an asserted exact implementation timestamp; no independent current audit or remaining LP recovery amount is inferred.",
+        "sources": [
+          {
+            "label": "Ethereum block 24221672: yoUSD reserve replenishment",
+            "url": "https://etherscan.io/tx/0x50f62ffaea191b1355d5812be6007f0d673e6a473fefe38bd48b02128d267969",
+            "publishedAt": "2026-01-12"
+          },
+          {
+            "label": "YO primary January 14 restoration and guardrail confirmation",
+            "url": "https://x.com/yield/status/2011492717889798348",
+            "publishedAt": "2026-01-14"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 58,
+      "incidentId": "yousd-2026-03-22-resolv-rlp-holder-exit-impairment",
+      "assetId": "yousd-yield-optimizer",
+      "domain": "peg",
+      "kind": "holder-exit-impairment",
+      "occurredAt": "2026-03-22",
+      "realizedHolderLossPct": 2.95,
+      "status": "mitigated",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "posture": {
+        "treatment": "peg-multiplier-only"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 incident evidence research; draft for owner integration",
+      "primarySources": [
+        {
+          "label": "YO official RLP proposal: originally April 13, April 14 update, last edited June 11; impairment and affected-holder snapshot",
+          "url": "https://forum.yo.xyz/t/request-for-feedback-proposed-yousd-rlp-plan/9",
+          "publishedAt": "2026-06-11"
+        },
+        {
+          "label": "YO March 22 initial RLP exposure and precautionary yoUSD pause",
+          "url": "https://x.com/yield/status/2035678211195937065",
+          "publishedAt": "2026-03-22"
+        },
+        {
+          "label": "YO March 22 reopening with a 2.95 percent withdrawal fee",
+          "url": "https://x.com/yield/status/2035843134563967363",
+          "publishedAt": "2026-03-22"
+        },
+        {
+          "label": "YO June 9 RLP recovery: USDC allocation and RESOLV vesting over 24 months",
+          "url": "https://x.com/yield/status/2064344799927234934",
+          "publishedAt": "2026-06-09"
+        },
+        {
+          "label": "YO June 11 announcement that RLP recovery funds were distributed",
+          "url": "https://x.com/yield/status/2064867204055584981",
+          "publishedAt": "2026-06-11"
+        }
+      ],
+      "finding": "On March 22, 2026, the Resolv incident impaired yoUSD through its RLP strategy exposure. YO initially reported 2.75% RLP exposure and paused the vault; the same day it reopened deposits and withdrawals with a 2.95% withdrawal fee aligned with then-current RLP exposure. The fee accrued to remaining holders and was an actual loss for users who exited. YO's April proposal, subsequently revised, states a 1,214,131.87 USDC RLP impairment, models share NAV falling from approximately 1.0722 to 1.0447 (2.56%), proposes removing the withdrawal fee and carving recovery rights out to affected holders, and records a holder snapshot at April 16 15:46 UTC. Those figures describe different dates and mechanics, not interchangeable loss rates. YO explicitly declined treasury coverage for this external strategy loss, unlike the January operational loss. June announcements describe a USDC distribution plus RESOLV tokens vesting over 24 months, not unconditional full cash recovery. This is sourced holder-exit/NAV impairment, not a yoUSD mint exploit or evidence that its USD market price fell below one dollar. The proposal's intended execution deadline and snapshot are not independent on-chain proof of the exact NAV-write-down execution transaction.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-06-11",
+        "summary": "YO confirmed initial recovery funds distributed on June 11 after describing the USDC allocation and quarterly distribution of a 24-month-vesting RESOLV allocation. No complete cash make-whole proof, final realized recovery ratio for yoUSD holders, or exact current fee-state pin was verified. status mitigated preserves partial recovery without asserting that the vault is still paused or that its old 2.95% fee remains active today. The forum API dates its first post to April 13 and last revision to June 11; the latter is the source date for the revised page.",
+        "sources": [
+          {
+            "label": "YO June 9 partial recovery and vesting terms",
+            "url": "https://x.com/yield/status/2064344799927234934",
+            "publishedAt": "2026-06-09"
+          },
+          {
+            "label": "YO June 11 initial recovery distribution confirmation",
+            "url": "https://x.com/yield/status/2064867204055584981",
+            "publishedAt": "2026-06-11"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

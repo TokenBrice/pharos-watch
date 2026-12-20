@@ -1,0 +1,112 @@
+{
+  "overlays": [
+    {
+      "_order": 19,
+      "assetId": "hollar-hydrated",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "HOLLAR token facilitator registry at pinned Hydration EVM block",
+          "url": "https://rpc.hydradx.cloud"
+        },
+        {
+          "label": "Hydration HOLLAR protocol documentation",
+          "url": "https://docs.hydration.net/products/hollar/"
+        },
+        {
+          "label": "Hydration Borrowing and liquidation documentation",
+          "url": "https://docs.hydration.net/products/borrowing/overview/"
+        },
+        {
+          "label": "Hydration EVM RPC pinned block 17365246 (2026-11-23T23:28:30Z): HOLLAR facilitator buckets and Aave v3 Pool getReservesList/getConfiguration parameters across Hydration Market, GIGAHDX, and BIL pools",
+          "url": "https://rpc.hydradx.cloud"
+        }
+      ],
+      "notes": "At Hydration EVM block 13156814 (hash 0x156a1de37fb9ee787c8e8bfcffc8562f96597b0bb9d2afbabfd5282a006c7871, 2026-07-15T20:03:39Z), HOLLAR totalSupply was 11,704,581.364990795218703870 and exactly reconciled to four facilitator bucket levels: Hydration Market 11,209,520.464263113492339716 (95.7703664%), HOLLAR Stability Module 364,154.509863438876798927 (3.1112134%), GIGAHDX 130,906.390864242849565227 (1.1184201%), and FlashMinter zero. Unused facilitator capacity was 1.590628 of supply, but this is mint authority rather than collateral or committed loss capital. Hydration documents a shared Aave v3 lending market and protocol liquidations that flash-mint repayment assets, sell seized collateral, and burn the flash amount. Because issuance spans heterogeneous facilitator modules and the primary market is a shared multi-debt account system, there is no honest HOLLAR-only system collateralization ratio. Because liquidation uses transient flash issuance rather than a HOLLAR-dedicated pool contractually committed to debt offset, liquidation-capacity ratio is structurally not applicable. HSM sell-back support is explicitly conditional rather than unlimited, facilitator caps provide only partial branch isolation, and the reviewed docs do not establish an unconditional residual-bad-debt recapitalization facility; those components remain limited.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "HOLLAR issuance spans facilitator modules, including a shared multi-debt Aave v3 market, so no honest HOLLAR-only system collateralization ratio exists.",
+          "sourceUrl": "https://docs.hydration.net/products/borrowing/overview/"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Hydration liquidations use transient flash-minted repayment and collateral sale rather than a HOLLAR-dedicated pool contractually committed to debt offset.",
+          "sourceUrl": "https://docs.hydration.net/products/borrowing/overview/"
+        }
+      },
+      "analogousMetrics": {
+        "facilitatorUnusedCapacityRatio": 1.590628,
+        "hydrationMarketIssuedShareRatio": 0.957704,
+        "hsmIssuedShareRatio": 0.031112,
+        "gigahdxIssuedShareRatio": 0.011184
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-11-23T23:28:30Z",
+            "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+            "rationale": "At pinned Hydration EVM block 17365246 (hash 0x1129c5760fcea45da8f7cb82f7f70055c34d3297beff0d5b3920687f63ce7622, 2026-11-23T23:28:30Z), HOLLAR totalSupply (11,418,556.02) reconciles to six facilitators with 99.99996% minted across three on-chain Aave v3-fork pools: Hydration Market 0x1b02E051683b5cfaC5929C25E84adb26ECf87B38 (9,573,164.07 HOLLAR, 34 reserves with explicit on-chain LTV 0%-85% and LT 70%-98%, e.g. DOT/tBTC 80%/85%, ETH 75%/85%, USDC/USDT 80%/90%, PRIME/SIGIL/apyUSD 85%/88%), GIGAHDX 0x2Ce2CfFF743CdB6637F4B5D351937A541B8c8923 (999,624.01 HOLLAR, stHDX 40% LTV / 70% LT), and BIL 0x69310FdA58c819aD82df7d2Cb61841C853337a53 (845,763.08 HOLLAR, uBIL 50% LTV / 85% LT). Graded limited because parameters are governance-adjustable across a shared multi-debt market including volatile/LP/endogenous collateral and no HOLLAR-only system collateralization ratio exists.",
+            "sources": [
+              {
+                "label": "Hydration EVM RPC pinned block 17365246 (2026-11-23T23:28:30Z): HOLLAR facilitator buckets and Aave v3 Pool getReservesList/getConfiguration parameters across Hydration Market, GIGAHDX, and BIL pools",
+                "url": "https://rpc.hydradx.cloud"
+              },
+              {
+                "label": "Hydration HOLLAR protocol documentation",
+                "url": "https://docs.hydration.net/products/hollar/"
+              },
+              {
+                "label": "Hydration Borrowing and liquidation documentation",
+                "url": "https://docs.hydration.net/products/borrowing/overview/"
+              }
+            ]
+          }
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-11-23T23:28:30Z",
+            "reviewer": "Night RESV curation pass 2026-11-23 (resv-0)",
+            "rationale": "Hydration official HOLLAR and Borrowing documentation establishes per-block automated partial liquidations executed at block start using enshrined per-block oracles, protocol custom flash loans that swap seized collateral through the Hydration Omnipool and burn repaid debt, plus permissionless Aave v3 liquidation bots. Pinned Hydration EVM block 17365246 (2026-11-23T23:28:30Z) confirms on-chain liquidation bonuses across all three active borrow pools (3%-8% across active non-jsHOLLAR collateral reserves: 3% USDC/USDT/EURC, 5% tBTC/PAXG, 7% DOT/ETH/SOL/uBIL, 8% vDOT/stHDX; 1% jsHOLLAR). Graded limited because liquidation execution depends on Hydration Omnipool swap depth with no dedicated HOLLAR liquidation pool and undocumented residual bad-debt allocation.",
+            "sources": [
+              {
+                "label": "Hydration EVM RPC pinned block 17365246 (2026-11-23T23:28:30Z): HOLLAR facilitator buckets and Aave v3 Pool getReservesList/getConfiguration parameters across Hydration Market, GIGAHDX, and BIL pools",
+                "url": "https://rpc.hydradx.cloud"
+              },
+              {
+                "label": "Hydration HOLLAR protocol documentation",
+                "url": "https://docs.hydration.net/products/hollar/"
+              },
+              {
+                "label": "Hydration Borrowing and liquidation documentation",
+                "url": "https://docs.hydration.net/products/borrowing/overview/"
+              }
+            ]
+          }
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

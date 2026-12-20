@@ -3,7 +3,7 @@
 /**
  * New-asset evidence packet gate (PLAN §4.8 DUR-6, §10.5 U1/U2, #1662).
  *
- * Listing a stablecoin, or promoting a pre-launch row to active, needs a
+ * Listing, promoting or reactivating a stablecoin needs a
  * committed `schemaVersion: 3` admission receipt. The receipt is the
  * `projectV9CardOpenEvidence` projection for the asset — the `byCard` row plus
  * the question keys with their bucket, obligation count and per-datum
@@ -54,7 +54,7 @@ import { V9ReplaySupplyProvenanceSchema } from "@shared/types/safety-score-v9-fa
 import { V9OpenEvidenceByCardSchema, V9OpenQuestionBucketSchema } from "@shared/types/safety-score-v9-open-evidence";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { STABLECOIN_STATUS_VALUES } from "@shared/types/stablecoin-taxonomy";
-import { collectGitPaths } from "../lib/changed-files.mts";
+import { collectGitPaths, splitNullDelimited } from "../lib/changed-files.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { fingerprintReportCardRegistryRows } from "../lib/report-card-registry-fingerprint";
 import { reportViolations, writeJsonReport } from "../lib/report-violations.mts";
@@ -104,13 +104,15 @@ const ProspectiveAbsentRuntimeLaneSchema = z.enum(PROSPECTIVE_ABSENT_RUNTIME_LAN
 const USAGE = `Usage: npm run check:new-asset-evidence-packet -- [options]
 
 Gates the Safety Score admission receipt of every stablecoin this PR lists, and
-of every pre-launch row it promotes to active. A schemaVersion 3 receipt is
+of every row promoted or reactivated. A schemaVersion 3 receipt is
 emitted by \`npm run safety-score-v9:admit-receipt\` and committed under
 ${NEW_ASSET_RECEIPT_DIR}/<assetId>.json.
 
 Options:
       --base=<ref>          Git ref the PR targets (default: PR_BASE_SHA, GITHUB_BASE_SHA, origin/main)
       --head=<ref>          Git ref under test (default: PR_HEAD_SHA, GITHUB_HEAD_SHA, HEAD)
+      --working-tree        Include staged, unstaged and untracked coins (default base: HEAD)
+      --expect-asset <id>   Fail unless this asset is a gated candidate
       --receipt-dir=<path>  Committed receipt directory (default: ${NEW_ASSET_RECEIPT_DIR})
       --override            The ${NEW_ASSET_GATE_OVERRIDE_LABEL} owner label is present; bypasses the question count only
       --json                Print the report as JSON
@@ -124,7 +126,7 @@ export interface CoinAdmissionSnapshot {
   status: StablecoinMeta["status"];
 }
 
-export type NewAssetGateOrigin = "listing" | "promotion";
+export type NewAssetGateOrigin = "listing" | "promotion" | "reactivation";
 
 export interface NewAssetGateCandidate {
   assetId: string;
@@ -362,6 +364,7 @@ export type ProductionCaptureAdmissionReceipt = Extract<
 >;
 
 export type NewAssetGateFailureKind =
+  | "expected-asset-missing"
   | "invalid-asset-id"
   | "missing-receipt"
   | "invalid-receipt"
@@ -449,8 +452,7 @@ export function parseCoinAdmissionSnapshot(raw: string): CoinAdmissionSnapshot |
 /**
  * Splits the PR's coin-file changes into gated candidates and untouched paths.
  * An added active asset is a listing; a pre-launch -> active modification is a
- * promotion. Any other modified coin — the normal curation edit on an existing
- * asset — is never gated.
+ * promotion. Returning other inactive assets to active requires readmission.
  */
 export function classifyNewAssetGateCandidates({
   addedPaths,
@@ -492,11 +494,11 @@ export function classifyNewAssetGateCandidates({
       skipped.push({ path, reason: "no-base-coin-file" });
       continue;
     }
-    if (!isPreLaunchStablecoinMeta(base)) {
+    if (isActiveStablecoinMeta(base)) {
       skipped.push({ path, reason: "existing-asset" });
       continue;
     }
-    candidates.push({ assetId: head.id, path, origin: "promotion" });
+    candidates.push({ assetId: head.id, path, origin: isPreLaunchStablecoinMeta(base) ? "promotion" : "reactivation" });
   }
   candidates.sort(
     (left, right) => compareCodeUnits(left.assetId, right.assetId) || compareCodeUnits(left.path, right.path),
@@ -551,7 +553,7 @@ export function evaluateNewAssetEvidencePacket({
   };
   const capacityFailures = [
     ["active", "active-capacity-exceeded", capacityFailureMessage("active", activeAssetCount,
-      "SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS", SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS, "active listing or promotion")],
+      "SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS", SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS, "active listing, promotion or reactivation")],
     ["catalog", "catalog-capacity-exceeded", capacityFailureMessage("catalog", catalogAssetCount,
       "SAFETY_SCORE_V9_CATALOG_MAX_ASSETS", SAFETY_SCORE_V9_CATALOG_MAX_ASSETS, "catalog addition")],
   ] as const;
@@ -863,9 +865,11 @@ export interface NewAssetEvidencePacketCheckResult {
 }
 
 export async function inspectNewAssetEvidencePacket(
-  { base, head, receiptDir, override, cwd, nowSec = Math.floor(Date.now() / 1_000) }: {
+  { base, head, receiptDir, override, cwd, workingTree = false, expectAsset, nowSec = Math.floor(Date.now() / 1_000) }: {
     base: string;
     head: string;
+    workingTree?: boolean;
+    expectAsset?: string;
     receiptDir: string;
     override: boolean;
     cwd: string;
@@ -873,9 +877,15 @@ export async function inspectNewAssetEvidencePacket(
   },
 ): Promise<NewAssetEvidencePacketCheckResult> {
   const mergeBase = resolveMergeBase(base, head, cwd);
-  const changed = (diffFilter: string): string[] =>
-    collectGitPaths({ kind: "range", base: mergeBase, head, diffFilter }, { cwd }).filter(isPerCoinAssetPath);
+  const changed = (diffFilter: string): string[] => (workingTree
+    ? splitNullDelimited(readGitUtf8(["diff", "--no-renames", "--name-only", "--diff-filter=" + diffFilter, "-z", mergeBase, "--", PER_COIN_SOURCE_DIR], cwd))
+    : collectGitPaths({ kind: "range", base: mergeBase, head, diffFilter }, { cwd })
+  ).filter(isPerCoinAssetPath);
   const addedPaths = changed("A");
+  if (workingTree) {
+    const untracked = readGitUtf8(["ls-files", "--others", "--exclude-standard", "-z", "--", PER_COIN_SOURCE_DIR], cwd);
+    addedPaths.push(...splitNullDelimited(untracked).filter(isPerCoinAssetPath));
+  }
   const modifiedPaths = changed("M");
   const { candidates, skipped } = classifyNewAssetGateCandidates({
     addedPaths,
@@ -902,9 +912,13 @@ export async function inspectNewAssetEvidencePacket(
     verifyProspectiveReceipt: (candidate) =>
       verifyCommittedProspectiveReceipt(resolve(cwd, receiptDir, `${candidate.assetId}.json`), { nowSec, cwd }),
   });
+  if (expectAsset !== undefined && !candidates.some(({ assetId }) => assetId === expectAsset)) {
+    report.failures.push({ assetId: expectAsset, origin: "catalog", kind: "expected-asset-missing",
+      message: "Expected a listing, promotion or reactivation for this asset in the selected diff." });
+  }
   return {
     base,
-    head,
+    head: workingTree ? "working-tree" : head,
     mergeBase,
     registryFingerprint,
     evaluationBuildDigest,
@@ -927,23 +941,29 @@ export async function runNewAssetEvidencePacketCheck(
     options: {
       base: { type: "string" },
       head: { type: "string" },
+      "working-tree": { type: "boolean" },
+      "expect-asset": { type: "string" },
       "receipt-dir": { type: "string" },
       override: { type: "boolean" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
+    conflicts: [["head", "working-tree"]],
   });
   if (writeCliHelpIfRequested(values, USAGE)) return 0;
 
+  const workingTree = values["working-tree"] === true;
   const base = typeof values.base === "string"
     ? values.base
-    : process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "origin/main";
-  const head = typeof values.head === "string" ? values.head : process.env.PR_HEAD_SHA || process.env.GITHUB_HEAD_SHA || "HEAD";
+    : workingTree ? "HEAD" : process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "origin/main";
+  const head = workingTree ? "HEAD" : typeof values.head === "string" ? values.head : process.env.PR_HEAD_SHA || process.env.GITHUB_HEAD_SHA || "HEAD";
   const receiptDir = typeof values["receipt-dir"] === "string" ? values["receipt-dir"] : NEW_ASSET_RECEIPT_DIR;
   const result = await inspectNewAssetEvidencePacket({
     base,
     head,
     receiptDir,
+    workingTree,
+    expectAsset: typeof values["expect-asset"] === "string" ? values["expect-asset"] : undefined,
     override: values.override === true,
     cwd,
   });
@@ -963,7 +983,7 @@ export async function runNewAssetEvidencePacketCheck(
     process.stdout.write(`skip ${entry.path}: ${entry.reason}\n`);
   }
   if (report.candidates.length === 0 && report.failures.length === 0) {
-    process.stdout.write(`New-asset evidence packet: no added or promoted stablecoins in ${result.mergeBase}...${head}.\n`);
+    process.stdout.write(`New-asset evidence packet: no added, promoted or reactivated stablecoins in ${result.mergeBase}...${result.head}.\n`);
     return 0;
   }
   for (const pass of report.passed) {

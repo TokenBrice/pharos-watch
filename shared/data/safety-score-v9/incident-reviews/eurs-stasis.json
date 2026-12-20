@@ -1,0 +1,290 @@
+{
+  "incidents": [
+    {
+      "_order": 14,
+      "incidentId": "eurs-stasis-gnosis-bridge-validator-compromise-2026-04",
+      "assetId": "eurs-stasis",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-04-10",
+      "resolvedAt": "2026-06-25",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:eurs-stasis:ae0fbe7b9c92ca7cad83"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos Safety Score incident review (Codex, C-5)",
+      "primarySources": [
+        {
+          "label": "Gnosis bridge governance recorded a compromised developer laptop with access to CoW’s validator instance and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#replace-cow-brodge-validator-address",
+          "publishedAt": "2026-04-10"
+        },
+        {
+          "label": "Gnosis bridge governance confirmed access to Hopr’s validator private key through a compromised GitHub bot and replaced the AMB signer.",
+          "url": "https://docs.gnosis.io/bridges/management/decisions#rotating-hopr-bridge-validator-address",
+          "publishedAt": "2026-06-25"
+        },
+        {
+          "label": "Gnosis OmniBridge documentation identifies the home mediator, AMB proxy and shared validator set.",
+          "url": "https://github.com/gnosischain/documentation/blob/e743a29ce8ce704063ed0c1ac6bf7183b95ab2f0/docs/bridges/About%20Token%20Bridges/omnibridge.md",
+          "publishedAt": "2026-02-09"
+        }
+      ],
+      "finding": "The EURS representation gnosis:0x9ee40742182707467f78344f6b287be8704f27e2 depended on the affected AMB validators. At Gnosis blocks 45599019 (2026-04-10T07:50:35.000Z, 0x5e205175cdd2372bdfe6eca2106235ba18c9cb303fb27aaac41b95c1ea246c53, read 2026-12-12T11:53:26.524Z) and 46874446 (2026-06-25T07:30:15.000Z, 0x88a31d3aa2b67ac0b974524a23fc9a3e31b7b15f56af204003c9edf11f70b248, read 2026-12-12T11:53:28.948Z), eth_call at https://rpc.gnosischain.com returned the same path immediately before each rotation. Token owner() was OmniBridge mediator 0xf6a78083ca3e2a662d6dd1703c939c8ace2e268d, its bridgeContract() was home AMB 0x75df5af045d91108662d8080fd1fefad6aa0bb59 and validatorContract() was 0xa280fed8d7cad9a76c8b50ca5c33c2534ffa5008. The signer disclosures qualify as resolved control history under C-5. The first dated replacement anchors occurrence because compromise times were undisclosed. No quorum breach, governor Safe compromise, unauthorized mint, loss or exposure share is inferred.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-12-12",
+        "summary": "The Gnosis AMB validator contract removed and replaced CoW on April 10 and Hopr on June 25. Across each transaction block and its predecessor, isValidator(address) changed from true to false for the outgoing address and false to true for its replacement. The later rotation closes this history.",
+        "sources": [
+          {
+            "label": "Gnosis AMB Hopr validator replacement at block 46874447 (2026-06-25T07:30:25.000Z, 0xa560ab9cba71c916978808eeb99af47a473b8ab3806020e43dbeba154a933912). Receipt read 2026-12-12T11:54:30.308Z and eth_call read 2026-12-12T11:53:30.622Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0x7b793821e7d2d993bfcf380ea7c800d5058bca2f2770101ffdb5a63e9e4e0547",
+            "publishedAt": "2026-06-25"
+          },
+          {
+            "label": "Gnosis AMB CoW validator replacement at block 45599020 (2026-04-10T07:50:40.000Z, 0x65279f7752ef65f90bc067e4b3f34e8090dcc7998ac0f4433fe1dac8af0270bf). Receipt read 2026-12-12T11:54:29.718Z and eth_call read 2026-12-12T11:53:27.755Z at https://rpc.gnosischain.com.",
+            "url": "https://gnosisscan.io/tx/0xe5d338621dc0ab759c954bb7b90eb5846b19a3bab50eb9c96f93ed0326cf52c1",
+            "publishedAt": "2026-04-10"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 15,
+      "incidentId": "eurs-stasis-multichain-2023-07-arbitrum",
+      "assetId": "eurs-stasis",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2023-07-06",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:eurs-stasis:7f417f81f4858a7266c0"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 7)",
+      "primarySources": [
+        {
+          "label": "Chainalysis (2023-07-10): Multichain unauthorized withdrawals of more than $125 million on 2023-07-06 and the team's announcement that it would stop service permanently on 2023-07-07 after losing the MPC keys",
+          "url": "https://www.chainalysis.com/blog/multichain-exploit-july-2023/",
+          "publishedAt": "2023-07-10"
+        },
+        {
+          "label": "CertiK (2024-01-08): Multichain private-key compromise drained $125M+",
+          "url": "https://www.certik.com/blog/multichain-collapse-the-private-key-leak-that-drained-usd125m",
+          "publishedAt": "2024-01-08"
+        },
+        {
+          "label": "US Bankruptcy Court SDNY decision of 2026-09-30, In re Multichain Foundation LTD (Chapter 15): the hack, the Singapore winding up and the pending liquidation of Multichain's assets",
+          "url": "https://www.nysb.uscourts.gov/sites/default/files/opinions/331862_47_opinion.pdf",
+          "publishedAt": "2026-09-30"
+        }
+      ],
+      "finding": "The exact Anyswap/Multichain representation on Arbitrum is stranded by the rail operator's key compromise and cessation. On 2023-07-06 Multichain processed unauthorized withdrawals of more than $125M; on 2023-07-07 the team announced the service would stop indefinitely after its MPC keys were lost, and the 2026-09-30 Chapter 15 decision records the Singapore winding up and the pending liquidation (Anyswap is the same protocol lineage as Multichain, which the reviewed route names). Exact subject: the compiled bridge fact for the reviewed Multichain route (bridge-meta:eurs-stasis:7f417f81f4858a7266c0; route arbitrum:0xd22a58f79e9481d1a88e00c343885a588b34b68b, 'Multichain (AnyswapV4Router)'). The binding rests on the reviewed route's rail identity; no lane-level panel read or issuer statement for this Arbitrum EURS representation was read, and no EURS-specific loss figure or exposure share is published, so none is asserted. The cited sources contain no reserve restoration or redemption resumption.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-09-30",
+        "summary": "Multichain is in winding up and liquidation; the 2026-09-30 decision rules on a stay motion and establishes no distribution, reimbursement or bridge restoration. No remediation-complete date is established for this lane.",
+        "sources": [
+          {
+            "label": "US Bankruptcy Court SDNY decision of 2026-09-30, In re Multichain Foundation LTD (Chapter 15)",
+            "url": "https://www.nysb.uscourts.gov/sites/default/files/opinions/331862_47_opinion.pdf",
+            "publishedAt": "2026-09-30"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 291,
+      "reviewId": "i40weusdb-eurs-stasis-a5889ead43c044523d42-20261011",
+      "assetId": "eurs-stasis",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xe111178a87a3bff0c8d18decba5798827539ae99",
+        "controlIds": [
+          "polygon-eurs-proxy-owner-multisig",
+          "polygon-eurs-proxy-owner-safe",
+          "polygon-pos-child-chain-manager"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1616042706,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:be563766caf405f55b922f06",
+        "surface:774ca7fbf4736ef36af1a55e",
+        "surface:0c7232aeb6971ea189465e98",
+        "surface:3efd677436ac80da2c494ba6",
+        "surface:edf69abdc223e4f5b34eaee8"
+      ],
+      "sourcesRefs": [
+        "source:97fa1a143a95d32b2521884b",
+        "source:b4fd0524f7e1c6eccbab1caf",
+        "source:0f9e9c7492be43e9f5da0f68",
+        "source:67bce1f01956a3c21dfa1e88",
+        "source:40d43fe5e2c14e3cfa04bdd4",
+        "source:e1f2c4df206d4615f71db555",
+        "source:e5d6fada857622804189240e",
+        "source:6902e898cdce0c699cdd197c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1398,
+      "id": "source:97fa1a143a95d32b2521884b",
+      "value": {
+        "label": "DefiLlama complete-record bounded search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "_order": 1399,
+      "id": "source:b4fd0524f7e1c6eccbab1caf",
+      "value": {
+        "label": "Polygon scoped responsible disclosure",
+        "url": "https://immunefi.com/blog/bug-fix-reviews/polygon-lack-of-balance-check-bugfix-review-2-2m-bounty/",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Vulnerability is native MATIC/genesis MRC20 transferWithSig, not EURS; fix investigated/validated."
+      }
+    },
+    {
+      "_order": 1400,
+      "id": "source:0f9e9c7492be43e9f5da0f68",
+      "value": {
+        "label": "Polygon exact EURS events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xe111178a87a3bff0c8d18decba5798827539ae99/logs",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact EURS Polygon API displayed first 50 decoded Transfer/Approval events (newest burn block95325729 at2026-10-11T04:44:05Z); pagination remains. Verified UChildERC20 implementation and authorized ChildChainManager expose no paused/frozen/rate-limit state, so no nonexistent getter queried. No adverse event identified in displayed bounded page, not a complete history census."
+      }
+    },
+    {
+      "_order": 1401,
+      "id": "source:67bce1f01956a3c21dfa1e88",
+      "value": {
+        "label": "Verified EURS implementation",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xE5c9CFa10eBbFED68bA556ffBba5A89ae9E28483",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "UChildERC20 has no emergency paused/frozen/rate-limit getter."
+      }
+    },
+    {
+      "_order": 1402,
+      "id": "source:40d43fe5e2c14e3cfa04bdd4",
+      "value": {
+        "label": "Verified authorized ChildChainManager",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xa40Fc0782bEE28dd2CF8cB4AC2ECdB05C537f1B5",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Authorized child manager has no emergency paused/frozen/rate-limit getter."
+      }
+    },
+    {
+      "_order": 1403,
+      "id": "source:e1f2c4df206d4615f71db555",
+      "value": {
+        "label": "Exact EURS creation timestamp",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0x9c7341882cf4de62491dc560f1de51123d523efec49b65a91693a7ca905decce",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Creation2021-03-18T04:45:06Z at block12153223."
+      }
+    },
+    {
+      "_order": 1404,
+      "id": "source:e5d6fada857622804189240e",
+      "value": {
+        "label": "Rekt displayed incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "_order": 1405,
+      "id": "source:6902e898cdce0c699cdd197c",
+      "value": {
+        "label": "STASIS issuer announcements",
+        "url": "https://stasis.net/blog",
+        "observedAt": "2026-10-11T05:33:52Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Displayed announcement index searched for EURS/Polygon/bridge incident terms."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 729,
+      "id": "surface:be563766caf405f55b922f06",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stasis.net/blog",
+        "finding": "Displayed issuer blog index searched for STASIS/EURS, Polygon, bridge and incident terms; no exact bridge incident identified. A separate bridge introduction loading shell is not evidence."
+      }
+    },
+    {
+      "_order": 730,
+      "id": "surface:774ca7fbf4736ef36af1a55e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "_order": 731,
+      "id": "surface:0c7232aeb6971ea189465e98",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Full serialized records of DefiLlama hacks searched for issuer, asset, rail and chain names (1299 rows); no STASIS/EURS name match. Rekt displayed index and indexed exact-asset searches returned no exact bridge incident. Chain-only matches are not token attribution; bounded search, not a lifetime proof."
+      }
+    },
+    {
+      "_order": 732,
+      "id": "surface:3efd677436ac80da2c494ba6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://immunefi.com/blog/bug-fix-reviews/polygon-lack-of-balance-check-bugfix-review-2-2m-bounty/",
+        "finding": "Primary responsible-disclosure report attributes December2021 theft to native MATIC/genesis MRC20/transferWithSig, not this EURS contract; fix validated. No exact EURS incident attribution."
+      }
+    },
+    {
+      "_order": 733,
+      "id": "surface:edf69abdc223e4f5b34eaee8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xe111178a87a3bff0c8d18decba5798827539ae99/logs",
+        "finding": "Exact EURS Polygon API displayed first 50 decoded Transfer/Approval events (newest burn block95325729 at2026-10-11T04:44:05Z); pagination remains. Verified UChildERC20 implementation and authorized ChildChainManager expose no paused/frozen/rate-limit state, so no nonexistent getter queried. No adverse event identified in displayed bounded page, not a complete history census."
+      }
+    }
+  ]
+}

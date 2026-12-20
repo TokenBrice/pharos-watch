@@ -1,0 +1,99 @@
+{
+  "entries": [
+    {
+      "_order": 424,
+      "id": "uw-usdu-usdu-finance-e11f36999845f7f6",
+      "assetId": "usdu-usdu-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e2e0f16e2be3da751dea6525",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R56)",
+      "sourcesRefs": [
+        "source:0d656031cfe7ece28f6f15db",
+        "source:2e74cf946213b53899eec51d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d60947cee5f48a34a92a4ac8",
+        "surface:569530d61927a9b726e91b70",
+        "surface:aaa6091697005313f161bea1",
+        "surface:5f7c021568ca19e0de732bb4",
+        "surface:b58bbc71144808d3403e916f",
+        "surface:419aca3402590250a32be0dd",
+        "surface:fe49aede3f3005c10c9fc830",
+        "surface:7a7ce1e36e700a4a2ba2e863"
+      ],
+      "rationale": "For the scoped Morpho USDU Core vault shares, issuer transparency identifies curated variable-rate lending and adapter-held shares. Issuer redemption terms, complete docs index, verified adapter/core source and underlying protocol unwind terms show liquidity-dependent access, but no full-position realization maximum or contractual SLA. The adapter's curator-only redemption is not a guaranteed immediate holder cash exit."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 477,
+      "id": "source:0d656031cfe7ece28f6f15db",
+      "value": {
+        "url": "https://usdu.gitbook.io/docs/risk-management/redemption-liquidity.md",
+        "observedAt": "2026-10-03T22:46:29Z",
+        "datumAsOf": null,
+        "location": "What happens if liquidity is tight?",
+        "excerpt": "redemption may temporarily be delayed until borrowers repay.",
+        "assertion": "Issuer discloses borrower-dependent access but no maximum interval for the entire Morpho USDU Core vault-share position."
+      }
+    },
+    {
+      "_order": 478,
+      "id": "source:2e74cf946213b53899eec51d",
+      "value": {
+        "url": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption.md",
+        "observedAt": "2026-10-03T22:46:30Z",
+        "datumAsOf": null,
+        "location": "How Redemption works",
+        "excerpt": "Users can redeem either $USDu or $sUSDu at any time, as long as there is sufficient liquidity in the vault.",
+        "assertion": "No unconditional or timed whole-position realization guarantee is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1226,
+      "id": "surface:d60947cee5f48a34a92a4ac8",
+      "value": "https://usdu.finance/transparency/"
+    },
+    {
+      "_order": 1227,
+      "id": "surface:569530d61927a9b726e91b70",
+      "value": "https://usdu.gitbook.io/docs/llms.txt"
+    },
+    {
+      "_order": 1228,
+      "id": "surface:aaa6091697005313f161bea1",
+      "value": "https://usdu.gitbook.io/docs/risk-management/redemption-liquidity.md"
+    },
+    {
+      "_order": 1229,
+      "id": "surface:5f7c021568ca19e0de732bb4",
+      "value": "https://usdu.gitbook.io/docs/how-usdusdu-works/minting-and-redemption.md"
+    },
+    {
+      "_order": 1230,
+      "id": "surface:b58bbc71144808d3403e916f",
+      "value": "https://usdu.gitbook.io/docs/verified-code-and-audits.md"
+    },
+    {
+      "_order": 1231,
+      "id": "surface:419aca3402590250a32be0dd",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xce22b5fb17ccbc0c5d87dc2e0df47dd71e3adc0a"
+    },
+    {
+      "_order": 1232,
+      "id": "surface:fe49aede3f3005c10c9fc830",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb46481a9819e068af0eb64a2c2824fcecaaaa45"
+    }
+  ]
+}

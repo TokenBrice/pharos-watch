@@ -1,0 +1,182 @@
+{
+  "entries": [
+    {
+      "_order": 73,
+      "id": "rs-054-brla-brla-digital-exit-cost-20261029",
+      "assetId": "brla-brla-digital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:brla-brla-digital:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS054 research sprint 2026-10-29 (RS-054)",
+      "sourcesRefs": [
+        "source:e93f1522a04543c57478a5da",
+        "source:90aa70ea7beac3007c0cb415",
+        "source:61ab817059ac2c5be9c7506b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:891c9aea0be71f2f9db63eaa",
+        "surface:02446af6a390974f69ecfa1e",
+        "surface:8317a41d3fa93e2a7ba3166b",
+        "surface:922fd88d75a2b5b052920326",
+        "surface:3c370d0c75c4a77506ead924"
+      ],
+      "rationale": "Exact BRLA same-notional redemption cost is not published. Avenia terms clause 12.1 reserve an intermediation fee that may change at the issuer's sole discretion and is displayed only at transaction time; the live API documentation states Avenia's fees are set in the customer's contract and returns them per quote as appliedFees, with the conversion fee zero only for the no-conversion pair. The product and transparency surfaces publish collateral, monthly attestations and 1:1 backing, not a redemption tariff, and the transparency Notion page renders as an unreadable shell without JavaScript. A per-account contract rate plus a quote endpoint cannot establish a public numeric all-in redemption fee or formula, and a 1:1 peg is not zero cost."
+    },
+    {
+      "_order": 1225,
+      "id": "lane33-brla-brla-digital-v9g-4e8b960a59e2f950",
+      "assetId": "brla-brla-digital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brla-brla-digital:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:50Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:afa1d04cb7e2f9148264fa69",
+        "source:102e407ab80f6b53ec119468"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:922fd88d75a2b5b052920326",
+        "surface:891c9aea0be71f2f9db63eaa",
+        "surface:bd55a3b96e10cd97bb13adf3"
+      ],
+      "rationale": "Current issuer product, platform terms and quote/ticket docs disclose a gated redemption path but no public numeric BRLA redemption throughput, aggregate funded capacity or per-route executable same-notional limit. FIAT_IN is a BRL deposit/input-account constraint, not BRLA redemption capacity. The C classification covers researched disclosure absence only; CodeExitDexProducer still owns runtime execution observations."
+    },
+    {
+      "_order": 1226,
+      "id": "lane33-brla-brla-digital-v9g-759e10c1cd06beaa",
+      "assetId": "brla-brla-digital",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brla-brla-digital:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:50Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane33Hyperithm)",
+      "sourcesRefs": [
+        "source:102e407ab80f6b53ec119468",
+        "source:afa1d04cb7e2f9148264fa69"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:922fd88d75a2b5b052920326",
+        "surface:891c9aea0be71f2f9db63eaa",
+        "surface:bd55a3b96e10cd97bb13adf3"
+      ],
+      "rationale": "Platform terms section 5.6 describes normal settlement within two business days but expressly allows longer times for market liquidity, blockchain, bank and intermediary delays. Ticket PAID confirms completed PIX payout but supplies no universal maximum completion time. No unconditional exact-route BRLA-to-BRL/PIX end-to-end bank-credit bound is disclosed in the reviewed sources; same-day config defaults cannot establish one."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1318,
+      "id": "source:afa1d04cb7e2f9148264fa69",
+      "value": {
+        "url": "https://integration-guide.avenia.io/docs/Operations/quotesAndTickets/",
+        "observedAt": "2026-10-09T10:36:50Z",
+        "datumAsOf": null,
+        "location": "Quotes, deposit gates, Ticket states and PIX payout outcomes",
+        "excerpt": "A quote calculates price, fees, and validity before execution. FIAT_IN checks the available BRL input limit. PAID means PIX was confirmed settled at the beneficiary's institution.",
+        "assertion": "An input-account limit and transaction-specific authenticated quote do not disclose the route's aggregate executable BRLA redemption capacity or throughput."
+      }
+    },
+    {
+      "_order": 1319,
+      "id": "source:102e407ab80f6b53ec119468",
+      "value": {
+        "url": "https://app.avenia.io/Avenia-TC.pdf",
+        "observedAt": "2026-10-09T10:36:50Z",
+        "datumAsOf": null,
+        "location": "Sections 2.1, 5.3-5.6, pages 5 and 15-16",
+        "excerpt": "Only approved registrations can transact. Sale proceeds are transferred exclusively through Pix. Avenia has a maximum settlement period of two business days, but longer times may occur due to liquidity, blockchains, banks or service providers.",
+        "assertion": "The normal processing term has explicit external-delay exceptions; it establishes neither an unconditional end-to-end BRLA-to-BRL settlement SLA nor a bound on every holder's redemption."
+      }
+    },
+    {
+      "_order": 1967,
+      "id": "source:e93f1522a04543c57478a5da",
+      "value": {
+        "url": "https://app.avenia.io/Avenia-TC.pdf",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": "2025-06-23",
+        "location": "Clause 12.1 (Charges, Fees, and Rates), page 33; terms last updated 2025-06-23",
+        "excerpt": "Avenia may charge an intermediation fee, which is subject to change at Avenia's sole discretion. Any applicable fee will be displayed at the time of the Transaction or in a manner convenient to the User.",
+        "assertion": "The governing terms reserve a discretionary intermediation fee disclosed only per transaction; no numeric BRLA redemption tariff, tier, formula or cap is published in the terms."
+      }
+    },
+    {
+      "_order": 1968,
+      "id": "source:90aa70ea7beac3007c0cb415",
+      "value": {
+        "url": "https://integration-guide.avenia.io/docs/Concepts/feesAndBalances",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Fees, Balances and Reconciliation - Fees in a quote",
+        "excerpt": "Avenia's fees are set in your contract. How they are collected depends on your fee settlement mode. In Fee: Avenia's fee for the input currency and payment method. Out Fee: Avenia's fee for the output currency and payment method. Conversion Fee: Zero when there's no real conversion, such as BRL to BRLA.",
+        "assertion": "The live API documentation states the issuer's In/Out fees are set per customer contract and returned only as per-quote appliedFees, so the same-notional BRLA-to-BRL cost is contract-specific and never a public schedule."
+      }
+    },
+    {
+      "_order": 1969,
+      "id": "source:61ab817059ac2c5be9c7506b",
+      "value": {
+        "url": "https://integration-guide.avenia.io/docs/Operations/quotesAndTickets",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Basic Concepts - What is a Quote; API Reference - Quotes response example",
+        "excerpt": "A quote is the first step for any transaction. It calculates the price, fees, and validity before execution. ... appliedFees: In Fee 0.2 BRL, Conversion Fee 0, Out Fee 0.05 BRL, Gas Fee 0.000417 BRL",
+        "assertion": "Fees surface only inside an authenticated quote/ticket response; the documented example is illustrative field data, not a published BRLA redemption rate card."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 226,
+      "id": "surface:891c9aea0be71f2f9db63eaa",
+      "value": "https://app.avenia.io/Avenia-TC.pdf"
+    },
+    {
+      "_order": 227,
+      "id": "surface:922fd88d75a2b5b052920326",
+      "value": "https://avenia.io/brla"
+    },
+    {
+      "_order": 228,
+      "id": "surface:8317a41d3fa93e2a7ba3166b",
+      "value": "https://integration-guide.avenia.io/docs/Operations/quotesAndTickets"
+    },
+    {
+      "_order": 229,
+      "id": "surface:3c370d0c75c4a77506ead924",
+      "value": "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a"
+    },
+    {
+      "_order": 2706,
+      "id": "surface:bd55a3b96e10cd97bb13adf3",
+      "value": "https://integration-guide.avenia.io/docs/Operations/quotesAndTickets/"
+    },
+    {
+      "_order": 3077,
+      "id": "surface:02446af6a390974f69ecfa1e",
+      "value": "https://integration-guide.avenia.io/docs/Concepts/feesAndBalances"
+    }
+  ]
+}

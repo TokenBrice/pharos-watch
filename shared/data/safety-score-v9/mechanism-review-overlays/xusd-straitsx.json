@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 57,
+      "assetId": "xusd-straitsx",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "KK Yap XUSD Reserve Account Report for May 2026 (holder trust account, MAS requirements, and itemized reserves)",
+          "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6a44bd73219d7e8e1139a331_XUSD_SCS_Reserve_Account_Report_(31_May_2026).docx.pdf"
+        },
+        {
+          "label": "StraitsX token terms (segregated trust accounts for token-holders and universal 1:1 redemption right)",
+          "url": "https://www.straitsx.com/legal/token"
+        },
+        {
+          "label": "StraitsX XUSD product page (monthly ISCA-listed attestation commitment)",
+          "url": "https://www.straitsx.com/xusd"
+        }
+      ],
+      "notes": "The StraitsX token terms (re-read 2026-07-20; page marked Last Updated 21 July 2025, i.e. currently in effect, unlike the not-yet-effective version the prior July 15 review excluded) document that XUSD is fully backed by reserve assets of at least 100% of par value held by StraitsX USD Issuance Pte Ltd 'in segregated accounts on trust for the XSGD and XUSD token-holders, separate from the assets of' the issuer, that every holder has a 1:1 redemption right against the issuer regardless of where the tokens were acquired (conditional on onboarding/KYC), and that MAS has acknowledged XUSD as substantively compliant with the upcoming single-currency stablecoin framework. KK Yap & Associates' May 31, 2026 reasonable-assurance examination (SSAE 3000) independently confirms compliance with MAS reserve requirements - approved asset categories, daily mark-to-market, and 'segregated accounts on trust and in permitted custodians' - and itemizes $62,383,286 of reserves (cash, fixed deposits, and <=3-month U.S. Treasuries) against 62,260,887 XUSD in circulation. This MAS-supervised holder-trust structure with binding terms and independent examination keeps claimAndSegregation at strong. custodyContinuity is newly curated adequate: the examination verifies the trust account is maintained with a safeguarding institution that is a bank licensed under Section 7 or 79 of the Banking Act 1970 or a custodian licensed under Section 82 of the Securities and Futures Act 2001, and the binding terms document the trust segregation from issuer assets - binding documentation plus independent third-party evidence of a regulated custody arrangement. It is not strong because the safeguarding institution is not named in the report or terms, the structure appears concentrated at a single safeguarding institution, and custodian-failure replacement or succession arrangements, provider shares, and any no-rehypothecation covenant were NOT established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

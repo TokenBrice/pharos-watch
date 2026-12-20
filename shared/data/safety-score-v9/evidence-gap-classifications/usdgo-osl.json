@@ -1,0 +1,208 @@
+{
+  "entries": [
+    {
+      "_order": 447,
+      "id": "uw-usdgo-osl-0abaac0fa28fab5e",
+      "assetId": "usdgo-osl",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:574770005a05f4f65f9db412",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T21:45:00Z",
+      "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+      "sourcesRefs": [
+        "source:0f9bd4c0fb257b878ab5f930"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5d1720fd9e6f2124d3a15e6c",
+        "surface:586b959cbbd8a29654903643",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:3f73fd387725f05412c4da80",
+        "surface:29ea8fe5131785acc852abb7",
+        "surface:68eab449ad5d97429f79ad48",
+        "surface:1c9739ca24eba01962ae465a"
+      ],
+      "rationale": "The admitted bank-deposit, money-market-fund and fund-share slices have no disclosed finite maturityDaysMax on the actual held instruments. Schedule II explicitly reports MMF maturity N/A, cash as demand deposits, BUIDL as daily-NAV fund shares. Issuer archive, governing covered-stablecoin terms and exact fund product/document surfaces disclose asset classes, NAV and redemption access, not a finite share/deposit maturity maximum. No zero, underlying Treasury mandate or current WAM is substituted."
+    },
+    {
+      "_order": 448,
+      "id": "uw-usdgo-osl-f1a030dfd88403a7",
+      "assetId": "usdgo-osl",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:982888a963b7e7f1156c100c",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T21:45:00Z",
+      "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+      "sourcesRefs": [
+        "source:0f9bd4c0fb257b878ab5f930"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5d1720fd9e6f2124d3a15e6c",
+        "surface:586b959cbbd8a29654903643",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:3f73fd387725f05412c4da80",
+        "surface:29ea8fe5131785acc852abb7",
+        "surface:68eab449ad5d97429f79ad48",
+        "surface:1c9739ca24eba01962ae465a"
+      ],
+      "rationale": "The admitted bank-deposit, money-market-fund and fund-share slices have no disclosed finite maturityDaysMax on the actual held instruments. Schedule II explicitly reports MMF maturity N/A, cash as demand deposits, BUIDL as daily-NAV fund shares. Issuer archive, governing covered-stablecoin terms and exact fund product/document surfaces disclose asset classes, NAV and redemption access, not a finite share/deposit maturity maximum. No zero, underlying Treasury mandate or current WAM is substituted."
+    },
+    {
+      "_order": 449,
+      "id": "uw-usdgo-osl-6724ebacdd0e5aec",
+      "assetId": "usdgo-osl",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:b4e71849e8a3fe183e4d5308",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T21:45:00Z",
+      "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+      "sourcesRefs": [
+        "source:0f9bd4c0fb257b878ab5f930"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5d1720fd9e6f2124d3a15e6c",
+        "surface:586b959cbbd8a29654903643",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:3f73fd387725f05412c4da80",
+        "surface:29ea8fe5131785acc852abb7",
+        "surface:68eab449ad5d97429f79ad48",
+        "surface:1c9739ca24eba01962ae465a"
+      ],
+      "rationale": "The admitted bank-deposit, money-market-fund and fund-share slices have no disclosed finite maturityDaysMax on the actual held instruments. Schedule II explicitly reports MMF maturity N/A, cash as demand deposits, BUIDL as daily-NAV fund shares. Issuer archive, governing covered-stablecoin terms and exact fund product/document surfaces disclose asset classes, NAV and redemption access, not a finite share/deposit maturity maximum. No zero, underlying Treasury mandate or current WAM is substituted."
+    },
+    {
+      "_order": 450,
+      "id": "uw-usdgo-osl-6366ea7fa67502ec",
+      "assetId": "usdgo-osl",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c5b73e30cedd88a02ef6cf1a",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T21:45:00Z",
+      "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+      "sourcesRefs": [
+        "source:0f9bd4c0fb257b878ab5f930"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5d1720fd9e6f2124d3a15e6c",
+        "surface:586b959cbbd8a29654903643",
+        "surface:772333e45b3b413b9f476ed2",
+        "surface:3f73fd387725f05412c4da80",
+        "surface:29ea8fe5131785acc852abb7",
+        "surface:68eab449ad5d97429f79ad48",
+        "surface:1c9739ca24eba01962ae465a"
+      ],
+      "rationale": "The admitted bank-deposit, money-market-fund and fund-share slices have no disclosed finite maturityDaysMax on the actual held instruments. Schedule II explicitly reports MMF maturity N/A, cash as demand deposits, BUIDL as daily-NAV fund shares. Issuer archive, governing covered-stablecoin terms and exact fund product/document surfaces disclose asset classes, NAV and redemption access, not a finite share/deposit maturity maximum. No zero, underlying Treasury mandate or current WAM is substituted."
+    },
+    {
+      "_order": 2068,
+      "id": "xnd-20261106-usdgo-osl-capacity",
+      "assetId": "usdgo-osl",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdgo-osl:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9e5df11e50071b73b0f98688",
+        "source:e4faaa8945e36ae00346c422"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:188cbda70ab4fcdf1d03e1c9",
+        "surface:772333e45b3b413b9f476ed2"
+      ],
+      "rationale": "USDGO product materials identify Anchorage issuer redemption; its governing terms establish client-only par redemption with discretionary limits and delays. Neither re-opened surface publishes an executable monetary allowance, funded facility size or committed completed-payout SLA. Reserve backing and product marketing do not establish capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 510,
+      "id": "source:0f9bd4c0fb257b878ab5f930",
+      "value": {
+        "url": "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf",
+        "observedAt": "2026-10-30T21:40:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Schedule II pp.5-6, cash, BUIDL and MMF rows",
+        "excerpt": "|a.|38151N205|N/A|$99,987,265|",
+        "assertion": "Attestation identifies MMF CUSIPs, demand-deposit cash and BUIDL shares, but gives no finite maximum maturityDaysMax for any held reserve instrument. Underlying portfolio WAM/mandates are not held-share maxima."
+      }
+    },
+    {
+      "_order": 2834,
+      "id": "source:9e5df11e50071b73b0f98688",
+      "value": {
+        "url": "https://www.usdgo.com/",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "What is USDGO; Frequently Asked Questions",
+        "excerpt": "offering seamless 1:1 mint and redemption with US dollars via Anchorage Digital Bank",
+        "assertion": "Identifies USDGO and its direct Anchorage USD redemption; describes par redemption subject to terms without a numerical executable amount."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1307,
+      "id": "surface:5d1720fd9e6f2124d3a15e6c",
+      "value": "https://www.usdgo.com/en/transparency"
+    },
+    {
+      "_order": 1308,
+      "id": "surface:586b959cbbd8a29654903643",
+      "value": "https://www.anchorage.com/platform/usdgo-reserve-attestations"
+    },
+    {
+      "_order": 1309,
+      "id": "surface:3f73fd387725f05412c4da80",
+      "value": "https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-onchain-liquidity-token-money-market-fund-token-class-46655r119"
+    },
+    {
+      "_order": 1310,
+      "id": "surface:29ea8fe5131785acc852abb7",
+      "value": "https://connect.rightprospectus.com/JPMorgan/TVT/46655R119/SP?site=JPMorganv3&SPV="
+    },
+    {
+      "_order": 1311,
+      "id": "surface:68eab449ad5d97429f79ad48",
+      "value": "https://am.gs.com/en-us/advisors/funds/detail/PV109514/38151N205/stablecoin-reserves-fund"
+    },
+    {
+      "_order": 3559,
+      "id": "surface:188cbda70ab4fcdf1d03e1c9",
+      "value": "https://www.usdgo.com/"
+    }
+  ]
+}

@@ -27,11 +27,11 @@ export class SectionErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     console.error(`[${this.props.name}] render error:`, error);
   }
 
-  render() {
+  override render() {
     if (this.state.hasError && this.props.fallback !== undefined) return this.props.fallback;
     if (this.state.hasError) {
       const canRetry = this.state.retryCount < MAX_RETRIES;

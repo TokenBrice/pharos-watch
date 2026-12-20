@@ -1,0 +1,71 @@
+{
+  "overlays": [
+    {
+      "_order": 118,
+      "assetId": "fxsave-f-x-protocol",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "f(x) fxUSD, PoolManager, long-pool, oracle, and fxBASE state on Ethereum",
+          "url": "https://etherscan.io/address/0x085780639CC2cACd35E474e71f4d000e2405d8f6#readProxyContract"
+        },
+        {
+          "label": "f(x) Protocol documentation",
+          "url": "https://fxprotocol.gitbook.io/fx-docs"
+        },
+        {
+          "label": "Pinned f(x) PoolManager implementation",
+          "url": "https://github.com/AladdinDAO/fx-protocol-contracts/blob/5e198e93657db008a57129e7eea21a996618f17f/contracts/core/PoolManager.sol"
+        },
+        {
+          "label": "fxSAVE ERC-4626 wrapper 0x7743e50f534a7f9f1791dde7dcd89f7783eefc39 (asset, totalAssets, totalSupply, convertToAssets)",
+          "url": "https://etherscan.io/address/0x7743e50f534a7f9f1791dde7dcd89f7783eefc39#readContract"
+        }
+      ],
+      "metrics": {
+        "collateralizationRatio": 1.493559,
+        "liquidationCapacityRatio": 0.891605
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "analogousMetrics": {
+        "wrapperExchangeRateFxsp": 1.096345,
+        "wrapperTotalAssetsFxsp": 52319751.4987
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "strong"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      },
+      "notes": "fxSAVE is the ERC-4626 savings vault over the f(x) Protocol V2 Stability Pool (fxSP), so its mechanism risk is the f(x) fxUSD system's. Wrapper evidence at Ethereum block 25572053 (2026-07-20T06:12:11Z, hash 0x360858d602a5f1be0c2ba64761daaf62ae3080754303953577a4641cb95cbd5d): asset() returned f(x) Stability Pool fxSP 0x65c9a641afceb9c0e6034e558a319488fa0fa3be, totalSupply() 47,721,968.7712 fxSAVE, totalAssets() 52,319,751.4987 fxSP, and convertToAssets(totalSupply) equaled totalAssets exactly (exchange rate 1.096345 fxSP per fxSAVE). System metrics and component qualities inherit the measured 2026-07-15 fxUSD mechanism review (journaled evidence: shared/data/safety-score-v9/mechanism-measurements/fxusd-f-x-protocol/2026-07-15-block-25536894.json): protocol anchor-valued collateral over supply of 1.493559; fxBASE committed liquidation capacity of 0.891605 agreeing with share NAV within 0.0227%; adequate collateralization parameters and liquidation mechanics; a strong backstop from the measured fxBASE stability-pool inventory; limited branch isolation and limited shutdown/bad-debt (EMERGENCY_ROLE pause disables normal redemption, DEBT_REDUCER_ROLE can burn supplied fxUSD against pool debt, and no unconditional external recapitalization facility exists); adequate structural redemption. fxSAVE holders' exit path runs fxSAVE to fxSP to a fxUSD/USDC mix and then inherits fxUSD redemption. Not established in this pass: a fresh same-day recomputation of the fxUSD system ratios (metrics restate the 2026-07-15 measurement), and the current fxSP composition split between fxUSD and USDC inside the vault."
+    }
+  ]
+}

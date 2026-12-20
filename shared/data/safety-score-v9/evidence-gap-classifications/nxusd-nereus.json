@@ -1,0 +1,154 @@
+{
+  "entries": [
+    {
+      "_order": 705,
+      "id": "uw-nxusd-nereus-2cf669e993693ebe",
+      "assetId": "nxusd-nereus",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R88)",
+      "sourcesRefs": [
+        "source:bb4085f63389dd4f32c92fa1",
+        "source:e1d445759b0a4a1721bef0e5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c34524eaf2468035261c632e",
+        "surface:408fce9be10981e3615d692c",
+        "surface:743a96d62cb8fff007e061fd",
+        "surface:fc071255266cc9cdf1ae247e",
+        "surface:424008b7217380d9253c3147",
+        "surface:5c738afeea87ef9cfbe0abdc",
+        "surface:a5bd491ef8eddf2f63464565",
+        "surface:7c00baf81cd072cddfe5fce5"
+      ],
+      "rationale": "No dated whole-supply mint/burn-to-backing reconciliation procedure or cadence covering Avalanche and Polygon native NXUSD and collateral was located. Genesis collateral, owner-only mint throttles, individual Cauldron debt accounting and code assurance do not prove that exact datum. Current issuer/docs redirect and disclaimer, application bundle, repository/deployments and audit disclose operating machinery but no common-clock whole-supply reconciliation. Preserve reconciliation unknown, not none."
+    },
+    {
+      "_order": 1245,
+      "id": "campaign-lane39-nxusd-reserve-composition-20261009",
+      "assetId": "nxusd-nereus",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e29435373a4129b4ffdd0da2",
+        "source:feac22963851e645ff165c84"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c34524eaf2468035261c632e",
+        "surface:408fce9be10981e3615d692c"
+      ],
+      "rationale": "Re-opened 2026-10-29: the Nereus landing page still markets derivatives trading and NXUSD borrowing/earning, and docs.nereus.finance redirects to that same landing page. No current, common-clock, USD-valued per-market collateral inventory or weights are published; operational TVL/debt marketing and the old aggregate 100% basket cannot substitute for the required composition datum. This replaces the 2026-10-09 classification with a fresh dated search; existing compositionAsOf, review dates and the pinned market census are unchanged."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 749,
+      "id": "source:bb4085f63389dd4f32c92fa1",
+      "value": {
+        "url": "https://medium.com/nereus-protocol/the-nxusd-genesis-event-41d22f8b2020?source=collection_home---4------0-----------------------",
+        "observedAt": "2026-10-03T23:03:39Z",
+        "datumAsOf": "2022-05-18",
+        "location": "NXUSD Genesis Event",
+        "excerpt": "15 million NXUSDs were minted and collateralized with 4 billion WXTs.",
+        "assertion": "A historical genesis issuance/backing pair is disclosed, not a current recurring whole-supply reconciliation across native deployments."
+      }
+    },
+    {
+      "_order": 750,
+      "id": "source:e1d445759b0a4a1721bef0e5",
+      "value": {
+        "url": "https://resources.cryptocompare.com/asset-management/558/1692883376123.pdf",
+        "observedAt": "2026-10-03T23:09:43Z",
+        "datumAsOf": null,
+        "location": "November 2022 audit, p.1, Introduction",
+        "excerpt": "The scope of the audit is NXUSDV2, ProtocolAddressesProvider, TokenOracle, NXUSDStakingOneTier and NXUSDStakingOneTierCalculation contracts.",
+        "assertion": "The located independent audit is scoped to code, not financial reserve/liability reconciliation."
+      }
+    },
+    {
+      "_order": 1740,
+      "id": "source:e29435373a4129b4ffdd0da2",
+      "value": {
+        "url": "https://www.nereus.finance/",
+        "observedAt": "2026-10-29T18:42:00Z",
+        "datumAsOf": null,
+        "location": "Landing page, NXUSD Stablecoin and NXUSD Earn sections; disclaimer",
+        "excerpt": "Earn up to 16% in Stablecoin, when you stake NXUSD in the Nereus Protocol",
+        "assertion": "The issuer landing page still markets derivatives trading, NXUSD borrowing/earning and cross-chain deposits; it publishes no dated per-market collateral inventory, weights, aggregate reserve composition, or common-clock reconciliation."
+      }
+    },
+    {
+      "_order": 1741,
+      "id": "source:feac22963851e645ff165c84",
+      "value": {
+        "url": "https://docs.nereus.finance/",
+        "observedAt": "2026-10-29T18:43:00Z",
+        "datumAsOf": null,
+        "location": "docs.nereus.finance redirect target",
+        "excerpt": "Experience the future of derivatives trading on Polygon with Nereus",
+        "assertion": "The documented documentation host redirects to the same marketing landing page, so no separate protocol documentation page publishes a reserve composition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1983,
+      "id": "surface:c34524eaf2468035261c632e",
+      "value": "https://www.nereus.finance/"
+    },
+    {
+      "_order": 1984,
+      "id": "surface:408fce9be10981e3615d692c",
+      "value": "https://docs.nereus.finance/"
+    },
+    {
+      "_order": 1985,
+      "id": "surface:743a96d62cb8fff007e061fd",
+      "value": "https://www.nereus.finance/blog"
+    },
+    {
+      "_order": 1986,
+      "id": "surface:fc071255266cc9cdf1ae247e",
+      "value": "https://nxusd.nereus.finance/"
+    },
+    {
+      "_order": 1987,
+      "id": "surface:424008b7217380d9253c3147",
+      "value": "https://nxusd.nereus.finance/js/app.60bde321.js"
+    },
+    {
+      "_order": 1988,
+      "id": "surface:5c738afeea87ef9cfbe0abdc",
+      "value": "https://github.com/nereusfinance/nereus-stablecoin-core"
+    },
+    {
+      "_order": 1989,
+      "id": "surface:a5bd491ef8eddf2f63464565",
+      "value": "https://sourcify.dev/server/v2/contract/43114/0xf14f4ce569cb3679e99d5059909e23b07bd2f387?fields=abi,sources"
+    },
+    {
+      "_order": 1990,
+      "id": "surface:7c00baf81cd072cddfe5fce5",
+      "value": "https://resources.cryptocompare.com/asset-management/558/1692883376123.pdf"
+    }
+  ]
+}

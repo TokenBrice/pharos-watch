@@ -5,7 +5,8 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { collectGitPaths, splitNullDelimited } from "../lib/changed-files.mts";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 import { PAGES_RELEASE_DATA_ARCHIVE, PAGES_RELEASE_DATA_PATHS, preparePagesReleaseData, overlayPagesReleaseData, replayPagesDetailSnapshots, type PagesReleaseDataAcquisitionResult } from "../lib/pages-release-data.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { DEPEG_LEDGER_CAPTURE_RELATIVE_PATH, depegLedgerCaptureId } from "../lib/depeg-ledger-capture.ts";
@@ -152,12 +153,62 @@ export interface PagesArtifactResult {
   artifactName?: string;
 }
 
+// The hosted checkout is shallow. Acquisition fetches the trusted base, but
+// a merge base need not exist locally, so compare the two trees directly.
+function visualChanges(repoRoot: string, env: NodeJS.ProcessEnv): string[] {
+  const local = collectGitPaths({ kind: "working", includeUntracked: true }, { cwd: repoRoot })
+    .filter((path) => /^src\/(app|components)\//.test(path));
+  const event = env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) : null;
+  const base = env.PR_BASE_SHA || event?.pull_request?.base?.sha;
+  if (!base && local.length) return local;
+  const ref = typeof base === "string" && /^[a-f0-9]{40}$/i.test(base) ? base : "HEAD^";
+  const diff = spawnSync("git", ["diff", "--name-only", "-z", ref, "HEAD", "--"], {
+    cwd: repoRoot, env, encoding: "utf8", timeout: 5000,
+  });
+  if (diff.error || diff.status !== 0) console.warn("[pages-artifact] Visual QA could not read the base tree; using local paths or defaults");
+  return [...local, ...splitNullDelimited(diff.stdout)];
+}
+
+export function changedVisualRoutes(paths: string[], hasPage: (route: string) => boolean): string[] {
+  const routes = new Set<string>();
+  for (const path of paths) {
+    if (!/^src\/(app|components)\//.test(path)) continue;
+    const parts = path.split("/").slice(2, -1).filter((part) => !part.startsWith("("));
+    if (parts[0] === "stablecoin-detail" || (parts[0] === "stablecoin" && parts[1]?.startsWith("["))) {
+      parts.splice(0, 2, "stablecoin", "usdt-tether");
+    }
+    while (parts.length) {
+      const route = `/${parts.join("/")}/`;
+      if (/^\/[a-zA-Z0-9_/-]+\/$/.test(route) && !route.startsWith("/admin/") && hasPage(route)) {
+        routes.add(route);
+        break;
+      }
+      parts.pop();
+    }
+    if (!parts.length) routes.add("/");
+  }
+  return [...routes].slice(0, 3);
+}
+
+function runVisualQa(repoRoot: string, env: NodeJS.ProcessEnv, report: (line: string) => void) {
+  const outDir = ".tmp/pages-artifact/visual-qa";
+  const changed = changedVisualRoutes(visualChanges(repoRoot, env), (route) => existsSync(join(repoRoot, "out", route, "index.html")));
+  const routes = changed.length ? changed : ["/", "/stablecoin/usdt-tether/"];
+  const result = spawnSync(process.execPath, [
+    "--import", "tsx", "scripts/maintenance/qa-visual.ts", "--routes", routes.join(","), "--out-dir", outDir,
+  ], { cwd: repoRoot, env, stdio: "inherit", timeout: 90_000, killSignal: "SIGKILL" });
+  if (result.error || result.status !== 0) throw result.error ?? new Error(`capture exited ${result.status}`);
+  const summary = JSON.parse(readFileSync(join(repoRoot, outDir, "report.json"), "utf8"));
+  report(`- Visual QA (advisory): ${summary.captured} captures, ${summary.issueCount} issues · \`${outDir}/index.html\``);
+}
+
 /** Production-profile export/gates without refresh, credentials, or publishing. */
-export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleaseData: download = true, previousSitemapUrl, preserveTypecheck = false }: {
+export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleaseData: download = true, previousSitemapUrl, preserveTypecheck = false, visualQa = false }: {
   repoRoot?: string;
   acquireReleaseData?: boolean;
   previousSitemapUrl?: string;
   preserveTypecheck?: boolean;
+  visualQa?: boolean;
 } = {}): Promise<PagesArtifactResult> {
   const temporary = mkdtempSync(join(tmpdir(), "pharos-pages-artifact-"));
   const env = pagesArtifactEnvironment(process.env, previousSitemapUrl);
@@ -274,6 +325,13 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
     command("postbuild", "npm", ["run", "postbuild"], { PHAROS_CRITICAL_CSS_SCOPE: criticalCssScope });
     command("pages-release-artifact-gates", "npm", ["run", "check:pages-release"]);
     command("offline-static-export-ui", "npm", ["run", "smoke:static-export-ui", "--", "--out-dir", "out", "--data-status", result.dataStatus]);
+    if (visualQa) {
+      try {
+        runVisualQa(repoRoot, env, report);
+      } catch (error) {
+        report(`- Visual QA (advisory) incomplete: ${String(error)}`);
+      }
+    }
     // Lighthouse is an explicit opt-in so the PR lane stays off the critical
     // path; nightly sets PHAROS_LIGHTHOUSE_ENFORCE (0 = advisory, 1 = blocking).
     const lighthouseEnforcement = process.env.PHAROS_LIGHTHOUSE_ENFORCE;
@@ -320,4 +378,9 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
   }
 }
 
-runDirectCli(import.meta.url, () => runPagesArtifactLane().then(() => undefined), { label: "pages-artifact" });
+const USAGE = "Usage: npm run check:pages-artifact -- [--visual-qa] (or set PHAROS_VISUAL_QA=1)";
+runDirectCli(import.meta.url, async () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { "visual-qa": { type: "boolean" } } });
+  if (values.help) return console.log(USAGE);
+  await runPagesArtifactLane({ visualQa: values["visual-qa"] === true || process.env.PHAROS_VISUAL_QA === "1" });
+}, { label: "pages-artifact", usage: USAGE });

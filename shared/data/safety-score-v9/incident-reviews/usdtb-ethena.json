@@ -1,0 +1,197 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 112,
+      "reviewId": "i10usdeb-usdtb-ethena-0870e91d03b32ba063ac-20261011",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xc708b6887db46005da033501f8aebee72d191a5d",
+        "controlId": "usdtb-base-oft-owner-safe"
+      },
+      "reviewedAt": "2026-10-11T05:55:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I10USDeb)",
+      "windowStartSec": 1734322167,
+      "windowEndSec": 1791698142,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:dffea1b0d06416e2d3bc3b69",
+        "surface:895f5e64758ba2bab606b4c4",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:7e32687badf670b1fc26d9ed"
+      ],
+      "sourcesRefs": [
+        "source:33df8a4d46e91a5cd0237f66",
+        "source:9ffa9bda3fd725371b2b6dab",
+        "source:34cc20ba5609aa339b51e2ec",
+        "source:f84d314e907f910974dffcaf",
+        "source:a41a6744b90683aa36885524",
+        "source:85f1f175b3e00c1171492765",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    },
+    {
+      "_order": 113,
+      "reviewId": "i10usdeb-usdtb-ethena-75e36878cdc220052fed-20261011",
+      "assetId": "usdtb-ethena",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xc708b6887db46005da033501f8aebee72d191a5d",
+        "controlId": "usdtb-arbitrum-oft-owner-safe"
+      },
+      "reviewedAt": "2026-10-11T05:55:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I10USDeb)",
+      "windowStartSec": 1734322271,
+      "windowEndSec": 1791698142,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c05eefa3bd529f6ae8c7381e",
+        "surface:8103ee420bc4f4a37052431f",
+        "surface:b1e7f0bc0bf55143fabc99c4",
+        "surface:0bd4b0869ab374845ca41bca",
+        "surface:019da8d868be2fba9660f4ad"
+      ],
+      "sourcesRefs": [
+        "source:8313c23af73dbdcf735ff0ef",
+        "source:9ffa9bda3fd725371b2b6dab",
+        "source:014e7af02824eacde8a01a3c",
+        "source:edcc2219c9d9ca341282550f",
+        "source:d96b0b8bb97a36ec2a1f8f11",
+        "source:85f1f175b3e00c1171492765",
+        "source:ff69c3900f4e2e51d6c7c487",
+        "source:3122838f44a042509bd45272"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 394,
+      "id": "source:33df8a4d46e91a5cd0237f66",
+      "value": {
+        "label": "Exact bounded blacklist state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:03.656Z",
+        "location": "blackList(address) for zero address and self; block 52453544, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c, timestamp 2026-10-11T05:27:15.000Z; retained I10USDeb-usdtb-ethena-base-blacklist.json; eth_call exact token; block 52453544, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c, timestamp 2026-10-11T05:27:15.000Z; retained lane RPC artifact",
+        "excerpt": "Both successful bool words are zero/false; no claim about every holder address. Exact rateLimits(30101) and peers(30101) at block 52453544 (2026-10-11T05:27:15.000Z, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c), keyless https://api-base-mainnet-archive.n.dwellir.com: Ethereum peer 0x000000000000000000000000c708b6887db46005da033501f8aebee72d191a5d; limit=14000000000000000000 raw units per window=3600 sec, amountInFlight=180000000000000000, lastUpdated=1788344373. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census. Exact blackList(zero address) and blackList(self) both false at the same block; not an exhaustive user-address blacklist census. Ethereum adapter outbound zero limits are a different exact control and remain U, not erased or certified by this review."
+      }
+    },
+    {
+      "_order": 395,
+      "id": "source:34cc20ba5609aa339b51e2ec",
+      "value": {
+        "label": "Exact displayed bounded explorer logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xc708b6887db46005da033501f8aebee72d191a5d/logs",
+        "observedAt": "2026-10-11T05:31:22.946816+00:00",
+        "location": "Default first 50 decoded explorer API event rows; I10USDeb-explorer-supplement.json",
+        "excerpt": "Decoded labels: Approval, OFTSent, Transfer; no decoded pause/freeze/emergency label in these displayed rows; pagination bounded."
+      }
+    },
+    {
+      "_order": 396,
+      "id": "source:f84d314e907f910974dffcaf",
+      "value": {
+        "label": "Exact verified emergency ABI and rate-limiter source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc708b6887db46005da033501f8aebee72d191a5d",
+        "observedAt": "2026-10-11T05:35:23.878271+00:00",
+        "location": "Verified USDtbOFT ABI and inherited RateLimiter source; I10USDeb-explorer-supplement.json verifiedSources",
+        "excerpt": "No paused/frozen getter; rateLimits and peers expose channel configuration. RateLimitExceeded rejects amounts above decaying available allowance. No all-channel operational guarantee inferred."
+      }
+    },
+    {
+      "_order": 397,
+      "id": "source:a41a6744b90683aa36885524",
+      "value": {
+        "label": "Exact first activity creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x0c7f29ecf3a681419a6516be9b447dd9305b99e9b5326bfde33d5044cdfc96c9",
+        "observedAt": "2026-10-11T05:55:42Z",
+        "location": "Successful retained creation proof, block 23766410; predecessor results/I10USDe.md or I10USDeb-explorer-supplement.json. Re-observed retained evidence this review; Base repeat remote attempts returned 429 and are not claimed successful.",
+        "excerpt": "Exact base:0xc708b6887db46005da033501f8aebee72d191a5d creation timestamp 2024-12-16T04:09:27Z; not a launch-date estimate."
+      }
+    },
+    {
+      "_order": 398,
+      "id": "source:8313c23af73dbdcf735ff0ef",
+      "value": {
+        "label": "Exact bounded blacklist state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:05.029Z",
+        "location": "blackList(address) for zero address and self; block 513713278, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a, timestamp 2026-10-11T04:11:05.000Z; retained I10USDeb-usdtb-ethena-arbitrum-blacklist.json; eth_call exact token; block 513713278, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a, timestamp 2026-10-11T04:11:05.000Z; retained lane RPC artifact",
+        "excerpt": "Both successful bool words are zero/false; no claim about every holder address. Exact rateLimits(30101) and peers(30101) at block 513713278 (2026-10-11T04:11:05.000Z, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a), keyless https://api-arbitrum-mainnet-archive.n.dwellir.com: Ethereum peer 0x000000000000000000000000c708b6887db46005da033501f8aebee72d191a5d; limit=209000000000000000000 raw units per window=3600 sec, amountInFlight=1000000000000000, lastUpdated=1779802316. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census. Exact blackList(zero address) and blackList(self) both false at the same block; not an exhaustive user-address blacklist census. Ethereum adapter outbound zero limits are a different exact control and remain U, not erased or certified by this review."
+      }
+    },
+    {
+      "_order": 399,
+      "id": "source:014e7af02824eacde8a01a3c",
+      "value": {
+        "label": "Exact displayed bounded explorer logs",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xc708b6887db46005da033501f8aebee72d191a5d/logs",
+        "observedAt": "2026-10-11T05:31:22.979510+00:00",
+        "location": "Default first 50 decoded explorer API event rows; I10USDeb-explorer-supplement.json",
+        "excerpt": "Decoded labels: Approval, Transfer; no decoded pause/freeze/emergency label in these displayed rows; pagination bounded."
+      }
+    },
+    {
+      "_order": 400,
+      "id": "source:edcc2219c9d9ca341282550f",
+      "value": {
+        "label": "Exact verified emergency ABI and rate-limiter source",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xc708b6887db46005da033501f8aebee72d191a5d",
+        "observedAt": "2026-10-11T05:35:24.032389+00:00",
+        "location": "Verified USDtbOFT ABI and inherited RateLimiter source; I10USDeb-explorer-supplement.json verifiedSources",
+        "excerpt": "No paused/frozen getter; rateLimits and peers expose channel configuration. RateLimitExceeded rejects amounts above decaying available allowance. No all-channel operational guarantee inferred."
+      }
+    },
+    {
+      "_order": 401,
+      "id": "source:d96b0b8bb97a36ec2a1f8f11",
+      "value": {
+        "label": "Exact first activity creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x45bc9fa388351f650ae3e5e8742a374a01fa0f64f8dcbe75efb09c02e27c7bc0",
+        "observedAt": "2026-10-11T05:55:42Z",
+        "location": "Successful retained creation proof, block 285237282; predecessor results/I10USDe.md or I10USDeb-explorer-supplement.json. Re-observed retained evidence this review; Base repeat remote attempts returned 429 and are not claimed successful.",
+        "excerpt": "Exact arbitrum:0xc708b6887db46005da033501f8aebee72d191a5d creation timestamp 2024-12-16T04:11:11Z; not a launch-date estimate."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 210,
+      "id": "surface:dffea1b0d06416e2d3bc3b69",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer announcements and official governance discussion searched for Ethena/USDe/USDtb and LayerZero chain controls, scoped here to base:0xc708b6887db46005da033501f8aebee72d191a5d. April 18 pause extended April 19 and restored April 21 for USDe/sUSDe, precautionary with no disclosed Ethena supply-integrity failure. No April outage is invented for USDtb or post-April deployments. Current inventory does not prove historical membership; not a full announcement archive."
+      }
+    },
+    {
+      "_order": 211,
+      "id": "surface:7e32687badf670b1fc26d9ed",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xc708b6887db46005da033501f8aebee72d191a5d/logs",
+        "finding": "Exact explorer API displayed first 50 logs; decoded labels Approval, OFTSent, Transfer. No decoded pause/freeze/emergency event in this bounded page; pagination is not exhausted. Web shell/earlier 403 is not misrepresented as an empty event history. Exact rateLimits(30101) and peers(30101) at block 52453544 (2026-10-11T05:27:15.000Z, hash 0xf43d4c880b45fd866bd786029afea42116225aa21b4b1dd3e80771778744837c), keyless https://api-base-mainnet-archive.n.dwellir.com: Ethereum peer 0x000000000000000000000000c708b6887db46005da033501f8aebee72d191a5d; limit=14000000000000000000 raw units per window=3600 sec, amountInFlight=180000000000000000, lastUpdated=1788344373. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census. Exact blackList(zero address) and blackList(self) both false at the same block; not an exhaustive user-address blacklist census. Ethereum adapter outbound zero limits are a different exact control and remain U, not erased or certified by this review."
+      }
+    },
+    {
+      "_order": 212,
+      "id": "surface:c05eefa3bd529f6ae8c7381e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/ethena/status/2046686456840908942",
+        "finding": "Retained issuer announcements and official governance discussion searched for Ethena/USDe/USDtb and LayerZero chain controls, scoped here to arbitrum:0xc708b6887db46005da033501f8aebee72d191a5d. April 18 pause extended April 19 and restored April 21 for USDe/sUSDe, precautionary with no disclosed Ethena supply-integrity failure. No April outage is invented for USDtb or post-April deployments. Current inventory does not prove historical membership; not a full announcement archive."
+      }
+    },
+    {
+      "_order": 213,
+      "id": "surface:019da8d868be2fba9660f4ad",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xc708b6887db46005da033501f8aebee72d191a5d/logs",
+        "finding": "Exact explorer API displayed first 50 logs; decoded labels Approval, Transfer. No decoded pause/freeze/emergency event in this bounded page; pagination is not exhausted. Web shell/earlier 403 is not misrepresented as an empty event history. Exact rateLimits(30101) and peers(30101) at block 513713278 (2026-10-11T04:11:05.000Z, hash 0xbdc41b260af3c50b31022c703030b52e620e73a1733ee32d3f6aa7d3e664438a), keyless https://api-arbitrum-mainnet-archive.n.dwellir.com: Ethereum peer 0x000000000000000000000000c708b6887db46005da033501f8aebee72d191a5d; limit=209000000000000000000 raw units per window=3600 sec, amountInFlight=1000000000000000, lastUpdated=1779802316. No paused/frozen getter exists in this exact verified ABI. Configured Ethereum path is nonzero; disabled/unconfigured other EIDs are not automatically incidents. This is bounded local control evidence, not all-channel health or a lifetime census. Exact blackList(zero address) and blackList(self) both false at the same block; not an exhaustive user-address blacklist census. Ethereum adapter outbound zero limits are a different exact control and remain U, not erased or certified by this review."
+      }
+    }
+  ]
+}

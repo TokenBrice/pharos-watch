@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 177,
+      "assetId": "wusd-worldwide",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "WSPN About WUSD reserve-policy and redemption disclosure",
+          "url": "https://developer.wspn.io/5768563m0"
+        },
+        {
+          "label": "WSPN WUSD product page",
+          "url": "https://www.wspn.io/wusd"
+        },
+        {
+          "label": "WSPN FAQ and periodic-audit claim",
+          "url": "https://wspn.io/faq.html"
+        },
+        {
+          "label": "WSPN and OpenEden WUSD reserve partnership announcement",
+          "url": "https://www.businesswire.com/news/home/20240222125092/en/WSPN-and-OpenEden-Labs-Forge-Pioneering-Partnership-for-On-Chain-Integration-of-WUSD-Stablecoin-in-DeFi-Ecosystem/"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. WSPN states that WUSD is 100% backed by HQLA—cash, money-market funds, repos, and Treasury bills under 90 days—with an indicative 70-80% cash/cash-equivalent and 20-30% T-bill allocation, and that qualified customers mint and redeem at 1:1 through WSPN Mint. The structured issuer disclosure plus the named OpenEden reserve partnership supports a limited claimAndSegregation grade, but no usable binding holder terms, trust instrument, or bankruptcy-remoteness evidence was located. The issuer has not published current named custodian/trustee allocations or continuity terms, and its periodic-audit promise is not accompanied by a dated report or assets-and-liabilities reconciliation. custodyContinuity and assuranceAndReconciliation are therefore unavailable. No runtime inheritance applies: the coin directly resolves to fiat-cash and variantOf is null.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The issuer describes licensed custodians and a trust structure generically and names OpenEden for an undisclosed reserve portion, but publishes no current complete custodian/trustee list, allocations, legal segregation instrument, failure-domain treatment, provider-replacement process, or successor arrangement.",
+          "sourceUrl": "https://developer.wspn.io/5768563m0"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The WSPN reserve page, product page, and FAQ publish no dated independent attestation, examination, audit artifact, current itemized reserve inventory, or assets-and-liabilities reconciliation; commitment language does not constitute assurance.",
+          "sourceUrl": "https://wspn.io/faq.html"
+        }
+      }
+    }
+  ]
+}

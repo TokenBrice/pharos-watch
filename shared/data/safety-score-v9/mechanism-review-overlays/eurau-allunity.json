@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 72,
+      "assetId": "eurau-allunity",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "AllUnity EURAU product and MiCA authorization disclosure",
+          "url": "https://allunity.com/eurau"
+        },
+        {
+          "label": "AllUnity EURAU MiCA whitepaper notified to BaFin",
+          "url": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
+        },
+        {
+          "label": "AllUnity trust center and reserve-audit status",
+          "url": "https://allunity.com/trust-center"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. AllUnity's MiCA whitepaper, notified to BaFin on 2025-06-20, gives any holder the statutory Article 49 right to redeem EURAU at par and states that reserve funds are held in separate, insolvency-remote accounts at EU CRR credit institutions. A direct regulatory filing is sufficient for adequate claimAndSegregation, though the actual account agreements were not published. The whitepaper gives only generic multi-bank/diversification language and identifies no current banks, allocations, anti-rehypothecation terms, or failure/replacement process, so custodyContinuity is unavailable. The trust center still lists the reserve audit as coming soon and publishes no dated reserve-to-liability report, so assuranceAndReconciliation is unavailable. No runtime inheritance applies: the coin directly resolves to fiat-cash and variantOf is null.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The MiCA whitepaper states that reserves use separate accounts across EU CRR institutions, but does not name the current banks, publish allocations or account agreements, address rehypothecation, or define provider-failure, replacement, or successor-custody mechanics.",
+          "sourceUrl": "https://framerusercontent.com/assets/OfesVRYgYGUO0B0k1xr7EqFHeOQ.pdf"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "AllUnity's trust center still presents the reserve audit as coming soon and publishes no dated reserve inventory, liabilities reconciliation, attestation, examination, or audit report for EURAU.",
+          "sourceUrl": "https://allunity.com/trust-center"
+        }
+      }
+    }
+  ]
+}

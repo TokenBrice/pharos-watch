@@ -1,0 +1,58 @@
+{
+  "overlays": [
+    {
+      "_order": 355,
+      "assetId": "filqa-fidelity-international",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Fidelity September 14, 2026 fund prospectus",
+          "url": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf"
+        },
+        {
+          "label": "Retrieved Fidelity prospectus text",
+          "url": "https://r.jina.ai/https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf"
+        },
+        {
+          "label": "Verified deployed token implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7030fe438be6ed196b8886616bbf5a245c267339"
+        },
+        {
+          "label": "Ethereum token deployment",
+          "url": "https://etherscan.io/address/0x54a4fc78431f9201824643e99bec891bb7462a1d#code"
+        },
+        {
+          "label": "August 31 Fidelity USD accumulating-class factsheet",
+          "url": "https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf"
+        },
+        {
+          "label": "Accessible extracted original factsheet",
+          "url": "https://r.jina.ai/https://www.fidelityinternational.com/legal/documents/en/hffs.en.xx.6470869.pdf"
+        },
+        {
+          "label": "Ethereum block 26197100, 2026-10-15T09:45:11Z: token URI, implementation and class NAV bundle",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "The September 14, 2026 prospectus was reopened through its text mirror and remains bound by getTokenURI at Ethereum block 26197100 (2026-10-15T09:45:11Z). Cayman SPC statutory portfolio segregation, normal daily 21:00 UK NAV, at least 30% weekly liquidity, WAM at most 60 days and WAL at most 120 days are disclosed policies; JPMorgan is depositary/accountant. The newest retrieved August 31 factsheet reports commercial paper 44.5%, certificates of deposit 31.3%, time deposits 17.5%, cash 6.7%, 52 positions, WAM 39 days, WAL 67 days and USD 46m whole-fund assets. These are historical whole-fund observations, not current Class 1 ACC liabilities or maximum instrument tenor. Securities/ABCP/securitisations are permitted; derivatives may hedge interest-rate or currency risk. Class 1 ACC launched May 6, 2026, ISIN KYG3R61G1088. Moody’s Aaa-mf is a fund assessment, not a credit rating. At the fresh pin, the configured BundleAggregatorProxy publishes matching class NAV 101.4996 with timestamp 1792012200 (2026-10-14T21:10:00Z); getBundleData succeeds while getPrice correctly rejects a bundle-format feed. Publication does not establish independent financial assurance or whole-token reconciliation. On-chain token transfers are legally unrecognized; TA/distributor redemption remains the holder exit, subject to conditional off-hours liquidity and stress gates. Named Deloitte engagement supplies no current signed token-scoped report. Existing limited component qualities and unavailable loss-recovery input are unchanged.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The retrieved disclosure does not provide a current independently signed whole-token reserve/NAV-to-liability reconciliation or a complete holder loss waterfall and liquidation-priority schedule. Named auditors and custody providers are not admitted financial assurance.",
+          "sourceUrl": "https://www.fidelityinternational.com/legal/documents/FISGF/en/pr.fisgf.en.xx.pdf"
+        }
+      }
+    }
+  ]
+}

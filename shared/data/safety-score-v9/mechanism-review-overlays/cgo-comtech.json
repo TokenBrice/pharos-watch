@@ -1,0 +1,46 @@
+{
+  "overlays": [
+    {
+      "_order": 79,
+      "assetId": "cgo-comtech",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Comtech Digital Gold Terms & Conditions, dated 23 August 2022, linked as 'Terms of Use' from the current comtechgold.com site (clause 3.2: each unit is undivided ownership and specific interest in 1 gram of >=999 gold in the Gold Reserves; 3.6: held in the holder's name with the Digitization Entity as custodian/agent; 4.1-4.3: custodians of international repute, segregated non-commingled storage, all-risk insurance with holder as beneficiary; clause 8: physical redemption, 1 kg minimum)",
+          "url": "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf"
+        },
+        {
+          "label": "ComTech Gold proof-of-gold-audit page (recurring gold-stock confirmation series with per-period opening/deposit/withdrawal/closing quantities and linked PDFs; current site text: 'Physical gold backing CGO tokens is held in segregated, insured vault accounts by TransGuard Group, an Emirates Group Company in Dubai, UAE. All gold movements are backed by DMCC Tradeflow Warrants. Digital asset custody infrastructure is provided by BitGo'; page content is served via the site's script bundle, which was retrieved and read directly)",
+          "url": "https://comtechgold.com/proof-of-gold-audit"
+        },
+        {
+          "label": "ComTech FZCO self-signed gold stock letter dated 26 February 2026 (confirms 39 x 1 kg gold: 17 kg on DMCC Tradeflow, 22 kg with the vaulting partner; signed 'For ComTech FZCO' with no independent attestor and no CGO supply reconciliation)",
+          "url": "https://comtechgold.com/assets/pdf/ComTech%20FZCO%20-%20Gold%20Stock%20as%20on%2026th%20February%202026.pdf"
+        },
+        {
+          "label": "ComTech Gold whitepaper (image-based PDF; only the boilerplate trademark/compliance footer was machine-extractable in this session, so its substantive claims were not re-verified here)",
+          "url": "https://comtechgold.com/assets/cgo_whitepaper_v1.pdf"
+        }
+      ],
+      "notes": "Historical review starts and source pins are retained. The 23 August 2022 terms establish one-gram undivided gold ownership, issuer agency, segregated non-commingled storage, holder-beneficiary insurance and one-kilogram physical redemption. Clause 3.5 permits up to 10 kg of temporarily unbacked issuance for logistical reasons, to be backed within 24 hours of the next business day; this adverse contractual fact remains. Custody continuity remains limited: issuer materials name TransGuard, but no independent custody confirmation, successor-custody mechanics or non-rehypothecation covenant was established. Source-scoped correction (2026-10-20): the previous weak assurance grade was inferred from self-signed stock letters, absent independent attestations and absent liability reconciliation, not a measured reserve shortfall or failed financial engagement. Replace only assuranceAndReconciliation with unavailable. The 26 February 2026 letter confirms 39 kg, split between 17 kg on DMCC Tradeflow and 22 kg with an unnamed vaulting partner, without CGO liability reconciliation. Current migrated transparency still lists the March 21, 2025 routine-audit entry; Shariah certification is not financial assurance. No reserve/report date, title, custody, physical-redemption grade or unbounded mint fact is renewed or upgraded.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The cited 26 February 2026 issuer-signed gold-stock confirmation is assets-only: 17 kg on DMCC Tradeflow and 22 kg with a vaulting partner. It supplies no independent reserve-to-CGO-liability examination or recurring reconciliation. The earlier weak grade inferred adversity from those missing assurance facts; no measured shortfall is established by these sources. Original review start is preserved.",
+          "sourceUrl": "https://comtechgold.com/assets/pdf/ComTech%20FZCO%20-%20Gold%20Stock%20as%20on%2026th%20February%202026.pdf"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

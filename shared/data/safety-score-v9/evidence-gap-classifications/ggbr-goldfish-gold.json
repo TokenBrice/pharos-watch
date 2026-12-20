@@ -1,0 +1,334 @@
+{
+  "entries": [
+    {
+      "_order": 34,
+      "id": "uw-ggbr-goldfish-gold-3dec8d5b817f15db",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R20)",
+      "sourcesRefs": [
+        "source:3e568a0f045a4d318ce73ef1",
+        "source:818497fda8f7394881c393ee"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a05ce04a3c4e8f6468b538c5",
+        "surface:9abc239b3a49afbf8e96f229",
+        "surface:66295910d757e12b5dc47619",
+        "surface:fc97c166bbd995e500e4c82d",
+        "surface:666549e5f12949f02afd0ad6",
+        "surface:64de7ebee10f28c9ea87ebe0",
+        "surface:d7f943a596a019aae9368b38",
+        "surface:fdfb9a4c8b80db8a6b510b79",
+        "surface:ef485e2d13b3d4756415841c"
+      ],
+      "rationale": "No dated whole-GGBR-supply reconciliation procedure/cadence covering mint/burn movements, all token liabilities and independently verified physical/title backing on a common clock was located. Issuer discloses trust gold quantities, live wallet/supply comparisons and geological verification claims; the audit is explicitly code-security only. Those nearby disclosures do not establish periodic or continuous whole-supply reconciliation. Existing unknown remains unchanged."
+    },
+    {
+      "_order": 35,
+      "id": "rs087-ggbr-exit-physical-to-usd-settlement-20261029",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:physical-to-usd:ggbr-goldfish-gold",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "RS-087 research sprint 2026-10-29 (issuer surfaces observed 19:10-19:18Z)",
+      "sourcesRefs": [
+        "source:77572b507501a23e57b72fc2",
+        "source:23cc3651d36bd2cf83e079a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef485e2d13b3d4756415841c",
+        "surface:fc97c166bbd995e500e4c82d",
+        "surface:9abc239b3a49afbf8e96f229",
+        "surface:666549e5f12949f02afd0ad6",
+        "surface:64de7ebee10f28c9ea87ebe0"
+      ],
+      "rationale": "The physical-to-USD route publishes no maximum time to a completed spendable-USD receipt. The redemption app states only 'Processing Time 5-7 Business Days' beside vault-storage and physical-delivery options and notes that shipping, insurance and KYC may be additional requirements, so the estimate covers an internal processing leg, not final delivery or an onward sale into cash. The only published governing terms (last updated 2026-01-10) define their 'Site' as goldfishpresale.com, expressly 'restrict your access to, or otherwise impose conditions or restrictions upon your use of, the Services or the Site without prior notice', and reserve the right to 'modify, suspend or disable' the Services; they contain no delivery deadline, calendar-day maximum or cash-settlement SLA. The risk-disclosure page (as of 2025-07-31) and security page publish no timing either. The 5-7 business-day estimate is not converted into a calendar-second bound. Supersedes uw-ggbr-goldfish-gold-8aeaf0dfb1e4f820, whose rationale asserted the same terms-based restriction point without any terms excerpt among its cited sources."
+    },
+    {
+      "_order": 36,
+      "id": "rs087-ggbr-exit-offchain-issuer-settlement-20261029",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:ggbr-goldfish-gold:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "RS-087 research sprint 2026-10-29 (issuer surfaces observed 19:10-19:18Z)",
+      "sourcesRefs": [
+        "source:77572b507501a23e57b72fc2",
+        "source:23cc3651d36bd2cf83e079a0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef485e2d13b3d4756415841c",
+        "surface:fc97c166bbd995e500e4c82d",
+        "surface:9abc239b3a49afbf8e96f229",
+        "surface:666549e5f12949f02afd0ad6",
+        "surface:64de7ebee10f28c9ea87ebe0"
+      ],
+      "rationale": "The issuer-operated offchain redemption endpoint publishes no bound on time to completed same-notional cash. Its dashboard requires a signed-in, KYC-verified wallet, quotes the same 'Processing Time 5-7 Business Days' and offers vault storage or physical delivery, with no statement of when an offchain redemption is executed, dispatched or paid. The published terms do not close the gap: they define the governed 'Site' as goldfishpresale.com rather than the redemption app, address acquiring digital assets rather than redemption completion, and permit restriction or suspension 'without prior notice'. No delivery or payment deadline appears on the collateral, risk-disclosure or security pages either. Ordinary-operation processing language is not encoded as an elapsed-time guarantee."
+    },
+    {
+      "_order": 1140,
+      "id": "campaign-Lane10Kpk-V9G-29255324dc3f2ba8",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:ggbr-goldfish-gold",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:38Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane10Kpk)",
+      "sourcesRefs": [
+        "source:b93058d4e983c613293984c5",
+        "source:49cb6864e8672409242553b9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef485e2d13b3d4756415841c",
+        "surface:66295910d757e12b5dc47619"
+      ],
+      "rationale": "The current primary redemption app explicitly outputs gold ounces with vault-storage/physical-delivery options, KYC, a 3% fee and potentially additional shipping/insurance. Its displayed spot-gold reference is not an executable gold sale or USD-cashout offer; neither an all-in same-notional USD output nor final-delivery guarantee is published on this searched surface. No USD par value or spot-to-cash conversion is inferred."
+    },
+    {
+      "_order": 1456,
+      "id": "fd13-ggbr-reserve-composition-20261020",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:21:51Z",
+      "reviewer": "FD13 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:22e0a9b27505f427f93f391b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9abc239b3a49afbf8e96f229",
+        "surface:66295910d757e12b5dc47619",
+        "surface:fc97c166bbd995e500e4c82d",
+        "surface:666549e5f12949f02afd0ad6",
+        "surface:64de7ebee10f28c9ea87ebe0"
+      ],
+      "rationale": "Current collateral, support, terms, risk and security surfaces were searched on 2026-10-20. Issuer claims identify Happy 2 in-situ gold and a trust, but no dated complete economic reserve-rights schedule and current token-liability reconciliation is published on those surfaces. The September 4 sidecar remains historical; an undated collateral page cannot renew it. Risk disclosures describe digital assets/cash, support retains ION.au references, and terms permit underlying-asset substitution. Do not normalize those scopes into favorable current 100% bullion composition. Researched non-disclosure only; no reserve shortfall or numerical closure is claimed."
+    },
+    {
+      "_order": 1565,
+      "id": "rs087-ggbr-assurance-reconciliation-20261029",
+      "assetId": "ggbr-goldfish-gold",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "RS-087 research sprint 2026-10-29 (issuer surfaces observed 19:10-19:18Z)",
+      "sourcesRefs": [
+        "source:a493f0737bcc6c2f998475c5",
+        "source:aa3f42de2f77c312b29ef123"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9abc239b3a49afbf8e96f229",
+        "surface:64de7ebee10f28c9ea87ebe0",
+        "surface:fc97c166bbd995e500e4c82d",
+        "surface:666549e5f12949f02afd0ad6"
+      ],
+      "rationale": "The issuer publishes no dated independent reconciliation of GGBR liabilities to the legally held mineral collateral. The collateral page asserts that 1,000,000 troy ounces in the GGBR Trust stand behind 25,000,000 GGBR at 'Roughly forty ounces held in trust for every ounce represented by tokens outstanding', but the displayed ratio is a live wallet and spot-feed computation with a documented 'falls back to a static indicative price when offline' path, and it carries no reconciliation date, liability schedule, engagement letter, Qualified Person report or trust-deed excerpt. The security page's only protection mechanism is the 'Aurum Safeguard' token vault, described as covering 'a hack or a security breach within our protocol' and expressly not third-party platform breaches; it publishes no fund size and is not an asset-liability reconciliation or title assurance. The linked public reports are smart-contract audits (Cyfrin, CertiK), which do not opine on reserve existence, title or liability matching. This dated record supersedes typed review mechanism-review:ggbr-goldfish-gold:assuranceAndReconciliation:2026-09-09 as the newest research basis for the same scope."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 48,
+      "id": "source:3e568a0f045a4d318ce73ef1",
+      "value": {
+        "url": "https://goldfishgold.com/collateral",
+        "observedAt": "2026-10-03T22:45:43Z",
+        "datumAsOf": null,
+        "location": "The coverage",
+        "excerpt": "Values refresh from public gold spot feeds · falls back to a static indicative price when offline · ratio moves with token supply",
+        "assertion": "Live reserve/supply comparison is disclosed, not whole-supply mint/burn and physical/legal backing reconciliation procedures or cadence."
+      }
+    },
+    {
+      "_order": 49,
+      "id": "source:818497fda8f7394881c393ee",
+      "value": {
+        "url": "https://goldfishgold.com/Goldfish-Cyfrin.pdf",
+        "observedAt": "2026-10-03T22:47:15Z",
+        "datumAsOf": "2025-10-10",
+        "location": "Disclaimer, page 3",
+        "excerpt": "The audit was time-boxed and the review of the code was solely on the security aspects of the solidity implementation of the contracts.",
+        "assertion": "Published audit explicitly covers code security, not financial reserve-to-liability reconciliation."
+      }
+    },
+    {
+      "_order": 1169,
+      "id": "source:b93058d4e983c613293984c5",
+      "value": {
+        "url": "https://app.goldfishgold.com/redemption",
+        "observedAt": "2026-10-09T10:37:38Z",
+        "datumAsOf": null,
+        "location": "Redemption Information",
+        "excerpt": "Minimum Redemption 13500.00 GGBR; Redemption Fee 3%; Processing Time 5-7 Business Days; Delivery Options Vault Storage / Physical Delivery",
+        "assertion": "The issuer app discloses physical gold delivery/storage rather than a spendable USD payout, and leaves possible shipping/insurance charges unpriced."
+      }
+    },
+    {
+      "_order": 1170,
+      "id": "source:49cb6864e8672409242553b9",
+      "value": {
+        "url": "https://goldfishgold.com/support",
+        "observedAt": "2026-10-09T10:37:38Z",
+        "datumAsOf": "2026-06-17",
+        "location": "Popular Questions / official GGBR contract",
+        "excerpt": "The official Goldfish (GGBR) token contract on Ethereum is 0x7e2ac793f3E692f388e66c7DC28F739d13B0B71A.",
+        "assertion": "The issuer binds the app and gold-redemption proposition to the exact tracked GGBR deployment; the broader support page gives no executable USD cashout/valuation terms."
+      }
+    },
+    {
+      "_order": 1719,
+      "id": "source:22e0a9b27505f427f93f391b",
+      "value": {
+        "url": "https://goldfishgold.com/collateral",
+        "observedAt": "2026-10-20T22:21:51Z",
+        "datumAsOf": null,
+        "location": "The coverage; The Happy 2 claims; Collateral FAQ",
+        "excerpt": "The GGBR Trust holds 1,000,000 troy ounces of in-situ gold from the historic Happy 2 claims, and every GGBR holder is a beneficiary of that trust.",
+        "assertion": "The current issuer page states mineral collateral and a 25,000,000-token denominator but provides no dated complete reserve-rights schedule, executed trust/title packet or independent current full-book composition. Spot-price fallback and issuer assertions cannot supply a composition date."
+      }
+    },
+    {
+      "_order": 2200,
+      "id": "source:a493f0737bcc6c2f998475c5",
+      "value": {
+        "url": "https://goldfishgold.com/collateral",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "The coverage section - 'More gold than tokens. By a wide margin.' ratio block and its footnote",
+        "excerpt": "The market value of the 1,000,000 oz of gold held in the GGBR Trust is the collateral standing behind all 25,000,000 GGBR outstanding. ≈40:1 Roughly forty ounces held in trust for every ounce represented by tokens outstanding. ... Values refresh from public gold spot feeds · falls back to a static indicative price when offline · ratio moves with token supply",
+        "assertion": "The published coverage measure is a live wallet and spot-price ratio display with a documented static-price fallback; no dated independent reconciliation, engagement letter or liability schedule accompanies it."
+      }
+    },
+    {
+      "_order": 2201,
+      "id": "source:aa3f42de2f77c312b29ef123",
+      "value": {
+        "url": "https://goldfishgold.com/security",
+        "observedAt": "2026-10-29T19:18:00Z",
+        "datumAsOf": null,
+        "location": "'Aurum Safeguard' Protection Fund section",
+        "excerpt": "we have created a dedicated vault, or \"Aurum Safeguard,\" which holds a significant amount of Goldfish tokens. This fund acts as an insurance policy for our protocol. In the event of a hack or a security breach within our protocol, this fund will be available to offset possible losses. ... It is important to note that this coverage is designed to protect against security breaches of the Goldfish protocol directly. The fund does not cover losses from security breaches of third-party platforms where GGBR tokens might be held, nor does it cover any tokens lost due to the user's own action or inaction",
+        "assertion": "The only published protection mechanism is a self-funded token vault limited to protocol security breaches, with no stated size and no role in asset-liability reconciliation or title assurance."
+      }
+    },
+    {
+      "_order": 2202,
+      "id": "source:77572b507501a23e57b72fc2",
+      "value": {
+        "url": "https://app.goldfishgold.com/redemption",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "Redemption Information panel (Redemption dashboard, preview mode)",
+        "excerpt": "Minimum Redemption 1000 GGBR ... Redemption Fee 3% ... Processing Time 5-7 Business Days ... Delivery Options Vault Storage / Physical Delivery ... Note: Physical gold redemption requires KYC verification and may incur additional shipping and insurance fees.",
+        "assertion": "The only published timing is a 5-7 business-day processing estimate beside delivery options; no maximum time to physical delivery, vault release or onward spendable USD is stated, and the fee/KYC note adds steps without a completion bound."
+      }
+    },
+    {
+      "_order": 2203,
+      "id": "source:23cc3651d36bd2cf83e079a0",
+      "value": {
+        "url": "https://goldfishgold.com/terms-of-service",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": "2026-01-10",
+        "location": "Terms of Service last updated January 10, 2026 - 1.13 'Site'; 3.6 Conditions and Restrictions; 7.1.1 Changes to Services",
+        "excerpt": "\"Site\" means the Company Affiliate site located at https://goldfishpresale.com, and all associated sites linked thereto by Company and its Affiliates. ... 3.6 Conditions and Restrictions. We may, at any time and in our sole discretion, restrict your access to, or otherwise impose conditions or restrictions upon your use of, the Services or the Site without prior notice. ... 7.1.1 We may, at our sole discretion, from time to time and without prior notice to you, modify, suspend or disable, temporarily or permanently, the Services, in whole or in part, for any reason whatsoever",
+        "assertion": "The only published governing terms define their Site as goldfishpresale.com, permit restriction and suspension without prior notice, and publish no redemption delivery deadline, calendar-day maximum or cash-settlement SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 71,
+      "id": "surface:a05ce04a3c4e8f6468b538c5",
+      "value": "https://goldfishgold.com/"
+    },
+    {
+      "_order": 72,
+      "id": "surface:9abc239b3a49afbf8e96f229",
+      "value": "https://goldfishgold.com/collateral"
+    },
+    {
+      "_order": 73,
+      "id": "surface:66295910d757e12b5dc47619",
+      "value": "https://goldfishgold.com/support"
+    },
+    {
+      "_order": 74,
+      "id": "surface:fc97c166bbd995e500e4c82d",
+      "value": "https://goldfishgold.com/terms-of-service"
+    },
+    {
+      "_order": 75,
+      "id": "surface:666549e5f12949f02afd0ad6",
+      "value": "https://goldfishgold.com/risk-disclosures"
+    },
+    {
+      "_order": 76,
+      "id": "surface:64de7ebee10f28c9ea87ebe0",
+      "value": "https://goldfishgold.com/security"
+    },
+    {
+      "_order": 77,
+      "id": "surface:d7f943a596a019aae9368b38",
+      "value": "https://goldfishgold.com/Goldfish-Cyfrin.pdf"
+    },
+    {
+      "_order": 78,
+      "id": "surface:fdfb9a4c8b80db8a6b510b79",
+      "value": "https://eth.blockscout.com/api/v2/addresses/0x7e2ac793f3e692f388e66c7dc28f739d13b0b71a"
+    },
+    {
+      "_order": 79,
+      "id": "surface:ef485e2d13b3d4756415841c",
+      "value": "https://app.goldfishgold.com/redemption"
+    }
+  ]
+}

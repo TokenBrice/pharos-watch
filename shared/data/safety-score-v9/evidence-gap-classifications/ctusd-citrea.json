@@ -1,0 +1,176 @@
+{
+  "entries": [
+    {
+      "_order": 396,
+      "id": "uw-ctusd-citrea-ed9a79233d0b7b35",
+      "assetId": "ctusd-citrea",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "withdrawalTerms",
+        "pillar": "backing",
+        "requiredDatum": "withdrawalTerms",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:17:16Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R67)",
+      "sourcesRefs": [
+        "source:b6d3de46a211361e900b36d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:c60a6cabad984069c116784a",
+        "surface:779fc5ee6cb15552ac0c3a41",
+        "surface:d34187850852513127ee43ec",
+        "surface:d07fa03d3afab68f1bc26ed9",
+        "surface:3fe394156ddfb824c212ab20",
+        "surface:8a913104b14e9f69c0d4ff39"
+      ],
+      "rationale": "The issuer withdrawal schedule, bounded settlement SLA and current minimum are undisclosed. Terms specify customer onboarding, one-for-one USD redemption and no current issuer fee, but invoke an unpublished redemption schedule and changeable minimum. Generic M0 swapOutM permissions do not establish MoonPay fiat settlement; no instant/permissionless full-holder exit is inferred."
+    },
+    {
+      "_order": 1482,
+      "id": "rs-022-ctusd-citrea-assurance-reconciliation-20261029",
+      "assetId": "ctusd-citrea",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:43Z",
+      "reviewer": "SprintRS022 research sprint 2026-10-29 (RS-022)",
+      "sourcesRefs": [
+        "source:38248f581c4e81dbdad0e9e0",
+        "source:1ab3bd8be623c34babcd8466"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c8c1b0ef74e42af58eb7b3db",
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:c60a6cabad984069c116784a",
+        "surface:9a5c5db71998b9d1e351f636",
+        "surface:d07fa03d3afab68f1bc26ed9",
+        "surface:5c2d9ac684eb75397fd5218f",
+        "surface:512809912e4c44a8915bfd76"
+      ],
+      "rationale": "The required datum is a current dated reserve-to-liability reconciliation by a named independent attestor, or reproducible itemized issuer data corroborated by a qualifying external anchor. MoonPay's governing Stablecoin Terms of Use state only a 1:1 backing obligation with reserve assets segregated at depository institutions, qualified custodians and virtual-currency wallets; the terms name no attestor, audit report, report date, reconciliation cadence or itemized reserve data, and the legal index links no assurance document. Citrea's ctUSD page asserts that reserves are periodically published on-chain by independent oracles but names no oracle, attestor, report or date, and the linked M0 dashboard returned only a client-rendered shell with no server-rendered reserve, attestation or audit content when read on 2026-10-29; M0's documented Protocol API serves authenticated on-chain supply and collateral queries, not a dated attestation report. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Reviewed 2026-10-29 across the MoonPay legal corpus, the Citrea documentation index and ctUSD page, and the linked M0 surfaces; this replaces the 2026-08-08 typed review whose searched corpus was the Citrea ctUSD page and launch post."
+    },
+    {
+      "_order": 1483,
+      "id": "rs-022-ctusd-citrea-custody-continuity-20261029",
+      "assetId": "ctusd-citrea",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:43Z",
+      "reviewer": "SprintRS022 research sprint 2026-10-29 (RS-022)",
+      "sourcesRefs": [
+        "source:38248f581c4e81dbdad0e9e0",
+        "source:1ab3bd8be623c34babcd8466"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c8c1b0ef74e42af58eb7b3db",
+        "surface:0741e5d02a42d5dd63d01c75",
+        "surface:c60a6cabad984069c116784a",
+        "surface:9a5c5db71998b9d1e351f636",
+        "surface:d07fa03d3afab68f1bc26ed9",
+        "surface:5c2d9ac684eb75397fd5218f",
+        "surface:512809912e4c44a8915bfd76"
+      ],
+      "rationale": "The required datum is the active reserve custodian or venue set with provider allocations, anti-rehypothecation controls, and failure, replacement or successor-custody mechanics. MoonPay's governing Stablecoin Terms of Use name only institution categories - depository institutions, qualified custodians and securely held virtual currency wallets - assert segregation for the benefit of Stablecoin Holders, and reserve MoonPay's right to modify the reserve management program from time to time; no provider, venue, allocation, non-rehypothecation covenant, custodian-failure transition or successor arrangement is published. Citrea's ctUSD appendix repeats the bankruptcy-remoteness and segregation assertions without naming a custodian, venue or allocation. Institution categories plus a segregation assertion are not continuity proof. Reviewed 2026-10-29 across the MoonPay legal corpus and the Citrea documentation corpus; this replaces the 2026-08-08 typed review that searched only the Citrea ctUSD page and launch post."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 457,
+      "id": "source:b6d3de46a211361e900b36d8",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-03T23:16:01Z",
+        "datumAsOf": null,
+        "location": "3.3 redemption schedule",
+        "excerpt": "Once a redemption order has passed compliance checks, it will be processed according to the redemption schedule.",
+        "assertion": "The operative redemption schedule and end-to-end bounded settlement SLA are not published here."
+      }
+    },
+    {
+      "_order": 1839,
+      "id": "source:38248f581c4e81dbdad0e9e0",
+      "value": {
+        "url": "https://www.moonpay.com/legal/stablecoin_terms",
+        "observedAt": "2026-10-29T19:12:43Z",
+        "datumAsOf": "2026-01-25",
+        "location": "§5 Reserve management",
+        "excerpt": "Our Stablecoins are U.S. Dollar-denominated virtual currency assets that are each fully backed by a reserve of U.S. dollars and other high-quality, liquid assets having an aggregate daily market value in U.S. dollars that is at least equal to the U.S. dollar value of then outstanding Stablecoins. Other reserve assets are held at depository institutions, qualified custodians, and securely held virtual currency wallets, as applicable, and at all times segregated from MoonPay's other assets.",
+        "assertion": "The governing stablecoin terms establish a 1:1 backing obligation and a segregated holding through depository institutions, qualified custodians and virtual-currency wallets, but name no provider, allocation, anti-rehypothecation covenant, successor-custody mechanism, attestor, assurance report or reconciliation cadence; the same section reserves MoonPay's right to modify the reserve management program."
+      }
+    },
+    {
+      "_order": 1840,
+      "id": "source:1ab3bd8be623c34babcd8466",
+      "value": {
+        "url": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd",
+        "observedAt": "2026-10-29T19:12:43Z",
+        "datumAsOf": null,
+        "location": "Appendix: Reserves & Regulatory Framework",
+        "excerpt": "Bankruptcy-remote: All reserves are held in segregated accounts, legally distinct from MoonPay's corporate funds, for the benefit of ctUSD holders.\n2. 1:1 collateralization: Every token is backed 100% by cash and short-term U.S. Treasury bills.\n3. Attestations: Reserves are periodically published on-chain by independent oracles.",
+        "assertion": "The issuer-facing ctUSD documentation asserts bankruptcy remoteness, 100% cash and short-term Treasury backing and periodic on-chain attestations by unnamed independent oracles, while naming no custodian, venue, allocation, attestor, report or reconciliation date."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1146,
+      "id": "surface:c60a6cabad984069c116784a",
+      "value": "https://docs.citrea.xyz/developer-documentation/citrea-usd-ctusd"
+    },
+    {
+      "_order": 1147,
+      "id": "surface:779fc5ee6cb15552ac0c3a41",
+      "value": "https://www.blog.citrea.xyz/introducing-citrea-usd-ctusd-the-native-stablecoin-for-bitcoin-issued-by-moonpay-and-powered-by-m0/"
+    },
+    {
+      "_order": 1149,
+      "id": "surface:d07fa03d3afab68f1bc26ed9",
+      "value": "https://dashboard.m0.org/stablecoins/ctusd"
+    },
+    {
+      "_order": 1150,
+      "id": "surface:3fe394156ddfb824c212ab20",
+      "value": "https://dev.moonpay.com/"
+    },
+    {
+      "_order": 1151,
+      "id": "surface:8a913104b14e9f69c0d4ff39",
+      "value": "https://docs.iron.xyz/"
+    },
+    {
+      "_order": 2987,
+      "id": "surface:9a5c5db71998b9d1e351f636",
+      "value": "https://docs.citrea.xyz/llms.txt"
+    },
+    {
+      "_order": 2988,
+      "id": "surface:5c2d9ac684eb75397fd5218f",
+      "value": "https://docs.m0.org/"
+    },
+    {
+      "_order": 2989,
+      "id": "surface:512809912e4c44a8915bfd76",
+      "value": "https://docs.m0.org/api-reference/introduction"
+    }
+  ]
+}

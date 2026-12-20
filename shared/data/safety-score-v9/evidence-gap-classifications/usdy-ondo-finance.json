@@ -1,0 +1,672 @@
+{
+  "entries": [
+    {
+      "_order": 725,
+      "id": "uw-usdy-ondo-finance-fdbf7f6195d448cc",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-residual",
+        "exposureId": "reserve:314cb134dc994151f6659c6c",
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserveClassification",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:424dfddbd03da8c8c5938ac8",
+        "source:3a337388177dec3b2b08a366"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bb22f64a120d1ff73c1d41e0",
+        "surface:497a23474167a831061dc884",
+        "surface:315ca911609a208d394b8523",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:2624720f97d06ea84d4b7412"
+      ],
+      "rationale": "No same-close USDY-specific allocation of the excluded BVI collateral is publicly disclosed. Re-read OGM full report: pooled equities/cash/stablecoins and total USDY liability do not allocate holdings to USDY. The retained 5.949% tail also includes measurement timing; this C is for its missing constituent attribution, not a claim all of it is BVI issuance. No pro-rata allocation, new denominator or book-date change."
+    },
+    {
+      "_order": 726,
+      "id": "uw-usdy-ondo-finance-0fc4a3451b8458ca",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:271c7dd15ed5451c9447bde4",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R08)",
+      "sourcesRefs": [
+        "source:3c8743d9a0e22366ef0f093a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:497a23474167a831061dc884",
+        "surface:315ca911609a208d394b8523",
+        "surface:2804b04af8fca348196770d3",
+        "surface:08f1716967e15aed6abd4b25"
+      ],
+      "rationale": "No maturityDaysMax of the named First Citizens-Ondo USDY Select MMA is published. The attestation identifies savings and gives an assumed one-day WAM/liquidity, not a term covenant. Bank public commercial/MMA and CD disclosures do not expose this institutional account's governing maximum. Generic CDs, withdrawal availability and the WAM assumption cannot substitute for exact account maturity."
+    },
+    {
+      "_order": 1205,
+      "id": "usdy-ondo-finance-instantmanager-exit-cost-20261123",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:usdy-ondo-finance:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T22:28:00Z",
+      "reviewer": "Pharos 2026-11-23 unknowns assessment (usdy-ondo-finance)",
+      "sourcesRefs": [
+        "source:3c2bd4b7bcb4301f335b6ff6",
+        "source:072633691c9f31bf6a3f6c67",
+        "source:38f26cab064acac87446ed94",
+        "source:b570eff589013df22602bfb8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32344f93dcfd49f7f144f272",
+        "surface:9e4c9ed73c81370d075e61f0",
+        "surface:3cd9919b2012d1246d5d2ddb",
+        "surface:0946088611e5d14e0c05f8d9",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:3a8d4001f6a2b752f3987b22",
+        "surface:ef70e8b44085618d5f52ccf0",
+        "surface:cc84e1db98507ff8eb7b54e0",
+        "surface:315ca911609a208d394b8523",
+        "surface:f59fa45dc2ddb7193f2c264f",
+        "surface:77cfeaf53ea7562f825f1219"
+      ],
+      "rationale": "No all-holder redemption fee ceiling or fee schedule is published for the Ethereum USDY InstantManager offchain-issuer USDC redemption route. Pinned Ethereum reads at block 26480780 (2026-11-23T22:19:47Z) confirm USDY_InstantManager (0xa42613c243b67bf6194ac327795b926b4b491f15) delegates redemption fees to OndoFees (0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c), where defaultFee(USDY) is active with 0 flat fee and 0 bps and defaultFeeOverride(USDY, USDC) is inactive. However, verified OndoFees.sol applies per-user userFeeOverride[rwaToken][stablecoin][userID] and userFee[rwaToken][userID] ahead of defaultFee, allows FEE_MANAGER_ROLE (0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF) to set bpsFee up to FEE_PRECISION (10,000 bps = 100%) plus an unbounded flatFee, and keys user overrides by opaque non-enumerable bytes32 userIDs; redeem() also reverts UserNotRegistered for non-whitelisted callers. Neither Ondo USDY docs (basics, InstantManager integration guide, important notes, terms of service, ondo.finance/usdy), Ondo Stocks fee docs (0.05% plus retained quote spread for tokenized stocks), the 2026-11-11 Ondo Global Markets Base Prospectus (Security Tokens Program only; USDY appears solely in LLC acquisition financials), nor the 2025-07-17 Sales Terms publishes an all-holder USDY redemption fee bound. Replaces superseded cause-B row campaign-lane29-usdy-instantmanager-cost-20261009 on the same research-normalized route scope."
+    },
+    {
+      "_order": 1462,
+      "id": "nr-usdy-ondo-finance-residual-20261021",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:907c2730a12343ee1d8d2637",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-21T15:10:00Z",
+      "reviewer": "NR-USDY NR rateability push 2026-10-21 (new October 19 portfolio residual scope)",
+      "sourcesRefs": [
+        "source:542278dbeed739cb90539563",
+        "source:26d3e6e32827db7de30b68a1",
+        "source:76f9d65310b0a5865610f948"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:6faa52ec5c7d317d39e18652",
+        "surface:65bbc040ff5ba8450d7a27da"
+      ],
+      "rationale": "The October 19 2026 complete issuer portfolio replaced the September 25 LLC residual: the former 5.95% mixed-date remainder is gone and only the published 'Other Cash and Cash Equivalents' line ($33,890.48, 0.0014195% of the $2,387,457,833.02 total) is unclassified. Current issuer page payload, basics page and the October LLC attestation archive were re-read. The issuer names the category and exact value but discloses no constituent instrument, obligor, custodian account or share, and the LLC-only attestation cannot itemize the whole-issuer book. This is scoped issuer non-disclosure, not an unsearched Pharos gap. The remainder stays weighted, high-risk and bounded; no instrument, par value or all-USDY liability reconciliation is inferred."
+    },
+    {
+      "_order": 1736,
+      "id": "rs2-011-usdy-bsc-oft-control-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdy-ondo-finance:2d5e495be7777d2b5840",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdy-ondo-finance:2d5e495be7777d2b5840"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:841fec47bb6e7dcb39c8da8f",
+        "source:67132d08ec100b76047286e4",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The control inventory for the BNB Smart Chain USDY deployment 0x608593d17a2decbbc4399e4185be4922f97ed32e is known, but its authority and economic semantics are not published. Ondo's bridge page publishes the LayerZero OFT architecture, the three-DVN set (Canary DVN, LayerZero Labs DVN, Ondo DVN), the supported USDY chain list that includes BNB Smart Chain, the published EVM-to-EVM USDY rate limits of 450,000 USDY outbound and 500,000 USDY inbound per pathway per day, a custom emergency pause feature, and the caveat that DVN and rate-limit configuration may change at Ondo's discretion. It publishes no on-chain owner or delegate, no statement of which key can change DVNs, rate limits or pause state, no supply cap or reserve-gating beyond the published rate limiter, and no economic-loss or claim-impairment terms specific to this deployment. The status surface reports API, broker-provider and data-provider health with service degradations on Oct 20, 21 and 27, 2026 and no token or bridge incident entry. The unresolved authority and economic semantics are therefore issuer-undisclosed, and the published rate limits are not treated as a substitute for them."
+    },
+    {
+      "_order": 1737,
+      "id": "rs2-011-usdy-bsc-oft-incident-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdy-ondo-finance:2d5e495be7777d2b5840",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "bsc:0x608593d17a2decbbc4399e4185be4922f97ed32e",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:67132d08ec100b76047286e4",
+        "source:841fec47bb6e7dcb39c8da8f",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required incidentState datum is a deployment-scoped incident disposition for the BNB Smart Chain USDY token 0x608593d17a2decbbc4399e4185be4922f97ed32e. Ondo publishes a service status surface and the bridge page describes an emergency pause feature, but neither publishes an incident register, a per-deployment incident disposition or any record binding a past pause or outage to this route: the status page lists only API, broker-provider and data-provider degradations on Oct 20, 21 and 27, 2026, all resolved, with no token, bridge or OFT entry. The retained evidence on this gap before this review is third-party incident tracking and pinned chain reads, not an issuer disposition for this deployment. This review records nondisclosure only; it does not assert that no incident occurred and authors no adverse fact from the absence of a notice."
+    },
+    {
+      "_order": 1738,
+      "id": "rs2-011-usdy-solana-oft-control-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdy-ondo-finance:5f1bac4187fd8590bcba",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdy-ondo-finance:5f1bac4187fd8590bcba"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:841fec47bb6e7dcb39c8da8f",
+        "source:67132d08ec100b76047286e4",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The control inventory for the Solana USDY deployment A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6 is known, but its authority and economic semantics are not published. Ondo's bridge page publishes the LayerZero OFT architecture, the three-DVN set (Canary DVN, LayerZero Labs DVN, Ondo DVN), the supported USDY chain list that includes Solana, the published Solana-to-EVM USDY rate limits of 250,000 USDY outbound and 300,000 USDY inbound per pathway per day, a custom emergency pause feature, and the caveat that DVN and rate-limit configuration may change at Ondo's discretion. It publishes no on-chain owner or delegate, no statement of which key can change DVNs, rate limits or pause state, no supply cap or reserve-gating beyond the published rate limiter, and no economic-loss or claim-impairment terms specific to this deployment. The status surface reports API, broker-provider and data-provider health with service degradations on Oct 20, 21 and 27, 2026 and no token or bridge incident entry. The unresolved authority and economic semantics are therefore issuer-undisclosed, and the published rate limits are not treated as a substitute for them."
+    },
+    {
+      "_order": 1739,
+      "id": "rs2-011-usdy-solana-oft-incident-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdy-ondo-finance:5f1bac4187fd8590bcba",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:67132d08ec100b76047286e4",
+        "source:841fec47bb6e7dcb39c8da8f",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required incidentState datum is a deployment-scoped incident disposition for the Solana USDY token A1KLoBrKBde8Ty9qtNQUtq3C2ortoC3u7twggz7sEto6. Ondo publishes a service status surface and the bridge page describes an emergency pause feature, but neither publishes an incident register, a per-deployment incident disposition or any record binding a past pause or outage to this route: the status page lists only API, broker-provider and data-provider degradations on Oct 20, 21 and 27, 2026, all resolved, with no token, bridge or OFT entry. The retained evidence on this gap before this review is third-party incident tracking and pinned chain reads, not an issuer disposition for this deployment. This review records nondisclosure only; it does not assert that no incident occurred and authors no adverse fact from the absence of a notice."
+    },
+    {
+      "_order": 1740,
+      "id": "rs2-011-usdy-treasury-reserve-liquidity-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e0694b7435c4086800274c40",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:0fb6d22acdae6d4ee5aa67a9",
+        "source:ce1b016742da94ab2fba8340",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the US Treasuries portfolio category (captured exposure reserve:e0694b7435c4086800274c40, 86.77% of the USDY book). Ondo publishes the security types (short-term US Treasuries, shares of the iShares Short Treasury Bond ETF, bank demand deposits), a daily subscription and redemption service with 24/7 mint and redeem, and daily holdings/NAV attestations plus monthly line-item reconciliations reviewed by Ankura Trust. Those are token-service and reporting commitments: none states an interval within which the Treasury holdings themselves are sold, settled and converted to cash, and no settlement deadline, notice period or dealer/venue term is published. The daily and monthly attestation archives are linked only as Dropbox folders and this run could read no file from them, so their contents support nothing here. The horizon therefore remains undisclosed; the daily token redemption service is not used as a reserve-asset realization interval."
+    },
+    {
+      "_order": 1741,
+      "id": "rs2-011-usdy-shvon-reserve-liquidity-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:4e8e3ef499eb8965c3430d6c",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:ce1b016742da94ab2fba8340",
+        "source:0fb6d22acdae6d4ee5aa67a9",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the tokenized iShares 0-1 Year Treasury Bond ETF position (captured exposure reserve:4e8e3ef499eb8965c3430d6c, 13.20% of the USDY book). Ondo's USDY pages name shares of the iShares Short Treasury Bond ETF as one permitted security type, alongside short-term Treasuries and bank demand deposits, and commit to daily attestation and monthly reconciliation; they publish no statement of how the tokenized ETF position is realized, no authorized-participant or broker-dealer redemption path, no settlement interval and no market-hours or liquidity constraint for it. The slice label in the captured composition is not an issuer statement that this review could read. The horizon therefore remains undisclosed rather than equal to a secondary-market assumption."
+    },
+    {
+      "_order": 1742,
+      "id": "rs2-011-usdy-shvon-reserve-maturity-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:4e8e3ef499eb8965c3430d6c",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:ce1b016742da94ab2fba8340",
+        "source:0fb6d22acdae6d4ee5aa67a9",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required maturityDaysMax is the largest maturity in the tokenized iShares 0-1 Year Treasury Bond ETF slice (captured exposure reserve:4e8e3ef499eb8965c3430d6c). Ondo names the fund as a permitted security type but publishes no maturity data for the position: no index band, no maximum maturity, no weighted-average maturity and no statement that the fund's holdings are constrained to a stated tenor. The 0-1 year description appears in the captured composition label, which is not an issuer disclosure this review could read, and the model forbids converting a fund's index band or average maturity into maturityDaysMax without a stated hard maximum. The datum remains undisclosed."
+    },
+    {
+      "_order": 1743,
+      "id": "rs2-011-usdy-svb-deposits-liquidity-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:933d08d39d3df27c231ce1de",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:ce1b016742da94ab2fba8340",
+        "source:0fb6d22acdae6d4ee5aa67a9",
+        "source:0e14af528cd3ee0f3c5222d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the bank-deposit slice the captured composition attributes to Silicon Valley Bank (captured exposure reserve:933d08d39d3df27c231ce1de, 0.025% of the USDY book). Ondo publishes bank demand deposits as one of three permitted security types and commits to daily attestations and monthly reconciliations, but publishes no institution-level deposit disclosure: no named custodian bank for this slice, no account terms, no notice period, no availability commitment and no statement of the deposit's current status. The demand-deposit security-type label is not a per-slice realization interval and no file in the linked attestation archive could be read this run. The horizon therefore remains undisclosed, and no immediate-availability reading is inferred from the deposit label."
+    },
+    {
+      "_order": 1744,
+      "id": "rs2-011-usdy-svb-deposits-maturity-20261030",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:933d08d39d3df27c231ce1de",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "Sprint RS2-011 research sprint 2026-10-30 (RS2-011)",
+      "sourcesRefs": [
+        "source:ce1b016742da94ab2fba8340",
+        "source:0e14af528cd3ee0f3c5222d3",
+        "source:0fb6d22acdae6d4ee5aa67a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:315ca911609a208d394b8523",
+        "surface:30a4a5a25958af96988e2eaf",
+        "surface:ebaf6668230cec30415afc85",
+        "surface:0fc5254d0299a3bb665c6b46",
+        "surface:95d008ed72fcf7cb3101fedb",
+        "surface:f69dd3692de45faa61c1f618",
+        "surface:c1d8610175c46c00f53f8cf1",
+        "surface:740424c0d31fc5cdcf4f65cb"
+      ],
+      "rationale": "The required maturityDaysMax is the largest maturity in the bank-deposit slice the captured composition attributes to Silicon Valley Bank (captured exposure reserve:933d08d39d3df27c231ce1de). Ondo publishes only the security-type label bank demand deposits; it publishes no deposit-level tenor, term or maturity for this slice, no confirmation that the named institution still holds the deposit or holds it on demand terms, and no maturity field in its daily or monthly reporting description. A demand-deposit label is a security type rather than a stated hard maximum maturity, and the attestation archive could not be read this run, so the datum remains undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 775,
+      "id": "source:424dfddbd03da8c8c5938ac8",
+      "value": {
+        "url": "https://bin.bnbstatic.com/images/web3-data/public/token/ondo/pdf/daily-2026-09-22.pdf",
+        "observedAt": "2026-10-03T23:51:08Z",
+        "datumAsOf": "2026-09-22",
+        "location": "Sep22 OGM report, summary and liabilities",
+        "excerpt": "Total USDY Tokens Outstanding (Market Value) $ 198,949,893.44",
+        "assertion": "USDY liability is separately stated but assets remain a shared collateral roster, not USDY-specific allocation."
+      }
+    },
+    {
+      "_order": 776,
+      "id": "source:3a337388177dec3b2b08a366",
+      "value": {
+        "url": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/ABoF-avpNclglsNxAeWZO_k/2026/09%20September?rlkey=4icqn1z9bez725wywr30fx52a&dl=1",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Sep25 LLC report footnote 1",
+        "excerpt": "This report reflects only USDY issued by Ondo USDY LLC, and does not account for USDY issued by Ondo Global Markets (BVI) Limited.",
+        "assertion": "LLC report expressly excludes the BVI issuer book."
+      }
+    },
+    {
+      "_order": 777,
+      "id": "source:3c8743d9a0e22366ef0f093a",
+      "value": {
+        "url": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/ABoF-avpNclglsNxAeWZO_k/2026/09%20September?rlkey=4icqn1z9bez725wywr30fx52a&dl=1",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-09-25",
+        "location": "Sep25 report, Bank Accounts / footnote 2",
+        "excerpt": "Cash deposits and money market funds are assumed to have 1 day liquidity, therefore a Weighted Average Maturity (WAM) of one day",
+        "assertion": "Select MMA is reported as Savings; assumed WAM/liquidity is not a contractual maximum maturity."
+      }
+    },
+    {
+      "_order": 1729,
+      "id": "source:542278dbeed739cb90539563",
+      "value": {
+        "url": "https://ondo.finance/usdy",
+        "observedAt": "2026-10-21T15:05:00Z",
+        "datumAsOf": "2026-10-19",
+        "location": "USDY Portfolio Overview structured payload (usdyPortfolioHolding)",
+        "excerpt": "Four published categories as of 2026-10-19: US Treasuries $2,092,662,972.51; SHVon (iShares 0-1 Year Treasury Bond ETF, Ondo Tokenized) $294,161,417.02; Silicon Valley Bank - Bank Deposits $599,553.01; Other Cash and Cash Equivalents $33,890.48; total $2,387,457,833.02.",
+        "assertion": "The issuer publishes the exact value of its residual cash category but names no constituent instrument, obligor, custodian account or share, so the remainder cannot be classified as an identified holding from this source."
+      }
+    },
+    {
+      "_order": 1730,
+      "id": "source:26d3e6e32827db7de30b68a1",
+      "value": {
+        "url": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/AK-03xW6UBqCvZyI-Enizhk/2026/10%20October?rlkey=4icqn1z9bez725wywr30fx52a&dl=1",
+        "observedAt": "2026-10-21T15:06:00Z",
+        "datumAsOf": "2026-10-15",
+        "location": "Ondo USDY LLC October 2026 attestation archive",
+        "excerpt": "The newest LLC report is printed 2026-10-15 and reconciles Ondo USDY LLC accounts (First Citizens, StoneX, BNY Mellon, Marex). It is LLC-scope only and does not itemize the whole-issuer portfolio residual.",
+        "assertion": "An LLC-only attestation cannot identify the instruments behind the whole-issuer Other Cash and Cash Equivalents remainder or reconcile current global USDY liabilities."
+      }
+    },
+    {
+      "_order": 1731,
+      "id": "source:76f9d65310b0a5865610f948",
+      "value": {
+        "url": "https://docs.ondo.finance/general-access-products/usdy/basics.md",
+        "observedAt": "2026-10-21T15:06:30Z",
+        "datumAsOf": null,
+        "location": "USDY Basics - reserve description",
+        "excerpt": "The reserve description names US Treasuries, iShares Short Treasury Bond ETF shares and bank demand deposits as USDY backing.",
+        "assertion": "Issuer reserve disclosure is category-level; it publishes no line-item cash-equivalent instrument list that would classify the residual."
+      }
+    },
+    {
+      "_order": 2423,
+      "id": "source:841fec47bb6e7dcb39c8da8f",
+      "value": {
+        "url": "https://docs.ondo.finance/tools/ondo-bridge.md",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": null,
+        "location": "Ondo Token Bridge: DVN Selections, Chain Availability, Rate Limiting",
+        "excerpt": "Our implementation of the OFT Token Bridge leverages the following independent verification mechanisms as DVNs ... Canary DVN ... LayerZero Labs DVN ... Ondo DVN ... The outbound limit is 450,000 USDY per pathway per day. The inbound limit is 500,000 USDY per pathway per day. ... DVN and rate limit configurations are subject to change by Ondo Finance",
+        "assertion": "The bridge page publishes the DVN set, the USDY chain roster and per-pathway rate limits, and states that DVN and rate-limit configuration can change at Ondo's discretion; it publishes no on-chain owner or delegate authority, no mapping of which key can change DVNs, limits or pause state, and no deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2424,
+      "id": "source:67132d08ec100b76047286e4",
+      "value": {
+        "url": "https://betterstack.ondo.finance/",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Ondo Finance status page: service list and previous incidents",
+        "excerpt": "All services are online ... Last updated on Oct 30, 2026 at 11:00am UTC ... Partial outage for a subset of assets Degraded for 1 hour and 26 minutes ... Oct 27, 2026",
+        "assertion": "The status surface reports API, broker-provider and data-provider health and lists service degradations on Oct 20, 21 and 27, 2026 with no token, bridge, OFT or deployment-level incident entry."
+      }
+    },
+    {
+      "_order": 2425,
+      "id": "source:0e14af528cd3ee0f3c5222d3",
+      "value": {
+        "url": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency.md",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "Trust and Transparency: reporting and Ankura Trust sections",
+        "excerpt": "Daily Reports: We will publish daily updates on the holdings and net asset value (NAV) of the Ondo Stocks product. ... Monthly Reconciliation: Detailed reconciliation reports will be made public by the 20th of the following month, offering line-item clarity on holdings, fund flows, and account balances.",
+        "assertion": "The disclosure framework commits to daily holdings/NAV attestations and monthly line-item reconciliations reviewed by Ankura Trust and publishes no maturity, tenor or liquidity-horizon commitment for the backing holdings."
+      }
+    },
+    {
+      "_order": 2426,
+      "id": "source:0fb6d22acdae6d4ee5aa67a9",
+      "value": {
+        "url": "https://ondo.finance/usdy",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "USDY product page: Underlying Assets, Liquidity and Daily Liquidity sections",
+        "excerpt": "Underlying Assets Bank Deposits; Short-Term US Treasuries ... Liquidity Daily Subscriptions & Redemptions ... Mint and redeem USDY 24/7, even on weekends and bank holidays.",
+        "assertion": "The product page states the underlying asset classes, daily subscription/redemption service and 24/7 mint/redeem, and links daily and monthly attestation archives; it publishes no maturity ladder, maximum maturity or reserve-asset realization interval."
+      }
+    },
+    {
+      "_order": 2427,
+      "id": "source:ce1b016742da94ab2fba8340",
+      "value": {
+        "url": "https://docs.ondo.finance/general-access-products/usdy/basics.md",
+        "observedAt": "2026-10-30T10:54:00Z",
+        "datumAsOf": null,
+        "location": "USDY Basics: What is USDY?, Redeeming",
+        "excerpt": "Depending on the issuance date, USDY may be secured by either short-term US Treasuries, shares of iShares Short Treasury Bond ETF, or bank demand deposits.",
+        "assertion": "The basics page names the three permitted security types and describes redemption channels, but publishes no stated maturity, tenor or maximum holding period for any of them and no interval for realizing the reserve assets."
+      }
+    },
+    {
+      "_order": 3017,
+      "id": "source:3c2bd4b7bcb4301f335b6ff6",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-23T22:26:19Z",
+        "datumAsOf": "2026-11-23T22:19:47Z",
+        "location": "Ethereum block 26480780 (hash 0xeb2864c5a2ff50ed9640856fcc8f0ef98c2180b97b44178419636b4912f7f32e): USDY_InstantManager 0xa42613c243b67bf6194ac327795b926b4b491f15 and OndoFees 0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c",
+        "excerpt": "ondoRedemptionFees()=0xE1cb24077d77d2fE763fCAC63e5653D97dc8D20C; defaultFee(USDY)=(active=true, flatFee=0, bpsFee=0); defaultFeeOverride(USDY,USDC)=(active=false, flatFee=0, bpsFee=0); FEE_PRECISION()=10000; getRoleMember(FEE_MANAGER_ROLE,0)=0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF",
+        "assertion": "Pinned Ethereum state confirms the active default fee for USDY is 0 flat and 0 bps with no USDY/USDC default override, while FEE_MANAGER_ROLE is held by 0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF and FEE_PRECISION is 10000 bps (100%); default values do not bind per-user overrides."
+      }
+    },
+    {
+      "_order": 3018,
+      "id": "source:072633691c9f31bf6a3f6c67",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c",
+        "observedAt": "2026-11-23T22:21:00Z",
+        "datumAsOf": null,
+        "location": "OndoFees.sol: FEE_PRECISION, getAndUpdateFee, getActiveFeeConfig, setUserFee, setUserFeeOverride",
+        "excerpt": "uint256 public constant FEE_PRECISION = 10_000; ... if (userFeeConfig.feeConfig.active) { feeConfig = userFeeConfig.feeConfig; ... } ... if (userFeeConfig.feeConfig.bpsFee > FEE_PRECISION) revert InvalidBpsFee();",
+        "assertion": "Verified OndoFees source lets FEE_MANAGER_ROLE configure per-user overrides (userFee and userFeeOverride keyed by opaque bytes32 userID) up to 10,000 bps plus an unbounded flatFee, taking precedence over defaultFee; active user overrides are not enumerable on-chain."
+      }
+    },
+    {
+      "_order": 3019,
+      "id": "source:38f26cab064acac87446ed94",
+      "value": {
+        "url": "https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md",
+        "observedAt": "2026-11-23T22:21:00Z",
+        "datumAsOf": null,
+        "location": "Prerequisites; Redeeming: USDY to USDC",
+        "excerpt": "Transactions from an address that is not registered in the OndoIDRegistry will revert with UserNotRegistered. ... The payout is priced from oracle values, not a market, so it's predictable. Quote it by simulating the call (for example with `eth_call`), then set this slightly below the quote.",
+        "assertion": "The InstantManager integration guide restricts redeem() to registered OndoIDRegistry addresses and publishes no USDY redemption fee schedule or all-holder fee ceiling."
+      }
+    },
+    {
+      "_order": 3020,
+      "id": "source:b570eff589013df22602bfb8",
+      "value": {
+        "url": "https://cdn.sanity.io/files/8k2tqa6n/production/49482dccf9f491b39f367098ce26de37b61fcdd9.pdf",
+        "observedAt": "2026-11-23T22:26:00Z",
+        "datumAsOf": "2026-11-11",
+        "location": "Ondo Global Markets (BVI) Limited Base Prospectus dated 11 November 2026, cover, pp. 126, 128, 130 and 21. Glossary, Purchaser Fees (p. 150)",
+        "excerpt": "Program for the issuance of tokenized Securities ... Purchaser Fees: Fees owed by the Purchaser to the Issuer, in particular for the issuance and redemption of the Tokens, of up to 0,1% of the market price of the Underlying. ... Effective December 15, 2025, Ondo Global Markets (BVI) Limited acquired Ondo USDY LLC.",
+        "assertion": "The 2026-11-11 Base Prospectus governs Ondo Stocks / Security Tokens under the Program and mentions USDY only in consolidated financial disclosures of the Ondo USDY LLC acquisition; it publishes no USDY InstantManager redemption fee schedule or all-holder fee ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2046,
+      "id": "surface:bb22f64a120d1ff73c1d41e0",
+      "value": "https://bin.bnbstatic.com/images/web3-data/public/token/ondo/pdf/daily-2026-09-22.pdf"
+    },
+    {
+      "_order": 2047,
+      "id": "surface:497a23474167a831061dc884",
+      "value": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/ABoF-avpNclglsNxAeWZO_k/2026/09%20September?rlkey=4icqn1z9bez725wywr30fx52a&dl=1"
+    },
+    {
+      "_order": 2048,
+      "id": "surface:315ca911609a208d394b8523",
+      "value": "https://ondo.finance/usdy"
+    },
+    {
+      "_order": 2049,
+      "id": "surface:2804b04af8fca348196770d3",
+      "value": "https://www.firstcitizens.com/commercial/solutions/community-association-banking/association-banking-solutions"
+    },
+    {
+      "_order": 2050,
+      "id": "surface:08f1716967e15aed6abd4b25",
+      "value": "https://www.firstcitizens.com/personal/savings/certificates-of-deposit"
+    },
+    {
+      "_order": 2921,
+      "id": "surface:ebaf6668230cec30415afc85",
+      "value": "https://docs.ondo.finance/general-access-products/usdy/basics.md"
+    },
+    {
+      "_order": 2923,
+      "id": "surface:65bbc040ff5ba8450d7a27da",
+      "value": "https://www.dropbox.com/scl/fo/375wdvar3rbc7o23nxsgp/AK-03xW6UBqCvZyI-Enizhk/2026/10%20October?rlkey=4icqn1z9bez725wywr30fx52a&dl=1"
+    },
+    {
+      "_order": 3335,
+      "id": "surface:740424c0d31fc5cdcf4f65cb",
+      "value": "https://betterstack.ondo.finance/"
+    },
+    {
+      "_order": 3674,
+      "id": "surface:9e4c9ed73c81370d075e61f0",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c"
+    },
+    {
+      "_order": 3675,
+      "id": "surface:3cd9919b2012d1246d5d2ddb",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xa42613c243b67bf6194ac327795b926b4b491f15"
+    },
+    {
+      "_order": 3676,
+      "id": "surface:0946088611e5d14e0c05f8d9",
+      "value": "https://docs.ondo.finance/developer-guides/usdy-instant-manager-integration.md"
+    },
+    {
+      "_order": 3677,
+      "id": "surface:3a8d4001f6a2b752f3987b22",
+      "value": "https://docs.ondo.finance/general-access-products/usdy/important-notes.md"
+    },
+    {
+      "_order": 3678,
+      "id": "surface:f59fa45dc2ddb7193f2c264f",
+      "value": "https://cdn.sanity.io/files/8k2tqa6n/production/49482dccf9f491b39f367098ce26de37b61fcdd9.pdf"
+    }
+  ]
+}

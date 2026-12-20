@@ -28,7 +28,7 @@ Treat release preparation as ordered state transitions. Passing a check against 
 
 Use this only when the maintainer explicitly asks for a separate worktree or branch.
 
-For an authorized detached implementation lane, preview `npm run agent:worktree -- --path P --base REF`, then apply with its printed immutable SHA and `--apply`. [Verified worktree bootstrap](./scripts.md#verified-worktree-bootstrap) owns isolated installation, exactly-once preparation and retained failures; v1 copies no credentials. Detached lanes do not push directly: pause writers, review and apply their uncommitted delta with [agent:land](./scripts.md#reviewed-lane-landing) into the lead's authorized integration checkout. The lead runs final integration checks and uses the protected branch/PR path below to publish. The manual branch flow remains available:
+For an authorized detached implementation lane, preview `npm run agent:worktree -- --path P --base REF`, then apply with its printed immutable SHA and `--apply`. [Verified worktree bootstrap](./scripts.md#verified-worktree-bootstrap) owns isolated installation, exactly-once preparation and retained failures; v1 copies no credentials. Pause lane writers and review their changes before integrating them into the lead's authorized checkout. The lead runs final integration checks and uses the protected branch/PR path below to publish. The manual branch flow remains available:
 
 1. Create a worktree from `origin/main`.
 
@@ -377,8 +377,7 @@ Apply `worker/migrations/0264_dependency_scenario_chunks.sql` before activating 
 
 Scheduled artifact PR secret:
 
-- `OG_REFRESH_GITHUB_TOKEN` — fallback bot/PAT for shock-coverage and protocol-mechanism refresh PRs; it does not schedule OG screenshots.
-- `MECHANISM_REFRESH_GITHUB_TOKEN` - optional dedicated bot/PAT for `.github/workflows/protocol-api-mechanism-refresh.yml`; that workflow falls back to the shock-coverage or OG refresh token.
+- `OG_REFRESH_GITHUB_TOKEN` — fallback bot/PAT for shock-coverage refresh PRs; it does not schedule OG screenshots.
 
 Active dossier previews use current dated scorecards with generated evergreen `/og/v2/` fallbacks. Other canonical previews use their generated evergreen assets, backed by permanent R2 history. Retired numerical Worker OG families return fixed `301`s to evergreen images. After a relevant Worker deploy, decode a scorecard PNG and check its freshness and cache headers. Confirm a legacy URL and an unavailable dossier preview redirect to a `200` PNG. [Dynamic Worker cards](./og-images.md#8-dynamic-worker-cards-apiog)
 The [Protocol API Mechanism Refresh](./process/protocol-api-mechanism-refresh.md) and [CDP Shock-Coverage Refresh](./process/shock-coverage-refresh.md) pages document the append-only measurement PR paths and their freshness gates.

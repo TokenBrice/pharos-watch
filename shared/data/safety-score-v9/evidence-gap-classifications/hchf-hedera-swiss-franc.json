@@ -1,0 +1,112 @@
+{
+  "entries": [
+    {
+      "_order": 37,
+      "id": "rs-073-hchf-hedera-swiss-franc-reserve-liquidity-20261029",
+      "assetId": "hchf-hedera-swiss-franc",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d924497fa8187805cd75c814",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:23Z",
+      "reviewer": "SprintRS073 shard research (RS-073), 2026-10-29",
+      "sourcesRefs": [
+        "source:59d49e43c716f98c3dbec4e9",
+        "source:4737e6cb31a6863af83ced45",
+        "source:2b164cc888045e352346d976",
+        "source:5de3e7147443e012fc746ca5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bb6afcfe8db8df1f7f3ca571",
+        "surface:eeb586183028523b8c9de274",
+        "surface:85ecf0d7db16b633b7dfba03",
+        "surface:d4ba3ad67ded6a273a7ec4cd",
+        "surface:ea978e40de11e760ba659b1c"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the whole scoped HBAR system-Trove collateral (exposure reserve:d924497fa8187805cd75c814). The 2026-10-27 reserve renewal scopes this exposure to ActivePool/DefaultPool system Trove collateral and excludes StabilityPool HBAR as depositor-owned liquidation proceeds, so this rationale states the narrower scope instead of the older 'Troves and Stability Pool' aggregate. Re-read on 2026-10-29, the issuer corpus publishes an at-any-time right to redeem HCHF for HBAR collateral at face value minus a dynamic redemption fee, no repayment schedule for Trove debt, and price-triggered liquidation/redistribution below a 110% collateral ratio. None of the reviewed surfaces publishes a maximum interval for realizing the entire scoped collateral into CHF cash: atomic HBAR redemption is a per-request par swap against outstanding Trove debt, and native HBAR transferability is not whole-slice zero-day liquidity. Preserve unknown rather than infer zero-day liquidity. Replaces uw-hchf-hedera-swiss-franc-cf7aeff43cb4e8b6 (2026-10-03) for the same scope and cause with scope-corrected wording and 2026-10-29 observations."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2053,
+      "id": "source:59d49e43c716f98c3dbec4e9",
+      "value": {
+        "url": "https://docs.hliquity.org/deep-dive/borrowing",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "Loan Repayment",
+        "excerpt": "Loans issued by the protocol do not have a repayment schedule.",
+        "assertion": "Trove collateral is debt-encumbered and carries no published repayment or realization schedule."
+      }
+    },
+    {
+      "_order": 2054,
+      "id": "source:4737e6cb31a6863af83ced45",
+      "value": {
+        "url": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "How Redemptions Work; Redemption Fee",
+        "excerpt": "The protocol selects the Trove with the lowest collateral ratio and uses its collateral to fulfill the redemption. The redeemed HCHF is burned, and the corresponding amount of HBAR is transferred to the redeemer.",
+        "assertion": "Redemption is a per-request par swap of HCHF for HBAR collateral against outstanding Trove debt, subject to a dynamic fee; no cash-conversion or whole-slice realization interval is published."
+      }
+    },
+    {
+      "_order": 2055,
+      "id": "source:2b164cc888045e352346d976",
+      "value": {
+        "url": "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "Understanding Liquidations; What Happens When the Stability Pool is Empty?",
+        "excerpt": "Liquidation is a process that occurs when a Trove's collateral ratio falls below the minimum collateral ratio (MCR) of 110%. In this process, the debt and collateral from liquidated Troves are redistributed among all other existing Troves in proportion to their collateral amounts.",
+        "assertion": "Collateral realization depends on price-triggered liquidation and redistribution of the scoped system Troves; no maximum interval for realizing the scoped collateral is published."
+      }
+    },
+    {
+      "_order": 2056,
+      "id": "source:5de3e7147443e012fc746ca5",
+      "value": {
+        "url": "https://github.com/SwisscoastAG/HLiquity",
+        "observedAt": "2026-10-29T19:24:23Z",
+        "datumAsOf": null,
+        "location": "README - HLiquity Overview",
+        "excerpt": "The stablecoins are fully redeemable - users can always swap $x worth of HCHF for $x worth of HBAR (minus fees), directly with the system.",
+        "assertion": "The issuer corpus publishes an at-any-time redemption right into HBAR collateral at face value minus fees; that is a per-request par swap, not a maximum time to realize the whole scoped HBAR slice into CHF cash."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 80,
+      "id": "surface:bb6afcfe8db8df1f7f3ca571",
+      "value": "https://hliquity.finance/"
+    },
+    {
+      "_order": 83,
+      "id": "surface:eeb586183028523b8c9de274",
+      "value": "https://docs.hliquity.org/deep-dive/borrowing"
+    },
+    {
+      "_order": 84,
+      "id": "surface:85ecf0d7db16b633b7dfba03",
+      "value": "https://docs.hliquity.org/deep-dive/redemptions-and-hchf-price-stability"
+    },
+    {
+      "_order": 85,
+      "id": "surface:d4ba3ad67ded6a273a7ec4cd",
+      "value": "https://docs.hliquity.org/deep-dive/stability-pool-and-liquidations"
+    },
+    {
+      "_order": 3160,
+      "id": "surface:ea978e40de11e760ba659b1c",
+      "value": "https://github.com/SwisscoastAG/HLiquity"
+    }
+  ]
+}

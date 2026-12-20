@@ -19,6 +19,8 @@ import {
 import type { ChangeContract, RouteContextDocumentCache } from "../ci/pharos-change-contract.ts";
 import { enumerateReadingSignatures } from "../lib/change-contract-routing.ts";
 import { runCliEntrypoint } from "../lib/cli-args.mjs";
+import { buildHookConfig } from "../lib/hook-manifest.mjs";
+import { getCodexHookStates, runAgentHookSetup } from "../maintenance/setup-agent-hooks.ts";
 import { analyzeShellCommand } from "../lib/shell-command-analysis.ts";
 import type * as RoutingRegistry from "../lib/doc-ownership-registry.mts";
 // Match the router's lazy module boundary when extending the routing fixture.
@@ -304,7 +306,7 @@ describe("route context accounting", () => {
     expect(migration.skills).toEqual(["d1-migration-rollout"]);
     expect(routeFile("worker/src/handlers/scheduled/example.ts").skills).toEqual(["worker-cron-change"]);
     expect(routeFile("worker/src/lib/reserve-feed-reviews.ts").skills).toEqual(["review-registry-renewal"]);
-    expect(formatContract(migration)).toContain("Relevant skills:\n- .codex/skills/d1-migration-rollout/SKILL.md");
+    expect(formatContract(migration)).toContain("Relevant skills:\n- .agents/skills/d1-migration-rollout/SKILL.md");
     expect(text).toContain("Required ownership reference (not subject to the reading cap)");
   });
 });
@@ -351,7 +353,7 @@ describe("reading selectors and context modes", () => {
       const local = classifyChangedFiles(files);
       expect(docKeys(local)).toEqual(["local.md", "default.md", "required.md", "selector-required.md"]);
       expect(docKeys(classifyChangedFiles(files, "contract")))
-        .toEqual(["local.md", "contract.md", "default.md", "required.md", "selector-required.md"]);
+        .toEqual(["local.md", "default.md", "contract.md", "required.md", "selector-required.md"]);
       expect(docKeys(routeFile("reading-fixture/selected.ts")))
         .toEqual(["local.md", "required.md", "selector-required.md"]);
       expect(docKeys(routeFile("reading-fixture/unselected.ts"))).toEqual(["default.md", "required.md"]);
@@ -495,17 +497,20 @@ describe("reading selectors and context modes", () => {
     expect(mappingIds(contract)).toEqual(["pricing-pipeline", "worker-cron", "worker-runtime"]);
     for (const field of ["docs", "requiredDocs", "background", "hardRules", "deploy"] as const) expect(contract[field]).toEqual(peer[field]);
     const plan = buildFocusedCheckPlan([file]);
-    expect(plan.checks.map((check) => check.command.replaceAll(file, stage))).toEqual(buildFocusedCheckPlan([stage]).checks.map((check) => check.command));
+    const nonVitest = (checks: typeof plan.checks, target: string) =>
+      checks.filter((check) => check.source !== "pr-test-selection").map((check) => check.command.replaceAll(target, "<target>"));
+    expect(nonVitest(plan.checks, file)).toEqual(nonVitest(buildFocusedCheckPlan([stage]).checks, stage));
+    expect(plan.checks.some((check) => check.source === "pr-test-selection" && check.command.includes("sync-stablecoins.test.ts"))).toBe(true);
+    expect(buildFocusedCheckPlan([stage]).checks.some((check) => check.source === "pr-test-selection" && check.command.includes("sync-stablecoins-stages.test.ts"))).toBe(true);
+    expect(plan.checks.some((check) => check.command === "npm run audit:pricing-providers")).toBe(false);
+    expect(buildFocusedCheckPlan([file], { includeLive: true }).checks.some((check) => check.command === "npm run audit:pricing-providers")).toBe(true);
     const pricing = PATH_FAMILIES.find((family) => family.id === "pricing-pipeline")!, sources = pricing.sourceGlobs;
     try {
       pricing.sourceGlobs = sources.filter((source) => source !== file);
-      const before = buildFocusedCheckPlan([file]), extra = plan.checks.filter((check) => check.source === pricing.id);
-      expect(extra.map((check) => check.command)).toEqual(["npm run audit:pricing-providers", "npx vitest run worker/src/lib"]);
-      const index = before.checks.findIndex((check) => check.source === "worker-cron");
-      expect(plan.checks).toEqual([...before.checks.slice(0, index), ...extra, ...before.checks.slice(index)]);
+      const before = buildFocusedCheckPlan([file]);
       expect(plan.classification.deploy).toEqual(before.classification.deploy);
     } finally { pricing.sourceGlobs = sources; }
-    for (const file of ["public/og-editorial-about.png", "public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
+    for (const file of ["public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
       const contract = route([file]);
       expect(contract.unmappedPaths).toEqual([]);
       expect(mappingIds(contract)).toEqual([file.startsWith("public/") ? "frontend-routes" : "scripts-tooling"]);
@@ -538,7 +543,8 @@ describe("reading selectors and context modes", () => {
     ["data/ai-summaries.json", "stablecoin-registry", ["docs/process/adding-a-stablecoin.md#6b-editorial-summary", "docs/editorial-style.md#registers-by-surface"], false, []],
     ["src/lib/compliance-model.ts", "compliance", ["docs/compliance-page.md#data-projection", "docs/mica-tracker.md#status-criteria", "docs/genius-tracker.md#sourcing--source-kinds"], false, []],
     ["public/critical-css-loader.js", "", ["docs/scripts.md#build-and-generated-artifacts"], false, ["scripts/__tests__/inline-homepage-critical-css.test.ts"]],
-    ["public/llms.txt", "frontend-routes", [`${FR}#metadata-and-crawl-ownership`, "docs/stablecoin-detail-page.md#route-shape"], true, []],
+    ["scripts/ci/legacy-og-redirects.json", "frontend-routes", ["docs/og-images.md#2-editorial-content-cards-publicog-editorial-png"], false, []],
+    ["scripts/maintenance/generate-llms-txt.ts", "frontend-routes", [`${FR}#metadata-and-crawl-ownership`, "docs/stablecoin-detail-page.md#route-shape"], false, []],
     ...["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"].map((name) =>
       [`public/datasets/${name}/2026-10-28.json`, "scripts-tooling", datasetDocs, true, []] as const),
     ...["scripts/maintenance/generate-public-datasets.ts", "scripts/lib/public-dataset-artifacts.ts", "src/lib/datasets/public-dataset-current.ts"].map((file) =>
@@ -555,7 +561,7 @@ describe("reading selectors and context modes", () => {
       expectIntegrityObligations(contract, false);
       expect(focusedCommands([file]).join("\n")).toContain("shared/lib/__tests__/ai-summary-claims.test.ts");
     }
-    if (file === "public/llms.txt" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
+    if (file === "scripts/maintenance/generate-llms-txt.ts" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
   });
 
   it.each([
@@ -563,7 +569,7 @@ describe("reading selectors and context modes", () => {
     ["worker/src/cron/sync-v9-supply-attribution.ts", "supply-attribution-and-in-flight-accounting"],
     ["worker/src/lib/safety-score-v9/extension-bridge.ts", "bridge-in-flight-accounting"],
     ["shared/lib/safety-score-v9/control-bridge-join.ts", "bridge-in-flight-accounting"],
-    ["shared/lib/safety-score-v9/__tests__/control-bridge-join.test.ts", "bridge-in-flight-accounting"],
+    ["shared/lib/__tests__/safety-score-v9-control-bridge-sections.test.ts", "bridge-in-flight-accounting"],
   ])("retains the accounting contract for %s", (file, anchor) => {
     const contract = routeFile(file);
     expectDocs(contract, [`docs/process/report-cards-appendix.md#${anchor}`]);
@@ -647,21 +653,24 @@ describe("reading selectors and context modes", () => {
     const files = readingSignatures.filter((entry) => entry.mode === "auto" &&
       entry.signature.some((family) => ids.has(family.id) && family.selectors.length > 0)).map((entry) => entry.file);
     expect(files.length).toBeGreaterThan(0);
-    // Reading selectors must preserve ordered planner inputs and complete check plans.
+    // Compare each signature's ordered planner inputs. Exercise the full graph
+    // for mixed batches. The graph only sees file paths, never reading selectors.
     function plannerInputs(files: string[]) {
       const { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules } = classifyChangedFiles(files);
-      return { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules, plan: buildFocusedCheckPlan(files).checks };
+      return { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules };
     }
-    const batches = [...files.map((file) => [file]),
+    const batches = [
       [USDT_RECORD, FAILURE_SCENARIOS],
       ["src/components/ui/button.tsx", "src/app/layout.tsx"],
       ["src/lib/status-dashboard-model.ts", DERIVED_DATA, INCIDENT_BUNDLE],
     ];
-    const selectedInputs = batches.map(plannerInputs);
+    const selectedInputs = files.map((file) => plannerInputs([file]));
+    const plans = batches.map((batch) => buildFocusedCheckPlan(batch).checks);
     const selectors = families.map((family) => family.reading);
     try {
       for (const family of families) family.reading = undefined;
-      batches.forEach((batch, index) => { expect(plannerInputs(batch), batch.join(", ")).toEqual(selectedInputs[index]); });
+      files.forEach((file, index) => expect(plannerInputs([file]), file).toEqual(selectedInputs[index]));
+      batches.forEach((batch, index) => expect(buildFocusedCheckPlan(batch).checks).toEqual(plans[index]));
     } finally {
       families.forEach((family, index) => { family.reading = selectors[index]; });
     }
@@ -863,6 +872,12 @@ describe("representative --file routing", () => {
       expect(docKeys(contract)).toEqual(["one.md", "two.md", "three.md", "four.md", "five.md", "six.md"]);
       expect(contract.background.slice(0, 2)).toEqual([{ path: "seven.md" }, { path: "low.md" }]);
       expect(contract.background.some((doc) => docKeys(contract).includes(doc.path))).toBe(false);
+      contract.background.push(...Array.from({ length: 8 }, (_, i) => ({ path: "extra-" + i })));
+      const text = formatContract(contract);
+      expect(text).toContain("Owned overflow: seven.md");
+      expect(text).toContain("Family background: extra-3");
+      expect(text).not.toContain("extra-4");
+      expect(text).toContain("4 more in --json");
     } finally {
       PATH_FAMILIES.splice(originalLength);
     }
@@ -900,8 +915,8 @@ describe("representative --file routing", () => {
   it("loads one authored root through the Claude import without mirror warnings", () => {
     expect(readFileSync("CLAUDE.md", "utf8")).toBe("@AGENTS.md\n");
     const root = readFileSync("AGENTS.md", "utf8");
-    expect(root).toContain("<!-- BEGIN:nextjs-agent-rules -->");
-    expect(root).toContain("<!-- END:nextjs-agent-rules -->");
+    expect(root).not.toContain("<!-- BEGIN:nextjs-agent-rules -->");
+    expect(root).not.toContain("<!-- END:nextjs-agent-rules -->");
     const contract = routeFile("AGENTS.md");
     expect(contract.hardRules).toContain("Root AGENTS.md is the single authored instruction file; CLAUDE.md imports it.");
     expect(contract.warnings).toEqual([]);
@@ -909,20 +924,49 @@ describe("representative --file routing", () => {
 
   it("routes guidance edits separately from the operations they describe", () => {
     for (const file of [
-      "AGENTS.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
-      "scripts/lib/change-contract-routing.ts", ".codex/skills/pharos-docs-sync-audit/SKILL.md",
+      "AGENTS.md", "CLAUDE.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
+      "scripts/lib/change-contract-routing.ts", ".agents/skills/pharos-docs-sync-audit/SKILL.md",
     ]) {
       const guide = routeFile(file);
-      expect(mappingIds(guide), file).toContain("agent-hooks-process");
+      if (file.endsWith("AGENTS.md") || file === "CLAUDE.md") expect(mappingIds(guide), file).toEqual(["agent-guides"]);
+      else expect(mappingIds(guide), file).toContain("agent-hooks-process");
       expect(guide.skills, file).toEqual(["pharos-docs-sync-audit"]);
     }
-    expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/agent-artifacts.md#local-hook-setup"]);
+    expectDocs(routeFile("scripts/lib/change-contract-hooks.ts"), ["docs/process/harness-and-hooks.md#local-hook-setup"]);
     expect(classifyChangedFiles(["docs/process/d1-migrations.md", TELEGRAM_MIGRATION]).skills)
       .toEqual(["d1-migration-rollout", "pharos-docs-sync-audit"]);
   });
 
+  it("explains direct ADR imports and specific reads without invoking check planning", async () => {
+    const file = "src/components/dews/dews-summary.tsx";
+    const args = ["--file", file, "--explain", "--no-checks", "--context=auto"];
+    const { stdout } = await runContractCli(args);
+    expect(stdout).toMatch(/architecture.md#adr-8 \[L\d+-L\d+\].*auto-ADR enforcement shared\/lib\/supply.ts/);
+    expect(stdout).not.toContain("Checks to consider");
+    expect((await runContractCli(["--file", file])).stdout).toContain("npm run check:focused -- --file '" + file + "'");
+    const json = JSON.parse((await runContractCli([...args, "--json"])).stdout);
+    expect(json.checks).toEqual([]);
+    expect(json.explanations["docs/architecture.md#adr-8"]).toHaveLength(1);
+    const files = [YIELD_HISTORY, "missing.xyz", "worker/migrations/AGENTS.md"];
+    const contract = classifyChangedFiles(files);
+    expect(contract).toEqual(classifyChangedFiles(files.reverse()));
+    const hint = buildSessionStartHookOutput(contract).hookSpecificOutput.additionalContext;
+    expect(hint).toContain("docs/api-reference.md#get-apiyield-history");
+    expect(hint).toContain("pharos-docs-sync-audit");
+    expect(hint).toContain("Unmapped paths: missing.xyz");
+  });
+
+  it.each([
+    ["SECURITY.md", "security-governance.md#rules"], ["DESIGN.md", "design-language.md#context"],
+    ["data/depeg-events/index.json", "process/depeg-detection-appendix.md#build-time-event-archive"],
+    ["src/components/stablecoin-detail/example.tsx", "stablecoin-detail-page.md#section-responsibilities"],
+    ["src/styles/tokens/semantic.css", "design-tokens.md#architecture"],
+    ["worker/src/api/api-keys.ts", "api-reference-admin.md#post-apiapi-keysidrotate"],
+    ["worker/src/api/compliance.ts", "api-reference.md#get-apicomplianceid"],
+  ])("selects owned reading for %s", (file, doc) => expectDocs(routeFile(file), ["docs/" + doc]));
+
   it("prioritizes documentation rules for doc checkers while retaining CI references", () => {
-    expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/agent-artifacts.md#architectural-decisions"]);
+    expectDocs(routeFile("docs/process/architecture-appendix.md"), ["docs/process/adr-charter.md#architectural-decisions"]);
     for (const file of ["scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts"]) {
       const check = routeFile(file);
       expectDocs(check, ["docs/README.md#documentation-rules", ...INTEGRITY_DOCS]);
@@ -1354,7 +1398,7 @@ describe("W2.7 protected command writes", () => {
     }
   });
   const blockedWrites = [
-    ["rm", "rm -rf out/"], ["mv", "mv source .env.local"], ["cp destination", "cp source worker/dist/index.js"],
+    ["rm", "rm -rf out/index.html"], ["mv", "mv source .env.local"], ["cp destination", "cp source worker/dist/index.js"],
     ["touch", "touch worker/.dev.vars"], ["sed -i", "sed -i 's/x/y/' .git/config"], ["perl -i", "perl -i -pe 's/x/y/' .envrc"],
     ["truncate", "truncate -s 0 out/cache.bin"], [">|", "printf value >| .env.local"],
   ] as const;
@@ -1546,10 +1590,44 @@ describe("W2.7 PermissionRequest parity", () => {
   );
 });
 
-describe("repo Claude hook config", () => {
+describe("repo hook config", () => {
+  it("upgrades managed hooks in place, preserving custom commands and their state indices", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-merge-"));
+    const hooksPath = join(dir, "hooks.json");
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const legacy = buildHookConfig("codex", true);
+      const custom = { type: "command", command: "local-check", timeout: 7 };
+      legacy.hooks.PreToolUse[0].hooks.unshift(custom);
+      legacy.hooks.PreToolUse.unshift({ matcher: "custom", hooks: [custom] });
+      writeFileSync(hooksPath, JSON.stringify({ local: true, ...legacy }));
+      const options = { install: true, hooksPath, configPath: join(dir, "config.toml") };
+      expect(runAgentHookSetup(options)).toBe(0);
+      const updated = readFileSync(hooksPath, "utf8");
+      expect(JSON.parse(updated)).toMatchObject({ local: true, hooks: { PreToolUse: [
+        { matcher: "custom", hooks: [custom] },
+        { hooks: [custom, { command: expect.stringContaining("pharos-hook-fast.mjs") }] },
+      ] } });
+      expect(getCodexHookStates(hooksPath)).toContainEqual(expect.objectContaining({
+        event: "PreToolUse", eventIndex: 1, hookIndex: 1,
+      }));
+      expect(runAgentHookSetup(options)).toBe(0);
+      expect(readFileSync(hooksPath, "utf8")).toBe(updated);
+      writeFileSync(hooksPath, "{");
+      expect(() => runAgentHookSetup(options)).toThrow();
+      expect(readFileSync(hooksPath, "utf8")).toBe("{");
+    } finally {
+      log.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("wires only SessionStart and the PreToolUse guards", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), ".claude/settings.json"), "utf8"));
 
+    expect(config).toEqual(buildHookConfig("claude"));
+    expect(config.hooks.SessionStart[0].hooks[0].timeout).toBe(10);
+    expect(config.hooks.PreToolUse[0].hooks[0].timeout).toBe(5);
     expect(config.hooks.SessionStart[0].matcher).toBe("startup|resume|clear|compact|fork");
     expect(config.hooks.SessionStart[0].hooks[0].command).toContain("--hook=session-start");
     expect(config.hooks.PreToolUse[0].hooks[0].command).toContain("--hook=pre-tool-use");
@@ -1560,5 +1638,54 @@ describe("repo Claude hook config", () => {
     expect(config.hooks.UserPromptSubmit).toBeUndefined();
     expect(config.hooks.PostToolUse).toBeUndefined();
     expect(config.hooks.PostToolBatch).toBeUndefined();
+  });
+});
+
+describe("plain Node enforcement", () => {
+  const marker = "-- pharos:reviewed-dml #42";
+  const patch = (sql: string, other: string, path = "docs/example.md") => ({
+    patch: `*** Begin Patch\n*** Add File: worker/migrations/new.sql\n+${sql}\n*** Update File: ${path}\n+${other}\n*** End Patch`,
+  });
+  const commands = (values: string[]) => values.map((command) => ({ command }));
+  const allowed = [
+    ...commands(["rm -rf out", "rm -rf out/", "rm -rf .next", "git restore --staged .", "git push origin branch",
+      "gh pr merge --merge", "echo 'git push --force'", "touch .env.example",
+      'node -e \'writeFileSync("docs/out/data", "build out of tree")\'']),
+    { file_path: ".env.example" }, patch("CREATE TABLE t(id);", "DROP TABLE t;"),
+    patch(`${marker}\n+DELETE FROM t;`, "DROP TABLE t;"),
+  ];
+  const denied = [
+    ...commands(["git restore .", "git restore --worktree .", "git push --force", "git push -f", "git push origin +branch",
+      "git checkout -- .", "git checkout .", "git push --force-with-lease", "git push --force-if-includes",
+      "git clean -q -q -q -q -q -fd", "git reset -q -q -q -q -q -q -q --hard",
+      "gh pr -R o/r merge -ds", "gh pr --repo o/r merge -dr", "CMD=gh; $CMD pr merge 123 -s",
+      "gh pr merge --squash=true", "gh pr merge --rebase=true",
+      "gh pr merge --squash", "gh pr merge --rebase", "git -C worker restore -- .", "echo 'git push -f' | sh",
+      "rm -rf .next/file", "rm -rf out .env.local", "touch .env.example.local", "echo x > out/file"]),
+    patch("DELETE FROM t;", marker), patch(`${marker}\n+DROP TABLE t;`, ""),
+    patch(marker, "DELETE FROM t;", "worker/migrations/other.sql"),
+    patch(`/*\n+${marker}\n+*/\n+DELETE FROM t;`, ""),
+  ];
+  it.each([[allowed, false], [denied, true]] as const)("matches both event decisions for cohort %#", (inputs, block) => {
+    for (const tool_input of inputs) {
+      const input = { tool_input };
+      const pre = buildPreToolUseHookOutput(input);
+      const request = buildPermissionRequestHookOutput(input);
+      if (block) {
+        expect(pre, JSON.stringify(input)).toMatchObject(PRE_DENY);
+        expect(request, JSON.stringify(input)).toMatchObject(REQ_DENY);
+      } else expect([pre, request], JSON.stringify(input)).toEqual([{}, {}]);
+    }
+  });
+
+  it.each(["pre-tool-use", "permission-request", "PreToolUse", "PermissionRequest"] as const)("matches %s JSON with TypeScript disabled", async (hook) => {
+    for (const input of ["{", JSON.stringify({ command: "git push -f" }), JSON.stringify({ command: "rm -rf out" })]) {
+      const args = [`--hook=${hook}`];
+      const fast = spawnSync(process.execPath, ["--no-experimental-strip-types", "scripts/ci/pharos-hook-fast.mjs", ...args],
+        { input, encoding: "utf8" });
+      const contract = await runContractCli(args, { readStdin: () => input });
+      expect(fast.status).toBe(contract.status);
+      expect(JSON.parse(fast.stdout)).toEqual(JSON.parse(contract.stdout));
+    }
   });
 });

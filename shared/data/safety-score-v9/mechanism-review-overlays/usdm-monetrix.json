@@ -1,0 +1,103 @@
+{
+  "overlays": [
+    {
+      "_order": 168,
+      "assetId": "usdm-monetrix",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Monetrix delta-neutral strategy documentation (equal-dollar spot longs and short perpetuals on Hyperliquid; four yield sources; HLP shift when funding compresses)",
+          "url": "https://doc.monetrix.xyz/how-it-works/delta-neutral-strategy"
+        },
+        {
+          "label": "Monetrix security design documentation (three on-chain backing buckets, dedicated insurance fund for black-swan funding events and hedge imbalances funded from protocol reserves, anti-ADL shield, Hyperliquid venue-risk disclosure)",
+          "url": "https://doc.monetrix.xyz/risk-and-security/security-design"
+        },
+        {
+          "label": "Monetrix redeem documentation (3-day cooldown, USDM burned at request, USDC claim after cooldown)",
+          "url": "https://doc.monetrix.xyz/guide/redeem"
+        },
+        {
+          "label": "Monetrix audits and contracts page (deployed contract list including InsuranceFund 0x4D9f48F3055FA354254B1CA82a0badb88f7c2106 and MonetrixCoreVault 0x6E25e5D971BDa9799F7A5242f4720b5B3f939200)",
+          "url": "https://doc.monetrix.xyz/risk-and-security/audits-and-contracts"
+        },
+        {
+          "label": "Monetrix transparency positions API (live spot/perp legs, hedge ratios, net delta, basket value; asOf 2026-07-20T06:03:57Z)",
+          "url": "https://api.monetrix.xyz/data/api/positions"
+        },
+        {
+          "label": "Hyperliquid info API clearinghouseState for the MonetrixCoreVault strategy account (accountValue, totalNtlPos, crossMaintenanceMarginUsed)",
+          "url": "https://api.hyperliquid.xyz/info"
+        },
+        {
+          "label": "HyperEVM RPC used for USDM totalSupply and USDC balance eth_call reads at block 40943295",
+          "url": "https://rpc.hyperliquid.xyz/evm"
+        },
+        {
+          "label": "InsuranceFund contract on the HyperEVM explorer (verified contract name)",
+          "url": "https://hyperevmscan.io/address/0x4D9f48F3055FA354254B1CA82a0badb88f7c2106"
+        },
+        {
+          "label": "Code4rena competitive audit of the Monetrix core contracts",
+          "url": "https://code4rena.com/reports/2026-04-monetrix"
+        }
+      ],
+      "notes": "Measured 2026-07-20 against issuer, venue, and chain reads. Monetrix documents a fully on-chain Hyperliquid-native design: USDC deposits are deployed into equal-dollar spot (HYPE, BTC) and short-perp legs run by MonetrixCoreVault, with an anti-ADL shield, dynamic HLP rebalancing when funding compresses, and a dedicated InsuranceFund for black-swan funding events and temporary hedge imbalances. The transparency positions API snapshot at asOf 1784527437422 (2026-07-20T06:03:57Z, stale=false) reports spot $2,942,365.649673739 versus short-perp notional $2,942,428.7075799997 (HYPE hedge 100.0018%, BTC hedge 100.0799%, net delta -0.0021%), giving hedgeCoverageRatio 1.000021 as an observed value. Independently, the Hyperliquid clearinghouseState read for MonetrixCoreVault 0x6E25e5D971BDa9799F7A5242f4720b5B3f939200 (about 06:13 UTC) returned accountValue $292,119.504393, totalNtlPos $2,944,283.8086399999 (matching the API's perp leg within 0.06%, BTC size -0.20396 exactly), and crossMaintenanceMarginUsed $146,723.393835 on 20x cross leverage: marginBufferPct 49.772818 = (accountValue - maintenanceMargin) / accountValue x 100, the observed share of cross-account equity above the maintenance-margin requirement. lossAbsorptionShare 0.000877 is the measured dedicated first-loss capital: the InsuranceFund contract 0x4D9f48F3055FA354254B1CA82a0badb88f7c2106 (contract-name verified on hyperevmscan) held 2,322.620125 USDC against USDM totalSupply() = 2,647,171.364808 USDM, both eth_call reads at HyperEVM block 40943295; the docs say the fund is 'funded from protocol reserves' but publish no sizing or replenishment policy, and at 0.088% of supply it is thin. Redemption is documented as a 3-day-cooldown burn-and-claim flow; RedeemEscrow and InstantRedeem contracts held 49,897.748146 and 2,404.525801 USDC and the MonetrixVault 15,544.817639 USDC (reads at approximately the same block), an operational liquidity layer of roughly 2.6% of supply, while a full unwind requires selling the $2.93M HYPE-dominated spot leg into Hyperliquid market depth, which is not measurable from public data. A Code4rena competitive audit of the core contracts is linked from the app. NOT established: any documented numeric margin or hedge-drift rebalance policy (only the current state is measurable), the insurance fund's replenishment rule, spot-leg unwind depth, and the strategy's HLP allocation share, none of which are published. Fresh partial measurement on 2026-10-02 at HyperEVM block47462500: accountant.usdc() resolves to0xb88339cb7199b77e23db6e890353e22632ba630f; its balanceOf(InsuranceFund0x4D9f48F3055FA354254B1CA82a0badb88f7c2106)=7639.654385USDC and USDM.totalSupply()=3049844.517498, yielding dedicated-fund/supply share0.0025049324125110944. Only these observed insurance/supply values are refreshed; no full backing reconciliation, guarantee of future fund availability, hedge ratio or margin refresh is claimed.",
+      "metrics": {
+        "hedgeCoverageRatio": 1.000021,
+        "marginBufferPct": 49.772818,
+        "lossAbsorptionShare": 0.0025049324125110944
+      },
+      "analogousMetrics": {
+        "spotValueUsd": 2942365.649673739,
+        "perpNotionalUsd": 2942428.7075799997,
+        "netDeltaPct": -0.002143,
+        "hlAccountValueUsd": 292119.504393,
+        "hlMaintenanceMarginUsd": 146723.393835,
+        "marginToMaintenanceRatio": 1.990954,
+        "insuranceFundUsdc": 7639.654385,
+        "usdmTotalSupply": 3049844.517498,
+        "redeemEscrowUsdc": 49897.748146,
+        "instantRedeemUsdc": 2404.525801,
+        "vaultReserveUsdc": 15544.817639
+      },
+      "venueShares": [
+        {
+          "venueKey": "hyperliquid",
+          "share": 1,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "hyperevm"
+            },
+            {
+              "kind": "dex-protocol",
+              "key": "hyperliquid"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "adequate"
+        },
+        "hedgeReconciliation": {
+          "quality": "adequate"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "adequate"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

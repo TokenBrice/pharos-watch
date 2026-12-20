@@ -1,0 +1,809 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 192,
+      "reviewId": "i15syrupusdtb-syrupusdg-maple-4e75fee958913edd757b-20261011",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:syrupusdg-maple:4e75fee958913edd757b"
+      },
+      "reviewedAt": "2026-10-11T06:09:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I15SyrupUSDTb)",
+      "windowStartSec": 1788981365,
+      "windowEndSec": 1791698996,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b41dc3490e8483825f14bc9f",
+        "surface:e8fc01e69a22390cd5f0df7e",
+        "surface:3bdcaf90d634b6a9af0a69d5",
+        "surface:4d7b06c0ee53c7143c551f83",
+        "surface:65ff449aa7e425ba9abe051f",
+        "surface:f829ed9d4e8328393bbc52d7",
+        "surface:50c6b96eec2a1ef0adf6f3b9"
+      ],
+      "sourcesRefs": [
+        "source:9d4f8eed95e3d5e8630421f9",
+        "source:3f2ac244e0b75df464c2281c",
+        "source:7d104b4831ffb164304817c7",
+        "source:8ed7d84e132b614ee25809d0",
+        "source:bbd7e1d2395f375f888c991f",
+        "source:e767ed6d88f784547e7b447c",
+        "source:c4346efab429cc703f3f3290",
+        "source:213347f56dffbc8cbe28a91a",
+        "source:6029bdf3f7a7a3b433fb854f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 193,
+      "reviewId": "i15syrupusdtb-syrupusdg-maple-607f1d09910b82352338-20261011",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+        "controlIds": [
+          "ethereum-ccip-escrow",
+          "ethereum-ccip-escrow-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:09:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I15SyrupUSDTb)",
+      "windowStartSec": 1780590035,
+      "windowEndSec": 1791698996,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e454958ea3e17fb6c3fb374b",
+        "surface:e8fc01e69a22390cd5f0df7e",
+        "surface:3bdcaf90d634b6a9af0a69d5",
+        "surface:4d7b06c0ee53c7143c551f83",
+        "surface:65ff449aa7e425ba9abe051f",
+        "surface:2333ddc5a8dcae2a732436a6",
+        "surface:7cf367f46bf44c526806e9e7"
+      ],
+      "sourcesRefs": [
+        "source:fa26fa53329124e26ee6f26f",
+        "source:3f2ac244e0b75df464c2281c",
+        "source:bbd7e1d2395f375f888c991f",
+        "source:6a1ac56651af37be5058131f",
+        "source:b76311c954c420ae03235f50",
+        "source:e767ed6d88f784547e7b447c",
+        "source:c4346efab429cc703f3f3290",
+        "source:213347f56dffbc8cbe28a91a",
+        "source:6029bdf3f7a7a3b433fb854f"
+      ]
+    },
+    {
+      "_order": 196,
+      "reviewId": "i15syrupusdtb-syrupusdg-maple-a0fd4144c59659be18f3-20261011",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:syrupusdg-maple:a0fd4144c59659be18f3"
+      },
+      "reviewedAt": "2026-10-11T06:09:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I15SyrupUSDTb)",
+      "windowStartSec": 1788981529,
+      "windowEndSec": 1791698996,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:efc9e0f1516eb3dfb9610da2",
+        "surface:e8fc01e69a22390cd5f0df7e",
+        "surface:3bdcaf90d634b6a9af0a69d5",
+        "surface:4d7b06c0ee53c7143c551f83",
+        "surface:65ff449aa7e425ba9abe051f",
+        "surface:8fc4ec1145ee4d169f6fe18e",
+        "surface:76035ea71bf4b5b6e7a0ec57"
+      ],
+      "sourcesRefs": [
+        "source:2ee295bdfb4467d4851a1dd3",
+        "source:3f2ac244e0b75df464c2281c",
+        "source:bbd7e1d2395f375f888c991f",
+        "source:69116e86343fa2d5978035e2",
+        "source:b0de2e0c8eb3df582a509be9",
+        "source:e767ed6d88f784547e7b447c",
+        "source:c4346efab429cc703f3f3290",
+        "source:213347f56dffbc8cbe28a91a",
+        "source:6029bdf3f7a7a3b433fb854f"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 199,
+      "reviewId": "i15syrupusdtb-syrupusdg-maple-ce091912643bd5292419-20261011",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "robinhood:0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
+        "controlIds": [
+          "ethereum-ccip-escrow",
+          "ethereum-ccip-escrow-owner",
+          "robinhood-ccip-burn-mint-pool",
+          "robinhood-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:09:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I15SyrupUSDTb)",
+      "windowStartSec": 1780590052,
+      "windowEndSec": 1791698996,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f0dbb0b295f84f8a61032566",
+        "surface:e8fc01e69a22390cd5f0df7e",
+        "surface:3bdcaf90d634b6a9af0a69d5",
+        "surface:4d7b06c0ee53c7143c551f83",
+        "surface:65ff449aa7e425ba9abe051f",
+        "surface:8309badf339eed4103b7bea3",
+        "surface:f17a9105fd77ccb821be0bc4"
+      ],
+      "sourcesRefs": [
+        "source:a84e22016facc86ea233e469",
+        "source:3f2ac244e0b75df464c2281c",
+        "source:bbd7e1d2395f375f888c991f",
+        "source:e767ed6d88f784547e7b447c",
+        "source:c4346efab429cc703f3f3290",
+        "source:213347f56dffbc8cbe28a91a",
+        "source:6029bdf3f7a7a3b433fb854f",
+        "source:0b7a34cc4d95f6c1685b6845",
+        "source:9c4194077df64ebfcf07a502"
+      ]
+    },
+    {
+      "_order": 693,
+      "reviewId": "issuer-surface-syrupusdg-maple-20261122",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "arbitrum:0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762",
+          "ethereum:0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a",
+          "ink:0xebe9ed66efe0948d0c1b72b0157fc17733667018",
+          "robinhood:0x40858070814a57fdf33a613ae84fe0a8b4a874f7",
+          "solana:CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f"
+        ]
+      },
+      "reviewedAt": "2026-11-22T15:52:00Z",
+      "reviewer": "Issue #1683 Part 1 issuer-surface review (syrupusdg-maple), 2026-11-22",
+      "windowStartSec": 1782864000,
+      "windowEndSec": 1795362720,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:b705cc00c8887baa085fe993",
+        "source:22ce8726d86f334036bb15f6",
+        "source:f9a287d344106a6480728190",
+        "source:5031e2baafab6cf3e0fc2cbd",
+        "source:0c866cfd10d46be0dab2897f",
+        "source:09cdd4d8d062a4e49e776007",
+        "source:0b4de347fe05633552f9d936",
+        "source:c757897d71dc2afe8b88488a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4a4ee351f38ab54443e90fb9",
+        "surface:6c7fb30b9416654dae998924",
+        "surface:481b09d76993d10066cdf170",
+        "surface:ab2df274e2361fbcd49c25ba",
+        "surface:b4ec44637bc023da3882f74a",
+        "surface:0855a45e0a205f2766d91f76",
+        "surface:06691d9fdaebdbb5b9ec38ac",
+        "surface:1bdb336165318e702b7fb13c"
+      ]
+    },
+    {
+      "_order": 721,
+      "reviewId": "inc3-syrupusdg-maple-arbitrum-20261124",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762",
+        "controlIds": [
+          "arbitrum-ccip-burn-mint-pool",
+          "arbitrum-ccip-pool-owner",
+          "arbitrum-maple-token-admin",
+          "ethereum-ccip-escrow",
+          "ethereum-ccip-escrow-owner"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1788981365,
+      "windowEndSec": 1795477740,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:917ff5280990f1808a8804da",
+        "surface:581a31c904bc1d6b7a068c01",
+        "surface:291718c743f99fd4df94a8be",
+        "surface:cfc6ccd3d09f6b58811d8f79",
+        "surface:4a45a3ad9d6a20d826a7832e"
+      ],
+      "sourcesRefs": [
+        "source:47b098b28470cdbfac6fc05d",
+        "source:d2e9e0d8832e0c1be7d1fb5f",
+        "source:f22983e2689e852fba9b419e",
+        "source:a2f57348bf853f92279a3f63",
+        "source:b1c7336fc6f04b5781f03e00",
+        "source:22c2093918ad78ba1dca9444",
+        "source:31be9d1dcc0a007f970e06e3"
+      ]
+    },
+    {
+      "_order": 722,
+      "reviewId": "inc3-syrupusdg-maple-solana-20261124",
+      "assetId": "syrupusdg-maple",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
+        "controlIds": [
+          "ethereum-ccip-escrow",
+          "ethereum-ccip-escrow-owner",
+          "solana-syrupusdg-freeze-authority",
+          "solana-syrupusdg-mint-authority"
+        ]
+      },
+      "reviewedAt": "2026-11-24T00:25:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-3 negative incident review",
+      "windowStartSec": 1789150807,
+      "windowEndSec": 1795477847,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:917ff5280990f1808a8804da",
+        "surface:581a31c904bc1d6b7a068c01",
+        "surface:291718c743f99fd4df94a8be",
+        "surface:cfc6ccd3d09f6b58811d8f79",
+        "surface:cdf946ee08b9dcbeeb296b4f"
+      ],
+      "sourcesRefs": [
+        "source:47b098b28470cdbfac6fc05d",
+        "source:f22983e2689e852fba9b419e",
+        "source:a2f57348bf853f92279a3f63",
+        "source:b1c7336fc6f04b5781f03e00",
+        "source:22c2093918ad78ba1dca9444",
+        "source:31be9d1dcc0a007f970e06e3",
+        "source:1b2fdd852cc0cb3640ee8d23"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 854,
+      "id": "source:9d4f8eed95e3d5e8630421f9",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:30.523Z",
+        "location": "agents/curation-campaign/I15SyrupUSDTb-2-arbitrum-exact-emergency.json (eth_call batch, block number/hash/time retained)",
+        "excerpt": "Pool 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f; pinned arbitrum block 513734137, hash 0xc33196c1770ead9fc52c62e83d79a9998f0119b8b87c82d32603c5759d502f59, timestamp 2026-10-11T05:55:31.000Z: distinct current limiter tuples [(0, 1791698131, 0, 0, 0, 0, 1791698131, 0, 0, 0), (10000000000000, 1791698131, 1, 10000000000000, 2777000000, 11000000000000, 1791698131, 1, 11000000000000, 3054700000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-2-arbitrum-exact-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 855,
+      "id": "source:7d104b4831ffb164304817c7",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5355292a5c36c4094b93fb62aa1fefca6e28b75f/logs",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "First 50 displayed logs decode InboundRateLimitConsumed, OutboundRateLimitConsumed, LockedOrBurned and ReleasedOrMinted; no emergency-labelled event in that displayed page. Pagination remains; not a lifetime census."
+      }
+    },
+    {
+      "_order": 856,
+      "id": "source:8ed7d84e132b614ee25809d0",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x4a77db4f7f3441fe34b9c7af8b31aeaa169da28335e4980ebd3719a463e21c21",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Exact token creation transaction establishes first activity at 2026-09-09T19:16:05Z; reviewed window starts here and ends at the actual review time. Control bridge-meta:syrupusdg-maple:4e75fee958913edd757b binds arbitrum token 0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762 and pool 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f."
+      }
+    },
+    {
+      "_order": 857,
+      "id": "source:fa26fa53329124e26ee6f26f",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:38.475Z",
+        "location": "agents/curation-campaign/I15SyrupUSDTb-ethereum-emergency.json (eth_call batch, block number/hash/time retained)",
+        "excerpt": "Pool 0x120391e1512287f0eb8036037d464de2da602543; pinned ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z: distinct current limiter tuples [(10000000000000, 1791679859, 1, 10000000000000, 2777000000), (11000000000000, 1791679859, 1, 11000000000000, 3054700000), (25000000000000, 1791679859, 1, 25000000000000, 6944444444), (26000000000000, 1791679859, 1, 26000000000000, 7222222222)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ethereum-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 858,
+      "id": "source:6a1ac56651af37be5058131f",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x120391e1512287f0eb8036037d464de2da602543/logs",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Current exact pool logs as displayed include ReleasedOrMinted and InboundRateLimitConsumed at blocks 26166903 (2026-10-11T04:45:35Z) and 26165978 (2026-10-11T01:39:59Z); no emergency-labelled event in the retrieved displayed portion. Explorer decoding is reported as displayed, not asserted as a complete lifetime census."
+      }
+    },
+    {
+      "_order": 859,
+      "id": "source:b76311c954c420ae03235f50",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x0bf7320886552412a568b369ba9fc79a3dad1b35ebd80912669db0564677d074",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Exact pool creation transaction establishes first activity at 2026-06-04T16:20:35Z; reviewed window starts here and ends at the actual review time. Control bridge-meta:syrupusdg-maple:607f1d09910b82352338 binds ethereum token 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a and pool 0x120391e1512287f0eb8036037d464de2da602543."
+      }
+    },
+    {
+      "_order": 866,
+      "id": "source:2ee295bdfb4467d4851a1dd3",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:36:46.216Z",
+        "location": "agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json (eth_call batch, block number/hash/time retained)",
+        "excerpt": "Pool 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f; pinned ink block 58194107, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72, timestamp 2026-10-11T04:21:58.000Z: distinct current limiter tuples [(0, 1791692518, 0, 0, 0, 0, 1791692518, 0, 0, 0), (10000000000000, 1791692518, 1, 10000000000000, 2777000000, 11000000000000, 1791692518, 1, 11000000000000, 3054700000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 867,
+      "id": "source:69116e86343fa2d5978035e2",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f/logs",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Ink logs show LockedOrBurned and OutboundRateLimitConsumed at block 55555505 (2026-09-10T15:25:16Z), ReleasedOrMinted and InboundRateLimitConsumed at 55514034; also ownership, TokenTransferFeeConfigUpdated, ChainAdded and DynamicConfigSet events. No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 868,
+      "id": "source:b0de2e0c8eb3df582a509be9",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0xd96809d61f72a5b8bc1e7d1b9b09e2d808917ac872fff92eb9c7b2937038601f",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Exact token creation transaction establishes first activity at 2026-09-09T19:18:49Z; reviewed window starts here and ends at the actual review time. Control bridge-meta:syrupusdg-maple:a0fd4144c59659be18f3 binds ink token 0xebe9ed66efe0948d0c1b72b0157fc17733667018 and pool 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f."
+      }
+    },
+    {
+      "_order": 875,
+      "id": "source:a84e22016facc86ea233e469",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:30:33.602Z",
+        "location": "agents/curation-campaign/I15SyrupUSDTb-robinhood-emergency.json (eth_call batch, block number/hash/time retained)",
+        "excerpt": "Pool 0x01fa676ecc8662e6923fdf06ba5278a96ccd725c; pinned robinhood block 84898967, hash 0x944ea4b25002e75dd0db6127f1808cfbfc00094f74dacf43118e5e4dc7d10c2e, timestamp 2026-10-10T09:38:39.000Z: distinct current limiter tuples [(25000000000000, 1791625119, 1, 25000000000000, 6944444444), (26000000000000, 1791625119, 1, 26000000000000, 7222222222)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-robinhood-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 876,
+      "id": "source:0b7a34cc4d95f6c1685b6845",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/addresses/0x01fa676ecc8662e6923fdf06ba5278a96ccd725c/logs",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Robinhood logs show LockedOrBurned and OutboundRateLimitConsumed at block 85558731 (2026-10-11T04:31:26Z), and at 85450839 (2026-10-11T01:24:45Z). No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 877,
+      "id": "source:9c4194077df64ebfcf07a502",
+      "value": {
+        "label": "Exact deployment creation",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/transactions/0xa72bc22f70ec2e2c1cecaaf73ee208f17efc4137e9fd102c53f216b2e3ae33f8",
+        "observedAt": "2026-10-11T06:09:56Z",
+        "location": "Retrieved page / bounded practical search",
+        "excerpt": "Exact token creation transaction establishes first activity at 2026-06-04T16:20:52Z; reviewed window starts here and ends at the actual review time. Control bridge-meta:syrupusdg-maple:ce091912643bd5292419 binds robinhood token 0x40858070814a57fdf33a613ae84fe0a8b4a874f7 and pool 0x01fa676ecc8662e6923fdf06ba5278a96ccd725c."
+      }
+    },
+    {
+      "_order": 3845,
+      "id": "source:b705cc00c8887baa085fe993",
+      "value": {
+        "label": "Maple security: audits, bug bounty, invariant monitoring, emergency pause",
+        "url": "https://docs.maple.finance/technical-resources/security/security.md",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Audits table (November 2026 release section), Bug Bounty, Critical Monitoring, Emergency Pause Function",
+        "excerpt": "In the case of a critical incident, a multisig is able to trigger a protocol pause."
+      }
+    },
+    {
+      "_order": 3846,
+      "id": "source:22ce8726d86f334036bb15f6",
+      "value": {
+        "label": "Maple known issues and operational controls register",
+        "url": "https://docs.maple.finance/technical-resources/security/known-issues-and-operational-controls.md",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Sections Pools and withdrawals, Permissions, Open-term loans, Strategy Managers, Strategies, Deployment and governance",
+        "excerpt": "Some protocol behaviours are handled by operating procedure rather than by code."
+      }
+    },
+    {
+      "_order": 3847,
+      "id": "source:f9a287d344106a6480728190",
+      "value": {
+        "label": "Maple insights news index (recent updates through 2026-11-20)",
+        "url": "https://maple.finance/insights",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Published posts index through 2026-11-20 (Robinhood Chain credit 2026-11-20, Q4-26 update 2026-11-13, leadership update 2026-11-11, CCIP 2.0 upgrade 2026-09-28)",
+        "excerpt": "syrupUSD Assets Are Upgrading to Chainlink CCIP 2.0"
+      }
+    },
+    {
+      "_order": 3848,
+      "id": "source:5031e2baafab6cf3e0fc2cbd",
+      "value": {
+        "label": "Maple crosschain docs: exact syrupUSDG token and CCIP pool addresses",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Mainnet Addresses, syrupUSDG, Ethereum/Arbitrum/Ink/Robinhood/Solana rows",
+        "excerpt": "0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762"
+      }
+    },
+    {
+      "_order": 3849,
+      "id": "source:0c866cfd10d46be0dab2897f",
+      "value": {
+        "label": "Chainlink CCIP Directory - syrupUSDG exact five-network deployment table",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/syrupUSDG",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Mainnet token syrupUSDG networks table (Ethereum LockRelease 1.6.1, Arbitrum BurnMint 2.0.0, Ink BurnMint 2.0.0, Robinhood BurnMint 1.6.1, Solana BurnMint)",
+        "excerpt": "0x5355292a5c36c4094b93fb62aa1fefca6e28b75f"
+      }
+    },
+    {
+      "_order": 3850,
+      "id": "source:09cdd4d8d062a4e49e776007",
+      "value": {
+        "label": "Maple Snapshot governance space",
+        "url": "https://snapshot.org/#/mapledao.eth",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Snapshot GraphQL proposals query for space mapledao.eth, 13 proposals total, newest created 2026-07-13",
+        "excerpt": "MIP-021: A Rules-Based Buyback That Scales With Revenue"
+      }
+    },
+    {
+      "_order": 3851,
+      "id": "source:0b4de347fe05633552f9d936",
+      "value": {
+        "label": "DefiLlama hacks dataset, complete serialized response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-22T15:52:00Z",
+        "location": "Full dataset (1,373 rows, 2011-06-19 to 2026-11-21)",
+        "excerpt": "1,373 rows read 2026-11-22 and filtered for maple|syrup|ccip: zero rows naming Maple, syrupUSDG or a covered lane. Tracker omissions are not proof of absence."
+      }
+    },
+    {
+      "_order": 3852,
+      "id": "source:c757897d71dc2afe8b88488a",
+      "value": {
+        "label": "Pinned Arbitrum and Ethereum CCIP lane state for syrupUSDG",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-11-22T15:51:29Z",
+        "location": "Arbitrum block 526552416 (hash 0x9461879161df387780503df155a5e4c1b2b287cc28d807bb900f85b6344570eb, 2026-11-22T15:29:17Z) and Ethereum block 26471570 (hash 0x45711a6f3d1aff45ca6714be1651188e3cd4b1ea01eaa5cf18800d68097d691f, 2026-11-22T15:31:35Z) via https://eth-mainnet.g.alchemy.com/v2/",
+        "excerpt": "Arbitrum syrupUSDG totalSupply 141741031.172779, pool 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f (BurnMintTokenPool 2.0.0) reciprocally peered to Ethereum LockRelease 0x120391e1512287f0eb8036037d464de2da602543 (1.6.1), owner RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f"
+      }
+    },
+    {
+      "_order": 3999,
+      "id": "source:47b098b28470cdbfac6fc05d",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:15:00Z",
+        "location": "Full JSON array (1,375 records) searched for Maple, syrupUSDG, Chainlink CCIP",
+        "excerpt": "0 matches for Maple Finance, syrupUSDG, or Chainlink CCIP across all 1,375 records (unrelated USDG matches Arcus Perps / TMX TRIBE are distinct third-party protocols)."
+      }
+    },
+    {
+      "_order": 4000,
+      "id": "source:d2e9e0d8832e0c1be7d1fb5f",
+      "value": {
+        "label": "Pinned Arbitrum syrupUSDG token and CCIP pool state, creations, and 50k-block log scans",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Arbitrum blocks 503463133, 503463165, finalized 526955618 (hash 0x31fc5458..., 2026-11-23T23:49:00Z) and logs [526905619, 526955618]",
+        "excerpt": "Token 0xe1b0dc5a... created block 503463133 (2026-09-09T19:16:05Z), CCIP pool 0x5355292a... block 503463165 (19:16:13Z). At 526955618: totalSupply=141,741,031.172779 syrupUSDG, pool owner 0x8a897707..., RMNProxy 0xC311a21e... isCursed()=false, supports Ethereum selector 5009297550715157269, 0 admin logs in 50k blocks on token and pool."
+      }
+    },
+    {
+      "_order": 4001,
+      "id": "source:f22983e2689e852fba9b419e",
+      "value": {
+        "label": "Maple syrupUSD crosschain integration docs",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Crosschain CCIP token and pool directory",
+        "excerpt": "Confirms canonical Ethereum LockReleaseTokenPool 0x120391e1... and CCIP BurnMint deployments on Arbitrum, Ink, and Solana."
+      }
+    },
+    {
+      "_order": 4002,
+      "id": "source:a2f57348bf853f92279a3f63",
+      "value": {
+        "label": "Maple Finance security and known-issues documentation",
+        "url": "https://docs.maple.finance/technical-resources/security/security.md",
+        "observedAt": "2026-11-24T00:19:00Z",
+        "location": "Security documentation and known-issues-and-operational-controls.md",
+        "excerpt": "Documents audits, bug bounty, Tenderly invariant monitoring, and accepted operational controls with zero syrupUSDG or Chainlink CCIP bridge exploits or active pauses."
+      }
+    },
+    {
+      "_order": 4003,
+      "id": "source:b1c7336fc6f04b5781f03e00",
+      "value": {
+        "label": "Pinned Ethereum syrupUSDG CCIP LockReleaseTokenPool state and 50k-block log scan",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Ethereum blocks 25173105, 25245178, finalized 26481235 (hash 0x107058a8..., 2026-11-23T23:50:47Z) and logs [26431236, 26481235]",
+        "excerpt": "Ethereum LockReleaseTokenPool 0x120391e1... (created 2026-06-04T16:20:35Z) at block 26481235: owner 0x44835bbb..., RMNProxy 0x411dE17f... isCursed()=false, reciprocal remotes bound for Arbitrum (0x5355292a... / 0xe1b0dc5a...), Ink (0x376d6f0e... / 0xebe9ed66...), and Solana (H1w3zL4y... / CYB6WRi2...), 0 admin logs in 50k blocks on token and pool."
+      }
+    },
+    {
+      "_order": 4004,
+      "id": "source:31be9d1dcc0a007f970e06e3",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Maple Finance, syrupUSDG, or Chainlink CCIP across 333 published rekt.news entries."
+      }
+    },
+    {
+      "_order": 4005,
+      "id": "source:1b2fdd852cc0cb3640ee8d23",
+      "value": {
+        "label": "Pinned Solana syrupUSDG SPL mint account and complete 13-tx lifetime signature screen",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:18:00Z",
+        "location": "Solana finalized slot 473138401 and creation slot 446223474 (2026-09-11T18:20:07Z)",
+        "excerpt": "SPL mint CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f initialized at slot 446223474 (2026-09-11T18:20:07Z, tx 29J4C8e18PodYmBY24HL...); at finalized slot 473138401 supply=0, decimals=6, mintAuthority=Di9oiB9DRXG7vrvUKapLeXmiZX2GebRXDAsZ6tWmEcrE, freezeAuthority=76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp; all 13 lifetime signatures succeeded (err=null), latest 2026-09-23T19:35:35Z; reciprocal ETH CCIP pool binds Solana selector 124615329519749607 to pool H1w3zL4y... and token CYB6WRi2...."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 452,
+      "id": "surface:b41dc3490e8483825f14bc9f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/where-maple-stands-where-defi-goes",
+        "finding": "Searched Maple issuer insight/security/crosschain surfaces for syrupUSDG + bridge/CCIP/arbitrum. April rsETH response states bridges operational for that episode; September CCIP 2.0 announcement is a planned pool migration, not an incident. No exact-control compromise, unbacked mint, theft, stuck/lost supply, active suspension or unresolved adverse event identified in the retrieved issuer surfaces."
+      }
+    },
+    {
+      "_order": 453,
+      "id": "surface:f829ed9d4e8328393bbc52d7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x5355292a5c36c4094b93fb62aa1fefca6e28b75f/logs",
+        "finding": "First 50 displayed logs decode InboundRateLimitConsumed, OutboundRateLimitConsumed, LockedOrBurned and ReleasedOrMinted; no emergency-labelled event in that displayed page. Pagination remains; not a lifetime census."
+      }
+    },
+    {
+      "_order": 454,
+      "id": "surface:50c6b96eec2a1ef0adf6f3b9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Pool 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f; pinned arbitrum block 513734137, hash 0xc33196c1770ead9fc52c62e83d79a9998f0119b8b87c82d32603c5759d502f59, timestamp 2026-10-11T05:55:31.000Z: distinct current limiter tuples [(0, 1791698131, 0, 0, 0, 0, 1791698131, 0, 0, 0), (10000000000000, 1791698131, 1, 10000000000000, 2777000000, 11000000000000, 1791698131, 1, 11000000000000, 3054700000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-2-arbitrum-exact-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 455,
+      "id": "surface:e454958ea3e17fb6c3fb374b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/where-maple-stands-where-defi-goes",
+        "finding": "Searched Maple issuer insight/security/crosschain surfaces for syrupUSDG + bridge/CCIP/ethereum. April rsETH response states bridges operational for that episode; September CCIP 2.0 announcement is a planned pool migration, not an incident. No exact-control compromise, unbacked mint, theft, stuck/lost supply, active suspension or unresolved adverse event identified in the retrieved issuer surfaces."
+      }
+    },
+    {
+      "_order": 456,
+      "id": "surface:2333ddc5a8dcae2a732436a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x120391e1512287f0eb8036037d464de2da602543/logs",
+        "finding": "Current exact pool logs as displayed include ReleasedOrMinted and InboundRateLimitConsumed at blocks 26166903 (2026-10-11T04:45:35Z) and 26165978 (2026-10-11T01:39:59Z); no emergency-labelled event in the retrieved displayed portion. Explorer decoding is reported as displayed, not asserted as a complete lifetime census."
+      }
+    },
+    {
+      "_order": 457,
+      "id": "surface:7cf367f46bf44c526806e9e7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Pool 0x120391e1512287f0eb8036037d464de2da602543; pinned ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z: distinct current limiter tuples [(10000000000000, 1791679859, 1, 10000000000000, 2777000000), (11000000000000, 1791679859, 1, 11000000000000, 3054700000), (25000000000000, 1791679859, 1, 25000000000000, 6944444444), (26000000000000, 1791679859, 1, 26000000000000, 7222222222)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ethereum-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 464,
+      "id": "surface:efc9e0f1516eb3dfb9610da2",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/where-maple-stands-where-defi-goes",
+        "finding": "Searched Maple issuer insight/security/crosschain surfaces for syrupUSDG + bridge/CCIP/ink. April rsETH response states bridges operational for that episode; September CCIP 2.0 announcement is a planned pool migration, not an incident. No exact-control compromise, unbacked mint, theft, stuck/lost supply, active suspension or unresolved adverse event identified in the retrieved issuer surfaces."
+      }
+    },
+    {
+      "_order": 465,
+      "id": "surface:8fc4ec1145ee4d169f6fe18e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f/logs",
+        "finding": "Ink logs show LockedOrBurned and OutboundRateLimitConsumed at block 55555505 (2026-09-10T15:25:16Z), ReleasedOrMinted and InboundRateLimitConsumed at 55514034; also ownership, TokenTransferFeeConfigUpdated, ChainAdded and DynamicConfigSet events. No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 466,
+      "id": "surface:76035ea71bf4b5b6e7a0ec57",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "finding": "Pool 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f; pinned ink block 58194107, hash 0xaffb917187a7f0f4e25b17b2eb7c76c0f300c2f9cd8ab4a31d67f9a504172f72, timestamp 2026-10-11T04:21:58.000Z: distinct current limiter tuples [(0, 1791692518, 0, 0, 0, 0, 1791692518, 0, 0, 0), (10000000000000, 1791692518, 1, 10000000000000, 2777000000, 11000000000000, 1791692518, 1, 11000000000000, 3054700000)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-ink-mixed-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 473,
+      "id": "surface:f0dbb0b295f84f8a61032566",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights/where-maple-stands-where-defi-goes",
+        "finding": "Searched Maple issuer insight/security/crosschain surfaces for syrupUSDG + bridge/CCIP/robinhood. April rsETH response states bridges operational for that episode; September CCIP 2.0 announcement is a planned pool migration, not an incident. No exact-control compromise, unbacked mint, theft, stuck/lost supply, active suspension or unresolved adverse event identified in the retrieved issuer surfaces."
+      }
+    },
+    {
+      "_order": 474,
+      "id": "surface:8309badf339eed4103b7bea3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://robinhoodchain.blockscout.com/api/v2/addresses/0x01fa676ecc8662e6923fdf06ba5278a96ccd725c/logs",
+        "finding": "Robinhood logs show LockedOrBurned and OutboundRateLimitConsumed at block 85558731 (2026-10-11T04:31:26Z), and at 85450839 (2026-10-11T01:24:45Z). No emergency-labelled event identified in the retrieved displayed page; bounded results are not a lifetime event census."
+      }
+    },
+    {
+      "_order": 475,
+      "id": "surface:f17a9105fd77ccb821be0bc4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-robinhood-mainnet-archive.n.dwellir.com",
+        "finding": "Pool 0x01fa676ecc8662e6923fdf06ba5278a96ccd725c; pinned robinhood block 84898967, hash 0x944ea4b25002e75dd0db6127f1808cfbfc00094f74dacf43118e5e4dc7d10c2e, timestamp 2026-10-10T09:38:39.000Z: distinct current limiter tuples [(25000000000000, 1791625119, 1, 25000000000000, 6944444444), (26000000000000, 1791625119, 1, 26000000000000, 7222222222)]; every exercised isCursed(bytes16) returned false. Standard lane has positive configured capacity and available tokens. V2 fast-lane disabled rate-limiter configuration, where present, is not a pause. Artifact agents/curation-campaign/I15SyrupUSDTb-robinhood-emergency.json; this is point-in-time state, not an event census."
+      }
+    },
+    {
+      "_order": 1921,
+      "id": "surface:4a4ee351f38ab54443e90fb9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.maple.finance/technical-resources/security/security.md",
+        "finding": "Maple security page re-read 2026-11-22 covering the syrupUSDG window from launch (2026-07-01) through 2026-11-22: publishes audits through the November 2026 release, active bug bounty, Tenderly invariant monitoring with PagerDuty escalation, and Emergency Pause multisig. No incident report, post-mortem, pause notice, or loss disclosure appears. Because this is a security-practices page rather than a dedicated incident log, this is bounded evidence."
+      }
+    },
+    {
+      "_order": 1922,
+      "id": "surface:6c7fb30b9416654dae998924",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.maple.finance/technical-resources/security/known-issues-and-operational-controls.md",
+        "finding": "Maple known-issues and operational-controls register re-read 2026-11-22: documents accepted design and operational controls (impairment pricing, withdrawal queue, permission bitmaps, open-term loan calls, strategy managers, PSM halts, governor-timelock controls). None is a security incident, unbacked mint, admin compromise, or realized loss."
+      }
+    },
+    {
+      "_order": 1923,
+      "id": "surface:481b09d76993d10066cdf170",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://maple.finance/insights",
+        "finding": "Maple insights index reviewed 2026-11-22 through the 2026-11-20 post (Robinhood Chain credit expansion, Q4-26 update 2026-11-13, leadership update 2026-11-11, and planned Chainlink CCIP 2.0 pool-replacement rollout 2026-09-28). No smart-contract exploit, bridge compromise, unbacked mint, emergency pause, withdrawal freeze, or holder loss disclosure appears for syrupUSDG or any of its five covered routes; the planned CCIP 2.0 pool migration and leadership transition are recorded as non-incident operational updates."
+      }
+    },
+    {
+      "_order": 1924,
+      "id": "surface:ab2df274e2361fbcd49c25ba",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "finding": "Maple crosschain integration documentation and the Chainlink CCIP directory re-read 2026-11-22 confirm all five authored syrupUSDG routes: canonical Ethereum MaplePool 0x87b65c4aaffa76881f9e96f3e7ed945ddfc3cd7a (LockReleaseTokenPool 1.6.1 0x120391e1512287f0eb8036037d464de2da602543), Arbitrum 0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762 (BurnMintTokenPool 2.0.0 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f), Ink 0xebe9ed66efe0948d0c1b72b0157fc17733667018 (BurnMintTokenPool 2.0.0 0x376d6f0e7718b6f5642d92f13ca516c8b4f5a91f), Robinhood 0x40858070814a57fdf33a613ae84fe0a8b4a874f7 (BurnMintTokenPool 1.6.1 0x01fa676ecc8662e6923fdf06ba5278a96ccd725c), and Solana CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f."
+      }
+    },
+    {
+      "_order": 1925,
+      "id": "surface:b4ec44637bc023da3882f74a",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.maple.finance",
+        "finding": "No Maple issuer status page exists: DNS resolution returned ENOTFOUND on 2026-11-22. The absence of a dedicated status surface is recorded honestly and never treated as proof of absence of incidents."
+      }
+    },
+    {
+      "_order": 1926,
+      "id": "surface:0855a45e0a205f2766d91f76",
+      "value": {
+        "kind": "governance",
+        "url": "https://snapshot.org/#/mapledao.eth",
+        "finding": "Maple Snapshot governance space mapledao.eth queried via GraphQL on 2026-11-22: 13 proposals total, newest MIP-021 (2026-07-13, rules-based revenue buyback). No governance proposal requests emergency pause, exploit response, recapitalization, or compensation for syrupUSDG or any covered route."
+      }
+    },
+    {
+      "_order": 1927,
+      "id": "surface:06691d9fdaebdbb5b9ec38ac",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "finding": "Pinned current-state and reciprocal-peer reads at Arbitrum block 526552416 (2026-11-22T15:29:17Z) and Ethereum block 26471570 (2026-11-22T15:31:35Z) confirm Arbitrum BurnMintERC20 0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762 (totalSupply 141,741,031.172779, DEFAULT_ADMIN_ROLE held by GovernorTimelock 0x2efff88747eb5a3ff00d4d8d0f0800e306c0426b, MINTER_ROLE/BURNER_ROLE held by BurnMintTokenPool 2.0.0 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f, pool owner RBACTimelock 0x8a89770722c84b60ce02989aedb22ac4791f8c7f) reciprocally peered to Ethereum LockReleaseTokenPool 1.6.1 0x120391e1512287f0eb8036037d464de2da602543 (owner RBACTimelock 0x44835bbba9d40deda9b64858095ecfb2693c9449). Point-in-time state read only, not an event-history screening certificate; automated CCIP lane screening remains separately blocked by uncovered admin events under frozen LANE_ADMIN_EVENT_TOPICS."
+      }
+    },
+    {
+      "_order": 1928,
+      "id": "surface:1bdb336165318e702b7fb13c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full DefiLlama hacks dataset read 2026-11-22 (1,373 rows, 2011-06-19 to 2026-11-21): zero rows naming Maple, syrupUSDG, Chainlink CCIP, or any covered route. Tracker omissions are not proof of absence."
+      }
+    },
+    {
+      "_order": 2040,
+      "id": "surface:917ff5280990f1808a8804da",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.maple.finance/technical-resources/security/security.md",
+        "finding": "Maple Finance security docs, known-issues register, crosschain integration docs, and insights index re-read on 2026-11-24 (corroborating issuer-surface-syrupusdg-maple-20261122). Zero smart-contract compromises, unbacked mints, or active bridge pauses on syrupUSDG CCIP routes (planned Q4 CCIP 2.0 pool replacement leaves token addresses/balances unchanged); bounded public search, not an exhaustive private archive."
+      }
+    },
+    {
+      "_order": 2041,
+      "id": "surface:581a31c904bc1d6b7a068c01",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records through 2026-11-22) searched for Maple, syrupUSDG, and Chainlink CCIP. Zero matching records (Arcus Perps and TMX TRIBE USDG hits are unrelated third-party protocols)."
+      }
+    },
+    {
+      "_order": 2042,
+      "id": "surface:291718c743f99fd4df94a8be",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Maple, syrupUSDG, and Chainlink CCIP. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2043,
+      "id": "surface:cfc6ccd3d09f6b58811d8f79",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories API and security page queried on 2026-11-24 returned [] (zero published CCIP advisories or RMN curse disclosures affecting syrupUSDG)."
+      }
+    },
+    {
+      "_order": 2044,
+      "id": "surface:4a45a3ad9d6a20d826a7832e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbiscan.io/address/0x5355292a5c36c4094b93fb62aa1fefca6e28b75f#events",
+        "finding": "Creation pinned: Arbitrum syrupUSDG 0xe1b0dc5a21b10f1634fbfbe9976fba2ee2e1c762 at block 503463133 (2026-09-09T19:16:05Z, hash 0xe9f035f6...), CCIP BurnMint pool 0x5355292a5c36c4094b93fb62aa1fefca6e28b75f at block 503463165 (19:16:13Z). At finalized Arbitrum block 526955618 (2026-11-23T23:49:00Z, hash 0x31fc5458...): totalSupply=141,741,031.172779 syrupUSDG, pool owner 0x8a897707..., RMNProxy 0xC311a21e... isCursed()=false, supports Ethereum selector 5009297550715157269 (reciprocal on ETH LockReleaseTokenPool 0x120391e1..., RMN isCursed()=false). Bounded 50,000-block eth_getLogs [526905619, 526955618] on Arbitrum token & pool and [26431236, 26481235] on Ethereum token & pool returned 0 admin/pause/upgrade/pool matches (bounded empty result, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2045,
+      "id": "surface:cdf946ee08b9dcbeeb296b4f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f",
+        "finding": "Creation pinned at Solana slot 446223474 (2026-09-11T18:20:07Z, tx 29J4C8e18PodYmBY24HL...). At finalized Solana slot 473138401 via keyless Alchemy Solana RPC: SPL mint CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f isInitialized=true, supply=0, mintAuthority=Di9oiB9DRXG7vrvUKapLeXmiZX2GebRXDAsZ6tWmEcrE, freezeAuthority=76QpxAGtsrbwP5nmdCVHyQe2AHVML7cqhxF9FpBxLJjp (matching authored controls). Complete getSignaturesForAddress returned exactly 13 lifetime finalized transactions (all err=null, newest slot 449799752 on 2026-09-23T19:35:35Z). Ethereum LockReleaseTokenPool 0x120391e1... at block 26481235 confirms active Solana selector 124615329519749607 -> pool H1w3zL4yJKqHXut3dHvFQVCbjmYt5DZ3ioZcZrYZZD11 and token CYB6WRi2YuV4Ui6q1dieP5Raev6ah7qftGsQAxJiZo8f, RMN isCursed()=false, and 0/50k ETH admin logs."
+      }
+    }
+  ]
+}

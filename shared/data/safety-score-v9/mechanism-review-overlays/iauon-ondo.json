@@ -1,0 +1,84 @@
+{
+  "overlays": [
+    {
+      "_order": 304,
+      "assetId": "iauon-ondo",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Ondo IAUon Final Terms (FMA Liechtenstein-filed, dated 2025-11-11, ISIN VGG7001AAS39; open-ended token, underlying iShares Gold Trust, investor put redemption)",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/f8568100c8d43609c8d83e6d57c7130d590711b0.pdf"
+        },
+        {
+          "label": "Ondo Base Prospectus, current valid version (FMA-approved, dated 2025-11-11; Ankura Trust Company as Security Agent and Verification Agent, Alpaca Securities and BitGo Trust as custodians under 2025-07-17 Account Control Agreements, daily verification covenant)",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+        },
+        {
+          "label": "Ondo Global Markets trust-and-transparency documentation (bankruptcy-remote SPV, full backing plus overcollateralization, daily Ankura attestations, monthly public reconciliations)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/trust-and-transparency"
+        },
+        {
+          "label": "Ondo Global Markets overview documentation (instant atomic mint/redeem, 24/5 trading, total-return-tracker design)",
+          "url": "https://docs.ondo.finance/ondo-global-markets/overview"
+        },
+        {
+          "label": "Ondo app IAUon product page (embedded legal-document links and holdings snapshot 'Physical Gold' weight 100, updatedAt 2026-07-03; fetched 2026-07-27)",
+          "url": "https://app.ondo.finance/assets/iauon"
+        },
+        {
+          "label": "iShares Gold Trust (IAU) product page (NAV $76.49 as of 2026-07-24, physical gold bullion in trust, NYSE Arca listing, 30-day average volume ~5.1M shares)",
+          "url": "https://www.ishares.com/us/products/239561/ishares-gold-trust-fund"
+        }
+      ],
+      "notes": "Reviewed 2026-07-27 from primary filings and issuer data; journaled at agents/safety-score-v9/data-coverage-wave8-2026-07-27/mech2-drafts/journals/2026-07-27-iauon-fma-filings.json. weightedAverageMaturityDays is not-applicable: the FMA-filed Final Terms state the token is open-ended with no predetermined fixed maturity and that the Underlying (iShares Gold Trust) does not have a maturity date, so no maturity ladder exists to weight. valuationCadenceDays is 1: the Base Prospectus contractually requires daily verification reporting by Ankura Trust Company (Calculation Day reporting with Asset-to-Obligation Ratio, commencing 2025-10-01), Ondo documents daily NAV reports, and iShares publishes IAU NAV each trading day (dated 2026-07-24 on the product page). All seven components are graded adequate on the D3 regulatory-filing evidence class: the FMA-approved Base Prospectus and FMA-filed Final Terms are enforceable filings covering each component. creditQuality: Standard Collateral is IAU shares (an SEC-registered grantor trust holding physical gold bullion; sponsor a BlackRock subsidiary, depositary Bank of New York Mellon) plus cash, and the Final Terms bar collateral lending without prior investor consent. seniority: Ankura Trust Company holds a first-priority perfected security interest in the collateral for tokenholders under a New York-law Collateral Agreement and 2025-07-17 Account Control Agreements, with Additional Collateral contractually guaranteed. legalEnforceability: tokens are issued under an FMA-approved EU 2017/1129 prospectus regime as Swiss art. 973d CO ledger-based securities with ISIN VGG7001AAS39 by a bankruptcy-remote BVI SPV with an independent director. valuationCadence: daily contractual verification with read-only account access and public posting, corroborated by iShares daily NAV. maturityAndLiquidity: open-ended token with an investor put option, instant atomic mint/redeem per Ondo docs, and a deeply liquid NYSE Arca underlying. custody: named custodians Alpaca Securities LLC (securities) and BitGo Trust Company, Inc. (fiat) under Account Control Agreements giving the security agent perfected control, with daily Ankura verification of existence and amounts. recovery: defined Realisation-Event enforcement (security agent seizure, liquidation, pro-rata distribution), a guaranteed Additional Collateral mechanism, and documented satisfaction/discharge mechanics. No component is graded strong: the daily attestation report instances are published in the Ondo app behind onboarding and could not be pinned as dated public documents, so the dated-reconciliation element of the strong class is not met. The IAU underlying and IAUon token have no fixed maturity, but the Final Terms permit substitutable Other Collateral and pooled Additional Collateral. No current IAUon-specific allocation or constituent maturity census establishes a whole-book WAM; an open-ended subholding cannot establish whole-mechanism inapplicability.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The IAU underlying and IAUon token have no fixed maturity, but the Final Terms permit substitutable Other Collateral and pooled Additional Collateral. No current IAUon-specific allocation or constituent maturity census establishes a whole-book WAM; an open-ended subholding cannot establish whole-mechanism inapplicability.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/f8568100c8d43609c8d83e6d57c7130d590711b0.pdf"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "IAUon's Final Terms permit Other Collateral in addition to or instead of IAU shares and cash, plus pooled Additional Collateral. The primary disclosure provides no current whole-token collateral mix or obligor allocation. Physical gold in the tracked ETF cannot establish the credit quality of every asset securing the token, consistently with GLDon and SLVon.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/f8568100c8d43609c8d83e6d57c7130d590711b0.pdf",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "New source-scoped credit-quality review supersedes the adequate claim from 2026-07-27 only for this component. Re-read Final Terms section 3: Standard, substitutable Other and pooled Additional Collateral are permitted, without a current whole-book allocation. No measured credit-quality grade can be assigned from the underlying gold ETF alone; no other metric or component is renewed.",
+            "sources": [
+              {
+                "label": "IAUon binding Final Terms, section 3 collateral permissions",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/f8568100c8d43609c8d83e6d57c7130d590711b0.pdf"
+              }
+            ]
+          }
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

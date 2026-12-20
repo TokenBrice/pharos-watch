@@ -1,0 +1,630 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 27,
+      "reviewId": "incident-c2-xgld-4910ed9aa991864ac1e3-negative-2026-10-07",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "controlId": "Unitas original BNB native minter"
+      },
+      "reviewedAt": "2026-10-07T15:51:04.179404+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_C2)",
+      "windowStartSec": 1779195662,
+      "windowEndSec": 1791386823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3455147fc556487584c3b0e7",
+        "surface:804cb1c207d27b8d05f3fa98",
+        "surface:7a9133371ff8df5c520f2044",
+        "surface:210bd699ce10e7d74adcd4d5"
+      ],
+      "sourcesRefs": [
+        "source:c72496bb8d0b419160877a40",
+        "source:b9a4d6be39cef0644ef6725a",
+        "source:9449cfa5600cb34db2b6c142",
+        "source:a00a36363680d3d22791e518",
+        "source:2883d682dabc36a0468710b0",
+        "source:809fe4f9c6514af7cb64cf44",
+        "source:0607505b4441c2424f5d4d0a"
+      ]
+    },
+    {
+      "_order": 28,
+      "reviewId": "incident-c2-xgld-65bf58eabfb5f57c279a-negative-2026-10-07",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "controlId": "Unitas BNB native XGLD minter administration"
+      },
+      "reviewedAt": "2026-10-07T15:51:04.179433+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_C2)",
+      "windowStartSec": 1779195662,
+      "windowEndSec": 1791386823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3455147fc556487584c3b0e7",
+        "surface:804cb1c207d27b8d05f3fa98",
+        "surface:7a9133371ff8df5c520f2044",
+        "surface:210bd699ce10e7d74adcd4d5"
+      ],
+      "sourcesRefs": [
+        "source:c72496bb8d0b419160877a40",
+        "source:b9a4d6be39cef0644ef6725a",
+        "source:9449cfa5600cb34db2b6c142",
+        "source:a00a36363680d3d22791e518",
+        "source:2883d682dabc36a0468710b0",
+        "source:809fe4f9c6514af7cb64cf44",
+        "source:0607505b4441c2424f5d4d0a"
+      ]
+    },
+    {
+      "_order": 29,
+      "reviewId": "incident-c2-xgld-a8c46a08ccef7e6e8ade-negative-2026-10-07",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "controlId": "Unitas XGLDMinting BNB native minter"
+      },
+      "reviewedAt": "2026-10-07T15:51:04.179449+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_C2)",
+      "windowStartSec": 1779195662,
+      "windowEndSec": 1791386823,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3455147fc556487584c3b0e7",
+        "surface:804cb1c207d27b8d05f3fa98",
+        "surface:7a9133371ff8df5c520f2044",
+        "surface:210bd699ce10e7d74adcd4d5"
+      ],
+      "sourcesRefs": [
+        "source:c72496bb8d0b419160877a40",
+        "source:b9a4d6be39cef0644ef6725a",
+        "source:9449cfa5600cb34db2b6c142",
+        "source:a00a36363680d3d22791e518",
+        "source:2883d682dabc36a0468710b0",
+        "source:809fe4f9c6514af7cb64cf44",
+        "source:0607505b4441c2424f5d4d0a"
+      ]
+    },
+    {
+      "_order": 115,
+      "reviewId": "i41eurotb-xgld-unitas-f558115346466a6f251b-20261011",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x77a31a47e8a1dce18cb1772ae1c2157fa080cfde",
+        "controlId": "xgld-ethereum-oft"
+      },
+      "reviewedAt": "2026-10-11T05:55:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I41EUROTb)",
+      "windowStartSec": 1780282775,
+      "windowEndSec": 1791698127,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a5a7e80bf1532d1bdf70ce5a",
+        "surface:11d0819ad6a997bb9303118e",
+        "surface:77d7130cdc662baf2e7935fe",
+        "surface:5ed2d81f69d05d5f15e637bd",
+        "surface:c24ed3884b0ae2dd04dac5af"
+      ],
+      "sourcesRefs": [
+        "source:3c7914bb9200fd12fc777863",
+        "source:ee5e71dd044ff48ffb5b5c72",
+        "source:ba3abf85ceb4d88edef5c07f",
+        "source:d2cb9fe06026c7e72a93b18f",
+        "source:ef7e8e57a097aa9e9647f442",
+        "source:635d137302ef8c825305fa7e",
+        "source:c89889b1a1b931f2764be448",
+        "source:044f55252e239f763e5ce77b"
+      ]
+    },
+    {
+      "_order": 373,
+      "reviewId": "j36usdz-xgld-unitas-ac384c8918b2dbb9731a-20261011",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0x385c279445581a186a4182a5503094ebb652ec71",
+        "controlId": "xgld-mantle-oft"
+      },
+      "reviewedAt": "2026-10-11T07:20:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J36USDz)",
+      "windowStartSec": 1779195700,
+      "windowEndSec": 1791703234,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4ddd82cbd77c2661ad726e90",
+        "surface:11d0819ad6a997bb9303118e",
+        "surface:77d7130cdc662baf2e7935fe",
+        "surface:5ed2d81f69d05d5f15e637bd",
+        "surface:133fb7bdaf3224792e63622b"
+      ],
+      "sourcesRefs": [
+        "source:522acf66c54383b307516917",
+        "source:3c7914bb9200fd12fc777863",
+        "source:ba3abf85ceb4d88edef5c07f",
+        "source:c89889b1a1b931f2764be448",
+        "source:0d8682bd89a60c7f314d6dc7",
+        "source:280889bf9a3c2499b3e883b9",
+        "source:044f55252e239f763e5ce77b"
+      ]
+    },
+    {
+      "_order": 374,
+      "reviewId": "j36usdz-xgld-unitas-ce76847846d960b1e123-20261011",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xea953ea6634d55dac6697c436b1e81a679db5882",
+        "controlId": "xgld-base-oft"
+      },
+      "reviewedAt": "2026-10-11T07:20:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J36USDz)",
+      "windowStartSec": 1779195679,
+      "windowEndSec": 1791703234,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4ddd82cbd77c2661ad726e90",
+        "surface:11d0819ad6a997bb9303118e",
+        "surface:77d7130cdc662baf2e7935fe",
+        "surface:5ed2d81f69d05d5f15e637bd",
+        "surface:28a99b33eb10068e909de1ea"
+      ],
+      "sourcesRefs": [
+        "source:3c7914bb9200fd12fc777863",
+        "source:e1c44cf4b098b2424ae80866",
+        "source:cd5b9d9319e37bec0f402679",
+        "source:344ace5b358740a0b952f268",
+        "source:ba3abf85ceb4d88edef5c07f",
+        "source:c89889b1a1b931f2764be448",
+        "source:044f55252e239f763e5ce77b"
+      ]
+    },
+    {
+      "_order": 610,
+      "reviewId": "h32bnusd-xgld-unitas-d32c544eedbb1a817c7f-20261011",
+      "assetId": "xgld-unitas",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xe60106a5cab7e7c64830919d36ab20caaf50ac91",
+        "controlId": "xgld-bsc-oft"
+      },
+      "reviewedAt": "2026-10-11T10:45:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H32bnUSD)",
+      "windowStartSec": 1779195662,
+      "windowEndSec": 1791715549,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b99e0e73fb3da5003a2a94eb",
+        "surface:2695585b42bd454c4044798a",
+        "surface:d89c5e805e41b82aa46755a7",
+        "surface:e510b93e108049094fd6a23d",
+        "surface:f03687fc217f5afbfcfd4f42"
+      ],
+      "sourcesRefs": [
+        "source:22ddef5b27ad6a938b5f51bf",
+        "source:f0f8391dd740078aa6cf95fa",
+        "source:e27184fdc51c7699047badec",
+        "source:5635f50aa86d382d2a65aee9",
+        "source:32b4cb1c827df45fc0705c54",
+        "source:f6a1aa7cff50038aa5440166"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 46,
+      "id": "source:c72496bb8d0b419160877a40",
+      "value": {
+        "label": "Issuer exact BNB native identity and mechanism",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-07T15:49:00.604638+00:00",
+        "location": "Supported Chains and User Access",
+        "excerpt": "XGLD is live on BNB Chain with native minting and redemption."
+      }
+    },
+    {
+      "_order": 47,
+      "id": "source:b9a4d6be39cef0644ef6725a",
+      "value": {
+        "label": "Issuer dated XGLD launch announcement",
+        "url": "https://paragraph.com/@unitaslabs/unitas-introduces-xgld",
+        "observedAt": "2026-10-07T15:49:00.604638+00:00",
+        "location": "2026-04-24; Minting, Swapping and Redemption",
+        "excerpt": "Minting and redemption are available only to whitelisted addresses."
+      }
+    },
+    {
+      "_order": 48,
+      "id": "source:9449cfa5600cb34db2b6c142",
+      "value": {
+        "label": "Exact verified native minting executable and ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x2a9e3ea72575e05337a7703c8fad65a82a5b5865?fields=abi,sources",
+        "observedAt": "2026-10-07T15:44:13.850002+00:00",
+        "location": "contracts/XGLDMinting.sol lines173-194; runtimeMatch exact_match",
+        "excerpt": "if (status == OrderStatus.NONE) revert OrderNotSecure();"
+      }
+    },
+    {
+      "_order": 49,
+      "id": "source:a00a36363680d3d22791e518",
+      "value": {
+        "label": "Exact verified token executable and ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=abi,sources",
+        "observedAt": "2026-10-07T15:44:14.137631+00:00",
+        "location": "Exact XGLDToken source and90-entry ABI",
+        "excerpt": "XGLDToken"
+      }
+    },
+    {
+      "_order": 50,
+      "id": "source:2883d682dabc36a0468710b0",
+      "value": {
+        "label": "New exact verified owner timelock executable and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=56&module=contract&action=getsourcecode&address=0x99997b18733ff4a9d8e0b9c7d9dec59625f87228",
+        "observedAt": "2026-10-07T15:45:06.730006+00:00",
+        "location": "ContractName; contracts/XGLDTimelockController.sol; @openzeppelin/contracts/governance/TimelockController.sol scheduleBatch/executeBatch",
+        "excerpt": "XGLDTimelockController"
+      }
+    },
+    {
+      "_order": 51,
+      "id": "source:809fe4f9c6514af7cb64cf44",
+      "value": {
+        "label": "Complete pinned creation-to-review explorer event census",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2",
+        "observedAt": "2026-10-07T15:49:00.604638+00:00",
+        "location": "eth_getLogs BSC99201716–126275838; scratch INCIDENT_C/xgld-full-census.json, INCIDENT_C2/xgld-decoded-exact-controllers.json and xgld-privileged-event-list.json",
+        "excerpt": "0x7e27cea73fd574d58280c871478b9d3fefdab25fe0ae50af27bdaa3d8bc64ef5"
+      }
+    },
+    {
+      "_order": 52,
+      "id": "source:0607505b4441c2424f5d4d0a",
+      "value": {
+        "label": "Complete independent tracker exact scope search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T15:47:30.722537+00:00",
+        "location": "All1295 rows searched Unitas/XGLD and exact three controller addresses;0matches; INCIDENT_C2/tracker-search.json; exact representative first-row name cited, not an invented empty API response",
+        "excerpt": "ApeCoin"
+      }
+    },
+    {
+      "_order": 409,
+      "id": "source:ee5e71dd044ff48ffb5b5c72",
+      "value": {
+        "label": "Issuer XGLD bridge guide",
+        "url": "https://docs.unitas.so/guides/how-to-bridge-xgld.md",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "Retrieved bridge instructions",
+        "excerpt": "Base holders instructed to bridge to BSC through Stargate; not evidence of Ethereum suspension."
+      }
+    },
+    {
+      "_order": 410,
+      "id": "source:ba3abf85ceb4d88edef5c07f",
+      "value": {
+        "label": "Issuer XGLD disclosures",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "Mechanism/supported chains; bounded issuer-domain announcement search",
+        "excerpt": "Yield-bearing gold asset issued by Unitas; BNB native and Base LayerZero OFT table. No exact Ethereum adverse announcement found on consulted surfaces."
+      }
+    },
+    {
+      "_order": 411,
+      "id": "source:d2cb9fe06026c7e72a93b18f",
+      "value": {
+        "label": "Exact displayed Ethereum events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x77a31a47e8a1dce18cb1772ae1c2157fa080cfde/logs",
+        "observedAt": "2026-10-11T05:54:15.230Z",
+        "location": "Displayed decoded logs response; research/I41EUROTb-explorer-observations.json",
+        "excerpt": "Exact verified XGLDToken/Unitas Gold explorer response shows six decoded OwnershipTransferred/EnforcedOptionSet/PeerSet events, creation at 25219689; next_page_params=null. Exact inherited ABI inventory exposes no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit getter/method/event. No nonexistent paused() getter is called or inferred false. This does not certify LayerZero endpoint/delegate-wide availability, current peers/DVNs or complete lifetime absence. Current issuer supported-chain table lists BSC/Base only; omission of Ethereum is not primary evidence of an active suspension. Exact packet Ethereum deployment is independently verified as Unitas Gold/XGLD and bound by its frozen control identity."
+      }
+    },
+    {
+      "_order": 412,
+      "id": "source:ef7e8e57a097aa9e9647f442",
+      "value": {
+        "label": "Exact verified Ethereum ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x77a31a47e8a1dce18cb1772ae1c2157fa080cfde",
+        "observedAt": "2026-10-11T05:54:15.095Z",
+        "location": "Complete inherited ABI name inventory; research/I41EUROTb-explorer-observations.json",
+        "excerpt": "Exact verified XGLDToken/Unitas Gold explorer response shows six decoded OwnershipTransferred/EnforcedOptionSet/PeerSet events, creation at 25219689; next_page_params=null. Exact inherited ABI inventory exposes no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit getter/method/event. No nonexistent paused() getter is called or inferred false. This does not certify LayerZero endpoint/delegate-wide availability, current peers/DVNs or complete lifetime absence. Current issuer supported-chain table lists BSC/Base only; omission of Ethereum is not primary evidence of an active suspension. Exact packet Ethereum deployment is independently verified as Unitas Gold/XGLD and bound by its frozen control identity."
+      }
+    },
+    {
+      "_order": 413,
+      "id": "source:635d137302ef8c825305fa7e",
+      "value": {
+        "label": "Exact Ethereum creation",
+        "url": "https://etherscan.io/tx/0x711ad29d39fcc015c0182ea64755b6d86f1e0d37b9c70f8e2a68fd526c6dbb41",
+        "observedAt": "2026-10-11T01:47:12Z",
+        "location": "Retained predecessor creation; corroborated in exact logs",
+        "excerpt": "Block 25219689, 2026-06-01T02:59:35Z."
+      }
+    },
+    {
+      "_order": 414,
+      "id": "source:c89889b1a1b931f2764be448",
+      "value": {
+        "label": "LayerZero scoped provider postmortem",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "Executive Summary; published May 20, 2026",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 1870,
+      "id": "source:522acf66c54383b307516917",
+      "value": {
+        "label": "Pinned exact Mantle Wave F control event substitute",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:17:34.262Z",
+        "location": "research/J36USDz-xgld-mantle-role-logs.json; exact address; blocks101736000-101786000; pinhash 0x377e217509c3a98492d7046ded98ad8773d473773eb9e61d40ed587ad992b799",
+        "excerpt": "Mantlescan exact address/events tab displayed a no-matching-entries/Loading shell; that shell is not absence evidence. Wave F substitute: exact contract pinned eth_getLogs over blocks 101736000-101786000 inclusive (50001 blocks), 2026-10-10T03:18:32Z through 2026-10-11T07:05:12Z, returned no logs matching all verified ABI owner/minter/burner/peer/enforced-options/msg-inspector/precrime control-change topics. Empty result is bounded search evidence, not lifetime proof. Pin hash 0x377e217509c3a98492d7046ded98ad8773d473773eb9e61d40ed587ad992b799; exact success creation receipt block95532694 at2026-05-19T13:01:40Z is retrieved. Exact Mantle verified XGLDToken ABI exposes no pause/freeze/emergency-stop/rate-limit state, so no nonexistent getter or shared endpoint liveness is asserted."
+      }
+    },
+    {
+      "_order": 1871,
+      "id": "source:0d8682bd89a60c7f314d6dc7",
+      "value": {
+        "label": "Exact Mantle verified source and displayed event shell",
+        "url": "https://mantlescan.xyz/address/0x385c279445581a186a4182a5503094ebb652ec71",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "Exact Match XGLDToken; complete ABI; event/transaction shell",
+        "excerpt": "Mantlescan exact address/events tab displayed a no-matching-entries/Loading shell; that shell is not absence evidence. Wave F substitute: exact contract pinned eth_getLogs over blocks 101736000-101786000 inclusive (50001 blocks), 2026-10-10T03:18:32Z through 2026-10-11T07:05:12Z, returned no logs matching all verified ABI owner/minter/burner/peer/enforced-options/msg-inspector/precrime control-change topics. Empty result is bounded search evidence, not lifetime proof. Pin hash 0x377e217509c3a98492d7046ded98ad8773d473773eb9e61d40ed587ad992b799; exact success creation receipt block95532694 at2026-05-19T13:01:40Z is retrieved. Exact Mantle verified XGLDToken ABI exposes no pause/freeze/emergency-stop/rate-limit state, so no nonexistent getter or shared endpoint liveness is asserted."
+      }
+    },
+    {
+      "_order": 1872,
+      "id": "source:280889bf9a3c2499b3e883b9",
+      "value": {
+        "label": "Exact Mantle successful creation receipt",
+        "url": "https://mantlescan.xyz/tx/0x1c1e7b55c4270221827a1a03b642a6d0fb47f19a8d8f5d415094c08c30522494",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "Contract Created / Success / Block / Timestamp",
+        "excerpt": "Exact token created successfully at95532694, May19 2026 13:01:40 UTC."
+      }
+    },
+    {
+      "_order": 1873,
+      "id": "source:e1c44cf4b098b2424ae80866",
+      "value": {
+        "label": "Exact Base displayed explorer event page",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xea953ea6634d55dac6697c436b1e81a679db5882/logs",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "items[0:50] and next_page_params",
+        "excerpt": "Recovered exact XGLD Base explorer API: displayed first 50 decoded OFTSent/OFTReceived, Transfer and Approval events, newest OFTSent block 51244744 at 2026-09-13T05:53:55Z. Pagination remains (next block 48560288); no adverse event identified in this bounded displayed page, not a lifetime census or proof of inactivity. Exact verified XGLDToken inherited ABI exposes no paused/frozen/emergency-stop/named rate-limit state, so no nonexistent getter or shared EndpointV2 liveness is inferred. Recovered successful exact creation receipt at block 46203166, 2026-05-19T13:01:19Z."
+      }
+    },
+    {
+      "_order": 1874,
+      "id": "source:cd5b9d9319e37bec0f402679",
+      "value": {
+        "label": "Exact Base verified XGLDToken ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xea953ea6634d55dac6697c436b1e81a679db5882",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "is_verified, source_code, complete inherited ABI",
+        "excerpt": "Verified XGLDToken OFT implementation; no pause/unpause/paused/freeze/frozen/emergency-stop or named rate-limit getter/method/event. Does not certify shared endpoint/delegate liveness."
+      }
+    },
+    {
+      "_order": 1875,
+      "id": "source:344ace5b358740a0b952f268",
+      "value": {
+        "label": "Exact Base first activity and creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x8ebe9b9b43a365b6df39f1af9fe8d982b008686aafea4c729c817512248fbee1",
+        "observedAt": "2026-10-11T07:20:34Z",
+        "location": "block_number/timestamp/created_contract/status",
+        "excerpt": "Created exact 0xea953ea6634d55dac6697c436b1e81a679db5882; status ok; block 46203166; timestamp 2026-05-19T13:01:19Z."
+      }
+    },
+    {
+      "_order": 3427,
+      "id": "source:22ddef5b27ad6a938b5f51bf",
+      "value": {
+        "label": "Current DefiLlama full-row hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:35:53.225524+00:00",
+        "location": "research/H32bnUSD-tracker-search.json; all serialized rows",
+        "excerpt": "Full serialized 1299-row current DefiLlama hacks response searched for Unitas, XGLD, bnUSD, Balanced, cNGN, Compliant Naira, Bantu and USDXL; exact issuer/asset matches 0. Generic chain/rail hits are not assigned to any reviewed deployment."
+      }
+    },
+    {
+      "_order": 3428,
+      "id": "source:f0f8391dd740078aa6cf95fa",
+      "value": {
+        "label": "Exact BSC pinned creation receipt and 50001-block control-topic window",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:35:24.045Z",
+        "location": "research/H32bnUSD-xgld-bsc-creation-receipt.json and research/H32bnUSD-xgld-bsc-control-logs.json; creation observedAt 2026-10-11T10:31:28.279Z",
+        "excerpt": "Wave F(3)+H(6) exact BSC substitute. Successful pinned creation receipt 0x566485655aa376b658b3a4e0dc680522fcbc579896ee583058c43cb3066446c0: status 0x1, contractAddress 0xe60106a5cab7e7c64830919d36ab20caaf50ac91, block 99201716, hash 0x5772332f7b2d1ede0b2f21b6e4f66dc08d63b88f88c315cbbbfe610a3abc4216, block time 2026-05-19T13:01:02.000Z (observed 2026-10-11T10:31:28.279Z). Exact verified XGLDToken ABI exposes owner/minter/burner/peer/enforced-options/msg-inspector/precrime controls and NO pause/freeze/emergency-stop/rate-limit getter. Pinned eth_getLogs at block 127004450/hash 0x6c87ee2f8e55083b33dc37054de9039e277ad530541fcff1ea155c3e5c78158c/time 2026-10-11T10:33:50.000Z over blocks 126954450-127004450 inclusive (50001 blocks) filtered to those verified-ABI control-change topics: every chunk succeeded and returned zero matching logs; state empty/empty-result-not-proof-of-absence retained verbatim, this is bounded recent search evidence, not lifetime event absence. No nonexistent paused=false and no provider-transport health claim. BscScan pages remain HTTP403; LayerZero Scan H(4) was not used."
+      }
+    },
+    {
+      "_order": 3429,
+      "id": "source:e27184fdc51c7699047badec",
+      "value": {
+        "label": "Issuer XGLD disclosures",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "observedAt": "2026-10-11T05:55:27Z",
+        "location": "Inherited predecessor issuer observation; mechanism/supported BNB/Base chains; original observation clock unchanged",
+        "excerpt": "Yield-bearing gold asset issued by Unitas; BNB native and Base LayerZero OFT table."
+      }
+    },
+    {
+      "_order": 3430,
+      "id": "source:5635f50aa86d382d2a65aee9",
+      "value": {
+        "label": "Scoped LayerZero provider postmortem",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T10:37:44.655236+00:00",
+        "location": "Executive Summary; published May 20 2026",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 3431,
+      "id": "source:32b4cb1c827df45fc0705c54",
+      "value": {
+        "label": "Rekt bounded homepage",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:37:44.655417+00:00",
+        "location": "research/H32bnUSD-primary-search-surfaces.json",
+        "excerpt": "Retrieved bounded homepage; indexed exact-name query found no Unitas/XGLD article. Not a lifetime archive."
+      }
+    },
+    {
+      "_order": 3432,
+      "id": "source:f6a1aa7cff50038aa5440166",
+      "value": {
+        "label": "Exact BSC verified XGLDToken ABI and deployment",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xe60106a5cab7e7c64830919d36ab20caaf50ac91?fields=abi,deployment,compilation",
+        "observedAt": "2026-10-11T10:35:53.224562+00:00",
+        "location": "research/H32bnUSD-verified-source-observations.json; abi/deployment/compilation",
+        "excerpt": "Sourcify exact_match: contracts/XGLDToken.sol:XGLDToken, deployment transaction 0x566485655aa376b658b3a4e0dc680522fcbc579896ee583058c43cb3066446c0 at block 99201716. Full ABI lists owner/minter/burner/peer/enforced-options/msg-inspector/precrime controls; no pause/freeze/emergency-stop/rate-limit state getter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 39,
+      "id": "surface:3455147fc556487584c3b0e7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://paragraph.com/@unitaslabs/unitas-introduces-xgld",
+        "finding": "Reviewed dated Apr24 launch and current exact XGLD docs: no exploit, compromise/key loss, emergency security pause, unexpected/unbacked mint or unresolved controller controversy disclosed. Launch uses USDT collateral then XAUt conversion; current docs XAUt native collateral, so changing collateral operational design is not silently treated as incident."
+      }
+    },
+    {
+      "_order": 40,
+      "id": "surface:804cb1c207d27b8d05f3fa98",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2",
+        "finding": "Creation-boundary BSC99201716 through finite pin126275838/hash0x7e27cea73fd574d58280c871478b9d3fefdab25fe0ae50af27bdaa3d8bc64ef5. Token address-only logs11838 in contiguous inclusive chunks99201716–121074770=9999 and121074771–126275838=1839, each strictly below10000 provider result cap; custom owner30/original native minter43/new XGLDMinting4939 each complete address-only eth_getLogs over entire range. No failed range substituted. Exact verified XGLDMinting and token ABIs decode all4939 new-minter logs and all11838 token logs; newly retrieved exact verified XGLDTimelockController ABI decodes all30 owner logs. Original minter43 events decoded by exact event signatures shared with verified new-minter ABI, NOT a source/runtime equivalence claim.10 original and2453 new Mint events each match prior CollateralSecured by order-label/benefactor/beneficiary/asset/amount multiset, exactly one zero-address token Transfer in same tx and historically granted MINTER_ROLE caller, with0 unmatched or unsettled collateral events. Repeated indexed order labels are NOT assumed unique. No Paused/Unpaused, rescue, limit-change, cancelled operations or unexplained event topics. Timelock initial delay172800secs, separate canceller grant; all9 executions match scheduled id/index/target/value/calldata,5 operations, delay elapsed433339/194368/177686/177686/329818secs, all>=172800. Calls acceptAdmin, grantRole, addCustodianAddress, addWhitelistedBenefactor, removeCustodianAddress are normal authorized configuration. All minter role/admin/whitelist/custodian mutations and token owner/roster/OFT configs are listed below; routine authorized privilege use is NOT classified as an incident. No offchain reserve reconciliation or human key custody verdict inferred. Governance is executable timelock schedule/execute record; social search exact XGLD/Unitas exploit/compromise yielded no exact control report. Full privileged events: 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleGranted {\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"account\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleGranted {\"role\":\"0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleGranted {\"role\":\"0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleGranted {\"role\":\"0xd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 MinDelayChange {\"oldDuration\":\"0\",\"newDuration\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleRevoked {\"role\":\"0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104714727 tx0x3ecad280eefbaca696f0561eb74479a76a2575a40bdc6dd133612cbddb1a7a01 RoleGranted {\"role\":\"0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783\",\"account\":\"0xd35bc3127fad1252c195e7d9003cdb77b3bfa5f6\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104729790 tx0xf4f7f50304da0bb9ab91f8f0e806a6d36733717fa78cd1618b4cb518c6528dbc CallScheduled {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"0\",\"target\":\"0x7bbe7fdcd6bdffd7f767a9531b6210b87b3e46e7\",\"value\":\"0\",\"data\":\"0x0e18b681\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104729790 tx0xf4f7f50304da0bb9ab91f8f0e806a6d36733717fa78cd1618b4cb518c6528dbc CallScheduled {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"1\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x0e18b681\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104729790 tx0xf4f7f50304da0bb9ab91f8f0e806a6d36733717fa78cd1618b4cb518c6528dbc CallScheduled {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"2\",\"target\":\"0x2ac5abd45fea3d72afc1c68500ba4a677153003c\",\"value\":\"0\",\"data\":\"0x0e18b681\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block104729790 tx0xf4f7f50304da0bb9ab91f8f0e806a6d36733717fa78cd1618b4cb518c6528dbc CallSalt {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"salt\":\"0xab3ebc4067bb6e6e67fbcc0ee0f333fdcf4f29d6b12615324c1b059d50146732\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 CallExecuted {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"0\",\"target\":\"0x7bbe7fdcd6bdffd7f767a9531b6210b87b3e46e7\",\"value\":\"0\",\"data\":\"0x0e18b681\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 CallExecuted {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"1\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x0e18b681\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 CallExecuted {\"id\":\"0x11a78bf89bf83fff830ff7bc07512dda0995afc9e95115780c537aa763d6daf2\",\"index\":\"2\",\"target\":\"0x2ac5abd45fea3d72afc1c68500ba4a677153003c\",\"value\":\"0\",\"data\":\"0x0e18b681\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106236186 tx0x62a690ff6371ce672431d7b6804ef00d22c8b8e878d64b5a11f870b28ceeafd8 CallScheduled {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x2f2ff15d6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a0000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106236186 tx0x62a690ff6371ce672431d7b6804ef00d22c8b8e878d64b5a11f870b28ceeafd8 CallScheduled {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"1\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x2f2ff15d9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a60000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106236186 tx0x62a690ff6371ce672431d7b6804ef00d22c8b8e878d64b5a11f870b28ceeafd8 CallScheduled {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"2\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x16255c430000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106236186 tx0x62a690ff6371ce672431d7b6804ef00d22c8b8e878d64b5a11f870b28ceeafd8 CallSalt {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"salt\":\"0xc90f4aad07e7ca92c1c4ca6b06e2673a2f2462f1a71b5d545fa14baf9a3c27fa\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 CallExecuted {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x2f2ff15d6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a0000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 CallExecuted {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"1\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x2f2ff15d9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a60000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 CallExecuted {\"id\":\"0x4d05dc59fbb4637605a39bd11b7ddeffaa23502edcd6eaaa3eeae2dd4977ffbc\",\"index\":\"2\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x16255c430000000000000000000000000a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106825015 tx0x518a78ad310f690e1a0b3c974086769714fd81877781e776eaaeec2da2ddf23a CallScheduled {\"id\":\"0xa4e175804069480804d1207b645335c063361f115ceffa796c55335869e6f38a\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4be7a64b00000000000000000000000050df83845b2a06805be1f88919e0a455563d0260\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106825015 tx0x518a78ad310f690e1a0b3c974086769714fd81877781e776eaaeec2da2ddf23a CallSalt {\"id\":\"0xa4e175804069480804d1207b645335c063361f115ceffa796c55335869e6f38a\",\"salt\":\"0x14ce2bc0085378d400985482b4630c798934462428cd35f1b2bc82eb5a31fc88\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106825015 tx0x518a78ad310f690e1a0b3c974086769714fd81877781e776eaaeec2da2ddf23a CallScheduled {\"id\":\"0xbe4a5faa19dd0463f729f706f1580d6394eeae3bac9f758e8c3dc582d41991a7\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4be7a64b000000000000000000000000d35bc3127fad1252c195e7d9003cdb77b3bfa5f6\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block106825015 tx0x518a78ad310f690e1a0b3c974086769714fd81877781e776eaaeec2da2ddf23a CallSalt {\"id\":\"0xbe4a5faa19dd0463f729f706f1580d6394eeae3bac9f758e8c3dc582d41991a7\",\"salt\":\"0x30268ba94ef5ba2f8465e8ad145d52a13cd466b859ac144957f31ef4f59ba838\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block107219690 tx0x29b5aa27834a65a64c17da0be56c59e3fcd46075eb58063d5103a0466fe97a47 CallExecuted {\"id\":\"0xa4e175804069480804d1207b645335c063361f115ceffa796c55335869e6f38a\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4be7a64b00000000000000000000000050df83845b2a06805be1f88919e0a455563d0260\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block107219690 tx0x29b5aa27834a65a64c17da0be56c59e3fcd46075eb58063d5103a0466fe97a47 CallExecuted {\"id\":\"0xbe4a5faa19dd0463f729f706f1580d6394eeae3bac9f758e8c3dc582d41991a7\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4be7a64b000000000000000000000000d35bc3127fad1252c195e7d9003cdb77b3bfa5f6\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block108796183 tx0x2c0274619e5fb10f38a01d0d5e6cc93bd597b9fad7d96b5be171a24a9411a10b CallScheduled {\"id\":\"0x1d0d49235c0a28c005cce9ea5c3a27b9a18cb956e262f46be5c41cd7bcf695f4\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4ba87af900000000000000000000000050df83845b2a06805be1f88919e0a455563d0260\",\"predecessor\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"delay\":\"172800\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block108796183 tx0x2c0274619e5fb10f38a01d0d5e6cc93bd597b9fad7d96b5be171a24a9411a10b CallSalt {\"id\":\"0x1d0d49235c0a28c005cce9ea5c3a27b9a18cb956e262f46be5c41cd7bcf695f4\",\"salt\":\"0x90e227d9bf07ea89de5e7a3c3e19025d7eb84ede3f1effc368f51a9c083fde69\"}; 0x99997b18733ff4a9d8e0b9c7d9dec59625f87228 block109528907 tx0x3ee6749de54d6444ecdea349899b0e8b5526cb6e3cd32cbfe8fce327f28d9ad0 CallExecuted {\"id\":\"0x1d0d49235c0a28c005cce9ea5c3a27b9a18cb956e262f46be5c41cd7bcf695f4\",\"index\":\"0\",\"target\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\",\"value\":\"0\",\"data\":\"0x4ba87af900000000000000000000000050df83845b2a06805be1f88919e0a455563d0260\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99202152 tx0x2ad0ddf767823ad168761bece1dcdd7ca87443b9c78183b7e8f0e45036f6eabd AdminTransferred {\"oldAdmin\":\"0x0000000000000000000000000000000000000000\",\"newAdmin\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99202152 tx0x2ad0ddf767823ad168761bece1dcdd7ca87443b9c78183b7e8f0e45036f6eabd RoleGranted {\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99202152 tx0x2ad0ddf767823ad168761bece1dcdd7ca87443b9c78183b7e8f0e45036f6eabd XGLDSet {\"xgld\":\"0xe60106a5cab7e7c64830919d36ab20caaf50ac91\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa RoleGranted {\"role\":\"0x3c63e605be3290ab6b04cfc46c6e1516e626d43236b034f09d7ede1d017beb0c\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa RoleGranted {\"role\":\"0x65d7a28e3265b37a6474929f336521b332c1681b933f6cb9f3376673440d862a\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa RoleGranted {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa CustodianAddressAdded {\"custodian\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99307762 tx0xabdf357a11ec82d4e32bee6617cf1f4821da39ef3e9dde6b100bc0c454bf401c BenefactorAdded {\"benefactor\":\"0x6e26a246a9df8bba231b148974509615d89fd2e3\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99307762 tx0xabdf357a11ec82d4e32bee6617cf1f4821da39ef3e9dde6b100bc0c454bf401c BenefactorAdded {\"benefactor\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99307762 tx0xabdf357a11ec82d4e32bee6617cf1f4821da39ef3e9dde6b100bc0c454bf401c CustodianAddressAdded {\"custodian\":\"0x6e26a246a9df8bba231b148974509615d89fd2e3\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99500560 tx0xc0a061be504a90e5c5c3850a15a2f9417097a8f0a3e742b0c9cf6e740d5fdc96 CustodianAddressAdded {\"custodian\":\"0xda5506c8578652205a28bdf3739c0dd4809f2c8e\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99500560 tx0xc0a061be504a90e5c5c3850a15a2f9417097a8f0a3e742b0c9cf6e740d5fdc96 CustodianAddressAdded {\"custodian\":\"0xccdaf374e894e6b20035b42e203c8a960799d7b8\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99500560 tx0xc0a061be504a90e5c5c3850a15a2f9417097a8f0a3e742b0c9cf6e740d5fdc96 BenefactorAdded {\"benefactor\":\"0xda5506c8578652205a28bdf3739c0dd4809f2c8e\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99500560 tx0xc0a061be504a90e5c5c3850a15a2f9417097a8f0a3e742b0c9cf6e740d5fdc96 BenefactorAdded {\"benefactor\":\"0xccdaf374e894e6b20035b42e203c8a960799d7b8\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99682698 tx0x547b969ba1d096a096ca8281c391b1f5ec0ae153807c0f2ce5ff17a3b052e70d RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99682698 tx0x547b969ba1d096a096ca8281c391b1f5ec0ae153807c0f2ce5ff17a3b052e70d RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99682698 tx0x547b969ba1d096a096ca8281c391b1f5ec0ae153807c0f2ce5ff17a3b052e70d RoleGranted {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99682698 tx0x547b969ba1d096a096ca8281c391b1f5ec0ae153807c0f2ce5ff17a3b052e70d RoleGranted {\"role\":\"0x3c63e605be3290ab6b04cfc46c6e1516e626d43236b034f09d7ede1d017beb0c\",\"account\":\"0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99723258 tx0x0423eaed245533ae8a8701d728bf6697920762abe247323f52d66b2f0e324eda RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99723258 tx0x0423eaed245533ae8a8701d728bf6697920762abe247323f52d66b2f0e324eda RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x6e705a2e978a30dc92df69b428a333f6b82c0c0e block99723258 tx0x0423eaed245533ae8a8701d728bf6697920762abe247323f52d66b2f0e324eda RoleGranted {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101065872 tx0x7ccec4e75a6a2d8af5f9c3af1195a66b0558835305950337739f1d05aab206e5 AdminTransferred {\"oldAdmin\":\"0x0000000000000000000000000000000000000000\",\"newAdmin\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101065872 tx0x7ccec4e75a6a2d8af5f9c3af1195a66b0558835305950337739f1d05aab206e5 RoleGranted {\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x0c5401dff49665829ba0151a62b7ae3321f50b36\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101065872 tx0x7ccec4e75a6a2d8af5f9c3af1195a66b0558835305950337739f1d05aab206e5 XGLDSet {\"xgld\":\"0xe60106a5cab7e7c64830919d36ab20caaf50ac91\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 RoleGranted {\"role\":\"0x3c63e605be3290ab6b04cfc46c6e1516e626d43236b034f09d7ede1d017beb0c\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 RoleGranted {\"role\":\"0x65d7a28e3265b37a6474929f336521b332c1681b933f6cb9f3376673440d862a\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 RoleGranted {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 CustodianAddressAdded {\"custodian\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 CustodianAddressAdded {\"custodian\":\"0x6e26a246a9df8bba231b148974509615d89fd2e3\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 BenefactorAdded {\"benefactor\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101078296 tx0x43c2ad21d9ebff18f95d8e2a608815d17e6be2cfae7e15f1afb2167f165a222c RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101078296 tx0x43c2ad21d9ebff18f95d8e2a608815d17e6be2cfae7e15f1afb2167f165a222c RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101078296 tx0x43c2ad21d9ebff18f95d8e2a608815d17e6be2cfae7e15f1afb2167f165a222c RoleGranted {\"role\":\"0x3c63e605be3290ab6b04cfc46c6e1516e626d43236b034f09d7ede1d017beb0c\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101640391 tx0x85ff2e4f138b7f28fe34b185ce927d3430ef25fd34bb88562297f6ff5c0c36ae BenefactorAdded {\"benefactor\":\"0xda5506c8578652205a28bdf3739c0dd4809f2c8e\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101640391 tx0x85ff2e4f138b7f28fe34b185ce927d3430ef25fd34bb88562297f6ff5c0c36ae BenefactorAdded {\"benefactor\":\"0xccdaf374e894e6b20035b42e203c8a960799d7b8\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block101646666 tx0x6b60bc31d247622e53307ce69f3e8eba1dc8d98248bed7c6262c66be2b647c5a BenefactorAdded {\"benefactor\":\"0x01444f55dd8d6b5ac61e0676b7c9476e52f069c6\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104669150 tx0xa35ebf4009843401f2757f5870316b9f9086e0389cc294ea0f11bd1a81085357 RoleRevoked {\"role\":\"0x3c63e605be3290ab6b04cfc46c6e1516e626d43236b034f09d7ede1d017beb0c\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 RoleGranted {\"role\":\"0x65d7a28e3265b37a6474929f336521b332c1681b933f6cb9f3376673440d862a\",\"account\":\"0xd35bc3127fad1252c195e7d9003cdb77b3bfa5f6\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 RoleGranted {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0xcd7b228608996220f4dc08b44137772b29fb1362\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 RoleRevoked {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 RoleRevoked {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 RoleRevoked {\"role\":\"0x85e8f2d6819d6b24108062d87ea08f54651bcb8960d98062d3faf96e7873b8b9\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 AdminTransferRequested {\"oldAdmin\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"newAdmin\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 AdminTransferred {\"oldAdmin\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"newAdmin\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 RoleRevoked {\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"account\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"sender\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block105692031 tx0x6b12968c6ec222064f8bd72f56403f26c6ad42220a6669d7ab747e1f8a1a7be8 RoleGranted {\"role\":\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"account\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\",\"sender\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 RoleGranted {\"role\":\"0x6729ee6aa3abef1c4e902ed791ac176b7c62f406ada31a9b2ee10fb73d55126a\",\"account\":\"0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\",\"sender\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 RoleGranted {\"role\":\"0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6\",\"account\":\"0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\",\"sender\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block106667989 tx0x0cf0321401689cbcc3dc39a3b4bc188833436c00883323e54bc9ca83f2668f24 BenefactorAdded {\"benefactor\":\"0x0a4db0575ce1518ba1d008cf7cc08aeb05f57b0e\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block107219690 tx0x29b5aa27834a65a64c17da0be56c59e3fcd46075eb58063d5103a0466fe97a47 CustodianAddressAdded {\"custodian\":\"0x50df83845b2a06805be1f88919e0a455563d0260\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block107219690 tx0x29b5aa27834a65a64c17da0be56c59e3fcd46075eb58063d5103a0466fe97a47 CustodianAddressAdded {\"custodian\":\"0xd35bc3127fad1252c195e7d9003cdb77b3bfa5f6\"}; 0x2a9e3ea72575e05337a7703c8fad65a82a5b5865 block109528907 tx0x3ee6749de54d6444ecdea349899b0e8b5526cb6e3cd32cbfe8fce327f28d9ad0 CustodianAddressRemoved {\"custodian\":\"0x50df83845b2a06805be1f88919e0a455563d0260\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99201716 tx0x566485655aa376b658b3a4e0dc680522fcbc579896ee583058c43cb3066446c0 OwnershipTransferred {\"previousOwner\":\"0x0000000000000000000000000000000000000000\",\"newOwner\":\"0x939657ed1e743bb825528563a3a102ed254f150f\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa MinterAdded {\"minter\":\"0x6e705a2e978a30dc92df69b428a333f6b82c0c0e\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99206318 tx0x58feccf201f72b96533a429b733c55fb2eca8e678a8d776b48f9612d174798fa BurnerAdded {\"burner\":\"0x82a7cc65dc43a9cd5b105581b954ef082595c361\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99306017 tx0x510ce9044dd3737e1627f71bae691331b066cc40aec6501b3b17749dcf453f79 PeerSet {\"eid\":\"30184\",\"peer\":\"0x000000000000000000000000ea953ea6634d55dac6697c436b1e81a679db5882\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99311573 tx0xe03b0de712079463541c548eb904585d44ae29f806b2103ab1f6b2fa772744d2 PeerSet {\"eid\":\"30181\",\"peer\":\"0x000000000000000000000000385c279445581a186a4182a5503094ebb652ec71\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block99316430 tx0x8f2cd7e02ebd0ab4412863a001d527d723a8779219aad0df9cc06ca779a6277f EnforcedOptionSet {\"rawData\":\"0x00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000000075e800000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001600030100110100000000000000000000000000030d400000000000000000000000000000000000000000000000000000000000000000000000000000000075e500000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001600030100110100000000000000000000000000030d4000000000000000000000\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 MinterAdded {\"minter\":\"0x2a9e3ea72575e05337a7703c8fad65a82a5b5865\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block101072947 tx0xbc8e01b428be680ff07cdc4d21b3b7939bfe254dad06c5003fee5b8d5abd7399 BurnerAdded {\"burner\":\"0x2ac5abd45fea3d72afc1c68500ba4a677153003c\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block101640180 tx0x67448456e255befa1b6b88f9b844f07a13c55a6ed3cacced3e47639881685c6b PeerSet {\"eid\":\"30101\",\"peer\":\"0x00000000000000000000000077a31a47e8a1dce18cb1772ae1c2157fa080cfde\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block101640180 tx0x67448456e255befa1b6b88f9b844f07a13c55a6ed3cacced3e47639881685c6b EnforcedOptionSet {\"rawData\":\"0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000759500000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000001600030100110100000000000000000000000000030d4000000000000000000000\"}; 0xe60106a5cab7e7c64830919d36ab20caaf50ac91 block104719151 tx0x6490a6dda80e49a84c4a5f6ddd4cd8224bcf5c15b244aac631ca632a9ec8d017 OwnershipTransferred {\"previousOwner\":\"0x939657ed1e743bb825528563a3a102ed254f150f\",\"newOwner\":\"0x99997b18733ff4a9d8e0b9c7d9dec59625f87228\"}"
+      }
+    },
+    {
+      "_order": 41,
+      "id": "surface:7a9133371ff8df5c520f2044",
+      "value": {
+        "kind": "governance",
+        "url": "https://bscscan.com/address/0x99997b18733ff4a9d8e0b9c7d9dec59625f87228#events",
+        "finding": "Full exact timelock schedule/execute census described in explorer-events; no separate public voting module established. All9 execution records correspond to prior schedules and elapsed at least48h."
+      }
+    },
+    {
+      "_order": 42,
+      "id": "surface:210bd699ce10e7d74adcd4d5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1295 independent tracker records searched Unitas/XGLD and3 exact controller addresses;0matching rows. This supplements, does not replace full pinned exact deployment event review."
+      }
+    },
+    {
+      "_order": 218,
+      "id": "surface:a5a7e80bf1532d1bdf70ce5a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "finding": "Searched issuer XGLD mechanism, documentation index/bridge guide and indexed unitas.so and UnitasFi asset/bridge incident, hack, exploit and pause terms. No exact Ethereum XGLD bridge incident announcement found. Current two-chain product table is an explicitly bounded surface, not an Ethereum retirement announcement."
+      }
+    },
+    {
+      "_order": 219,
+      "id": "surface:5ed2d81f69d05d5f15e637bd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Provider report of April 18 rsETH Kelp exploit explicitly states no other OApps, channels or transactions were compromised. This named rail incident is not assigned to xGLD, and no blanket future/lifetime exoneration is inferred."
+      }
+    },
+    {
+      "_order": 220,
+      "id": "surface:c24ed3884b0ae2dd04dac5af",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x77a31a47e8a1dce18cb1772ae1c2157fa080cfde/logs",
+        "finding": "Exact verified XGLDToken/Unitas Gold explorer response shows six decoded OwnershipTransferred/EnforcedOptionSet/PeerSet events, creation at 25219689; next_page_params=null. Exact inherited ABI inventory exposes no pause/unpause/paused, freeze/frozen, blacklist, emergency-stop or named rate-limit getter/method/event. No nonexistent paused() getter is called or inferred false. This does not certify LayerZero endpoint/delegate-wide availability, current peers/DVNs or complete lifetime absence. Current issuer supported-chain table lists BSC/Base only; omission of Ethereum is not primary evidence of an active suspension. Exact packet Ethereum deployment is independently verified as Unitas Gold/XGLD and bound by its frozen control identity."
+      }
+    },
+    {
+      "_order": 952,
+      "id": "surface:4ddd82cbd77c2661ad726e90",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "finding": "Searched issuer XGLD mechanism, documentation index/bridge guide and indexed unitas.so and UnitasFi asset/bridge incident, hack, exploit and pause terms. No exact XGLD bridge incident announcement was identified in this retained issuer-surface review; this is not chain-specific proof of incident absence. Current two-chain product table is an explicitly bounded surface, not an Ethereum retirement announcement."
+      }
+    },
+    {
+      "_order": 953,
+      "id": "surface:133fb7bdaf3224792e63622b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mantlescan.xyz/address/0x385c279445581a186a4182a5503094ebb652ec71#events",
+        "finding": "Mantlescan exact address/events tab displayed a no-matching-entries/Loading shell; that shell is not absence evidence. Wave F substitute: exact contract pinned eth_getLogs over blocks 101736000-101786000 inclusive (50001 blocks), 2026-10-10T03:18:32Z through 2026-10-11T07:05:12Z, returned no logs matching all verified ABI owner/minter/burner/peer/enforced-options/msg-inspector/precrime control-change topics. Empty result is bounded search evidence, not lifetime proof. Pin hash 0x377e217509c3a98492d7046ded98ad8773d473773eb9e61d40ed587ad992b799; exact success creation receipt block95532694 at2026-05-19T13:01:40Z is retrieved. Exact Mantle verified XGLDToken ABI exposes no pause/freeze/emergency-stop/rate-limit state, so no nonexistent getter or shared endpoint liveness is asserted."
+      }
+    },
+    {
+      "_order": 954,
+      "id": "surface:28a99b33eb10068e909de1ea",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xea953ea6634d55dac6697c436b1e81a679db5882/logs",
+        "finding": "Recovered exact XGLD Base explorer API: displayed first 50 decoded OFTSent/OFTReceived, Transfer and Approval events, newest OFTSent block 51244744 at 2026-09-13T05:53:55Z. Pagination remains (next block 48560288); no adverse event identified in this bounded displayed page, not a lifetime census or proof of inactivity. Exact verified XGLDToken inherited ABI exposes no paused/frozen/emergency-stop/named rate-limit state, so no nonexistent getter or shared EndpointV2 liveness is inferred. Recovered successful exact creation receipt at block 46203166, 2026-05-19T13:01:19Z."
+      }
+    },
+    {
+      "_order": 1643,
+      "id": "surface:b99e0e73fb3da5003a2a94eb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.unitas.so/overview/xgld.md",
+        "finding": "Issuer XGLD mechanism page names BNB Chain native minting/redemption and the exact BSC token 0xe60106a5cAb7e7C64830919d36Ab20CaAf50Ac91; the Base-to-BSC Stargate bridge guide (https://docs.unitas.so/guides/how-to-bridge-xgld.md) documents the reviewed rail. Bounded indexed issuer/XGLD/BNB/bridge incident/hack/exploit/pause search surfaced product documentation only; no exact-control adverse announcement located and no reserve-solvency or lifetime-clean assurance inferred."
+      }
+    },
+    {
+      "_order": 1644,
+      "id": "surface:2695585b42bd454c4044798a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized 1299-row current DefiLlama hacks response searched for Unitas, XGLD, bnUSD, Balanced, cNGN, Compliant Naira, Bantu and USDXL; exact issuer/asset matches 0. Generic chain/rail hits are not assigned to any reviewed deployment."
+      }
+    },
+    {
+      "_order": 1645,
+      "id": "surface:d89c5e805e41b82aa46755a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved bounded Rekt homepage plus indexed site:rekt.news query for Unitas/XGLD with bridge/hack/exploit/pause terms: no exact article. BNB Bridge/Ronin/Socket generic hits are not this scope; not a lifetime archive census."
+      }
+    },
+    {
+      "_order": 1646,
+      "id": "surface:e510b93e108049094fd6a23d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Scoped provider postmortem (May 20 2026) states the April 18 2026 rsETH KelpDAO exploit compromised no other OApps, channels or transactions. xGLD BSC native minting is not an OApp channel; this narrows a rail-level lead without any blanket exoneration."
+      }
+    },
+    {
+      "_order": 1647,
+      "id": "surface:f03687fc217f5afbfcfd4f42",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Wave F(3)+H(6) exact BSC substitute. Successful pinned creation receipt 0x566485655aa376b658b3a4e0dc680522fcbc579896ee583058c43cb3066446c0: status 0x1, contractAddress 0xe60106a5cab7e7c64830919d36ab20caaf50ac91, block 99201716, hash 0x5772332f7b2d1ede0b2f21b6e4f66dc08d63b88f88c315cbbbfe610a3abc4216, block time 2026-05-19T13:01:02.000Z (observed 2026-10-11T10:31:28.279Z). Exact verified XGLDToken ABI exposes owner/minter/burner/peer/enforced-options/msg-inspector/precrime controls and NO pause/freeze/emergency-stop/rate-limit getter. Pinned eth_getLogs at block 127004450/hash 0x6c87ee2f8e55083b33dc37054de9039e277ad530541fcff1ea155c3e5c78158c/time 2026-10-11T10:33:50.000Z over blocks 126954450-127004450 inclusive (50001 blocks) filtered to those verified-ABI control-change topics: every chunk succeeded and returned zero matching logs; state empty/empty-result-not-proof-of-absence retained verbatim, this is bounded recent search evidence, not lifetime event absence. No nonexistent paused=false and no provider-transport health claim. BscScan pages remain HTTP403; LayerZero Scan H(4) was not used."
+      }
+    }
+  ]
+}

@@ -1,0 +1,943 @@
+{
+  "entries": [
+    {
+      "_order": 312,
+      "id": "uw-nwisdom-nest-f922e4f5f2f8681f",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ed6e93f487e18ca61e54071b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R39)",
+      "sourcesRefs": [
+        "source:feebf016cd703294a608a9b0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:7359d5442a65bcbbcd6cad59",
+        "surface:9ccff60a98053caeec175771",
+        "surface:4d0729f5d6cb16939451a1f8",
+        "surface:2b38ca95c63b77f3c10b5def",
+        "surface:d470f3a876629897afe56faa",
+        "surface:f5e5846109248257325d14b4"
+      ],
+      "rationale": "Exact datum: maximum maturity days of the WisdomTree CRDYX fund-share exposure, not the underlying private loans. Wave 2 recovered the governing prospectus through the institutional issuer directory and public S3 document, resolving wave 1’s failed prospectus access. Its investment strategy, share recordkeeping and dealing provisions publish no share-level maturity maximum; index vehicles are expressly perpetual. Neither a finite numeric maximum nor underlying loan maturity/WAM can be substituted."
+    },
+    {
+      "_order": 329,
+      "id": "rs-020-nwisdom-nest-exit-settlement-20261029",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:nwisdom-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS020 research sprint 2026-10-29 (RS-020)",
+      "sourcesRefs": [
+        "source:e763d9cd41a2792948ead486",
+        "source:9d845201c50ce2ad7b6e031b",
+        "source:7a0004820a0502a564e74556"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:d470f3a876629897afe56faa",
+        "surface:ef86a8b71eec6c170576a7f8",
+        "surface:5c5b12bc39f4791759c6c466",
+        "surface:f5e5846109248257325d14b4",
+        "surface:1a35568b8eb10b899ba0ddb6"
+      ],
+      "rationale": "The exact same-notional settlement bound for the nWISDOM queue-redemption route remains unpublished. Nest documents queued redemption as an ordered process whose timing depends on the vault strategy, the underlying-asset liquidity profile and request size, calls expected settlement dates estimates subject to available liquidity, and directs users to a per-vault Liquidity Schedule endpoint; that endpoint returns HTTP 404 for the nest-wisdom-vault slug and the pending-redemptions endpoint returns an empty list, so no committed or maximum settlement date is published for this vault. The current documentation contains no T+2 to T+5 estimate. Replaces uw-nwisdom-nest-521beb0be2fd5dae, whose quoted excerpt and T+2 to T+5 estimate no longer appear in the current page text."
+    },
+    {
+      "_order": 1230,
+      "id": "campaign-Lane35Nest-V9G-0fc31c0ad49d203b",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:11875db6e60f4e21a2784ab5",
+        "source:6a2f21fc34b48b656de829c9",
+        "source:288608f23e586dfdaebb21c5",
+        "source:6e81e5c596c290875a393fbb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:5208c71f73bece943bff6a7d",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:34203f2581450a61259c4dfa",
+        "surface:dc7c38b4835e72cdf1d6c96d",
+        "surface:dceeac6b0a2276a1e539daac"
+      ],
+      "rationale": "Current accessible public issuer NAV/operations, flow-of-funds, contract lifecycle, audit and exact-vault price-update disclosures explain controlled minting and pending-share accounting but do not disclose a complete recurring exact-scope issuance-ledger reconciliation and cadence. NAV, per-chain supply, portfolio figures and a code-security audit are not equivalent evidence. The advertised public Airtable share was successfully retrieved with identical exact URL checks before and after extraction and states that the share is no longer available; earlier collided browser content was discarded. C is scoped public-disclosure non-availability, not a finding that private reconciliation procedures do not exist. Keep reconciliation unknown, all adverse native powers and historical authority observation dates."
+    },
+    {
+      "_order": 1232,
+      "id": "campaign-Lane35Nest-V9G-3dacab3e196fd326",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:c7ffde56e3e6575afe0913f2",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:ec86b87832627c0af299df03",
+        "source:f9b16e9f56285829fed24dac",
+        "source:e2c85e60f988f72519916089",
+        "source:5d088cdbd01c9df468daa793",
+        "source:6e81e5c596c290875a393fbb",
+        "source:6e81e5c596c290875a393fbb:2",
+        "source:6e81e5c596c290875a393fbb:3",
+        "source:6e81e5c596c290875a393fbb:4",
+        "source:6e81e5c596c290875a393fbb:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:02083f5f12d8b5037e0a5b40",
+        "surface:cafcf5dae83b6a4f0168148a",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:9686623abfee22c5e6e963c8"
+      ],
+      "rationale": "The exact nWISDOM API identifies the Plume token 0x9f7c9b376db048720671b93d5258f75c66653225 as nUSDR in liquidAssets. Verified constructor metadata identifies Nest USD Receivable and a NestShareOFT implementation. Neither the API grouping nor generic authorized share mint/burn code establishes the economic asset class, legal obligor, contractual maturity or final redemption/realization horizon for that receivable. The accessible issuer asset catalog, valuation, liquidity and binding terms do not disclose those exact instrument terms. No stablecoin, cash, immediate liquidity, issuer identity or maturity N/A is inferred from its ticker or API category. The advertised Airtable share was subsequently retrieved with its exact URL stable before and after extraction and states that the private share is no longer available; former/private terms are not inferred. Initial collided browser content was discarded."
+    },
+    {
+      "_order": 1233,
+      "id": "campaign-Lane35Nest-V9G-0e4c04ee61cc4b1e",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:c7ffde56e3e6575afe0913f2",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:ec86b87832627c0af299df03",
+        "source:f9b16e9f56285829fed24dac",
+        "source:e2c85e60f988f72519916089",
+        "source:5d088cdbd01c9df468daa793",
+        "source:6e81e5c596c290875a393fbb",
+        "source:6e81e5c596c290875a393fbb:2",
+        "source:6e81e5c596c290875a393fbb:3",
+        "source:6e81e5c596c290875a393fbb:4",
+        "source:6e81e5c596c290875a393fbb:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:02083f5f12d8b5037e0a5b40",
+        "surface:cafcf5dae83b6a4f0168148a",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:9686623abfee22c5e6e963c8"
+      ],
+      "rationale": "The exact nWISDOM API identifies the Plume token 0x9f7c9b376db048720671b93d5258f75c66653225 as nUSDR in liquidAssets. Verified constructor metadata identifies Nest USD Receivable and a NestShareOFT implementation. Neither the API grouping nor generic authorized share mint/burn code establishes the economic asset class, legal obligor, contractual maturity or final redemption/realization horizon for that receivable. The accessible issuer asset catalog, valuation, liquidity and binding terms do not disclose those exact instrument terms. No stablecoin, cash, immediate liquidity, issuer identity or maturity N/A is inferred from its ticker or API category. The advertised Airtable share was subsequently retrieved with its exact URL stable before and after extraction and states that the private share is no longer available; former/private terms are not inferred. Initial collided browser content was discarded."
+    },
+    {
+      "_order": 1234,
+      "id": "campaign-Lane35Nest-V9G-42a023ed2a7f82c4",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:c7ffde56e3e6575afe0913f2",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:ec86b87832627c0af299df03",
+        "source:f9b16e9f56285829fed24dac",
+        "source:e2c85e60f988f72519916089",
+        "source:5d088cdbd01c9df468daa793",
+        "source:6e81e5c596c290875a393fbb",
+        "source:6e81e5c596c290875a393fbb:2",
+        "source:6e81e5c596c290875a393fbb:3",
+        "source:6e81e5c596c290875a393fbb:4",
+        "source:6e81e5c596c290875a393fbb:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:02083f5f12d8b5037e0a5b40",
+        "surface:cafcf5dae83b6a4f0168148a",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:9686623abfee22c5e6e963c8"
+      ],
+      "rationale": "The exact nWISDOM API identifies the Plume token 0x9f7c9b376db048720671b93d5258f75c66653225 as nUSDR in liquidAssets. Verified constructor metadata identifies Nest USD Receivable and a NestShareOFT implementation. Neither the API grouping nor generic authorized share mint/burn code establishes the economic asset class, legal obligor, contractual maturity or final redemption/realization horizon for that receivable. The accessible issuer asset catalog, valuation, liquidity and binding terms do not disclose those exact instrument terms. No stablecoin, cash, immediate liquidity, issuer identity or maturity N/A is inferred from its ticker or API category. The advertised Airtable share was subsequently retrieved with its exact URL stable before and after extraction and states that the private share is no longer available; former/private terms are not inferred. Initial collided browser content was discarded."
+    },
+    {
+      "_order": 1235,
+      "id": "campaign-Lane35Nest-V9G-000fb063ffe59699",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:c7ffde56e3e6575afe0913f2",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:ec86b87832627c0af299df03",
+        "source:f9b16e9f56285829fed24dac",
+        "source:e2c85e60f988f72519916089",
+        "source:5d088cdbd01c9df468daa793",
+        "source:6e81e5c596c290875a393fbb",
+        "source:6e81e5c596c290875a393fbb:2",
+        "source:6e81e5c596c290875a393fbb:3",
+        "source:6e81e5c596c290875a393fbb:4",
+        "source:6e81e5c596c290875a393fbb:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:02083f5f12d8b5037e0a5b40",
+        "surface:cafcf5dae83b6a4f0168148a",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:9686623abfee22c5e6e963c8"
+      ],
+      "rationale": "The exact nWISDOM API identifies the Plume token 0x9f7c9b376db048720671b93d5258f75c66653225 as nUSDR in liquidAssets. Verified constructor metadata identifies Nest USD Receivable and a NestShareOFT implementation. Neither the API grouping nor generic authorized share mint/burn code establishes the economic asset class, legal obligor, contractual maturity or final redemption/realization horizon for that receivable. The accessible issuer asset catalog, valuation, liquidity and binding terms do not disclose those exact instrument terms. No stablecoin, cash, immediate liquidity, issuer identity or maturity N/A is inferred from its ticker or API category. The advertised Airtable share was subsequently retrieved with its exact URL stable before and after extraction and states that the private share is no longer available; former/private terms are not inferred. Initial collided browser content was discarded."
+    },
+    {
+      "_order": 1236,
+      "id": "campaign-Lane35Nest-V9G-ae9c3a3ce4f78319",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:c7ffde56e3e6575afe0913f2",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:ec86b87832627c0af299df03",
+        "source:f9b16e9f56285829fed24dac",
+        "source:e2c85e60f988f72519916089",
+        "source:5d088cdbd01c9df468daa793",
+        "source:6e81e5c596c290875a393fbb",
+        "source:6e81e5c596c290875a393fbb:2",
+        "source:6e81e5c596c290875a393fbb:3",
+        "source:6e81e5c596c290875a393fbb:4",
+        "source:6e81e5c596c290875a393fbb:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:02083f5f12d8b5037e0a5b40",
+        "surface:cafcf5dae83b6a4f0168148a",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:757380569b36bf32a58f24fa",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:9686623abfee22c5e6e963c8"
+      ],
+      "rationale": "The exact nWISDOM API identifies the Plume token 0x9f7c9b376db048720671b93d5258f75c66653225 as nUSDR in liquidAssets. Verified constructor metadata identifies Nest USD Receivable and a NestShareOFT implementation. Neither the API grouping nor generic authorized share mint/burn code establishes the economic asset class, legal obligor, contractual maturity or final redemption/realization horizon for that receivable. The accessible issuer asset catalog, valuation, liquidity and binding terms do not disclose those exact instrument terms. No stablecoin, cash, immediate liquidity, issuer identity or maturity N/A is inferred from its ticker or API category. The advertised Airtable share was subsequently retrieved with its exact URL stable before and after extraction and states that the private share is no longer available; former/private terms are not inferred. Initial collided browser content was discarded."
+    },
+    {
+      "_order": 1237,
+      "id": "campaign-Lane35Nest-V9G-9df16704b524369b",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6150a92db83c559f97dd2333",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:30Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane35Nest)",
+      "sourcesRefs": [
+        "source:8d3cc88937f9df789fe886e1",
+        "source:44dcedf3cb113d0affcb6ee1",
+        "source:1484e6b1e44aa133054af15f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:d470f3a876629897afe56faa",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:757380569b36bf32a58f24fa"
+      ],
+      "rationale": "nTBILL is the exact Nest Treasury vault holding identified in nWISDOM. Current directory states Redemption estimate Up to 4 days, while the public liquidity policy permits additional time for larger or liquidity-constrained withdrawals and operations settle as liquidity becomes available. These estimates do not establish the exact reserve exposure final realization horizon or unconditional stressed settlement maximum. Do not promote an estimate to seven-days liquidity, a binding guarantee or same-notional Exit capacity."
+    },
+    {
+      "_order": 1893,
+      "id": "rs2-028-nwisdom-nav-residual-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:78dd892cfbc4e83abfaf5968",
+        "source:f56d168aeb1e9f0e02a64462",
+        "source:ddcdbac789a8d5a8efbec34a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:ec404ddccb2b83d3758137b3",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:e206f931ffd126137de8a202",
+        "surface:0d5be7a2036b8594c754da55"
+      ],
+      "rationale": "The 1% 'Nest NAV reconciliation residual' is a derived difference between vault NAV and the enumerated positions, not an issuer-published line item. The exact positions API enumerates only liquidAssets and yieldAssets (USDC, USDT, USDT0, nUSDR, pUSD, xCRDYX, nTBILL) plus per-chain share supply; Nest's valuation page defines NAV inputs and onchain price-update bounds but publishes no NAV-to-position reconciliation statement, no residual identification, and no asset class, obligor, legal claim or realization horizon for any unreconciled difference. The slice's exposure, obligor, liquidity and maturity datums therefore remain undisclosed."
+    },
+    {
+      "_order": 1894,
+      "id": "rs2-028-nwisdom-bridge-routes-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:747762a971741c9d4143cf37",
+        "source:2f6d00c62c63b7974ed3a8c2",
+        "source:78dd892cfbc4e83abfaf5968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:e206f931ffd126137de8a202",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:0d5be7a2036b8594c754da55",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:a9bdef9ca24f871c262e52e1"
+      ],
+      "rationale": "Nest publishes LayerZero OFT burn/mint architecture and a hub-and-spoke accountant model for cross-chain shares, but no route table: no peer mapping, per-lane rate limit, DVN/executor configuration, OFT owner or administrator, or recovery path is published, and the current smart-contract page renders only Arc-entrypoint deployments, so the earlier per-chain OFT store and composer addresses are no longer published there. The complete bridge-route inventory required by this datum is therefore not disclosed."
+    },
+    {
+      "_order": 1895,
+      "id": "rs2-028-nwisdom-solana-control-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nwisdom-nest:221886a71e4c8418abd3",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nwisdom-nest:221886a71e4c8418abd3"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:747762a971741c9d4143cf37",
+        "source:2f6d00c62c63b7974ed3a8c2",
+        "source:78dd892cfbc4e83abfaf5968",
+        "source:ddcdbac789a8d5a8efbec34a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:e206f931ffd126137de8a202",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:9187cf42b1a6d8e6fec15264"
+      ],
+      "rationale": "The Solana nWISDOM deployment solana:77DTSzxisdQWshFYHP9M2JBDuHNojLAVoC7GBNC2yadT is an OFT representation of Plume-issued shares. Nest publishes the OFT architecture and, through its API, per-chain share supply, but publishes no SPL mint/freeze authority policy, no OFTStore administrator, no program upgrade authority, no peer/DVN configuration and no execution scope for this route; the current contract page no longer lists the Solana OFT store or composer. The deployment-scoped control identity is therefore not disclosed by the issuer; the on-chain authority remains the only public source for part of it, and no issuer document establishes the remainder."
+    },
+    {
+      "_order": 1896,
+      "id": "rs2-028-nwisdom-solana-incident-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nwisdom-nest:221886a71e4c8418abd3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:77DTSzxisdQWshFYHP9M2JBDuHNojLAVoC7GBNC2yadT",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:982ac7913fe60a726cfdf983",
+        "source:747762a971741c9d4143cf37",
+        "source:78dd892cfbc4e83abfaf5968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:9187cf42b1a6d8e6fec15264",
+        "surface:e206f931ffd126137de8a202",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:ef4a02556e308b3562d49bdf"
+      ],
+      "rationale": "No deployment-scoped incident disposition is published for the Solana nWISDOM OFT route. Nest's security policy publishes only a private vulnerability-reporting process with optional notice channels (GitHub advisories, release notes, direct communication for critical issues); it publishes no incident register, no route-level incident record and no cross-chain disclosure obligation. The incident-state datum therefore remains undisclosed rather than reviewed-clean."
+    },
+    {
+      "_order": 1897,
+      "id": "rs2-028-nwisdom-bsc-control-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nwisdom-nest:57beae23e73435b5014a",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nwisdom-nest:57beae23e73435b5014a"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:747762a971741c9d4143cf37",
+        "source:2f6d00c62c63b7974ed3a8c2",
+        "source:78dd892cfbc4e83abfaf5968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:e206f931ffd126137de8a202",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:ec404ddccb2b83d3758137b3"
+      ],
+      "rationale": "The BSC nWISDOM deployment bsc:0x29bf22381a5811dec89dc7b46a5ce57ad02c0240 is carried as the LayerZero EVM share-mesh route. Nest publishes the OFT architecture and, through its API, BSC share supply, but publishes no OFT owner or administrator, peer set, DVN/executor configuration, per-lane rate limit, upgrade authority or execution scope for this route, and the current contract page is Arc-scoped. The deployment-scoped control identity required by this datum is therefore not disclosed by the issuer."
+    },
+    {
+      "_order": 1898,
+      "id": "rs2-028-nwisdom-bsc-incident-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nwisdom-nest:57beae23e73435b5014a",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:982ac7913fe60a726cfdf983",
+        "source:747762a971741c9d4143cf37",
+        "source:78dd892cfbc4e83abfaf5968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:9187cf42b1a6d8e6fec15264",
+        "surface:e206f931ffd126137de8a202",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:ef4a02556e308b3562d49bdf"
+      ],
+      "rationale": "No deployment-scoped incident disposition is published for the BSC nWISDOM route. Nest's security policy publishes only a private vulnerability-reporting process with optional notice channels; no incident register, route-level incident record or cross-chain disclosure obligation is published anywhere in the documentation set. The incident-state datum therefore remains undisclosed rather than reviewed-clean."
+    },
+    {
+      "_order": 1899,
+      "id": "rs2-028-nwisdom-deployment-controls-20261030",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:25Z",
+      "reviewer": "SprintRS028 research sprint 2026-10-30 (RS2-028)",
+      "sourcesRefs": [
+        "source:747762a971741c9d4143cf37",
+        "source:2f6d00c62c63b7974ed3a8c2",
+        "source:78dd892cfbc4e83abfaf5968"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:32adec4b35d58f4c56fc4566",
+        "surface:e206f931ffd126137de8a202",
+        "surface:68b4fab7ba3c1de88d54145b",
+        "surface:d3b921cccdefece7c49c1d06",
+        "surface:ef4a02556e308b3562d49bdf",
+        "surface:0d5be7a2036b8594c754da55"
+      ],
+      "rationale": "The whole-asset deployment control envelope remains unresolved at the issuer level. Nest publishes the OFT architecture and, through the API, per-chain share supply, but no per-deployment authority, peer/DVN/limit table, upgrade administration or deployment-scoped incident disposition for any of its Ethereum, Plume, BNB Chain and Solana deployments. The asset-level deployment-control datum is therefore not disclosed."
+    },
+    {
+      "_order": 2041,
+      "id": "xnd-20261106-nwisdom-nest-capacity",
+      "assetId": "nwisdom-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:nwisdom-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:4771c8c921d03969365e15b5",
+        "source:1212e52b0212e047ff1616e0",
+        "source:67be46caf10f45ed1e971bc5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:ef86a8b71eec6c170576a7f8",
+        "surface:eabfc346099acbdfba9af9e9"
+      ],
+      "rationale": "nWISDOM queued redemption is documented, with extendable estimated timing and waiting periods that do not guarantee settlement. The product-specific commitment schedule is explicitly unconfigured. No reviewed surface supplies a quantitative queue payout limit, funded facility size or committed completion SLA; NAV, liquidity-buffer targets and other vaults schedules are not this route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 368,
+      "id": "source:feebf016cd703294a608a9b0",
+      "value": {
+        "url": "https://tsr-db-bucket-1.s3.us-west-2.amazonaws.com/multiple_uploaded/1786984979_5IaeGU7K6R.pdf",
+        "observedAt": "2026-10-03T23:54:40Z",
+        "datumAsOf": "2026-08-14",
+        "location": "CRDYX prospectus pp.98–100; index vehicle eligibility p.99",
+        "excerpt": "be perpetual (i.e., without set maturity or termination dates such as target or term funds)",
+        "assertion": "Governing CRDYX strategy selects perpetual CEF/BDC/REIT vehicles; no contractual maximum maturity for the CRDYX fund-share claim is disclosed. Underlying loan maturities are not the share maturity."
+      }
+    },
+    {
+      "_order": 1331,
+      "id": "source:288608f23e586dfdaebb21c5",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/last-price-update",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "lastPriceUpdates",
+        "excerpt": "\"price\", \"prevPrice\", \"updatedAt\"",
+        "assertion": "The exact vault publishes exchange-rate update records, not a common-clock liability/mint-burn reconciliation statement."
+      }
+    },
+    {
+      "_order": 1334,
+      "id": "source:ec86b87832627c0af299df03",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/positions",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "positions.liquidAssets; exact Plume token and chainId 98866",
+        "excerpt": "\"symbol\": \"nUSDR\", \"tokenAddress\": \"0x9f7c9b376db048720671b93d5258f75c66653225\"",
+        "assertion": "The exact reserve identity is public but liquidAssets classification does not establish economic claim, obligee/obligor or redemption terms."
+      }
+    },
+    {
+      "_order": 1335,
+      "id": "source:f9b16e9f56285829fed24dac",
+      "value": {
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x9f7c9b376db048720671b93d5258f75c66653225",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "decoded_constructor_args and implementations",
+        "excerpt": "\"name\": \"NestShareOFT\"",
+        "assertion": "Verified proxy implementation and decoded initialization identify Nest USD Receivable; generic token source supplies no legal receivable obligor, contractual maturity or realization terms."
+      }
+    },
+    {
+      "_order": 1336,
+      "id": "source:e2c85e60f988f72519916089",
+      "value": {
+        "url": "https://explorer.plume.org/api/v2/smart-contracts/0x7f1eed5d284f6ad1aa21d317f072c1a0b424851b",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "NestShareOFT.enter and exit NatSpec",
+        "excerpt": "If `assetAmount` is zero, no assets are transferred",
+        "assertion": "Generic authorized token issuance/release is not an economic redemption guarantee or contractual asset class."
+      }
+    },
+    {
+      "_order": 1337,
+      "id": "source:5d088cdbd01c9df468daa793",
+      "value": {
+        "url": "https://docs.nest.credit/about/assets",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Notes",
+        "excerpt": "Custodian and redemption-liquidity fields are not currently exposed in the CMS asset schema used by this page.",
+        "assertion": "Public asset directory does not resolve nUSDR instrument-specific liquidity or economic terms."
+      }
+    },
+    {
+      "_order": 1338,
+      "id": "source:6e81e5c596c290875a393fbb:2",
+      "value": {
+        "url": "https://airtable.com/appXyH9re7Q1awigg/shrcPf6VbAJk1SXj9",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Public share availability; URL checked before and after browser extraction",
+        "excerpt": "This private share link is no longer available. The owner may have unshared or deleted it.",
+        "assertion": "The advertised public disclosure surface is unavailable; its prior contents and any private reconciliation processes are not inferred."
+      }
+    },
+    {
+      "_order": 1339,
+      "id": "source:6e81e5c596c290875a393fbb:3",
+      "value": {
+        "url": "https://airtable.com/appXyH9re7Q1awigg/shrcPf6VbAJk1SXj9",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Public share availability; URL checked before and after browser extraction",
+        "excerpt": "This private share link is no longer available. The owner may have unshared or deleted it.",
+        "assertion": "The advertised public disclosure surface is unavailable; its prior contents and any private reconciliation processes are not inferred."
+      }
+    },
+    {
+      "_order": 1340,
+      "id": "source:6e81e5c596c290875a393fbb:4",
+      "value": {
+        "url": "https://airtable.com/appXyH9re7Q1awigg/shrcPf6VbAJk1SXj9",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Public share availability; URL checked before and after browser extraction",
+        "excerpt": "This private share link is no longer available. The owner may have unshared or deleted it.",
+        "assertion": "The advertised public disclosure surface is unavailable; its prior contents and any private reconciliation processes are not inferred."
+      }
+    },
+    {
+      "_order": 1341,
+      "id": "source:6e81e5c596c290875a393fbb:5",
+      "value": {
+        "url": "https://airtable.com/appXyH9re7Q1awigg/shrcPf6VbAJk1SXj9",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Public share availability; URL checked before and after browser extraction",
+        "excerpt": "This private share link is no longer available. The owner may have unshared or deleted it.",
+        "assertion": "The advertised public disclosure surface is unavailable; its prior contents and any private reconciliation processes are not inferred."
+      }
+    },
+    {
+      "_order": 1342,
+      "id": "source:8d3cc88937f9df789fe886e1",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults/",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "nTBILL vault details",
+        "excerpt": "Redemption estimate | Up to 4 days",
+        "assertion": "The statement is explicitly an estimate, not a binding realization maximum."
+      }
+    },
+    {
+      "_order": 1343,
+      "id": "source:44dcedf3cb113d0affcb6ee1",
+      "value": {
+        "url": "https://docs.nest.credit/about/liquidity-and-redemptions",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Queued (Asynchronous) Redemption",
+        "excerpt": "Larger withdrawals, or redemptions submitted when available liquidity is limited, may require additional time as positions are unwound in an orderly manner.",
+        "assertion": "Public policy qualifies settlement by liquidity and request size."
+      }
+    },
+    {
+      "_order": 1344,
+      "id": "source:1484e6b1e44aa133054af15f",
+      "value": {
+        "url": "https://docs.nest.credit/about/vault-operations-and-valuation",
+        "observedAt": "2026-10-09T10:42:30Z",
+        "datumAsOf": null,
+        "location": "Standard Redemption",
+        "excerpt": "the vault processes that request as liquidity becomes available.",
+        "assertion": "No unconditional final realization horizon is promised."
+      }
+    },
+    {
+      "_order": 1830,
+      "id": "source:e763d9cd41a2792948ead486",
+      "value": {
+        "url": "https://docs.nest.credit/about/liquidity-and-redemptions",
+        "observedAt": "2026-10-29T19:09:18Z",
+        "datumAsOf": null,
+        "location": "Liquidity & Redemptions — Queued (Asynchronous) Redemption",
+        "excerpt": "For scheduled redemptions, use the cutoff and expected settlement dates shown for the current cycle. Requests submitted after the cutoff move to the following cycle. Expected settlement dates are estimates, subject to available liquidity.",
+        "assertion": "The issuer publishes a per-cycle cutoff and expected-settlement-date mechanism and states that expected dates are estimates subject to available liquidity; it states no end-to-end maximum or SLA for queued redemption."
+      }
+    },
+    {
+      "_order": 1831,
+      "id": "source:9d845201c50ce2ad7b6e031b",
+      "value": {
+        "url": "https://docs.nest.credit/about/vault-operations-and-valuation",
+        "observedAt": "2026-10-29T19:09:18Z",
+        "datumAsOf": null,
+        "location": "Liquidity and Redemptions — Standard Redemption",
+        "excerpt": "For vaults with longer-duration assets, settlement depends on the underlying asset redemption cycle, available liquid reserves, and the size of the request relative to vault liquidity.",
+        "assertion": "Standard redemption timing is defined only by reference to the underlying asset cycle, available liquidity and request size; no maximum or completion commitment is stated."
+      }
+    },
+    {
+      "_order": 1832,
+      "id": "source:7a0004820a0502a564e74556",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/liquidity-schedule",
+        "observedAt": "2026-10-29T19:09:18Z",
+        "datumAsOf": null,
+        "location": "GET /v1/vaults/nest-wisdom-vault/liquidity-schedule — HTTP response",
+        "excerpt": "HTTP 404 (Not Found)",
+        "assertion": "The issuer's documented per-vault Liquidity Schedule endpoint returns 404 for the nest-wisdom-vault slug, so no committed redemption dates are published for this vault."
+      }
+    },
+    {
+      "_order": 2578,
+      "id": "source:78dd892cfbc4e83abfaf5968",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/positions",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": "2026-10-30",
+        "location": "data.positions.liquidAssets / data.positions.yieldAssets; data.supplyByChain",
+        "excerpt": "\"symbol\":\"nUSDR\" ... \"value\":15707.79; \"slug\":\"wisdomtree-crdyx\" ... \"symbol\":\"xCRDYX\"; supplyByChain keys 1, 56, 5042, 9745, 98866, 9999999",
+        "assertion": "The exact vault API enumerates liquid and yield line items plus per-chain share supply; it publishes no NAV reconciliation line, residual composition, obligor or asset backing for any difference between vault NAV and the enumerated positions."
+      }
+    },
+    {
+      "_order": 2579,
+      "id": "source:f56d168aeb1e9f0e02a64462",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/about/vault-operations-and-valuation",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Vault Operations & Valuation - NAV and Price Updates",
+        "excerpt": "The share price reflects the vault's net asset value, including liquid assets, deployed underlying assets, pending asset movements where applicable, and accrued yield that has been incorporated into vault accounting.",
+        "assertion": "Defines NAV inputs and onchain price-update bounds; publishes no NAV-to-position reconciliation statement, no residual identification and no capital-stack priority or enforceable holder claim."
+      }
+    },
+    {
+      "_order": 2580,
+      "id": "source:ddcdbac789a8d5a8efbec34a",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/about/liquidity-and-redemptions",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Liquidity & Redemptions - queued settlement",
+        "excerpt": "Settlement timelines depend on the vault strategy, the liquidity profile of the underlying assets, and the size of the redemption relative to available reserves.",
+        "assertion": "Queued settlement carries no published hard bound; expected dates are estimates subject to available liquidity."
+      }
+    },
+    {
+      "_order": 2581,
+      "id": "source:747762a971741c9d4143cf37",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/about/cross-chain",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Cross-Chain Architecture; EVM Architecture",
+        "excerpt": "Cross-chain share movement is handled through LayerZero's OFT infrastructure. Nest vault shares move cross-chain through OFT messaging.",
+        "assertion": "Publishes the OFT burn/mint architecture and hub-and-spoke accountant model; publishes no peer mapping, per-lane rate limit, DVN/executor configuration, OFT owner or administrator, or route-level incident record."
+      }
+    },
+    {
+      "_order": 2582,
+      "id": "source:2f6d00c62c63b7974ed3a8c2",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/developers/smart-contracts",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Overview; deployment list rendering",
+        "excerpt": "Vault-specific deployments below are rendered from the current Nest API response. Only vaults with an Arc deposit route and their Arc contracts are shown.",
+        "assertion": "The current contract page is Arc-entrypoint scoped and API-rendered; it publishes no per-chain nWISDOM OFT store, composer, SPL authority or program upgrade administration."
+      }
+    },
+    {
+      "_order": 2583,
+      "id": "source:982ac7913fe60a726cfdf983",
+      "value": {
+        "url": "https://docs.nest.credit/llms.mdx/security-and-compliance/security-policy",
+        "observedAt": "2026-10-30T11:00:00Z",
+        "datumAsOf": null,
+        "location": "Security Policy - What to Expect; Security Updates",
+        "excerpt": "After a vulnerability is confirmed, security updates are released as soon as possible. Notices may be published through: GitHub Security Advisories. Release notes. Direct communication for critical issues.",
+        "assertion": "Publishes a private vulnerability-reporting process with optional notice channels; publishes no incident register, no deployment-scoped incident disposition and no cross-chain incident-disclosure obligation."
+      }
+    },
+    {
+      "_order": 2787,
+      "id": "source:4771c8c921d03969365e15b5",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Vault list and nWISDOM details",
+        "excerpt": "Standard redemptions typically complete in 1-4 days, but can be extended depending on underlying fund liquidity.",
+        "assertion": "The directory lists nWISDOM and expressly qualifies standard settlement timing; balances and indicative timing are not committed queue capacity."
+      }
+    },
+    {
+      "_order": 2788,
+      "id": "source:67be46caf10f45ed1e971bc5",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/liquidity-schedule",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "HTTP 404 JSON error response",
+        "excerpt": "Liquidity schedule is not configured for vault 'nest-wisdom-vault'",
+        "assertion": "The official product-specific endpoint explicitly states that no liquidity schedule is configured; this response does not establish a suspension."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 912,
+      "id": "surface:d3b921cccdefece7c49c1d06",
+      "value": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/positions"
+    },
+    {
+      "_order": 913,
+      "id": "surface:7359d5442a65bcbbcd6cad59",
+      "value": "https://www.wisdomtreeconnect.com/digital-funds/fixed-income/crdyx"
+    },
+    {
+      "_order": 914,
+      "id": "surface:9ccff60a98053caeec175771",
+      "value": "https://www.wisdomtreeconnect.com/prospectus-regulatory-reports"
+    },
+    {
+      "_order": 915,
+      "id": "surface:4d0729f5d6cb16939451a1f8",
+      "value": "https://prospectusconnect.com/digital_funds"
+    },
+    {
+      "_order": 916,
+      "id": "surface:2b38ca95c63b77f3c10b5def",
+      "value": "https://tsr-db-bucket-1.s3.us-west-2.amazonaws.com/multiple_uploaded/1786984979_5IaeGU7K6R.pdf"
+    },
+    {
+      "_order": 2713,
+      "id": "surface:dceeac6b0a2276a1e539daac",
+      "value": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/last-price-update"
+    },
+    {
+      "_order": 2715,
+      "id": "surface:02083f5f12d8b5037e0a5b40",
+      "value": "https://explorer.plume.org/api/v2/smart-contracts/0x9f7c9b376db048720671b93d5258f75c66653225"
+    },
+    {
+      "_order": 2716,
+      "id": "surface:cafcf5dae83b6a4f0168148a",
+      "value": "https://explorer.plume.org/api/v2/smart-contracts/0x7f1eed5d284f6ad1aa21d317f072c1a0b424851b"
+    },
+    {
+      "_order": 2980,
+      "id": "surface:ef86a8b71eec6c170576a7f8",
+      "value": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/liquidity-schedule"
+    },
+    {
+      "_order": 2981,
+      "id": "surface:5c5b12bc39f4791759c6c466",
+      "value": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/pending-redemptions"
+    },
+    {
+      "_order": 2982,
+      "id": "surface:1a35568b8eb10b899ba0ddb6",
+      "value": "https://docs.nest.credit/security-and-compliance/flow-of-funds"
+    },
+    {
+      "_order": 3425,
+      "id": "surface:e206f931ffd126137de8a202",
+      "value": "https://docs.nest.credit/llms.mdx/about/cross-chain"
+    },
+    {
+      "_order": 3428,
+      "id": "surface:a9bdef9ca24f871c262e52e1",
+      "value": "https://docs.nest.credit/llms.mdx/developers/integration-guides/nwisdom"
+    },
+    {
+      "_order": 3429,
+      "id": "surface:9187cf42b1a6d8e6fec15264",
+      "value": "https://docs.nest.credit/llms.mdx/security-and-compliance/security-policy"
+    },
+    {
+      "_order": 3532,
+      "id": "surface:eabfc346099acbdfba9af9e9",
+      "value": "https://docs.nest.credit/developers/integration-guides/nwisdom"
+    }
+  ]
+}

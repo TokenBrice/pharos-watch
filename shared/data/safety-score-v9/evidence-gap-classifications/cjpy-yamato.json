@@ -1,0 +1,104 @@
+{
+  "entries": [
+    {
+      "_order": 760,
+      "id": "uw-cjpy-yamato-ee61da693d3895b8",
+      "assetId": "cjpy-yamato",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c7238f59cea65961d26ca8ac",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:50:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R29)",
+      "sourcesRefs": [
+        "source:f44774f3e5c6dfac137cb532",
+        "source:a1cd1de7e48304f373d29604"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:053c68090237a39be75e3ef6",
+        "surface:9b8f489ee0876b898716af27",
+        "surface:7bbfcba5ea012f5c220e0964",
+        "surface:33d83b889a48e7c552c5301f",
+        "surface:e6e2f8104a56ff363fe35c52",
+        "surface:04221b0723a55773e0d073d6",
+        "surface:b3cb0fbfb1d5533e959e869d",
+        "surface:bfed8d8d98a1a25153f9405a"
+      ],
+      "rationale": "The maximum realization horizon for the whole ETH reserve slice is not published. Complete English/Japanese docs, withdrawal/redemption rules, disclaimer and verified redeemer disclose health/debt restrictions and count-limited execution, but no contractual whole-book time bound. Eligibility measurements would establish a conditional currently-liquid fraction, not this absent whole-slice maximum. Freely transferable ETH and transaction speed do not support immediate."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 824,
+      "id": "source:f44774f3e5c6dfac137cb532",
+      "value": {
+        "url": "https://docs.yamato.fi/en/features/redemption-by-user-or-protocol.md",
+        "observedAt": "2026-10-03T23:50:07Z",
+        "datumAsOf": null,
+        "location": "Redemption eligibility",
+        "excerpt": "Only Pledges with health rate of less than 130% are eligible for redemption.",
+        "assertion": "Collateral realization is eligibility-gated; no maximum whole-ETH-slice realization time is specified."
+      }
+    },
+    {
+      "_order": 825,
+      "id": "source:a1cd1de7e48304f373d29604",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd869dd57566daf8f160090fc0f3ff362f953a019",
+        "observedAt": "2026-10-03T23:50:07Z",
+        "datumAsOf": null,
+        "location": "YamatoRedeemerV5 runRedeem, prior pinned verified implementation",
+        "excerpt": "vars._maxCount = IYamatoV4(yamato()).maxRedeemableCount();",
+        "assertion": "Redeemer enumerates bounded eligible pledges; code supplies a transaction count bound, not a time-to-realize the entire collateral book."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2113,
+      "id": "surface:053c68090237a39be75e3ef6",
+      "value": "https://app.yamato.fi/"
+    },
+    {
+      "_order": 2114,
+      "id": "surface:9b8f489ee0876b898716af27",
+      "value": "https://docs.yamato.fi/llms-full.txt"
+    },
+    {
+      "_order": 2115,
+      "id": "surface:7bbfcba5ea012f5c220e0964",
+      "value": "https://docs.yamato.fi/en/features/deposit-and-withdrawal-eth.md"
+    },
+    {
+      "_order": 2116,
+      "id": "surface:33d83b889a48e7c552c5301f",
+      "value": "https://docs.yamato.fi/en/features/redemption-by-user-or-protocol.md"
+    },
+    {
+      "_order": 2117,
+      "id": "surface:e6e2f8104a56ff363fe35c52",
+      "value": "https://docs.yamato.fi/en/readme/disclaimer.md"
+    },
+    {
+      "_order": 2118,
+      "id": "surface:04221b0723a55773e0d073d6",
+      "value": "https://docs.yamato.fi/en/readme/contract-addresses.md"
+    },
+    {
+      "_order": 2119,
+      "id": "surface:b3cb0fbfb1d5533e959e869d",
+      "value": "https://docs.yamato.fi/en/audit.md"
+    },
+    {
+      "_order": 2120,
+      "id": "surface:bfed8d8d98a1a25153f9405a",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd869dd57566daf8f160090fc0f3ff362f953a019"
+    }
+  ]
+}

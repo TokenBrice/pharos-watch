@@ -1,6 +1,6 @@
 # DEX Liquidity — Implementation and Operations Contract
 
-> **Agent navigation** — [Public methodology](../dex-liquidity.md) owns formula/volume interpretation. Routed implementation owners here: Publication and recovery · Direct API Data Sources · Pool Identity · Storage · PKT-5 conditional activation review · Native diagnostics · Discovery Cron · DEX Price Cross-Validation. Registry symbols own pins/rosters; changelogs and git own chronology. Read the needed section rather than this file wholesale.
+> **Agent navigation** — [Public methodology](../dex-liquidity.md) owns formula/volume interpretation. Routed implementation owners here: Publication and recovery · Direct API Data Sources · Pool Identity · Storage · PKT-5 conditional activation review · Native diagnostics · Discovery Cron · DEX Price Cross-Validation. Registry symbols own pins/rosters; changelogs and git own chronology. Read the needed section rather than this file wholesale. Largest sections: [DEX Liquidity Score](#dex-liquidity-score) ~160 KB · [Discovery Cron](#discovery-cron) ~34 KB.
 
 ## Methodology Versioning
 

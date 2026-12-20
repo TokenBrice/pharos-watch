@@ -16,7 +16,7 @@ interface YieldLeaderboardControlsProps {
 }
 
 // Pill primitive shared by every yield filter control. Frost stays out of
-// controls: active reads as the near-black control-ink fill from the design
+// controls: active reads as the near-black active control fill from the design
 // system, at-rest is muted-on-translucent. `aria-pressed` + adjacent
 // label/count text are load-bearing for the controls tests.
 function ChipButton({

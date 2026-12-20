@@ -1,0 +1,196 @@
+{
+  "entries": [
+    {
+      "_order": 794,
+      "id": "uw-fxd-fathom-ad30a9d40bbf4091",
+      "assetId": "fxd-fathom",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:01ba9e9e0b5953570d4e52f0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:1df9678770d88a2db8099d81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:970732412c4c52be029ba5f0",
+        "surface:f712d159f677f110dfd08e27",
+        "surface:ed5f679eeada9b7355828cd6",
+        "surface:f0ee71412a6c99ac03c7babc",
+        "surface:f88a0d3e43068d4e21a5e239",
+        "surface:17d025743a754173429aed01",
+        "surface:ffa304d9b2749acc43c09761"
+      ],
+      "rationale": "No exact full psXDC-collateral slice liquidityHorizon is published. Fathom exposes collateral pools and conditional liquidation; PrimeStaked publishes instant-or-queued withdrawal rules, funding lanes and approximate unbonding, expressly without a settlement date. Neither establishes full scoped FXD collateral realization at a known value."
+    },
+    {
+      "_order": 795,
+      "id": "uw-fxd-fathom-9fd17e515d0559f4",
+      "assetId": "fxd-fathom",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:63ca7f2ed31b0df9b4bedb9b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:3ca5a449c74446213ecace04",
+        "source:6059269dea5362397d4dd479"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a01825892bfd3d0e89de9cc8",
+        "surface:970732412c4c52be029ba5f0",
+        "surface:f712d159f677f110dfd08e27",
+        "surface:2a99b74a68cbe25dc8900a16",
+        "surface:ed5f679eeada9b7355828cd6",
+        "surface:f0ee71412a6c99ac03c7babc",
+        "surface:ffa304d9b2749acc43c09761"
+      ],
+      "rationale": "No exact whole WXDC collateral pool liquidityHorizon is published in Fathom deployment, repayment, risk, liquidation or legal sources. Onchain unwrap/transfer and borrower debt closure are not a bound for final realization of all FXD backing; the protocol explicitly relies on third-party liquidity and disclaims best execution."
+    },
+    {
+      "_order": 796,
+      "id": "uw-fxd-fathom-60af023bdc795070",
+      "assetId": "fxd-fathom",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:90c347f557383f87fc8fa7cf",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R46)",
+      "sourcesRefs": [
+        "source:77028256313f5f00e3d96dbd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f712d159f677f110dfd08e27",
+        "surface:ed5f679eeada9b7355828cd6",
+        "surface:f0ee71412a6c99ac03c7babc",
+        "surface:e725d9d0bb0c5bbd48255ac7",
+        "surface:7c636c56b39056358be3088b",
+        "surface:ffa304d9b2749acc43c09761"
+      ],
+      "rationale": "No exact full CGO collateral slice liquidityHorizon is disclosed. Fathom documents conditional liquidation; Comtech terms describe minimum-size gold conversion, identification, delivery and variable charges without a final-delivery or USD settlement bound. Current measured Fathom CGO holding is far below the physical redemption minimum."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 871,
+      "id": "source:1df9678770d88a2db8099d81",
+      "value": {
+        "url": "https://docs.stakexdc.com/docs/liquid-staking/withdrawals",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": null,
+        "location": "The queue is public — position, not a date",
+        "excerpt": "No settlement date is shown or promised",
+        "assertion": "psXDC queues depend on funding tranches and masternode unbonding; approximately 35 days is not a promised whole-position horizon."
+      }
+    },
+    {
+      "_order": 872,
+      "id": "source:3ca5a449c74446213ecace04",
+      "value": {
+        "url": "https://docs.fathom.fi/terms-of-service.md",
+        "observedAt": "2026-10-03T23:02:11Z",
+        "datumAsOf": "2024-04-09",
+        "location": "8.4 Not Registered with the SEC or Any Other Agency",
+        "excerpt": "we do not (and cannot) guarantee market best pricing or best execution through our Products",
+        "assertion": "Published third-party market execution does not establish the entire WXDC collateral slice realization horizon."
+      }
+    },
+    {
+      "_order": 873,
+      "id": "source:6059269dea5362397d4dd479",
+      "value": {
+        "url": "https://docs.fathom.fi/fxd-stablecoin/risk-management.md",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": null,
+        "location": "Liquidation Risks",
+        "excerpt": "Governance decides on the Close Factor value",
+        "assertion": "Conditional partial liquidations do not promise all-position USD availability."
+      }
+    },
+    {
+      "_order": 874,
+      "id": "source:77028256313f5f00e3d96dbd",
+      "value": {
+        "url": "https://comtechgold.com/assets/pdf/Terms_and_Conditions.pdf",
+        "observedAt": "2026-10-03T23:02:12Z",
+        "datumAsOf": "2022-08-23",
+        "location": "8.1 Redemption of Digital Gold to physical gold",
+        "excerpt": "You may instruct the Digitization Entity to convert Digital Gold to physical gold from the Gold Reserves of a minimum quantity of one kilogram",
+        "assertion": "CGO physical redemption has a 1 kg minimum; no guaranteed final USD liquidation or delivery deadline is specified."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2210,
+      "id": "surface:970732412c4c52be029ba5f0",
+      "value": "https://docs.fathom.fi/llms.txt"
+    },
+    {
+      "_order": 2211,
+      "id": "surface:f712d159f677f110dfd08e27",
+      "value": "https://docs.fathom.fi/fxd-stablecoin/deployments/xdc-network.md"
+    },
+    {
+      "_order": 2212,
+      "id": "surface:ed5f679eeada9b7355828cd6",
+      "value": "https://docs.fathom.fi/fxd-stablecoin/risk-management.md"
+    },
+    {
+      "_order": 2213,
+      "id": "surface:f0ee71412a6c99ac03c7babc",
+      "value": "https://docs.fathom.fi/terms-of-service.md"
+    },
+    {
+      "_order": 2214,
+      "id": "surface:f88a0d3e43068d4e21a5e239",
+      "value": "https://docs.stakexdc.com/docs/liquid-staking/architecture"
+    },
+    {
+      "_order": 2215,
+      "id": "surface:17d025743a754173429aed01",
+      "value": "https://docs.stakexdc.com/docs/liquid-staking/withdrawals"
+    },
+    {
+      "_order": 2216,
+      "id": "surface:ffa304d9b2749acc43c09761",
+      "value": "https://xdcscan.com/block/107486464"
+    },
+    {
+      "_order": 2217,
+      "id": "surface:a01825892bfd3d0e89de9cc8",
+      "value": "https://docs.fathom.fi/introduction.md"
+    },
+    {
+      "_order": 2218,
+      "id": "surface:2a99b74a68cbe25dc8900a16",
+      "value": "https://docs.fathom.fi/fxd-stablecoin/user-guides/repay-and-close-fxd-position.md"
+    },
+    {
+      "_order": 2220,
+      "id": "surface:7c636c56b39056358be3088b",
+      "value": "https://comtechgold.com/assets/pdf/cgo_whitepaper_v1.pdf"
+    }
+  ]
+}

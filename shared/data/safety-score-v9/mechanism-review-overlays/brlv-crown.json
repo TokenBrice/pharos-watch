@@ -1,0 +1,40 @@
+{
+  "overlays": [
+    {
+      "_order": 78,
+      "assetId": "brlv-crown",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "Binding Crown platform terms updated September 18 2026: reserve/SPV/security-agent claim, default triggers, limitations and pro-rata distribution; pp.9-13 and Annex I",
+          "url": "https://dfg4lo8c2lfcn.cloudfront.net/Crown_Termos_Plataforma_PT_db61e1ba28.pdf"
+        },
+        {
+          "label": "Current BRLV September 30 2026 Fact Finance reserve/liability report",
+          "url": "https://dfg4lo8c2lfcn.cloudfront.net/report_brlv_9_2026_b6d73237cb.pdf"
+        },
+        {
+          "label": "Crown BRLV reserve/mechanism whitepaper, March 2026",
+          "url": "https://docs.crown-brlv.com/whitepaper"
+        }
+      ],
+      "notes": "Existing fundClaimAndSeniority adequate, navValuation limited and durationAndLiquidity limited findings are preserved, not independently promoted by this update. Current binding September 18 2026 terms name Krona Two reserve SPV, Banco Genial custody and Vortx independent security agent; Annex I identifies the September 12 2025 fiduciary-assignment agreement. Sections IV-V define insolvency/default/regulatory-intervention triggers, fifteen-business-day redemption-default cure, written holder/KYC and wallet-ownership proof, two-day acknowledgment/ten-day eligibility review, and ordered pro-rata BRL distribution from assigned reserves rather than Crown equity. This structured loss/default procedure plus the named executed service-agreement anchor supports limited lossRecoveryDesign only. Market loss, private-key loss, smart-contract exploits, regulatory blocks and force majeure are excluded. No insurance, externally funded recapitalization, independently demonstrated stressed recovery amounts or stronger whole-component recovery quality is inferred. September 30 report separately reconciles circulating BRLV and itemized reserve values; a normal T+3 business-day redemption target does not establish stressed recovery timing or an unconditional liquidation ceiling.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 138,
+      "reviewId": "i21yzusdb-yzusd-yuzu-2e6b5cb62d7ad5ed3404-20261011",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0x9dcb0d17edde04d27f387c89fecb78654c373858",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:58:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I21YZUSDb)",
+      "windowStartSec": 1763697002,
+      "windowEndSec": 1791698316,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74b0bb7c14a363f15e020e8e",
+        "surface:57a1ebbfb13574150f414421",
+        "surface:e46d7e38d2a2ae78cc3bebc0",
+        "surface:1812984137f33ee484bd9bbf",
+        "surface:d451e27986e3ed17115a8110"
+      ],
+      "sourcesRefs": [
+        "source:086b3ba152d340f288a22644",
+        "source:be88392158139683fd8d56b2",
+        "source:798c541c5032b72586350202",
+        "source:30833033211de2a1ee263ecc",
+        "source:eebb942c87311115efb85ed7",
+        "source:b81cecbd65ba9465f9805a3f",
+        "source:0a1d9800a3ceb49cfa2cb5ad",
+        "source:10c28eff5d8fd27a2d78e0a1",
+        "source:c5b62dd602967e0351d09fc6"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 542,
+      "id": "source:30833033211de2a1ee263ecc",
+      "value": {
+        "label": "Exact explorer events as displayed",
+        "url": "https://monadscan.com/address/0x9dcb0d17edde04d27f387c89fecb78654c373858#events",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Bounded explorer page requested with #events (Base uses logs API)",
+        "excerpt": "Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E."
+      }
+    },
+    {
+      "_order": 543,
+      "id": "source:eebb942c87311115efb85ed7",
+      "value": {
+        "label": "Exact verified legacy OFT implementation",
+        "url": "https://monadscan.com/address/0xD48eA6DF9D3CDB6e3A68fB12fA6C62F66e2D9A38#code",
+        "observedAt": "2026-10-11T05:58:36Z",
+        "location": "Verified implementation ABI",
+        "excerpt": "Exact verified implementation 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38 ABI retrieved and inspected: no pause/paused emergency-state getter exposed, so no fictitious paused() read or bool is authored. Prior sampled zero peers do not establish absence or remove the control."
+      }
+    },
+    {
+      "_order": 544,
+      "id": "source:b81cecbd65ba9465f9805a3f",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://monadscan.com/tx/0xbac0791f3ac84dbff6b425c091e91a4e415824c6dfd2bc0dcd13b86275f46aec",
+        "observedAt": "2026-10-11T02:26:53Z",
+        "location": "Primary creation transaction timestamp; inherited I21YZUSD witness, except Sei re-retrieved in this pass",
+        "excerpt": "monad:0x9dcb0d17edde04d27f387c89fecb78654c373858 first activity 2025-11-21T03:50:02Z."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 291,
+      "id": "surface:d451e27986e3ed17115a8110",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://monadscan.com/address/0x9dcb0d17edde04d27f387c89fecb78654c373858#events",
+        "finding": "Exact monad:0x9dcb0d17edde04d27f387c89fecb78654c373858; first activity 2025-11-21T03:50:02Z. Requested exact deployment explorer #events page; reader displays bounded address/source/transaction view and dynamic Loading event/cross-chain sections. No decoded all-history event inventory was obtained; no claim of absent historical Pause events. Advanced historical filters remain inaccessible and are not required by CAMPAIGN-E. Exact verified implementation 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38 ABI retrieved and inspected: no pause/paused emergency-state getter exposed, so no fictitious paused() read or bool is authored. Prior sampled zero peers do not establish absence or remove the control."
+      }
+    }
+  ]
+}

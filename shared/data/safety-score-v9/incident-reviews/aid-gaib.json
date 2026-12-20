@@ -1,0 +1,376 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 95,
+      "reviewId": "i39aidb-aid-gaib-196047f21e67c368c35a-20261011",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I39AIDb)",
+      "windowStartSec": 1761735497,
+      "windowEndSec": 1791696704,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1aeeb20f836a095e41a88f8b",
+        "surface:d857e1011afd136542011ff2",
+        "surface:2b228538316af841f1209864",
+        "surface:96953a8ebfc168a0fb7616bf",
+        "surface:a58161c00b7f169b7ac02c37"
+      ],
+      "sourcesRefs": [
+        "source:88cb49112567d05ea918a173",
+        "source:5177a387f83f7bc36136d641",
+        "source:2fb36ecf61a43701e77802bb",
+        "source:de3fc1dc01ed7d1ba7bef436",
+        "source:ec4d22fa1af199936ea31a18",
+        "source:a2195b5a26567263d9bdc321",
+        "source:125b1c1a2802ff2faf426633",
+        "source:4f84b490bfa8694c7e74c48d"
+      ]
+    },
+    {
+      "_order": 96,
+      "reviewId": "i39aidb-aid-gaib-6511d08e66a5fd775780-20261011",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:31:44Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I39AIDb)",
+      "windowStartSec": 1761735559,
+      "windowEndSec": 1791696704,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6af1b7f05a9f644eca3b454c",
+        "surface:d857e1011afd136542011ff2",
+        "surface:2b228538316af841f1209864",
+        "surface:96953a8ebfc168a0fb7616bf",
+        "surface:1dd15547c8a612201f23433f"
+      ],
+      "sourcesRefs": [
+        "source:4d5fb358d7f0864401391505",
+        "source:5177a387f83f7bc36136d641",
+        "source:e0dd7e23ce6b31ea3e34431a",
+        "source:5f726d9fc6d0e5320591bfe1",
+        "source:ec4d22fa1af199936ea31a18",
+        "source:a2195b5a26567263d9bdc321",
+        "source:125b1c1a2802ff2faf426633",
+        "source:4f84b490bfa8694c7e74c48d"
+      ]
+    },
+    {
+      "_order": 390,
+      "reviewId": "j34aid-aid-gaib-4dafe406ed92d8c5a0d8-20261011",
+      "assetId": "aid-gaib",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:28:51Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J34AID)",
+      "windowStartSec": 1761735226,
+      "windowEndSec": 1791703731,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f1e782b1fe71ea3fb4b1a730",
+        "surface:d857e1011afd136542011ff2",
+        "surface:2b228538316af841f1209864",
+        "surface:96953a8ebfc168a0fb7616bf",
+        "surface:9d9475c2fca467de90563423"
+      ],
+      "sourcesRefs": [
+        "source:5177a387f83f7bc36136d641",
+        "source:393820a09c3726b9dffd1384",
+        "source:ec4d22fa1af199936ea31a18",
+        "source:a2195b5a26567263d9bdc321",
+        "source:3a874c4fd7304a02390849e5",
+        "source:d1772ba806307d5ecdaca0be",
+        "source:40c91b013d84ebcd9ce8cecd",
+        "source:f20b5d87840117ea477238c7",
+        "source:125b1c1a2802ff2faf426633",
+        "source:4f84b490bfa8694c7e74c48d",
+        "source:498ed9263da4d844cb307933"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 288,
+      "id": "source:88cb49112567d05ea918a173",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:27:43.077Z",
+        "location": "eth_call paused() at exact token proxy; block 513705000, hash 0x19b0259d2e2e00fee0545752986932449582a176431ece5212213579fa940c95, timestamp 2026-10-11T03:30:21.000Z; I39AIDb-arbitrum-paused.json",
+        "excerpt": "paused() returned 0x0000000000000000000000000000000000000000000000000000000000000000 (false)."
+      }
+    },
+    {
+      "_order": 289,
+      "id": "source:5177a387f83f7bc36136d641",
+      "value": {
+        "label": "DefiLlama full hacks database search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:29:35.586Z",
+        "location": "All 1299 serialized rows searched for issuer, asset, LayerZero/Kelp and chain names; retained I39AIDb-tracker-search.json",
+        "excerpt": "No GAIB or Avalon name matches; AID substring in defillamaId is a schema-key collision, with value-only matches CoinsPaid, Paid Network and AIDC, not GAIB."
+      }
+    },
+    {
+      "_order": 290,
+      "id": "source:2fb36ecf61a43701e77802bb",
+      "value": {
+        "label": "Exact rendered bounded explorer events",
+        "url": "https://arbitrum.blockscout.com/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596?tab=logs",
+        "observedAt": "2026-10-11T05:29:18Z",
+        "location": "Rendered first event page; full text retained in research/incident-rails/layerzero--I39AIDb.md",
+        "excerpt": "Rendered exact Logs first page shows ten Transfer/Approval events, October 1–10 UTC; no Paused, Unpaused, EmergencyStop or AddedToDenyList event on this displayed page. Pagination exists; not a lifetime census."
+      }
+    },
+    {
+      "_order": 291,
+      "id": "source:de3fc1dc01ed7d1ba7bef436",
+      "value": {
+        "label": "Exact first-activity explorer creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x395199197416aa951646023865343b3eca17a2cfa7c439ed4e1d8f389afca7d8",
+        "observedAt": "2026-10-11T01:41:44.981Z",
+        "location": "Creation block 394608077; inherited explorer/RPC evidence",
+        "excerpt": "2025-10-29T10:58:17.000Z"
+      }
+    },
+    {
+      "_order": 292,
+      "id": "source:ec4d22fa1af199936ea31a18",
+      "value": {
+        "label": "Issuer announcement archive search",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "observedAt": "2026-10-11T05:29:18Z",
+        "location": "Displayed News collection and AID upgrade / unstaking announcements; AID and bridge chain terms searched",
+        "excerpt": "A collection of 51 posts; AID and sAID: November 21st upgrade; sAID Unstaking Update."
+      }
+    },
+    {
+      "_order": 293,
+      "id": "source:a2195b5a26567263d9bdc321",
+      "value": {
+        "label": "Issuer exact launch and omnichain identity",
+        "url": "https://blog.gaib.ai/the-ai-dollar-is-live/",
+        "observedAt": "2026-10-11T05:31:44Z",
+        "location": "Smart contracts / AID and sAID; published October 31, 2025",
+        "excerpt": "AID: 0x18F52B3fb465118731d9e0d276d4Eb3599D57596. Both AID and sAID use LayerZero’s OFT standard."
+      }
+    },
+    {
+      "_order": 294,
+      "id": "source:125b1c1a2802ff2faf426633",
+      "value": {
+        "label": "Provider primary incident exact application exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T01:42:36Z",
+        "location": "May 20, 2026 KelpDAO report; inherited primary retrieval in layerzero--I39AID.md",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 295,
+      "id": "source:4f84b490bfa8694c7e74c48d",
+      "value": {
+        "label": "Rekt incident index and inherited GAIB indexed search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:42:36Z",
+        "location": "Current article index plus predecessor site:rekt.news GAIB indexed search; inherited layerzero--I39AID.md",
+        "excerpt": "No GAIB article surfaced in the bounded indexed search. This is not an exhaustive incident census; this pass repeat indexed search failed and is not used as absence evidence."
+      }
+    },
+    {
+      "_order": 296,
+      "id": "source:4d5fb358d7f0864401391505",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:28:18.238Z",
+        "location": "eth_call paused() at exact token proxy; block 52453500, hash 0x0af6525f863b2064b28d0229a8c41a5e674ec41972cfdbe3f92cdf41e8d94a23, timestamp 2026-10-11T05:25:47.000Z; I39AIDb-base-recent-paused.json",
+        "excerpt": "paused() returned 0x0000000000000000000000000000000000000000000000000000000000000000 (false)."
+      }
+    },
+    {
+      "_order": 297,
+      "id": "source:e0dd7e23ce6b31ea3e34431a",
+      "value": {
+        "label": "Exact rendered bounded explorer events",
+        "url": "https://basescan.org/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596#events",
+        "observedAt": "2026-10-11T05:29:18Z",
+        "location": "Rendered first event page; full text retained in research/incident-rails/layerzero--I39AIDb.md",
+        "excerpt": "Rendered exact Events iframe displays latest 25 Contract Events, September 16–October 10 UTC, all Transfer/Approval; no Paused, Unpaused or emergency event on this displayed page. Not a lifetime census."
+      }
+    },
+    {
+      "_order": 298,
+      "id": "source:5f726d9fc6d0e5320591bfe1",
+      "value": {
+        "label": "Exact first-activity explorer creation",
+        "url": "https://basescan.org/tx/0xc07d31234a85e3367f691c705122a394d2e9e535e73d2a3df3a38eba426b78dc",
+        "observedAt": "2026-10-11T01:41:34.008Z",
+        "location": "Creation block 37473106; inherited explorer/RPC evidence",
+        "excerpt": "2025-10-29T10:59:19.000Z"
+      }
+    },
+    {
+      "_order": 1988,
+      "id": "source:393820a09c3726b9dffd1384",
+      "value": {
+        "label": "Verified implementation with exact runtime binding",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x2db74834f556e1f19ed397e5f935a983e4c2f38b",
+        "observedAt": "2026-10-11T07:20:00Z",
+        "location": "src/AID.sol and complete verified ABI; pinned BSC/runtime equality, not address-only sibling borrowing",
+        "excerpt": "Verified AID source exposes paused()/pause()/unpause() and bridgeMint/bridgeBurn gated whenNotPaused; deny-list roles, UUPS upgrades and admin bypass remain. Runtime bytes match pinned BSC implementation exactly; only current local emergency-state result is used."
+      }
+    },
+    {
+      "_order": 1989,
+      "id": "source:3a874c4fd7304a02390849e5",
+      "value": {
+        "label": "BSC exact proxy implementation and emergency-state pin",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:14:37.797Z",
+        "location": "Pinned batch at126977716, hash0xb0ed1f4e6a984902cacd8d797e65908647a26ad3f820c90739670ec0cf9300d9, timestamp2026-10-11T07:13:18.000Z; J34AID-bsc-emergency-identity.json",
+        "excerpt": "paused()=false; ERC1967 implementation=0x2db74834f556e1f19ed397e5f935a983e4c2f38b. BSC and verified Arbitrum implementation runtime bytes equal in independent pinned getCode artifacts. No override."
+      }
+    },
+    {
+      "_order": 1990,
+      "id": "source:d1772ba806307d5ecdaca0be",
+      "value": {
+        "label": "Exact BSC address transaction API",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0x18f52b3fb465118731d9e0d276d4eb3599d57596&type=transaction&pageSize=20&page=1&order=desc",
+        "observedAt": "2026-10-11T07:20:00Z",
+        "location": "Returned20 rows; also displayed through BSCTrace; research/J34AID-bsc-explorer-observations.json",
+        "excerpt": "Latest20 of reported1091 transactions (API limited500). Includes approve/transfer, revokeRole, addToDenyList, grantRole and upgradeToAndCall; no pause/unpause call on this bounded page. Ordinary authority maintenance is not automatically an incident. Misleading Dune Safe labels excluded as identity evidence."
+      }
+    },
+    {
+      "_order": 1991,
+      "id": "source:40c91b013d84ebcd9ce8cecd",
+      "value": {
+        "label": "Exact targeted deny-list operation",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getDetail?hash=0xccd8bc2a19b798fd12b3e6f9133588181cbcc87dd54592a126911d91993a54e7",
+        "observedAt": "2026-10-11T07:24:24Z",
+        "location": "BSC block106985338; calldata decoded with runtime-bound verified current ABI",
+        "excerpt": "addToDenyList(address[]) succeeds for exactly one wallet0x64c94cb6aa1ba9257aad00ff5dd5ec836533b0f5. Not global pause or proven AID bridge compromise/unbacked mint/theft/stuck supply. No resolved or freeze-free history claim. ABI exposes addToDenyList/removeFromDenyList but no public wallet deny-list getter; paused() is the exposed global emergency getter."
+      }
+    },
+    {
+      "_order": 1992,
+      "id": "source:f20b5d87840117ea477238c7",
+      "value": {
+        "label": "Exact BSC creation and receipt status",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getDetail?hash=0xfd6694ca7ffec8b99ad5b98be839f1f23505e347d843d25dd0684d5661215300",
+        "observedAt": "2026-10-11T07:20:00Z",
+        "location": "Creation receipt; correlated NodeReal getContractCreation and Sourcify exact deployment",
+        "excerpt": "Success receiptsStatus=1; block 66312470, hash 0xe75daa3c50bc40e6c03ac025d72c6e45072514afce74e44b1dd60de612814da9; timestamp1761735226, 2025-10-29T10:53:46Z."
+      }
+    },
+    {
+      "_order": 1993,
+      "id": "source:498ed9263da4d844cb307933",
+      "value": {
+        "label": "Exact BSC deployment discovery",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x18f52b3fb465118731d9e0d276d4eb3599d57596?fields=deployment",
+        "observedAt": "2026-10-11T07:20:00Z",
+        "location": "Sourcify creationMatch/runtimeMatch exact_match, chain56",
+        "excerpt": "Exact proxy creation transaction0xfd6694ca7ffec8b99ad5b98be839f1f23505e347d843d25dd0684d5661215300; block66312470; same address bound by issuer launch."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 158,
+      "id": "surface:1aeeb20f836a095e41a88f8b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "finding": "Reviewed GAIB's displayed News archive and inherited AID launch/November upgrade announcements for AID, LayerZero bridge and arbitrum route. Indexed issuer bridge/incident/exploit/pause search yielded launch/planned upgrade posts, not an exact-control incident. Launch redemption unavailability and sAID unstaking schedule are distinct holder-exit/product announcements, not a proven AID bridge compromise. No unresolved adverse exact-control announcement found on these bounded surfaces."
+      }
+    },
+    {
+      "_order": 159,
+      "id": "surface:d857e1011afd136542011ff2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-row payload searched for GAIB/AID/Avalon/USDa/LayerZero/Kelp and all packet chain names. No GAIB-named incident; AID substring schema/value collisions are not this issuer. Chain matches identify unrelated protocols, not an exact AID control incident. Kelp rsETH rail incident is expressly isolated by provider primary report: no other OApps, channels or transactions compromised. Rekt current index and predecessor same-day indexed GAIB search yielded no target article; repeat indexed search in this pass failed, not counted as a successful absence search."
+      }
+    },
+    {
+      "_order": 160,
+      "id": "surface:2b228538316af841f1209864",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Known April 18 Kelp rail incident: provider May 20 primary report explicitly excludes all other OApps/channels/transactions. No known AID event is attributed merely from sharing this rail."
+      }
+    },
+    {
+      "_order": 161,
+      "id": "surface:96953a8ebfc168a0fb7616bf",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Inherited predecessor current index retrieval and site:rekt.news GAIB indexed search found no target-specific article; bounded supplementary search only. Fresh repeat search provider failures do not become positive absence claims."
+      }
+    },
+    {
+      "_order": 162,
+      "id": "surface:a58161c00b7f169b7ac02c37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596?tab=logs",
+        "finding": "Rendered exact Logs first page shows ten Transfer/Approval events, October 1–10 UTC; no Paused, Unpaused, EmergencyStop or AddedToDenyList event on this displayed page. Pagination exists; not a lifetime census. Pinned paused() (0x5c975abb) returned false at block 513705000, 2026-10-11T03:30:21.000Z, keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com; no state override. Current source exposes bridgeMint/bridgeBurn gated whenNotPaused. The review binds only bridge-meta:aid-gaib:196047f21e67c368c35a, not sibling chains, adapter authority or reserve/liability reconciliation."
+      }
+    },
+    {
+      "_order": 163,
+      "id": "surface:6af1b7f05a9f644eca3b454c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "finding": "Reviewed GAIB's displayed News archive and inherited AID launch/November upgrade announcements for AID, LayerZero bridge and base route. Indexed issuer bridge/incident/exploit/pause search yielded launch/planned upgrade posts, not an exact-control incident. Launch redemption unavailability and sAID unstaking schedule are distinct holder-exit/product announcements, not a proven AID bridge compromise. No unresolved adverse exact-control announcement found on these bounded surfaces."
+      }
+    },
+    {
+      "_order": 164,
+      "id": "surface:1dd15547c8a612201f23433f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596#events",
+        "finding": "Rendered exact Events iframe displays latest 25 Contract Events, September 16–October 10 UTC, all Transfer/Approval; no Paused, Unpaused or emergency event on this displayed page. Not a lifetime census. Pinned paused() (0x5c975abb) returned false at block 52453500, 2026-10-11T05:25:47.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com; no state override. Current source exposes bridgeMint/bridgeBurn gated whenNotPaused. The review binds only bridge-meta:aid-gaib:6511d08e66a5fd775780, not sibling chains, adapter authority or reserve/liability reconciliation."
+      }
+    },
+    {
+      "_order": 993,
+      "id": "surface:f1e782b1fe71ea3fb4b1a730",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.gaib.ai/tag/news/",
+        "finding": "Reviewed GAIB's displayed News archive and inherited AID launch/November upgrade announcements for AID, LayerZero bridge and BNB Chain/BSC route. Indexed issuer bridge/incident/exploit/pause search yielded launch/planned upgrade posts, not an exact-control incident. Launch redemption unavailability and sAID unstaking schedule are distinct holder-exit/product announcements, not a proven AID bridge compromise. No unresolved adverse exact-control announcement found on these bounded surfaces. Reused same-day predecessor evidence without changing its observation timestamps."
+      }
+    },
+    {
+      "_order": 994,
+      "id": "surface:9d9475c2fca467de90563423",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0x18f52b3fb465118731d9e0d276d4eb3599d57596&type=transaction&pageSize=20&page=1&order=desc",
+        "finding": "Wave F explorer JSON API substitute: exact AID BSC address latest20 transaction records recovered, not a lifetime census. No pause/unpause selector in displayed rows; approvals/transfers and past role/deny-list-addition/upgrade calls are not themselves supply-integrity findings. Exact successful genesis receipt at66312470,2025-10-29T10:53:46Z precedes issuerOctober31 launch. Exact proxy paused()=false at126977716,2026-10-11T07:13:18Z via keyless https://bnb-mainnet.g.alchemy.com/v2/; ERC1967 implementation is pinned and its runtime bytes equal the verified AID implementation. Source exposes this getter and paused-gated bridgeMint/bridgeBurn. This binds only bridge-meta:aid-gaib:4dafe406ed92d8c5a0d8; no adapter-authority, reserve, financial-assurance or lifetime absence certification. Supplemental50000-block logs126927717–126977716 returned empty-result-not-proof-of-absence and are not the basis of this conclusion. One displayed addToDenyList call targets only wallet0x64c94cb6aa1ba9257aad00ff5dd5ec836533b0f5; retained as a targeted restriction, not asserted resolved or as freeze-free history. No retrieved primary source binds it to an AID bridge-control compromise or supply-integrity failure. No public per-wallet deny-list getter is exposed."
+      }
+    }
+  ]
+}

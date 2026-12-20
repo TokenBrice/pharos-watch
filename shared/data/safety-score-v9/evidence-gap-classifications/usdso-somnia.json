@@ -1,0 +1,1757 @@
+{
+  "entries": [
+    {
+      "_order": 632,
+      "id": "uw-usdso-somnia-2caedd8022a9c505",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:763eb6de0ce6bcd22ebbe442",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R35)",
+      "sourcesRefs": [
+        "source:a1bf88915d2b815b3be6aeab",
+        "source:140b5085d5e32118becfa5ce"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:73d66be1a47bcc7a24f22b6a",
+        "surface:8e5dcca8ae18fbfd451d4f68"
+      ],
+      "rationale": "The exact full-slice liquidityHorizon of USDso-held frxUSD is not disclosed. Prior pinned custody equality and current reviewed ERC4626 redemption establish parent-token accounting only. Issuer legal, parent redemption, reserve/technical and exact contract surfaces publish conditional asset availability and whitelist constraints, not an unconditional time-to-realize the entire held position at a known USD value."
+    },
+    {
+      "_order": 647,
+      "id": "uw-usdso-somnia-5e82239f76f9212e",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R74)",
+      "sourcesRefs": [
+        "source:ab21a687ad9f9e249d7d7053",
+        "source:c6b5aa8698758debe4a0a9c9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:4782f9a8983fdafe90c3e6f8",
+        "surface:5cf1382a7e1cc9b0ae3c6f20",
+        "surface:6ddeafa984f42454056202a3"
+      ],
+      "rationale": "Exact Frax Inc/affiliate issuer supervision applicable to USDso remains undisclosed: own terms identify Frax but no granted licence/activity, Frax issuer docs identify delegated compliance and regulated reserve custodians, and OCC/NYDFS name searches found no matching issuer approval. GENIUS-compatible and regulated underlying custodians are not issuer prudential supervision."
+    },
+    {
+      "_order": 819,
+      "id": "uw-usdso-somnia-17aef274b984d406",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2e5f5fd6dbf86144b7e6ba4a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:21:32Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R43)",
+      "sourcesRefs": [
+        "source:0481b9dd4aded3e566c427b4",
+        "source:462da589c308b960d5952d20",
+        "source:50ef2c8b7249623c37790a1f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:a51a4c0dedc982e6d4a360a8",
+        "surface:30904fef4c8775c613d26b00",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:73d66be1a47bcc7a24f22b6a",
+        "surface:8e5dcca8ae18fbfd451d4f68",
+        "surface:8bf5c9a0a74c3ef737bf4ed8"
+      ],
+      "rationale": "No bounded full-slice realization horizon into spendable USD is disclosed for the frxUSD held by USDso BrandedCustodian. Pinned block 430053425 confirms matching frxUSD custody/child supply, redeemFee 0 and isolatedBacking false; verified code burns USDso and transfers frxUSD atomically. Those on-chain facts were read, not classified as undisclosed. They establish parent-token availability only. Parent docs give collateral-dependent redemption and typical ACH/wire timing, without a full-position maximum or guaranteed Somnia-to-bank completion."
+    },
+    {
+      "_order": 895,
+      "id": "uw-usdso-somnia-d5ae1a8b487f47cc",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "componentKey": "control:mint-meta:usdso-somnia:41487c7fcef92f13148c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:53e15243e9cb8c3892077e41",
+        "source:5558b8e9350555f11e451884"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:76a8bd51e78c41249a727afb",
+        "surface:bc83dbf07de02b00aaae764e",
+        "surface:8e5dcca8ae18fbfd451d4f68"
+      ],
+      "rationale": "Rebind the prior custody-only proof to the exact identified 3-of-6 ProxyAdmin-owner Safe keyCustody factor. Somnia/Frax product, legal and implementation disclosures do not publish Safe operator identities, independence or custody/signing attestation. Public address/quorum code is not an offchain assurance. Separate execution and incident uncertainties remain U."
+    },
+    {
+      "_order": 1587,
+      "id": "rs2-001-usdso-arbitrum-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:69fb4357c3e4fef51ba3",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:69fb4357c3e4fef51ba3"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the arbitrum USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x3da490b19f300e7cb2280426c8ad536db2df445c that holds them, but no complete execution-scope inventory for usdso-arbitrum-router-administrator (compiled control bridge-meta:usdso-somnia:69fb4357c3e4fef51ba3): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1588,
+      "id": "rs2-001-usdso-avalanche-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:55b8414b1f6264f048ac",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:55b8414b1f6264f048ac"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the avalanche USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b that holds them, but no complete execution-scope inventory for usdso-avalanche-router-administrator (compiled control bridge-meta:usdso-somnia:55b8414b1f6264f048ac): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1589,
+      "id": "rs2-001-usdso-base-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:8068a43c343664e0defb",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:8068a43c343664e0defb"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the base USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53 that holds them, but no complete execution-scope inventory for usdso-base-router-administrator (compiled control bridge-meta:usdso-somnia:8068a43c343664e0defb): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1590,
+      "id": "rs2-001-usdso-bsc-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:42fd9b84c23eebde3f60",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:42fd9b84c23eebde3f60"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the bsc USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84 that holds them, but no complete execution-scope inventory for usdso-bsc-router-administrator (compiled control bridge-meta:usdso-somnia:42fd9b84c23eebde3f60): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1591,
+      "id": "rs2-001-usdso-ethereum-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:42fef50c4c870cd52b82",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:42fef50c4c870cd52b82"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the ethereum USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-5 Safe 0xb1748c79709f4ba2dd82834b8c82d4a505003f27 that holds them, but no complete execution-scope inventory for usdso-ethereum-router-administrator (compiled control bridge-meta:usdso-somnia:42fef50c4c870cd52b82): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1592,
+      "id": "rs2-001-usdso-fraxtal-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:d886dfb70dd2956c0d9e",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:d886dfb70dd2956c0d9e"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the fraxtal USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x5f25218ed9474b721d6a38c115107428e832fa2e that holds them, but no complete execution-scope inventory for usdso-fraxtal-router-administrator (compiled control bridge-meta:usdso-somnia:d886dfb70dd2956c0d9e): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1593,
+      "id": "rs2-001-usdso-ink-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:9a3c67a5d8dcfa7114ab",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:9a3c67a5d8dcfa7114ab"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the ink USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x91ebc17cd330dd694225133455583fbca54b8ec8 that holds them, but no complete execution-scope inventory for usdso-ink-router-administrator (compiled control bridge-meta:usdso-somnia:9a3c67a5d8dcfa7114ab): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1594,
+      "id": "rs2-001-usdso-katana-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:cbeb3fa5244b92408ec2",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the katana USDso CrossChainRouter administrator usdso-katana-router-administrator (compiled control bridge-meta:usdso-somnia:cbeb3fa5244b92408ec2; controller 0x19a90b0476cdc8ec1239266663ca820175b9b527, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 1595,
+      "id": "rs2-001-usdso-katana-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:cbeb3fa5244b92408ec2",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:cbeb3fa5244b92408ec2"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the katana USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x19a90b0476cdc8ec1239266663ca820175b9b527 that holds them, but no complete execution-scope inventory for usdso-katana-router-administrator (compiled control bridge-meta:usdso-somnia:cbeb3fa5244b92408ec2): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1596,
+      "id": "rs2-001-usdso-linea-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:188d7123dcaf70d71f38",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:188d7123dcaf70d71f38"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the linea USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd that holds them, but no complete execution-scope inventory for usdso-linea-router-administrator (compiled control bridge-meta:usdso-somnia:188d7123dcaf70d71f38): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1597,
+      "id": "rs2-001-usdso-mode-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:2694ded241b4cf239a84",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the mode USDso CrossChainRouter administrator usdso-mode-router-administrator (compiled control bridge-meta:usdso-somnia:2694ded241b4cf239a84; controller 0x6336cfa6edbec2a459d869031db77fc2770eaa66, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 1598,
+      "id": "rs2-001-usdso-mode-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:2694ded241b4cf239a84",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:2694ded241b4cf239a84"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the mode USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x6336cfa6edbec2a459d869031db77fc2770eaa66 that holds them, but no complete execution-scope inventory for usdso-mode-router-administrator (compiled control bridge-meta:usdso-somnia:2694ded241b4cf239a84): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1599,
+      "id": "rs2-001-usdso-monad-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:55344a563ef030efafdb",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the monad USDso CrossChainRouter administrator usdso-monad-router-administrator (compiled control bridge-meta:usdso-somnia:55344a563ef030efafdb; controller 0x47ff5bbab981ff022743aa4281d4d6dd7fb1a4d0, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 1600,
+      "id": "rs2-001-usdso-monad-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:55344a563ef030efafdb",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:55344a563ef030efafdb"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the monad USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x47ff5bbab981ff022743aa4281d4d6dd7fb1a4d0 that holds them, but no complete execution-scope inventory for usdso-monad-router-administrator (compiled control bridge-meta:usdso-somnia:55344a563ef030efafdb): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1601,
+      "id": "rs2-001-usdso-optimism-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:6e1b5a645b64c6f27d13",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:6e1b5a645b64c6f27d13"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the optimism USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x419e672d625f998dd07a7ecf2e06b896f8717cb2 that holds them, but no complete execution-scope inventory for usdso-optimism-router-administrator (compiled control bridge-meta:usdso-somnia:6e1b5a645b64c6f27d13): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1602,
+      "id": "rs2-001-usdso-plume-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:bb9ace8f28b2475871ce",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:bb9ace8f28b2475871ce"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the plume USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x77ddd3ec570eeaf2c513de3c833c5e82a721978b that holds them, but no complete execution-scope inventory for usdso-plume-router-administrator (compiled control bridge-meta:usdso-somnia:bb9ace8f28b2475871ce): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1603,
+      "id": "rs2-001-usdso-polygon-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:711784f41d860f18ddf1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:711784f41d860f18ddf1"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the polygon USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0xdbf59eda454679bb157b3b048ba54c4d762b559e that holds them, but no complete execution-scope inventory for usdso-polygon-router-administrator (compiled control bridge-meta:usdso-somnia:711784f41d860f18ddf1): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1604,
+      "id": "rs2-001-usdso-scroll-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:73cf9471c0a35b7ba8c6",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the scroll USDso CrossChainRouter administrator usdso-scroll-router-administrator (compiled control bridge-meta:usdso-somnia:73cf9471c0a35b7ba8c6; controller 0x73f365d34b81e731825a094c2e722a08574335cd, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 1605,
+      "id": "rs2-001-usdso-scroll-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:73cf9471c0a35b7ba8c6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:73cf9471c0a35b7ba8c6"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the scroll USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x73f365d34b81e731825a094c2e722a08574335cd that holds them, but no complete execution-scope inventory for usdso-scroll-router-administrator (compiled control bridge-meta:usdso-somnia:73cf9471c0a35b7ba8c6): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1606,
+      "id": "rs2-001-usdso-sei-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:f4eb79771903c5eda1f3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the sei USDso CrossChainRouter administrator usdso-sei-router-administrator (compiled control bridge-meta:usdso-somnia:f4eb79771903c5eda1f3; controller 0x0357d02fc95320b990322d3ff69204c3d251171b, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 1607,
+      "id": "rs2-001-usdso-sei-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:f4eb79771903c5eda1f3",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:f4eb79771903c5eda1f3"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the sei USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x0357d02fc95320b990322d3ff69204c3d251171b that holds them, but no complete execution-scope inventory for usdso-sei-router-administrator (compiled control bridge-meta:usdso-somnia:f4eb79771903c5eda1f3): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1608,
+      "id": "rs2-001-usdso-somnia-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:d25e999bc71fb940280b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:d25e999bc71fb940280b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the somnia USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x9527e19f55d1afce9f1e9edcea79552bf41983f9 that holds them, but no complete execution-scope inventory for usdso-somnia-router-administrator (compiled control bridge-meta:usdso-somnia:d25e999bc71fb940280b): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1609,
+      "id": "rs2-001-usdso-sonic-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:1f7beccb77caca323d6c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:1f7beccb77caca323d6c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the sonic USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac that holds them, but no complete execution-scope inventory for usdso-sonic-router-administrator (compiled control bridge-meta:usdso-somnia:1f7beccb77caca323d6c): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1610,
+      "id": "rs2-001-usdso-stable-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:9abb3b6ef5565bd18940",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:9abb3b6ef5565bd18940"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the stable USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x0c46f54bf9ef8fd58e2d294b8cea488204ecb3d8 that holds them, but no complete execution-scope inventory for usdso-stable-router-administrator (compiled control bridge-meta:usdso-somnia:9abb3b6ef5565bd18940): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1611,
+      "id": "rs2-001-usdso-unichain-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:e23456a7fdf8b226e930",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:e23456a7fdf8b226e930"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the unichain USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d that holds them, but no complete execution-scope inventory for usdso-unichain-router-administrator (compiled control bridge-meta:usdso-somnia:e23456a7fdf8b226e930): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1612,
+      "id": "rs2-001-usdso-worldchain-executionscope-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:7b35bd9cae5c3abe99f5",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdso-somnia:7b35bd9cae5c3abe99f5"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "Frax publishes the worldchain USDso CrossChainRouter architecture (redeem to local frxUSD, LayerZero RemoteHopV2 transport, destination re-mint), the RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the 3-of-6 Safe 0xf57d47c3ea11c12253dbc0beaf097d5c206e8773 that holds them, but no complete execution-scope inventory for usdso-worldchain-router-administrator (compiled control bridge-meta:usdso-somnia:7b35bd9cae5c3abe99f5): no current peer/OApp mapping, validator-or-DVN set and quorum, rate limit per lane, role grant history, in-flight-liability census or loss-scope allocation is published by the issuer, the Somnia operator or the reviewed Frax documentation. The reviewer-scoped execution-scope question renewed 2026-10-29 records exactly that missing inventory, and the issuer's 2026-10-29 status statement discloses only an aggregate unaffected posture plus a partner LayerZero pause. With no published inventory to read, the scoped question is researched non-disclosure of this control's execution scope - not evidence that the control is absent, inactive or bounded."
+    },
+    {
+      "_order": 1613,
+      "id": "rs2-001-usdso-deployment-controls-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:abd679e72d9abf45e7be18a9",
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "All twenty-one reviewed USDso deployments carry a chain-local CrossChainRouter administrator held by an independently identified Safe, yet the issuer publishes no deployment-control inventory: no reconciliation of controller-to-router assignments beyond the reviewed Roles, no incident state for any control, no cap or economic-loss semantics per control and no materiality share. The 2026-10-29 issuer status statement covers the market-wide Binance incident in aggregate and records a precautionary LayerZero pause without per-deployment disposition, the USDso website terms impose no disclosure or status-reporting duty, and the issuer security page publishes audits only. The umbrella deployment-control inventory is therefore researched non-disclosure rather than an unreviewed deployment set: the 2026-10-15 and 2026-10-29 pinned reviews retain the control identities, while the reconciliation, incident, cap and loss-scope semantics stay undisclosed."
+    },
+    {
+      "_order": 2238,
+      "id": "rs2-001-usdso-arbitrum-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:69fb4357c3e4fef51ba3",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the arbitrum USDso CrossChainRouter administrator usdso-arbitrum-router-administrator (compiled control bridge-meta:usdso-somnia:69fb4357c3e4fef51ba3; controller 0x3da490b19f300e7cb2280426c8ad536db2df445c, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2239,
+      "id": "rs2-001-usdso-avalanche-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:55b8414b1f6264f048ac",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the avalanche USDso CrossChainRouter administrator usdso-avalanche-router-administrator (compiled control bridge-meta:usdso-somnia:55b8414b1f6264f048ac; controller 0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2240,
+      "id": "rs2-001-usdso-base-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:8068a43c343664e0defb",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the base USDso CrossChainRouter administrator usdso-base-router-administrator (compiled control bridge-meta:usdso-somnia:8068a43c343664e0defb; controller 0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2241,
+      "id": "rs2-001-usdso-bsc-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:42fd9b84c23eebde3f60",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the bsc USDso CrossChainRouter administrator usdso-bsc-router-administrator (compiled control bridge-meta:usdso-somnia:42fd9b84c23eebde3f60; controller 0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2242,
+      "id": "rs2-001-usdso-ethereum-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:42fef50c4c870cd52b82",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the ethereum USDso CrossChainRouter administrator usdso-ethereum-router-administrator (compiled control bridge-meta:usdso-somnia:42fef50c4c870cd52b82; controller 0xb1748c79709f4ba2dd82834b8c82d4a505003f27, 3-of-5 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2243,
+      "id": "rs2-001-usdso-fraxtal-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:d886dfb70dd2956c0d9e",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the fraxtal USDso CrossChainRouter administrator usdso-fraxtal-router-administrator (compiled control bridge-meta:usdso-somnia:d886dfb70dd2956c0d9e; controller 0x5f25218ed9474b721d6a38c115107428e832fa2e, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2244,
+      "id": "rs2-001-usdso-ink-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:9a3c67a5d8dcfa7114ab",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the ink USDso CrossChainRouter administrator usdso-ink-router-administrator (compiled control bridge-meta:usdso-somnia:9a3c67a5d8dcfa7114ab; controller 0x91ebc17cd330dd694225133455583fbca54b8ec8, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2245,
+      "id": "rs2-001-usdso-linea-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:188d7123dcaf70d71f38",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the linea USDso CrossChainRouter administrator usdso-linea-router-administrator (compiled control bridge-meta:usdso-somnia:188d7123dcaf70d71f38; controller 0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2246,
+      "id": "rs2-001-usdso-optimism-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:6e1b5a645b64c6f27d13",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the optimism USDso CrossChainRouter administrator usdso-optimism-router-administrator (compiled control bridge-meta:usdso-somnia:6e1b5a645b64c6f27d13; controller 0x419e672d625f998dd07a7ecf2e06b896f8717cb2, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2247,
+      "id": "rs2-001-usdso-plume-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:bb9ace8f28b2475871ce",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the plume USDso CrossChainRouter administrator usdso-plume-router-administrator (compiled control bridge-meta:usdso-somnia:bb9ace8f28b2475871ce; controller 0x77ddd3ec570eeaf2c513de3c833c5e82a721978b, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2248,
+      "id": "rs2-001-usdso-polygon-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:711784f41d860f18ddf1",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the polygon USDso CrossChainRouter administrator usdso-polygon-router-administrator (compiled control bridge-meta:usdso-somnia:711784f41d860f18ddf1; controller 0xdbf59eda454679bb157b3b048ba54c4d762b559e, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2249,
+      "id": "rs2-001-usdso-somnia-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:d25e999bc71fb940280b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the somnia USDso CrossChainRouter administrator usdso-somnia-router-administrator (compiled control bridge-meta:usdso-somnia:d25e999bc71fb940280b; controller 0x9527e19f55d1afce9f1e9edcea79552bf41983f9, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2250,
+      "id": "rs2-001-usdso-sonic-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:1f7beccb77caca323d6c",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the sonic USDso CrossChainRouter administrator usdso-sonic-router-administrator (compiled control bridge-meta:usdso-somnia:1f7beccb77caca323d6c; controller 0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2251,
+      "id": "rs2-001-usdso-stable-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:9abb3b6ef5565bd18940",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the stable USDso CrossChainRouter administrator usdso-stable-router-administrator (compiled control bridge-meta:usdso-somnia:9abb3b6ef5565bd18940; controller 0x0c46f54bf9ef8fd58e2d294b8cea488204ecb3d8, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2252,
+      "id": "rs2-001-usdso-unichain-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:e23456a7fdf8b226e930",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the unichain USDso CrossChainRouter administrator usdso-unichain-router-administrator (compiled control bridge-meta:usdso-somnia:e23456a7fdf8b226e930; controller 0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    },
+    {
+      "_order": 2253,
+      "id": "rs2-001-usdso-worldchain-incidentstate-20261030",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdso-somnia:7b35bd9cae5c3abe99f5",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:34Z",
+      "reviewer": "SprintRS2-001 research sprint 2026-10-30 (RS2-001)",
+      "sourcesRefs": [
+        "source:e05c0585fddba79901f29247",
+        "source:02e5f6f352e4400d32466aae",
+        "source:db27ed32ad706c72be79e3e1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d1deab5e5c82e994611a0268",
+        "surface:5fbf13bc7b2e91b9b39f6f2e",
+        "surface:c83a831aba185aff2943f186",
+        "surface:faa9687e57f228640cba27d2",
+        "surface:e66f3d14fb566967e451e073",
+        "surface:7d4dccadc8e07f22081a41ea",
+        "surface:fa3d0ed06dc074210b6cc698",
+        "surface:dfd011f5188d071a3fcf332c"
+      ],
+      "rationale": "No primary surface establishes the incident state of the worldchain USDso CrossChainRouter administrator usdso-worldchain-router-administrator (compiled control bridge-meta:usdso-somnia:7b35bd9cae5c3abe99f5; controller 0xf57d47c3ea11c12253dbc0beaf097d5c206e8773, 3-of-6 Safe). Frax documents the router's RELAYER_ROLE and DEFAULT_ADMIN_ROLE entrypoints and the custodian 1:1 PSM without an incident register, chain-specific disposition or remediation attestation; the issuer's 2026-10-29 status statement addresses the market-wide Binance incident only, says Frax assets and contracts were unaffected, and records a precautionary LayerZero operational pause on the messaging layer this route depends on without a dated per-route resolution; the USDso website terms impose no incident-disclosure obligation on the issuer and the issuer security page is an audit index; the independent DeFiLlama incident dataset (1,330 records retrieved 2026-10-30) contains no Frax, frxUSD, USDso or Somnia entry. The exact incidentState datum for this control is therefore researched non-disclosure - not established incident-free, active or resolved - and the 2026-10-29 reviewer-scoped execution-scope question on the same control remains open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 667,
+      "id": "source:a1bf88915d2b815b3be6aeab",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/frxusd/frxusd",
+        "observedAt": "2026-10-03T23:57:35Z",
+        "datumAsOf": null,
+        "location": "Enshrined Custodians",
+        "excerpt": "As long as `frxUSDCustodian` contracts have collateral tokens within them, frxUSD is redeemable on demand from them.",
+        "assertion": "Conditional redemption and reserve-token whitelists do not publish a full USDso-held frxUSD position realization time at known USD value."
+      }
+    },
+    {
+      "_order": 668,
+      "id": "source:140b5085d5e32118becfa5ce",
+      "value": {
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "observedAt": "2026-10-03T23:57:35Z",
+        "datumAsOf": "2026-05-05",
+        "location": "3.2 No Redemption Obligation",
+        "excerpt": "All redemption of USDso is handled exclusively through Frax’s infrastructure and is subject to Frax’s terms, policies, and operational procedures.",
+        "assertion": "Legal terms delegate redemption without an unconditional whole-position USD settlement bound."
+      }
+    },
+    {
+      "_order": 682,
+      "id": "source:ab21a687ad9f9e249d7d7053",
+      "value": {
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "observedAt": "2026-10-03T23:09:56Z",
+        "datumAsOf": "2026-05-05",
+        "location": "section 3.1",
+        "excerpt": "USDso is issued exclusively by Frax Inc. and/or its affiliates (collectively, “Frax”).",
+        "assertion": "Legal issuer identity is Frax; the Somnia operator expressly disclaims issuer authorization."
+      }
+    },
+    {
+      "_order": 683,
+      "id": "source:c6b5aa8698758debe4a0a9c9",
+      "value": {
+        "url": "https://gov.frax.finance/t/fip-432-transfer-of-compliance-collateral-management-of-frxusd-to-frax-inc/3748",
+        "observedAt": "2026-10-03T23:09:56Z",
+        "datumAsOf": "2025-07-07",
+        "location": "Background and Motivation",
+        "excerpt": "supporting FRAX Inc’s pursuit of a payment stablecoin license",
+        "assertion": "Public governance describes pursuing licensing, not a granted supervised USDso issuing regime."
+      }
+    },
+    {
+      "_order": 907,
+      "id": "source:0481b9dd4aded3e566c427b4",
+      "value": {
+        "url": "https://docs.frax.com/frxusd/fiat-onramp-offramp",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": null,
+        "location": "Off-Ramp, Settlement",
+        "excerpt": "Typically 1-3 business days",
+        "assertion": "ACH timing is a typical estimate, not an enforceable maximum for liquidation of the whole Somnia frxUSD reserve position."
+      }
+    },
+    {
+      "_order": 908,
+      "id": "source:462da589c308b960d5952d20",
+      "value": {
+        "url": "https://docs.frax.com/protocol/assets/frxusd/frxusd",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": null,
+        "location": "Enshrined Custodians",
+        "excerpt": "there is no guarantee that frxUSD is redeemable for a particular asset or from a particular enshrined custodian.",
+        "assertion": "Available collateral and whitelist conditions bind downstream redemption; no whole-position realization horizon is disclosed."
+      }
+    },
+    {
+      "_order": 909,
+      "id": "source:50ef2c8b7249623c37790a1f",
+      "value": {
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "observedAt": "2026-10-05T00:11:53Z",
+        "datumAsOf": "2026-05-05",
+        "location": "3.2 No Redemption Obligation",
+        "excerpt": "All redemption of USDso is handled exclusively through Frax’s infrastructure and is subject to Frax’s terms, policies, and operational procedures.",
+        "assertion": "Somnia does not add a final USD completion commitment."
+      }
+    },
+    {
+      "_order": 971,
+      "id": "source:53e15243e9cb8c3892077e41",
+      "value": {
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "observedAt": "2026-10-03T23:09:56Z",
+        "datumAsOf": "2026-05-05",
+        "location": "section 5.3",
+        "excerpt": "The Company does not develop, deploy, audit, or maintain these smart contracts.",
+        "assertion": "Somnia terms disclaim contract responsibility; they do not disclose named Safe operators or signing custody policies."
+      }
+    },
+    {
+      "_order": 972,
+      "id": "source:5558b8e9350555f11e451884",
+      "value": {
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedCustodian",
+        "observedAt": "2026-10-03T23:09:56Z",
+        "datumAsOf": null,
+        "location": "Published documentation",
+        "excerpt": "Configurable mint and redeem fees",
+        "assertion": "Technical docs explain protocol configuration rather than independently evidenced human key custody/signing policy."
+      }
+    },
+    {
+      "_order": 2303,
+      "id": "source:e05c0585fddba79901f29247",
+      "value": {
+        "url": "https://x.com/fraxfinance/status/2115941891812585962",
+        "observedAt": "2026-10-30T11:03:34Z",
+        "datumAsOf": "2026-10-29",
+        "location": "@fraxfinance post, 2026-10-29T23:00:33Z",
+        "excerpt": "We're aware of the reported incident affecting Binance. Frax assets and smart contracts are unaffected and operating normally. User and protocol funds remain safe. Some partners, including LayerZero, have temporarily paused operations as a precaution and should resume soon.",
+        "assertion": "The issuer published a one-time status statement on the 2026-10-29 market incident. It asserts that Frax assets and smart contracts were unaffected but records that LayerZero, the messaging layer of every reviewed USDso CrossChainRouter route, paused operations as a precaution, and it gives no per-control or per-deployment incident disposition or dated resolution."
+      }
+    },
+    {
+      "_order": 2304,
+      "id": "source:02e5f6f352e4400d32466aae",
+      "value": {
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "observedAt": "2026-10-30T11:03:34Z",
+        "datumAsOf": "2026-05-05",
+        "location": "Terms of Service (Last Updated May 5, 2026), 3.1 Non-Issuer Status; 3.2 No Redemption Obligation; 8.1 No Warranties",
+        "excerpt": "The Company is not the issuer of USDso. USDso is issued exclusively by Frax Inc. and/or its affiliates ... The Company does not issue, mint, create, back, guarantee, or stand behind USDso in any capacity. ... All redemption of USDso is handled exclusively through Frax's infrastructure and is subject to Frax's terms, policies, and operational procedures.",
+        "assertion": "The USDso website terms are a Panama-law operator disclaimer that disclaims issuance, redemption and peg responsibility. They impose no incident-disclosure, status-report or post-incident remediation-reporting obligation and name no incident register or control-status publication."
+      }
+    },
+    {
+      "_order": 2305,
+      "id": "source:db27ed32ad706c72be79e3e1",
+      "value": {
+        "url": "https://docs.frax.com/protocol/security/audit",
+        "observedAt": "2026-10-30T11:03:34Z",
+        "datumAsOf": null,
+        "location": "Protocol > Security > Audits (2020-2025 audit index)",
+        "excerpt": "July 2025 - frxUSD, frxUSDCustodian, FraxNetDeposit, and RWARedemptionCoordinator - Zellic ... September 2025 - Frax0 Mesh - Zellic",
+        "assertion": "The issuer security page is an audit index only: it lists engagements and external code/source links but publishes no incident log, no per-deployment control incident state and no remediation attestation."
+      }
+    },
+    {
+      "_order": 2306,
+      "id": "source:abd679e72d9abf45e7be18a9",
+      "value": {
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins/crossChainRouter",
+        "observedAt": "2026-10-30T11:03:34Z",
+        "datumAsOf": null,
+        "location": "Cross-Chain Router > Overview; Constants; Admin Functions; Custom Errors",
+        "excerpt": "CrossChainRouter enables branded stablecoins to be transferred across supported EVM chains using the Frax LayerZero mesh. It coordinates the redemption of branded tokens to frxUSD on the source chain, bridges frxUSD via LayerZero, and re-mints branded tokens on the destination chain. ... function setNonDeterministicRouterAddress(uint32 eid, bytes32 value) external onlyRole(RELAYER_ROLE) / function setHopV2Address(address _updatedAddress) external onlyRole(DEFAULT_ADMIN_ROLE)",
+        "assertion": "Publishes the transfer flow, the two router admin entrypoints and their role names, but no peer/OApp roster, validator-or-DVN set, quorum, rate limit, role history or in-flight-liability inventory, and no incident register or per-deployment incident disposition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1792,
+      "id": "surface:e66f3d14fb566967e451e073",
+      "value": "https://somnia.network/usdso-stablecoin"
+    },
+    {
+      "_order": 1793,
+      "id": "surface:7d4dccadc8e07f22081a41ea",
+      "value": "https://somnia.network/usdso-terms-of-service"
+    },
+    {
+      "_order": 1795,
+      "id": "surface:5fbf13bc7b2e91b9b39f6f2e",
+      "value": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedCustodian"
+    },
+    {
+      "_order": 1797,
+      "id": "surface:8e5dcca8ae18fbfd451d4f68",
+      "value": "https://explorer.somnia.network/api/v2/smart-contracts/0xd2478f5db285e7d4f1a260c9f142168124d02370"
+    },
+    {
+      "_order": 1825,
+      "id": "surface:4782f9a8983fdafe90c3e6f8",
+      "value": "https://gov.frax.finance/t/fip-432-transfer-of-compliance-collateral-management-of-frxusd-to-frax-inc/3748"
+    },
+    {
+      "_order": 1826,
+      "id": "surface:5cf1382a7e1cc9b0ae3c6f20",
+      "value": "https://www.occ.gov/"
+    },
+    {
+      "_order": 1827,
+      "id": "surface:6ddeafa984f42454056202a3",
+      "value": "https://www.dfs.ny.gov/"
+    },
+    {
+      "_order": 2304,
+      "id": "surface:a51a4c0dedc982e6d4a360a8",
+      "value": "https://docs.frax.com/frxusd/fiat-onramp-offramp"
+    },
+    {
+      "_order": 2306,
+      "id": "surface:8bf5c9a0a74c3ef737bf4ed8",
+      "value": "https://api.infra.mainnet.somnia.network"
+    },
+    {
+      "_order": 2425,
+      "id": "surface:bc83dbf07de02b00aaae764e",
+      "value": "https://explorer.somnia.network/api/v2/smart-contracts/0x690575465af47835b72c5b74c334234624cfd942"
+    },
+    {
+      "_order": 3259,
+      "id": "surface:d1deab5e5c82e994611a0268",
+      "value": "https://docs.frax.com/fraxnet/branded-stablecoins"
+    },
+    {
+      "_order": 3260,
+      "id": "surface:c83a831aba185aff2943f186",
+      "value": "https://docs.frax.com/fraxnet/branded-stablecoins/crossChainRouter"
+    },
+    {
+      "_order": 3261,
+      "id": "surface:faa9687e57f228640cba27d2",
+      "value": "https://docs.frax.com/protocol/security/audit"
+    },
+    {
+      "_order": 3262,
+      "id": "surface:fa3d0ed06dc074210b6cc698",
+      "value": "https://x.com/fraxfinance"
+    }
+  ]
+}

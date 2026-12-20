@@ -1,0 +1,92 @@
+{
+  "overlays": [
+    {
+      "_order": 286,
+      "assetId": "jusd-juicedollar",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "JuiceDollar positions documentation (owner-set liquidation price bounds mintable debt; Frankencoin-style collateralized minting)",
+          "url": "https://docs.juicedollar.com/positions.html"
+        },
+        {
+          "label": "JuiceDollar challenges and auctions documentation (2% challenger reward, minimum one-day challenge period, bid-switching design, externally funded bids, no external oracle)",
+          "url": "https://docs.juicedollar.com/positions/auctions.html"
+        },
+        {
+          "label": "JuiceDollar reserve and equity documentation (JUICE pool shares as loss-absorbing equity layer)",
+          "url": "https://docs.juicedollar.com/reserve.html"
+        },
+        {
+          "label": "JuiceDollar stablecoin bridge documentation (1:1 mint and burn against external Citrea stablecoins)",
+          "url": "https://docs.juicedollar.com/swap.html"
+        },
+        {
+          "label": "JuiceDollar smart-contract address list (JUSD token, Equity, MintingHub V2/V3, USDC/USDT/CTUSD StablecoinBridge addresses, Citrea chain id 4114)",
+          "url": "https://docs.juicedollar.com/smart-contracts.html"
+        },
+        {
+          "label": "JuiceDollar contracts source repository (StablecoinBridge and Frankencoin-fork position contracts)",
+          "url": "https://github.com/JuiceDollar/smartContracts"
+        },
+        {
+          "label": "Citrea mainnet public RPC used for the journaled eth_call reads at block 10237871",
+          "url": "https://rpc.mainnet.citrea.xyz"
+        },
+        {
+          "label": "Citrea mainnet explorer (JUSD token and StablecoinBridge contract pages)",
+          "url": "https://citreascan.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20 by mechanism-drain lane mechY-3. Measured at Citrea mainnet block 10237871 (2026-07-20T20:07:43Z, chain id 4114) via eth_call against the documented contract addresses. JUSD is a Frankencoin/d-EURO architecture fork, but the measurement shows its collateralized-minting engine is currently inert and the token is in practice a 1:1 wrapper over one bridged stablecoin. totalSupply() = 56650.338747215709827641 JUSD. The three StablecoinBridge contracts report minted() of 56650.262522057361950443 (USDT.e), 0.067761203702540029 (USDC.e) and 0.008463954645337169 (ctUSD), which sum to exactly totalSupply to the last wei; minterReserve() is 0. Bridge-route minting therefore accounts for 100.000000% of supply and position-minted JUSD is exactly zero, so no collateralized position is outstanding for the documented CDP machinery to govern. The bridges hold 56650.342015 units of underlying (USDT.e 56650.262935, USDC.e 0.069368, ctUSD 0.009712), giving collateralizationRatio 1.000000058 - fully backed but with no overcollateralization whatsoever, and 99.99986% of that backing is a single asset, bridged Tether USDT.e. Collateralization parameters: the position documentation defines owner-set liquidation prices, per-position minimum collateral and challenge periods, but these govern 0% of supply; the live route is the bridge, whose on-chain limit() reads 1e20 raw against a 6-decimal underlying (about 1e14 tokens), i.e. effectively uncapped 1:1 minting against USDT.e, and whose horizon() is 2030-01-21T04:33:31Z. NOT established: any protocol-enforced minimum collateral ratio, any debt ceiling that is economically binding, and whether any position has ever been opened. Liquidation mechanics are documented (permissionless challenges, Dutch auctions, 2% challenger reward, oracle-free bid-switching inherited from the audited Frankencoin design) but are inert at zero position debt, and the bridge route has no liquidation path at all - rated limited rather than adequate because the mechanism currently protects nothing. Backstop: equity() = 172.402256388877894161 JUSD against 56650.34 supply = 0.3043% equity coverage, with minterReserve() at 0, so the loss-absorbing layer is 0.30% of supply against a backing book that is essentially 100% USDT.e counterparty and bridge-contract risk. NOT established: any pre-funded backstop beyond JUICE equity, and JUICE's quoted price() of 0.000542401159122236 against a 3178500.88 share supply was not independently corroborated as realisable value. Branch isolation: each bridge is a separate contract with its own limit and horizon and each position would be a separate single-collateral contract, but with 99.99986% of backing in one bridged asset the documented isolation delivers no practical diversification - limited. Shutdown and bad debt: no global settlement or shutdown mechanism exists; bad debt would be socialised by minting uncovered JUSD as in the parent Frankencoin design - limited. NOT established: the post-horizon behaviour of the bridges after 2030-01-21 was read from contract state but the redemption consequences were not confirmed against a pinned source commit. Structural redemption is the one component measured as adequate: the StablecoinBridge burn path is permissionless and the bridges verifiably hold 100.000006% of the underlying needed to honour every outstanding JUSD at 1:1 at the measured block, so every holder has a funded, contract-enforced exit that does not depend on an auction or a governance decision. NOT established: whether that exit survives a USDT.e depeg, freeze or blacklist event, since the redemption asset is itself a blacklistable third-party stablecoin, and no bridge-level circuit breaker was found. NOT established more broadly: the CDP archetype's parameters could not be exercised against live positions because none exist, so this review measures a wrapper, not a working CDP; if positions are opened later the collateralizationParameters, liquidationMechanics and branchIsolation ratings should be re-derived rather than carried forward.",
+      "metrics": {
+        "collateralizationRatio": 1.000000058,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "JuiceDollar inherits Frankencoin challenge auctions, which are funded by external bidders rather than by a JUSD-dedicated pool contractually committed to debt offset; additionally, position-minted JUSD measured exactly zero at block 10237871, so there is no liquidatable debt for any capacity ratio to cover. The measured JUICE equity layer (0.003043 of supply) is loss-absorption capital reported under backstop and in analogousMetrics, not committed liquidation capacity.",
+          "sourceUrl": "https://docs.juicedollar.com/positions/auctions.html"
+        }
+      },
+      "analogousMetrics": {
+        "bridgeMintedShareOfSupply": 1,
+        "positionMintedShareOfSupply": 0,
+        "bridgeUnderlyingCoverageRatio": 1.000000058,
+        "equityCoverageRatio": 0.003043,
+        "largestSingleBackingAssetShare": 0.999998604
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "incidents": [
+    {
+      "_order": 35,
+      "incidentId": "neutrl-nusd-2026-08-reserve-impairment",
+      "assetId": "nusd-neutrl",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-08-13",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "root-claim"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 4)",
+      "primarySources": [
+        {
+          "label": "Foresight News / TechFlow (2026-09-18): Neutrl suspended minting and redemptions on 2026-08-13 citing impacted reserves; redemption portal opened 2026-09-17 at a fixed rate of 0.51 USDC per NUSD and runs to 2026-11-14",
+          "url": "https://www.techflowpost.com/en-US/article/34093",
+          "publishedAt": "2026-09-18"
+        },
+        {
+          "label": "NusdRedemption deployment receipt (Ethereum), RedemptionRateSet 510000000000000000",
+          "url": "https://etherscan.io/tx/0xd40af7d3115deaf898b14ace317dab8423316cc7b7660b2f5208886a4782d164",
+          "publishedAt": "2026-09-16"
+        },
+        {
+          "label": "Executed recovery redemption: 222.755560362213800648 NUSD burned for 113.605335 USDC at the fixed 0.51 rate",
+          "url": "https://etherscan.io/tx/0x6829c121770ce8c8d40913c08cced1804e65055b2a2d55ddd53aae7632ec8415",
+          "publishedAt": "2026-09-17"
+        }
+      ],
+      "finding": "Lost backing treated as a control-domain supply-integrity failure (Ruling 1.1: lost supply). Neutrl halted minting and redemptions on 2026-08-13, stating only that reserves were impacted; on 2026-09-17 it opened a recovery portal redeeming NUSD/sNUSD at a fixed 0.51 USDC per NUSD, with the on-chain redemptionRate returning 510000000000000000 and a redemption window reported to run to 2026-11-14, i.e. a roughly 49% impairment on the redemption path. Root-claim scope on the mint control because the impairment is of the asset's backing, not of a bridge route. The measured loss is a fixed program rate, not a stated whole-claim loss percentage and not a stated dollar reserve gap, so no realizedHolderLossPct and no exposure share are authored. This control row records the lost backing; the separately admitted peg row nusd-neutrl-2026-09-discounted-holder-exit records the discounted holder exit, and the owner must decide whether both domains may be merged for one event (reported as an owner question, not resolved here). Unresolved at reviewedAt: the portal closes 2026-11-14 and no statement restores full backing.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-09-18",
+        "summary": "A fixed-rate recovery redemption at 0.51 USDC per NUSD opened 2026-09-17 and is reported to run to 2026-11-14; executed redemptions at that rate are pinned on Ethereum. The issuer states no full-backing restoration and no reimbursement date was found in the sourced material.",
+        "sources": [
+          {
+            "label": "Foresight News / TechFlow report on the fixed-rate Neutrl redemption portal (2026-09-18)",
+            "url": "https://www.techflowpost.com/en-US/article/34093",
+            "publishedAt": "2026-09-18"
+          },
+          {
+            "label": "Executed recovery redemption: 222.755560362213800648 NUSD burned for 113.605335 USDC",
+            "url": "https://etherscan.io/tx/0x6829c121770ce8c8d40913c08cced1804e65055b2a2d55ddd53aae7632ec8415",
+            "publishedAt": "2026-09-17"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 36,
+      "incidentId": "nusd-neutrl-2026-09-discounted-holder-exit",
+      "assetId": "nusd-neutrl",
+      "occurredAt": "2026-09-17",
+      "status": "active",
+      "scope": {
+        "kind": "holder-exit"
+      },
+      "reviewedAt": "2026-10-21",
+      "reviewer": "R2 uplift holder-loss sweep; primary-source draft for owner integration",
+      "primarySources": [
+        {
+          "label": "Executed recovery redemption: 150.98339 NUSD burned and 77.001528 USDC paid; Ethereum block 26243530",
+          "url": "https://etherscan.io/tx/0x2c1c033b4c81c01ab4a0b94211754b29f314b37974592479e1ecf529bec1743e",
+          "publishedAt": "2026-10-21"
+        },
+        {
+          "label": "September 17 executed recovery redemption: 222.755560362213800648 NUSD burned for 113.605335 USDC",
+          "url": "https://etherscan.io/tx/0x6829c121770ce8c8d40913c08cced1804e65055b2a2d55ddd53aae7632ec8415",
+          "publishedAt": "2026-09-17"
+        },
+        {
+          "label": "NusdRedemption deployment receipt; RedemptionRateSet 510000000000000000",
+          "url": "https://etherscan.io/tx/0xd40af7d3115deaf898b14ace317dab8423316cc7b7660b2f5208886a4782d164",
+          "publishedAt": "2026-09-16"
+        },
+        {
+          "label": "Neutrl official September 17 fixed-rate recovery redemption program; tokens burned for USDC",
+          "url": "https://x.com/Neutrl/status/2100614848241414280",
+          "publishedAt": "2026-09-17"
+        }
+      ],
+      "finding": "Neutrl announced a separate fixed-rate USDC recovery redemption program on September 17, 2026, with NUSD or sNUSD burned upon completed redemption. The NusdRedemption contract at 0xb3f07d3392102fc23264a78e2a1a8b6421123828 was deployed on September 16 (Ethereum block 25991113, 16:04:11 UTC) with a RedemptionRateSet event of 510000000000000000. Successful transaction 0x6829c121770ce8c8d40913c08cced1804e65055b2a2d55ddd53aae7632ec8415 at Ethereum block 26000391 on September 17, 2026, 23:07:47 UTC burned 222.755560362213800648 NUSD and paid 113.605335 USDC, proving holder realization on the recorded event date. Execution at the same rate is corroborated by transaction 0x2c1c033b4c81c01ab4a0b94211754b29f314b37974592479e1ecf529bec1743e at Ethereum block 26243530 on October 21, 2026, 21:00:23 UTC: its Redeemed event records nusdAmount 150983390000000000000 and usdcAmount 77001528, matching a burn of 150.98339 NUSD and payment of 77.001528 USDC. The nominal fixed payout is 0.51 USDC per surrendered NUSD, so realizedHolderLossPct 49 measures the recovery haircut on the surrendered dollar-denominated token claim; six-decimal USDC rounding dust is not a separate severity estimate. This is an executed issuer-program redemption, not a secondary-market discount or a hypothetical quote. Participation is elective, but the fixed haircut is imposed on a holder who redeems through this recovery route, like a loss-bearing withdrawal fee. No claim is made that every outstanding holder redeemed, that 49 percent is a final whole-reserve NAV loss, that future recoveries are impossible, or that portal terms waive all legal rights; those terms were region-restricted in this review.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-10-21",
+        "summary": "The September 17 issuer announcement says this fixed-rate recovery program is expected to remain open until November 14, 2026, subject to terms. An October 21 on-chain burn and USDC payout proves execution at the reduced rate; it does not prove restored ordinary par redemption, full recovery of illiquid reserves, or a final recovery ratio. Preserve active holder-exit impairment rather than claiming resolution.",
+        "sources": [
+          {
+            "label": "Executed recovery redemption: 150.98339 NUSD burned and 77.001528 USDC paid; Ethereum block 26243530",
+            "url": "https://etherscan.io/tx/0x2c1c033b4c81c01ab4a0b94211754b29f314b37974592479e1ecf529bec1743e",
+            "publishedAt": "2026-10-21"
+          },
+          {
+            "label": "Neutrl official September 17 fixed-rate recovery redemption program; tokens burned for USDC",
+            "url": "https://x.com/Neutrl/status/2100614848241414280",
+            "publishedAt": "2026-09-17"
+          }
+        ]
+      },
+      "domain": "peg",
+      "kind": "holder-exit-impairment",
+      "posture": {
+        "treatment": "peg-multiplier-only"
+      },
+      "realizedHolderLossPct": 49
+    }
+  ],
+  "negativeReviews": [],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

@@ -1,0 +1,117 @@
+{
+  "entries": [
+    {
+      "_order": 150,
+      "id": "uw-skymoneyusdsflagship-sky-83246f8846758da6",
+      "assetId": "skymoneyusdsflagship-sky",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d6c8219ac3dd265b89ae1c22",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R28)",
+      "sourcesRefs": [
+        "source:0e11d985a13b33572b7b828d",
+        "source:7fecb71c5b93aa3a3c8ca12d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d06c508fac9afe418246fff0",
+        "surface:cddf7dc1a547143f8c0ca1db",
+        "surface:9c2c7db410bb0bdd230cbe5b",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:4d0a4dd5d921c9413395cd60",
+        "surface:b41e78bc13f8b7a2454b8992",
+        "surface:4b164771dbd687a345ea2bd7"
+      ],
+      "rationale": "The reviewed gap concerns the entire deployed Morpho lender-claim slice, separately from immediate idle underlying. Issuer FAQs, governing terms section 1.9, product risks, Morpho withdrawal/audit documentation and exact vault/adapter source disclose liquidity-dependent ordinary withdrawal and separate force-deallocation, but publish no full-slice realization horizon or maximum repayment/withdrawal completion time. Complete pinned adapter census shows live lending exposure; idle balance cannot establish immediate liquidity for the deployed lender claims. Conditional current balances are not a time guarantee."
+    },
+    {
+      "_order": 1014,
+      "id": "uw-skymoneyusdsflagship-sky-d5c96690c4a9d6b3",
+      "assetId": "skymoneyusdsflagship-sky",
+      "scope": {
+        "componentKey": "control:mint-meta:skymoneyusdsflagship-sky:74890849faf203f507ae",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:36:57Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K04)",
+      "sourcesRefs": [
+        "source:e40d36072db6ed170769b5be",
+        "source:8edd8e2352e57c5824b1177f",
+        "source:cfb93e9115d4bdec56204524"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d06c508fac9afe418246fff0",
+        "surface:34c6f072dfd2944008185ce2",
+        "surface:cddf7dc1a547143f8c0ca1db",
+        "surface:8ee48840a69df65a5fe43186",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a"
+      ],
+      "rationale": "keyCustody and beneficial human independence/signing policy of ethereum:0x3f32bc09d41ee699844f8296e806417d6bf61bba (USDS Flagship parameter-control Safe) remain undisclosed. Skybase curation terms, timelocks, depositor noncustody and Morpho contract audits do not bind custody safeguards to this Safe signer set. Neither Sky governance nor underlying USDS security is inherited by the vault. Preserve typed question; missing offchain signer procedures are not onchain-observable."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1066,
+      "id": "source:e40d36072db6ed170769b5be",
+      "value": {
+        "url": "https://sky.money/vaults",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": null,
+        "location": "Who curates the vaults?",
+        "excerpt": "Allocation operates within published parameters and is subject to a timelock.",
+        "assertion": "Curator parameter process is disclosed, not offchain custody/signing independence of the Flagship Safe."
+      }
+    },
+    {
+      "_order": 1067,
+      "id": "source:8edd8e2352e57c5824b1177f",
+      "value": {
+        "url": "https://docs.sky.money/legal/skybase-international/terms-of-use",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-09-01",
+        "location": "1.9 Sky Vaults",
+        "excerpt": "Skybase International is the curator of the Sky Vaults presented in the Interface.",
+        "assertion": "Legal responsibility and parameter authority are disclosed without Flagship Safe signer custody procedures."
+      }
+    },
+    {
+      "_order": 1068,
+      "id": "source:cfb93e9115d4bdec56204524",
+      "value": {
+        "url": "https://sky.money/blog/what-are-sky-vaults",
+        "observedAt": "2026-10-05T12:27:56Z",
+        "datumAsOf": "2026-08-07",
+        "location": "What Sky Vaults are live now",
+        "excerpt": "Five vaults are live today: USDS Flagship, USDT Savings, and Risk Capital vaults for USDS, USDC, and USDT.",
+        "assertion": "Flagship identity/strategy disclosure supplies no administrative Safe key policy."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 449,
+      "id": "surface:4d0a4dd5d921c9413395cd60",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe15fcc81118895b67b6647bbd393182df44e11e0"
+    },
+    {
+      "_order": 450,
+      "id": "surface:b41e78bc13f8b7a2454b8992",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xf94be39e8863183ff41194b5923627c90a34039d"
+    }
+  ]
+}

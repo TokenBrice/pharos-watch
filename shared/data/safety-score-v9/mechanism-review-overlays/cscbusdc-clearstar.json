@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 350,
+      "assetId": "cscbusdc-clearstar",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Exact Morpho Vault V2 deployment",
+          "url": "https://app.morpho.org/base/vault/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        },
+        {
+          "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c"
+        },
+        {
+          "label": "Pinned base block 52095852",
+          "url": "https://basescan.org/block/52095852"
+        },
+        {
+          "label": "Morpho complete current vault inventory",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Morpho Vault V2 gates",
+          "url": "https://docs.morpho.org/curate/concepts/gates.md"
+        },
+        {
+          "label": "Morpho share accounting and loss realization",
+          "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        },
+        {
+          "label": "Exact Morpho lending adapter",
+          "url": "https://base.blockscout.com/api/v2/smart-contracts/0x812b71c33ae5eafebae967c5670e37eca3cab0ac"
+        },
+        {
+          "label": "Vault holder exit and liquidity limits",
+          "url": "https://docs.morpho.org/developers/earn/tutorials/assets-flow.md"
+        },
+        {
+          "label": "Base block 52630636 (2026-10-15T07:50:19Z): fresh accounting, controls and full market census",
+          "url": "https://basescan.org/block/52630636"
+        }
+      ],
+      "notes": "Clearstar cbAssets Vault (CSCBUSDC) is the native Base ERC-4626 VaultV2 share at 0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c over USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913. Exact code identity remains unchanged at Base block 52630636 (2026-10-15T07:50:19Z). Deposits transfer underlying before minting; fee-share accrual and adapter losses flow through share NAV. One adapter 0x812b71c33ae5eafebae967c5670e37eca3cab0ac contains 8 enumerated Morpho market IDs, all with zero adapter borrow shares and posted collateral. Same-block totalAssets is 39060319.078707 USDC, totalSupply is 37919442.037585257272817364 shares, convertToAssets(1e18) is 1.030086 USDC and idle USDC is zero. The itemized expectedSupplyAssets sum exactly to totalAssets. Holder rights are residual code-enforced NAV redemption, without established beneficial ownership of Circle reserves, statutory segregation, insolvency priority or independent child financial assurance. The existing limited component assessments are retained: current contract custody and accounting are evidenced, while ultimate borrower-collateral custody, legal recovery priority and full-supply stressed recovery remain unproved. At Base block 52630636 (2026-10-15T07:50:19Z), all four gates are zero. receiveSharesGate, sendSharesGate and receiveAssetsGate setters remain abdicated, so the reviewed deployment cannot introduce a local transfer/direct-withdrawal gate. sendAssetsGate setter is not abdicated and has a 259200-second delay; it governs deposit/mint, not direct share transfer or ordinary withdrawal. Deposit-dependent in-kind paths can be constrained by it. Underlying USDC freeze exposure remains inherited from usdc-circle. Allocator changes to liquidityAdapter/data can separately interrupt ordinary liquidity without creating a blacklist.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "entries": [
+    {
+      "_order": 1286,
+      "id": "campaign-l48-bnusd-balanced-reserve-composition",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane48Initia)",
+      "sourcesRefs": [
+        "source:fc8e4cc088386b61678d027c",
+        "source:2b0300e1f8d23a9215217d81",
+        "source:b23064d611422fe81b1e8a37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3876f622ad1546936c0c58b0",
+        "surface:11d533e994c88b1391f3c0bb",
+        "surface:36704e309e1ae00c5db948f3",
+        "surface:348934f90b6d98535cb119ac"
+      ],
+      "rationale": "The current issuer transition, legacy withdrawal and migration disclosures do not publish a complete dated legacy bnUSD(old) collateral/Stability Fund allocation with an issuance and bridge backing denominator. The v1 app static response contains no such report. Preserve the classification-only 100% unknown residual; do not transplant the distinct Sonic new-token borrower census."
+    },
+    {
+      "_order": 1287,
+      "id": "campaign-l48-bnusd-balanced-mechanism-risk-review",
+      "assetId": "bnusd-balanced",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-risk-review",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-risk-review"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:16Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane48Initia)",
+      "sourcesRefs": [
+        "source:fc8e4cc088386b61678d027c",
+        "source:2b0300e1f8d23a9215217d81",
+        "source:b23064d611422fe81b1e8a37"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3876f622ad1546936c0c58b0",
+        "surface:11d533e994c88b1391f3c0bb",
+        "surface:36704e309e1ae00c5db948f3",
+        "surface:348934f90b6d98535cb119ac"
+      ],
+      "rationale": "The reviewed legacy transition and withdrawal surfaces identify collateralized loans, borrower repayment and migration, but contain no current authenticated legacy collateral stress, liquidation-throughput, bad-debt or peg-support measurements sufficient for a CDP quality review. New-token Sonic Stability Fund and SODAX telemetry have a different liability scope and are not admitted. This is researched missing economic mechanism evidence, not measured weakness."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1429,
+      "id": "source:fc8e4cc088386b61678d027c",
+      "value": {
+        "url": "https://docs.balanced.network/",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Balanced v1 transition guide",
+        "excerpt": "The original Balanced app (v1) is no longer supported.",
+        "assertion": "The current transition documentation concerns the tracked legacy v1 liability and provides no dated complete legacy reserve or mechanism performance book."
+      }
+    },
+    {
+      "_order": 1430,
+      "id": "source:2b0300e1f8d23a9215217d81",
+      "value": {
+        "url": "https://docs.balanced.network/withdraw-funds",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Loans: repay your loan",
+        "excerpt": "You need bnUSD(old) to repay your loan.",
+        "assertion": "Legacy borrower repayment and collateral withdrawal are distinct from new bnUSD backing and general holder exit."
+      }
+    },
+    {
+      "_order": 1431,
+      "id": "source:b23064d611422fe81b1e8a37",
+      "value": {
+        "url": "https://docs.balanced.network/migrate-assets",
+        "observedAt": "2026-10-09T10:31:48Z",
+        "datumAsOf": null,
+        "location": "Move between bnUSD and bnUSD(old)",
+        "excerpt": "Other Balanced v1 features (loans, liquidity pools, and the Savings Rate), all use bnUSD(old).",
+        "assertion": "The 1:1 migration delivers distinct new bnUSD; Sonic v2 collateral figures cannot establish the tracked legacy reserve allocation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2753,
+      "id": "surface:3876f622ad1546936c0c58b0",
+      "value": "https://docs.balanced.network/"
+    },
+    {
+      "_order": 2754,
+      "id": "surface:11d533e994c88b1391f3c0bb",
+      "value": "https://docs.balanced.network/withdraw-funds"
+    },
+    {
+      "_order": 2755,
+      "id": "surface:36704e309e1ae00c5db948f3",
+      "value": "https://docs.balanced.network/migrate-assets"
+    },
+    {
+      "_order": 2756,
+      "id": "surface:348934f90b6d98535cb119ac",
+      "value": "https://v1.balanced.network/"
+    }
+  ]
+}

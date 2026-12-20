@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 370,
+      "assetId": "pyusdx-moonpay",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "MoonPay PYUSDx holder and counterparty terms",
+          "url": "https://www.moonpay.com/legal/pyusdx_terms"
+        },
+        {
+          "label": "M0 exact PYUSDx mainnet deployments",
+          "url": "https://docs.m0.org/resources/addresses/pyusdx-platform"
+        },
+        {
+          "label": "M0 PYUSDx compliance controls",
+          "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"
+        },
+        {
+          "label": "M0 PYUSDx token and reward issuance",
+          "url": "https://docs.m0.org/raw/protocol/pyusdx/token-and-yield.md"
+        },
+        {
+          "label": "Pinned fifth native deployment, executable correspondence and chain-local authority",
+          "url": "https://evmrpc.0g.ai"
+        }
+      ],
+      "notes": "MoonPay terms sections 8 and 13 expressly deny holders reserve ownership/trust/custodial interests and direct Paxos rights, and deny downstream-holder redemption unless onboarded. This documented deficiency supports weak claimAndSegregation, which is preserved. All five native identities and the October 15 chain-local control observations are preserved without renewal; 0G has its separate single-key issuer/bridge administrator and positive native supply. Upstream PYUSD reports do not reconcile MoonPay liabilities. Source-scoped correction on 2026-10-20: section 10 disclaims intervention duties for technology Service Providers' smart-contract and infrastructure failures; section 8 also permits infrastructure-caused redemption deferral. Both contractual limitations remain real, but neither identifies the custody arrangement for PYUSD reserves, a reserve custodian's continuity obligations, or a measured reserve-custody failure. The former custodyContinuity weak grade applied that technology-provider clause to a different claim scope. Correct only custodyContinuity to unavailable: exact reserve-wallet/account allocation, custody provider safeguards, failure isolation and successor arrangements remain undisclosed in the reviewed product terms. The issuer's current public transparency portal describes MoonPay USA LLC stablecoins and lists ctUSD and XO Cash, not PYUSDx issued by MoonPay Digital Assets Limited; do not import those examinations. No independent PYUSDx assurance or favorable custody quality is inferred. Source-scoped correction. Original overlay and control review starts remain unchanged.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "MoonPay terms section 10 concerns technology Service Provider failures, not a documented reserve-custodian continuity regime or observed custody failure. Sections 8 and 13 establish contractual redemption limitations but disclose no PYUSD reserve custodian allocation, continuity safeguards or successor arrangement. The former weak grade used a different-scope clause as measured custody adversity.",
+          "sourceUrl": "https://www.moonpay.com/legal/pyusdx_terms"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed MoonPay terms disclose PYUSD backing but no independent token-specific reserve-to-PYUSDx-liability attestation or complete issuer-wallet reconciliation.",
+          "sourceUrl": "https://www.moonpay.com/legal/pyusdx_terms"
+        }
+      }
+    }
+  ]
+}

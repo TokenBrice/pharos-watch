@@ -1,0 +1,189 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 215,
+      "reviewId": "i29xaumb-cusd-cap-9ada98c3c4324b914e86-20261011",
+      "assetId": "cusd-cap",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0xcccc62962d17b8914c62d74ffb843d73b2a3cccc",
+        "controlIds": [
+          "cusd-ethereum-oft-lockbox-timelock",
+          "cusd-megaeth-oft-timelock"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1767034034,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:74c3a65faa6d7ff8e84509d3",
+        "surface:373346d973ce054c3bab1a2b",
+        "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
+        "surface:2a9134dcfff332677a8a17c6",
+        "surface:41528addd47653069fc52d52"
+      ],
+      "sourcesRefs": [
+        "source:e7d1dd0514772fdd9c45a9bc",
+        "source:aea9eb57934bcfe04e7f1a00",
+        "source:a85623547f635c9cc37300eb",
+        "source:b1a670213ea77941cba74fa4",
+        "source:69c3237b10554ec8f864b1c6",
+        "source:a247c2bf166289911706d423",
+        "source:3f8d689ba9ebc5421142268a",
+        "source:037de04741c3559ac5773f96",
+        "source:fcb9ee34a1e0ee9c35e4cb39"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 990,
+      "id": "source:e7d1dd0514772fdd9c45a9bc",
+      "value": {
+        "label": "Full independent tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:02.843631Z",
+        "location": "1299rows / all-field issuer, asset, rail and chain scan",
+        "excerpt": "cUSD, LayerZero names0matches; Cap string matches Midas Capital/Rari Capital/Seascape/Llamascape, not Cap cUSD. MegaETH-only lead is not attributed to this token. Exact terms/counts retained."
+      }
+    },
+    {
+      "_order": 991,
+      "id": "source:aea9eb57934bcfe04e7f1a00",
+      "value": {
+        "label": "Exact Ethereum OFT lockbox verified implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x5ed9f8095e8c559aa07ae0e7dc748894b825f80e",
+        "observedAt": "2026-10-11T06:00:06.455947Z",
+        "location": "OFTLockboxUpgradeable / inherited ABI",
+        "excerpt": "Verified OFTLockboxUpgradeable inherits OFTAdapterUpgradeable/UUPSUpgradeable and exposes no pause/freeze/suspension/operational-rate-limit getter/event. This is the route lockbox, not Cap native Vault pauseProtocol."
+      }
+    },
+    {
+      "_order": 992,
+      "id": "source:a85623547f635c9cc37300eb",
+      "value": {
+        "label": "LayerZero primary KelpDAO incident exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "May20 final report / affected scope",
+        "excerpt": "KelpDAO rsETH single-DVN attack; explicitly no other OApps/channels/transactions compromised. This specific exclusion is not lifetime cUSD safety or configuration/quorum evidence."
+      }
+    },
+    {
+      "_order": 993,
+      "id": "source:b1a670213ea77941cba74fa4",
+      "value": {
+        "label": "Exact cUSD MegaETH bounded displayed event API",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
+        "observedAt": "2026-10-11T06:00:06.455614Z",
+        "location": "default descending50-eventpage",
+        "excerpt": "Decoded labels on returned page: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; bounded page, no lifetime absence."
+      }
+    },
+    {
+      "_order": 994,
+      "id": "source:69c3237b10554ec8f864b1c6",
+      "value": {
+        "label": "Exact verified MegaETH OFT implementation ABI",
+        "url": "https://megaeth.blockscout.com/api/v2/smart-contracts/0x3b2bf0834130878e0568b8047061a77e234ef37b",
+        "observedAt": "2026-10-11T06:00:06.455807Z",
+        "location": "L2TokenUpgradeable / inherited ABI",
+        "excerpt": "Verified L2TokenUpgradeable inherits OFTUpgradeable/ERC20PermitUpgradeable/UUPSUpgradeable; no pause/isPaused/frozen/suspension/operational-rate-limit getter or corresponding emergency event. No nonexistent getter is represented as false; UUPS owner mutability remains."
+      }
+    },
+    {
+      "_order": 995,
+      "id": "source:a247c2bf166289911706d423",
+      "value": {
+        "label": "Exact cUSD MegaETH creation",
+        "url": "https://megaeth.blockscout.com/api/v2/transactions/0x1816e526f123e2aafc591484a64324d22121516a5618516321b626132f0f1f85",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "successful deployCreate3 creation transaction / block4237023",
+        "excerpt": "Creation on2025-12-29T18:47:14Z; issuer launch article metadata does not replace exact creation."
+      }
+    },
+    {
+      "_order": 996,
+      "id": "source:3f8d689ba9ebc5421142268a",
+      "value": {
+        "label": "Independent Rekt feed and targeted lookup",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "current feed and indexed issuer/asset searches",
+        "excerpt": "Bounded retrieved feed and targeted indexed lookup found no exact Cap cUSD/MegaETH OFT incident. Rekt indexing is not a complete archive absence proof."
+      }
+    },
+    {
+      "_order": 997,
+      "id": "source:037de04741c3559ac5773f96",
+      "value": {
+        "label": "Issuer current announcements",
+        "url": "https://www.cap.app/blog",
+        "observedAt": "2026-10-11T06:00:16Z",
+        "location": "current six-article blog index and targeted cUSD/MegaETH research",
+        "excerpt": "Current issuer blog index, MegaETH announcement and investor updates searched for cUSD/MegaETH bridge incident/suspension. No exact-control adverse lead identified in those bounded consulted surfaces; not a complete issuer-history archive."
+      }
+    },
+    {
+      "_order": 998,
+      "id": "source:fcb9ee34a1e0ee9c35e4cb39",
+      "value": {
+        "label": "Issuer cUSD MegaETH bridge launch",
+        "url": "https://www.cap.app/blog/cap-launches-on-megaeth",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "MegaETH announcement / LayerZero OFTs",
+        "excerpt": "Issuer describes cUSD/stcUSD OFT transfer rail; no exact bridge incident disclosed in retrieved announcement. BodyJan5vsSep18metadata is not first-activity evidence."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 522,
+      "id": "surface:74c3a65faa6d7ff8e84509d3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.cap.app/blog",
+        "finding": "Consulted current issuer announcements, exact MegaETH launch and investor updates with cUSD/MegaETH/bridge terms; no known exact-control incident or current suspension identified. Bounded issuer history, not lifetime proof."
+      }
+    },
+    {
+      "_order": 523,
+      "id": "surface:373346d973ce054c3bab1a2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xcccc62962d17b8914c62d74ffb843d73b2a3cccc/logs",
+        "finding": "Exact cUSD token50displayed decoded Transfer/Approval rows; pagination remains. Current exact verified OFT and Ethereum lockbox ABIs expose no emergency paused/frozen/operational-rate-limit getter/event; no nonexistent getter called/inferred false. Native Vault pause not substituted."
+      }
+    },
+    {
+      "_order": 524,
+      "id": "surface:e3d4f1fbbfb8f2dcbb6c3f8f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1299rows/allfields searched issuer/asset/rail and chain terms; Cap-name collisions reviewed, not this protocol. Generic MegaETH rows not automatically attributed."
+      }
+    },
+    {
+      "_order": 525,
+      "id": "surface:2a9134dcfff332677a8a17c6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current feed and targeted exact issuer/asset indexed query reviewed, with bounded non-discovery rather than complete archive absence."
+      }
+    },
+    {
+      "_order": 526,
+      "id": "surface:41528addd47653069fc52d52",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Known KelpDAO rsETH rail incident explicitly excludes other OApps/channels/transactions. No known exact cUSD OFT incident found in consulted primary disclosures; no authority/quorum credit."
+      }
+    }
+  ]
+}

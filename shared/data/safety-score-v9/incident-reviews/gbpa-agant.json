@@ -1,0 +1,957 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 31,
+      "reviewId": "incident-d-gbpa-solana-native-negative-20261007",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "controlId": "GBPA Solana native mint multisig"
+      },
+      "reviewedAt": "2026-10-07T17:42:09.049Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_D)",
+      "windowStartSec": 1778087129,
+      "windowEndSec": 1791389187,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9eca73629c1a1cb66c96bfab",
+        "surface:67b183e49ed4297ff471a084",
+        "surface:fef42452fb0137cdabb02d43",
+        "surface:9f399b1143e9bbac7e145fa5"
+      ],
+      "sourcesRefs": [
+        "source:4df042304712de011d9c6a8e",
+        "source:b5a057454c359b7ba8e48093",
+        "source:e393fcc6ff6322fc0d0e1093",
+        "source:f53e79e8a6ef19b9a568d82d",
+        "source:297b2ef0d6a1fc451ecbb35c"
+      ]
+    },
+    {
+      "_order": 44,
+      "reviewId": "incident-f-gbpa-9274ef656b1a4469505d-negative-20261007",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "controlId": "GBPA EVM fiat minter"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1769350775,
+      "windowEndSec": 1790839319,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9eca73629c1a1cb66c96bfab",
+        "surface:fef42452fb0137cdabb02d43",
+        "surface:9f399b1143e9bbac7e145fa5",
+        "surface:4c96861b6505a17fecc77a12"
+      ],
+      "sourcesRefs": [
+        "source:aab459b120910339d6c35237",
+        "source:297b2ef0d6a1fc451ecbb35c",
+        "source:787246067a5746af2f9c8437",
+        "source:06b4a3fcaf6fedc2774284f0",
+        "source:78a5bb169900a0a543786f7b",
+        "source:4df042304712de011d9c6a8e",
+        "source:244db941875792e264d4dafe",
+        "source:c3febe15447fb404fae15148",
+        "source:4ca4b65fb07dbfd8280a2a07",
+        "source:7d7229f3671a2d24648420fb",
+        "source:b5a057454c359b7ba8e48093"
+      ]
+    },
+    {
+      "_order": 45,
+      "reviewId": "incident-f-gbpa-946fa094ef021970c955-negative-20261007",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "controlId": "GBPA EVM ProxyAdmin owner"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1769350775,
+      "windowEndSec": 1790839319,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9eca73629c1a1cb66c96bfab",
+        "surface:fef42452fb0137cdabb02d43",
+        "surface:9f399b1143e9bbac7e145fa5",
+        "surface:87c2305f2aec8a2b6353eaa2"
+      ],
+      "sourcesRefs": [
+        "source:d30640edb5fca3d6246a33da",
+        "source:297b2ef0d6a1fc451ecbb35c",
+        "source:787246067a5746af2f9c8437",
+        "source:f62d7501a398557bace4539e",
+        "source:78a5bb169900a0a543786f7b",
+        "source:4df042304712de011d9c6a8e",
+        "source:244db941875792e264d4dafe",
+        "source:ce1b3eba2b3761d36ad5c8f9",
+        "source:4ca4b65fb07dbfd8280a2a07",
+        "source:7d7229f3671a2d24648420fb",
+        "source:b5a057454c359b7ba8e48093"
+      ]
+    },
+    {
+      "_order": 46,
+      "reviewId": "incident-f-gbpa-f0519a474b5479587b4b-negative-20261007",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "controlId": "GBPA Tempo native issuance role inventory"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1779800973,
+      "windowEndSec": 1791386840,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9eca73629c1a1cb66c96bfab",
+        "surface:fef42452fb0137cdabb02d43",
+        "surface:9f399b1143e9bbac7e145fa5",
+        "surface:e185b9f591b76ca315454640"
+      ],
+      "sourcesRefs": [
+        "source:297b2ef0d6a1fc451ecbb35c",
+        "source:d74abfc8e30bec6de767b907",
+        "source:4df042304712de011d9c6a8e",
+        "source:c033b83ec95ef13121436f58",
+        "source:726a1abeb294b93fcc6a6cfd",
+        "source:b78569e69cc99f19b75d5238",
+        "source:078ad0c12802f9be26f4110a",
+        "source:3c1fbf6702362f078662b6a2",
+        "source:b5a057454c359b7ba8e48093",
+        "source:2d6d7d5d8e50ca2c60192571"
+      ]
+    },
+    {
+      "_order": 47,
+      "reviewId": "incident-f-gbpa-f7c1e859b983dbc4cb65-negative-20261007",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "controlId": "GBPA Tempo native role and supply-cap administrator"
+      },
+      "reviewedAt": "2026-10-07T18:39:27.051Z",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_F)",
+      "windowStartSec": 1779800973,
+      "windowEndSec": 1791386840,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9eca73629c1a1cb66c96bfab",
+        "surface:fef42452fb0137cdabb02d43",
+        "surface:9f399b1143e9bbac7e145fa5",
+        "surface:2b0d46cc7f166660c7affe23"
+      ],
+      "sourcesRefs": [
+        "source:297b2ef0d6a1fc451ecbb35c",
+        "source:af5de3eb0ca05265fe84e071",
+        "source:4df042304712de011d9c6a8e",
+        "source:c033b83ec95ef13121436f58",
+        "source:726a1abeb294b93fcc6a6cfd",
+        "source:b78569e69cc99f19b75d5238",
+        "source:078ad0c12802f9be26f4110a",
+        "source:3c1fbf6702362f078662b6a2",
+        "source:b5a057454c359b7ba8e48093",
+        "source:2d6d7d5d8e50ca2c60192571"
+      ]
+    },
+    {
+      "_order": 167,
+      "reviewId": "i23acredb-gbpa-agant-7958af37f5d2c7eda586-20261011",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b",
+        "controlIds": [
+          "gbpa-evm-oft-owner",
+          "gbpa-layerzero-message-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1769350883,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:713fa8f74f16aefa91ac8515",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:0105e24ab126e06bc8651b5c",
+        "surface:1929505655d91545a9c460a9"
+      ],
+      "sourcesRefs": [
+        "source:edc85e4f34453d4358491751",
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:b84c140d01fc0b64d47633ee",
+        "source:4f06ecedef8dec999c76ce78",
+        "source:a6b311633ab7f0df1c486dcc",
+        "source:6042bf8f64c7524860dfd529",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:04dee2ea647701810fea64b9"
+      ]
+    },
+    {
+      "_order": 168,
+      "reviewId": "i23acredb-gbpa-agant-a8a7fed14f71d4fca6c7-20261011",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b",
+        "controlIds": [
+          "gbpa-evm-oft-owner",
+          "gbpa-layerzero-message-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1784645537,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ea910ae046f058e4bf9bcb20",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:0105e24ab126e06bc8651b5c",
+        "surface:b363d85ee9d7dd860219ec5e"
+      ],
+      "sourcesRefs": [
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:b84c140d01fc0b64d47633ee",
+        "source:14a1220b6f0da88008384aff",
+        "source:bcdeeb085983c5cd33e2cc31",
+        "source:6042bf8f64c7524860dfd529",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:4dd834a9dabd43c4ece4f6e2",
+        "source:f52e1dc386b9159f98ad6aa9"
+      ]
+    },
+    {
+      "_order": 169,
+      "reviewId": "i23acredb-gbpa-agant-e5e5d4232374bb555fe7-20261011",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b",
+        "controlIds": [
+          "gbpa-evm-oft-owner",
+          "gbpa-layerzero-message-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:02:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I23ACREDb)",
+      "windowStartSec": 1769351393,
+      "windowEndSec": 1791698532,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0a269c5445d0b61e48f23c8e",
+        "surface:e969aba2debcb8b131680451",
+        "surface:224b74394e231276f1bea782",
+        "surface:0105e24ab126e06bc8651b5c",
+        "surface:7b549e3588c2ae44ba2f7866"
+      ],
+      "sourcesRefs": [
+        "source:11c721ebd2231a138ab0ab77",
+        "source:8c9d9c69c0fd5861020cb98c",
+        "source:77a6924e1740c71ba62d4b25",
+        "source:f94012cc0f32b49c54a659f9",
+        "source:b84c140d01fc0b64d47633ee",
+        "source:6042bf8f64c7524860dfd529",
+        "source:423ef8ecfe6c15938809dafb",
+        "source:c8f83c8abe7f1cc35767e219"
+      ]
+    },
+    {
+      "_order": 765,
+      "reviewId": "night-inc1-gbpa-agant-solana-20261123",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ",
+        "controlIds": [
+          "gbpa-solana-oft-program-upgrade",
+          "gbpa-solana-tempo-message-validation"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1790157102,
+      "windowEndSec": 1795471028,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6147429c06250621f7d34cba",
+        "surface:96cc2a7c53f0be07aa1ef09d",
+        "surface:7edc7330646a52836ab8d1e3",
+        "surface:79c99509d0caaf5f8d224c44",
+        "surface:b5ded85fe23e94b31cc4a755"
+      ],
+      "sourcesRefs": [
+        "source:b9cea4d6401e57c606d3a2a1",
+        "source:8c5c59e0d18753e91a86393d",
+        "source:1bedf27291a19f559149d1ea",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:02179d30b9798b3bac9fd8d1",
+        "source:de9daa05a5e2f9900d4996d7"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 62,
+      "id": "source:4df042304712de011d9c6a8e",
+      "value": {
+        "label": "Agant exact Solana Token-2022 registry",
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md",
+        "observedAt": "2026-10-07T17:40:52.486Z",
+        "location": "Networks mainnet table, Solana row",
+        "excerpt": "DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ"
+      }
+    },
+    {
+      "_order": 63,
+      "id": "source:b5a057454c359b7ba8e48093",
+      "value": {
+        "label": "Agant news archive reviewed",
+        "url": "https://www.agant.io/news/",
+        "observedAt": "2026-10-07T17:40:52.605Z",
+        "location": "Visible company announcement September16,2026",
+        "excerpt": "Agant’s pound sterling stablecoin (GBPA) goes live on Arc via Circle’s StableFX"
+      }
+    },
+    {
+      "_order": 64,
+      "id": "source:e393fcc6ff6322fc0d0e1093",
+      "value": {
+        "label": "Complete native signature terminal pagination",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-10-07T16:06:36.879Z",
+        "location": "Retained INCIDENT_A2/gbpa-solana-signatures-page1.json and gbpa-solana-terminal-pages-pin.json; getSignaturesForAddress both oldest before-cursors return empty, getSlot pin454271631",
+        "excerpt": "\"result\": []"
+      }
+    },
+    {
+      "_order": 65,
+      "id": "source:f53e79e8a6ef19b9a568d82d",
+      "value": {
+        "label": "Archival complete transaction decoding and exact pin",
+        "url": "https://solana-mainnet.g.alchemy.com",
+        "observedAt": "2026-10-07T17:40:16.123Z",
+        "location": "INCIDENT_D/gbpa-solana-transactions-{010,110,210,310,410,510,610,710}.json plus gbpa-solana-alchemy-probe.json, all789transactions; gbpa-solana-pin-and-current-state.json getBlock454271631",
+        "excerpt": "7jZHmGTs46Wfo85BbaefsXv7fK9rZ454bG3E8W4wosbr"
+      }
+    },
+    {
+      "_order": 66,
+      "id": "source:297b2ef0d6a1fc451ecbb35c",
+      "value": {
+        "label": "Independent incident tracker census",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T17:40:52.695Z",
+        "location": "INCIDENT_D/incident-tracker.json full1295-row response; Agant/GBPA/exact-address query zero matches",
+        "excerpt": "Secured Finance Lending"
+      }
+    },
+    {
+      "_order": 107,
+      "id": "source:aab459b120910339d6c35237",
+      "value": {
+        "label": "Ethereum own terminal txlist",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=account&action=txlist&address=0x5c32ec946062109c61260c738e2fd794b18499d8&startblock=0&endblock=999999999&page=1&offset=1000&sort=asc&apikey=[ETHERSCAN_API_KEY]",
+        "observedAt": "2026-10-07T18:24:13.601Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"message\": \"OK\""
+      }
+    },
+    {
+      "_order": 108,
+      "id": "source:787246067a5746af2f9c8437",
+      "value": {
+        "label": "base fixed-hash receipts and exact pin",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T18:35:16.406Z",
+        "location": "fixed receipts in gbpa-base-complete-minter-admin-receipts.json (Base gbpa-base-complete-minter-envelopes-receipts.json); pin+nonce header recorded in gbstates; all43mint pairs exact",
+        "excerpt": "{\"jsonrpc\": \"2.0\", \"id\": 0, \"result\": {\"type\": \"0x2\", \"chainId\": \"0x2105\", \"nonce\": \"0x25\", \"gas\": \"0x12a75\", \"maxFeePerGas\": \"0x6eb3d7\", \"maxPriorityFeePerGas\": \"0xf55c7\", \"to\": \"0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b\", \"value\": \"0x0\", \"accessList\": [], \"input\": \"0x40c10f190000000000000000000000008ec01da85716587cbd1e2c8bf95a818369731d4900000000000000000000000000000000000000000000000000000000000f4240\", \"r\": \"0x114a832c18a1130ddda980191fc827c57c850a38146cb920f7eda172baf91ec0\", \"s\": \"0x78ef3f695cde5fa6d1d3f6ea4b2e9809baf366df9c172374db8e4006824a2362\", \"yParity\": \"0x0\", \"v\": \"0x0\", \"hash\": \"0x9b7e8db01d51de23cd0bb2114f261a6c3a41c5bae3d47237e1e05dbfab84b6af\", \"blockHash\": \"0xcbb4e77cf75d6d0fb5553423b21a6cb897c7aab293f8daeeb9f953e46479606a\", \"blockNumber\": \"0x30ffcbf\", \"transactionIndex\": \"0x27\", \"blockTimestamp\": \"0x6aaa5661\", \"from\": \"0x5c32ec946062109c61260c738e2fd794b18499d8\", \"gasPrice\": \"0x5ba107\"}}"
+      }
+    },
+    {
+      "_order": 109,
+      "id": "source:06b4a3fcaf6fedc2774284f0",
+      "value": {
+        "label": "Base terminal own list",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x5c32ec946062109c61260c738e2fd794b18499d8/transactions?filter=from",
+        "observedAt": "2026-10-07T18:30:17.306Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"next_page_params\": null"
+      }
+    },
+    {
+      "_order": 110,
+      "id": "source:78a5bb169900a0a543786f7b",
+      "value": {
+        "label": "Independent Base full list recovers3omitted mints/burn",
+        "url": "https://basescan.org/txs?a=0x5c32ec946062109c61260c738e2fd794b18499d8",
+        "observedAt": "2026-10-07T18:38:32.360Z",
+        "location": "Page1of1;40totalrows incl2incoming/38outgoing; missing Blockscout nonces6–8",
+        "excerpt": "Page 1 of 1"
+      }
+    },
+    {
+      "_order": 111,
+      "id": "source:244db941875792e264d4dafe",
+      "value": {
+        "label": "ethereum fixed-hash receipts and exact pin",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-07T18:35:16.614Z",
+        "location": "fixed receipts in gbpa-ethereum-complete-minter-admin-receipts.json (Base gbpa-base-complete-minter-envelopes-receipts.json); pin+nonce header recorded in gbstates; all43mint pairs exact",
+        "excerpt": "{\"jsonrpc\": \"2.0\", \"id\": 0, \"result\": {\"type\": \"0x2\", \"status\": \"0x1\", \"cumulativeGasUsed\": \"0x212e71d\", \"logs\": [{\"address\": \"0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b\", \"topics\": [\"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef\", \"0x0000000000000000000000000000000000000000000000000000000000000000\", \"0x0000000000000000000000002af81d8e8af145d07dc54b38e27085f392727eca\"], \"data\": \"0x0000000000000000000000000000000000000000000000000000000000002710\", \"blockHash\": \"0xab26458643f6b37c865bad21308709e2b19d2f7f61195ee26fc31d52b2dd4760\", \"blockNumber\": \"0x17301e9\", \"blockTimestamp\": \"0x697682e7\", \"transactionHash\": \"0x0054dd38a62a5b9e836ccca69a55fa4c86fdfde668830d3d99c1510a1b690900\", \"transactionIndex\": \"0x126\", \"logIndex\": \"0x3b4\", \"removed\": false}, {\"address\": \"0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b\", \"topics\": [\"0x0f6798a560793a54c3bcfe86a93cde1e73087d944c0ea20544137d4121396885\", \"0x0000000000000000000000002af81d8e8af145d07dc54b38e27085f392727eca\"], \"data\": \"0x0000000000000000000000000000000000000000000000000000000000002710\", \"blockHash\": \"0xab26458643f6b37c865bad21308709e2b19d2f7f61195ee26fc31d52b2dd4760\", \"blockNumber\": \"0x17301e9\", \"blockTimestamp\": \"0x697682e7\", \"transactionHash\": \"0x0054dd38a62a5b9e836ccca69a55fa4c86fdfde668830d3d99c1510a1b690900\", \"transactionIndex\": \"0x126\", \"logIndex\": \"0x3b5\", \"removed\": false}], \"logsBloom\": \"0x00000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000004000000000000000000000000000000020000000000008000000000000000000000000000000000000000000000000020000000100000000000800000001000000400000000010040000000000000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000800000000000000000000000000\", \"transactionHash\": \"0x0054dd38a62a5b9e836ccca69a55fa4c86fdfde668830d3d99c1510a1b690900\", \"transactionIndex\": \"0x126\", \"blockHash\": \"0xab26458643f6b37c865bad21308709e2b19d2f7f61195ee26fc31d52b2dd4760\", \"blockNumber\": \"0x17301e9\", \"gasUsed\": \"0x135d3\", \"effectiveGasPrice\": \"0xa2db0ce\", \"from\": \"0x5c32ec946062109c61260c738e2fd794b18499d8\", \"to\": \"0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b\", \"contractAddress\": null}}"
+      }
+    },
+    {
+      "_order": 112,
+      "id": "source:c3febe15447fb404fae15148",
+      "value": {
+        "label": "Arc terminal own list",
+        "url": "https://explorer.arc.io/api/v2/addresses/0x5c32ec946062109c61260c738e2fd794b18499d8/transactions?filter=from",
+        "observedAt": "2026-10-07T18:30:33.994Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"next_page_params\": null"
+      }
+    },
+    {
+      "_order": 113,
+      "id": "source:4ca4b65fb07dbfd8280a2a07",
+      "value": {
+        "label": "Arc complete all-topic segmented token census",
+        "url": "https://explorer.arc.io/api?module=logs&action=getLogs&address=0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b&fromBlock=0&toBlock=23952287&page=1&offset=1000",
+        "observedAt": "2026-10-07T18:31:35.322Z",
+        "location": "four contiguous inclusive segments pin23952287;3025unique logs; final30rows below1000cap",
+        "excerpt": "{\"address\": \"0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b\", \"blockNumber\": \"0xaefdbb\", \"data\": \"0x\", \"gasPrice\": \"0x5e4be1920\", \"gasUsed\": \"0xd0f73\", \"logIndex\": \"0x0\", \"timeStamp\": \"0x6a5f87a1\", \"topics\": [\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\", \"0x000000000000000000000000302a8a24e79c4f987cb7dd4993a8c998079784b1\", null, null], \"transactionHash\": \"0x5840f171985c0bb6cd36c0199c947d4235d5e8dfa49341b38393df6ca13e2fc9\", \"transactionIndex\": \"0x0\"}"
+      }
+    },
+    {
+      "_order": 114,
+      "id": "source:7d7229f3671a2d24648420fb",
+      "value": {
+        "label": "arc fixed-hash receipts and exact pin",
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-10-07T18:34:13.776Z",
+        "location": "fixed receipts in gbpa-arc-complete-minter-admin-receipts.json (Base gbpa-base-complete-minter-envelopes-receipts.json); pin+nonce header recorded in gbstates; all43mint pairs exact",
+        "excerpt": "{\"jsonrpc\": \"2.0\", \"id\": 0, \"result\": \"0xc\"}"
+      }
+    },
+    {
+      "_order": 115,
+      "id": "source:d30640edb5fca3d6246a33da",
+      "value": {
+        "label": "Ethereum own terminal txlist",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=account&action=txlist&address=0xbecf04e2348d00885c62d97d9629c99e581fe00f&startblock=0&endblock=999999999&page=1&offset=1000&sort=asc&apikey=[ETHERSCAN_API_KEY]",
+        "observedAt": "2026-10-07T18:25:09.976Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"message\": \"OK\""
+      }
+    },
+    {
+      "_order": 116,
+      "id": "source:f62d7501a398557bace4539e",
+      "value": {
+        "label": "Base terminal own list",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xbecf04e2348d00885c62d97d9629c99e581fe00f/transactions?filter=from",
+        "observedAt": "2026-10-07T18:30:17.667Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"next_page_params\": null"
+      }
+    },
+    {
+      "_order": 117,
+      "id": "source:ce1b3eba2b3761d36ad5c8f9",
+      "value": {
+        "label": "Arc terminal own list",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xbecf04e2348d00885c62d97d9629c99e581fe00f/transactions?filter=from",
+        "observedAt": "2026-10-07T18:30:34.300Z",
+        "location": "genesis-to-pin own EOA outgoing transactions, contiguous nonces reconciled by native fixed-block count",
+        "excerpt": "\"next_page_params\": null"
+      }
+    },
+    {
+      "_order": 118,
+      "id": "source:d74abfc8e30bec6de767b907",
+      "value": {
+        "label": "Terminal Tempo own EOA sends with receipts",
+        "url": "https://api.tempo.xyz/v1/transactions?sender=0x5c32ec946062109c61260c738e2fd794b18499d8&blockNumber.from=0&blockNumber.to=43045242&chainId=4217&limit=50&order=asc&include=receipt%2CtotalCount",
+        "observedAt": "2026-10-07T18:25:48.369Z",
+        "location": "sender-filter block0–43045242; include=receipt,totalCount; nextCursor:null",
+        "excerpt": "\"nextCursor\": null"
+      }
+    },
+    {
+      "_order": 119,
+      "id": "source:c033b83ec95ef13121436f58",
+      "value": {
+        "label": "Complete Tempo proxyadmin pinned event history",
+        "url": "https://indexer.tempo.xyz/query?chainId=4217&engine=clickhouse&sql=SELECT+block_num%2Clog_idx%2Cblock_timestamp%2Ctx_hash%2Cselector%2Ctopic0%2Ctopic1%2Ctopic2%2Ctopic3%2Cdata+FROM+logs+WHERE+address%3D%270x1703d87af0893964c1effef756ee20424b75530e%27+AND+block_num%3C%3D43045242+ORDER+BY+block_num%2Clog_idx&limit=10000&timeout_ms=30000",
+        "observedAt": "2026-10-07T18:16:28.859Z",
+        "location": "ClickHouse ordered all-topic block0–43045242; below10000cap",
+        "excerpt": "{\"columns\":[\"block_num\",\"log_idx\",\"block_timestamp\",\"tx_hash\",\"selector\",\"topic0\",\"topic1\",\"topic2\",\"topic3\",\"data\"],\"rows\":[[32281598,0,\"2026-07-29 14:05:05.000\",\"0x44f0e3242265ba58d92f7ad5cd76898d7223e09a69614d346a0f7cd75cde19dc\",\"0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0\",\"0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0\",\"0x000000000000000000000000000"
+      }
+    },
+    {
+      "_order": 120,
+      "id": "source:726a1abeb294b93fcc6a6cfd",
+      "value": {
+        "label": "Complete Tempo token pinned event history",
+        "url": "https://indexer.tempo.xyz/query?chainId=4217&engine=clickhouse&sql=SELECT+block_num%2Clog_idx%2Cblock_timestamp%2Ctx_hash%2Cselector%2Ctopic0%2Ctopic1%2Ctopic2%2Ctopic3%2Cdata+FROM+logs+WHERE+address%3D%270x20c0000000000000000000000a6da882d075a4c3%27+AND+block_num%3C%3D43045242+ORDER+BY+block_num%2Clog_idx&limit=10000&timeout_ms=30000",
+        "observedAt": "2026-10-07T18:16:28.138Z",
+        "location": "ClickHouse ordered all-topic block0–43045242; below10000cap",
+        "excerpt": "{\"columns\":[\"block_num\",\"log_idx\",\"block_timestamp\",\"tx_hash\",\"selector\",\"topic0\",\"topic1\",\"topic2\",\"topic3\",\"data\"],\"rows\":[[22018812,0,\"2026-05-26 13:09:33.000\",\"0x8483b49a0f26123c468400f1b79dc81f9b5d4e49ef472482deb41bf77aa3be6f\",\"0x4811f35680ba814bed6b0b926a2949c8a1000f4f2443cfe9978745d46a251aec\",\"0x4811f35680ba814bed6b0b926a2949c8a1000f4f2443cfe9978745d46a251aec\",\"0x000000000000000000000000000"
+      }
+    },
+    {
+      "_order": 121,
+      "id": "source:b78569e69cc99f19b75d5238",
+      "value": {
+        "label": "Complete Tempo endpoint pinned event history",
+        "url": "https://indexer.tempo.xyz/query?chainId=4217&engine=clickhouse&sql=SELECT+block_num%2Clog_idx%2Cblock_timestamp%2Ctx_hash%2Cselector%2Ctopic0%2Ctopic1%2Ctopic2%2Ctopic3%2Cdata+FROM+logs+WHERE+address%3D%270x5575151bf6076129d0729c0f40d967d41df34a63%27+AND+block_num%3C%3D43045242+ORDER+BY+block_num%2Clog_idx&limit=10000&timeout_ms=30000",
+        "observedAt": "2026-10-07T18:16:28.636Z",
+        "location": "ClickHouse ordered all-topic block0–43045242; below10000cap",
+        "excerpt": "{\"columns\":[\"block_num\",\"log_idx\",\"block_timestamp\",\"tx_hash\",\"selector\",\"topic0\",\"topic1\",\"topic2\",\"topic3\",\"data\"],\"rows\":[[32281628,0,\"2026-07-29 14:05:23.000\",\"0xa6ea05f6f17451da2ec41d168e7a44f1fcd176bdf888b3d3f77cedb25f0f9f82\",\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b\",\"0x00000000000000000000000057d"
+      }
+    },
+    {
+      "_order": 122,
+      "id": "source:078ad0c12802f9be26f4110a",
+      "value": {
+        "label": "Primary native mint and compliance-burn ABI",
+        "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec",
+        "observedAt": "2026-10-07T18:38:32.360Z",
+        "location": "Exact specification interface / issuer June18 2026 publication",
+        "excerpt": "function burnBlocked(address from, uint256 amount) external;"
+      }
+    },
+    {
+      "_order": 123,
+      "id": "source:3c1fbf6702362f078662b6a2",
+      "value": {
+        "label": "Primary blacklist-policy ABI",
+        "url": "https://tempo.xyz/developers/docs/protocol/tip403/spec",
+        "observedAt": "2026-10-07T18:38:32.360Z",
+        "location": "Exact specification interface / issuer June18 2026 publication",
+        "excerpt": "function modifyPolicyBlacklist(\n        uint64 policyId,\n        address account,\n        bool restricted\n    ) external;"
+      }
+    },
+    {
+      "_order": 124,
+      "id": "source:2d6d7d5d8e50ca2c60192571",
+      "value": {
+        "label": "Issuer AML/FC restriction explanation",
+        "url": "https://www.agant.io/news/stablecoins-emerging-financial-crime-toolkit",
+        "observedAt": "2026-10-07T18:38:32.360Z",
+        "location": "Exact specification interface / issuer June18 2026 publication",
+        "excerpt": "The UK’s wider AML/FC framework reflects an extension of traditional regulation: issuers are required to conduct CDD for any direct issuance or redemption activity and monitor those business relationships."
+      }
+    },
+    {
+      "_order": 125,
+      "id": "source:af5de3eb0ca05265fe84e071",
+      "value": {
+        "label": "Terminal Tempo own EOA sends with receipts",
+        "url": "https://api.tempo.xyz/v1/transactions?sender=0xbecf04e2348d00885c62d97d9629c99e581fe00f&blockNumber.from=0&blockNumber.to=43045242&chainId=4217&limit=50&order=asc&include=receipt%2CtotalCount",
+        "observedAt": "2026-10-07T18:25:49.013Z",
+        "location": "sender-filter block0–43045242; include=receipt,totalCount; nextCursor:null",
+        "excerpt": "\"nextCursor\": null"
+      }
+    },
+    {
+      "_order": 715,
+      "id": "source:edc85e4f34453d4358491751",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:31:38.853Z",
+        "location": "I23ACREDb-gbpa-ethereum-state.json; block26167120; hash0x3aa06f2cbbedce5c0f851a35f86c16a444a3cd569fdae308c1fc91a002d29d34; timestamp2026-10-11T05:28:59.000Z; I23ACREDb-gbpa-ethereum-bridge-state.json; block26167120; hash0x3aa06f2cbbedce5c0f851a35f86c16a444a3cd569fdae308c1fc91a002d29d34; timestamp2026-10-11T05:28:59.000Z",
+        "excerpt": "Exact GBPA token paused()=false and bridgePaused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 716,
+      "id": "source:b84c140d01fc0b64d47633ee",
+      "value": {
+        "label": "Issuer exact network registry",
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Mainnet network entries",
+        "excerpt": "GBPA Ethereum/Base/Arc token0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b; LayerZero cross-chain messaging."
+      }
+    },
+    {
+      "_order": 717,
+      "id": "source:4f06ecedef8dec999c76ce78",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed50-row page includes PauserChanged, AssetProtectionChanged, PeerSet, OFTSent/Received, transfer/mint/burn and initialization events. PauserChanged is an authority change, not a paused-state event."
+      }
+    },
+    {
+      "_order": 718,
+      "id": "source:a6b311633ab7f0df1c486dcc",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x2104d4b08186624b758335bc4938c070438e81874feff7a2dd1535b900a4a954",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact proxy creation block24312390 at2026-01-25T14:21:23Z."
+      }
+    },
+    {
+      "_order": 719,
+      "id": "source:6042bf8f64c7524860dfd529",
+      "value": {
+        "label": "Provider security disclosure",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Primary provider security documentation or KelpDAO incident report",
+        "excerpt": "KelpDAO April18 rsETH incident: LayerZero primary May20 report explicitly states No other OApps, channels or transactions were compromised. It is not an exact GBPA incident; no GBPA precautionary suspension was established."
+      }
+    },
+    {
+      "_order": 720,
+      "id": "source:04dee2ea647701810fea64b9",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/ethereum plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 721,
+      "id": "source:14a1220b6f0da88008384aff",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed first Arc log rows include Approval and Transfer; some rows contain separate third-party smart_contract metadata, which is not an exact GBPA emergency-state claim."
+      }
+    },
+    {
+      "_order": 722,
+      "id": "source:bcdeeb085983c5cd33e2cc31",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://explorer.arc.io/api/v2/transactions/0x5840f171985c0bb6cd36c0199c947d4235d5e8dfa49341b38393df6ca13e2fc9",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact Arc proxy creation block11468219 at2026-07-21T14:52:17Z; issuer public mainnet launch was later2026-09-16."
+      }
+    },
+    {
+      "_order": 723,
+      "id": "source:4dd834a9dabd43c4ece4f6e2",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-10-11T06:00:37.739Z",
+        "location": "I23ACREDb-gbpa-arc-state.json; block25359289; hash0xfd6da8c9bf69426c1a0a6c12e76914e0a48e12a76300865588d8bb20aaa71f08; timestamp2026-10-11T05:06:27.000Z",
+        "excerpt": "Exact GBPA token paused()=false and bridgePaused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 724,
+      "id": "source:f52e1dc386b9159f98ad6aa9",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/arc plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 725,
+      "id": "source:11c721ebd2231a138ab0ab77",
+      "value": {
+        "label": "Pinned exact emergency-state reads",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:31:55.426Z",
+        "location": "I23ACREDb-gbpa-base-state.json; block52453670; hash0x571de0c38bab06cc2a41315261760bf255a037bd87bc86ec11cfa939636d4b9e; timestamp2026-10-11T05:31:27.000Z",
+        "excerpt": "Exact GBPA token paused()=false and bridgePaused()=false. Successful bounded state reads only."
+      }
+    },
+    {
+      "_order": 726,
+      "id": "source:77a6924e1740c71ba62d4b25",
+      "value": {
+        "label": "Exact deployment displayed explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "First displayed page only; retained predecessor/practical-pass retrieval",
+        "excerpt": "Displayed50-row page includes initialization, PeerSet, PauserChanged, AssetProtectionChanged, OFT and transfer/mint/burn operations; role changes are not themselves an adverse pause."
+      }
+    },
+    {
+      "_order": 727,
+      "id": "source:f94012cc0f32b49c54a659f9",
+      "value": {
+        "label": "Deployment first-activity window source",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x22a03f0e404529cf5b58ffcad4f794cfcc81bcf8a6201d16c69d60ccbcfdd5fc",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Exact explorer creator transaction or explicitly marked issuer-date fallback",
+        "excerpt": "Exact Base proxy creation block41281023 at2026-01-25T14:29:53Z."
+      }
+    },
+    {
+      "_order": 728,
+      "id": "source:c8f83c8abe7f1cc35767e219",
+      "value": {
+        "label": "Issuer announcement search surface",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "observedAt": "2026-10-11T06:02:12Z",
+        "location": "Retrieved issuer announcement page; indexed asset/bridge/chain search",
+        "excerpt": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/base plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 4225,
+      "id": "source:b9cea4d6401e57c606d3a2a1",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON search for agant, gbpa, layerzero",
+        "excerpt": "0 matches for Agant or GBPA across 1,375 records; KelpDAO exposure ended 2026-05-20 before deployment."
+      }
+    },
+    {
+      "_order": 4226,
+      "id": "source:8c5c59e0d18753e91a86393d",
+      "value": {
+        "label": "Agant official mainnet network registry",
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md",
+        "observedAt": "2026-11-23T23:30:15Z",
+        "location": "Official mainnet contract addresses (Ethereum, Base, Arc, Tempo, Solana)",
+        "excerpt": "Lists active Tempo 0x20c0000000000000000000000a6da882d075a4c3 and Solana DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ deployments with no incident or suspension notice."
+      }
+    },
+    {
+      "_order": 4228,
+      "id": "source:02179d30b9798b3bac9fd8d1",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches for Agant or GBPA across 333 entries."
+      }
+    },
+    {
+      "_order": 4230,
+      "id": "source:1bedf27291a19f559149d1ea",
+      "value": {
+        "label": "Solana GBPA OFT program explorer reference (post-exposure 2026-09-23)",
+        "url": "https://explorer.solana.com/address/Cxb1kfkcNVWEBhxC6R76He8orpfYyCE2j1pps3t6FVuM",
+        "observedAt": "2026-11-23T23:20:19Z",
+        "location": "Solana finalized creation slot 449667906 (2026-09-23T09:51:42Z)",
+        "excerpt": "OFT program Cxb1kfkc... deployed 2026-09-23T09:51:42Z (windowStartSec 1790157102), 4 months after KelpDAO exposure ended; Store 2Z1jwnD7... created 2026-09-23T13:56:57Z."
+      }
+    },
+    {
+      "_order": 4231,
+      "id": "source:de9daa05a5e2f9900d4996d7",
+      "value": {
+        "label": "Pinned Solana finalized state and complete OFT signature history for GBPA",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:20:19Z",
+        "location": "Finalized slots 473124518-473124519; complete 32-signature history on OFT program and Store",
+        "excerpt": "OFT program (32 total sigs, 2026-09-23..2026-11-21, ProgramData 4KDWCMGS... last deployed slot 449667906) and Store (32 total sigs, 2026-09-23..2026-11-21) confirm post-KelpDAO OFT controls; underlying mint DYoCmA91... complete 1,390-sig lifetime spans 2026-05-06T17:05:29Z..2026-11-24 (supply 82,348.616540 GBPA at slot 473124518); windowStartSec 1790157102 tracks the reviewed 2026-09-23 OFT controls."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 46,
+      "id": "surface:9eca73629c1a1cb66c96bfab",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.agant.io/news/",
+        "finding": "Reviewed complete visible Agant news archive from October6,2024 through September16,2026 plus official exact network registry. No reported GBPA mint/controller exploit, compromise/key-loss, emergency security pause, unexpected/unbacked mint, or unresolved controversy was disclosed on this reviewed surface. This is not an issuer attestation or an exhaustive social archive."
+      }
+    },
+    {
+      "_order": 47,
+      "id": "surface:67b183e49ed4297ff471a084",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.solana.com/address/DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ",
+        "finding": "Exact Token-2022 mint DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ and mint-authority multisig B97UNTZsqZfmK8shTRvhCZ43t8JizkTYSBokiQr6Xz2c. Complete finalized getSignaturesForAddress pagination retained in INCIDENT_A2/gbpa-solana-signatures-page1.json: 788 mint signatures and 2 controller signatures, 789 unique; both continuation pages before oldest signatures are terminal empty in gbpa-solana-terminal-pages-pin.json (observed 2026-10-07T16:06:36.879Z). All 789 unique transactions decoded using getTransaction jsonParsed, including inner instructions; 789 non-null, 784 successful, 5 failed account-creation/insufficient-funds attempts, zero undecoded Token-2022 instructions. Creation slot418006770 through finalized pin454271631, blockhash7jZHmGTs46Wfo85BbaefsXv7fK9rZ454bG3E8W4wosbr, blockTime1791389187. Current getAccountInfo responses at slot454292518 are supplemental only and do not extend this finite history window. Three setAuthority transitions are signed by the then-authorized controller: deployer BRi183... -> AkRc... mintTokens at slot418009695, permanentDelegate at slot418010091, then AkRc... -> B97... mintTokens at slot450008543. Multisig creation is1-of2, not2-person approval. Nine mintTo instructions are authorized by the current EOA or multisig member; three burns use AkRc... authority. No freeze/thaw/pause/resume or unexpected authority/mint control action was found in this complete indexed lifecycle; no financial-backing proof is asserted. Ordinary privileged events (slot,transaction,event), not incidents: slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeMetadataPointer: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"metadataAddress\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeMintCloseAuthority: {\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"newAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeConfidentialTransferMint: {\"auditorElGamalPubkey\":null,\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"autoApproveNewAccounts\":false,\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeConfidentialTransferFeeConfig: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"withdrawWithheldAuthorityElGamalPubkey\":\"4lYmmXGCaUK2WhoFMrRv712L+dcJaolAJqCKx0A2xFk=\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializePermanentDelegate: {\"delegate\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializePausableConfig: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeTransferFeeConfig: {\"maximumFee\":0,\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"transferFeeBasisPoints\":0,\"transferFeeConfigAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"withdrawWithheldAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeTransferHook: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, initializeMint: {\"decimals\":6,\"freezeAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"rentSysvar\":\"SysvarRent111111111111111111111111111111111\"}; slot 418006770, tx 23J4sdUhwkN4w5eRHMoqnhkkoiY68jsmn16xFZaugewfpBZbRbiWYQEdKhWnEjegR5A2RKyaKMBxPrNS26WTiTR4, enableConfidentialTransferFeeHarvestToMint: {\"account\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"owner\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\"}; slot 418006883, tx 5pieRa4N4sEw1bE3DzH98cyoAg26bCR3GgsbxDk8HZcvGC2DAQj1qBABNzwcEoNSP6DESvjBFHiR8E1ZxoV7zz6Y, initializeTokenMetadata: {\"metadata\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"name\":\"Agant GBP\",\"symbol\":\"GBPA\",\"updateAuthority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"uri\":\"https://www.agant.io/token-metadata/gbpa-solana.json\"}; slot 418009695, tx 6LHdKTy7vHXpuxFcDg2t7rDLUWqqv2datzhFkka8wQGSmwFtuXXTkiaU8DqJpW2NmGYD44Na1rEb7fY3e84KjGK, setAuthority: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"authorityType\":\"mintTokens\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"newAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 418010091, tx 4DggEYmkPSkGjuFvG68TKb2NuCQfVm3qYesNyxiPRP89rPTkDhepCja2DMFVy4ffaCPYwoVepH7e2XC1rrSrpjFt, setAuthority: {\"authority\":\"BRi183SZJLrCVAqFQ69Zi95UdrumSpazdeuM4nLKQz2X\",\"authorityType\":\"permanentDelegate\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"newAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 418017377, tx 3S3GDkt2WLQgtwBnUKuD7NyNcrifYAqmFbGXXUXo9dahY4VxSZ4ySFeBh3VQVGDCr5BDLtzKu9bNuJ3iczPKTysV, mintTo: {\"account\":\"3hyHwmfZj4foQoyULTQPhaon5FsCesuRVCuyfewBNZfw\",\"amount\":\"1000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 418017595, tx 3ZPKv7jezgzT6ptdimN9mNw1rU7ZKcEMVmouebkLkTc4gN4ysXpvo4ubgoSVqciWHZmDJCNfXGiDhV6nYGFgZ1t7, burn: {\"account\":\"3hyHwmfZj4foQoyULTQPhaon5FsCesuRVCuyfewBNZfw\",\"amount\":\"1000000\",\"authority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 424966191, tx 5aWbRmDjPJjqk4AipK5vEKZ4HguXXNS5LhyT8YoYkfinWDoR2ZQXFBfpUGY39Edxh4te8EcVDVKUYCwyHVQXB67i, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"1000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 425153226, tx 24tN4nVAGocufVRvvdtddyJQYHxaHY2YVswHQWKq3bytmzDuECwgKhgQvx6LxjumJsVqZt7VwY5MoR9mSYXPWsAE, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"1000000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 425329966, tx 3dahJXWuCEPh6WgMLUQXmtH4qzGVaTxUzk9Xyjr7Mk2Wm9EFkxQ2XW8PKFPScYQunXxA3YeAg366vcuPzRezEK2E, burn: {\"account\":\"hos7F3yanhNSt2H7V8M6ppXMMhHHgZbyf3mTb76ncQm\",\"amount\":\"1000000\",\"authority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 425366986, tx 5bGb3Rm929aYAVqXoUno9ZTH2qE2VXymdGM8KCPinz6BuNkSwLeUsGc3sJ8kKrnQCmC41gkSKybeA6FyE6ukWkGZ, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"199000000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 428383249, tx dwecmUGX3JwSrYPvjXHQ6WNSfYSRwNpQrXthx47LS86kLkZfsWNvmaNz2sBBPxke7QqtYsqDTWHtYs5gGLLGtnA, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"10000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 430293156, tx 2ULSwRu5dzd87Y9wgqCmzJmCJUDeDJ4CZutZ6sNDHbVuiCEr9P2xKKXum1WXaUVZH34hGA8QwSUBStYrtv6NcehT, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"1000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 431776765, tx hpQu4H1c1FWi3dx6Mw96StAGUt5eKZpDP5AFxe2MRmNyV8GDdGXpxm2J54JFxH5MzHwNvAi8GHJbaUo3quWiZkP, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"1000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 439200055, tx 2ShsRyYaEgAqiFyjYWmRPRiioWsqGsE6j9mZnJPQivztX75ecSFU5GfmbefHbeFR1Ak7frfDfnz9CFsTeepaDApG, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"200000000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"mintAuthority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"}; slot 447304581, tx 5ijuLVrNUWMUbnzJ4sUMptUKR9Ewpj1RGiLNGvMgMXHKtwbufjB9tkbFWxTELbXwxXimXWApdMuTQotg2wL3W5Xe, burn: {\"account\":\"hos7F3yanhNSt2H7V8M6ppXMMhHHgZbyf3mTb76ncQm\",\"amount\":\"375000000000\",\"authority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\"}; slot 449737286, tx 4xqG4BJS23Yje1kwnJANAYc93hV3JmfMFVXf1x8tsGpp4VySqKDNB6GYKLGUorRkP2g9Ejrriw4TjLite1vqNt9g, initializeMultisig2: {\"m\":1,\"multisig\":\"B97UNTZsqZfmK8shTRvhCZ43t8JizkTYSBokiQr6Xz2c\",\"signers\":[\"2Z1jwnD78v1q4Nt6suH5YkgskqRgNySdbPbdYWcYxug4\",\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"]}; slot 450008543, tx 665bWpu5ZBCybTXvg6jVcjTDVdCCvMmxqZwjQTcdGqqsTBGDACvqJG934Tr4oGZa85tA3UPdybpG1izrhniLtqQ4, setAuthority: {\"authority\":\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\",\"authorityType\":\"mintTokens\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"newAuthority\":\"B97UNTZsqZfmK8shTRvhCZ43t8JizkTYSBokiQr6Xz2c\"}; slot 450031080, tx yZFKoq6rWQqVjsenCkYLpfeL9DLseZYEos5fu7pJWvQWrtz9AnrhA1B1GJGZjvgqQjQTk8Dw6fr9vnwd5o7AiSS, mintTo: {\"account\":\"HZMG5LUkmabzVhA6L48sFkoTW4pognYsFpT11t1EeqdF\",\"amount\":\"1000000\",\"mint\":\"DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ\",\"multisigMintAuthority\":\"B97UNTZsqZfmK8shTRvhCZ43t8JizkTYSBokiQr6Xz2c\",\"signers\":[\"AkRcEoab3ECQ4GoDgVb9jE9wVMVeSksR3TwGCmdNEtB8\"]}"
+      }
+    },
+    {
+      "_order": 48,
+      "id": "surface:fef42452fb0137cdabb02d43",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reviewed all1295returned DefiLlama hacks rows, matched case-insensitively against Agant,GBPA and the exact mint/controller addresses; zero matching records. Supplemental indexed search Agant GBPA Solana exploit hack compromise mint pause key loss yielded no exact-control incident source; unrelated Solana events are excluded."
+      }
+    },
+    {
+      "_order": 49,
+      "id": "surface:9f399b1143e9bbac7e145fa5",
+      "value": {
+        "kind": "governance",
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md",
+        "finding": "Official deployment registry and issuer-operated news reviewed. No public governance incident feed linked on those issuer surfaces; no claim to an exhaustive private governance/social review."
+      }
+    },
+    {
+      "_order": 65,
+      "id": "surface:4c96861b6505a17fecc77a12",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0x5c32ec946062109c61260c738e2fd794b18499d8/transactions?filter=from",
+        "finding": "Exact Ethereum/Base/Arc EOA own outgoing histories creation-to-pin from block0: Ethereum pin26141404/hash0x1969541af13eb412ff910b301b4cee88cd1d27bcaa058a83df09f2be7f2c457b/time1791386903, Base pin52024986/hash0x32be7fb9415df6e7fc049b7a27d99e2d20b8dfe82e36669b54c5c61af196468c/time1790839319, Arc pin23952287/hash0xba644708e6d6ef18d74f703aee3553e49e631c5a351e32795d32d4190988d212/time1790981049. Ethereum Etherscan page2[] terminal, Base and Arc Blockscout next_page_params:null. Important independent BaseScan Page1of1/40totalrows recovered Base minter nonces6–8 omitted by Blockscout; RPC envelopes+receipts recover all38contiguous nonces0–37. Exact BaseScan hashes and primary receipts retained, not absence inferred from incomplete explorer. Arc all-topic token history now complete3025unique logs via four inclusive block segments1000/1000/1000/30 with boundary deduplication from creation11468219 throughpin23952287; account lists are complete separately. Nonce reconciliation: minter Ethereum18/Base38/Arc12 and admin Ethereum36/Base36/Arc31 equal respective complete contiguous send lists. No failed own sends on these three chains. Full each-send and each-mint attribution retained in INCIDENT_F/gbpa-evm-every-send-attribution.json. All43native direct fiat mints (Ethereum11/Base23/Arc9) have exact authorized issuer sender, canonical token target, calldata recipient/amount and receipt Transfer(from0) equality. Native mint ABI contains no collateral request ID or fiat receipt; no per-mint bank-settlement proof or crosschain conservation claimed. Every admin operation is normal deployment/initialization, issuer-role grants, permitted ownership/admin setup, native funding, LayerZero peer/delegate/library/config/enforced-option configuration. None is mint by the admin; no emergency pause/key-loss/security incident identified. Thirteen old Arc admin receipts remained unavailable after native rate-limit thennull retry, but their terminal explorer list has success status and decoded calldata, and all-topic token/control histories are retained. Every Arc mint receipt is available. Source availability limitation is stated, not converted into empty history. Earliest common finite end1790839319; no coverage of Solana/Tempo transferred into these exact aggregate keys. This record scopes only fiat-minter EOA0x5c32ec946062109c61260c738e2fd794b18499d8."
+      }
+    },
+    {
+      "_order": 66,
+      "id": "surface:87c2305f2aec8a2b6353eaa2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xbecf04e2348d00885c62d97d9629c99e581fe00f/transactions?filter=from",
+        "finding": "Exact Ethereum/Base/Arc EOA own outgoing histories creation-to-pin from block0: Ethereum pin26141404/hash0x1969541af13eb412ff910b301b4cee88cd1d27bcaa058a83df09f2be7f2c457b/time1791386903, Base pin52024986/hash0x32be7fb9415df6e7fc049b7a27d99e2d20b8dfe82e36669b54c5c61af196468c/time1790839319, Arc pin23952287/hash0xba644708e6d6ef18d74f703aee3553e49e631c5a351e32795d32d4190988d212/time1790981049. Ethereum Etherscan page2[] terminal, Base and Arc Blockscout next_page_params:null. Important independent BaseScan Page1of1/40totalrows recovered Base minter nonces6–8 omitted by Blockscout; RPC envelopes+receipts recover all38contiguous nonces0–37. Exact BaseScan hashes and primary receipts retained, not absence inferred from incomplete explorer. Arc all-topic token history now complete3025unique logs via four inclusive block segments1000/1000/1000/30 with boundary deduplication from creation11468219 throughpin23952287; account lists are complete separately. Nonce reconciliation: minter Ethereum18/Base38/Arc12 and admin Ethereum36/Base36/Arc31 equal respective complete contiguous send lists. No failed own sends on these three chains. Full each-send and each-mint attribution retained in INCIDENT_F/gbpa-evm-every-send-attribution.json. All43native direct fiat mints (Ethereum11/Base23/Arc9) have exact authorized issuer sender, canonical token target, calldata recipient/amount and receipt Transfer(from0) equality. Native mint ABI contains no collateral request ID or fiat receipt; no per-mint bank-settlement proof or crosschain conservation claimed. Every admin operation is normal deployment/initialization, issuer-role grants, permitted ownership/admin setup, native funding, LayerZero peer/delegate/library/config/enforced-option configuration. None is mint by the admin; no emergency pause/key-loss/security incident identified. Thirteen old Arc admin receipts remained unavailable after native rate-limit thennull retry, but their terminal explorer list has success status and decoded calldata, and all-topic token/control histories are retained. Every Arc mint receipt is available. Source availability limitation is stated, not converted into empty history. Earliest common finite end1790839319; no coverage of Solana/Tempo transferred into these exact aggregate keys. This record scopes only ProxyAdmin-owner EOA0xbecf04e2348d00885c62d97d9629c99e581fe00f."
+      }
+    },
+    {
+      "_order": 67,
+      "id": "surface:e185b9f591b76ca315454640",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.tempo.xyz/v1/transactions?sender=0x5c32ec946062109c61260c738e2fd794b18499d8&blockNumber.from=0&blockNumber.to=43045242&chainId=4217&limit=50&order=asc&include=receipt%2CtotalCount",
+        "finding": "Tempo pin43045242/hash0xe1d733b4b571cb98dde66b0dd29fbf2a6dc4f45b847260f94d77856d73b0fc1c/time1791386840. Official API sender-filter own genesis-to-pin histories: minter0x5c32ec946062109c61260c738e2fd794b18499d8 8rows/nonces0–7 and admin0xbecf04e2348d00885c62d97d9629c99e581fe00f34rows/nonces0–33, include=receipt,totalCount, nextCursor:null,totalCountCapped:false, no failed sends. Every send and receipt stored, including factory creation rather than recipient-only omissions. Five native ISSUER_ROLE mints all go to0x8ec01da85716587cbd1e2c8bf95a818369731d49 with raw amounts1000000/50000000000/1000000/1000000/1000000; each calldata recipient/amount equals native Transfer(from0), authorized role established by creation/grant census. Native mint(address,uint256) stores no fiat-collateral receipt ID; public proof is normal issuer fiat-mint path, not per-request bank settlement. Other minter operations: authorized TIP403 modifyPolicyBlacklist policy551 restricting0x5cdce12a2edfb9144a728a120a19ecd171d5d174, and two burnBlocked calls on that address for1000000/2000000raw. These are explicit compliance restrictions/burns, NOT silently excluded. Issuer AML/FC publication explains issuer restriction powers; no security-event/emergency/compromise attribution or exact-control controversy was found in issuer news, focused Agant/GBPA exploit/hack/blacklist/burn/security search and independent incident census. Native admin operations: factory token creation, two initial role grants and later endpoint issuer grant, createPolicy(address,uint8), createCompoundPolicy(uint64,uint64,uint64) selecting sender-blacklist551 with built-in always-allow recipient/mint policies1, changeTransferPolicyId(552), setLogoURI(string) (selectorc30ff6df; NOT a supply-cap change), three deployments (implementation/ProxyAdmin/endpoint) and ordinary LayerZero setPeer/setSendLibrary/setReceiveLibrary/setConfig/setEnforcedOptions. Existing complete token22/endpoint11/ProxyAdmin1 event censuses cover creation-to-pin. No Paused/Unpaused event, unexpected mint, key loss or security-linked emergency freeze. Routine authorized compliance and configuration alone do not count as incidents. Endpoint executable-certification gap remains separate and is not repaired by these negatives. Exact scope f0519a474b5479587b4b only."
+      }
+    },
+    {
+      "_order": 68,
+      "id": "surface:2b0d46cc7f166660c7affe23",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.tempo.xyz/v1/transactions?sender=0xbecf04e2348d00885c62d97d9629c99e581fe00f&blockNumber.from=0&blockNumber.to=43045242&chainId=4217&limit=50&order=asc&include=receipt%2CtotalCount",
+        "finding": "Tempo pin43045242/hash0xe1d733b4b571cb98dde66b0dd29fbf2a6dc4f45b847260f94d77856d73b0fc1c/time1791386840. Official API sender-filter own genesis-to-pin histories: minter0x5c32ec946062109c61260c738e2fd794b18499d8 8rows/nonces0–7 and admin0xbecf04e2348d00885c62d97d9629c99e581fe00f34rows/nonces0–33, include=receipt,totalCount, nextCursor:null,totalCountCapped:false, no failed sends. Every send and receipt stored, including factory creation rather than recipient-only omissions. Five native ISSUER_ROLE mints all go to0x8ec01da85716587cbd1e2c8bf95a818369731d49 with raw amounts1000000/50000000000/1000000/1000000/1000000; each calldata recipient/amount equals native Transfer(from0), authorized role established by creation/grant census. Native mint(address,uint256) stores no fiat-collateral receipt ID; public proof is normal issuer fiat-mint path, not per-request bank settlement. Other minter operations: authorized TIP403 modifyPolicyBlacklist policy551 restricting0x5cdce12a2edfb9144a728a120a19ecd171d5d174, and two burnBlocked calls on that address for1000000/2000000raw. These are explicit compliance restrictions/burns, NOT silently excluded. Issuer AML/FC publication explains issuer restriction powers; no security-event/emergency/compromise attribution or exact-control controversy was found in issuer news, focused Agant/GBPA exploit/hack/blacklist/burn/security search and independent incident census. Native admin operations: factory token creation, two initial role grants and later endpoint issuer grant, createPolicy(address,uint8), createCompoundPolicy(uint64,uint64,uint64) selecting sender-blacklist551 with built-in always-allow recipient/mint policies1, changeTransferPolicyId(552), setLogoURI(string) (selectorc30ff6df; NOT a supply-cap change), three deployments (implementation/ProxyAdmin/endpoint) and ordinary LayerZero setPeer/setSendLibrary/setReceiveLibrary/setConfig/setEnforcedOptions. Existing complete token22/endpoint11/ProxyAdmin1 event censuses cover creation-to-pin. No Paused/Unpaused event, unexpected mint, key loss or security-linked emergency freeze. Routine authorized compliance and configuration alone do not count as incidents. Endpoint executable-certification gap remains separate and is not repaired by these negatives. Exact scope f7c1e859b983dbc4cb65 only."
+      }
+    },
+    {
+      "_order": 372,
+      "id": "surface:713fa8f74f16aefa91ac8515",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "finding": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/ethereum plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 373,
+      "id": "surface:0105e24ab126e06bc8651b5c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "KelpDAO April18 rsETH incident: LayerZero primary May20 report explicitly states No other OApps, channels or transactions were compromised. It is not an exact GBPA incident; no GBPA precautionary suspension was established."
+      }
+    },
+    {
+      "_order": 374,
+      "id": "surface:1929505655d91545a9c460a9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "finding": "Displayed50-row page includes PauserChanged, AssetProtectionChanged, PeerSet, OFTSent/Received, transfer/mint/burn and initialization events. PauserChanged is an authority change, not a paused-state event. Exact GBPA token paused()=false and bridgePaused()=false. Block26167120 at2026-10-11T05:28:59.000Z viahttps://api-ethereum-mainnet-erigon.n.dwellir.com (I23ACREDb-gbpa-ethereum-state.json). Block26167120 at2026-10-11T05:28:59.000Z viahttps://api-ethereum-mainnet-erigon.n.dwellir.com (I23ACREDb-gbpa-ethereum-bridge-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 375,
+      "id": "surface:ea910ae046f058e4bf9bcb20",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "finding": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/arc plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 376,
+      "id": "surface:b363d85ee9d7dd860219ec5e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.arc.io/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "finding": "Displayed first Arc log rows include Approval and Transfer; some rows contain separate third-party smart_contract metadata, which is not an exact GBPA emergency-state claim. Exact GBPA token paused()=false and bridgePaused()=false. Block25359289 at2026-10-11T05:06:27.000Z viahttps://rpc.mainnet.arc.io (I23ACREDb-gbpa-arc-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 377,
+      "id": "surface:0a269c5445d0b61e48f23c8e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.agant.io/news/gbpa-live-on-arc-via-circle-stablefx",
+        "finding": "Agant GBPA issuer announcements and network docs searched for GBPA/LayerZero/bridge/base plus incident/exploit/pause/security; no exact-control adverse disclosure located. Issuer registry lists this exact deployment."
+      }
+    },
+    {
+      "_order": 378,
+      "id": "surface:7b549e3588c2ae44ba2f7866",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xbbe6aab0ed76e90aea0d1cd978ec231c8adcdf8b/logs",
+        "finding": "Displayed50-row page includes initialization, PeerSet, PauserChanged, AssetProtectionChanged, OFT and transfer/mint/burn operations; role changes are not themselves an adverse pause. Exact GBPA token paused()=false and bridgePaused()=false. Block52453670 at2026-10-11T05:31:27.000Z viahttps://api-base-mainnet-archive.n.dwellir.com (I23ACREDb-gbpa-base-state.json). No lifetime event census or blanket continuously-operational assertion."
+      }
+    },
+    {
+      "_order": 2210,
+      "id": "surface:6147429c06250621f7d34cba",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md",
+        "finding": "Agant official mainnet network registry and GBPA announcements reviewed on 2026-11-23 for Tempo and Solana deployments. Both lanes are listed as active native GBPA deployments with LayerZero OFT interoperability; no exploit, compromise, unbacked mint, or active pause is disclosed. Bounded public search, not an exhaustive private-report archive."
+      }
+    },
+    {
+      "_order": 2211,
+      "id": "surface:96cc2a7c53f0be07aa1ef09d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Agant, GBPA, LayerZero, and exact Tempo/Solana contract addresses. Zero matches for Agant or GBPA; LayerZero KelpDAO rsETH (exposure 2026-03-06..2026-05-20) is excluded by pinned post-exposure deployment proof."
+      }
+    },
+    {
+      "_order": 2212,
+      "id": "surface:7edc7330646a52836ab8d1e3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Agant, GBPA, and LayerZero. Zero matches for Agant or GBPA; KelpDAO (2026-04-18) predates deployment of both Tempo and Solana GBPA lanes."
+      }
+    },
+    {
+      "_order": 2213,
+      "id": "surface:79c99509d0caaf5f8d224c44",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs KelpDAO incident report (exposure ended 2026-05-20, 1779321599) reviewed alongside pinned creation timestamps proving this GBPA deployment was created strictly after the KelpDAO exposure window ended (deployed-after-exposure)."
+      }
+    },
+    {
+      "_order": 2215,
+      "id": "surface:b5ded85fe23e94b31cc4a755",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Post-exposure creation pinned via finalized Solana RPC at slot 473124518 (2026-11-23T23:20:18Z): OFT program Cxb1kfkcNVWEBhxC6R76He8orpfYyCE2j1pps3t6FVuM complete lifetime getSignaturesForAddress returned 32 signatures spanning creation slot 449667906 (2026-09-23T09:51:42Z) through slot 472124452 (2026-11-21T11:36:11Z), ProgramData 4KDWCMGSUx3EykHeReXhZ9JwyTj3zujguUHvRSoNDxYD last deployed slot 449667906; OFT Store 2Z1jwnD78v1q4Nt6suH5YkgskqRgNySdbPbdYWcYxug4 complete lifetime returned 32 signatures spanning slot 449723478 (2026-09-23T13:56:57Z) through 2026-11-21T11:36:11Z — both strictly 4+ months after KelpDAO exposure ended (2026-05-20). Underlying GBPA Token-2022 mint DYoCmA91VE8REbWNw3kM736PN7vv97qc2jr5wmUbuNtZ (supply 82,348.616540 GBPA at slot 473124518) predates the OFT (complete 1,390-sig history from slot 418006770, 2026-05-06T17:05:29Z); windowStartSec 1790157102 explicitly starts at the 2026-09-23 OFT deployment governing both reviewed controls (gbpa-solana-oft-program-upgrade and gbpa-solana-tempo-message-validation)."
+      }
+    }
+  ]
+}

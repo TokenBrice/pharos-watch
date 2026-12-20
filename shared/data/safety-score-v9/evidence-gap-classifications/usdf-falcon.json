@@ -1,0 +1,535 @@
+{
+  "entries": [
+    {
+      "_order": 332,
+      "id": "uw-usdf-falcon-c9d426d5c4c60882",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:21491cae7e9cb70963bcaf46",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:f9ddb372317dd30d9746843c",
+        "source:4eb46ed83dc5acbbedb1b8c0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01496b7f52d7d21af19d948c",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:b24053b84e975e16f6620ce5",
+        "surface:6ef5a3c277f4e16147f8f8da",
+        "surface:e332fc96f716f26ee4c39433",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:46456598af69ff0b792af6e9",
+        "surface:330963a0b0a4b8f9d9a74b41",
+        "surface:71e1a23886592787795c401f",
+        "surface:b8f945ac39a2b829628ee3ed"
+      ],
+      "rationale": "The exact missing datum is a liquidity horizon applying to each entire captured BTC/WBTC, ETH/liquid-staking and other-crypto reserve slice. API and assurance disclose balances/classes, including staking or DeFi exposure, not whole-slice realization times. The public risk policy promises a one-day unwind only for a majority of an altcoin position and conditional unstaking. Custody/mirror-account descriptions, withdrawal instructions and discretionary legal terms do not bound realization of every position in those slices."
+    },
+    {
+      "_order": 333,
+      "id": "uw-usdf-falcon-96dbe4b7f8d97738",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cdc0b76dc5a4fa185b21008c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:f9ddb372317dd30d9746843c",
+        "source:4eb46ed83dc5acbbedb1b8c0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01496b7f52d7d21af19d948c",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:b24053b84e975e16f6620ce5",
+        "surface:6ef5a3c277f4e16147f8f8da",
+        "surface:e332fc96f716f26ee4c39433",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:46456598af69ff0b792af6e9",
+        "surface:330963a0b0a4b8f9d9a74b41",
+        "surface:71e1a23886592787795c401f",
+        "surface:b8f945ac39a2b829628ee3ed"
+      ],
+      "rationale": "The exact missing datum is a liquidity horizon applying to each entire captured BTC/WBTC, ETH/liquid-staking and other-crypto reserve slice. API and assurance disclose balances/classes, including staking or DeFi exposure, not whole-slice realization times. The public risk policy promises a one-day unwind only for a majority of an altcoin position and conditional unstaking. Custody/mirror-account descriptions, withdrawal instructions and discretionary legal terms do not bound realization of every position in those slices."
+    },
+    {
+      "_order": 334,
+      "id": "uw-usdf-falcon-68b6110557a12ca7",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e222aa2c108eb0643048420b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:f9ddb372317dd30d9746843c",
+        "source:4eb46ed83dc5acbbedb1b8c0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:01496b7f52d7d21af19d948c",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:b24053b84e975e16f6620ce5",
+        "surface:6ef5a3c277f4e16147f8f8da",
+        "surface:e332fc96f716f26ee4c39433",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:46456598af69ff0b792af6e9",
+        "surface:330963a0b0a4b8f9d9a74b41",
+        "surface:71e1a23886592787795c401f",
+        "surface:b8f945ac39a2b829628ee3ed"
+      ],
+      "rationale": "The exact missing datum is a liquidity horizon applying to each entire captured BTC/WBTC, ETH/liquid-staking and other-crypto reserve slice. API and assurance disclose balances/classes, including staking or DeFi exposure, not whole-slice realization times. The public risk policy promises a one-day unwind only for a majority of an altcoin position and conditional unstaking. Custody/mirror-account descriptions, withdrawal instructions and discretionary legal terms do not bound realization of every position in those slices."
+    },
+    {
+      "_order": 335,
+      "id": "uw-usdf-falcon-449a3f3745979bc6",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ce1cb3efb067394a1b818144",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R11)",
+      "sourcesRefs": [
+        "source:acd9623165198357f9c07387"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:b24053b84e975e16f6620ce5",
+        "surface:d615683976108a818db22dce",
+        "surface:46456598af69ff0b792af6e9",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:2321996eeefe4cd45b52ea66",
+        "surface:71e1a23886592787795c401f"
+      ],
+      "rationale": "The exact datum is a liquidity horizon covering the whole current Insurance fund reserve slice. The live API reports a $10m bucket; the insurance page explains use and links a wallet, while the older whitepaper calls the fund stablecoin reserves. Neither publishes a complete reconciled current fund allocation or a deadline for realizing its entire value. Wallet custody, discretionary deployment/buyback language and generic stablecoin holdings do not establish a bound for this whole captured bucket."
+    },
+    {
+      "_order": 1523,
+      "id": "rs-056-usdf-falcon-jtrsy-slice-liquidity-20261029",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a728d45475155b92ea852365",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS056 research sprint 2026-10-29 (RS-056)",
+      "sourcesRefs": [
+        "source:ebc2e5566ff954f63360d3d8",
+        "source:eb0f4610bd4ca5a8b283bcf9",
+        "source:6876d4ae5cd9c855db8cccfb",
+        "source:06be4b51e026190fb80d2025"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ef5a3c277f4e16147f8f8da",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:1095482125e98a4976c305fc",
+        "surface:23dd3e1f419683b838eb8397",
+        "surface:7042dae3ea0fd6bde7036ccb",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:d615683976108a818db22dce",
+        "surface:46456598af69ff0b792af6e9"
+      ],
+      "rationale": "The required liquidityHorizon is the maximum interval to convert Falcon's entire custodied JTRSY position into cash; the issuer reports a fireblocks JTRSY balance of USD 519,291 but no term attached to it. The transparency payload publishes venue amounts only, the supported-asset and RWA tables omit JTRSY, the collateral framework grades liquidity solely by exchange daily-volume tiers, and the only published timing commitment is a 7-day user-redemption cooldown that the issuer describes as its own withdrawal window rather than a per-slice realization deadline. The governing terms disclaim any guaranteed liquidity or redemption right for Tokenized RWAs. A fund-level daily redemption right at the underlying Anemoy vehicle is a separate issuer's publication about fund shares and does not state the maximum time to realize Falcon's whole custodied slice, so the datum remains unpublished rather than public-but-uncurated."
+    },
+    {
+      "_order": 1524,
+      "id": "rs-056-usdf-falcon-jaaa-slice-liquidity-20261029",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ebe2e3d49935e764b2d1932e",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS056 research sprint 2026-10-29 (RS-056)",
+      "sourcesRefs": [
+        "source:7a864cad63b75ac8fcc98157",
+        "source:eb0f4610bd4ca5a8b283bcf9",
+        "source:1ffc6e792bc5d086f46b7075",
+        "source:6876d4ae5cd9c855db8cccfb",
+        "source:06be4b51e026190fb80d2025"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6ef5a3c277f4e16147f8f8da",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:1095482125e98a4976c305fc",
+        "surface:23dd3e1f419683b838eb8397",
+        "surface:7042dae3ea0fd6bde7036ccb",
+        "surface:c8c8cf7de1282209f923533f",
+        "surface:d615683976108a818db22dce",
+        "surface:46456598af69ff0b792af6e9"
+      ],
+      "rationale": "The required liquidityHorizon is the maximum interval to convert Falcon's entire custodied JAAA CLO-fund position into cash; the issuer reports a fireblocks JAAA balance of USD 523,568 with no attached term. The transparency payload publishes venue amounts only, the supported-asset and RWA tables omit JAAA, the collateral framework grades liquidity solely by exchange daily-volume tiers that a CLO fund share does not meet, and the only published timing commitment is a 7-day user-redemption cooldown that does not bound realization of a specific slice. The governing terms disclaim any guaranteed liquidity or redemption right for Tokenized RWAs. The underlying Anemoy AAA CLO fund's own materials describe daily redemption requests but no guaranteed maximum time for final receipt, so no issuer publication states the whole-slice realization interval and the datum remains unpublished rather than public-but-uncurated."
+    },
+    {
+      "_order": 1878,
+      "id": "rs226-usdf-falcon-ethereum-control",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdf-falcon:cf16694fdc2248c9deae",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:usdf-falcon:cf16694fdc2248c9deae"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:ef1a374888150b6f4454c7c5",
+        "source:e4c4eac693a9eb86a76c0788",
+        "source:351779d15622852b8fcb6e31",
+        "source:4f1a429a88326b4e658eda5f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0a69e216f2d82f945a9c4ea8",
+        "surface:224e228f8049fbc2c28a2938",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:1cb1cac04b9024d6c99cfc9d"
+      ],
+      "rationale": "The canonical Ethereum USDf route ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2 compiles from the Lock/Release pool control 0xecf61d6faa3b9fae7195af3bc9891450c1733f78 and the shared bridge Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7; its authority, cap, claim-impairment and economic-loss factors are authored, and the one unresolved datum is the deployment-scoped incident state, which no admitted negative-incident review covers. Falcons own surfaces publish the token and oracle address roster, mint and redemption mechanics, venue-level transparency and an insurance fund; they publish no incident register, lane rate-limit or peer configuration, pauser/upgrader roster or deployment-scoped incident disposition. This records issuer non-disclosure only: no incident-free finding, no safe-authority conclusion and no economic-loss bound, and the compiled control gap stays open."
+    },
+    {
+      "_order": 1879,
+      "id": "rs226-usdf-falcon-ethereum-incident-state",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:usdf-falcon:cf16694fdc2248c9deae",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:ef1a374888150b6f4454c7c5",
+        "source:e4c4eac693a9eb86a76c0788",
+        "source:351779d15622852b8fcb6e31",
+        "source:4f1a429a88326b4e658eda5f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0a69e216f2d82f945a9c4ea8",
+        "surface:224e228f8049fbc2c28a2938",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:1cb1cac04b9024d6c99cfc9d"
+      ],
+      "rationale": "The exact missing datum is a disposition for any current or past incident scoped to the canonical Ethereum USDf deployment ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2 and its CCIP Lock/Release pool. Falcon publishes the address roster, mint and redemption mechanics, venue-level reserve buckets and an insurance-fund line; none publishes an incident register, pause or upgrade incident log, or a deployment-scoped incident disposition, and no negative-incident review has been admitted for this control. This records issuer non-disclosure only and asserts no incident-free finding."
+    },
+    {
+      "_order": 1880,
+      "id": "rs226-usdf-falcon-deployment-controls",
+      "assetId": "usdf-falcon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "RS2-026 research sprint 2026-10-30 (Safety Score evidence-gap batch 2)",
+      "sourcesRefs": [
+        "source:ef1a374888150b6f4454c7c5",
+        "source:e4c4eac693a9eb86a76c0788",
+        "source:351779d15622852b8fcb6e31",
+        "source:4f1a429a88326b4e658eda5f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0a69e216f2d82f945a9c4ea8",
+        "surface:224e228f8049fbc2c28a2938",
+        "surface:5cbdf94f99a5c87e3bca4a84",
+        "surface:1cb1cac04b9024d6c99cfc9d"
+      ],
+      "rationale": "Reviewed metadata identifies the five USDf deployments and their controls, but the compiled inventory still carries unresolved datums: incident state on the Ethereum and Solana routes, the Solana representation authority, and material-supply share on the Base, XDC and Solana routes. Falcons surfaces publish the address roster, mint and redemption mechanics, venue-level transparency and an insurance fund; they publish no per-route owner or peer configuration, lane limits, material-supply attribution or deployment-scoped incident disposition for the Solana pool. This records issuer non-disclosure only and leaves the aggregate control gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 390,
+      "id": "source:f9ddb372317dd30d9746843c",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/risk-management/extreme-events-and-market-stress-management.md",
+        "observedAt": "2026-10-03T22:53:55Z",
+        "datumAsOf": null,
+        "location": "Collateral Portfolio Size and Liquidity Management",
+        "excerpt": "Falcon sets maximum altcoin position sizes so that the majority of any position can be unwound within a day.",
+        "assertion": "The stated one-day policy covers only a majority, not realization of the entire admitted other-crypto slice."
+      }
+    },
+    {
+      "_order": 391,
+      "id": "source:4eb46ed83dc5acbbedb1b8c0",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/risk-management/extreme-events-and-market-stress-management.md",
+        "observedAt": "2026-10-03T22:53:55Z",
+        "datumAsOf": null,
+        "location": "Market-stress staking withdrawal discussion",
+        "excerpt": "Falcon removes spot coins from staking immediately or when it’s possible.",
+        "assertion": "Staking realization remains conditional; this does not give a complete BTC/WBTC or ETH/liquid-staking slice deadline."
+      }
+    },
+    {
+      "_order": 392,
+      "id": "source:acd9623165198357f9c07387",
+      "value": {
+        "url": "https://docs.falcon.finance/resources/insurance-fund.md",
+        "observedAt": "2026-10-03T22:53:55Z",
+        "datumAsOf": null,
+        "location": "Insurance Fund overview",
+        "excerpt": "Insurance Fund is an onchain, verifiable reserve",
+        "assertion": "Describes the reserve and linked wallet but gives no entire-fund realization deadline or maturity ladder."
+      }
+    },
+    {
+      "_order": 1982,
+      "id": "source:ebc2e5566ff954f63360d3d8",
+      "value": {
+        "url": "https://api.falcon.finance/api/v1/transparency",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "usdf.breakdown.assets[] JTRSY venue row (payload snapshot_date 1793275381 = 2026-10-29T12:03:01Z)",
+        "excerpt": "\"label\": \"JTRSY\", \"multisig\": 0, \"fireblocks\": \"519291.150184955657262208508664\"",
+        "assertion": "The issuer transparency payload reports the JTRSY holding only as per-venue token amounts (ceffu/multisig/fireblocks) and publishes no realization horizon, fund-redemption notice period, settlement window, or liquidity term for the row."
+      }
+    },
+    {
+      "_order": 1983,
+      "id": "source:7a864cad63b75ac8fcc98157",
+      "value": {
+        "url": "https://api.falcon.finance/api/v1/transparency",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "usdf.breakdown.assets[] JAAA venue row (payload snapshot_date 1793275381 = 2026-10-29T12:03:01Z)",
+        "excerpt": "\"label\": \"JAAA\", \"multisig\": 0, \"fireblocks\": \"523567.661632678651842048956922\"",
+        "assertion": "The issuer transparency payload reports the JAAA holding only as per-venue token amounts and publishes no realization horizon, fund-redemption notice period, settlement window, or liquidity term for the row."
+      }
+    },
+    {
+      "_order": 1984,
+      "id": "source:eb0f4610bd4ca5a8b283bcf9",
+      "value": {
+        "url": "https://docs.falcon.finance/supported-assets.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Real-World Assets (RWA) table and its closing note",
+        "excerpt": "XAUT | Tether Gold ... USTB | Superstate Short Duration US Government Securities Fund ... *For any other tokens not listed above, please reach out to the Falcon team for assistance.*",
+        "assertion": "The published supported-asset and RWA tables list XAUT, xStocks and USTB only; JTRSY and JAAA are absent, so the issuer publishes no per-asset product terms, redemption mechanics, or cash-realization horizon for these two holdings it reports in its own transparency breakdown."
+      }
+    },
+    {
+      "_order": 1985,
+      "id": "source:1ffc6e792bc5d086f46b7075",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/collateral-acceptance-and-risk-framework.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Quantitative Risk Assessment table, first row",
+        "excerpt": "Liquidity on Binance - Daily Spot + Futures volume | More than USD 5M | USD 1M - 5M | Less than USD 1M or only illiquid pairs",
+        "assertion": "The issuer's liquidity assessment is a three-tier daily-volume grade for exchange-traded collateral; it states no holding-period, redemption-notice, or maximum cash-realization interval for any reserve slice."
+      }
+    },
+    {
+      "_order": 1986,
+      "id": "source:6876d4ae5cd9c855db8cccfb",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/redemptions.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Introduction paragraph",
+        "excerpt": "both forms of redemptions being subject to a 7-day cooldown period. Users will only receive their assets after this period ... providing a sufficient window of time for Falcon to withdraw users' assets from its active yield generation strategies.",
+        "assertion": "The only published timing commitment is a user-side 7-day redemption cooldown described as recovery time for the issuer; it sets no maximum interval for converting any reserve slice, and does not mention JTRSY or JAAA."
+      }
+    },
+    {
+      "_order": 1987,
+      "id": "source:06be4b51e026190fb80d2025",
+      "value": {
+        "url": "https://docs.falcon.finance/resources/terms-of-use.md",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2026-08-11",
+        "location": "Clause 2.3.4 Tokenized RWA",
+        "excerpt": "Falcon Finance does not guarantee that any Tokenized RWA will maintain any particular value, liquidity, price, redemption right, collateral status or availability on the Platform.",
+        "assertion": "The governing terms expressly disclaim any guaranteed liquidity or redemption right for Tokenized RWAs, which is the residual category an unlisted JTRSY/JAAA holding falls in; no realization interval is stated."
+      }
+    },
+    {
+      "_order": 2557,
+      "id": "source:ef1a374888150b6f4454c7c5",
+      "value": {
+        "url": "https://docs.falcon.finance/resources/app-smart-contracts",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "datumAsOf": null,
+        "location": "Smart Contracts > Ethereum Mainnet; BNB Smart Chain Mainnet; XDC Network; Solana Mainnet",
+        "excerpt": "USDf 0xFa2B947eEc368f42195f24F36d2aF29f7c24CeC2 ... BNB Smart Chain USDf 0xb3b02e4a9fb2bd28cc2ff97b0ab3f6b3ec1ee9d2 ... XDC USDf 0x8210c0634AB8f273806e4B7866E9Db353773c44B",
+        "assertion": "Publishes token, oracle, staking and vault addresses only: no CCIP pool owner, Safe threshold or signer set, lane rate-limit or peer configuration, upgrade authority, cap or claim-impairment semantics, or deployment-scoped incident register."
+      }
+    },
+    {
+      "_order": 2558,
+      "id": "source:e4c4eac693a9eb86a76c0788",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/usdf-synthetic-dollar/usdf-minting-mechanisms",
+        "observedAt": "2026-10-30T10:56:00Z",
+        "datumAsOf": null,
+        "location": "USDf Minting Mechanisms",
+        "excerpt": "Through the Classic Mint, users can mint USDf by depositing supported stablecoins ... For non-stablecoin deposits, an overcollateralization ratio is applied ... Collateral deposited to mint USDf is managed through neutral market strategies",
+        "assertion": "Describes mint paths and overcollateralization policy; publishes no control authority, mint cap, claim-impairment semantics, economic-loss allocation or incident disposition for any bridge deployment."
+      }
+    },
+    {
+      "_order": 2559,
+      "id": "source:351779d15622852b8fcb6e31",
+      "value": {
+        "url": "https://api.falcon.finance/api/v1/transparency",
+        "observedAt": "2026-10-30T10:57:00Z",
+        "datumAsOf": "2026-10-30T06:03:02Z",
+        "location": "JSON payload: tvl, usdf.supply, usdf.reserves by venue, usdf.insurance_fund, usdf.breakdown.assets",
+        "excerpt": "tvl 1835799757.359596403073083874568114733849435019368 ... snapshot_date 1793340182 ... insurance_fund 10000000 ... \"chainup\": {\"btc\": \"1757977985.7409264256326265872216050706048\"}",
+        "assertion": "Publishes venue-level reserve buckets, supply and an insurance-fund line; publishes no bridge-control authority, lane configuration, incident register or loss-allocation semantics."
+      }
+    },
+    {
+      "_order": 2560,
+      "id": "source:4f1a429a88326b4e658eda5f",
+      "value": {
+        "url": "https://docs.falcon.finance/mechanism/redemptions",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Redemptions > Classic Redemptions (Stablecoins); Claims (Non-Stablecoins)",
+        "excerpt": "Redemptions are split into two types - a classic redemption and a claim ... both forms of redemptions being subject to a 7-day cooldown period",
+        "assertion": "Documents holder exit timing and collateral-claim mechanics; publishes no deployment-scoped incident disposition, authority model or cap for any bridge control."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 960,
+      "id": "surface:01496b7f52d7d21af19d948c",
+      "value": "https://falcon.finance/transparency"
+    },
+    {
+      "_order": 961,
+      "id": "surface:5cbdf94f99a5c87e3bca4a84",
+      "value": "https://api.falcon.finance/api/v1/transparency"
+    },
+    {
+      "_order": 962,
+      "id": "surface:b24053b84e975e16f6620ce5",
+      "value": "https://falcon.finance/whitepaper-en.pdf"
+    },
+    {
+      "_order": 963,
+      "id": "surface:6ef5a3c277f4e16147f8f8da",
+      "value": "https://docs.falcon.finance/sitemap.md"
+    },
+    {
+      "_order": 964,
+      "id": "surface:e332fc96f716f26ee4c39433",
+      "value": "https://docs.falcon.finance/mechanism/user-deposit-process.md"
+    },
+    {
+      "_order": 965,
+      "id": "surface:c8c8cf7de1282209f923533f",
+      "value": "https://docs.falcon.finance/mechanism/risk-management/extreme-events-and-market-stress-management.md"
+    },
+    {
+      "_order": 968,
+      "id": "surface:71e1a23886592787795c401f",
+      "value": "https://falcon.finance/api/media/file/Falcon%20Letter%20-%2028%20September%202026.pdf?prefix=media"
+    },
+    {
+      "_order": 969,
+      "id": "surface:b8f945ac39a2b829628ee3ed",
+      "value": "https://falcon.finance/api/media/file/Final%20Falcon%20assurance%20report%20and%20opinion%20-%20signed%20final%2030%20April%202026.pdf?prefix=media"
+    },
+    {
+      "_order": 970,
+      "id": "surface:d615683976108a818db22dce",
+      "value": "https://docs.falcon.finance/resources/insurance-fund.md"
+    },
+    {
+      "_order": 971,
+      "id": "surface:2321996eeefe4cd45b52ea66",
+      "value": "https://etherscan.io/address/0x432CDcc4516B21302985b639Ef9a7853727A4e49"
+    },
+    {
+      "_order": 3089,
+      "id": "surface:1095482125e98a4976c305fc",
+      "value": "https://docs.falcon.finance/supported-assets.md"
+    },
+    {
+      "_order": 3090,
+      "id": "surface:23dd3e1f419683b838eb8397",
+      "value": "https://docs.falcon.finance/mechanism/collateral-acceptance-and-risk-framework.md"
+    },
+    {
+      "_order": 3091,
+      "id": "surface:7042dae3ea0fd6bde7036ccb",
+      "value": "https://docs.falcon.finance/mechanism/redemptions.md"
+    },
+    {
+      "_order": 3410,
+      "id": "surface:0a69e216f2d82f945a9c4ea8",
+      "value": "https://docs.falcon.finance/resources/app-smart-contracts"
+    },
+    {
+      "_order": 3411,
+      "id": "surface:224e228f8049fbc2c28a2938",
+      "value": "https://docs.falcon.finance/mechanism/usdf-synthetic-dollar/usdf-minting-mechanisms"
+    },
+    {
+      "_order": 3412,
+      "id": "surface:1cb1cac04b9024d6c99cfc9d",
+      "value": "https://docs.falcon.finance/mechanism/redemptions"
+    }
+  ]
+}

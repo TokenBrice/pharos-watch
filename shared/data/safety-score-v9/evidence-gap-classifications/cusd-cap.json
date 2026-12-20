@@ -1,0 +1,125 @@
+{
+  "entries": [
+    {
+      "_order": 222,
+      "id": "uw-cusd-cap-69453a1be3e1cd53",
+      "assetId": "cusd-cap",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:78d2005a5ace67fd364d6df6",
+        "source:8a143912c3f780d5c6c44901"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:14482ae3853e8efc1e8888b5",
+        "surface:0d40c50d29831b074ed0ee3f",
+        "surface:133de43cfb8d087c771e2821",
+        "surface:a739856ab8733a122a4fbbe3",
+        "surface:d679d97c433ab8aee2279ca1",
+        "surface:d480d0254faa5378e17246a7",
+        "surface:3ffe5416ccf41508696abd13",
+        "surface:7278b1bca5d44b2dd0f1dcda",
+        "surface:782bd026c7b373815f02fde8"
+      ],
+      "rationale": "Recovered May 2026 English whitepaper removes wave-1 access blocker. It and complete mint/vault/legal/risk/audit surfaces disclose accounting and guarantees but no whole-supply reserve reconciliation operator, coverage or cadence. Dashboard documentation says TBD. Onchain totalSupplies/borrows, NAV and audits are not recurring financial liability reconciliation."
+    },
+    {
+      "_order": 517,
+      "id": "uw-cusd-cap-49ba8d7df1a8f9bb",
+      "assetId": "cusd-cap",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:9820e4da9360b19d9320efcf",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:02c4cb7d75dba33b6af35ba8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d480d0254faa5378e17246a7",
+        "surface:f5d2dc6c0e1bf1cd15a52387",
+        "surface:ca6129b0c705cba94e1c1b28",
+        "surface:e393c55d6f4c2790c46ba015",
+        "surface:09c09d6514ab9dc713ad9a35",
+        "surface:7278b1bca5d44b2dd0f1dcda",
+        "surface:3ffe5416ccf41508696abd13"
+      ],
+      "rationale": "No maximum full-slice liquidation horizon is published for USDC including Aave/operator borrowing, or stcUSD's cUSD/operator-linked reserve claim. Transferability, liquid reserve buffers and local ERC-4626 withdrawal into cUSD do not establish full underlying realization. Protocol mechanics and risk disclosures acknowledge utilization-dependent delay without a completion bound; terms and audit index add no whole-claim SLA. No immediate/day-tier value is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 255,
+      "id": "source:78d2005a5ace67fd364d6df6",
+      "value": {
+        "url": "https://315632032-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FkRZQBMptsoesj7n1mr8a%2Fuploads%2FbIppKufXale8cUC0NrLK%2FCap_Whitepaper_EN.pdf?alt=media&token=19d915b4-356f-4abd-a4b2-d331515adc22",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "May 2026 whitepaper, section 3.1",
+        "excerpt": "Lenders first deposit whitelisted reserve assets into the Cap reserve, minting cUSD that can be staked as stcUSD to accrue yield.",
+        "assertion": "Recovered complete English whitepaper discloses deposit/mint/borrow/liquidation mechanics, not a whole-supply supply-to-backing reconciliation procedure or cadence."
+      }
+    },
+    {
+      "_order": 256,
+      "id": "source:8a143912c3f780d5c6c44901",
+      "value": {
+        "url": "https://docs.cap.app/developers/contracts/vault.md",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "Vault opening",
+        "excerpt": "the Vault itself only tracks principal amounts, leaving interest calculations to the Lender.",
+        "assertion": "Internal mint and principal accounting is not all-share-liability/backing reconciliation on a common observation clock."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 646,
+      "id": "surface:14482ae3853e8efc1e8888b5",
+      "value": "https://docs.cap.app/llms.txt"
+    },
+    {
+      "_order": 647,
+      "id": "surface:0d40c50d29831b074ed0ee3f",
+      "value": "https://docs.cap.app/resources/whitepaper"
+    },
+    {
+      "_order": 648,
+      "id": "surface:133de43cfb8d087c771e2821",
+      "value": "https://docs.cap.app/resources/dashboard.md"
+    },
+    {
+      "_order": 649,
+      "id": "surface:a739856ab8733a122a4fbbe3",
+      "value": "https://docs.cap.app/developers/contracts/vault.md"
+    },
+    {
+      "_order": 650,
+      "id": "surface:d679d97c433ab8aee2279ca1",
+      "value": "https://docs.cap.app/concepts/vault/minter.md"
+    },
+    {
+      "_order": 654,
+      "id": "surface:782bd026c7b373815f02fde8",
+      "value": "https://docs.cap.app/developers/addresses.md"
+    }
+  ]
+}

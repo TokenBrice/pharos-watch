@@ -1,0 +1,254 @@
+{
+  "entries": [
+    {
+      "_order": 678,
+      "id": "uw-senpyusdprimev2-sentora-36ad61c761d30c55",
+      "assetId": "senpyusdprimev2-sentora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f008ec8f68e4c7bac054781b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T10:55:17Z",
+      "reviewer": "Batch64 review (Rev_Senpyusdprimev2Sentora)",
+      "sourcesRefs": [
+        "source:889f1b326b4fb6956952d0c7",
+        "source:e9902fd30b2d60cc32c7e8ca",
+        "source:e438b9537e91a32868ed94e5",
+        "source:014d39d8cf6b46e5bd4b7dfa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:8580989689722a42e42f3cf8",
+        "surface:4fbafb89d59cc0a035c3e791",
+        "surface:df1e1fd75d5ddab708ece564",
+        "surface:8a8afc07a02347e7fda61283"
+      ],
+      "rationale": "The required liquidityHorizon covers the entire deployed Morpho lender-position slice, not separately identified idle PYUSD. The current exact adapter calls Morpho.withdraw for cash when deallocating; generic in-kind documentation does not prove an in-kind path here. Holder forceDeallocate incurs the pinned 1% penalty and still needs market liquidity. Source code, product risk disclosures and legal terms publish no whole-slice repayment or cash-realization maximum. Observed idle or shared-market liquidity and transaction execution speed do not establish a contractual immediate, one-day, seven-day or longer horizon. Preserve researched non-disclosure, not measured exhaustion."
+    },
+    {
+      "_order": 900,
+      "id": "uw-senpyusdprimev2-sentora-9a7a7e488aed50e9",
+      "assetId": "senpyusdprimev2-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdprimev2-sentora:b4ac1d31669427246c0c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:5bb335f75c7b211a991614b5",
+        "source:529d4390f7b7fbf48684f929",
+        "source:24e5a0028815f2f52ae4a566"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:d0cd784e3b12d14a865babc5",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:e462f10b191b605759ffa2e4",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:4fbafb89d59cc0a035c3e791",
+        "surface:84178bb9b1a0c58f5231961e",
+        "surface:8df0bd0a7d159fe91e94be8b"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 901,
+      "id": "uw-senpyusdprimev2-sentora-40f7dfed08c50778",
+      "assetId": "senpyusdprimev2-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdprimev2-sentora:f832165a7ecac2c871ca",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:5bb335f75c7b211a991614b5",
+        "source:529d4390f7b7fbf48684f929",
+        "source:24e5a0028815f2f52ae4a566"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:d0cd784e3b12d14a865babc5",
+        "surface:bfa3748a54b278b370a168be",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:e462f10b191b605759ffa2e4",
+        "surface:dd50772f7640decd13e28f07",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:4fbafb89d59cc0a035c3e791",
+        "surface:84178bb9b1a0c58f5231961e",
+        "surface:8df0bd0a7d159fe91e94be8b"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 1559,
+      "id": "rs-084-senpyusdprimev2-sentora-encumbrance-allocation-20261029",
+      "assetId": "senpyusdprimev2-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:encumbranceAndAllocation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:encumbranceAndAllocation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:00Z",
+      "reviewer": "SprintRS084 research sprint 2026-10-29 (RS-084)",
+      "sourcesRefs": [
+        "source:ba74e3b8441ba5763c9894f9",
+        "source:756716f4a4fc300d0af3dc8b",
+        "source:06f8f56ba240fdaaabfb6f99",
+        "source:15892e84e6e1c4d67c67be04",
+        "source:8b99913a0c1610e61f9d4eba"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:edc71f1c11ed6c078f9cdb21"
+      ],
+      "rationale": "Required datum: exact-vault enforceable priority, collateral encumbrances, and complete claim allocation across the underlying legal layers. Read on 2026-10-29, Sentora's Terms of Use (Last Updated June 2026) state in §4.3 that the Vaults are non-custodial and that Sentora \"does not have unilateral authority to access, withdraw, redirect, or otherwise control user assets\", in §4.10 that it \"does not act as your broker, intermediary, agent, adviser, custodian, trustee, or fiduciary, and does not owe you any fiduciary duties ... best execution obligations\", and in Addendum B-1 §2.1 that it \"does not maintain omnibus wallets or pooled custody structures\". No reviewed surface (terms, vaults addendum, risk-management page, risk-curation page) states an enforceable claim priority, a collateral encumbrance inventory for the vault's lent positions, or how claims allocate across the Sentora, Morpho and borrower/collateral legal layers. The current lender allocation is on-chain observable, but the legal-layer priority and encumbrance facts are not published. This adds a dated registry classification for a scope previously carried only by the 2026-10-15 typed mechanism review."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 719,
+      "id": "source:889f1b326b4fb6956952d0c7",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-03T22:59:47Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation; Core Non-Custodial Mechanisms",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "Generic Vault V2 documentation describes in-kind position exits; this does not establish a cash realization bound or the exit implementation of this exact current MorphoMarketV1AdapterV2."
+      }
+    },
+    {
+      "_order": 720,
+      "id": "source:e438b9537e91a32868ed94e5",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc21b08c16458202593d4d9b26b9984ee67b38bbd",
+        "observedAt": "2026-10-03T23:00:02Z",
+        "datumAsOf": null,
+        "location": "Verified VaultV2 exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "Ordinary cash withdrawal needs idle assets or a configured liquidity adapter; pinned liquidityAdapter is zero. Full deployed positions are not an immediate cash exit."
+      }
+    },
+    {
+      "_order": 721,
+      "id": "source:014d39d8cf6b46e5bd4b7dfa",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x93d6393e66b56449b7926b9abfeb37606732de89",
+        "observedAt": "2026-10-15T10:47:02Z",
+        "datumAsOf": null,
+        "location": "Exact verified MorphoMarketV1AdapterV2.deallocate",
+        "excerpt": "IMorpho(morpho).withdraw(marketParams, assets, 0, address(this), address(this));",
+        "assertion": "The currently installed adapter withdraws PYUSD cash; it does not assign illiquid lender positions to the holder. Current deployment, sole market and liquidityAdapter=zero are pinned at Ethereum block 26197388 (2026-10-15T10:42:47Z). No whole-deployed-slice cash settlement maximum is established."
+      }
+    },
+    {
+      "_order": 2170,
+      "id": "source:ba74e3b8441ba5763c9894f9",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "§4.3 Vaults",
+        "excerpt": "Vaults referenced in the Offerings are non-custodial smart contract-based software configurations deployed on public blockchain networks. Sentora does not custody, possess, control, or manage assets deposited into Vaults and does not have unilateral authority to access, withdraw, redirect, or otherwise control user assets.",
+        "assertion": "Disclaims custody and unilateral control; no enforceable priority or collateral-encumbrance term for the vault's underlying positions is published."
+      }
+    },
+    {
+      "_order": 2171,
+      "id": "source:756716f4a4fc300d0af3dc8b",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "§4.10 No Fiduciary or Advisory Role",
+        "excerpt": "You expressly acknowledge and agree that Sentora does not act as your broker, intermediary, agent, adviser, custodian, trustee, or fiduciary, and does not owe you any fiduciary duties, duties of loyalty, duties of care, suitability obligations, best execution obligations, or similar duties, whether arising under statute, common law, or otherwise.",
+        "assertion": "Explicitly disclaims custodian, trustee and fiduciary duties, so the terms create no legal-layer claim priority or best-execution obligation."
+      }
+    },
+    {
+      "_order": 2172,
+      "id": "source:06f8f56ba240fdaaabfb6f99",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Appendix B-1 (Sentora Vaults Addendum) §2.1",
+        "excerpt": "Sentora does not hold, possess, custody, or control Digital Assets at any time. Sentora does not have access to private keys, seed phrases, or wallet credentials and does not maintain omnibus wallets or pooled custody structures.",
+        "assertion": "Disclaims pooled custody; the addendum publishes no allocation of claims across the underlying borrower or collateral legal layers."
+      }
+    },
+    {
+      "_order": 2173,
+      "id": "source:15892e84e6e1c4d67c67be04",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "Appendix B-1 §3 Strategy Parameters",
+        "excerpt": "Sentora does not have authority to unilaterally rebalance, reallocate, migrate, redirect, or otherwise alter the deployment of such Digital Assets.",
+        "assertion": "Confirms the issuer holds no reallocation authority over deployed assets and publishes no enforceable priority or encumbrance disclosure alongside it."
+      }
+    },
+    {
+      "_order": 2174,
+      "id": "source:8b99913a0c1610e61f9d4eba",
+      "value": {
+        "url": "https://sentora.com/solutions/risk-curation",
+        "observedAt": "2026-10-29T19:19:00Z",
+        "datumAsOf": null,
+        "location": "A Systematic Approach to Deployment",
+        "excerpt": "Exposure and allocation limits",
+        "assertion": "Curation is described at the level of strategy, collateral selection and exposure limits; no per-vault lender allocation, collateral encumbrance inventory or claim-priority schedule is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1910,
+      "id": "surface:8580989689722a42e42f3cf8",
+      "value": "https://app.morpho.org/ethereum/vault/0xc21b08c16458202593d4d9b26b9984ee67b38bbd"
+    },
+    {
+      "_order": 1911,
+      "id": "surface:df1e1fd75d5ddab708ece564",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x93d6393e66b56449b7926b9abfeb37606732de89"
+    },
+    {
+      "_order": 3210,
+      "id": "surface:edc71f1c11ed6c078f9cdb21",
+      "value": "https://sentora.com/solutions/risk-curation"
+    }
+  ]
+}

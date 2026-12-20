@@ -1,0 +1,62 @@
+{
+  "overlays": [
+    {
+      "_order": 216,
+      "assetId": "usdk-kast",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "M0 case study identifying USDK as KAST's M0-based payment stablecoin",
+          "url": "https://research.m0.org/research/how-kast-builds-stablecoin-products-with-m0"
+        },
+        {
+          "label": "M0 extension documentation",
+          "url": "https://docs.m0.org/protocol/extensions"
+        },
+        {
+          "label": "KAST Dollar launch announcement",
+          "url": "https://www.kast.xyz/blog/kast-strengthens-its-banking-alternative-platform-with-its-own-stablecoins"
+        },
+        {
+          "label": "M0 collateral-composition API recipe",
+          "url": "https://docs.m0.org/api-reference/protocol/recipes/collateral-composition"
+        },
+        {
+          "label": "M0 Protocol API GraphQL endpoint",
+          "url": "https://protocol-api.m0.org/graphql"
+        },
+        {
+          "label": "KAST public product site",
+          "url": "https://www.kast.xyz/"
+        },
+        {
+          "label": "KAST Terms and Conditions of Service",
+          "url": "https://www.kast.xyz/legal/terms-and-conditions-of-service"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08 using the now-published M0 case study, M0 extension documentation, KAST launch announcement, M0 collateral API documentation, and KAST legal surface. M0 and KAST identify USDK as KAST's payment stablecoin built as an M0 extension, while M0 documents extensions as 1:1 wrap/unwrap representations of M. This supports limited fund claim/seniority because the technical wrapper route and upstream relationship are documented, but USDK holders are not direct senior claimants on the upstream collateral SPV and no USDK-specific offering terms were found. The M0 collateral feed publishes the inherited asset classes, but no USDK-specific reserve vault, position maturity ladder/WAM, holder loss waterfall or recapitalization obligation, or independently administered NAV and reserve-to-liability path was found. Duration/liquidity, loss recovery, and NAV remain explicit sourced nondisclosures.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed M0 collateral-composition disclosure publishes inherited collateral categories but no USDK-specific reserve vault, holdings-level maturity schedule, measured WAM, or redemption-liquidity horizon.",
+          "sourceUrl": "https://docs.m0.org/api-reference/protocol/recipes/collateral-composition"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed KAST legal terms govern account and card services without identifying USDK and publish no USDK holder loss waterfall, reserve-loss allocation, or enforceable recapitalization commitment.",
+          "sourceUrl": "https://www.kast.xyz/legal/terms-and-conditions-of-service"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed M0 extension and collateral disclosures establish generic 1:1 wrapper mechanics but publish no identified deployed USDK reserve vault, independent NAV administrator, USDK-specific valuation method/cadence, or dated USDK reserve-to-liability reconciliation.",
+          "sourceUrl": "https://docs.m0.org/protocol/extensions"
+        }
+      }
+    }
+  ]
+}

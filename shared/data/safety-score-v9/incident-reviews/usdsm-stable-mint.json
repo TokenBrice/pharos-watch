@@ -1,0 +1,592 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 275,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-bffde901a930fdf3a309-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x399b29975cbe313c56269cd5097f5ae097fa2741",
+        "controlIds": [
+          "usdsm-ethereum-contract-representation-minter",
+          "usdsm-ethereum-direct-representation-minter",
+          "usdsm-ethereum-representation-admin",
+          "usdsm-ethereum-representation-upgrade",
+          "usdsm-layerzero-transfer-rail"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1726739627,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:d224b8df2ce21fac7c8712fa",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:1c94f0d9d8220deb878d1b8c",
+        "source:71a6e575100b5ad4ce256596",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:2293279753601050b843875e",
+        "source:2524bc635254f8534d691408",
+        "source:01324985300d570a08f42a03",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 276,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-4f555ed827d3fdc5b499-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb",
+        "controlIds": [
+          "usdsm-base-representation-admin",
+          "usdsm-base-representation-upgrade",
+          "usdsm-layerzero-transfer-rail"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1773926541,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:3ae5a1d68bff3b9a3f8768ee",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:0bc249228b823b34c85619eb",
+        "source:6984cc857a0160abe4393173",
+        "source:d72cb0c4b841dc59f47e0fcb",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:01324985300d570a08f42a03",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 277,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-aa51b34e46444dcdc1db-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb",
+        "controlIds": [
+          "usdsm-arbitrum-representation-admin",
+          "usdsm-arbitrum-representation-upgrade",
+          "usdsm-layerzero-transfer-rail"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1773926866,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:594d7f03ee76100e5c4947df",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:ef04fcd05a8cb4b6b74c1b77",
+        "source:25dad09c7d438340f8e2e497",
+        "source:ee9de7135969e90112ba24cf",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:01324985300d570a08f42a03",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 278,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-cb34f38e646911a160cd-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "routeId": "etherlink:0x6bde51212203ae5d592cc5180da2abbd41c922de",
+        "controlIds": [
+          "usdsm-etherlink-minter-burner",
+          "usdsm-layerzero-transfer-rail"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1741619605,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:6b227976f1ff6aca9bfce97f",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:7abe01a7ceda749ae9b7624e",
+        "source:82bdef8aab3bf7916b01e9e9",
+        "source:01324985300d570a08f42a03",
+        "source:7d25f486125aa77d0ce60932",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 279,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-5951c00b5ef7965fec9f-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "routeId": "etherlink:0x6bde51212203ae5d592cc5180da2abbd41c922de",
+        "controlId": "USDSM Etherlink proxy owner"
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1741619605,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:95ab0741dbbbaed4c9c10098",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:b347508e8734e6b119e4ffa8",
+        "source:82bdef8aab3bf7916b01e9e9",
+        "source:01324985300d570a08f42a03",
+        "source:26a9823960c12eeb21e63259",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 280,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-8ea62eea76364fb14c11-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "controlId": "USDSM Etherlink native minter and role admin"
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1741619605,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:fccee5f0f1a8eeb8a5fbace7",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:b422bf6b421e9d8d30445d55",
+        "source:82bdef8aab3bf7916b01e9e9",
+        "source:01324985300d570a08f42a03",
+        "source:26a9823960c12eeb21e63259",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    },
+    {
+      "_order": 281,
+      "reviewId": "i43apxusdb-usdsm-stable-mint-bbb3136e12def53ad156-20261011",
+      "assetId": "usdsm-stable-mint",
+      "scope": {
+        "kind": "control",
+        "controlId": "USDSM additional Etherlink native minter"
+      },
+      "reviewedAt": "2026-10-11T06:24:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1741619605,
+      "windowEndSec": 1791699889,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6de2945ae095f9e38070bcb7",
+        "surface:9685d043139b84cc7d7fa850",
+        "surface:82b04af0414b976707223ccd",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:a7c148e0e219bc88189ee0ef",
+        "surface:e9ec3d914e1d24ad6c14a686"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:f50e5e04adcd3191118e1a73",
+        "source:0711ca03558cb531f1f10129",
+        "source:82bdef8aab3bf7916b01e9e9",
+        "source:01324985300d570a08f42a03",
+        "source:26a9823960c12eeb21e63259",
+        "source:3642eaf7e46f900e73ee375e",
+        "source:f1e89ed9ab51fd2caec58295",
+        "source:81379f50e2b02b8e51903105"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1326,
+      "id": "source:1c94f0d9d8220deb878d1b8c",
+      "value": {
+        "label": "Pinned exact token emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:37:38.471Z",
+        "location": "I43ApxUSDb-ethereum-usdsm-paused.json / I43ApxUSDb-ethereum-bridge-freeze.json",
+        "excerpt": "Exact ethereum token paused=false at numbered block26165734, hash0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp2026-10-11T00:50:59.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings."
+      }
+    },
+    {
+      "_order": 1327,
+      "id": "source:f50e5e04adcd3191118e1a73",
+      "value": {
+        "label": "Exact four-chain identity",
+        "url": "https://docs.stablemint.io/bridge/overview.md",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Supported chains / security / approval target",
+        "excerpt": "Ethereum middleware is exact0x6a02e153bcbf9e6be45c0b49f7f0abc82859ebd5; Base/Arbitrum samehex is separate chain history; native Etherlink token separate from middleware."
+      }
+    },
+    {
+      "_order": 1328,
+      "id": "source:2293279753601050b843875e",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x399b29975cbe313c56269cd5097f5ae097fa2741/logs",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Displayed exact token Approval at26161027 and Transfer at26155637; retained middleware AdapterSet binds the correct...ebd5 middleware to exact OFT adapter. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1329,
+      "id": "source:2524bc635254f8534d691408",
+      "value": {
+        "label": "Exact conservative token/control start",
+        "url": "https://eth.blockscout.com/tx/0x328316077605cd3c9e679fd3cb229ee8f3d7d3fe5c8db5b07708c8ccfaf5a68a",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved exact creation response consulted; network retrieval timestamp not separately recorded",
+        "excerpt": "Earliest exact token activity2024-09-19T09:53:47Z; route wiring laterMar19; conservative window retains all relevant token-era activity rather than a marketing-date reset."
+      }
+    },
+    {
+      "_order": 1330,
+      "id": "source:01324985300d570a08f42a03",
+      "value": {
+        "label": "Provider explicit sibling exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Executive Summary and affected OApp scope",
+        "excerpt": "LayerZero primary May20 KelpDAO report confirms Apr18 rsETH provider incident and explicitly states No other OApps, channels or transactions were compromised. This excludes this report as adverse attribution to USDSM; not a universal lifetime guarantee. Issuer documents2/2 LZ Labs+Horizen DVNs, but this lane does not claim independently pinned peer/DVN/current adapter authority."
+      }
+    },
+    {
+      "_order": 1331,
+      "id": "source:3642eaf7e46f900e73ee375e",
+      "value": {
+        "label": "Retrieved Rekt index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:58:45Z",
+        "location": "Displayed index plus retained issuer/asset search",
+        "excerpt": "No matched exact USDSM control incident in returned surfaces; non-discovery is one surface only."
+      }
+    },
+    {
+      "_order": 1332,
+      "id": "source:f1e89ed9ab51fd2caec58295",
+      "value": {
+        "label": "Named issuer announcements",
+        "url": "https://stablemint.io/blog/",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Displayed company announcements and article index",
+        "excerpt": "Retrieved named issuer blog and newsroom announcement surfaces, including Jan15 launch and Aug25 Kraken listing; no exact USDSM supply/control incident disclosure in displayed announcements. Bridge overview binds four exact chain token/adapter/MinterBurner deployments. No standalone complete status archive is claimed; terms/marketing are not a negative declaration or backing evidence."
+      }
+    },
+    {
+      "_order": 1333,
+      "id": "source:81379f50e2b02b8e51903105",
+      "value": {
+        "label": "Named issuer newsroom",
+        "url": "https://stablemint.io/newsroom/",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Displayed From us announcements / current newsroom",
+        "excerpt": "Retrieved named issuer blog and newsroom announcement surfaces, including Jan15 launch and Aug25 Kraken listing; no exact USDSM supply/control incident disclosure in displayed announcements. Bridge overview binds four exact chain token/adapter/MinterBurner deployments. No standalone complete status archive is claimed; terms/marketing are not a negative declaration or backing evidence."
+      }
+    },
+    {
+      "_order": 1334,
+      "id": "source:0bc249228b823b34c85619eb",
+      "value": {
+        "label": "Pinned exact token emergency state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:37:41.714Z",
+        "location": "I43ApxUSDb-base-usdsm-paused.json / I43ApxUSDb-base-bridge-freeze.json",
+        "excerpt": "Exact base token paused=false at numbered block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings."
+      }
+    },
+    {
+      "_order": 1335,
+      "id": "source:6984cc857a0160abe4393173",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb/logs",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Displayed exact token Approval at52436841 and Transfer at52413291; distinct Base middleware AdapterSet activity, not inherited Arbitrum history. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1336,
+      "id": "source:d72cb0c4b841dc59f47e0fcb",
+      "value": {
+        "label": "Exact conservative token/control start",
+        "url": "https://base.blockscout.com/tx/0x2a925a95b69be6ef8582b13397783b21414c87c58d1d1c2a6053969f3403d65a",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved exact creation response consulted; network retrieval timestamp not separately recorded",
+        "excerpt": "Earliest exact token activity2026-03-19T13:22:21Z; route wiring laterMar19; conservative window retains all relevant token-era activity rather than a marketing-date reset."
+      }
+    },
+    {
+      "_order": 1337,
+      "id": "source:ef04fcd05a8cb4b6b74c1b77",
+      "value": {
+        "label": "Pinned exact token emergency state",
+        "url": "https://arb1.arbitrum.io/rpc",
+        "observedAt": "2026-10-11T05:37:40.458Z",
+        "location": "I43ApxUSDb-arbitrum-usdsm-paused.json / I43ApxUSDb-arbitrum-bridge-freeze.json",
+        "excerpt": "Exact arbitrum token paused=false at numbered block513729880, hash0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2, timestamp2026-10-11T05:34:15.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings."
+      }
+    },
+    {
+      "_order": 1338,
+      "id": "source:25dad09c7d438340f8e2e497",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb/logs",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Displayed token Transfer at513036556; distinct Arbitrum middleware AdapterSet activity. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1339,
+      "id": "source:ee9de7135969e90112ba24cf",
+      "value": {
+        "label": "Exact conservative token/control start",
+        "url": "https://arbitrum.blockscout.com/tx/0xf71fd26b042548f7edb3b8107edd866d104e4b574feffad26093462d637ff9d6",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved exact creation response consulted; network retrieval timestamp not separately recorded",
+        "excerpt": "Earliest exact token activity2026-03-19T13:27:46Z; route wiring laterMar19; conservative window retains all relevant token-era activity rather than a marketing-date reset."
+      }
+    },
+    {
+      "_order": 1340,
+      "id": "source:7abe01a7ceda749ae9b7624e",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x6bde51212203ae5d592cc5180da2abbd41c922de/transactions",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Exact native token logs request timed out; retrieved alternate token transactions page shows successful transfer55305968 onOct11; retained RPC55295764–55296263 has129 Transfer logs. Exact middleware/adapter log pages are separately retrieved. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1341,
+      "id": "source:82bdef8aab3bf7916b01e9e9",
+      "value": {
+        "label": "Exact conservative token/control start",
+        "url": "https://explorer.etherlink.com/tx/0xbfa15c8b2e642904be8438a2b73d3c62e1fbe1375f3d422c0021bca316b6a39a",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved exact creation response consulted; network retrieval timestamp not separately recorded",
+        "excerpt": "Earliest exact token activity2025-03-10T15:13:25Z; route wiring laterMar19; conservative window retains all relevant token-era activity rather than a marketing-date reset."
+      }
+    },
+    {
+      "_order": 1342,
+      "id": "source:7d25f486125aa77d0ce60932",
+      "value": {
+        "label": "Pinned exact token emergency state",
+        "url": "https://node.mainnet.etherlink.com",
+        "observedAt": "2026-10-11T05:36:56.910Z",
+        "location": "I43ApxUSDb-etherlink-paused.json / I43ApxUSDb-native-freeze-flags.json",
+        "excerpt": "Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings."
+      }
+    },
+    {
+      "_order": 1343,
+      "id": "source:b347508e8734e6b119e4ffa8",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xb31865ef2a9a1cf842f79f53e3aa868ad7eabe2b/transactions",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Exact ProxyAdmin returned transaction page shows one successful upgradeAndCall at21653650 /2025-07-22T14:15:14Z to implementation7089856110b005a40e8d16da1da31313b0f60561; page next_page_params=null. Initial and later Upgraded events retained. Current owner1bb0... and implementation7089... pinned at55296263. ProxyAdmin is unverified/no published ABI: runtime/API expose owner/upgrade methods, not a claimed verified source or emergency getter. No source links this actual upgrade to an adverse incident. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1344,
+      "id": "source:26a9823960c12eeb21e63259",
+      "value": {
+        "label": "Pinned exact token emergency state / Exact native authority/implementation pin",
+        "url": "https://node.mainnet.etherlink.com",
+        "observedAt": "2026-10-11T05:36:56.910Z",
+        "location": "I43ApxUSDb-etherlink-paused.json / I43ApxUSDb-native-freeze-flags.json; C00USDSM-public-native-state.json at55296263(original observation2026-10-11T00:51:13.298Z)",
+        "excerpt": "Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Both minter hasRole=true, ProxyAdmin owner1bb0..., native implementation7089..., paused=false. Empty getCode results remain empty-result-not-proof-of-absence; EOA attribution additionally uses explorer is_contract=false."
+      }
+    },
+    {
+      "_order": 1345,
+      "id": "source:b422bf6b421e9d8d30445d55",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x1bb0b2666edd827f74b558136fdbe69e4ecec5fd/transactions",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Exact EOA controller transactions include successful mint(address,uint256,string) at55206628 /2026-10-09T16:08:18Z, raw1070000000000000000(1.07USDSM), id C75V3558ADYX. Genesis grants MINTER_ROLE to this address and current hasRole=true at55296263. Observed authorized issuance is not itself backing proof or adverse misuse. EOA has no contract emergency getter. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 1346,
+      "id": "source:0711ca03558cb531f1f10129",
+      "value": {
+        "label": "Exact displayed control activity",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xab42b550b6d757f3d17eac8e045af095961d75bc/transactions",
+        "observedAt": "2026-10-11T06:24:49Z",
+        "location": "Scout-retrieved explorer activity responses consulted; no independently recorded retrieval timestamp",
+        "excerpt": "Exact EOA displayed transaction page shows native-coin sends Sep29, not a USDSM mint in returned rows; no inference of no older mint. Current hasRole(MINTER_ROLE)=true at55296263. First role-grant time not established; window conservatively begins at earlier exact native token creationMar10. EOA has no contract emergency getter. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 703,
+      "id": "surface:6de2945ae095f9e38070bcb7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stablemint.io/blog/",
+        "finding": "Retrieved named issuer blog and newsroom announcement surfaces, including Jan15 launch and Aug25 Kraken listing; no exact USDSM supply/control incident disclosure in displayed announcements. Bridge overview binds four exact chain token/adapter/MinterBurner deployments. No standalone complete status archive is claimed; terms/marketing are not a negative declaration or backing evidence."
+      }
+    },
+    {
+      "_order": 704,
+      "id": "surface:9685d043139b84cc7d7fa850",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://stablemint.io/newsroom/",
+        "finding": "Retrieved named issuer blog and newsroom announcement surfaces, including Jan15 launch and Aug25 Kraken listing; no exact USDSM supply/control incident disclosure in displayed announcements. Bridge overview binds four exact chain token/adapter/MinterBurner deployments. No standalone complete status archive is claimed; terms/marketing are not a negative declaration or backing evidence."
+      }
+    },
+    {
+      "_order": 705,
+      "id": "surface:d224b8df2ce21fac7c8712fa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x399b29975cbe313c56269cd5097f5ae097fa2741/logs",
+        "finding": "Displayed exact token Approval at26161027 and Transfer at26155637; retained middleware AdapterSet binds the correct...ebd5 middleware to exact OFT adapter. Exact ethereum token paused=false at numbered block26165734, hash0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp2026-10-11T00:50:59.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 706,
+      "id": "surface:a7c148e0e219bc88189ee0ef",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrieved current index and predecessor issuer/asset targeted search; no matching exact USDSM-control report in returned surfaces, not a complete archive."
+      }
+    },
+    {
+      "_order": 707,
+      "id": "surface:e9ec3d914e1d24ad6c14a686",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero primary May20 KelpDAO report confirms Apr18 rsETH provider incident and explicitly states No other OApps, channels or transactions were compromised. This excludes this report as adverse attribution to USDSM; not a universal lifetime guarantee. Issuer documents2/2 LZ Labs+Horizen DVNs, but this lane does not claim independently pinned peer/DVN/current adapter authority."
+      }
+    },
+    {
+      "_order": 708,
+      "id": "surface:3ae5a1d68bff3b9a3f8768ee",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb/logs",
+        "finding": "Displayed exact token Approval at52436841 and Transfer at52413291; distinct Base middleware AdapterSet activity, not inherited Arbitrum history. Exact base token paused=false at numbered block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 709,
+      "id": "surface:594d7f03ee76100e5c4947df",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x26c358f7c5fedb20a6ddef108cd91efb6b8da0cb/logs",
+        "finding": "Displayed token Transfer at513036556; distinct Arbitrum middleware AdapterSet activity. Exact arbitrum token paused=false at numbered block513729880, hash0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2, timestamp2026-10-11T05:34:15.000Z; queried exact route middleware/adapter blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 710,
+      "id": "surface:6b227976f1ff6aca9bfce97f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x6bde51212203ae5d592cc5180da2abbd41c922de/transactions",
+        "finding": "Exact native token logs request timed out; retrieved alternate token transactions page shows successful transfer55305968 onOct11; retained RPC55295764–55296263 has129 Transfer logs. Exact middleware/adapter log pages are separately retrieved. Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 711,
+      "id": "surface:95ab0741dbbbaed4c9c10098",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xb31865ef2a9a1cf842f79f53e3aa868ad7eabe2b/transactions",
+        "finding": "Exact ProxyAdmin returned transaction page shows one successful upgradeAndCall at21653650 /2025-07-22T14:15:14Z to implementation7089856110b005a40e8d16da1da31313b0f60561; page next_page_params=null. Initial and later Upgraded events retained. Current owner1bb0... and implementation7089... pinned at55296263. ProxyAdmin is unverified/no published ABI: runtime/API expose owner/upgrade methods, not a claimed verified source or emergency getter. No source links this actual upgrade to an adverse incident. Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 712,
+      "id": "surface:fccee5f0f1a8eeb8a5fbace7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0x1bb0b2666edd827f74b558136fdbe69e4ecec5fd/transactions",
+        "finding": "Exact EOA controller transactions include successful mint(address,uint256,string) at55206628 /2026-10-09T16:08:18Z, raw1070000000000000000(1.07USDSM), id C75V3558ADYX. Genesis grants MINTER_ROLE to this address and current hasRole=true at55296263. Observed authorized issuance is not itself backing proof or adverse misuse. EOA has no contract emergency getter. Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    },
+    {
+      "_order": 713,
+      "id": "surface:82b04af0414b976707223ccd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.etherlink.com/api/v2/addresses/0xab42b550b6d757f3d17eac8e045af095961d75bc/transactions",
+        "finding": "Exact EOA displayed transaction page shows native-coin sends Sep29, not a USDSM mint in returned rows; no inference of no older mint. Current hasRole(MINTER_ROLE)=true at55296263. First role-grant time not established; window conservatively begins at earlier exact native token creationMar10. EOA has no contract emergency getter. Exact etherlink token paused=false at numbered block55307133, hash0x514b32c4aa8142c844ce2ef4f8529ddde548a3be5580800ff44997378edd0420, timestamp2026-10-11T05:32:42.000Z; queried exact route middleware/adapter blacklist=false; both native minters blacklist=false. Verified USDSMMinterBurner/OFTAdapter implementations expose no pause/frozen emergency getter; token pause/blacklist is the exposed emergency state, not an assumed route flag. Current adapter owner/peer config and satellite middleware role membership are not independently pinned; these remain attribution/config limitations, not known incident findings. Scout-retrieved source responses consulted at recorded observedAt below; Blockscout retrieval timestamp was not separately recorded by scout and no network-refresh time is invented. These are bounded returned activity pages, not full history."
+      }
+    }
+  ]
+}

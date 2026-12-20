@@ -1,0 +1,1112 @@
+{
+  "entries": [
+    {
+      "_order": 462,
+      "id": "uw-yusd-yieldfi-352eda412973867f",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:16Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R45)",
+      "sourcesRefs": [
+        "source:185af9100ddbcd9d070520e7",
+        "source:acd63b3d348ed83a90892155"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:789a47ec1bd0bc7cd33adc79",
+        "surface:55550aacc65851d03efde630",
+        "surface:0d740d8aadc5904105417718",
+        "surface:c3acb18f0a947fe1d44b3c77",
+        "surface:5c036da79d11ef2c6250d92c",
+        "surface:ce6c34522bfe08a6c0e1c085",
+        "surface:af20ddbdddcdee58c3d81db6",
+        "surface:5c397a3ffc4a7e6ba3c8c94b"
+      ],
+      "rationale": "Exact yUSD whole-supply backing reconciliation cadence, common checkpoint and inclusion of every mint/burn and off-vault position remain undisclosed. NAV frequency, generic software objectives, user ledgers and Prime reserve analytics do not establish that exact procedure. Preserve unknown rather than assert no reconciliation."
+    },
+    {
+      "_order": 463,
+      "id": "uw-yusd-yieldfi-49db6695b25ecccc",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:yusd-yieldfi:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:16Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R45)",
+      "sourcesRefs": [
+        "source:ea8a5678886446e446884f65",
+        "source:94dc323c838803cb24a06b88"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:789a47ec1bd0bc7cd33adc79",
+        "surface:c3acb18f0a947fe1d44b3c77",
+        "surface:94bbf89ac8c60cae97fd31ff",
+        "surface:cd04032c2c96060bb6fa6e2e",
+        "surface:ce6c34522bfe08a6c0e1c085"
+      ],
+      "rationale": "No unconditional final spendable-USDC settlement maximum is published for the onchain yUSD queued redemption. The specific T+2 processing target is qualified by disruption, illiquidity, compliance and operations; it is not a calendar-day SLA."
+    },
+    {
+      "_order": 779,
+      "id": "uw-yusd-yieldfi-6ac90d4d6521e6e8",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8aaf492571e9dbc1a7b9e285",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:00:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R49)",
+      "sourcesRefs": [
+        "source:629ac18bad427c574eb84095"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:d367cc7836e81c0fb82a6670",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:7cdfea60eb1b5b3f29981965",
+        "surface:ce6c34522bfe08a6c0e1c085",
+        "surface:9d632c1997fd3b8e52c18c60"
+      ],
+      "rationale": "The deployed strategy slice’s whole-position liquidityHorizon remains undisclosed. Current legal terms permit disruption/illiquidity delays; the prime-analytics page describes, but does not publish, a liquidity ladder. Rendered transparency has empty onchain/ForDeFi/contracts tables, not a measured zero or complete liquidation bound. Target settlement or single-vault execution speed cannot establish a whole-book stressed horizon."
+    },
+    {
+      "_order": 780,
+      "id": "uw-yusd-yieldfi-b6c1fc71dcbec15e",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:00:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R49)",
+      "sourcesRefs": [
+        "source:dd9252ce514230146339fe14",
+        "source:646678ccfbcf54ba7050605c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ce385ec7eee5c94c0ff18ee6",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:d367cc7836e81c0fb82a6670",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:ce6c34522bfe08a6c0e1c085",
+        "surface:9d632c1997fd3b8e52c18c60"
+      ],
+      "rationale": "The wrapper-local custodyEscrow datum is undisclosed for the current full strategy book. ForDeFi/MPC and exchange-account segregation are structural descriptions, not a complete current provider/account allocation or enforceability evidence. Terms explicitly disclaim an automatic trust/custodial relationship and tokenholder asset ownership. No actual full-book escrow/proprietary-rights coverage is public; no protective custody value is inferred."
+    },
+    {
+      "_order": 1633,
+      "id": "rs004-v9g-yusd-ethereum-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:cde751beedf3b274a6ed",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:cde751beedf3b274a6ed"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact ethereum yUSD deployment 0x19Ebd191f7A24ECE672ba13A302212b5eF7F35cb is filed with the issuer-published Ethereum BridgeCCIP locks yUSD in LockBox 0x659b5bc7F2F888dB3D5901b78Cdb34DF270E2231 and unlocks on validated return; the lock side therefore carries the full Ethereum supply of the rail; the ethereum Bridge controller is 0x6Be164Af10879A86E4643089638b6864eF12b1eE in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1634,
+      "id": "rs004-v9g-yusd-ethereum-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:cde751beedf3b274a6ed",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the ethereum yUSD route (0x6Be164Af10879A86E4643089638b6864eF12b1eE) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1635,
+      "id": "rs004-v9g-yusd-arbitrum-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:1ff714af3da17967fcf0",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:1ff714af3da17967fcf0"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact arbitrum yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Arbitrum BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the arbitrum Bridge controller is 0x8a264A32d73D12E597E9532f1D16baC12948f066 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1636,
+      "id": "rs004-v9g-yusd-arbitrum-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:1ff714af3da17967fcf0",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the arbitrum yUSD route (0x8a264A32d73D12E597E9532f1D16baC12948f066) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1637,
+      "id": "rs004-v9g-yusd-base-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:6962470161a07a10cfff",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:6962470161a07a10cfff"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact base yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Base BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the base Bridge controller is 0xB3138a82C715CAb9EA8247631B653f6E48385c30 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1638,
+      "id": "rs004-v9g-yusd-base-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:6962470161a07a10cfff",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the base yUSD route (0xB3138a82C715CAb9EA8247631B653f6E48385c30) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1639,
+      "id": "rs004-v9g-yusd-optimism-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:38bdab86c9ec2b360b07",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:38bdab86c9ec2b360b07"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact optimism yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Optimism BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the optimism Bridge controller is 0xA358F0e78DD6CAfa810B6f08E248BA1bF1770604 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1640,
+      "id": "rs004-v9g-yusd-optimism-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:38bdab86c9ec2b360b07",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the optimism yUSD route (0xA358F0e78DD6CAfa810B6f08E248BA1bF1770604) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1641,
+      "id": "rs004-v9g-yusd-sonic-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:74d4683b812f18955121",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:74d4683b812f18955121"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact sonic yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Sonic BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the sonic Bridge controller is 0x321520f89076836a0e306E4a41BCCd1BFd2189D9 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1642,
+      "id": "rs004-v9g-yusd-sonic-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:74d4683b812f18955121",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the sonic yUSD route (0x321520f89076836a0e306E4a41BCCd1BFd2189D9) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1643,
+      "id": "rs004-v9g-yusd-plume-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:ff2f1d4e5ee4b6dfdabc",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:ff2f1d4e5ee4b6dfdabc"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact plume yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Plume BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the plume Bridge controller is 0x4bc428f585AcbE46b428c487CEcb11b3d008bf22 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1644,
+      "id": "rs004-v9g-yusd-plume-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:ff2f1d4e5ee4b6dfdabc",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the plume yUSD route (0x4bc428f585AcbE46b428c487CEcb11b3d008bf22) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1645,
+      "id": "rs004-v9g-yusd-katana-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:0c59eada61369d9c023b",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:0c59eada61369d9c023b"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact katana yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Katana BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the katana Bridge controller is 0x0E58736907261C379198783B1E42541Da4D14fB7 in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1646,
+      "id": "rs004-v9g-yusd-katana-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:0c59eada61369d9c023b",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the katana yUSD route (0x0E58736907261C379198783B1E42541Da4D14fB7) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1647,
+      "id": "rs004-v9g-yusd-bsc-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:dad350b9432fd2ad4ce8",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:dad350b9432fd2ad4ce8"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact bsc yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published BNB Chain BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the bsc Bridge controller is 0x383D63d824EB3758A721fdA66932f160C56924cE in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1648,
+      "id": "rs004-v9g-yusd-bsc-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:dad350b9432fd2ad4ce8",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the bsc yUSD route (0x383D63d824EB3758A721fdA66932f160C56924cE) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1649,
+      "id": "rs004-v9g-yusd-avalanche-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:1968cc27a58c7bd7abe7",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:1968cc27a58c7bd7abe7"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact avalanche yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Avalanche BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the avalanche Bridge controller is 0xF6AEbDeB2AdD0ab53A0090dC8714719604a9F9df in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1650,
+      "id": "rs004-v9g-yusd-avalanche-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:1968cc27a58c7bd7abe7",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the avalanche yUSD route (0xF6AEbDeB2AdD0ab53A0090dC8714719604a9F9df) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1651,
+      "id": "rs004-v9g-yusd-plasma-control",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:567ccea17a951d18fff1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:yusd-yieldfi:567ccea17a951d18fff1"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The exact plasma yUSD deployment 0x4772D2e014F9fC3a820C444e3313968e9a5C8121 is filed with the issuer-published Plasma BridgeCCIP burns local YTokenL2 shares before send and mints them on validated return; the plasma Bridge controller is 0xE582262bC5c35Dc213388a928dA5162753d9Ef2E in YieldFi's own directory, and the common Administrator 0x10472f91f67c49260bdd65f016ea0757bb1fc91e holds the BRIDGE/LOCKBOX role registry. Compiled control semantics stay unresolved because the issuer publishes no authority model, signer roster, threshold, key-custody scheme or approval policy for the Administrator, and its operational-control page states maker-checker and role-based access only as generic principles. No allowed-peer or remote-pool set, DVN/executor or RMN configuration, per-lane rate limit, or pause/emergency authority is published for this lane; the Chainlink CCIP validation domain is external machinery the issuer does not document. Reviewed code audits establish no control-identity fact. This records issuer non-disclosure only: it asserts no safe-authority conclusion, no peer-validation finding and no economic-loss bound, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1652,
+      "id": "rs004-v9g-yusd-plasma-incident",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:yusd-yieldfi:567ccea17a951d18fff1",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The one unresolved datum for the plasma yUSD route (0xE582262bC5c35Dc213388a928dA5162753d9Ef2E) is its deployment-scoped incident state. YieldFi publishes no incident register, no per-route incident disposition and no dated post-event report; the token terms promise only twice-weekly best-effort reporting of material events and the operational-control page says incidents produce a post-event report without naming any. Code audit listings and the analytics product surface carry no incident record either. Silence is not a negative incident review, so absence for this exact route is not established; a provider observation of no incident would not close it. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    },
+    {
+      "_order": 1653,
+      "id": "rs004-v9g-yusd-deployment-controls-inventory",
+      "assetId": "yusd-yieldfi",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (YieldFi yUSD bridge controls)",
+      "sourcesRefs": [
+        "source:677679242ae5489432ec0be0",
+        "source:12d170aa726068734246f8a3",
+        "source:2e2d410b0fabd9d72d2f6b35",
+        "source:7c4e178440a002404732466d",
+        "source:cc1cb3862c88d1316b0cd4fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9d632c1997fd3b8e52c18c60",
+        "surface:6ef7672e55c15ef4f827ce50",
+        "surface:44975694e92ed79adb0c3d7a",
+        "surface:7584cf8f2823ba6116048ca8",
+        "surface:b1081f2c3994e5b07d58c6af",
+        "surface:331ba486c5fbe0068168f0bf",
+        "surface:dc8b07865e0cb0e62e06b8b9",
+        "surface:2eacc548180e182b3c3d9705"
+      ],
+      "rationale": "The compiled control inventory is bounded because ten independently identified BridgeCCIP controls carry no issuer-published authority or key-custody boundary. YieldFi's directory publishes one Bridge address per chain, the common Administrator role registry and the BridgeCCIP burn/mint and LockBox lock/unlock semantics, but no signer identity, threshold, custody arrangement, approval policy, lane rate limit or peer set for any of them, and no incident register. This classification records that the whole-inventory review is limited by issuer non-disclosure rather than by an unsearched question; it asserts no safe-authority or incident-free conclusion and leaves the inventory gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 516,
+      "id": "source:185af9100ddbcd9d070520e7",
+      "value": {
+        "url": "https://docs.yield.fi/due-diligence-questionaire/operational-control",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": null,
+        "location": "Accounting, NAV & Reporting",
+        "excerpt": "Reconciles token supply vs Vault net assets and flags breaks",
+        "assertion": "Publishes an internal software control objective, not an exact yUSD common-clock whole-liability reconciliation cadence."
+      }
+    },
+    {
+      "_order": 517,
+      "id": "source:acd63b3d348ed83a90892155",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/token-terms/yusd",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": null,
+        "location": "Sections 7.1, 7.2, 12",
+        "excerpt": "Valuation frequency. Minimum twice per week.",
+        "assertion": "NAV valuation frequency is disclosed; it is not whole-supply reserve reconciliation cadence."
+      }
+    },
+    {
+      "_order": 518,
+      "id": "source:ea8a5678886446e446884f65",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/token-terms/yusd",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": null,
+        "location": "Section 8.2",
+        "excerpt": "Delays may occur due to Market Disruption, illiquidity, compliance, or operational constraints.",
+        "assertion": "T+2 is expressly a processing target, not a final maximum settlement guarantee."
+      }
+    },
+    {
+      "_order": 519,
+      "id": "source:94dc323c838803cb24a06b88",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/terms-and-conditions",
+        "observedAt": "2026-10-03T22:54:54Z",
+        "datumAsOf": null,
+        "location": "Condition 9.3",
+        "excerpt": "Timing, processing windows, and SLAs are described in Token Terms, are subject to change without prior notice",
+        "assertion": "General timing terms preserve conditional delays."
+      }
+    },
+    {
+      "_order": 848,
+      "id": "source:629ac18bad427c574eb84095",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/token-terms/yusd.md",
+        "observedAt": "2026-10-04T00:00:07Z",
+        "datumAsOf": null,
+        "location": "Redemption limitations",
+        "excerpt": "Delays may occur due to Market Disruption, illiquidity, compliance, or operational constraints.",
+        "assertion": "Conditional token redemption terms do not publish the entire deployed strategy position’s stressed liquidity horizon."
+      }
+    },
+    {
+      "_order": 849,
+      "id": "source:dd9252ce514230146339fe14",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/terms-and-conditions/series-segregation-and-bankruptcy-remote-structure-disclosure.md",
+        "observedAt": "2026-10-04T00:00:07Z",
+        "datumAsOf": null,
+        "location": "Legal nature of segregation",
+        "excerpt": "Unless expressly stated in Token Terms, nothing in the Product Documentation creates a trust, fiduciary relationship, or custodial relationship in favour of Tokenholders.",
+        "assertion": "Structural segregation intent is disclosed; complete current custody/escrow account and effective legal rights coverage is not."
+      }
+    },
+    {
+      "_order": 850,
+      "id": "source:646678ccfbcf54ba7050605c",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/token-terms/yusd.md",
+        "observedAt": "2026-10-04T00:00:07Z",
+        "datumAsOf": null,
+        "location": "Nature of tokenholder rights",
+        "excerpt": "Tokenholders do not own Series Assets or any Underlying; they hold only contractual rights as described in the Product Documentation.",
+        "assertion": "No direct proprietary ownership is disclosed; this does not quantify or prove the actual whole-book custody/escrow safeguards."
+      }
+    },
+    {
+      "_order": 2332,
+      "id": "source:677679242ae5489432ec0be0",
+      "value": {
+        "url": "https://docs.yield.fi/resources/legacy-smart-contract-addresses.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Legacy Smart Contract Addresses > V2 Address (second table)",
+        "excerpt": "Ethereum Lockbox 0x659b5bc7F2F888dB3D5901b78Cdb34DF270E2231, Bridge 0x6Be164Af10879A86E4643089638b6864eF12b1eE; Arbitrum Bridge 0x8a264A32d73D12E597E9532f1D16baC12948f066; Base Bridge 0xB3138a82C715CAb9EA8247631B653f6E48385c30; Optimism Bridge 0xA358F0e78DD6CAfa810B6f08E248BA1bF1770604; Sonic Bridge 0x321520f89076836a0e306E4a41BCCd1BFd2189D9; Plume Bridge 0x4bc428f585AcbE46b428c487CEcb11b3d008bf22; Katana Bridge 0x0E58736907261C379198783B1E42541Da4D14fB7; BNB Bridge 0x383D63d824EB3758A721fdA66932f160C56924cE; Avalanche Bridge 0xF6AEbDeB2AdD0ab53A0090dC8714719604a9F9df; Plasma Bridge 0xE582262bC5c35Dc213388a928dA5162753d9Ef2E",
+        "assertion": "Enumerates the per-chain yUSD token, Manager and Bridge deployment addresses only. Publishes no CCIP lane identity, no allowed-peer or remote-pool set, no DVN/executor or RMN configuration, no per-lane rate limit, no pause/emergency authority and no incident register for any route; the directory also lists Linea, TAC and Saga deployments absent from this asset's registry row."
+      }
+    },
+    {
+      "_order": 2333,
+      "id": "source:12d170aa726068734246f8a3",
+      "value": {
+        "url": "https://docs.yield.fi/due-diligence-questionaire/operational-control.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Operational Control > Roles and responsibilities; Asset movement controls; Change management and escalation",
+        "excerpt": "Role-based access control across software modules and signing policies ... Maker-checker approvals for sensitive actions (config changes, whitelist changes, large moves) ... Incidents produce a post-event report and result in control updates where required",
+        "assertion": "Describes a generic operating model (software modules, segregated MPC wallets, role-based access, maker-checker) and states that incidents produce a post-event report. It names no signer, threshold, key-custody scheme or per-deployment approval boundary, and it publishes no incident register, no per-route incident disposition and no dated post-event report for any BridgeCCIP deployment."
+      }
+    },
+    {
+      "_order": 2334,
+      "id": "source:2e2d410b0fabd9d72d2f6b35",
+      "value": {
+        "url": "https://docs.yield.fi/resources/audits.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Audits (V3 14 Jan 2026; vyToken 17 Jun 2025; yToken 25 Apr 2025; yToken 12 Nov 2024)",
+        "excerpt": "YieldFi smart contracts are audited on an ongoing basis, and we commission audits for each major upgrade ... Sherlock Audit Report ... Cyfrin Audit Report ... Halborn Audit Report ... Cantina Solo Audit Report",
+        "assertion": "Lists code audits only. No audit, attestation or report addresses bridge-lane configuration, peer authorization, rate limits, key custody or deployment-scoped incident history; a code audit is not an incident or control-identity disclosure."
+      }
+    },
+    {
+      "_order": 2335,
+      "id": "source:7c4e178440a002404732466d",
+      "value": {
+        "url": "https://docs.yield.fi/legal-documents/token-terms/yusd.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "yUSD Token Terms > 3.3 Admin / upgrade controls; 12.1 Standard reporting",
+        "excerpt": "Upgradeability, pausing, and emergency controls (if any) are described in product docs, and are subject to the General Terms ... Material events: security incidents, counterparty failures, wind-down events ... At least twice per week on best effort basis",
+        "assertion": "Commits only to twice-weekly best-effort reporting of material events and defers admin/pause control description to unspecified product docs. Publishes no named bridge administrator, no pause/emergency authority, no incident register and no per-deployment incident timeline."
+      }
+    },
+    {
+      "_order": 2336,
+      "id": "source:cc1cb3862c88d1316b0cd4fe",
+      "value": {
+        "url": "https://docs.yield.fi/prime-analytics/transparency-and-analytics.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Transparency & Analytics > Proof of Reserves; Exposure, Leverage, Liquidity & SLAs",
+        "excerpt": "Prime reconciles onchain balances and custody attestations (where applicable) to provide a reserves view ... Exposure is reported token-wise, protocol-wise, and chain-wise ... Liquidity is expressed as a liquidity ladder",
+        "assertion": "Describes an analytics product that reports balances, exposure and liquidity. It publishes no dated per-deployment incident record, no bridge-lane authorization detail and no whole-series asset-liability reconciliation statement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1341,
+      "id": "surface:789a47ec1bd0bc7cd33adc79",
+      "value": "https://docs.yield.fi/legal-documents/token-terms/yusd"
+    },
+    {
+      "_order": 1342,
+      "id": "surface:55550aacc65851d03efde630",
+      "value": "https://docs.yield.fi/due-diligence-questionaire/operational-control"
+    },
+    {
+      "_order": 1343,
+      "id": "surface:0d740d8aadc5904105417718",
+      "value": "https://docs.yield.fi/prime-analytics/transparency-and-analytics"
+    },
+    {
+      "_order": 1344,
+      "id": "surface:c3acb18f0a947fe1d44b3c77",
+      "value": "https://docs.yield.fi/legal-documents/terms-and-conditions"
+    },
+    {
+      "_order": 1345,
+      "id": "surface:5c036da79d11ef2c6250d92c",
+      "value": "https://docs.yield.fi/due-diligence-questionaire/flow-of-funds"
+    },
+    {
+      "_order": 1346,
+      "id": "surface:ce6c34522bfe08a6c0e1c085",
+      "value": "https://v2.yield.fi/transparency"
+    },
+    {
+      "_order": 1347,
+      "id": "surface:af20ddbdddcdee58c3d81db6",
+      "value": "https://docs.yield.fi/resources/legacy-smart-contract-addresses"
+    },
+    {
+      "_order": 1348,
+      "id": "surface:5c397a3ffc4a7e6ba3c8c94b",
+      "value": "https://etherscan.io/address/0x19ebd191f7a24ece672ba13a302212b5ef7f35cb#code"
+    },
+    {
+      "_order": 1349,
+      "id": "surface:94bbf89ac8c60cae97fd31ff",
+      "value": "https://docs.yield.fi/faqs"
+    },
+    {
+      "_order": 1350,
+      "id": "surface:cd04032c2c96060bb6fa6e2e",
+      "value": "https://docs.yield.fi/defi-integration/primary-and-secondary-liquidity"
+    },
+    {
+      "_order": 2170,
+      "id": "surface:b1081f2c3994e5b07d58c6af",
+      "value": "https://docs.yield.fi/legal-documents/token-terms/yusd.md"
+    },
+    {
+      "_order": 2171,
+      "id": "surface:d367cc7836e81c0fb82a6670",
+      "value": "https://docs.yield.fi/due-diligence-questionaire/flow-of-funds.md"
+    },
+    {
+      "_order": 2172,
+      "id": "surface:331ba486c5fbe0068168f0bf",
+      "value": "https://docs.yield.fi/prime-analytics/transparency-and-analytics.md"
+    },
+    {
+      "_order": 2173,
+      "id": "surface:7cdfea60eb1b5b3f29981965",
+      "value": "https://docs.yield.fi/defi-integration/primary-and-secondary-liquidity.md"
+    },
+    {
+      "_order": 2174,
+      "id": "surface:9d632c1997fd3b8e52c18c60",
+      "value": "https://docs.yield.fi/llms.txt"
+    },
+    {
+      "_order": 2175,
+      "id": "surface:ce385ec7eee5c94c0ff18ee6",
+      "value": "https://docs.yield.fi/legal-documents/terms-and-conditions/series-segregation-and-bankruptcy-remote-structure-disclosure.md"
+    },
+    {
+      "_order": 3277,
+      "id": "surface:6ef7672e55c15ef4f827ce50",
+      "value": "https://docs.yield.fi/resources/legacy-smart-contract-addresses.md"
+    },
+    {
+      "_order": 3278,
+      "id": "surface:44975694e92ed79adb0c3d7a",
+      "value": "https://docs.yield.fi/due-diligence-questionaire/operational-control.md"
+    },
+    {
+      "_order": 3279,
+      "id": "surface:7584cf8f2823ba6116048ca8",
+      "value": "https://docs.yield.fi/resources/audits.md"
+    },
+    {
+      "_order": 3280,
+      "id": "surface:dc8b07865e0cb0e62e06b8b9",
+      "value": "https://docs.yield.fi/technical-docs/ytokens"
+    },
+    {
+      "_order": 3281,
+      "id": "surface:2eacc548180e182b3c3d9705",
+      "value": "https://yield.fi/"
+    }
+  ]
+}

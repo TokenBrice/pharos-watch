@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 384,
+      "assetId": "sreusd-resupply",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Resupply savings documentation",
+          "url": "https://docs.resupply.finance/resupply-protocol/savings-reusd.md"
+        },
+        {
+          "label": "Resupply official deployment roster",
+          "url": "https://raw.githubusercontent.com/resupplyfi/resupply/main/deployment/contracts.json"
+        },
+        {
+          "label": "Verified current sreUSD implementation",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x557ab1e003951a73c12d16f0fea8490e39c33c35"
+        },
+        {
+          "label": "Ethereum block 26197384, 2026-10-15T10:41:59Z; pinned vault accounting, immutable runtime, Core and complete active operator getters",
+          "url": "https://etherscan.io/block/26197384"
+        },
+        {
+          "label": "Resupply multisig and admin permissions",
+          "url": "https://docs.resupply.finance/faq/multisig-and-admin-permissions.md"
+        },
+        {
+          "label": "Resupply dated audit index (scope is parent protocol, not savings vault)",
+          "url": "https://docs.resupply.finance/faq/audits.md"
+        },
+        {
+          "label": "yAudit RSUP/core review, 11 January 2025",
+          "url": "https://github.com/resupplyfi/resupply/blob/main/audits/rsup_yaudit_report.pdf"
+        },
+        {
+          "label": "ChainSecurity Resupply protocol review, 28 February 2025",
+          "url": "https://github.com/resupplyfi/resupply/blob/main/audits/ChainSecurity_Resupply_Resupply_audit.pdf"
+        }
+      ],
+      "notes": "At Ethereum block 26197384 (2026-10-15T10:41:59Z; hash 0xfe4eaf54384aae47b1a503ea6fb142c136e5297bc6cf4a8f59ded1f0fafe36bb), asset() is 0x57ab1e0003f623289cd798b1824be09a793e4bec; both shares and underlying use 18 decimals. totalSupply()=27165447700558279620805063, totalAssets()=28125190204358710744242153, REUSD.balanceOf(vault)=28133386982657864034636304 and convertToAssets(1e18)=previewRedeem(1e18)=1035329530158293962 raw units. Runtime matches the verified nonproxy source. All local accounting assets are idle REUSD; the surplus is undistributed rewards, not an external strategy position. The immutable native mint path is deposit-backed. Core voter still differs from the legacy manifest VOTER; complete indexed OperatorSet replay has 86 events and 23 active tuples, all confirmed by pinned getters, with no savings-specific target or intersecting global mutator selector. OFT escrows/releases existing shares; the vault holds zero own shares. Full indexed PeerSet history returned no events; empty supplemental RPC logs are not independently absence proof. HolderClaim, liabilityConservation and positionCustody remain limited: exact-token disclosures are corroborated by current itemized onchain accounting, without independent component-scoped financial reconciliation or enforceable legal protections. Reopened issuer documentation does not close legal liens, holder priority, external claims or funded stressed default recovery. The January/February 2025 yAudit and ChainSecurity reports cover parent/core code and predate the savings vault, not exact savings security assurance. The no-local-cooldown exit still has an external fee-distribution dependency at reward-cycle rollover. Upstream parent economic risks remain inherited; local custody does not establish a whole-book custody classification. No metrics or quality grades are changed.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed savings documentation and verified local accounting identify the immediate underlying and share claim but do not establish enforceable holder priority, all external creditor claims, legal liens or complete reuse/encumbrance rights. Onchain balances do not prove absence of external claims.",
+          "sourceUrl": "https://docs.resupply.finance/resupply-protocol/savings-reusd.md"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed exact vault code and savings terms describe ordinary withdrawal/conversion but do not establish a funded stressed-loss recovery waterfall, enforceable default priority or independently verified recovery continuity for this savings claim.",
+          "sourceUrl": "https://docs.resupply.finance/resupply-protocol/savings-reusd.md"
+        }
+      }
+    }
+  ]
+}

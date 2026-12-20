@@ -1,0 +1,65 @@
+{
+  "overlays": [
+    {
+      "_order": 388,
+      "assetId": "steakusdg-steakhouse",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Morpho exact Steakhouse USDG deployment",
+          "url": "https://app.morpho.org/robinhood-chain/vault/0xBeEff033F34C046626B8D0A041844C5d1A5409dd/steakhouse-usdg"
+        },
+        {
+          "label": "Exact verified VaultV2 source (robinhood, 0xbeeff033f34c046626b8d0a041844c5d1a5409dd)",
+          "url": "https://sourcify.dev/server/v2/contract/4663/0xbeeff033f34c046626b8d0a041844c5d1a5409dd?fields=all"
+        },
+        {
+          "label": "Morpho current vault identity and asset API",
+          "url": "https://api.morpho.org/graphql"
+        },
+        {
+          "label": "Steakhouse DeFi vault governing terms",
+          "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        },
+        {
+          "label": "Morpho Vault V2 holder exit and adapter mechanics",
+          "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+        },
+        {
+          "label": "Exact adapter verified ABI and source",
+          "url": "https://sourcify.dev/server/v2/contract/4663/0x44abc1d6ccff2696d98890b92e2157af242179c2?fields=all"
+        },
+        {
+          "label": "Robinhood block 89162029 (2026-10-15T10:43:17Z), complete loan-denomination and allocation reconciliation",
+          "url": "https://api-robinhood-mainnet-archive.n.dwellir.com"
+        },
+        {
+          "label": "Immutable Morpho Vault V2 accounting implementation",
+          "url": "https://github.com/morpho-org/vault-v2/blob/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+        }
+      ],
+      "notes": "Robinhood block 89162029 (2026-10-15T10:43:17Z): complete sole-adapter census has five markets. Expected supplies total 519575704634991 raw USDG units plus idle 5104026716593 equals totalAssets 524679731351584 exactly. Each adapter position has zero borrowShares and zero posted collateral. Vault and adapter runtime exactly match their verified sources. No adapter borrowing, collateral-posting or arbitrary downstream-call surface is established by the reviewed source. Lending claims remain long-tail capital reuse. Immediate position custody is onchain; whole-book parent reserve custody and borrower collateral rights remain unknown, with no segregation or bankruptcy-remoteness assertion. Exact-token operational holder claim, itemized conservation and direct custody/allocation are retained at limited quality. Code accounting and current RPC reconciliation are technical evidence, not independent signed financial assurance. Exact-vault enforceable insolvency priority and funded stressed recovery remain unavailable under the curator terms. Morpho flags deposits disabled separately from liquidity-dependent withdrawals.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "quality": "limited"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified exit and loss-recognition code supports ordinary holder withdrawals and NAV losses. It does not establish enforceable insolvency priority, independently verified funded recovery resources or full-supply stressed realization; the curator disclaims a fiduciary role.",
+          "sourceUrl": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readSourceText } from "../lib/ts-ast.mts";
 import {
   CRON_CONNECTION_BUDGET,
   CRON_CONNECTION_BUDGET_ENTRIES,
@@ -10,7 +9,7 @@ import {
 import { V9_CONTINUATION_CONNECTION_BUDGET } from "@shared/lib/v9-continuation-budget";
 import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import { SLOT_CATCH_UP_SCHEDULE_KEYS } from "@shared/lib/scheduled-slot-catch-up-policy";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   DEFAULT_FRESHNESS_HYGIENE_ROOTS,
   evaluateCadenceFreshnessAuthority,
@@ -343,15 +342,13 @@ export function printReport(report: CronConnectionBudgetReport): void {
   );
 }
 
-function isMainModule(): boolean {
-  return isDirectRun(import.meta.url, process.argv[1]);
-}
-
-if (isMainModule()) {
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-cron-connection-budget.ts")) return;
   const topology = evaluateCronScheduleSync({
     wranglerCronTriggers: {
-      public: parseWranglerCronTriggers(readFileSync(resolve("worker/wrangler.toml"), "utf8")),
-      heavy: parseWranglerCronTriggers(readFileSync(resolve("worker/wrangler.heavy.toml"), "utf8")),
+      public: parseWranglerCronTriggers(readSourceText("worker/wrangler.toml")),
+      heavy: parseWranglerCronTriggers(readSourceText("worker/wrangler.heavy.toml")),
     },
   });
   printCronScheduleSyncReport(topology);
@@ -364,4 +361,4 @@ if (isMainModule()) {
   if (report.failed) {
     process.exit(1);
   }
-}
+});

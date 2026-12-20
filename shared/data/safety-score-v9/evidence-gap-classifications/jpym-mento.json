@@ -1,0 +1,62 @@
+{
+  "entries": [
+    {
+      "_order": 1338,
+      "id": "w4c04-jpym-mento-usdm-whole-position-liquidity",
+      "assetId": "jpym-mento",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:62bebb1f722411e2a7b9baf6",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:35:45Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C04Kast)",
+      "sourcesRefs": [
+        "source:ab4bbaa70ca12cca45e36668"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bbe6193127d383785caba376",
+        "surface:91a0819aa39a8817543f668a",
+        "surface:0b1be4b3311f8eb68e12bcd6",
+        "surface:fc37c3e3211bfe21a68f3506"
+      ],
+      "rationale": "The exact missing datum is liquidityHorizon for the 100% USDm CDP collateral exposure. Retrieved CDP, reserve, pool and venue documents establish mechanics, market-hours gates, inventory and venue constraints, but no unconditional full-position release or final-cash realization deadline. Oracle-rate pricing, ordinary transferability and pool liquidity are not a whole-position bound. No immediate/one-day/seven-day horizon, stressed realization or current-liquid fraction is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1506,
+      "id": "source:ab4bbaa70ca12cca45e36668",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/dive-deeper/cdp.md",
+        "observedAt": "2026-10-09T14:35:45Z",
+        "datumAsOf": null,
+        "location": "CDP collateral and Weekend And Holiday Impact",
+        "excerpt": "Mento’s CDP system uses USDm as the collateral asset. Normal price-dependent CDP actions are only available when the FX market is considered open.",
+        "assertion": "Issuer documents collateral release and market-hours restrictions but gives no guaranteed maximum realization horizon for the complete USDm position backing a JPYm CDP."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2798,
+      "id": "surface:bbe6193127d383785caba376",
+      "value": "https://docs.mento.org/mento-v3/dive-deeper/cdp.md"
+    },
+    {
+      "_order": 2800,
+      "id": "surface:0b1be4b3311f8eb68e12bcd6",
+      "value": "https://docs.mento.org/mento-v3/dive-deeper/fpmm.md"
+    },
+    {
+      "_order": 2801,
+      "id": "surface:fc37c3e3211bfe21a68f3506",
+      "value": "https://docs.mento.org/mento-v3/other/getting-mento-stables/on-celo.md"
+    }
+  ]
+}

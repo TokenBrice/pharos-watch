@@ -1,0 +1,610 @@
+{
+  "entries": [
+    {
+      "_order": 608,
+      "id": "uw-pyusdx-moonpay-6416874446d0d55b",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:81225e7bedd2d744340cb68f",
+        "source:09e857dbf95b04a382011edf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:49ad20c06381bd0d1c279971",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:40b1a2ace1f0d8d880821c44"
+      ],
+      "rationale": "Exact MoonPay-issued PYUSDx whole-supply reserve composition/denominator and completed liability-to-PYUSD reconciliation program are unpublished on the reviewed issuer/legal/platform/explorer surfaces. 1:1 mint/burn workflow and Paxos PYUSD assurance are not current MoonPay PYUSDx balances or whole-supply reconciliation."
+    },
+    {
+      "_order": 609,
+      "id": "uw-pyusdx-moonpay-5f4c0b8e1a77ec6d",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R50)",
+      "sourcesRefs": [
+        "source:81225e7bedd2d744340cb68f",
+        "source:09e857dbf95b04a382011edf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:49ad20c06381bd0d1c279971",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:40b1a2ace1f0d8d880821c44"
+      ],
+      "rationale": "Exact MoonPay-issued PYUSDx whole-supply reserve composition/denominator and completed liability-to-PYUSD reconciliation program are unpublished on the reviewed issuer/legal/platform/explorer surfaces. 1:1 mint/burn workflow and Paxos PYUSD assurance are not current MoonPay PYUSDx balances or whole-supply reconciliation."
+    },
+    {
+      "_order": 1040,
+      "id": "uw-pyusdx-moonpay-64ba797082a1bbdd",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:67bde02b55a0a4836c75",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:547a9ccc50225ab080ac5048",
+        "source:5302d54c2299d67d837ec397",
+        "source:d4a7eb74b7d40f8ee020d5d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:13c07dd7ee5320b2b7968c4b",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:36a33a951a50ed2c5de5aa5a"
+      ],
+      "rationale": "The identified issuer admin/earner-manager/ProxyAdmin-owner 0x314160525f5ea6677d3908112ff9bd885f3bb78e on Ethereum, Arbitrum, Monad and Base remains without a controller-bound custody or signing-policy disclosure. PYUSDx issuer terms, technical/security and deployment docs, announcement and regulatory-license surfaces describe roles and operations, not the exact key’s MPC/HSM provider, beneficial signing humans or approval policy. General partner multisig recommendations and MoonPay custody products do not attest these issuance controllers."
+    },
+    {
+      "_order": 1041,
+      "id": "uw-pyusdx-moonpay-1e3aa388d2c5921c",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:8e13df2da57f0368b7a9",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:547a9ccc50225ab080ac5048",
+        "source:5302d54c2299d67d837ec397",
+        "source:d4a7eb74b7d40f8ee020d5d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:13c07dd7ee5320b2b7968c4b",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:36a33a951a50ed2c5de5aa5a"
+      ],
+      "rationale": "The identified issuer admin/earner-manager/ProxyAdmin-owner 0x314160525f5ea6677d3908112ff9bd885f3bb78e on Ethereum, Arbitrum, Monad and Base remains without a controller-bound custody or signing-policy disclosure. PYUSDx issuer terms, technical/security and deployment docs, announcement and regulatory-license surfaces describe roles and operations, not the exact key’s MPC/HSM provider, beneficial signing humans or approval policy. General partner multisig recommendations and MoonPay custody products do not attest these issuance controllers."
+    },
+    {
+      "_order": 1042,
+      "id": "uw-pyusdx-moonpay-9f4f20d522271a3b",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:c20810356a2b52e56c8b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:547a9ccc50225ab080ac5048",
+        "source:5302d54c2299d67d837ec397",
+        "source:d4a7eb74b7d40f8ee020d5d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:13c07dd7ee5320b2b7968c4b",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:36a33a951a50ed2c5de5aa5a"
+      ],
+      "rationale": "The identified issuer admin/earner-manager/ProxyAdmin-owner 0x314160525f5ea6677d3908112ff9bd885f3bb78e on Ethereum, Arbitrum, Monad and Base remains without a controller-bound custody or signing-policy disclosure. PYUSDx issuer terms, technical/security and deployment docs, announcement and regulatory-license surfaces describe roles and operations, not the exact key’s MPC/HSM provider, beneficial signing humans or approval policy. General partner multisig recommendations and MoonPay custody products do not attest these issuance controllers."
+    },
+    {
+      "_order": 1043,
+      "id": "uw-pyusdx-moonpay-abfb91324d6dc956",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:d39f798502599ffef97a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:547a9ccc50225ab080ac5048",
+        "source:5302d54c2299d67d837ec397",
+        "source:d4a7eb74b7d40f8ee020d5d5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:13c07dd7ee5320b2b7968c4b",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:a89546c72c3c64763f8ca084",
+        "surface:93c44f7cee1ff0ae3c3dd8b3",
+        "surface:36a33a951a50ed2c5de5aa5a"
+      ],
+      "rationale": "The identified issuer admin/earner-manager/ProxyAdmin-owner 0x314160525f5ea6677d3908112ff9bd885f3bb78e on Ethereum, Arbitrum, Monad and Base remains without a controller-bound custody or signing-policy disclosure. PYUSDx issuer terms, technical/security and deployment docs, announcement and regulatory-license surfaces describe roles and operations, not the exact key’s MPC/HSM provider, beneficial signing humans or approval policy. General partner multisig recommendations and MoonPay custody products do not attest these issuance controllers."
+    },
+    {
+      "_order": 1044,
+      "id": "uw-pyusdx-moonpay-0g-admin-key-custody",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:478423ff0a640ca1ac52",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T13:14:32Z",
+      "reviewer": "FixR2_PyusdxMoonpay",
+      "sourcesRefs": [
+        "source:96332650ee352cb7e95943cc",
+        "source:ad5e7e4fc0a89820b312ff24"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4"
+      ],
+      "rationale": "Pinned 0G block 47214952 (2026-10-15T13:00:57Z, https://evmrpc.0g.ai) identifies no-code 0xf2f1acbe0ba726fee8d75f3e32900526874740bb as token admin, earner manager and owner of all four reviewed ProxyAdmins. The searched PYUSDx security, deployment, issuance and holder-term surfaces describe powers and service flows without a controller-bound MPC/HSM or beneficial signing-policy disclosure for this distinct 0G key. Empty bytecode proves neither protected custody nor independent human authorization."
+    },
+    {
+      "_order": 1045,
+      "id": "uw-pyusdx-moonpay-0g-upgrade-key-custody",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:mint-meta:pyusdx-moonpay:1cc7e604bf90e512af5e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T13:14:32Z",
+      "reviewer": "FixR2_PyusdxMoonpay",
+      "sourcesRefs": [
+        "source:e8e612e5ad071194a8e80aed",
+        "source:4123b0a8546759dc54f480b6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:11eb699a6e806ce05dcf2a7d",
+        "surface:da4c36e0bc4faf8e61d2cdd4"
+      ],
+      "rationale": "Pinned 0G block 47214952 (2026-10-15T13:00:57Z, https://evmrpc.0g.ai) identifies no-code 0xf2f1acbe0ba726fee8d75f3e32900526874740bb as owner of the token and gateway ProxyAdmins, separately represented by this upgrade-only control. The searched PYUSDx security, deployment, issuance and holder-term surfaces do not disclose that key's MPC/HSM custody or beneficial signing policy. This is the same address as the direct-mint control; a distinct control scope does not establish an independent key or independent humans."
+    },
+    {
+      "_order": 1843,
+      "id": "rs2-023-pyu-3d0f-e34e17bd",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:ec5d8d73c441870213a4dd62",
+        "source:2e1d168cb28296b9bb5eaea1",
+        "source:875ce00a93d4de3659c36a1d",
+        "source:feb251af542466a74a07edf0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:ae09abb7363e34b9a45abfc3",
+        "surface:11eb699a6e806ce05dcf2a7d"
+      ],
+      "rationale": "The 0G PYUSDx lane compiles as the merged bridge-meta control bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6 (deployment 0g:0xebdb0942ce16386ab90718c7bd10c91cdb66b14d) over the authored 0g Portal and 0G bridge administrator rows. M0 and MoonPay publish the role vocabulary (DEFAULT_ADMIN_ROLE, ISSUER_ROLE, pause, freeze, forced transfer, rate-limit manager), the upgradeable-proxy model and the burn-and-mint Portal mechanics, but name no role holder, signer set or threshold. Their deployment register and Portal chain list cover Ethereum, Arbitrum, Monad and Base only: the 0G token deployment, the 0G Portal/adapter instance, its bridge administrator (compiled as EOA 0g:0xf2f1acbe0ba726fee8d75f3e32900526874740bb), peer wiring, rate limit, cap semantics and economic-loss scope are not disclosed at all. This records issuer non-disclosure only: it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound for this lane, and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1844,
+      "id": "rs2-023-pyu-inv-906b57ba",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:ec5d8d73c441870213a4dd62",
+        "source:2e1d168cb28296b9bb5eaea1",
+        "source:875ce00a93d4de3659c36a1d",
+        "source:feb251af542466a74a07edf0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:ae09abb7363e34b9a45abfc3",
+        "surface:11eb699a6e806ce05dcf2a7d"
+      ],
+      "rationale": "The PYUSDx control inventory is not admitted as known because the issuer documents roles and mechanisms but no inventory: role holders, signer sets and thresholds are unnamed, per-chain adapter registration and administrator identities are unpublished (and the 0G deployment is absent from the deployment register entirely), and no reconciliation, cap, economic-loss or materiality semantics are stated per deployment. The compiled deployment-controls component therefore stays bounded-unknown. This records issuer non-disclosure only: it asserts no complete-control claim and leaves the inventory gap open."
+    },
+    {
+      "_order": 2046,
+      "id": "xnd-20261106-pyusdx-moonpay-capacity",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:pyusdx-moonpay:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:e88109d5f1aedb48bb363a41",
+        "source:1bb31a31c41966ce9be91d93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:da4c36e0bc4faf8e61d2cdd4",
+        "surface:d0c1c2819669e092424fb43e"
+      ],
+      "rationale": "MoonPay Digital Assets Limited documents eligible-counterparty PYUSDx redemption at 1:1 in PYUSD, subject to acceptance and qualified best efforts. No executable amount, funded redemption facility or committed completion bound is published in these reviewed terms and product FAQ. PYUSD reserves and processed volume are not capacity."
+    },
+    {
+      "_order": 2256,
+      "id": "rs2-023-pyu-3d0f-inc-54095d6f",
+      "assetId": "pyusdx-moonpay",
+      "scope": {
+        "componentKey": "control:bridge-meta:pyusdx-moonpay:3d0f90d393a6efb0b9e6",
+        "exposureId": null,
+        "factorKey": "incidentState",
+        "pillar": "control",
+        "requiredDatum": "incidentState",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:ec5d8d73c441870213a4dd62",
+        "source:2e1d168cb28296b9bb5eaea1",
+        "source:875ce00a93d4de3659c36a1d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6b8a61aa62dc525e38ed7dc6",
+        "surface:5f9b7725c4f7b7ff934d2714",
+        "surface:ae09abb7363e34b9a45abfc3",
+        "surface:11eb699a6e806ce05dcf2a7d"
+      ],
+      "rationale": "No deployment-scoped incident register, status page, post-mortem or explicit negative-incident disposition is published for the 0G PYUSDx lane: the issuer documentation describes controls and mechanics but publishes no incident history, and 0G is not among the documented chains. The compiled incidentState factor therefore stays unknown and no negative incident review can be authored from issuer evidence. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the incident datum open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 645,
+      "id": "source:81225e7bedd2d744340cb68f",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-03T22:54:19Z",
+        "datumAsOf": "2026-08-05",
+        "location": "Public issuer disclosure",
+        "excerpt": "Minting occurs at a 1:1 ratio (1 PYUSD for 1 PYUSDx).",
+        "assertion": "Transaction-level 1:1 mechanics disclose neither a current whole-supply reserve denominator nor periodic complete-liability reconciliation."
+      }
+    },
+    {
+      "_order": 646,
+      "id": "source:09e857dbf95b04a382011edf",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-03T22:54:19Z",
+        "datumAsOf": "2026-08-05",
+        "location": "Public issuer disclosure",
+        "excerpt": "Holding PYUSDx does not give you any ownership, beneficial, security, trust, custodial, fiduciary, proprietary or other interest of any kind in PYUSD or any other asset.",
+        "assertion": "No complete reserve account/wallet census or current reserve amount accompanies these rights."
+      }
+    },
+    {
+      "_order": 1086,
+      "id": "source:547a9ccc50225ab080ac5048",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "Access-control hierarchy",
+        "excerpt": "The earner manager can `setAccountInfo()` to configure earners, `distributeReward()` to mint to any account, and receives yield fees.",
+        "assertion": "Documents administrative/mint powers without naming key custody or human approval safeguards for the identified admin."
+      }
+    },
+    {
+      "_order": 1087,
+      "id": "source:5302d54c2299d67d837ec397",
+      "value": {
+        "url": "https://dev.enterprise.moonpay.com/issuance/pyusdx",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "How minting works",
+        "excerpt": "Mints equivalent PYUSDx tokens on-chain",
+        "assertion": "Discloses MoonPay’s operational issuance flow, not custody/signing policy of 0x314160525f5ea6677d3908112ff9bd885f3bb78e."
+      }
+    },
+    {
+      "_order": 1088,
+      "id": "source:d4a7eb74b7d40f8ee020d5d5",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": null,
+        "location": "6 Wallet and Address Requirements",
+        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
+        "assertion": "Customer-wallet disclaimer does not establish privileged issuer-key custody."
+      }
+    },
+    {
+      "_order": 1089,
+      "id": "source:96332650ee352cb7e95943cc",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "Access-control hierarchy and Upgradeability",
+        "excerpt": "The earner manager can `setAccountInfo()` to configure earners, `distributeReward()` to mint to any account, and receives yield fees.",
+        "assertion": "The security documentation defines mint and upgrade powers but does not bind the identified 0G control key to an MPC/HSM provider, beneficial signing humans or an independent approval policy."
+      }
+    },
+    {
+      "_order": 1090,
+      "id": "source:ad5e7e4fc0a89820b312ff24",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "6 Wallet and Address Requirements",
+        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
+        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged issuer key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb on 0G."
+      }
+    },
+    {
+      "_order": 1091,
+      "id": "source:e8e612e5ad071194a8e80aed",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "Access-control hierarchy and Upgradeability",
+        "excerpt": "Each proxy has a dedicated `ProxyAdmin` that owns the upgrade entry point",
+        "assertion": "The security documentation defines upgrade entry points but does not bind the identified 0G upgrade-owner key to an MPC/HSM provider, beneficial signing humans or an independent approval policy."
+      }
+    },
+    {
+      "_order": 1092,
+      "id": "source:4123b0a8546759dc54f480b6",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-10-15T13:14:32Z",
+        "datumAsOf": null,
+        "location": "6 Wallet and Address Requirements",
+        "excerpt": "We do not manage, host, store, custody, or safeguard any Wallet, credential, or private key on your behalf.",
+        "assertion": "The customer-wallet disclaimer does not establish custody or approval safeguards for privileged upgrade-owner key 0xf2f1acbe0ba726fee8d75f3e32900526874740bb on 0G."
+      }
+    },
+    {
+      "_order": 2517,
+      "id": "source:ec5d8d73c441870213a4dd62",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Roles; Access-control hierarchy; Upgradeability",
+        "excerpt": "Access to PYUSDx operations is governed by role-based access control ... DEFAULT_ADMIN_ROLE ... Grant/revoke all roles, set earner manager ... ISSUER_ROLE ... mint, burn ... All core contracts (PYUSDx, IssuerGateway, Portal, SwapFacility, ExtensionFactory, ExtensionBeacon, LayerZeroBridgeAdapter) sit behind OpenZeppelin's TransparentUpgradeableProxy.",
+        "assertion": "Publishes the role vocabulary, freeze/forced-transfer/pause powers and the upgradeable-proxy model, but names no role holder, signer set or threshold and publishes no per-chain bridge adapter authority, cap value, economic-loss scope or incident disposition."
+      }
+    },
+    {
+      "_order": 2518,
+      "id": "source:2e1d168cb28296b9bb5eaea1",
+      "value": {
+        "url": "https://docs.m0.org/resources/addresses/pyusdx-platform",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Mainnet deployments",
+        "excerpt": "The PYUSDx platform was deployed to Ethereum and Arbitrum Mainnet on June 2nd 2026, to Monad Mainnet on August 12th 2026, and to Base Mainnet on September 3rd 2026. Proxy addresses are CREATE2-deterministic, so each contract has the same address on every chain.",
+        "assertion": "Enumerates platform addresses for Ethereum, Arbitrum, Monad and Base (plus testnets) only; the catalog's 0G deployment 0xebdb0942ce16386ab90718c7bd10c91cdb66b14d, any 0G Portal or adapter instance, and any 0G administrator are absent from the issuer's deployment register."
+      }
+    },
+    {
+      "_order": 2519,
+      "id": "source:875ce00a93d4de3659c36a1d",
+      "value": {
+        "url": "https://docs.m0.org/raw/protocol/pyusdx/bridging.md",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Supported chains; Pluggable bridge adapters",
+        "excerpt": "The Portal is deployed on every chain below. On mainnet, each chain is wired as a peer of the other two, so transfers are possible in both directions along every route ... Ethereum | 1 ... Arbitrum | 42161 ... Monad | 143 ... Base | 8453",
+        "assertion": "The issuer's own chain list for the burn-and-mint Portal excludes 0G, so the 0G lane's peer wiring, adapter registration, administrator and materiality are not disclosed on the platform documentation."
+      }
+    },
+    {
+      "_order": 2520,
+      "id": "source:feb251af542466a74a07edf0",
+      "value": {
+        "url": "https://dev.enterprise.moonpay.com/issuance/pyusdx",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "PYUSDx; How minting works; How redeeming works",
+        "excerpt": "MoonPay handles 1:1 minting and redemption against PYUSD ... When a user redeems PYUSDx for PYUSD, MoonPay Enterprise automatically: Detects the incoming PYUSDx deposit on-chain; Burns the PYUSDx tokens, removing them from circulation; ...",
+        "assertion": "Describes the MoonPay/M0 operating model end to end without any chain-specific control identity, cap semantics, bridge administrator, authority threshold or incident register."
+      }
+    },
+    {
+      "_order": 2802,
+      "id": "source:e88109d5f1aedb48bb363a41",
+      "value": {
+        "url": "https://www.moonpay.com/legal/pyusdx_terms",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": "2026-08-05",
+        "location": "Section 8, Redemption Conditions",
+        "excerpt": "commercially reasonable efforts to redeem your PYUSDx in a timely manner",
+        "assertion": "MoonPay Digital Assets Limited accepts redemption requests only from eligible onboarded counterparties; timing is qualified by network, compliance and infrastructure conditions."
+      }
+    },
+    {
+      "_order": 2803,
+      "id": "source:1bb31a31c41966ce9be91d93",
+      "value": {
+        "url": "https://www.moonpay.com/enterprise/pyusdx",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "FAQ, How do minting and redemption work?",
+        "excerpt": "To redeem, send PYUSDx back: MoonPay burns it and delivers the equivalent PYUSD from reserves.",
+        "assertion": "Confirms PYUSD output and burn/delivery mechanics without a numerical redemption limit, committed facility size or completion guarantee."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1738,
+      "id": "surface:da4c36e0bc4faf8e61d2cdd4",
+      "value": "https://www.moonpay.com/legal/pyusdx_terms"
+    },
+    {
+      "_order": 1739,
+      "id": "surface:11eb699a6e806ce05dcf2a7d",
+      "value": "https://dev.enterprise.moonpay.com/issuance/pyusdx"
+    },
+    {
+      "_order": 1740,
+      "id": "surface:49ad20c06381bd0d1c279971",
+      "value": "https://www.moonpay.com/business/issuance"
+    },
+    {
+      "_order": 1741,
+      "id": "surface:93c44f7cee1ff0ae3c3dd8b3",
+      "value": "https://www.moonpay.com/newsroom/pyusdx"
+    },
+    {
+      "_order": 1742,
+      "id": "surface:5f9b7725c4f7b7ff934d2714",
+      "value": "https://docs.m0.org/resources/addresses/pyusdx-platform"
+    },
+    {
+      "_order": 1743,
+      "id": "surface:6b8a61aa62dc525e38ed7dc6",
+      "value": "https://docs.m0.org/raw/protocol/pyusdx/compliance-and-security.md"
+    },
+    {
+      "_order": 1744,
+      "id": "surface:a89546c72c3c64763f8ca084",
+      "value": "https://www.moonpay.com/legal/licenses"
+    },
+    {
+      "_order": 2619,
+      "id": "surface:13c07dd7ee5320b2b7968c4b",
+      "value": "https://docs.m0.org/pyusdx/quick-guide"
+    },
+    {
+      "_order": 2620,
+      "id": "surface:36a33a951a50ed2c5de5aa5a",
+      "value": "https://etherscan.io/address/0xebdb0942ce16386ab90718c7bd10c91cdb66b14d"
+    },
+    {
+      "_order": 3386,
+      "id": "surface:ae09abb7363e34b9a45abfc3",
+      "value": "https://docs.m0.org/raw/protocol/pyusdx/bridging.md"
+    },
+    {
+      "_order": 3539,
+      "id": "surface:d0c1c2819669e092424fb43e",
+      "value": "https://www.moonpay.com/enterprise/pyusdx"
+    }
+  ]
+}

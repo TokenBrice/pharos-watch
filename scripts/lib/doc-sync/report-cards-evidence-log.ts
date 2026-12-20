@@ -1,6 +1,3 @@
-import type { Root, RootContent } from "mdast";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { type Failure, read } from "./shared";
 
 /**
@@ -39,46 +36,142 @@ const DISPOSITIONS: ReadonlyArray<readonly [label: string, asset: string, eviden
 
 const TABLE_HEADER = ["Asset", "Evidence", "Disposition"];
 
-function nodeText(node: RootContent): string {
-  if (node.type === "delete") return "";
-  if ("children" in node) return node.children.map(nodeText).join("");
-  return node.type === "text" || node.type === "inlineCode" ? node.value : "";
+// A deliberately small GFM subset: ATX headings, fenced code, pipe tables and
+// inline links. Code spans and strikethrough never carry decisions or citations.
+const CODE_SPAN = /(`+)([\s\S]*?[^`])\1(?!`)/g;
+const STRIKETHROUGH = /~~?(?=\S)[\s\S]*?\S~~?/g;
+// The optional link title is validated by `isLinkTitle` to keep the pattern linear.
+const INLINE_LINK = /(!?)\[((?:\\.|[^\\\]])*)\]\(\s*<?([^\s)>]*)>?([^)]*)\)/g;
+
+function isLinkTitle(tail: string): boolean {
+  const title = tail.trim();
+  if (title === "") return true;
+  return /^\s/.test(tail) && title.length >= 2 && title.startsWith("\"") && title.endsWith("\"") && !title.slice(1, -1).includes("\"");
 }
 
-function hasCitationLink(node: RootContent): boolean {
-  if (node.type === "delete" || node.type === "inlineCode" || node.type === "code") return false;
-  if (node.type === "link") return node.url === TON_URL && nodeText(node).trim() !== "";
-  return "children" in node && node.children.some(hasCitationLink);
+function withoutCode(text: string): string {
+  return text.replace(CODE_SPAN, "");
+}
+
+function stripHtmlTags(text: string): string {
+  let out = "";
+  let index = 0;
+  while (index < text.length) {
+    if (text[index] === "<") {
+      const close = text.indexOf(">", index + 1);
+      if (close !== -1) {
+        index = close + 1;
+        continue;
+      }
+    }
+    out += text[index];
+    index++;
+  }
+  return out;
+}
+
+/** Visible inline text, matching the rendered table cell or heading. */
+function inlineText(markdown: string): string {
+  const spans: string[] = [];
+  const protectedText = markdown.replace(CODE_SPAN, (_, _ticks: string, code: string) => {
+    spans.push(code.replace(/^ (.*) $/s, "$1"));
+    return `\u0000${spans.length - 1}\u0000`;
+  });
+  return stripHtmlTags(
+    protectedText
+      .replace(STRIKETHROUGH, "")
+      .replace(INLINE_LINK, (link: string, image: string, label: string, _url: string, tail: string) => {
+        if (!isLinkTitle(tail)) return link;
+        return image ? "" : label;
+      }),
+  )
+    .replace(/\*+|(^|\W)_+|_+(?=\W|$)/g, "$1")
+    .replace(/\\(.)/g, "$1")
+    .replace(/\u0000(\d+)\u0000/g, (_, index: string) => spans[Number(index)]);
+}
+
+function splitRow(line: string): string[] {
+  const cells: string[] = [];
+  let current = "";
+  for (let index = 0; index < line.length; index++) {
+    if (line[index] === "\\" && line[index + 1] === "|") {
+      current += "|";
+      index++;
+    } else if (line[index] === "|") {
+      cells.push(current);
+      current = "";
+    } else current += line[index];
+  }
+  cells.push(current);
+  if (cells[0].trim() === "") cells.shift();
+  if (cells.length > 0 && cells[cells.length - 1].trim() === "") cells.pop();
+  return cells.map((cell) => inlineText(cell.trim()));
+}
+
+function isDelimiterRow(line: string): boolean {
+  const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+  return cells.every((cell) => /^\s*:?-+:?\s*$/.test(cell));
+}
+
+function hasCitationLink(markdown: string): boolean {
+  let cited = false;
+  const rest = withoutCode(markdown).replace(STRIKETHROUGH, "").replace(INLINE_LINK, (link: string, image: string, label: string, url: string, tail: string) => {
+    if (!isLinkTitle(tail)) return link;
+    cited ||= !image && url === TON_URL && inlineText(label).trim() !== "";
+    return " ";
+  });
+  // GFM autolinks label the URL itself.
+  return cited || rest.split(/[\s<>()]+/).some((token) => token === TON_URL);
 }
 
 function parseEvidenceLog(source: string) {
   const rows: string[][] = [];
   let sections = 0;
   let cited = false;
-  function inspect(root: Root): void {
-    let inSection = false;
-    let inTableSection = false;
-    let inSusde = false;
-    for (const node of root.children) {
-      if (node.type === "heading" && node.depth <= 2) {
-        inSection = node.depth === 2 && nodeText(node) === SECTION;
-        inTableSection = inSection;
-        if (inSection) sections++;
-        inSusde = false;
-      } else if (inSection && node.type === "heading" && node.depth === 3) {
-        inTableSection = false;
-        inSusde = /^sUSDe\b/.test(nodeText(node));
-      } else if (inTableSection && node.type === "table") {
-        const header = node.children[0]?.children.map((cell) => nodeText(cell).trim()) ?? [];
-        if (header.length === TABLE_HEADER.length && header.every((cell, index) => cell === TABLE_HEADER[index])) {
-          for (const row of node.children.slice(1)) rows.push(row.children.map(nodeText));
-        }
-      } else if (inSusde) {
-        cited ||= hasCitationLink(node);
-      }
+  let inSection = false;
+  let inTableSection = false;
+  let inSusde = false;
+  let fence: string | null = null;
+  const lines = source.split("\n");
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const fenceMarker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (fenceMarker && fenceMarker[0] === fence[0] && fenceMarker.length >= fence.length) fence = null;
+      continue;
     }
+    if (fenceMarker) {
+      fence = fenceMarker;
+      continue;
+    }
+    const heading = /^ {0,3}(#{1,6})[ \t](.*)$/.exec(line);
+    if (heading) heading[2] = heading[2].replace(/[ \t]+#+[ \t]*$/, "").trim();
+    if (heading && heading[1].length <= 2) {
+      inSection = heading[1].length === 2 && inlineText(heading[2]).trim() === SECTION;
+      inTableSection = inSection;
+      if (inSection) sections++;
+      inSusde = false;
+      continue;
+    }
+    if (inSection && heading?.[1].length === 3) {
+      inTableSection = false;
+      inSusde = /^sUSDe\b/.test(inlineText(heading[2]).trim());
+      continue;
+    }
+    if (inTableSection && line.trimStart().startsWith("|") && isDelimiterRow(lines[index + 1] ?? "")) {
+      const header = splitRow(line);
+      const width = header.length;
+      const matchesHeader = width === TABLE_HEADER.length && header.every((cell, cellIndex) => cell === TABLE_HEADER[cellIndex]);
+      for (index += 2; index < lines.length && lines[index].trimStart().startsWith("|"); index++) {
+        // GFM pads short rows and drops cells past the header width.
+        const cells = splitRow(lines[index]).slice(0, width);
+        if (matchesHeader) rows.push([...cells, ...Array<string>(width - cells.length).fill("")]);
+      }
+      index--;
+      continue;
+    }
+    if (inSusde) cited ||= hasCitationLink(line);
   }
-  Markdown({ children: source, remarkPlugins: [remarkGfm, () => inspect] });
   return { source, rows, sections, cited };
 }
 

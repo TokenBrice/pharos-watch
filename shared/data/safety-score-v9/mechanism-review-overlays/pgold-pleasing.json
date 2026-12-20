@@ -1,0 +1,55 @@
+{
+  "overlays": [
+    {
+      "_order": 256,
+      "assetId": "pgold-pleasing",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Pleasing PGOLD binding Terms of Sale and Service",
+          "url": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md"
+        },
+        {
+          "label": "Pleasing How PGOLD Works disclosure",
+          "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/how-pgold-works.md"
+        },
+        {
+          "label": "Pleasing PGOLD token features",
+          "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/token-features"
+        },
+        {
+          "label": "Pleasing PGOLD reserve-report page searched for financial assurance",
+          "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/reserve-report.md"
+        },
+        {
+          "label": "Pleasing PGOLD physical redemption guide",
+          "url": "https://pleasing.gitbook.io/docs/user-guide/redeem-physical-gold.md"
+        },
+        {
+          "label": "Beosin Pleasing Golden Yield smart-contract audit (not a bullion-reserve audit)",
+          "url": "https://217962626-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FtBZ74QEzHbSbwx0W0nBo%2Fuploads%2FbzJFKwDvcKgBUQ1m4svg%2FPleasing_Golden_Yield_202601161800.pdf?alt=media"
+        },
+        {
+          "label": "Pleasing licenses and certificates page",
+          "url": "https://pleasing.gitbook.io/docs/tokenized-gold-pgold/licenses-and-certificates.md"
+        }
+      ],
+      "notes": "Pleasing's binding sale terms say each PGOLD is intended to correspond to an undivided interest in vaulted LBMA-standard metal with qualified Hong Kong custodians, and product docs state one token represents one troy ounce of 99.99% gold with KYC-gated physical redemption. The issuer's Hong Kong precious-metals registration corroborates its identity, but the terms hedge the claim and do not establish allocated bars, a trust, segregation or insolvency priority, so claimAndSegregation remains limited. The terms say custodian relationships are on a Transparency page, yet no named vault/custodian, allocation, succession plan or public Transparency page was found. Custody therefore remains unavailable. The current reserve-report page now embeds a June 25, 2026 VISTO CPA HKSAE 3000 report, but its limited inventory perimeter, partial physical count, absence of cadence, and omission of the Ethereum native supply require a separate assurance ruling before the prior unavailable disposition can be replaced.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence.\n\n2026-08-11 physical-redemption review: the binding sale terms provide KYC/KYB-qualified holders a Hong Kong physical-delivery route subject to minimums, fees, delivery instructions, and commercially reasonable processing. The issuer's operational guide specifies a 32.15-PGOLD minimum and an offline pickup workflow. The route is enforceable but issuer-operated, with no independent execution record or settlement SLA, so it supports limited physicalRedemption.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Searched the binding terms, product pages, licenses page, and referenced transparency surface. No active gold custodian/vault is named and no provider allocation, anti-rehypothecation term, insurance schedule, or failure/replacement procedure is published.",
+          "sourceUrl": "https://pleasing.gitbook.io/docs/legal/terms-of-sale-and-service.md"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

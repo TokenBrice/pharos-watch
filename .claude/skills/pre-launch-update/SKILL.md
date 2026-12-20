@@ -1,1 +1,1 @@
-../../../.codex/skills/pre-launch-update/SKILL.md
+../../../.agents/skills/pre-launch-update/SKILL.md

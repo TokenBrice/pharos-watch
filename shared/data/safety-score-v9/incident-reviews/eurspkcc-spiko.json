@@ -1,0 +1,409 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 122,
+      "reviewId": "i18uktblb-eurspkcc-spiko-5eb1c60016de0b258b92-20261011",
+      "assetId": "eurspkcc-spiko",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x3868d4e336d14d38031cf680329d31e4712e11cc",
+        "controlIds": [
+          "eurspkcc-ccip-pool-owner",
+          "eurspkcc-ethereum-ccip-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752662495,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:092d784030d281bc5fa32b05",
+        "surface:ae6b83903fb99b972f116b23",
+        "surface:31c91527d8835c66f840eafb",
+        "surface:6cafde348cc0ac5e59443f6f",
+        "surface:a0b7b1c83d785ed7c2aaf2e9",
+        "surface:d4377b18120e4a1acff41ff3"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:14143744dfe4febfe2644e5a",
+        "source:352b63f8b2f6ea35142b08ee",
+        "source:84ec5bc33655281faeabf6e8",
+        "source:afdc15819c1c14a68f9835dd",
+        "source:46b9745d343da0ac956b935a",
+        "source:c638dfa85e325707cd454ba4",
+        "source:ec69ccec44ba5c89eccf09f1",
+        "source:f2184fe79a8f97598b81c505",
+        "source:8e34abfa28122b42cd29500c"
+      ]
+    },
+    {
+      "_order": 123,
+      "reviewId": "i18uktblb-eurspkcc-spiko-ad0ff9be2d9815ef228a-20261011",
+      "assetId": "eurspkcc-spiko",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x4f33acf823e6eeb697180d553ce0c710124c8d59",
+        "controlIds": [
+          "eurspkcc-base-ccip-pool",
+          "eurspkcc-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752661493,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:092d784030d281bc5fa32b05",
+        "surface:ae6b83903fb99b972f116b23",
+        "surface:31c91527d8835c66f840eafb",
+        "surface:6cafde348cc0ac5e59443f6f",
+        "surface:0cf9014cd07a8696179cc719",
+        "surface:41a0649f928d461ee6df7d3e"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:034d3118d8c97eb9a10ced61",
+        "source:c7d3022cc68953a69b87b9d1",
+        "source:c6725019ffc75bf70a4c5dbb",
+        "source:153f45147fc64c74bcd7b7c5",
+        "source:14143744dfe4febfe2644e5a",
+        "source:352b63f8b2f6ea35142b08ee",
+        "source:ec69ccec44ba5c89eccf09f1",
+        "source:f2184fe79a8f97598b81c505",
+        "source:8e34abfa28122b42cd29500c"
+      ]
+    },
+    {
+      "_order": 124,
+      "reviewId": "i18uktblb-eurspkcc-spiko-f5142402799496e2845e-20261011",
+      "assetId": "eurspkcc-spiko",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x99f70a0e1786402a6796c6b0aa997ef340a5c6da",
+        "controlIds": [
+          "eurspkcc-ccip-pool-owner",
+          "eurspkcc-polygon-ccip-pool"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752661156,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:092d784030d281bc5fa32b05",
+        "surface:ae6b83903fb99b972f116b23",
+        "surface:31c91527d8835c66f840eafb",
+        "surface:6cafde348cc0ac5e59443f6f",
+        "surface:1320bffaaee8491c97b90a3e",
+        "surface:77bddaaa978398ade96c4cde"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:14143744dfe4febfe2644e5a",
+        "source:352b63f8b2f6ea35142b08ee",
+        "source:ec69ccec44ba5c89eccf09f1",
+        "source:fc8036985952f4f96bbe414f",
+        "source:e87b2d3203540a3575b3271c",
+        "source:3f49a1ebb7465e4bd712911a",
+        "source:e4cae226f995058dc1f0008a",
+        "source:f2184fe79a8f97598b81c505",
+        "source:8e34abfa28122b42cd29500c"
+      ]
+    },
+    {
+      "_order": 125,
+      "reviewId": "i18uktblb-eurspkcc-spiko-fbae8715e51f791690b4-20261011",
+      "assetId": "eurspkcc-spiko",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x0e389c83bc1d16d86412476f6103027555c03265",
+        "controlIds": [
+          "eurspkcc-arbitrum-ccip-pool",
+          "eurspkcc-ccip-pool-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:57:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I18UKTBLb)",
+      "windowStartSec": 1752660163,
+      "windowEndSec": 1791698220,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:092d784030d281bc5fa32b05",
+        "surface:ae6b83903fb99b972f116b23",
+        "surface:31c91527d8835c66f840eafb",
+        "surface:6cafde348cc0ac5e59443f6f",
+        "surface:907af5b6ea81299a2e54d41b",
+        "surface:d51d60a5109d834f5c111625"
+      ],
+      "sourcesRefs": [
+        "source:146cdbcc79a7359651474e26",
+        "source:75b187ac6f6c1030eb4e6e5c",
+        "source:f1c12b82d54e9d5ff7982dd3",
+        "source:110f6f5572c3ae27069325e4",
+        "source:c1c352948a0287c1b0d95edd",
+        "source:14143744dfe4febfe2644e5a",
+        "source:352b63f8b2f6ea35142b08ee",
+        "source:ec69ccec44ba5c89eccf09f1",
+        "source:f2184fe79a8f97598b81c505",
+        "source:8e34abfa28122b42cd29500c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 452,
+      "id": "source:84ec5bc33655281faeabf6e8",
+      "value": {
+        "label": "Pinned exact token, pool and RMN observations",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:32:46.289Z",
+        "location": "RPC block 26165290; artifacts I18UKTBLb-ethereum-state.json and I18UKTBLb-ethereum-emergency.json",
+        "excerpt": "Exact token paused()=false at block 26165290 / 0x2ac144bfa946a3ca7eab36e0894a016856fdbfd999b08db6fd96773dde4bd9f5, timestamp 2026-10-10T23:21:47.000Z, keyless https://eth-mainnet.g.alchemy.com/v2/. Pool 0x57fa613b284f05421f78c8bd579555d5c0d7783d getSupportedChains() lists [4051577828743386545, 4949039107694359620, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 453,
+      "id": "source:afdc15819c1c14a68f9835dd",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x3868d4e336d14d38031cf680329d31e4712e11cc/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact ethereum:0x3868d4e336d14d38031cf680329d31e4712e11cc displayed explorer API events: 50 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 454,
+      "id": "source:46b9745d343da0ac956b935a",
+      "value": {
+        "label": "Exact displayed CCIP pool events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x57fa613b284f05421f78c8bd579555d5c0d7783d/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer displayed pool events API",
+        "excerpt": "Exact pool displayed 31 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), InboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), LockedOrBurned(uint64 indexed remoteChainSelector, address token, address sender, uint256 amount), OutboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), ReleasedOrMinted(uint64 indexed remoteChainSelector, address token, address sender, address recipient, uint256 amount), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 455,
+      "id": "source:c638dfa85e325707cd454ba4",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xc6546d23207e7025229e99212822c7d1f9d1e982bf0320fdfa3681f52e7e9f6e",
+        "observedAt": "2026-10-11T01:47:56.446Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 22931219; first activity 2025-07-16T10:41:35.000000Z for ethereum:0x3868d4e336d14d38031cf680329d31e4712e11cc."
+      }
+    },
+    {
+      "_order": 456,
+      "id": "source:034d3118d8c97eb9a10ced61",
+      "value": {
+        "label": "Pinned exact token, pool and RMN observations",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:32:46.630Z",
+        "location": "RPC block 52442694; artifacts I18UKTBLb-base-state.json and I18UKTBLb-base-emergency.json",
+        "excerpt": "Exact token paused()=false at block 52442694 / 0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175, timestamp 2026-10-10T23:25:35.000Z, keyless https://base-mainnet.g.alchemy.com/v2/. Pool 0x1cd239b73ff2ed0a10767f7b6d4880ac399a3896 getSupportedChains() lists [5009297550715157269, 4051577828743386545, 4949039107694359620]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 457,
+      "id": "source:c7d3022cc68953a69b87b9d1",
+      "value": {
+        "label": "Exact displayed CCIP pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x1cd239b73ff2ed0a10767f7b6d4880ac399a3896/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer displayed pool events API",
+        "excerpt": "Exact pool displayed 43 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 458,
+      "id": "source:c6725019ffc75bf70a4c5dbb",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x4f33acf823e6eeb697180d553ce0c710124c8d59/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact base:0x4f33acf823e6eeb697180d553ce0c710124c8d59 displayed explorer API events: 25 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 459,
+      "id": "source:153f45147fc64c74bcd7b7c5",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x6c6dfb07867838a94f992410e12c096070a5c52259ca322f56e0d39cba73d50c",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 32936073; first activity 2025-07-16T10:24:53Z for base:0x4f33acf823e6eeb697180d553ce0c710124c8d59."
+      }
+    },
+    {
+      "_order": 460,
+      "id": "source:fc8036985952f4f96bbe414f",
+      "value": {
+        "label": "Pinned exact token, pool and RMN observations",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:32:46.977Z",
+        "location": "RPC block 95327599; artifacts I18UKTBLb-polygon-state.json and I18UKTBLb-polygon-emergency.json",
+        "excerpt": "Exact token paused()=false at block 95327599 / 0x732dbc82cbd4d032742c7db8a32db8812b591a6362e8bfcac1a5ec6331d523d8, timestamp 2026-10-11T05:30:50.000Z, keyless https://polygon-mainnet.g.alchemy.com/v2/. Pool 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb getSupportedChains() lists [5009297550715157269, 4949039107694359620, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 461,
+      "id": "source:e87b2d3203540a3575b3271c",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x99f70a0e1786402a6796c6b0aa997ef340a5c6da/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact polygon:0x99f70a0e1786402a6796c6b0aa997ef340a5c6da displayed explorer API events: 50 rows, labels Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 462,
+      "id": "source:3f49a1ebb7465e4bd712911a",
+      "value": {
+        "label": "Exact displayed CCIP pool events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xc9d26a02bfb80e177af352c3defe68ef5ea924fb/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer displayed pool events API",
+        "excerpt": "Exact pool displayed 13 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), InboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), LockedOrBurned(uint64 indexed remoteChainSelector, address token, address sender, uint256 amount), OutboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), ReleasedOrMinted(uint64 indexed remoteChainSelector, address token, address sender, address recipient, uint256 amount), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 463,
+      "id": "source:e4cae226f995058dc1f0008a",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xf3021021e016adaea4a8eb610a5fecabfce33beedb0debfffad1b08a1b0a2c2f",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 74025172; first activity 2025-07-16T10:19:16Z for polygon:0x99f70a0e1786402a6796c6b0aa997ef340a5c6da."
+      }
+    },
+    {
+      "_order": 464,
+      "id": "source:75b187ac6f6c1030eb4e6e5c",
+      "value": {
+        "label": "Pinned exact token, pool and RMN observations",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:32:47.392Z",
+        "location": "RPC block 513725700; artifacts I18UKTBLb-arbitrum-state.json and I18UKTBLb-arbitrum-emergency.json",
+        "excerpt": "Exact token paused()=false at block 513725700 / 0x0b02e69c66a05a4fe9b9e34661ed29ae28d31cf240f781285858574b9f5698b3, timestamp 2026-10-11T05:12:48.000Z, keyless https://arb-mainnet.g.alchemy.com/v2/. Pool 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb getSupportedChains() lists [5009297550715157269, 4051577828743386545, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xc311a21e6fef769344eb1515588b9d535662a145 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 465,
+      "id": "source:f1c12b82d54e9d5ff7982dd3",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x0e389c83bc1d16d86412476f6103027555c03265/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer default descending events API page",
+        "excerpt": "Exact arbitrum:0x0e389c83bc1d16d86412476f6103027555c03265 displayed explorer API events: 30 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label."
+      }
+    },
+    {
+      "_order": 466,
+      "id": "source:110f6f5572c3ae27069325e4",
+      "value": {
+        "label": "Exact displayed CCIP pool events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xc9d26a02bfb80e177af352c3defe68ef5ea924fb/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Explorer displayed pool events API",
+        "excerpt": "Exact pool displayed 25 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 467,
+      "id": "source:c1c352948a0287c1b0d95edd",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x52848c75aedadbc389f93ae557e85be8fe5e74b08b31f0ed011c228e2b768a13",
+        "observedAt": "2026-10-11T01:49:40Z",
+        "location": "Creation receipt",
+        "excerpt": "Successful creation block 358265630; first activity 2025-07-16T10:02:43Z for arbitrum:0x0e389c83bc1d16d86412476f6103027555c03265."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 239,
+      "id": "surface:a0b7b1c83d785ed7c2aaf2e9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x3868d4e336d14d38031cf680329d31e4712e11cc/logs",
+        "finding": "Exact ethereum:0x3868d4e336d14d38031cf680329d31e4712e11cc displayed explorer API events: 50 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact token paused()=false at block 26165290 / 0x2ac144bfa946a3ca7eab36e0894a016856fdbfd999b08db6fd96773dde4bd9f5, timestamp 2026-10-10T23:21:47.000Z, keyless https://eth-mainnet.g.alchemy.com/v2/. Pool 0x57fa613b284f05421f78c8bd579555d5c0d7783d getSupportedChains() lists [4051577828743386545, 4949039107694359620, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 240,
+      "id": "surface:d4377b18120e4a1acff41ff3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x57fa613b284f05421f78c8bd579555d5c0d7783d/logs",
+        "finding": "Exact pool displayed 31 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), InboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), LockedOrBurned(uint64 indexed remoteChainSelector, address token, address sender, uint256 amount), OutboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), ReleasedOrMinted(uint64 indexed remoteChainSelector, address token, address sender, address recipient, uint256 amount), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 241,
+      "id": "surface:0cf9014cd07a8696179cc719",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x4f33acf823e6eeb697180d553ce0c710124c8d59/logs",
+        "finding": "Exact base:0x4f33acf823e6eeb697180d553ce0c710124c8d59 displayed explorer API events: 25 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact token paused()=false at block 52442694 / 0x7bb2cb160025b007a36ba33a8edc9bd0d00ed6adea79058361d351b063c59175, timestamp 2026-10-10T23:25:35.000Z, keyless https://base-mainnet.g.alchemy.com/v2/. Pool 0x1cd239b73ff2ed0a10767f7b6d4880ac399a3896 getSupportedChains() lists [5009297550715157269, 4051577828743386545, 4949039107694359620]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 242,
+      "id": "surface:41a0649f928d461ee6df7d3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x1cd239b73ff2ed0a10767f7b6d4880ac399a3896/logs",
+        "finding": "Exact pool displayed 43 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 243,
+      "id": "surface:1320bffaaee8491c97b90a3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x99f70a0e1786402a6796c6b0aa997ef340a5c6da/logs",
+        "finding": "Exact polygon:0x99f70a0e1786402a6796c6b0aa997ef340a5c6da displayed explorer API events: 50 rows, labels Transfer(address indexed from, address indexed to, uint256 value). Pagination present; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact token paused()=false at block 95327599 / 0x732dbc82cbd4d032742c7db8a32db8812b591a6362e8bfcac1a5ec6331d523d8, timestamp 2026-10-11T05:30:50.000Z, keyless https://polygon-mainnet.g.alchemy.com/v2/. Pool 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb getSupportedChains() lists [5009297550715157269, 4949039107694359620, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 244,
+      "id": "surface:77bddaaa978398ade96c4cde",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xc9d26a02bfb80e177af352c3defe68ef5ea924fb/logs",
+        "finding": "Exact pool displayed 13 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), InboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), LockedOrBurned(uint64 indexed remoteChainSelector, address token, address sender, uint256 amount), OutboundRateLimitConsumed(uint64 indexed remoteChainSelector, address token, uint256 amount), ReleasedOrMinted(uint64 indexed remoteChainSelector, address token, address sender, address recipient, uint256 amount), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    },
+    {
+      "_order": 245,
+      "id": "surface:907af5b6ea81299a2e54d41b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x0e389c83bc1d16d86412476f6103027555c03265/logs",
+        "finding": "Exact arbitrum:0x0e389c83bc1d16d86412476f6103027555c03265 displayed explorer API events: 30 rows, labels Approval(address indexed owner, address indexed spender, uint256 value), Initialized(uint64 version), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). Pagination absent; only the returned page is reviewed, not a synchronized lifetime census. No displayed decoded Pause/EmergencyStop label. Exact token paused()=false at block 513725700 / 0x0b02e69c66a05a4fe9b9e34661ed29ae28d31cf240f781285858574b9f5698b3, timestamp 2026-10-11T05:12:48.000Z, keyless https://arb-mainnet.g.alchemy.com/v2/. Pool 0xc9d26a02bfb80e177af352c3defe68ef5ea924fb getSupportedChains() lists [5009297550715157269, 4051577828743386545, 15971525489660198786]; inbound enabled=true, capacity/available tokens 150000000000, refill 1500000 and outbound enabled=true, capacity/available tokens 100000000000, refill 1000000 for each configured selector. Configured RMN 0xc311a21e6fef769344eb1515588b9d535662a145 isCursed(bytes16)=false for every listed selector at this same pin. Values are raw units/current observations, not cap-authority facts or a whole-route liveness certificate."
+      }
+    },
+    {
+      "_order": 246,
+      "id": "surface:d51d60a5109d834f5c111625",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xc9d26a02bfb80e177af352c3defe68ef5ea924fb/logs",
+        "finding": "Exact pool displayed 25 decoded event rows: AllowListAdd(address sender), ChainAdded(uint64 remoteChainSelector, bytes remoteToken, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ChainConfigured(uint64 remoteChainSelector, (bool,uint128,uint128) outboundRateLimiterConfig, (bool,uint128,uint128) inboundRateLimiterConfig), ConfigChanged((bool,uint128,uint128) config), RemotePoolAdded(uint64 indexed remoteChainSelector, bytes remotePoolAddress); pagination absent. Inspected displayed configuration changes are disabled rate limiting (false/0/0) or positive enabled capacities/refills, not a capacity/refill=1 emergency-stop configuration. No exact supply failure is disclosed by these labels."
+      }
+    }
+  ]
+}

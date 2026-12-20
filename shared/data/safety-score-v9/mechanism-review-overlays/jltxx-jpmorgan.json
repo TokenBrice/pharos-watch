@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 411,
+      "assetId": "jltxx-jpmorgan",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Current exact-CUSIP prospectus: legal Investor Register, Treasury/repo/cash mandate, 93-day purchase limit, cash/securities-in-kind redemption and suspension",
+          "url": "https://am.jpmorgan.com/JPMorgan/TVT/46655R119/P?site=JPMorganv3"
+        },
+        {
+          "label": "Issuer class 4397/CUSIP 46655R119: transaction NAV $1, class assets $741.30mn, WAM/WAL 9 days, daily/weekly liquid assets 99.99% as of 2026-10-14; retrieved 2026-10-15",
+          "url": "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en"
+        },
+        {
+          "label": "Current prospectus includes October 1 supplement: Ethereum/Solana availability, no current systematic interchain transfers",
+          "url": "https://am.jpmorgan.com/JPMorgan/TVT/46655R119/P?site=JPMorganv3"
+        },
+        {
+          "label": "September 30, 2026 Token Class factsheet: 55.3% Treasury debt and 44.7% Treasury repos; principal and sponsor-support warnings",
+          "url": "https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/literature/fact-sheet/money-market/fs-ocltmm-t.pdf"
+        },
+        {
+          "label": "Current SAI Part II p. 137 custodian/fund accountant and Part II p. 147 PwC annual auditor; not an audit report",
+          "url": "https://am.jpmorgan.com/JPMorgan/TVT/46655R119/S?site=JPMorganv3"
+        }
+      ],
+      "notes": "Direct tbill fund-share claim; component qualities unchanged. Current issuer-linked prospectus and SAI bodies were retrieved October 15 and re-establish exact Token Class ownership, authoritative off-chain Investor Register, 93-day Treasury purchase limit, fully collateralized overnight repos, cash holdings, daily share distributions, custody service role and PwC annual auditor appointment. Ordinary USD cash redemption, including optional third-party stablecoin conversion, is subject to suspension exceptions. Redemptions worth $250,000 or more may be paid partly or wholly in readily marketable securities valued at NAV; conversion to cash adds market risk, taxable gains and brokerage or other charges. October 14 issuer WAM/WAL is 9 days and daily/weekly liquid assets are 99.99%; September 30 sector weights are 55.3% Treasury debt and 44.7% Treasury repos. These disclosures do not establish unconditional holder capacity, independent current portfolio pricing, full custody/insolvency recovery or complete reserve-to-liability assurance. Current legal-document access is closed; an exact-fund independent financial audit report remains unverified.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "No retrieved current exact-fund independent assurance or itemized reserve-to-liability report and no complete default-recovery waterfall; naming an annual auditor and publishing NAV/class assets does not supply this evidence.",
+          "sourceUrl": "https://am.jpmorgan.com/JPMorgan/TVT/46655R119/S?site=JPMorganv3"
+        }
+      }
+    }
+  ]
+}

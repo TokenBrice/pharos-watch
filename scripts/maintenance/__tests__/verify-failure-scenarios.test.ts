@@ -9,7 +9,12 @@ import {
 import type {
   ScenarioCheckContext, ScenarioDocument, ScenarioReadClient,
 } from "@shared/lib/failure-scenario-checks/context";
-import { documentText } from "../verify-failure-scenarios";
+import { documentText, parseDocumentRefreshSelection, planDocumentRefresh } from "../verify-failure-scenarios";
+import {
+  assertApprovalReference, buildScenarioBrief, findApprovedBaseline, recordScenarioApproval, renderScenarioBrief,
+} from "../approve-failure-scenario";
+import { computeFailureScenarioContentHash } from "@shared/lib/failure-scenarios";
+import type { ScenarioDocumentBaselines } from "@shared/lib/failure-scenario-checks/context";
 
 const { FAILURE_SCENARIO_CHECKS } = scenarioRegistry;
 
@@ -255,5 +260,134 @@ describe("Cap pinned scenario evidence", () => {
       name: "ScenarioReadUnavailableError",
       message: expect.stringContaining("Bytecode unavailable"),
     });
+  });
+});
+
+const reviewedBaselines = JSON.parse(readFileSync("shared/data/failure-scenario-documents.json", "utf8")) as ScenarioDocumentBaselines;
+const eurcWatches = Object.entries(reviewedBaselines["eurc-circle"]!);
+const hashOf = (label: string) => createHash("sha256").update(label).digest("hex");
+const refetch = (overrides: Record<string, string | null> = {}) => eurcWatches.map(([checkId, documents]) => ({
+  checkId,
+  fetched: documents.map((entry): ScenarioDocument => {
+    if (!Object.hasOwn(overrides, entry.sourceId)) return { ...entry, fetchedAt: "2026-12-20T00:00:00.000Z" };
+    const contentHash = overrides[entry.sourceId];
+    return contentHash === null
+      ? { sourceId: entry.sourceId, url: entry.url, publisher: entry.publisher, fetchedAt: "2026-12-20T00:00:00.000Z", unavailableReason: "HTTP 503" }
+      : { ...entry, fetchedAt: "2026-12-20T00:00:00.000Z", normalizedText: `revised ${entry.sourceId}`, fingerprint: { ...entry.fingerprint!, contentHash } };
+  }),
+}));
+
+describe("explicit document baseline refresh", () => {
+  const select = (expected: Record<string, string>) => ({ sourceIds: new Set(Object.keys(expected)), expected: new Map(Object.entries(expected)) });
+
+  it("records only the selected EURC source and leaves the other baseline entries byte-identical", () => {
+    expect(eurcWatches.flatMap(([, documents]) => documents)).toHaveLength(12);
+    const reviewed = hashOf("eea-terms v2");
+    // Two documents changed upstream; the maintainer reviewed only eea-terms.
+    const plan = planDocumentRefresh(reviewedBaselines, "eurc-circle", refetch({ "eea-terms": reviewed, "mica-whitepaper": hashOf("unreviewed") }), select({ "eea-terms": reviewed }));
+    expect(plan.refused).toBe(false);
+    expect(plan.rows.map(({ id, sourceId, status }) => `${id}:${sourceId}:${status}`)).toEqual([
+      "mica-redemption-terms:eea-terms:recorded", "standing-backstop:eea-terms:recorded",
+    ]);
+    const before = eurcWatches.flatMap(([checkId, documents]) => documents.map((entry) => ({ checkId, entry })));
+    const after = Object.entries(plan.baselines["eurc-circle"]!).flatMap(([checkId, documents]) => documents.map((entry) => ({ checkId, entry })));
+    expect(after.map(({ checkId, entry }) => `${checkId}:${entry.sourceId}`)).toEqual(before.map(({ checkId, entry }) => `${checkId}:${entry.sourceId}`));
+    after.forEach(({ entry }, index) => {
+      if (entry.sourceId === "eea-terms") expect(entry.fingerprint?.contentHash).toBe(reviewed);
+      else expect(entry).toBe(before[index]!.entry);
+    });
+    expect(after.find(({ entry }) => entry.sourceId === "mica-whitepaper")!.entry.fingerprint?.contentHash).not.toBe(hashOf("unreviewed"));
+    for (const coin of Object.keys(reviewedBaselines).filter((id) => id !== "eurc-circle")) expect(plan.baselines[coin]).toBe(reviewedBaselines[coin]);
+  });
+
+  it("refuses the whole refresh when a selected document changed again or is unavailable", () => {
+    for (const fetched of [hashOf("eea-terms v3"), null]) {
+      const plan = planDocumentRefresh(reviewedBaselines, "eurc-circle", refetch({ "eea-terms": fetched, "reserve-disclosures": hashOf("ok") }), select({
+        "eea-terms": hashOf("eea-terms v2"), "reserve-disclosures": hashOf("ok"),
+      }));
+      expect(plan.refused).toBe(true);
+      expect(plan.baselines).toBe(reviewedBaselines);
+      expect(plan.rows.filter((row) => row.status === "refused").map((row) => row.sourceId)).toEqual(["eea-terms", "eea-terms"]);
+      expect(plan.rows.find((row) => row.status === "refused")?.reason).toMatch(fetched ? /changed after review/ : /unavailable/i);
+    }
+  });
+
+  it.each<[string, Parameters<typeof parseDocumentRefreshSelection>[0], RegExp]>([
+    ["selection without refresh", { refresh: false, coin: "eurc-circle", sourceIds: "eea-terms", expectFingerprints: [] }, /require --refresh-documents/],
+    ["refresh without a coin", { refresh: true, coin: undefined, sourceIds: "eea-terms", expectFingerprints: [] }, /requires --coin/],
+    ["refresh of every source", { refresh: true, coin: "eurc-circle", sourceIds: undefined, expectFingerprints: [] }, /requires --source-id/],
+    ["an unwatched source", { refresh: true, coin: "eurc-circle", sourceIds: "terms", expectFingerprints: [`terms=${"a".repeat(64)}`] }, /not a watched document source/],
+    ["a selected source without its fingerprint", { refresh: true, coin: "eurc-circle", sourceIds: "eea-terms,mica-whitepaper", expectFingerprints: [`eea-terms=${"a".repeat(64)}`] }, /missing mica-whitepaper/],
+    ["a fingerprint for an unselected source", { refresh: true, coin: "eurc-circle", sourceIds: "eea-terms", expectFingerprints: [`eea-terms=${"a".repeat(64)}`, `mica-whitepaper=${"b".repeat(64)}`] }, /not listed in --source-id/],
+    ["a malformed fingerprint", { refresh: true, coin: "eurc-circle", sourceIds: "eea-terms", expectFingerprints: ["eea-terms=ABC"] }, /64 lowercase hex/],
+  ])("rejects %s as a usage error", (_name, options, message) => {
+    const watched = new Set(eurcWatches.flatMap(([, documents]) => documents.map((entry) => entry.sourceId)));
+    expect(() => parseDocumentRefreshSelection(options, watched)).toThrow(expect.objectContaining({ exitCode: 2, message: expect.stringMatching(message) }));
+  });
+});
+
+describe("scenario approval brief and hash-bound recording", () => {
+  const eurc = records["eurc-circle"]!;
+  const sourceFile = readFileSync("data/failure-scenarios.json", "utf8");
+  const hash = computeFailureScenarioContentHash(eurc);
+
+  it("lists the primary sources to check on a first approval and names the exact fingerprint", () => {
+    const brief = buildScenarioBrief(eurc, { unavailableReason: "never approved" });
+    expect(brief).toMatchObject({ reviewState: "draft", contentSha256: hash, changes: null, recommendation: { decision: "approve-if-confirmed" } });
+    const card = renderScenarioBrief(brief);
+    expect(card).toContain(`Primary sources to check (${eurc.sources.length})`);
+    expect(card).toContain(`--record-approval --coin eurc-circle --approved-by "<maintainer or DEC id>" --content-sha256 ${hash}`);
+  });
+
+  it("reports changed primary sources and conditions against the last approved version", () => {
+    const previous = { ...eurc, sources: eurc.sources.map((source, index) => index === 0 ? { ...source, url: "https://example.com/old" as const } : source) };
+    const revised = { ...eurc, falsifiers: eurc.falsifiers.map((falsifier, index) => index === 0 ? { ...falsifier, status: "met" as const } : falsifier) };
+    const brief = buildScenarioBrief(revised, { scenario: previous, commit: "c".repeat(40), reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z" });
+    expect(brief.changes?.sources).toEqual([{ kind: "changed", key: eurc.sources[0]!.id, label: eurc.sources[0]!.label, fields: ["url"] }]);
+    expect(brief.changes?.falsifiers).toEqual([{ kind: "changed", key: eurc.falsifiers[0]!.id, label: eurc.falsifiers[0]!.condition, fields: ["status"] }]);
+    expect(brief.recommendation.decision).toBe("do-not-approve");
+  });
+
+  it("reports reordered branch steps and sources even when every keyed value matches", () => {
+    const scenario = records["usds-sky"]!;
+    const baseline = { scenario, commit: "abc", reviewedBy: "Owner", reviewedAt: "2026-12-01" };
+    const revised = structuredClone(scenario);
+    revised.branchPoint!.branches[0]!.stages.reverse();
+    expect(renderScenarioBrief(buildScenarioBrief(revised, baseline))).toContain("stage order");
+    expect(renderScenarioBrief(buildScenarioBrief({ ...scenario, sources: [...scenario.sources].reverse() }, baseline)))
+      .toContain("sources structure or ordering");
+  });
+
+  it("finds the approved baseline in history and skips unapproved or mismatched revisions", () => {
+    const approved = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: hash } } });
+    const tampered = JSON.stringify({ "eurc-circle": { ...eurc, review: { status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-01T00:00:00.000Z", contentSha256: "f".repeat(64) } } });
+    const revisions: Record<string, string> = { new: sourceFile, mid: tampered, old: approved };
+    expect(findApprovedBaseline("eurc-circle", undefined, (commit) => revisions[commit]!, ["new", "mid", "old"])).toMatchObject({ commit: "old", reviewedBy: "Maintainer" });
+    expect(findApprovedBaseline("eurc-circle", "e".repeat(64), (commit) => revisions[commit]!, ["new", "mid", "old"])).toHaveProperty("unavailableReason");
+  });
+
+  it("records only an approval whose fingerprint matches the current content", () => {
+    expect(() => recordScenarioApproval(sourceFile, { coinId: "eurc-circle", approvedBy: "Maintainer", contentSha256: "a".repeat(64), now: new Date("2026-12-20T00:00:00Z") }))
+      .toThrow(/contentSha256 mismatch.*No file changed/);
+    const { next, scenario } = recordScenarioApproval(sourceFile, { coinId: "eurc-circle", approvedBy: "Maintainer", contentSha256: hash, now: new Date("2026-12-20T00:00:00Z") });
+    expect(scenario.review).toEqual({ status: "approved", reviewedBy: "Maintainer", reviewedAt: "2026-12-20T00:00:00.000Z", contentSha256: hash });
+    const written = FailureScenariosByIdSchema.parse(JSON.parse(next));
+    expect(computeFailureScenarioContentHash(written["eurc-circle"]!)).toBe(hash);
+    expect(Object.keys(written)).toEqual(Object.keys(records));
+    for (const coin of Object.keys(records).filter((id) => id !== "eurc-circle")) expect(written[coin]).toEqual(records[coin]);
+  });
+
+  it("binds a DEC reference to a recorded ruling that quotes the fingerprint", () => {
+    const rulings = (decision: string) => JSON.stringify({ schemaVersion: 1, rulings: [{
+      id: "DEC-20261220-1", date: "2026-12-20", domain: "failure-scenarios", question: "Approve the EURC scenario?", decision, bindsTo: ["data/failure-scenarios.json"],
+    }] });
+    for (const action of ["Reject", "Denied", "Decline", "Defer", "Hold", "Revoke", "Do not approve", "Reviewed", "Approve usds-sky instead of"]) {
+      expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`${action} eurc-circle content ${hash}.`)))
+        .toThrow(/explicitly approve/);
+    }
+    expect(() => assertApprovalReference("Maintainer", "eurc-circle", hash, null)).not.toThrow();
+    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings(`Approve eurc-circle content ${hash}.`))).not.toThrow();
+    expect(() => assertApprovalReference("DEC-20261220-1", "eurc-circle", hash, rulings("Approve eurc-circle."))).toThrow(/does not quote/);
+    expect(() => assertApprovalReference("DEC-20261220-2", "eurc-circle", hash, rulings(`Approve ${hash}.`))).toThrow(/not recorded/);
   });
 });

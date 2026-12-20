@@ -1,0 +1,390 @@
+{
+  "entries": [
+    {
+      "_order": 596,
+      "id": "uw-gbpa-agant-0013c532d5a15e5c",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cefb5f248bc428cfb19d0537",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:cc02d1d11e2c8cf78f538207"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:905ff0dd21474ed14eb2f730"
+      ],
+      "rationale": "For the exact Griffin designated reserve deposit and unnamed State Street MMF holding, neither per-slice maturityDaysMax nor liquidityHorizon is published in the reviewed issuer reports, terms and docs. The MMF is not identified to a share class/ISIN, so generic State Street WAM, WAL or daily dealing cannot establish these held-slice facts. Cash description is not a disclosed demand-deposit contract or measured withdrawal horizon."
+    },
+    {
+      "_order": 597,
+      "id": "uw-gbpa-agant-54928b825acab907",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cefb5f248bc428cfb19d0537",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:cc02d1d11e2c8cf78f538207"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:905ff0dd21474ed14eb2f730"
+      ],
+      "rationale": "For the exact Griffin designated reserve deposit and unnamed State Street MMF holding, neither per-slice maturityDaysMax nor liquidityHorizon is published in the reviewed issuer reports, terms and docs. The MMF is not identified to a share class/ISIN, so generic State Street WAM, WAL or daily dealing cannot establish these held-slice facts. Cash description is not a disclosed demand-deposit contract or measured withdrawal horizon."
+    },
+    {
+      "_order": 598,
+      "id": "uw-gbpa-agant-2e9b4d42a0cdca9a",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fd470a9cc8af74fa1d0b9fde",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:cc02d1d11e2c8cf78f538207"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:905ff0dd21474ed14eb2f730"
+      ],
+      "rationale": "For the exact Griffin designated reserve deposit and unnamed State Street MMF holding, neither per-slice maturityDaysMax nor liquidityHorizon is published in the reviewed issuer reports, terms and docs. The MMF is not identified to a share class/ISIN, so generic State Street WAM, WAL or daily dealing cannot establish these held-slice facts. Cash description is not a disclosed demand-deposit contract or measured withdrawal horizon."
+    },
+    {
+      "_order": 599,
+      "id": "uw-gbpa-agant-aa51c23cc4c5c9d3",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fd470a9cc8af74fa1d0b9fde",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:18:50Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R85)",
+      "sourcesRefs": [
+        "source:cc02d1d11e2c8cf78f538207"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:905ff0dd21474ed14eb2f730"
+      ],
+      "rationale": "For the exact Griffin designated reserve deposit and unnamed State Street MMF holding, neither per-slice maturityDaysMax nor liquidityHorizon is published in the reviewed issuer reports, terms and docs. The MMF is not identified to a share class/ISIN, so generic State Street WAM, WAL or daily dealing cannot establish these held-slice facts. Cash description is not a disclosed demand-deposit contract or measured withdrawal horizon."
+    },
+    {
+      "_order": 874,
+      "id": "uw-gbpa-agant-a8c5447841cad321",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "control:mint-meta:gbpa-agant:9274ef656b1a4469505d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:6594871741372eea861aa33d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:be53622132d5c47bd196c855",
+        "surface:c85a93972e8e2a7c02c9a563"
+      ],
+      "rationale": "For each identified EVM/Tempo fiat-minter and administrator EOA, the scoped question’s independently evidenced key-custody/operator/recovery/replacement process remains undisclosed. The report publishes generic Fireblocks two-approval controls, but does not map them to these exact addresses or disclose signer/operator identities, key recovery and replacement. Contract role identity alone cannot supply these off-chain facts."
+    },
+    {
+      "_order": 875,
+      "id": "uw-gbpa-agant-2d96d6eb70152a5e",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "control:mint-meta:gbpa-agant:837bec1693d9879c4f77",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:6594871741372eea861aa33d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:be53622132d5c47bd196c855",
+        "surface:c85a93972e8e2a7c02c9a563"
+      ],
+      "rationale": "For each identified EVM/Tempo fiat-minter and administrator EOA, the scoped question’s independently evidenced key-custody/operator/recovery/replacement process remains undisclosed. The report publishes generic Fireblocks two-approval controls, but does not map them to these exact addresses or disclose signer/operator identities, key recovery and replacement. Contract role identity alone cannot supply these off-chain facts."
+    },
+    {
+      "_order": 876,
+      "id": "uw-gbpa-agant-cfcf4193fce17941",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "control:mint-meta:gbpa-agant:f0519a474b5479587b4b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:6594871741372eea861aa33d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:be53622132d5c47bd196c855",
+        "surface:c85a93972e8e2a7c02c9a563"
+      ],
+      "rationale": "For each identified EVM/Tempo fiat-minter and administrator EOA, the scoped question’s independently evidenced key-custody/operator/recovery/replacement process remains undisclosed. The report publishes generic Fireblocks two-approval controls, but does not map them to these exact addresses or disclose signer/operator identities, key recovery and replacement. Contract role identity alone cannot supply these off-chain facts."
+    },
+    {
+      "_order": 877,
+      "id": "uw-gbpa-agant-9d6e5e46f99e4915",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "componentKey": "control:mint-meta:gbpa-agant:f7c1e859b983dbc4cb65",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:6594871741372eea861aa33d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c1842281460f050d40a6a45e",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:1503273692c9ab0eead97738",
+        "surface:908d92498768492c9e44e6fd",
+        "surface:5858810f6f44dd240444d054",
+        "surface:3bf785f312559da9261936fe",
+        "surface:201b3eab644783533e62145d",
+        "surface:be53622132d5c47bd196c855",
+        "surface:c85a93972e8e2a7c02c9a563"
+      ],
+      "rationale": "For each identified EVM/Tempo fiat-minter and administrator EOA, the scoped question’s independently evidenced key-custody/operator/recovery/replacement process remains undisclosed. The report publishes generic Fireblocks two-approval controls, but does not map them to these exact addresses or disclose signer/operator identities, key recovery and replacement. Contract role identity alone cannot supply these off-chain facts."
+    },
+    {
+      "_order": 2024,
+      "id": "xnd-20261106-gbpa-agant-capacity",
+      "assetId": "gbpa-agant",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:gbpa-agant:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:53Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:0055f929488b59c3f7444d5d",
+        "source:2ac38dd1c62bb34a2648d070"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c0bd8194488a6cf8ba35dc6",
+        "surface:8557889afd422c5c2fbb8291",
+        "surface:201b3eab644783533e62145d"
+      ],
+      "rationale": "The exact Agant GBPA rail is confirmed through issuer product text and issuer-published reserve attestation workflow. The reviewed surfaces specify no executable redemption amount/limit, committed funded facility size or completed-payment SLA. The £1,000,000 callback threshold governs approvals, not capacity; reserves and marketing are not executable payout capacity. Public Holder/Distribution Agreements were not available in these reviewed surfaces."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 636,
+      "id": "source:cc02d1d11e2c8cf78f538207",
+      "value": {
+        "url": "https://security.agant.io/doc/trust?rid=6abea083a941a8650c35ebf8&r=lz53fv2d0lk02myddnbz7&download=true",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Reserve accounts and Custody Model",
+        "excerpt": "GBP in the backing asset account may be deployed to a State Street Money Market Fund (MMF), subject to the same dual-approval controls described above.",
+        "assertion": "Lists Griffin cash and State Street MMF balances, but no specific fund/share-class identifier, maturity maxima or reserve-account withdrawal settlement terms."
+      }
+    },
+    {
+      "_order": 960,
+      "id": "source:6594871741372eea861aa33d",
+      "value": {
+        "url": "https://security.agant.io/doc/trust?rid=6abea083a941a8650c35ebf8&r=lz53fv2d0lk02myddnbz7&download=true",
+        "observedAt": "2026-10-03T23:18:50Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Governance controls and Access Controls",
+        "excerpt": "Role-based permissions; no single user can initiate and approve an on-chain transaction unilaterally",
+        "assertion": "Generic Fireblocks dual approval is disclosed, but not the exact EVM/Tempo EOA binding, key-recovery policy or independently identified controller operators."
+      }
+    },
+    {
+      "_order": 2752,
+      "id": "source:0055f929488b59c3f7444d5d",
+      "value": {
+        "url": "https://www.agant.io/gbpa",
+        "observedAt": "2026-11-06T19:14:53Z",
+        "datumAsOf": null,
+        "location": "GBPA product introduction",
+        "excerpt": "Always redeemable 1:1 for GBP.",
+        "assertion": "The issuer product page documents exact GBPA par GBP redemption; 24/7 and rapid-payment marketing specifies no executable payout amount or completion SLA."
+      }
+    },
+    {
+      "_order": 2753,
+      "id": "source:2ac38dd1c62bb34a2648d070",
+      "value": {
+        "url": "https://security.agant.io/doc/trust?rid=6abea083a941a8650c35ebf8&r=lz53fv2d0lk02myddnbz7&download=true",
+        "observedAt": "2026-11-06T19:10:40Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Governance and Operational Controls; On redemption (burn)",
+        "excerpt": "Tokens are burned via the GBPA Token Burn mechanism and GBP is transferred from the Agant Backing Assets Bank Account",
+        "assertion": "The issuer-published September attestation describes the burn-to-whitelisted-bank-account workflow. Approval thresholds and reserve balances specify no payout cap or committed capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1703,
+      "id": "surface:c1842281460f050d40a6a45e",
+      "value": "https://www.agant.io/gbpa/"
+    },
+    {
+      "_order": 1704,
+      "id": "surface:8557889afd422c5c2fbb8291",
+      "value": "https://www.agant.io/company/"
+    },
+    {
+      "_order": 1705,
+      "id": "surface:1503273692c9ab0eead97738",
+      "value": "https://security.agant.io/resources"
+    },
+    {
+      "_order": 1706,
+      "id": "surface:908d92498768492c9e44e6fd",
+      "value": "https://docs.agant.io/XDREhsGKwMiuddKPr5Rt/tokens/networks.md"
+    },
+    {
+      "_order": 1707,
+      "id": "surface:5858810f6f44dd240444d054",
+      "value": "https://app.agant.io/terms-of-service/"
+    },
+    {
+      "_order": 1708,
+      "id": "surface:3bf785f312559da9261936fe",
+      "value": "https://committees.parliament.uk/writtenevidence/163761/html/"
+    },
+    {
+      "_order": 1709,
+      "id": "surface:201b3eab644783533e62145d",
+      "value": "https://security.agant.io/doc/trust?rid=6abea083a941a8650c35ebf8&r=lz53fv2d0lk02myddnbz7&download=true"
+    },
+    {
+      "_order": 1710,
+      "id": "surface:905ff0dd21474ed14eb2f730",
+      "value": "https://security.agant.io/doc/trust?rid=6a96cc38d6872004fe8bb2a0&r=lz53fv2d0lk02myddnbz7&download=true"
+    },
+    {
+      "_order": 2402,
+      "id": "surface:be53622132d5c47bd196c855",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x4b55cc51901ef212a6cb4fa5e5daa6575afdd3f0"
+    },
+    {
+      "_order": 2403,
+      "id": "surface:c85a93972e8e2a7c02c9a563",
+      "value": "https://explorer.tempo.xyz/address/0x20c0000000000000000000000a6da882d075a4c3"
+    },
+    {
+      "_order": 3513,
+      "id": "surface:2c0bd8194488a6cf8ba35dc6",
+      "value": "https://www.agant.io/gbpa"
+    }
+  ]
+}

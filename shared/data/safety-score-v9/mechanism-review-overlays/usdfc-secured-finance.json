@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 397,
+      "assetId": "usdfc-secured-finance",
+      "archetype": "cdp",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Secured Finance FIL-only CDP overview",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/overview"
+        },
+        {
+          "label": "Filecoin mainnet contract graph",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts"
+        },
+        {
+          "label": "Filecoin GLIF RPC pinned block 6458485 (2026-10-15T10:42:30Z)",
+          "url": "https://api.node.glif.io/rpc/v1"
+        },
+        {
+          "label": "USDFC redemption mechanics",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/redemption"
+        },
+        {
+          "label": "USDFC liquidation mechanics",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/liquidation"
+        },
+        {
+          "label": "USDFC oracle failure design",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/price-oracle"
+        },
+        {
+          "label": "Hexens core protocol audit (2024-12-30 to 2025-01-20)",
+          "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-01-Hexens.pdf"
+        },
+        {
+          "label": "Decurity core protocol audit (2025-02-19 to 2025-03-05)",
+          "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-03-Decurity.pdf"
+        },
+        {
+          "label": "Hexens EIP-2612/EIP-3009 token audit (2025-08-20 to 2025-08-28)",
+          "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-08-Hexens.pdf"
+        },
+        {
+          "label": "Published contract upgrade history",
+          "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts/contract-upgrade-history.md"
+        },
+        {
+          "label": "Sourcify executable DebtToken runtime match",
+          "url": "https://sourcify.dev/server/v2/contract/314/0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b?fields=compilation,sources,proxyResolution"
+        }
+      ],
+      "notes": "Pinned Filecoin block 6458485 at 2026-10-15T10:42:30Z, hash 0xfe8adb3e783187f23605223eccddc6bbf0b33b6544a899b038144fa84298f703: ActivePool+DefaultPool collateral 409845.981164685061186283 FIL; debt and token totalSupply both 217964.428512163127719810 USDFC; simulated canonical PriceFeed.fetchPrice() 1.02286406 USD/FIL. Collateralization is 1.9233263295776706. Stability Pool deposits 4016.270999093103544706 USDFC divided by entire-system debt give 0.01842626811406056; this is funded system-debt coverage, not stressed-liquidatable-debt capacity or throughput. The new same-block measurement supersedes block 6422489. Issuer rules and pinned MCR/CCR support 110% minimum collateralization and 150% Recovery Mode. Recovery Mode liquidations above 110% require full Stability Pool coverage and cap seized collateral at 110% of debt. Limited liquidation/backstop and structural-redemption assessments are retained: oracle fallback is operator-dependent, partial redemptions can stop at the net-debt floor, and exact executable equivalence is not established for every core implementation. Sourcify does match the current DebtToken executable runtime; lack of exact metadata equality is not a token executable mismatch. No emergency shutdown or guaranteed bad-debt recovery is established.",
+      "metrics": {
+        "collateralizationRatio": 1.9233263295776706,
+        "liquidationCapacityRatio": 0.01842626811406056
+      },
+      "collateralizationMeasurement": {
+        "measurementId": "usdfc-filecoin-block-6458485",
+        "ratio": 1.9233263295776706,
+        "rationale": "FIL ActivePool+DefaultPool valued at simulated canonical PriceFeed.fetchPrice()/system debt at one pinned block; collateral ratio does not describe composition or stressed liquidation capacity.",
+        "sourceUrl": "https://api.node.glif.io/rpc/v1"
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "One native FIL-only Trove market has no independent collateral branches.",
+          "sourceUrl": "https://docs.secured.finance/usdfc-stablecoin/overview"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "unavailable",
+          "rationale": "Oracle documentation states 48-hour cached-price expiry and operation reverts, but no independently verified emergency shutdown or bad-debt recovery guarantee is disclosed.",
+          "sourceUrl": "https://docs.secured.finance/usdfc-stablecoin/core-mechanics/price-oracle"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

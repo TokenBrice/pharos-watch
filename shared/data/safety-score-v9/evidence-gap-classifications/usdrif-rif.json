@@ -1,0 +1,189 @@
+{
+  "entries": [
+    {
+      "_order": 788,
+      "id": "uw-usdrif-rif-db61d5ad28b94c05",
+      "assetId": "usdrif-rif",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a405d3d0d84221bc4d8e0ac4",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:59:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R42)",
+      "sourcesRefs": [
+        "source:3d757ce464bb80436690eb45",
+        "source:4a5d5f601872a49c35ed4dfc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:240256092df38b73da6e9bac",
+        "surface:1916ef927becf49453bf9a87",
+        "surface:9dba3ede69117126154ffbea",
+        "surface:e73daad831ddd6263ce2d694",
+        "surface:7608d4b0d53e8c2fc10a4871",
+        "surface:5d2b04f4c989c53f6a7bc51f"
+      ],
+      "rationale": "Neither the RIF nor DOC V3 collateral bucket has a published whole-position stressed realization maximum. V3 documents collateral and selected-bucket redemptions, queues, coverage constraints, Flux Capacitor throttles and external task execution. Transferability and short minimum queue waits do not establish realizability of the entire reserve position at a known value. The whitepaper expressly declines liquidity guarantees; unknown liquidity is retained."
+    },
+    {
+      "_order": 789,
+      "id": "uw-usdrif-rif-6171d66919fbbd7e",
+      "assetId": "usdrif-rif",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a836ffdf89f2ae1fb5794de2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:59:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R42)",
+      "sourcesRefs": [
+        "source:3d757ce464bb80436690eb45",
+        "source:4a5d5f601872a49c35ed4dfc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:240256092df38b73da6e9bac",
+        "surface:1916ef927becf49453bf9a87",
+        "surface:9dba3ede69117126154ffbea",
+        "surface:e73daad831ddd6263ce2d694",
+        "surface:7608d4b0d53e8c2fc10a4871",
+        "surface:5d2b04f4c989c53f6a7bc51f"
+      ],
+      "rationale": "Neither the RIF nor DOC V3 collateral bucket has a published whole-position stressed realization maximum. V3 documents collateral and selected-bucket redemptions, queues, coverage constraints, Flux Capacitor throttles and external task execution. Transferability and short minimum queue waits do not establish realizability of the entire reserve position at a known value. The whitepaper expressly declines liquidity guarantees; unknown liquidity is retained."
+    },
+    {
+      "_order": 790,
+      "id": "uw-usdrif-rif-03891fece0c81edf",
+      "assetId": "usdrif-rif",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdrif-rif:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:59:11Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R42)",
+      "sourcesRefs": [
+        "source:cd486a39d5244210d807678a",
+        "source:b70faf4bbade474bb5d64f95",
+        "source:c6f7bd4de2e68f63133933ae"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:240256092df38b73da6e9bac",
+        "surface:1916ef927becf49453bf9a87",
+        "surface:9dba3ede69117126154ffbea",
+        "surface:e73daad831ddd6263ce2d694",
+        "surface:7608d4b0d53e8c2fc10a4871",
+        "surface:5d2b04f4c989c53f6a7bc51f"
+      ],
+      "rationale": "No final maximum for the retained USDRIF queue-redeem route is published. V3 has minimum queue delay, dynamic throttles, coverage/oracle conditions and TasksRunner execution; none guarantees completion. Verified current MocQueue source also publishes maxOperWaitingBlk: it makes an operation executable even without a price update, but does not ensure that the privileged guard executes it or that bucket redemption succeeds. Legacy docs describe 90-day settlement intervals, not a V3 SLA. No eligibility delay, minimum or average is encoded as a final-settlement maximum."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 861,
+      "id": "source:3d757ce464bb80436690eb45",
+      "value": {
+        "url": "https://raw.githubusercontent.com/money-on-chain/stable-protocol-roc-v2/master/doc/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "Legal disclaimer p.3",
+        "excerpt": "There is also no guarantee of liquidity or of the",
+        "assertion": "The whitepaper declines liquidity guarantees; no whole-slice realization horizon in days is published."
+      }
+    },
+    {
+      "_order": 862,
+      "id": "source:4a5d5f601872a49c35ed4dfc",
+      "value": {
+        "url": "https://raw.githubusercontent.com/money-on-chain/stable-protocol-roc-v2/master/doc/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "2.1, p.6",
+        "excerpt": "USDRIF can be redeemed from either",
+        "assertion": "Selected-bucket redemption is constrained by attributed liabilities and execution conditions, not immediate full reserve realizability."
+      }
+    },
+    {
+      "_order": 863,
+      "id": "source:cd486a39d5244210d807678a",
+      "value": {
+        "url": "https://raw.githubusercontent.com/money-on-chain/stable-protocol-roc-v2/master/doc/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "Appendix C.5, pp.42–43",
+        "excerpt": "TasksRunner operators.",
+        "assertion": "Execution depends on external operators and contract conditions, without a funded end-to-end completion SLA."
+      }
+    },
+    {
+      "_order": 864,
+      "id": "source:b70faf4bbade474bb5d64f95",
+      "value": {
+        "url": "https://raw.githubusercontent.com/money-on-chain/stable-protocol-roc-v2/master/doc/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:23Z",
+        "datumAsOf": null,
+        "location": "Appendix B.6, p.40",
+        "excerpt": "the execution pipeline for that bucket pauses until the decay process restores sufficient capacity.",
+        "assertion": "Throttled queue operations can wait; initial delay is not the maximum final settlement time."
+      }
+    },
+    {
+      "_order": 865,
+      "id": "source:c6f7bd4de2e68f63133933ae",
+      "value": {
+        "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x8D7a31357bA29FECd3e6CE5B6110a2a28F619C97",
+        "observedAt": "2026-10-03T22:56:10Z",
+        "datumAsOf": null,
+        "location": "MocQueue.sol: maxOperWaitingBlk declaration and execute",
+        "excerpt": "Even if there is no price update it can be executed after this amount of blocks",
+        "assertion": "The published maximum is an execution-eligibility delay, not an enforced final-redemption SLA. execute is external onlyMocMultiCollateralGuard and can catch a failed redemption."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2193,
+      "id": "surface:240256092df38b73da6e9bac",
+      "value": "https://rifonchain.com/"
+    },
+    {
+      "_order": 2194,
+      "id": "surface:1916ef927becf49453bf9a87",
+      "value": "https://raw.githubusercontent.com/money-on-chain/stable-protocol-roc-v2/master/doc/whitepaper.pdf"
+    },
+    {
+      "_order": 2195,
+      "id": "surface:9dba3ede69117126154ffbea",
+      "value": "https://forum.moneyonchain.com/t/proposal-rif-on-chain-v2-v3-upgrade-multi-collateral-support/463"
+    },
+    {
+      "_order": 2196,
+      "id": "surface:e73daad831ddd6263ce2d694",
+      "value": "https://rifonchain.com/privacy-policy/"
+    },
+    {
+      "_order": 2197,
+      "id": "surface:7608d4b0d53e8c2fc10a4871",
+      "value": "https://docs.moneyonchain.com/rdoc-contract/integration-with-roc-platform/getting-rdocs/redeeming-rdocs"
+    },
+    {
+      "_order": 2198,
+      "id": "surface:5d2b04f4c989c53f6a7bc51f",
+      "value": "https://rootstock.blockscout.com/api/v2/smart-contracts/0x47f5014115d3bb29B20b5168Ee75050D6f8c3Bf1"
+    }
+  ]
+}

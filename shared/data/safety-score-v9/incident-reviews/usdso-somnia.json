@@ -1,0 +1,182 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 660,
+      "reviewId": "usdso-somnia-issuer-surface-negative-2026-10-29",
+      "assetId": "usdso-somnia",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "arbitrum:0x00000022da000002656c64d9ea6011ea952d008a",
+          "avalanche:0x00000022da000002656c64d9ea6011ea952d008a",
+          "base:0x00000022da000002656c64d9ea6011ea952d008a",
+          "bsc:0x00000022da000002656c64d9ea6011ea952d008a",
+          "ethereum:0x00000022da000002656c64d9ea6011ea952d008a",
+          "fraxtal:0x00000022da000002656c64d9ea6011ea952d008a",
+          "ink:0x00000022da000002656c64d9ea6011ea952d008a",
+          "katana:0x00000022da000002656c64d9ea6011ea952d008a",
+          "linea:0x00000022da000002656c64d9ea6011ea952d008a",
+          "mode:0x00000022da000002656c64d9ea6011ea952d008a",
+          "monad:0x00000022da000002656c64d9ea6011ea952d008a",
+          "optimism:0x00000022da000002656c64d9ea6011ea952d008a",
+          "plume:0x00000022da000002656c64d9ea6011ea952d008a",
+          "polygon:0x00000022da000002656c64d9ea6011ea952d008a",
+          "scroll:0x00000022da000002656c64d9ea6011ea952d008a",
+          "sei:0x00000022da000002656c64d9ea6011ea952d008a",
+          "somnia:0x00000022da000002656c64d9ea6011ea952d008a",
+          "sonic:0x00000022da000002656c64d9ea6011ea952d008a",
+          "stable:0x00000022da000002656c64d9ea6011ea952d008a",
+          "unichain:0x00000022da000002656c64d9ea6011ea952d008a",
+          "worldchain:0x00000022da000002656c64d9ea6011ea952d008a"
+        ]
+      },
+      "reviewedAt": "2026-10-29T19:32:00Z",
+      "reviewer": "IR-ISS-03 issuer-surface review (usdso-somnia), OP-IR Ruling 4.1 correction",
+      "windowStartSec": 1761696000,
+      "windowEndSec": 1793232000,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:4e00199880399a5d2b1b2ab5",
+        "source:58dff5e7ebbcfee2ef588489",
+        "source:731d327df9bcb29427656c3a",
+        "source:7c3b0194fac0faa8c906de07",
+        "source:a7161e10ca6e20a70cb07c9f",
+        "source:ef2a0672312294169f018ec4",
+        "source:f1d6e69649f981070666f1a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02d7e48a4ad2e9838fc1e06d",
+        "surface:1fae281f4c12b603a7e9e3b4",
+        "surface:441ff674c74f964412bbdd09",
+        "surface:a4033615bf2df6b32a6c17e5",
+        "surface:a7ab6b3113ae1c07c4b622ad",
+        "surface:d64a9bcdc0b696cad4f39a47"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3751,
+      "id": "source:4e00199880399a5d2b1b2ab5",
+      "value": {
+        "label": "Somnia status page",
+        "url": "https://status.somnia.network/",
+        "observedAt": "2026-10-29T19:21:00Z",
+        "location": "Header, Chain and Explorer availability sections",
+        "excerpt": "All systems operational. Checked 29 Oct 2026, 19:21 UTC. Block production: Global mainnet Operational. Explorer availability: mainnet Operational. Measured since 22 Oct 2026."
+      }
+    },
+    {
+      "_order": 3752,
+      "id": "source:58dff5e7ebbcfee2ef588489",
+      "value": {
+        "label": "Frax BrandedCustodian contract documentation",
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedCustodian",
+        "observedAt": "2026-10-29T19:25:00Z",
+        "location": "Overview and Admin Functions sections",
+        "excerpt": "BrandedCustodian is an ERC-4626-style vault that custodies the frxUSD backing a branded stablecoin instance. Admin Functions: setMintRedeemFee ... onlyOwner; setMintCap ... onlyOwner; recoverERC20 ... onlyOwner."
+      }
+    },
+    {
+      "_order": 3753,
+      "id": "source:731d327df9bcb29427656c3a",
+      "value": {
+        "label": "Absent Frax status page (DNS lookup)",
+        "url": "https://status.frax.com/",
+        "observedAt": "2026-10-29T19:22:00Z",
+        "location": "DNS resolution",
+        "excerpt": "getaddrinfo ENOTFOUND status.frax.com; no issuer status page resolves for the issuer of record, so no status history exists to search."
+      }
+    },
+    {
+      "_order": 3754,
+      "id": "source:7c3b0194fac0faa8c906de07",
+      "value": {
+        "label": "Somnia Explorer token API, exact Somnia deployment",
+        "url": "https://explorer.somnia.network/api/v2/tokens/0x00000022da000002656c64d9ea6011ea952d008a",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "location": "JSON response body",
+        "excerpt": "\"name\": \"USD Somnia\", \"symbol\": \"USDso\", \"decimals\": \"18\", \"total_supply\": \"3190042338865000000000000\", \"holders_count\": \"16877\", \"type\": \"ERC-20\", \"reputation\": \"ok\""
+      }
+    },
+    {
+      "_order": 3755,
+      "id": "source:a7161e10ca6e20a70cb07c9f",
+      "value": {
+        "label": "Somnia USDso product page disclaimer",
+        "url": "https://somnia.network/usdso-stablecoin",
+        "observedAt": "2026-10-29T19:21:00Z",
+        "location": "Disclaimer paragraph at page end",
+        "excerpt": "The Somnia Group assumes no responsibility or liability for, and makes no representations or warranties regarding, the issuance, value, peg, stability, collateralization, reserve management, custody, or redeemability of USDso."
+      }
+    },
+    {
+      "_order": 3756,
+      "id": "source:ef2a0672312294169f018ec4",
+      "value": {
+        "label": "GitHub Advisory Database query 'somnia'",
+        "url": "https://github.com/advisories?query=somnia",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "location": "Result count",
+        "excerpt": "0 advisories. No results matched your search."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1833,
+      "id": "surface:02d7e48a4ad2e9838fc1e06d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://defillama.com/hacks",
+        "finding": "Read 2026-10-29: the tracker's current table (newest entry 2026-10-28) names no Somnia, USDso or Frax frxUSD incident, and the GitHub Advisory Database query 'somnia' returns 0 advisories. No depeg, exploit, key compromise or emergency action attributable to this asset was found in the window."
+      }
+    },
+    {
+      "_order": 1834,
+      "id": "surface:1fae281f4c12b603a7e9e3b4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.somnia.network/api/v2/tokens/0x00000022da000002656c64d9ea6011ea952d008a",
+        "finding": "Read 2026-10-29 for the exact Somnia deployment: the explorer API returns the USD Somnia ERC-20 (18 decimals, total supply 3,190,042.338865, 16,877 holders, reputation ok) with no pause/blacklist notice published. The explorer exposes no filtered admin/emergency-event log for the token, so per-lane admin-event certificates for the 21 lanes remain the IR-3 screening producer's obligation and are not claimed here. Coverage correction after OP-IR Ruling 4.1: coveredControls (21 ids) is removed, since contributor completeness has one authority (the fact's authoredControlIds against the descriptor contributor set) and a second narrowing authority is rejected. coveredRoutes lists exactly the 21 Frax BrandedCustodian router lanes; the 63 mint facts are outside this record kind (IR-ISS-M). All 21 routes need the route-level authority rail: issuer-operated under owner ruling OQ-2: Frax is the issuer of record and operates the BrandedCustodian rail, so this issuer-surface review is the rail witness and closure still requires the exact-lane certificates."
+      }
+    },
+    {
+      "_order": 1835,
+      "id": "surface:441ff674c74f964412bbdd09",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://somnia.network/usdso-stablecoin",
+        "finding": "Fetched 2026-10-29. The issuer-facing USDso product page carries no incident, pause, depeg, reserve-impairment or remediation notice for the review window. It states the product is issued and backed through Frax's frxUSD infrastructure and disclaims issuance by every Somnia Group entity, so the record of the issuer of record (Frax Inc.) is the binding surface; that surface (docs.frax.com) publishes contract documentation only and no advisory feed."
+      }
+    },
+    {
+      "_order": 1836,
+      "id": "surface:a4033615bf2df6b32a6c17e5",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.somnia.network/",
+        "finding": "Read 2026-10-29 19:21 UTC: all systems operational; global mainnet block production and explorer availability operational. Daily history is only 'Measured since 22 Oct 2026', so earlier status failures are not exposed by the page and cannot be treated as absent (surface limitation recorded)."
+      }
+    },
+    {
+      "_order": 1837,
+      "id": "surface:a7ab6b3113ae1c07c4b622ad",
+      "value": {
+        "kind": "governance",
+        "url": "https://somnia.network/usdso-terms-of-service",
+        "finding": "USDso publishes no governance forum, DAO vote record or on-chain governance surface (governance is centralized, issuer-administrator controlled); the terms of service are the only published authority. A governance-channel incident disclosure does not exist for this asset, recorded as an absent surface."
+      }
+    },
+    {
+      "_order": 1838,
+      "id": "surface:d64a9bcdc0b696cad4f39a47",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.frax.com/fraxnet/branded-stablecoins/brandedCustodian",
+        "finding": "Issuer contract documentation read 2026-10-29: it documents the BrandedCustodian mint/redeem flow and the owner-only admin functions (setMintRedeemFee, setMintCap, recoverERC20). It publishes no security advisory, incident report or post-mortem index, and no Frax status page resolves (status.frax.com: DNS not found), so an issuer incident-announcement feed is recorded as absent rather than as no incident."
+      }
+    }
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "entries": [
+    {
+      "_order": 216,
+      "id": "uw-dai-makerdao-ffd84d4f17648c90",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:2ac96ffab56545ea876874df",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:0792cad8187a63f28d8fb0be"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:3a48f1ac48ea1216b69522ab",
+        "surface:8c0a706db5015c0c64a84007"
+      ],
+      "rationale": "The exact Spark cohort liquidityHorizon is undisclosed: current holdings, integration docs, governance configuration and withdrawal mechanisms do not publish an all-position realization bound. Per-venue availability, rate-limit regeneration and eventual queue completion cannot set whole-cohort immediate/day/seven-day liquidity."
+    },
+    {
+      "_order": 217,
+      "id": "uw-dai-makerdao-0cbe65be973007d2",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d0aadc60647b8aacd6456c7b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:6f15a3e8e528758640be3b07"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:dd1292430ab75f5376c0b3f8",
+        "surface:ad11422a29b168f1b1378ff9"
+      ],
+      "rationale": "The exact whole Grove allocator cohort liquidityHorizon is not disclosed. Allocator docs and FAQ specify synchronous/asynchronous interfaces and institutional credit positions, not a guaranteed aggregate realization tier. Instant Basin availability is conditional and applies to eligible specific transactions, not this whole reserve cohort."
+    },
+    {
+      "_order": 218,
+      "id": "uw-dai-makerdao-77cf1a8ba0a6c72e",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fa2bea35037a93f29b8b7b6a",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:e02ffc74fba3318ed62ff9f6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:b8dc11c0ac6405a9cd4b5919",
+        "surface:eecde4f2c009ae4a154e7531",
+        "surface:033d5fd6bfaac6d13b574266"
+      ],
+      "rationale": "The exact Obex reserve-cohort liquidityHorizon is not published. Reviewed institutional mandate, website terms/disclosures, current group debt and holdings identify Maple-related exposure but no whole-cohort contract or liquidation completion bound. A Syrup withdrawal request interface or small idle sleeve does not establish the entire reserve realization tier."
+    },
+    {
+      "_order": 219,
+      "id": "uw-dai-makerdao-68c7f155ee588249",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:fe73e9b2f087ad25048db4f0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:0047cfaf1adc1704e1d70f58"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:994029143ef6ef721fde9bfe",
+        "surface:67153ba2f7b0d566a3bdca33"
+      ],
+      "rationale": "Exact Staking Engine reserve liquidityHorizon is undisclosed. Technical docs, official source/audit inventory and current backing dashboard describe release and liquidation mechanics but no guaranteed all-position realization time. SKY transferability, a free() transaction and auction reset tail are not complete USD liquidation bounds."
+    },
+    {
+      "_order": 220,
+      "id": "uw-dai-makerdao-3a31ae52d45afbc8",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:aaecefd6d7d0cd29188c03fa",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:c40635b5a32b421f6a186483",
+        "source:91b02271b05e796ffd0a150e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:0f6ce329455ceeb20032b91a",
+        "surface:757aa0f839056a665dcb5cd3",
+        "surface:6165911056d2bb12eab1e5b2",
+        "surface:46d57b5384656cb6cb5353cf",
+        "surface:7f0ad49c49d77d71e9f380ef",
+        "surface:d42c545567587b066c8bf75f"
+      ],
+      "rationale": "Legacy RWA whole-cohort maturityDaysMax and liquidityHorizon are undisclosed. Current dashboard resolves HVB, New Silver, FortunaFi and Harbor; New Silver terms and HVB reports supply constituent arrangements, not a governing maximum or realization bound spanning all four. The New Silver 2032 termination is not the aggregate maximum. Cash-flow history is not a completion SLA."
+    },
+    {
+      "_order": 221,
+      "id": "uw-dai-makerdao-fb34b59dd7035059",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:aaecefd6d7d0cd29188c03fa",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:c40635b5a32b421f6a186483",
+        "source:91b02271b05e796ffd0a150e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c908d40592ac1d5d19ae23a",
+        "surface:cabf05f0bc62804a07459be8",
+        "surface:a23aa66128ee483f50f97583",
+        "surface:0f6ce329455ceeb20032b91a",
+        "surface:757aa0f839056a665dcb5cd3",
+        "surface:6165911056d2bb12eab1e5b2",
+        "surface:46d57b5384656cb6cb5353cf",
+        "surface:7f0ad49c49d77d71e9f380ef",
+        "surface:d42c545567587b066c8bf75f"
+      ],
+      "rationale": "Legacy RWA whole-cohort maturityDaysMax and liquidityHorizon are undisclosed. Current dashboard resolves HVB, New Silver, FortunaFi and Harbor; New Silver terms and HVB reports supply constituent arrangements, not a governing maximum or realization bound spanning all four. The New Silver 2032 termination is not the aggregate maximum. Cash-flow history is not a completion SLA."
+    },
+    {
+      "_order": 1656,
+      "id": "rs2-005-dai-makerdao-osero-reserve-liquidity-20261030",
+      "assetId": "dai-makerdao",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:337884c28780a4bd7e641cba",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:08Z",
+      "reviewer": "Pharos RS2-005 research sprint 2026-10-30 (control identity / reserve slice)",
+      "sourcesRefs": [
+        "source:c0f657f4545087f38b720192",
+        "source:fe999697554073b27a3b2f9e",
+        "source:213335f860b4031ebaec3ae0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:61fb99a6959b156fa3087514",
+        "surface:1fbd184f2ddd94c7f8cb6ddc",
+        "surface:ecc600e6500b2b296db53843",
+        "surface:9bec20d88774ecdf08652d72",
+        "surface:f603ab1f3881abb16a2e792b"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum calendar interval in which the whole sky-makercore Osero module slice (Osero allocator vault, ALMProxy and deployed strategy counterparties) can be realised as cash. Osero's transparency page states that its liquidity base may not be available at the same speed or price and that execution times, prices and routes vary with conditions; the Sky Atlas bounds the allocator's illiquid share through a 90% Encumbrance Ratio and sets unlimited withdrawal rate-limit headroom on the SparkLend USDS conduit, but neither publishes a maximum time to convert the deployed slice to cash. The Osero Earn 'withdraw anytime' claim describes the retail savings product, not a whole-allocator realisation bound. The datum therefore remains researched nondisclosure of a bound, not measured zero or instant liquidity; no zero, immediate or guessed timing is authored."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 249,
+      "id": "source:0792cad8187a63f28d8fb0be",
+      "value": {
+        "url": "https://docs.spark.finance/dev/spark-liquidity-layer/spark-alm-controller",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": null,
+        "location": "Trust assumptions, EtherFi",
+        "excerpt": "Trusted to eventually finalize withdrawal requests.",
+        "assertion": "Public integrations expose withdrawal queues, mutable limits and eventual completion, not a maximum for the entire Spark lending cohort."
+      }
+    },
+    {
+      "_order": 250,
+      "id": "source:6f15a3e8e528758640be3b07",
+      "value": {
+        "url": "https://docs.grove.finance/grove-allocator",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": null,
+        "location": "Supported Operations",
+        "excerpt": "ERC7540 Async Vaults",
+        "assertion": "Grove includes asynchronous vault requests plus credit and crosschain sleeves; no all-sleeve redemption completion maximum is stated."
+      }
+    },
+    {
+      "_order": 251,
+      "id": "source:e02ffc74fba3318ed62ff9f6",
+      "value": {
+        "url": "https://obex.xyz/disclosures",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": null,
+        "location": "Disclosures, investment risk",
+        "excerpt": "Any investment involves a high degree of risk including the risk that the entire amount invested is lost.",
+        "assertion": "Risk disclosure gives no full Obex-cohort realization timetable or liquidity guarantee."
+      }
+    },
+    {
+      "_order": 252,
+      "id": "source:0047cfaf1adc1704e1d70f58",
+      "value": {
+        "url": "https://github.com/sky-ecosystem/lockstake",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": null,
+        "location": "LockstakeEngine, free description",
+        "excerpt": "It will require the user to pay down debt beforehand if needed.",
+        "assertion": "Collateral release is contingent on debt settlement, farming/delegation and auction state; no whole debt-backed cohort realization maximum is published."
+      }
+    },
+    {
+      "_order": 253,
+      "id": "source:c40635b5a32b421f6a186483",
+      "value": {
+        "url": "https://forum.skyeco.com/t/rwa-002-new-silver-restructuring-risk-and-legal-assessment/21417",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": null,
+        "location": "Return of capital",
+        "excerpt": "Any remaining Dai balance is then used to pay down Maker’s Drop position",
+        "assertion": "One current legacy constituent returns funds through loan repayments and redemption waterfall, not an all-legacy maximum."
+      }
+    },
+    {
+      "_order": 254,
+      "id": "source:91b02271b05e796ffd0a150e",
+      "value": {
+        "url": "https://forum.skyeco.com/t/rwa-foundation-hvb-monthly-reporting-august-2026/28223",
+        "observedAt": "2026-10-03T23:47:35Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Report description",
+        "excerpt": "Please find the Monthly Summary Cash Report for the period ending August 31, 2026 below:",
+        "assertion": "Latest HVB primary report is a cash movement/position schedule, not a complete loan maturity or whole-legacy liquidation roster."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 636,
+      "id": "surface:0c908d40592ac1d5d19ae23a",
+      "value": "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt"
+    },
+    {
+      "_order": 637,
+      "id": "surface:cabf05f0bc62804a07459be8",
+      "value": "https://financial.skyeco.com/usds/collateral-backing"
+    },
+    {
+      "_order": 638,
+      "id": "surface:dd1292430ab75f5376c0b3f8",
+      "value": "https://docs.grove.finance/grove-allocator"
+    },
+    {
+      "_order": 639,
+      "id": "surface:994029143ef6ef721fde9bfe",
+      "value": "https://github.com/sky-ecosystem/lockstake"
+    },
+    {
+      "_order": 640,
+      "id": "surface:0f6ce329455ceeb20032b91a",
+      "value": "https://forum.skyeco.com/t/rwa-002-new-silver-restructuring-risk-and-legal-assessment/21417"
+    },
+    {
+      "_order": 641,
+      "id": "surface:757aa0f839056a665dcb5cd3",
+      "value": "https://forum.skyeco.com/tag/rwa-009/1080"
+    },
+    {
+      "_order": 642,
+      "id": "surface:6165911056d2bb12eab1e5b2",
+      "value": "https://forum.skyeco.com/t/huntingdon-valley-bank-transaction-documents-on-permaweb/16264"
+    },
+    {
+      "_order": 643,
+      "id": "surface:46d57b5384656cb6cb5353cf",
+      "value": "https://forum.skyeco.com/tag/new-silver/455"
+    },
+    {
+      "_order": 644,
+      "id": "surface:7f0ad49c49d77d71e9f380ef",
+      "value": "https://forum.skyeco.com/tag/htc-drop/288"
+    },
+    {
+      "_order": 645,
+      "id": "surface:d42c545567587b066c8bf75f",
+      "value": "https://forum.skyeco.com/tag/fortunafi/"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "overlays": [
+    {
+      "_order": 140,
+      "assetId": "deuro-deuro",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "dEURO reserve documentation (three reserve types, three-layer liquidation loss protection, equity equilibrium)",
+          "url": "https://docs.deuro.com/reserve"
+        },
+        {
+          "label": "dEURO challenges and auctions documentation (oracle-free challenge auctions, bid-switching design, externally funded bids)",
+          "url": "https://docs.deuro.com/positions/auctions"
+        },
+        {
+          "label": "dEURO governance documentation (1000 dEURO proposal fee, 14-day module and 3-day collateral application periods, 2% nDEPS veto)",
+          "url": "https://docs.deuro.com/governance"
+        },
+        {
+          "label": "dEURO collateral positions API (open, non-denied position balances and parameters)",
+          "url": "https://api.deuro.com/ecosystem/collateral/positions/details"
+        },
+        {
+          "label": "dEURO price mapping API (EUR prices per collateral address, timestamps 2026-07-20T06:28Z)",
+          "url": "https://api.deuro.com/prices/mapping"
+        },
+        {
+          "label": "dEURO smart contracts documentation (immutable, oracle-free position and minting-hub modules)",
+          "url": "https://docs.deuro.com/smart-contracts"
+        },
+        {
+          "label": "dEURO Ethereum verified contract (totalSupply, minterReserve, equity reads)",
+          "url": "https://etherscan.io/address/0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the eth_call reads at block 25572161",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. Measured at finalized Ethereum block 25572161 via eth_call plus same-block dEURO protocol API captures (positions/details and prices/mapping; API price timestamps 2026-07-20T06:28Z). Open, non-denied positions across 20 registered collateral types hold 1,599,812.95 EUR of collateral at price-mapping EUR prices (WFPS 1,064,587.96; WBTC 465,560.81; cbBTC 61,634.10; kBTC 5,598.40; WETH 2,431.68) against total position principal of 1,202,522.11 dEURO; token totalSupply() returned 1,596,386.77 dEURO at the same block, so collateralizationRatio is 1.002146 against total supply and 1.330381 against position principal (kept as an analogous metric). The roughly 0.39M dEURO of supply above position principal is bridge/module-minted and is backed 1:1 by other euro stablecoins in bridge reserves per the reserve documentation; those bridge balances were NOT separately measured, so 1.002146 is a position-collateral-only reading of total backing. Position parameters observed in the API match the documented oracle-free design: owner-set liquidation price bounding mintable debt, per-position minimum collateral, 20% reserve contribution on the sampled V3 positions, roughly 10% annual interest PPM, and one-day challenge periods; new positions and minting modules pass documented 3-day/14-day application periods with nDEPS holder veto (over 2% of holding-period-weighted votes, 1000 dEURO proposal fee), supporting adequate collateralizationParameters. Liquidation is the Frankencoin-family challenge auction whose bid-switching design makes price manipulation expensive; bids are externally funded and no dEURO-dedicated pool is contractually committed to debt offset, so liquidationCapacityRatio is not applicable, and the documented auction design supports adequate liquidationMechanics with the stated assumption that challengers can acquire the collateral asset. The documented three-layer loss waterfall (the position's borrower reserve, then equity, then the general borrower reserve) plus measured loss-absorption capital (minterReserve() 120,402.21 dEURO and equity() 7,923.59 dEURO at block 25572161, together 8.04% of supply) support adequate backstop. Positions isolate each owner's collateral behind its own debt, supporting adequate branchIsolation. No shutdown or unconditional recapitalization facility is documented and residual bad debt escalates to equity and then to all borrowers, so shutdownAndBadDebt is limited. No holder redemption into position collateral exists; the documented stablecoin bridges provide 1:1 conversion against other euro stablecoins, so structuralRedemption is limited. NOT established: bridge reserve balances and composition, per-position collateral liquidity under stress, challenger capital availability for the dominant WFPS collateral (about two thirds of position value, a cross-protocol Frankencoin-ecosystem exposure), and the aggregate Other-collateral row in the Pharos reserve review were not measured.",
+      "metrics": {
+        "collateralizationRatio": 1.002146,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "dEURO challenge auctions are funded by external bidders, not by a dEURO-dedicated pool contractually committed to debt offset; the measured reserve pool (minterReserve plus equity, 8.04% of supply at block 25572161) is loss-absorption capital evidenced in the backstop component, not committed liquidation capacity.",
+          "sourceUrl": "https://docs.deuro.com/positions/auctions"
+        }
+      },
+      "analogousMetrics": {
+        "positionDebtCollateralizationRatio": 1.330381,
+        "reservePoolCoverageRatio": 0.080385,
+        "equityCoverageRatio": 0.004963
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "overlays": [
+    {
+      "_order": 100,
+      "assetId": "vnxau-vnx",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "AREVA VNXAU agreed-upon-procedures report as of December 31, 2025",
+          "url": "https://vnx.li/wp-content/uploads/2026/03/VNX_Examination_on_Management_Assertions_VNXAU_31_12_2025_signiert.pdf"
+        },
+        {
+          "label": "VNX Commodity Token binding terms and conditions",
+          "url": "https://vnx-terms.s3.eu-central-1.amazonaws.com/VNX-Commodity-Token-Terms.pdf"
+        }
+      ],
+      "notes": "AREVA's agreed-upon-procedures report reconciles 13,100 grams at the named Philoro account to all-chain VNXAU supply at December 31, 2025 and records management's segregated-deposit assertion. The procedure provides no assurance on management's legal-title and segregation notes, so it supports only limited claim and segregation. The historical December 31, 2025 report names Philoro Edelmetallhandel AG as the vault for that checkpoint, supporting the original limited custody-continuity review without establishing current provider shares; failure, replacement, and non-rehypothecation mechanics remain unpublished so the grade cannot rise above limited.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence.\n\n2026-08-11 physical-redemption review: sections 5 and 7 of the binding Commodity Token Terms provide a holder collection or delivery route, require the token burn and vault confirmation before release, and place delivery instructions and costs on the holder. The AREVA report independently anchors the VNXAU reserve account and records the governing terms in its reporting perimeter, but supplies no assurance over the redemption terms or execution. The enforceable but issuer-operated route supports limited physicalRedemption. The current reserve composition remains bounded because the December 2025 AUP does not cover the materially expanded current multi-chain supply perimeter.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

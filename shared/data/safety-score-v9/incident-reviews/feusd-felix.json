@@ -1,0 +1,248 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 386,
+      "reviewId": "j28deuro-feusd-felix-3b139e10c21e57554538-20261011",
+      "assetId": "feusd-felix",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperliquid:0x88102bea0bbad5f301f6e9e4dacdf979",
+        "controlId": "feusd-hypercore-system-transport"
+      },
+      "reviewedAt": "2026-10-11T07:26:36Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J28DEURO)",
+      "windowStartSec": 1742902378,
+      "windowEndSec": 1791703596,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e80745c43acac8f910361023",
+        "surface:bf93d32c6761d4c2be330d0b",
+        "surface:688aa85f40ccc36d560e159d",
+        "surface:3e715d1cda4df4c84b355b2f",
+        "surface:7a85279cf48c663a2065aa5e",
+        "surface:a4832e8ae33f2a97f3004c12",
+        "surface:76cc67f0c2013191bfb0a199",
+        "surface:2f677e4ad048714603e7310b"
+      ],
+      "sourcesRefs": [
+        "source:0abe7f75972db8e736ebaded",
+        "source:9db37eeb5d440d063123592c",
+        "source:b51b806f34576dee5c8acbbc",
+        "source:59b96d83b602e03066fcb5db",
+        "source:c2d25a29903e23811dad7516",
+        "source:9aa665e91b8469b86fd661ae",
+        "source:4965df4a250d778fda22f6a2",
+        "source:8b17109c8d75b02d2695aec9",
+        "source:6ac8da32b8f6911bb0992b45",
+        "source:e5649f32031cb7fc7b065f5c",
+        "source:bc94f1fe4a1b1ca1db313e94",
+        "source:824d66e48411f3a6eafbffcb",
+        "source:6a31d091e8e31c7bd900a456",
+        "source:42c6d48625d5f07e84da9717",
+        "source:eda5e647a718626e682a4f62"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1947,
+      "id": "source:0abe7f75972db8e736ebaded",
+      "value": {
+        "label": "Pinned linked implementation",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:22:37.717Z",
+        "location": "research/J28DEURO-feusd-implementation.json",
+        "excerpt": "Exact native token is a HIP1 built-in, not a Solidity contract: complete documented tokenDetails and spotDeploy interfaces expose no token-level current pause/freeze/rate-limit/emergency getter; genesis.blacklistUsers[] is genesis-only, not current universal blacklist evidence. Linked EVM token implementation pinned at block48234181, hash0x4b2a3b9899e540709b0fb44f6c7b87f4437ddd380dd82e4099bc35277bfd8fe0, timestamp2026-10-11T06:28:50.000Z is0x444322c3c54908fa5a7842a4f3ff085ec67f2598; complete verified feUSDToken ABI likewise has no transport pause/freeze/rate-limit getter. No unsupported false pause claim. Native consensus intervention capability is not an active incident; separate CDP protocol pausing belongs to native mint branch controls, not this same-chain escrow transport."
+      }
+    },
+    {
+      "_order": 1948,
+      "id": "source:9db37eeb5d440d063123592c",
+      "value": {
+        "label": "Actual native tokenDetails request",
+        "url": "https://api.hyperliquid.xyz/info",
+        "observedAt": "2026-10-11T07:17:22Z",
+        "location": "POST type=tokenDetails exact16-byte tokenId; research/J28DEURO-feusd-native-token-details.json",
+        "excerpt": "Recovered rendered exact official native token page, not an EVM substitute: FEUSD tokenId0x88102bea0bbad5f301f6e9e4dacdf979, index241, deployer0x2157f54f7a745c772e686aa691fa590b49171ec9, DeployTime March25,2025 11:32:58 UTC; native genesis balance at system0x20000000000000000000000000000000000000f1 and linked EVM0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70. Actual tokenDetails POST independently returns deployTime2025-03-25T11:32:58.351509148 and genesis.blacklistUsers[]. Page has genesis/details rather than a native runtime transfer event tab; scope is exactly what is displayed, not a full native transfer history. Native genesis/maxSupply escrow accounting is NOT circulating issuance."
+      }
+    },
+    {
+      "_order": 1949,
+      "id": "source:59b96d83b602e03066fcb5db",
+      "value": {
+        "label": "Rendered official exact native token page",
+        "url": "https://app.hyperliquid.xyz/explorer/token/0x88102bea0bbad5f301f6e9e4dacdf979",
+        "observedAt": "2026-10-11T07:21:46.925Z",
+        "location": "research/J28DEURO-feusd-native-explorer.json",
+        "excerpt": "Recovered rendered exact official native token page, not an EVM substitute: FEUSD tokenId0x88102bea0bbad5f301f6e9e4dacdf979, index241, deployer0x2157f54f7a745c772e686aa691fa590b49171ec9, DeployTime March25,2025 11:32:58 UTC; native genesis balance at system0x20000000000000000000000000000000000000f1 and linked EVM0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70. Actual tokenDetails POST independently returns deployTime2025-03-25T11:32:58.351509148 and genesis.blacklistUsers[]. Page has genesis/details rather than a native runtime transfer event tab; scope is exactly what is displayed, not a full native transfer history. Native genesis/maxSupply escrow accounting is NOT circulating issuance."
+      }
+    },
+    {
+      "_order": 1950,
+      "id": "source:c2d25a29903e23811dad7516",
+      "value": {
+        "label": "Complete verified linked token ABI",
+        "url": "https://hyperevmscan.io/address/0x444322c3c54908fa5a7842a4f3ff085ec67f2598#code",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "feUSDToken Contract ABI",
+        "excerpt": "Exact native token is a HIP1 built-in, not a Solidity contract: complete documented tokenDetails and spotDeploy interfaces expose no token-level current pause/freeze/rate-limit/emergency getter; genesis.blacklistUsers[] is genesis-only, not current universal blacklist evidence. Linked EVM token implementation pinned at block48234181, hash0x4b2a3b9899e540709b0fb44f6c7b87f4437ddd380dd82e4099bc35277bfd8fe0, timestamp2026-10-11T06:28:50.000Z is0x444322c3c54908fa5a7842a4f3ff085ec67f2598; complete verified feUSDToken ABI likewise has no transport pause/freeze/rate-limit getter. No unsupported false pause claim. Native consensus intervention capability is not an active incident; separate CDP protocol pausing belongs to native mint branch controls, not this same-chain escrow transport."
+      }
+    },
+    {
+      "_order": 1951,
+      "id": "source:9aa665e91b8469b86fd661ae",
+      "value": {
+        "label": "Exact system escrow release event",
+        "url": "https://hyperevmscan.io/tx/0xaf94f3eb43d0c7174ba94d6e5fcd7bd750fd5bc9aa37f64df8c69fcba77789ac",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Transaction status/input/ERC20 transfer; block48209232",
+        "excerpt": "Displayed exact linked-system transaction block48209232, October10,2026 23:39:50UTC succeeds: systemf1 calls transfer on linked FEUSD token, releasing154.05452047 feUSD to recipient. This independently displays this exact native-consensus transport release, not generic unrelated EVM activity or a full native history."
+      }
+    },
+    {
+      "_order": 1952,
+      "id": "source:4965df4a250d778fda22f6a2",
+      "value": {
+        "label": "Complete documented native deployment action interface",
+        "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/deploying-hip-1-and-hip-2-assets.md",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "SpotDeployAction enum",
+        "excerpt": "Exact native token is a HIP1 built-in, not a Solidity contract: complete documented tokenDetails and spotDeploy interfaces expose no token-level current pause/freeze/rate-limit/emergency getter; genesis.blacklistUsers[] is genesis-only, not current universal blacklist evidence. Linked EVM token implementation pinned at block48234181, hash0x4b2a3b9899e540709b0fb44f6c7b87f4437ddd380dd82e4099bc35277bfd8fe0, timestamp2026-10-11T06:28:50.000Z is0x444322c3c54908fa5a7842a4f3ff085ec67f2598; complete verified feUSDToken ABI likewise has no transport pause/freeze/rate-limit getter. No unsupported false pause claim. Native consensus intervention capability is not an active incident; separate CDP protocol pausing belongs to native mint branch controls, not this same-chain escrow transport."
+      }
+    },
+    {
+      "_order": 1953,
+      "id": "source:8b17109c8d75b02d2695aec9",
+      "value": {
+        "label": "Official same-chain consensus transport specification",
+        "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/hyperevm/hypercore-less-than-greater-than-hyperevm-transfers",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "SendAsset/system-address escrow/Transfer event processing",
+        "excerpt": "Token index241 selects systemf1. Core-to-EVM executes transfer from that system; EVM-to-Core credits linked native balance based on Transfer event."
+      }
+    },
+    {
+      "_order": 1954,
+      "id": "source:6ac8da32b8f6911bb0992b45",
+      "value": {
+        "label": "Official native token standard",
+        "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-1-native-token-standard.md",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "HIP1 genesis and system-address deployment/linkage",
+        "excerpt": "Exact native token is a HIP1 built-in, not a Solidity contract: complete documented tokenDetails and spotDeploy interfaces expose no token-level current pause/freeze/rate-limit/emergency getter; genesis.blacklistUsers[] is genesis-only, not current universal blacklist evidence. Linked EVM token implementation pinned at block48234181, hash0x4b2a3b9899e540709b0fb44f6c7b87f4437ddd380dd82e4099bc35277bfd8fe0, timestamp2026-10-11T06:28:50.000Z is0x444322c3c54908fa5a7842a4f3ff085ec67f2598; complete verified feUSDToken ABI likewise has no transport pause/freeze/rate-limit getter. No unsupported false pause claim. Native consensus intervention capability is not an active incident; separate CDP protocol pausing belongs to native mint branch controls, not this same-chain escrow transport."
+      }
+    },
+    {
+      "_order": 1955,
+      "id": "source:bc94f1fe4a1b1ca1db313e94",
+      "value": {
+        "label": "Issuer CDP capability scope",
+        "url": "https://usefelix.gitbook.io/docs/advanced/smart-contract-audits",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Enabled protocol pausing by admin",
+        "excerpt": "Admin-enabled CDP protocol pausing is a capability; not evidence of an active pause on native HyperCore token241 transport."
+      }
+    },
+    {
+      "_order": 1956,
+      "id": "source:824d66e48411f3a6eafbffcb",
+      "value": {
+        "label": "Issuer exact transport directions",
+        "url": "https://usefelix.gitbook.io/docs/lending-products/quickstart/faq",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Miscellaneous: How do I transfer feUSD to HyperCore?",
+        "excerpt": "Send feUSD to0x20000000000000000000000000000000000000f1; FEUSD token address0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70."
+      }
+    },
+    {
+      "_order": 1957,
+      "id": "source:6a31d091e8e31c7bd900a456",
+      "value": {
+        "label": "Official provider announcements",
+        "url": "https://x.com/HyperliquidX",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Retrieved profile and indexed native transport incident searches",
+        "excerpt": "Retrieved official Hyperliquid announcements and bounded indexed HyperCore/HyperEVM transfer-pause/incident searches. Primary March27,2025 JELLY retrospective describes derivative positions/HLP liquidation/backstop/ADL and settlement refunds, not FEUSD spot transport, native escrow or token mint/supply-integrity compromise. No exact FEUSD transport adverse disclosure found; no lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 1958,
+      "id": "source:42c6d48625d5f07e84da9717",
+      "value": {
+        "label": "Provider primary JELLY disposition",
+        "url": "https://x.com/HyperliquidX/status/1905319339991204263",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "March27,2025 retrospective",
+        "excerpt": "Retrieved official Hyperliquid announcements and bounded indexed HyperCore/HyperEVM transfer-pause/incident searches. Primary March27,2025 JELLY retrospective describes derivative positions/HLP liquidation/backstop/ADL and settlement refunds, not FEUSD spot transport, native escrow or token mint/supply-integrity compromise. No exact FEUSD transport adverse disclosure found; no lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 1959,
+      "id": "source:eda5e647a718626e682a4f62",
+      "value": {
+        "label": "Official Felix announcements",
+        "url": "https://x.com/felixprotocol",
+        "observedAt": "2026-10-11T07:23:57Z",
+        "location": "Retrieved profile and indexed exact transport incident search",
+        "excerpt": "Retrieved official Felix profile and indexed feUSD/HyperCore/system-bridge incident/exploit/pause/stuck searches plus official transport FAQ; no exact native escrow adverse disclosure found. Risk/audit marketing is not security evidence. FAQ specifically links FEUSD systemf1 and linked EVM token. CDP admin protocol-pausing capability is distinguished from this exact consensus transport control."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 981,
+      "id": "surface:e80745c43acac8f910361023",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/felixprotocol",
+        "finding": "Retrieved official Felix profile and indexed feUSD/HyperCore/system-bridge incident/exploit/pause/stuck searches plus official transport FAQ; no exact native escrow adverse disclosure found. Risk/audit marketing is not security evidence. FAQ specifically links FEUSD systemf1 and linked EVM token. CDP admin protocol-pausing capability is distinguished from this exact consensus transport control."
+      }
+    },
+    {
+      "_order": 982,
+      "id": "surface:3e715d1cda4df4c84b355b2f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://x.com/HyperliquidX",
+        "finding": "Retrieved official Hyperliquid announcements and bounded indexed HyperCore/HyperEVM transfer-pause/incident searches. Primary March27,2025 JELLY retrospective describes derivative positions/HLP liquidation/backstop/ADL and settlement refunds, not FEUSD spot transport, native escrow or token mint/supply-integrity compromise. No exact FEUSD transport adverse disclosure found; no lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 983,
+      "id": "surface:7a85279cf48c663a2065aa5e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://x.com/HyperliquidX/status/1905319339991204263",
+        "finding": "Retrieved official Hyperliquid announcements and bounded indexed HyperCore/HyperEVM transfer-pause/incident searches. Primary March27,2025 JELLY retrospective describes derivative positions/HLP liquidation/backstop/ADL and settlement refunds, not FEUSD spot transport, native escrow or token mint/supply-integrity compromise. No exact FEUSD transport adverse disclosure found; no lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 984,
+      "id": "surface:a4832e8ae33f2a97f3004c12",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://app.hyperliquid.xyz/explorer/token/0x88102bea0bbad5f301f6e9e4dacdf979",
+        "finding": "Recovered rendered exact official native token page, not an EVM substitute: FEUSD tokenId0x88102bea0bbad5f301f6e9e4dacdf979, index241, deployer0x2157f54f7a745c772e686aa691fa590b49171ec9, DeployTime March25,2025 11:32:58 UTC; native genesis balance at system0x20000000000000000000000000000000000000f1 and linked EVM0x02c6a2fa58cc01a18b8d9e00ea48d65e4df26c70. Actual tokenDetails POST independently returns deployTime2025-03-25T11:32:58.351509148 and genesis.blacklistUsers[]. Page has genesis/details rather than a native runtime transfer event tab; scope is exactly what is displayed, not a full native transfer history. Native genesis/maxSupply escrow accounting is NOT circulating issuance."
+      }
+    },
+    {
+      "_order": 985,
+      "id": "surface:76cc67f0c2013191bfb0a199",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://hyperevmscan.io/tx/0xaf94f3eb43d0c7174ba94d6e5fcd7bd750fd5bc9aa37f64df8c69fcba77789ac",
+        "finding": "Displayed exact linked-system transaction block48209232, October10,2026 23:39:50UTC succeeds: systemf1 calls transfer on linked FEUSD token, releasing154.05452047 feUSD to recipient. This independently displays this exact native-consensus transport release, not generic unrelated EVM activity or a full native history."
+      }
+    },
+    {
+      "_order": 986,
+      "id": "surface:2f677e4ad048714603e7310b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Exact native token is a HIP1 built-in, not a Solidity contract: complete documented tokenDetails and spotDeploy interfaces expose no token-level current pause/freeze/rate-limit/emergency getter; genesis.blacklistUsers[] is genesis-only, not current universal blacklist evidence. Linked EVM token implementation pinned at block48234181, hash0x4b2a3b9899e540709b0fb44f6c7b87f4437ddd380dd82e4099bc35277bfd8fe0, timestamp2026-10-11T06:28:50.000Z is0x444322c3c54908fa5a7842a4f3ff085ec67f2598; complete verified feUSDToken ABI likewise has no transport pause/freeze/rate-limit getter. No unsupported false pause claim. Native consensus intervention capability is not an active incident; separate CDP protocol pausing belongs to native mint branch controls, not this same-chain escrow transport."
+      }
+    }
+  ]
+}

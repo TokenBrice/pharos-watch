@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 327,
+      "assetId": "uusd-anything-labs",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "UUSD official site",
+          "url": "https://uusd.ai/"
+        },
+        {
+          "label": "UUSD whitepaper",
+          "url": "https://uusd.ai/whitepaper.pdf"
+        },
+        {
+          "label": "UUSD developer and audit-links page",
+          "url": "https://uusd.ai/developers/"
+        },
+        {
+          "label": "UUSD public GitHub organization searched for reserve material",
+          "url": "https://github.com/uusdai/uusd"
+        }
+      ],
+      "notes": "The current issuer surface describes UUSD as a stablecoin issuance, liquidity and settlement network and expressly says it is a network rather than a standalone token. The developer page identifies the tracked ERC-20 and links a SlowMist smart-contract security audit, but neither a code audit nor on-chain transfer visibility is financial reserve assurance. The site, whitepaper, developer page, and public GitHub surface do not identify UUSD reserve assets, a reserve holder claim, reserve accounts/custodians, redemption terms, or a dated reserve-to-circulation reconciliation. All three fiat-cash components remain unavailable. Archetype warning: the current public material no longer substantiates an issuer-controlled fiat reserve mechanism for the tracked token, so fiat-cash should be reopened as unresolved unless a non-public governing source exists.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Searched the UUSD site, whitepaper, developer page and GitHub surface. None publishes a binding holder reserve claim, segregation or trust structure, or insolvency-priority terms for tracked UUSD.",
+          "sourceUrl": "https://uusd.ai/whitepaper.pdf"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed UUSD disclosure set does not identify reserve assets, active custodians or banks, provider allocation, anti-rehypothecation controls, or provider-failure and replacement mechanics.",
+          "sourceUrl": "https://uusd.ai/"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The developer page links a smart-contract audit, but the reviewed UUSD site, whitepaper and repository publish no dated reserve report, independent financial attestation, or assets-to-circulation reconciliation.",
+          "sourceUrl": "https://uusd.ai/developers/"
+        }
+      }
+    }
+  ]
+}

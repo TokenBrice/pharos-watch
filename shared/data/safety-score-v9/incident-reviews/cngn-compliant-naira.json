@@ -1,0 +1,1163 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 375,
+      "reviewId": "j37cngn-cngn-compliant-naira-3f951830830ae9d95d3a-20261011",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-celo-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:25:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J37CNGN)",
+      "windowStartSec": 1785773485,
+      "windowEndSec": 1791703514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ee9057abb188784644a4199b",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:f1f80b51d206ff0c7e52be7e"
+      ],
+      "sourcesRefs": [
+        "source:605e513fd79fd92adc062fc5",
+        "source:bb77df6cea171f70c8011569",
+        "source:35ceaad3201a1276184ee6a5",
+        "source:153bca44cf7e33e4f47389af",
+        "source:2ee2974285b8c0f5d5ba897a",
+        "source:111a134baaa4e2134e4e7fb5",
+        "source:bf9ae03daa2312f0972facb0",
+        "source:b8ec5c4332ea43995792e0cb",
+        "source:7a43e05864e30d91e5263def",
+        "source:ac7cb674e603a5533888273a",
+        "source:a3b622c18e2c41a0850c5195",
+        "source:cf0c1ebc36fe3b1e7b1da0f9"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-celo-20261206 after Wave 2B bridge-control expansion on celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f."
+      }
+    },
+    {
+      "_order": 376,
+      "reviewId": "j37cngn-cngn-compliant-naira-416147044d1f1f58f782-20261011",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-ethereum-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:25:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J37CNGN)",
+      "windowStartSec": 1736570939,
+      "windowEndSec": 1791703514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ee9057abb188784644a4199b",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:759a1d091e9fb04acab7d83e"
+      ],
+      "sourcesRefs": [
+        "source:b12348c99b032b13c1136702",
+        "source:bb77df6cea171f70c8011569",
+        "source:35ceaad3201a1276184ee6a5",
+        "source:153bca44cf7e33e4f47389af",
+        "source:ac7cb674e603a5533888273a",
+        "source:d6b9b6c318439b9fdd5252b3",
+        "source:283601c108504bf62c7b771b",
+        "source:f26988c9c805ccda74439b34",
+        "source:e4b98616a38bec5617c280e4",
+        "source:b723165854eec69772707af0",
+        "source:a3b622c18e2c41a0850c5195",
+        "source:cf0c1ebc36fe3b1e7b1da0f9"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-ethereum-20261206 after Wave 2B bridge-control expansion on ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab."
+      }
+    },
+    {
+      "_order": 377,
+      "reviewId": "j37cngn-cngn-compliant-naira-60b1b3744ac9e05cb3a0-20261011",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-polygon-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:25:14Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J37CNGN)",
+      "windowStartSec": 1736572683,
+      "windowEndSec": 1791703514,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ee9057abb188784644a4199b",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:ae6ced99f2df07cc511cedf9"
+      ],
+      "sourcesRefs": [
+        "source:bb77df6cea171f70c8011569",
+        "source:35ceaad3201a1276184ee6a5",
+        "source:153bca44cf7e33e4f47389af",
+        "source:ac7cb674e603a5533888273a",
+        "source:a3b622c18e2c41a0850c5195",
+        "source:64d6a1357d776ea614c81103",
+        "source:1120d7aa76ac51ad567e0393",
+        "source:d70dfeb2a13d10defd3aa049",
+        "source:e8ea44a3634fb8c7e1c117cb",
+        "source:920d7189840707bbf749ec4e",
+        "source:bfa2f698f4a7ad8d20d41254",
+        "source:cf0c1ebc36fe3b1e7b1da0f9"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-polygon-20261206 after Wave 2B bridge-control expansion on polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b."
+      }
+    },
+    {
+      "_order": 623,
+      "reviewId": "i203-cngn-compliant-naira-3ed94b7a7d58976299ac-20261011",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "lisk:0xc7ab2c35ea37236e644c24a4e4a1911c082887c0",
+        "controlId": "cngn-lisk-owner-safe"
+      },
+      "reviewedAt": "2026-10-11T12:49:23Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I203)",
+      "windowStartSec": 1761732793,
+      "windowEndSec": 1791722963,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ee9057abb188784644a4199b",
+        "surface:16a0afd23f6adc2141b4e6fe",
+        "surface:3b98ca3e008f1560be50364d"
+      ],
+      "sourcesRefs": [
+        "source:bb77df6cea171f70c8011569",
+        "source:35ceaad3201a1276184ee6a5",
+        "source:153bca44cf7e33e4f47389af",
+        "source:13a8d46367f8ab9130c3c3d6",
+        "source:5ae71121026a57499d0a41e6",
+        "source:8cf3241fe08b1e98a08b001e",
+        "source:e6c4f41d4568fdd57cd10f47",
+        "source:27bb565563d514812b9c02c7",
+        "source:ac7cb674e603a5533888273a",
+        "source:a3b622c18e2c41a0850c5195",
+        "source:cf0c1ebc36fe3b1e7b1da0f9",
+        "source:68003222ae40b291b2cfd195"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-30",
+        "reviewer": "Lisk retirement 2026-10-30",
+        "reason": "Lisk chain shuts down 2026-10-31 and the cNGN Lisk deployment and owner-safe control are no longer catalogued"
+      }
+    },
+    {
+      "_order": 785,
+      "reviewId": "inc7-cngn-compliant-naira-bsc-20261124",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-bsc-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1734328324,
+      "windowEndSec": 1795485106,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c5f8f21b950075780dd9b42b",
+        "surface:5f2b06452fe3083c9fc396db",
+        "surface:1666c27f6ad36227de060a5f",
+        "surface:f9942c8b981ce468b299ff92"
+      ],
+      "sourcesRefs": [
+        "source:713def5563a5b0660cb4aa6c",
+        "source:ddb87e096c9151ccb6863f30",
+        "source:e0e6948049ee4d7fa81c4e3d",
+        "source:036436ec5a139fa473f663db"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Superseded by w2b-r2-cngn-compliant-naira-bsc-20261206 after Wave 2B bridge-control expansion on bsc:0xa8aea66b361a8d53e8865c62d142167af28af058."
+      }
+    },
+    {
+      "_order": 786,
+      "reviewId": "inc7-cngn-compliant-naira-base-20261124",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x46c85152bfe9f96829aa94755d9f915f9b10ef5f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-base-owner-safe",
+          "cngn-base-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1741256531,
+      "windowEndSec": 1795483955,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c5f8f21b950075780dd9b42b",
+        "surface:5f2b06452fe3083c9fc396db",
+        "surface:1666c27f6ad36227de060a5f",
+        "surface:9f4a4ef53b1ae1e783cf8083"
+      ],
+      "sourcesRefs": [
+        "source:713def5563a5b0660cb4aa6c",
+        "source:ddb87e096c9151ccb6863f30",
+        "source:e0e6948049ee4d7fa81c4e3d",
+        "source:c1e12b0f3826b5da1ff20290"
+      ]
+    },
+    {
+      "_order": 787,
+      "reviewId": "inc7-cngn-compliant-naira-solana-20261124",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-solana-issuance-program",
+          "cngn-solana-program-upgrade-authority"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1772813588,
+      "windowEndSec": 1795485101,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c5f8f21b950075780dd9b42b",
+        "surface:5f2b06452fe3083c9fc396db",
+        "surface:1666c27f6ad36227de060a5f",
+        "surface:0af475abf3cc81dd8e3293d0"
+      ],
+      "sourcesRefs": [
+        "source:713def5563a5b0660cb4aa6c",
+        "source:ddb87e096c9151ccb6863f30",
+        "source:e0e6948049ee4d7fa81c4e3d",
+        "source:aa216c5d633187dcaa890e35"
+      ]
+    },
+    {
+      "_order": 816,
+      "reviewId": "w2b-ctrl-a-cngn-compliant-naira-assetchain-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-assetchain-owner-safe",
+          "cngn-assetchain-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T22:25:00Z",
+      "reviewer": "Pharos W2B-BRDG-CTRL-A negative incident review 2026-12-06",
+      "windowStartSec": 1736772749,
+      "windowEndSec": 1796594789,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:7b8ee17e9d48bf2e58c80388",
+        "surface:29868d635683c22594346ff9",
+        "surface:cbb1525b9ad2e281d7bff903",
+        "surface:55c3fffc744168e8a6c8f3d4"
+      ],
+      "sourcesRefs": [
+        "source:6d367dc5f02b27f0353d90ae",
+        "source:b1224a3994958fa26d7cc8aa",
+        "source:64df7ee6ac6891538c7ad4fe",
+        "source:9a893a594394cf47af201304"
+      ]
+    },
+    {
+      "_order": 821,
+      "reviewId": "w2b-r2-cngn-compliant-naira-ethereum-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-ethereum-owner-safe",
+          "cngn-ethereum-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1736570939,
+      "windowEndSec": 1796594135,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:18299134491bbde6a26e87ab",
+        "surface:1d54be7afddba9537cd16050",
+        "surface:eced96168e5513cc3a6d90ca"
+      ],
+      "sourcesRefs": [
+        "source:a78779f7198fedde5b714f69",
+        "source:83b4d9abddb00fca78b6855b"
+      ]
+    },
+    {
+      "_order": 822,
+      "reviewId": "w2b-r2-cngn-compliant-naira-bsc-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-bsc-owner-safe",
+          "cngn-bsc-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1734328324,
+      "windowEndSec": 1796595270,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fa0a7baf038e00d89e608aae",
+        "surface:d207a52893efcb380a9a9ffd",
+        "surface:02134c1fc47b7c7f2fa8e64d"
+      ],
+      "sourcesRefs": [
+        "source:bf5edc3e79d966262bf72e4e",
+        "source:166afd79d0da05cb77571006"
+      ]
+    },
+    {
+      "_order": 823,
+      "reviewId": "w2b-r2-cngn-compliant-naira-polygon-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-polygon-owner-safe",
+          "cngn-polygon-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1736572683,
+      "windowEndSec": 1796595266,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ac72bf73cd3eefaafe6b0ffc",
+        "surface:f8a9035a66843e791f2d0780",
+        "surface:ab05c65259e328b47e44077d"
+      ],
+      "sourcesRefs": [
+        "source:924fb2f76ec167d849337a7d",
+        "source:25d0792092b8dfd6945058d0"
+      ]
+    },
+    {
+      "_order": 824,
+      "reviewId": "w2b-r2-cngn-compliant-naira-celo-20261206",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "kind": "control",
+        "routeId": "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
+        "controlIds": [
+          "cngn-amtp-validation-domain",
+          "cngn-celo-owner-safe",
+          "cngn-celo-proxy-admin"
+        ]
+      },
+      "reviewedAt": "2026-12-06T23:15:00Z",
+      "reviewer": "Wave 2B PR-2B-BRDG refreshed multi-control incident review (2026-12-06)",
+      "windowStartSec": 1785773485,
+      "windowEndSec": 1796594109,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c87619276fd4cfc1811c9c6e",
+        "surface:57e954bef2e5caa66258a744",
+        "surface:9ccdc8534f22cb6bdfe8ed6b"
+      ],
+      "sourcesRefs": [
+        "source:5e399f42d4621abd8f5face0",
+        "source:7583006149b9a5bd5c153bac"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1876,
+      "id": "source:605e513fd79fd92adc062fc5",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-celo-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:30.223Z",
+        "location": "Numbered RPC batch; J37CNGN-celo-state.json",
+        "excerpt": "paused()=false on exact token at celo block 79802028, hash 0x0c1251a806aa775c54d2a610f7591f7f9cca924301ef1af2bf2bd4c357ebc0bf, timestamp 2026-10-11T07:13:06.000Z; observed 2026-10-11T07:15:30.223Z at https://api-celo-mainnet-archive.n.dwellir.com. EIP-1967 implementation is 0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01, corresponding to retrieved verified ABI. AdminOperations 0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575 paused()=false at the same pin; observed 2026-10-11T07:18:50.414Z; implementation 0x0df5e0c2e614991451f9dbaf99e17d1c6421966c; artifact J37CNGN-celo-admin-state.json."
+      }
+    },
+    {
+      "_order": 1878,
+      "id": "source:35ceaad3201a1276184ee6a5",
+      "value": {
+        "label": "Bantu cNGN bridge case study, bounded partial retrieval",
+        "url": "https://bantufoundation.org/case-studies/cngn",
+        "observedAt": "2026-10-11T07:20:14.332824+00:00",
+        "location": "Main cNGN case-study content; response ended IncompleteRead",
+        "excerpt": "Actual retrieved text states Bantu is the single source of truth and bridge contracts lock cNGN on Bantu and mint an equivalent representation on the destination chain. No exact-control incident was identified in the bounded retrieved case study; trailing page bytes unavailable."
+      }
+    },
+    {
+      "_order": 1879,
+      "id": "source:153bca44cf7e33e4f47389af",
+      "value": {
+        "label": "Bantu rail provider security policy, bounded partial retrieval",
+        "url": "https://bantufoundation.org/legal/security",
+        "observedAt": "2026-10-11T07:20:14.332647+00:00",
+        "location": "Main security-policy content in bounded partial HTML; response ended IncompleteRead",
+        "excerpt": "Actual retrieved text describes responsible vulnerability disclosure, acknowledgment within 48 hours, assessment within seven days and default 90-day coordinated disclosure. No cNGN bridge incident/postmortem was identified in that bounded content. Trailing page bytes unavailable; not a complete incident archive."
+      }
+    },
+    {
+      "_order": 1880,
+      "id": "source:2ee2974285b8c0f5d5ba897a",
+      "value": {
+        "label": "Exact AdminOperations displayed explorer events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575/logs",
+        "observedAt": "2026-10-11T07:18:50.423865+00:00",
+        "location": "Bounded first returned JSON page",
+        "excerpt": "Returned 50 displayed admin logs; no known emergency incident identified. No complete historical holder blacklist absence or mint-authorization census inferred."
+      }
+    },
+    {
+      "_order": 1881,
+      "id": "source:111a134baaa4e2134e4e7fb5",
+      "value": {
+        "label": "Exact deployment displayed explorer API events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f/logs",
+        "observedAt": "2026-10-11T07:14:53.701584+00:00",
+        "location": "Entire returned first JSON page, bounded by next_page_params",
+        "excerpt": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page."
+      }
+    },
+    {
+      "_order": 1882,
+      "id": "source:bf9ae03daa2312f0972facb0",
+      "value": {
+        "label": "Exact AdminOperations verified source",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x0DF5e0c2e614991451F9DBAF99e17d1C6421966C",
+        "observedAt": "2026-10-11T07:18:35.517307+00:00",
+        "location": "Admin2 verified ABI and removeCanMint authorization flow",
+        "excerpt": "Admin2 exposes paused() and owner pause/unpause; ordinary canMint removal after minting is not a confirmed incident."
+      }
+    },
+    {
+      "_order": 1883,
+      "id": "source:b8ec5c4332ea43995792e0cb",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xee2455E4973d6a58AB9991BbDbb7abe0633ecB01",
+        "observedAt": "2026-10-11T07:15:11.355798+00:00",
+        "location": "ABI Pausable pause/paused/unpause surface",
+        "excerpt": "Verified implementation 0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01 exposes paused() and Paused/Unpaused; matched to same-block EIP-1967 storage read."
+      }
+    },
+    {
+      "_order": 1884,
+      "id": "source:7a43e05864e30d91e5263def",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://celo.blockscout.com/api/v2/transactions/0x9119586a42de4ac0d2cc5006952118aa0e5e425281687a08a5cb47c0477198dc",
+        "observedAt": "2026-10-11T07:14:54.254641+00:00",
+        "location": "Explorer transaction block_number/timestamp",
+        "excerpt": "Exact creation block 73872727, 2026-08-03T16:11:25.000000Z; creation hash 0x9119586a42de4ac0d2cc5006952118aa0e5e425281687a08a5cb47c0477198dc."
+      }
+    },
+    {
+      "_order": 1885,
+      "id": "source:ac7cb674e603a5533888273a",
+      "value": {
+        "label": "cNGN issuer bridge announcements",
+        "url": "https://docs.cngn.co/changelog.md",
+        "observedAt": "2026-10-11T07:19:45.582067+00:00",
+        "location": "July 22 through September 21 2026 changelog",
+        "excerpt": "Searched cNGN and supported-network bridge updates. September 21 adds bridge.completed and transaction.failed webhooks; August 6 announces Celo. No known exact deployment compromise, unbacked mint or supply loss was identified in these retrieved announcements."
+      }
+    },
+    {
+      "_order": 1886,
+      "id": "source:a3b622c18e2c41a0850c5195",
+      "value": {
+        "label": "FailSafe cNGN security disclosure",
+        "url": "https://getfailsafe.com/nigerias-cngn-stablecoin-solidity-smart-contract-audit",
+        "observedAt": "2026-10-11T07:19:45.672025+00:00",
+        "location": "Audit author case study; predecessor recovered Solidity report pages 3-12",
+        "excerpt": "Security audit/source findings and resolved findings are not proof of a deployed exploit. Prior recovered audit explains the intentional external-to-internal bridge burning architecture; no realized exact-control incident established."
+      }
+    },
+    {
+      "_order": 1888,
+      "id": "source:b12348c99b032b13c1136702",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T07:15:30.227Z",
+        "location": "Numbered RPC batch; J37CNGN-ethereum-state.json",
+        "excerpt": "paused()=false on exact token at ethereum block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z; observed 2026-10-11T07:15:30.227Z at https://api-ethereum-mainnet-erigon.n.dwellir.com. EIP-1967 implementation is 0x78c6853fa93c0b52ffe099b392edfa2ea4e5a47d, corresponding to retrieved verified ABI. AdminOperations 0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45 paused()=false at the same pin; observed 2026-10-11T07:18:50.417Z; implementation 0x1dab2be0658f83718597876c7ace5437b5086d70; artifact J37CNGN-ethereum-admin-state.json."
+      }
+    },
+    {
+      "_order": 1889,
+      "id": "source:d6b9b6c318439b9fdd5252b3",
+      "value": {
+        "label": "Exact deployment displayed explorer API events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab/logs",
+        "observedAt": "2026-10-11T07:14:53.701594+00:00",
+        "location": "Entire returned first JSON page, bounded by next_page_params",
+        "excerpt": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer, Upgraded. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page."
+      }
+    },
+    {
+      "_order": 1890,
+      "id": "source:283601c108504bf62c7b771b",
+      "value": {
+        "label": "Exact AdminOperations displayed explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45/logs",
+        "observedAt": "2026-10-11T07:18:50.426966+00:00",
+        "location": "Bounded first returned JSON page",
+        "excerpt": "Returned 50 displayed admin logs; no known emergency incident identified. No complete historical holder blacklist absence or mint-authorization census inferred."
+      }
+    },
+    {
+      "_order": 1891,
+      "id": "source:f26988c9c805ccda74439b34",
+      "value": {
+        "label": "Exact AdminOperations verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1dab2bE0658f83718597876c7ace5437b5086d70",
+        "observedAt": "2026-10-11T07:18:34.392103+00:00",
+        "location": "Admin2 verified ABI and removeCanMint authorization flow",
+        "excerpt": "Admin2 exposes paused() and owner pause/unpause; ordinary canMint removal after minting is not a confirmed incident."
+      }
+    },
+    {
+      "_order": 1892,
+      "id": "source:e4b98616a38bec5617c280e4",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x78C6853FA93c0b52fFe099b392EdfA2Ea4e5A47D",
+        "observedAt": "2026-10-11T07:15:11.355811+00:00",
+        "location": "ABI Pausable pause/paused/unpause surface",
+        "excerpt": "Verified implementation 0x78c6853fa93c0b52ffe099b392edfa2ea4e5a47d exposes paused() and Paused/Unpaused; matched to same-block EIP-1967 storage read."
+      }
+    },
+    {
+      "_order": 1893,
+      "id": "source:b723165854eec69772707af0",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x2b2b37f4162345e027766034d6c5b344ecb691b9eac53d74e2ac2f7a11fc8b47",
+        "observedAt": "2026-10-11T07:14:54.254658+00:00",
+        "location": "Explorer transaction block_number/timestamp",
+        "excerpt": "Exact creation block 21598958, 2025-01-11T04:48:59.000000Z; creation hash 0x2b2b37f4162345e027766034d6c5b344ecb691b9eac53d74e2ac2f7a11fc8b47."
+      }
+    },
+    {
+      "_order": 1894,
+      "id": "source:64d6a1357d776ea614c81103",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:15:31.102Z",
+        "location": "Numbered RPC batch; J37CNGN-polygon-state.json",
+        "excerpt": "paused()=false on exact token at polygon block 95327629, hash 0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c, timestamp 2026-10-11T05:31:35.000Z; observed 2026-10-11T07:15:31.102Z at https://polygon-mainnet.g.alchemy.com/v2/. EIP-1967 implementation is 0x47189a325fb47fe2ab7d70b9691eaea73640d4f6, corresponding to retrieved verified ABI. AdminOperations 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd paused()=false at the same pin; observed 2026-10-11T07:18:50.267Z; implementation 0x639e6756f129b3bb67961488e10dad3a3380af83; artifact J37CNGN-polygon-admin-state.json."
+      }
+    },
+    {
+      "_order": 1895,
+      "id": "source:1120d7aa76ac51ad567e0393",
+      "value": {
+        "label": "Exact AdminOperations displayed explorer events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x50a1b2d9583cc12daaed29c91c2e767e4316fefd/logs",
+        "observedAt": "2026-10-11T07:18:50.277393+00:00",
+        "location": "Bounded first returned JSON page",
+        "excerpt": "Returned 50 displayed admin logs; no known emergency incident identified. No complete historical holder blacklist absence or mint-authorization census inferred."
+      }
+    },
+    {
+      "_order": 1896,
+      "id": "source:d70dfeb2a13d10defd3aa049",
+      "value": {
+        "label": "Exact deployment displayed explorer API events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x52828daa48c1a9a06f37500882b42daf0be04c3b/logs",
+        "observedAt": "2026-10-11T07:14:53.701603+00:00",
+        "location": "Entire returned first JSON page, bounded by next_page_params",
+        "excerpt": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Initialized, Transfer, Unpaused, UpdateForwarderContract, Upgraded. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. Two historical Unpaused events displayed on 2025-10-14; current pinned pause is false. No mint/supply-integrity incident was identified in the searched primary and tracker surfaces; these resolved pauses are not asserted to be security incidents."
+      }
+    },
+    {
+      "_order": 1897,
+      "id": "source:e8ea44a3634fb8c7e1c117cb",
+      "value": {
+        "label": "Exact pinned implementation verified ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x47189A325Fb47FE2ab7d70B9691Eaea73640D4f6",
+        "observedAt": "2026-10-11T07:15:11.355823+00:00",
+        "location": "ABI Pausable pause/paused/unpause surface",
+        "excerpt": "Verified implementation 0x47189a325fb47fe2ab7d70b9691eaea73640d4f6 exposes paused() and Paused/Unpaused; matched to same-block EIP-1967 storage read."
+      }
+    },
+    {
+      "_order": 1898,
+      "id": "source:920d7189840707bbf749ec4e",
+      "value": {
+        "label": "Exact AdminOperations verified source",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x639e6756f129B3bb67961488E10daD3A3380aF83",
+        "observedAt": "2026-10-11T07:18:35.927206+00:00",
+        "location": "Admin2 verified ABI and removeCanMint authorization flow",
+        "excerpt": "Admin2 exposes paused() and owner pause/unpause; ordinary canMint removal after minting is not a confirmed incident."
+      }
+    },
+    {
+      "_order": 1899,
+      "id": "source:bfa2f698f4a7ad8d20d41254",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0x9da4bfbf0f61ac4c3bba25e219b60560ecd1e36cf529b9dc46c7753ed32ba515",
+        "observedAt": "2026-10-11T07:14:54.254674+00:00",
+        "location": "Explorer transaction block_number/timestamp",
+        "excerpt": "Exact creation block 66557136, 2025-01-11T05:18:03.000000Z; creation hash 0x9da4bfbf0f61ac4c3bba25e219b60560ecd1e36cf529b9dc46c7753ed32ba515."
+      }
+    },
+    {
+      "_order": 3551,
+      "id": "source:13a8d46367f8ab9130c3c3d6",
+      "value": {
+        "label": "Exact token displayed explorer API page",
+        "url": "https://blockscout.lisk.com/api/v2/addresses/0xc7ab2c35ea37236e644c24a4e4a1911c082887c0/logs",
+        "observedAt": "2026-10-11T07:14:53.701569+00:00",
+        "location": "J37CNGN-reader-apis.json; all50 returned items plus next_page_params",
+        "excerpt": "Bounded first page has50 Transfer/Approval logs, block35533488 (2026-08-03T22:22:47Z) through29157317 (2026-03-09T08:03:45Z), with pagination. No displayed pause, seizure or emergency event in this page; not lifetime coverage or synchronization through October."
+      }
+    },
+    {
+      "_order": 3552,
+      "id": "source:5ae71121026a57499d0a41e6",
+      "value": {
+        "label": "Exact AdminOperations displayed explorer API page",
+        "url": "https://blockscout.lisk.com/api/v2/addresses/0xd7dc1fb7e1d7fad9a61c12f77647b4e26e852d8d/logs",
+        "observedAt": "2026-10-11T12:48:19Z",
+        "location": "I203-admin-reader-logs.json; all49 returned items, next_page_params=null",
+        "excerpt": "49 displayed logs span creation/upgrade block23501993 (2025-10-29T10:12:57Z) to30463240 (2026-04-08T13:34:31Z). No Paused/Unpaused or AddedBlackList/RemovedBlackList shown. WhitelistedMinter/MintAmountAdded/BlackListedMinter cycles agree with verified one-use mint authorization cleanup, not a known incident. Bounded explorer view, no index completeness or lifetime guarantee."
+      }
+    },
+    {
+      "_order": 3553,
+      "id": "source:8cf3241fe08b1e98a08b001e",
+      "value": {
+        "label": "Exact active Cngn3 verified source and ABI",
+        "url": "https://blockscout.lisk.com/api/v2/smart-contracts/0x50A1b2D9583Cc12dAAED29c91C2e767e4316fEFD",
+        "observedAt": "2026-10-11T07:15:11.355781+00:00",
+        "location": "J37CNGN-verified-sources.json; Cngn3.local.sol and inherited ABI",
+        "excerpt": "Exact Lisk source is_verified=true/is_fully_verified=true. Token exposes global paused(), pause/unpause and per-holder destroyBlackFunds. Cngn3 mint() calls AdminOperations removeCanMint after a successful mint; account-role revocation is not a holder blacklist or supply-integrity failure. Its deployed_bytecode equals the same-pin implementation runtime."
+      }
+    },
+    {
+      "_order": 3554,
+      "id": "source:e6c4f41d4568fdd57cd10f47",
+      "value": {
+        "label": "Exact active Admin2 explorer-verified source and ABI",
+        "url": "https://blockscout.lisk.com/api/v2/smart-contracts/0x86f1afdf772b85b2034fa06939391b60c4e55003",
+        "observedAt": "2026-10-11T12:46:23Z",
+        "location": "I203-admin-reader-sources.json; Operations2.sol, inherited Pausable ABI and deployed_bytecode",
+        "excerpt": "Exact Lisk active Admin2 source/ABI is_verified=true via bytecode database; is_partially_verified=true/is_fully_verified=false retained, not falsely claimed full verification. Same-pin runtime exactly equals returned deployed_bytecode. Global emergency getter is paused(); isBlackListed, mintAmount and permission/whitelist mappings are account-specific, not global health or time-based rate limit. removeCanMint clears canMint/mintAmount and emits BlackListedMinter, distinct from addBlackList/AddedBlackList."
+      }
+    },
+    {
+      "_order": 3555,
+      "id": "source:27bb565563d514812b9c02c7",
+      "value": {
+        "label": "Exact token proxy creation",
+        "url": "https://blockscout.lisk.com/api/v2/transactions/0x872816d6f4733f011e0e9b329917f8d04012200bc0ab7d6fa5b840a18a26c713",
+        "observedAt": "2026-10-11T07:14:54.254623+00:00",
+        "location": "J37CNGN-creations.json; created_contract.hash, status, block_number and timestamp",
+        "excerpt": "Successful creation of exact Lisk cNGN proxy 0xc7ab2c35ea37236e644c24a4e4a1911c082887c0 at block23502001, 2025-10-29T10:13:13Z; not implementation creation."
+      }
+    },
+    {
+      "_order": 3556,
+      "id": "source:68003222ae40b291b2cfd195",
+      "value": {
+        "label": "Pinned exact token/controller emergency state and runtime",
+        "url": "https://rpc.api.lisk.com",
+        "observedAt": "2026-10-11T12:46:44.489Z",
+        "location": "I203-lisk-state.json, I203-lisk-admin-state.json, I203-lisk-runtime.json; paused() selector0x5c975abb, EIP1967 slots, token slot207, both implementation code reads",
+        "excerpt": "Token proxy paused()=false, active Cngn3 implementation 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd and slot207 AdminOperations 0xd7dc1fb7e1d7fad9a61c12f77647b4e26e852d8d; observed 2026-10-11T12:34:34.123Z. AdminOperations proxy paused()=false, active Admin2 implementation 0x86f1afdf772b85b2034fa06939391b60c4e55003; observed 2026-10-11T12:35:20.430Z. All at Lisk block 38489417, hash 0x82dd934a9b993660d116d76043861267e3aea3ffe284985cd50097ac62f856bc, timestamp 2026-10-11T08:33:45.000Z. Both pinned implementation eth_getCode results exactly equal their exact-chain explorer verified deployed_bytecode; observed 2026-10-11T12:46:44.489Z. These are present-state snapshots, not historical incident absence or individual-holder blacklist absence."
+      }
+    },
+    {
+      "_order": 4311,
+      "id": "source:713def5563a5b0660cb4aa6c",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for cNGN / Compliant Naira / Bantu (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero cNGN, WrappedCBDC, or Bantu AMTP bridge incidents across all 1,375 records (Patricia 2023 is an unrelated third-party exchange)."
+      }
+    },
+    {
+      "_order": 4312,
+      "id": "source:ddb87e096c9151ccb6863f30",
+      "value": {
+        "label": "Rekt leaderboard incident screen for cNGN / Compliant Naira / Bantu (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero cNGN, WrappedCBDC, or Bantu entries across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4313,
+      "id": "source:e0e6948049ee4d7fa81c4e3d",
+      "value": {
+        "label": "cNGN official documentation changelog",
+        "url": "https://docs.cngn.co/changelog.md",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "docs.cngn.co/changelog.md through 2026-11-02",
+        "excerpt": "Changelog entries through 2026-11-02 cover flat bridge fees, customer metadata webhooks, and bridge completion webhooks; zero exploit, unbacked mint, or active bridge pause disclosed."
+      }
+    },
+    {
+      "_order": 4314,
+      "id": "source:036436ec5a139fa473f663db",
+      "value": {
+        "label": "Pinned bsc cNGN creation, emergency pause state, and 50k-block log scan",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:47Z",
+        "location": "bsc creation block 44915779, pin block 135378058, and logs [135328059, 135378058]",
+        "excerpt": "cNGN 0xa8aea66b361a8d53e8865c62d142167af28af058 created at block 44915779 (2024-12-16T05:52:04.000Z, hash 0xf5c2cfec68d9b3d02ad71843389bcf4f6da7563c5ddbf8dfc94b0b97838a3aef). At pinned block 135378058 (2026-11-24T01:51:46.000Z, hash 0xdceb7acd76cb86143aa3a6d90924340e968939ff4f6dc6120d440b1b384867c6): paused()=false, owner()=0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b, totalSupply=1,463,847,306.701712 cNGN; 50,000-block eth_getLogs [135328059, 135378058] returned 0 admin/pause/upgrade/role events."
+      }
+    },
+    {
+      "_order": 4315,
+      "id": "source:c1e12b0f3826b5da1ff20290",
+      "value": {
+        "label": "Pinned base cNGN creation, emergency pause state, and 50k-block log scan",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:49Z",
+        "location": "base creation block 27233592, pin block 61467898, and logs [61417899, 61467898]",
+        "excerpt": "cNGN 0x46c85152bfe9f96829aa94755d9f915f9b10ef5f created at block 27233592 (2025-03-06T10:22:11.000Z, hash 0x6767b068e5a4ed035d19364fa4940aa721d5e0f68fe6ecff813f69091bb923a9). At pinned block 61467898 (2026-11-24T01:32:35.000Z, hash 0x6cfb4fd77c70aa799ad186fa4476ea621d16e79793bdc4ac03a432cc08c38085): paused()=false, owner()=0xc3ebca72b6e3c06833ba81c824de685eb2eff21e, totalSupply=2,449,710,047.100777 cNGN; 50,000-block eth_getLogs [61417899, 61467898] returned 0 admin/pause/upgrade/role events."
+      }
+    },
+    {
+      "_order": 4317,
+      "id": "source:aa216c5d633187dcaa890e35",
+      "value": {
+        "label": "Pinned Solana cNGN Token-2022 mint and issuance program creation, supply, and finalized state",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:51:44Z",
+        "location": "Solana slots 404630249, 404630787, and finalized slot 473166769 (2026-11-24T01:51:41.000Z)",
+        "excerpt": "Issuance program 9GrUiE6YkLTTt7koEQfeyqNgEpoSyvkBmPjfrZd3AS28 deployed at slot 404630249 (2026-03-06T16:13:08.000Z, 63 lifetime signatures); Token-2022 mint 3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8 created at slot 404630787 (2026-03-06T16:16:44.000Z, 3433 lifetime signatures). At finalized slot 473166769 (2026-11-24T01:51:41.000Z): supply=111,249,983.880312 cNGN, mintAuthority=GWM5GkUtdL2vNYbJLKG8wgydQUWtWn24KSsDBB2CdfAM, no pausableConfig extension active."
+      }
+    },
+    {
+      "_order": 4388,
+      "id": "source:6d367dc5f02b27f0353d90ae",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for cNGN / Compliant Naira / Bantu / Asset Chain (1,395 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Full serialized JSON array (1,395 hack records)",
+        "excerpt": "Zero cNGN, WrappedCBDC, Bantu AMTP, or Asset Chain bridge incidents across all 1,395 records (Patricia 2023 is an unrelated third-party exchange)."
+      }
+    },
+    {
+      "_order": 4389,
+      "id": "source:b1224a3994958fa26d7cc8aa",
+      "value": {
+        "label": "Rekt leaderboard incident screen for cNGN / Compliant Naira / Bantu / Asset Chain",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Published leaderboard HTML (306,364 bytes)",
+        "excerpt": "Zero cNGN, WrappedCBDC, Bantu, or Asset Chain entries across the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 4390,
+      "id": "source:64df7ee6ac6891538c7ad4fe",
+      "value": {
+        "label": "cNGN official documentation changelog",
+        "url": "https://docs.cngn.co/changelog.md",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "docs.cngn.co/changelog.md (5,938 bytes, entries through 2026-11-02)",
+        "excerpt": "Changelog entries through 2026-11-02 cover flat bridge fees, customer metadata webhooks, and bridge completion webhooks; zero exploit, unbacked mint, or active bridge pause disclosed."
+      }
+    },
+    {
+      "_order": 4391,
+      "id": "source:9a893a594394cf47af201304",
+      "value": {
+        "label": "Pinned Asset Chain cNGN creation, pause state, ProxyAdmin/Safe state, and 50k-block log scan",
+        "url": "https://mainnet-rpc.assetchain.org",
+        "observedAt": "2026-12-06T22:22:45Z",
+        "location": "Asset Chain creation block 29826, pin block 2170469, and logs [2120470, 2170469]",
+        "excerpt": "cNGN 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f created at block 29826 (2025-01-13T12:52:29Z, hash 0x000005820000009fb0ab76855d403805c49aa5b97f2cf4998a453c5e7a2c8ce0); at block 2170469 (2026-12-06T22:06:29Z, hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890) paused()=false, supply=99,834,217.03 cNGN, Safe v1.4.1 2-of-2 owner 0xe0c474bc..., ProxyAdmin 0xd461a6d3... owner EOA 0xdd3446ce..., and 50,000-block admin log scan returned 0 events."
+      }
+    },
+    {
+      "_order": 4405,
+      "id": "source:a78779f7198fedde5b714f69",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab / 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4406,
+      "id": "source:83b4d9abddb00fca78b6855b",
+      "value": {
+        "label": "Pinned Ethereum cNGN Safe & ProxyAdmin read (block 26573987, 2026-12-06T21:55:35Z)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Ethereum block 26573987 (hash 0x4f5ee8ad53f4c7a526df230bafbdd9d8d6690609c842f69c347e5826f52c9207)",
+        "excerpt": "cNGN proxy 0x17cdb2a0... impl=0x78c6853f..., ProxyAdmin 0xd39d3b09... owner=EOA 0xdd3446ce..., owner Safe 0x57da45ee... (2-of-2, zero modules, zero guard), live supply 23,540,244.33 cNGN."
+      }
+    },
+    {
+      "_order": 4407,
+      "id": "source:bf5edc3e79d966262bf72e4e",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0xa8aea66b361a8d53e8865c62d142167af28af058 / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4408,
+      "id": "source:166afd79d0da05cb77571006",
+      "value": {
+        "label": "Pinned BSC cNGN Safe & ProxyAdmin read (block 137841038, 2026-12-06T22:14:30Z)",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "BSC block 137841038 (hash 0x6e9879b5f244acdd15065a0cb640c15d0ae8edc82b4b90207e945589ce191754)",
+        "excerpt": "cNGN proxy 0xa8aea66b... impl=0x69f7d646..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0x555ad4b8... (2-of-2, zero modules, zero guard), live supply 1,692,636,375.17 cNGN."
+      }
+    },
+    {
+      "_order": 4409,
+      "id": "source:924fb2f76ec167d849337a7d",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0x52828daa48c1a9a06f37500882b42daf0be04c3b / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4410,
+      "id": "source:25d0792092b8dfd6945058d0",
+      "value": {
+        "label": "Pinned Polygon cNGN Safe & ProxyAdmin read (block 98593180, 2026-12-06T22:14:26Z)",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Polygon block 98593180 (hash 0x71c0887cdc88e8d6866981388e0a6dd43a7a9b4989aca06b01560723a9faefb8)",
+        "excerpt": "cNGN proxy 0x52828daa... impl=0x47189a32..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0xce6720dd... (2-of-2, zero modules, zero guard), live supply 21,015.95 cNGN."
+      }
+    },
+    {
+      "_order": 4411,
+      "id": "source:5e399f42d4621abd8f5face0",
+      "value": {
+        "label": "DefiLlama hacks API full 1,395-row query (cngn-compliant-naira, 2026-12-06)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-06T23:13:00Z",
+        "location": "Full 1,395-row search for cNGN / Bantu / 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f / 0x0e1027c17a7256ac316515355c95b94d7a82e334",
+        "excerpt": "Zero matching bridge-control or upgrade compromise records in DefiLlama 1,395-row hacks registry as of 2026-12-06T23:13:00Z."
+      }
+    },
+    {
+      "_order": 4412,
+      "id": "source:7583006149b9a5bd5c153bac",
+      "value": {
+        "label": "Pinned Celo cNGN Safe & ProxyAdmin read (block 84693351, 2026-12-06T21:55:09Z)",
+        "url": "https://forno.celo.org",
+        "observedAt": "2026-12-06T23:15:00Z",
+        "location": "Celo block 84693351 (hash 0x46d06060d5bf6e975aabd189ad7c6746aa47711ab898df70b6a574b7a8b94a3f)",
+        "excerpt": "cNGN proxy 0xf6829d73... impl=0xee2455e4..., ProxyAdmin 0x0e1027c1... owner=EOA 0xdd3446ce..., owner Safe 0xe8c11f61..., live supply 243,940,607.04 cNGN."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 955,
+      "id": "surface:ee9057abb188784644a4199b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.cngn.co/changelog.md",
+        "finding": "Issuer asset plus exact bridge/chain announcement/status surfaces searched as described in sources; no known exact-control adverse incident identified. Bounded search, not lifetime absence."
+      }
+    },
+    {
+      "_order": 957,
+      "id": "surface:f1f80b51d206ff0c7e52be7e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://celo.blockscout.com/api/v2/addresses/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f/logs",
+        "finding": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page. Source-matched AdminOperations 0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575 also paused()=false at the same block; implementation 0x0df5e0c2e614991451f9dbaf99e17d1c6421966c. Its displayed logs include mint authorization/whitelist changes, not a confirmed exploit. paused()=false on exact token at celo block 79802028, hash 0x0c1251a806aa775c54d2a610f7591f7f9cca924301ef1af2bf2bd4c357ebc0bf, timestamp 2026-10-11T07:13:06.000Z; observed 2026-10-11T07:15:30.223Z at https://api-celo-mainnet-archive.n.dwellir.com. EIP-1967 implementation is 0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01, corresponding to retrieved verified ABI."
+      }
+    },
+    {
+      "_order": 958,
+      "id": "surface:759a1d091e9fb04acab7d83e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab/logs",
+        "finding": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Transfer, Upgraded. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. No displayed Paused/EmergencyStop event label in this bounded returned page. Source-matched AdminOperations 0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45 also paused()=false at the same block; implementation 0x1dab2be0658f83718597876c7ace5437b5086d70. Its displayed logs include mint authorization/whitelist changes, not a confirmed exploit. paused()=false on exact token at ethereum block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z; observed 2026-10-11T07:15:30.227Z at https://api-ethereum-mainnet-erigon.n.dwellir.com. EIP-1967 implementation is 0x78c6853fa93c0b52ffe099b392edfa2ea4e5a47d, corresponding to retrieved verified ABI."
+      }
+    },
+    {
+      "_order": 959,
+      "id": "surface:ae6ced99f2df07cc511cedf9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x52828daa48c1a9a06f37500882b42daf0be04c3b/logs",
+        "finding": "Exact deployment API first page returned 50 displayed logs; labels: Approval, Initialized, Transfer, Unpaused, UpdateForwarderContract, Upgraded. Pagination present. No lifetime event census or explorer synchronization guarantee inferred. Two historical Unpaused events displayed on 2025-10-14; current pinned pause is false. No mint/supply-integrity incident was identified in the searched primary and tracker surfaces; these resolved pauses are not asserted to be security incidents. Source-matched AdminOperations 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd also paused()=false at the same block; implementation 0x639e6756f129b3bb67961488e10dad3a3380af83. Its displayed logs include mint authorization/whitelist changes, not a confirmed exploit. paused()=false on exact token at polygon block 95327629, hash 0x91564fa9106b409ca8de0f0612d01fb92bcf887bcbb35f99a7901c20bdcb007c, timestamp 2026-10-11T05:31:35.000Z; observed 2026-10-11T07:15:31.102Z at https://polygon-mainnet.g.alchemy.com/v2/. EIP-1967 implementation is 0x47189a325fb47fe2ab7d70b9691eaea73640d4f6, corresponding to retrieved verified ABI."
+      }
+    },
+    {
+      "_order": 1696,
+      "id": "surface:3b98ca3e008f1560be50364d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://blockscout.lisk.com/api/v2/addresses/0xc7ab2c35ea37236e644c24a4e4a1911c082887c0/logs",
+        "finding": "Exact token50-row paginated Transfer/Approval page and exact AdminOperations49-row displayed page reviewed; no displayed pause/seizure/holder-blacklist events. Ordinary BlackListedMinter is verified removeCanMint cleanup, not holder blacklist. Token proxy paused()=false, active Cngn3 implementation 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd and slot207 AdminOperations 0xd7dc1fb7e1d7fad9a61c12f77647b4e26e852d8d; observed 2026-10-11T12:34:34.123Z. AdminOperations proxy paused()=false, active Admin2 implementation 0x86f1afdf772b85b2034fa06939391b60c4e55003; observed 2026-10-11T12:35:20.430Z. All at Lisk block 38489417, hash 0x82dd934a9b993660d116d76043861267e3aea3ffe284985cd50097ac62f856bc, timestamp 2026-10-11T08:33:45.000Z. Both pinned implementation eth_getCode results exactly equal their exact-chain explorer verified deployed_bytecode; observed 2026-10-11T12:46:44.489Z. These are present-state snapshots, not historical incident absence or individual-holder blacklist absence."
+      }
+    },
+    {
+      "_order": 2289,
+      "id": "surface:c5f8f21b950075780dd9b42b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.cngn.co/changelog.md",
+        "finding": "cNGN documentation changelog (through 2026-11-02) and contract-addresses docs (docs.cngn.co/guides/contract-addresses) fetched on 2026-11-24. Zero Bantu AMTP or multichain bridge compromises, unbacked mints, or active pauses disclosed; public docs are not a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2290,
+      "id": "surface:5f2b06452fe3083c9fc396db",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,375-row DefiLlama hacks feed searched for cNGN, WrappedCBDC, Naira, and Bantu. Zero cNGN/Bantu incidents (Patricia 2023 is an unrelated exchange)."
+      }
+    },
+    {
+      "_order": 2291,
+      "id": "surface:1666c27f6ad36227de060a5f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for cNGN, WrappedCBDC, and Bantu. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2292,
+      "id": "surface:f9942c8b981ce468b299ff92",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0xa8aea66b361a8d53e8865c62d142167af28af058#events",
+        "finding": "bsc cNGN 0xa8aea66b361a8d53e8865c62d142167af28af058 creation pinned at block 44915779 (2024-12-16T05:52:04.000Z, hash 0xf5c2cfec68d9b3d02ad71843389bcf4f6da7563c5ddbf8dfc94b0b97838a3aef). At pinned block 135378058 (2026-11-24T01:51:46.000Z, hash 0xdceb7acd76cb86143aa3a6d90924340e968939ff4f6dc6120d440b1b384867c6): paused()=false, owner()=0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b, totalSupply=1,463,847,306.701712 cNGN. Bounded 50,000-block eth_getLogs over [135328059, 135378058] returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked logs (bounded recent scan, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2293,
+      "id": "surface:9f4a4ef53b1ae1e783cf8083",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://basescan.org/address/0x46c85152bfe9f96829aa94755d9f915f9b10ef5f#events",
+        "finding": "base cNGN 0x46c85152bfe9f96829aa94755d9f915f9b10ef5f creation pinned at block 27233592 (2025-03-06T10:22:11.000Z, hash 0x6767b068e5a4ed035d19364fa4940aa721d5e0f68fe6ecff813f69091bb923a9). At pinned block 61467898 (2026-11-24T01:32:35.000Z, hash 0x6cfb4fd77c70aa799ad186fa4476ea621d16e79793bdc4ac03a432cc08c38085): paused()=false, owner()=0xc3ebca72b6e3c06833ba81c824de685eb2eff21e, totalSupply=2,449,710,047.100777 cNGN. Bounded 50,000-block eth_getLogs over [61417899, 61467898] returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked logs (bounded recent scan, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2295,
+      "id": "surface:0af475abf3cc81dd8e3293d0",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/3jiqwBQVRC5zRwHyqvnkQurebJ5RNxg3F5fXMwaxgkv8",
+        "finding": "Solana cNGN issuance program 9GrUiE6Y... created at slot 404630249 (2026-03-06T16:13:08.000Z, 63 lifetime signatures) and Token-2022 mint 3jiqwBQV... created at slot 404630787 (2026-03-06T16:16:44.000Z, 3,433 lifetime signatures). At finalized slot 473166769 (2026-11-24T01:51:41.000Z): supply=111,249,983.880312 cNGN, mintAuthority=GWM5GkUtdL2vNYbJLKG8wgydQUWtWn24KSsDBB2CdfAM, freezeAuthority=5FtrPVACw11cGGEMGGiUbXRiaVS7SEd9Q9wpBAajWmfL, 50 recent finalized signatures show normal activity with no compromise or suspension (bounded sample, not full instruction census)."
+      }
+    },
+    {
+      "_order": 2369,
+      "id": "surface:7b8ee17e9d48bf2e58c80388",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.cngn.co/changelog.md",
+        "finding": "cNGN official documentation changelog (5,938 bytes, entries through 2026-11-02) fetched on 2026-12-06T22:22:45Z. Zero Bantu AMTP or Asset Chain bridge compromises, unbacked mints, or active pauses disclosed; public docs are not a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2370,
+      "id": "surface:29868d635683c22594346ff9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1,395-row DefiLlama hacks feed searched on 2026-12-06T22:22:45Z for cNGN, WrappedCBDC, Naira, Bantu, and Asset Chain. Zero cNGN, Bantu, or Asset Chain bridge incidents (Patricia 2023 is an unrelated third-party exchange)."
+      }
+    },
+    {
+      "_order": 2371,
+      "id": "surface:cbb1525b9ad2e281d7bff903",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (306,364 bytes) searched on 2026-12-06T22:22:45Z for cNGN, WrappedCBDC, Bantu, Asset Chain, and Compliant Naira. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2372,
+      "id": "surface:55c3fffc744168e8a6c8f3d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://scan.assetchain.org/token/0x7923C0f6FA3d1BA6EAFCAedAaD93e737Fd22FC4F",
+        "finding": "Asset Chain cNGN 0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f creation pinned at block 29826 (2025-01-13T12:52:29.000Z, hash 0x000005820000009fb0ab76855d403805c49aa5b97f2cf4998a453c5e7a2c8ce0, tx 0x78abf4969c1da1e85119c41881b06bdaa1e60c0050f7e72dfb50356f7d1806f1). At pinned block 2170469 (2026-12-06T22:06:29.000Z, hash 0x000015a100000dcc5ea3d9891346eee68a5934687af18ed1facc0150e3ca5890): paused()=false, totalSupply=99,834,217.03 cNGN, owner()=Safe v1.4.1 0xe0c474bc3442024bb161ce819d19f2254a14661d (2-of-2, enabledModules=[], guard=0x0), ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 owned by EOA 0xdd3446ce5aa397fd957460ba03e4538caeeff22e (last ProxyAdmin upgrade 2026-03-09 at block 1144955). Bounded 50,000-block eth_getLogs over [2120470, 2170469] across token, AdminOperations 0xc930784d..., and ProxyAdmin returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked logs (bounded recent scan, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2384,
+      "id": "surface:18299134491bbde6a26e87ab",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab / 0xd39d3b09b279c5b402482ccbea1e06bebbc623d5; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-ethereum-owner-safe, cngn-ethereum-proxy-admin]."
+      }
+    },
+    {
+      "_order": 2385,
+      "id": "surface:1d54be7afddba9537cd16050",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0x17cdb2a0... impl=0x78c6853f..., ProxyAdmin 0xd39d3b09... owner=EOA 0xdd3446ce..., owner Safe 0x57da45ee... (2-of-2, zero modules, zero guard), live supply 23,540,244.33 cNGN."
+      }
+    },
+    {
+      "_order": 2386,
+      "id": "surface:eced96168e5513cc3a6d90ca",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Ethereum token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "_order": 2387,
+      "id": "surface:fa0a7baf038e00d89e608aae",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0xa8aea66b361a8d53e8865c62d142167af28af058 / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-bsc-owner-safe, cngn-bsc-proxy-admin]."
+      }
+    },
+    {
+      "_order": 2388,
+      "id": "surface:d207a52893efcb380a9a9ffd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0xa8aea66b... impl=0x69f7d646..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0x555ad4b8... (2-of-2, zero modules, zero guard), live supply 1,692,636,375.17 cNGN."
+      }
+    },
+    {
+      "_order": 2389,
+      "id": "surface:02134c1fc47b7c7f2fa8e64d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the BSC token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "_order": 2390,
+      "id": "surface:ac72bf73cd3eefaafe6b0ffc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0x52828daa48c1a9a06f37500882b42daf0be04c3b / 0xd461a6d3cbca4372eb3f82e66a4587cfee700852; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-polygon-owner-safe, cngn-polygon-proxy-admin]."
+      }
+    },
+    {
+      "_order": 2391,
+      "id": "surface:f8a9035a66843e791f2d0780",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "finding": "cNGN proxy 0x52828daa... impl=0x47189a32..., ProxyAdmin 0xd461a6d3... owner=EOA 0xdd3446ce..., owner Safe 0xce6720dd... (2-of-2, zero modules, zero guard), live supply 21,015.95 cNGN."
+      }
+    },
+    {
+      "_order": 2392,
+      "id": "surface:ab05c65259e328b47e44077d",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Polygon token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    },
+    {
+      "_order": 2393,
+      "id": "surface:c87619276fd4cfc1811c9c6e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried full 1,395-row DefiLlama hacks registry at 2026-12-06T23:13:00Z for cNGN / Bantu / 0xf6829d7393dae24509eb1e52ee8e572e2e271a4f / 0x0e1027c17a7256ac316515355c95b94d7a82e334; zero bridge-control, minter, or upgrade compromise records matched across [cngn-amtp-validation-domain, cngn-celo-owner-safe, cngn-celo-proxy-admin]."
+      }
+    },
+    {
+      "_order": 2394,
+      "id": "surface:57e954bef2e5caa66258a744",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://forno.celo.org",
+        "finding": "cNGN proxy 0xf6829d73... impl=0xee2455e4..., ProxyAdmin 0x0e1027c1... owner=EOA 0xdd3446ce..., owner Safe 0xe8c11f61..., live supply 243,940,607.04 cNGN."
+      }
+    },
+    {
+      "_order": 2395,
+      "id": "surface:9ccdc8534f22cb6bdfe8ed6b",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "finding": "Official cNGN contract registry continues to publish the Celo token and governance architecture with no disclosed bridge or ProxyAdmin upgrade compromise."
+      }
+    }
+  ]
+}

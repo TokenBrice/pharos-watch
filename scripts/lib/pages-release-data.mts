@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
+const DETAIL_SNAPSHOT_DIR = "data/generated/stablecoin-detail-snapshots";
 
 export const PAGES_RELEASE_DATA_PATHS = [
   "data/digests.json",
@@ -8,7 +10,7 @@ export const PAGES_RELEASE_DATA_PATHS = [
   "public/datasets",
   "public/_redirects",
   "src/lib/datasets/public-dataset-current.ts",
-  "src/generated/stablecoin-detail-snapshots",
+  DETAIL_SNAPSHOT_DIR,
 ] as const;
 
 /** Server-only outputs rebuilt from candidate code after public input replay. */
@@ -51,7 +53,7 @@ export function isPagesReleaseDataMember(member: string): boolean {
   return /^data\/depeg-events\/(?:index|\d{4})\.json$/.test(path)
     || path === "data/depeg-events/metadata"
     || path === "data/depeg-events/metadata/capture.json"
-    || /^src\/generated\/stablecoin-detail-snapshots\/[a-z0-9-]+\.json$/.test(path);
+    || (path.startsWith(`${DETAIL_SNAPSHOT_DIR}/`) && /^[a-z0-9-]+\.json$/.test(path.slice(DETAIL_SNAPSHOT_DIR.length + 1)));
 }
 
 export function mergeDatasetAliases(candidate: string, snapshot: string): string {
@@ -67,7 +69,7 @@ export function mergeDatasetAliases(candidate: string, snapshot: string): string
 }
 
 export function replayPagesDetailSnapshots(repoRoot: string, staging: string): void {
-  const path = "src/generated/stablecoin-detail-snapshots";
+  const path = DETAIL_SNAPSHOT_DIR;
   // Bootstrap enumerates the candidate catalog first. New coins keep explicit
   // empty envelopes; removed coins must not re-enter from the old release.
   for (const file of readdirSync(join(repoRoot, path))) {
@@ -76,25 +78,43 @@ export function replayPagesDetailSnapshots(repoRoot: string, staging: string): v
   }
 }
 
-export function validatePagesReleaseDataArchive(archivePath: string): void {
+// The first PR after a move still replays the last published main archive.
+// Accept exactly one layout on read. New archives always use the current path.
+const PREVIOUS_DETAIL_DIR = `src/generated/${basename(DETAIL_SNAPSHOT_DIR)}`;
+
+export function validatePagesReleaseDataArchive(archivePath: string): string {
   const members = execFileSync("tar", ["--zstd", "-tf", archivePath], { encoding: "utf8" }).trim().split("\n");
-  if (members.some((member) => !isPagesReleaseDataMember(member))) throw new Error("pages-artifact-data-invalid: unexpected archive path");
+  const legacy = members.some((member) => member.replace(/\/$/, "") === PREVIOUS_DETAIL_DIR);
+  const currentMembers = legacy ? members.map((member) => {
+    if (member === DETAIL_SNAPSHOT_DIR || member.startsWith(`${DETAIL_SNAPSHOT_DIR}/`)) {
+      throw new Error("pages-artifact-data-invalid: mixed detail snapshot directories");
+    }
+    return member === PREVIOUS_DETAIL_DIR || member.startsWith(`${PREVIOUS_DETAIL_DIR}/`)
+      ? DETAIL_SNAPSHOT_DIR + member.slice(PREVIOUS_DETAIL_DIR.length)
+      : member;
+  }) : members;
+  if (currentMembers.some((member) => !isPagesReleaseDataMember(member))) throw new Error("pages-artifact-data-invalid: unexpected archive path");
   const types = execFileSync("tar", ["--zstd", "-tvf", archivePath], { encoding: "utf8" }).trim().split("\n");
   if (types.some((entry) => !["-", "d"].includes(entry[0]))) throw new Error("pages-artifact-data-invalid: archive links are forbidden");
   for (const path of PAGES_RELEASE_DATA_PATHS) {
-    if (!members.some((member) => member.replace(/\/$/, "") === path)) throw new Error(`pages-artifact-data-invalid: missing ${path}`);
+    if (!currentMembers.some((member) => member.replace(/\/$/, "") === path)) throw new Error(`pages-artifact-data-invalid: missing ${path}`);
   }
+  return legacy ? PREVIOUS_DETAIL_DIR : DETAIL_SNAPSHOT_DIR;
 }
 
 export function overlayPagesReleaseData(repoRoot: string, archivePath: string, staging: string, replayDetails = true): void {
-  validatePagesReleaseDataArchive(archivePath);
+  const detailDir = validatePagesReleaseDataArchive(archivePath);
   mkdirSync(staging, { recursive: true });
   execFileSync("tar", ["--zstd", "-xf", archivePath, "--no-same-owner", "-C", staging]);
+  if (detailDir !== DETAIL_SNAPSHOT_DIR) {
+    mkdirSync(dirname(join(staging, DETAIL_SNAPSHOT_DIR)), { recursive: true });
+    renameSync(join(staging, detailDir), join(staging, DETAIL_SNAPSHOT_DIR));
+  }
   for (const path of PAGES_RELEASE_DATA_PATHS) {
     if (!existsSync(join(staging, path))) throw new Error(`pages-artifact-data-invalid: missing ${path}`);
     if (path === "public/_redirects") {
       writeFileSync(join(repoRoot, path), mergeDatasetAliases(readFileSync(join(repoRoot, path), "utf8"), readFileSync(join(staging, path), "utf8")));
-    } else if (path === "src/generated/stablecoin-detail-snapshots") {
+    } else if (path === DETAIL_SNAPSHOT_DIR) {
       if (replayDetails) replayPagesDetailSnapshots(repoRoot, staging);
     } else {
       cpSync(join(staging, path), join(repoRoot, path), { recursive: true });

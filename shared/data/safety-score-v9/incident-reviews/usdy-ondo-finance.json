@@ -1,0 +1,1075 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 149,
+      "reviewId": "i42alusdb-usdy-ondo-finance-41c0db49ce7c4d4274e0-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x96f6ef951840721adbf46ac996b59e0235cb985c",
+        "controlId": "usdy-ethereum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-10-11T05:59:05Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I42AlUSDb)",
+      "windowStartSec": 1689101183,
+      "windowEndSec": 1791698345,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fc9aaf910f8f380560acbbcb",
+        "surface:7d82bcf6f96a21de3041cd10",
+        "surface:8f0fab132e62198a747ad701",
+        "surface:baf66b6b3c77f7854cb0e03f",
+        "surface:23a6aee21cfb1f947f09ee67",
+        "surface:e639dab9137c4424cefdd6fc"
+      ],
+      "sourcesRefs": [
+        "source:bef180357e796e9d6768437c",
+        "source:44494c99cf7e93df0c4bc233",
+        "source:4ae6fd989045c784a2ba2519",
+        "source:cf24745a6e5b49405df01225",
+        "source:a22a1ab66b039bf30577e9a5",
+        "source:a965885f80f1bffe66cdd313",
+        "source:f3c209989607fa88298849a1",
+        "source:71f92f69dd03eb28b7e4b516",
+        "source:65abd49f7eeb079f9a755488"
+      ]
+    },
+    {
+      "_order": 406,
+      "reviewId": "j39msusd-usdy-ondo-finance-51b7c30ed72f1e13fa7f-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d",
+        "controlId": "usdy-ethereum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-10-11T07:30:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J39MsUSD)",
+      "windowStartSec": 1723057357,
+      "windowEndSec": 1791703826,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:80169b108685cb2559a101b1",
+        "surface:304125da79e53e93ecf96013",
+        "surface:f43a146cd8d526e30bf70ffc",
+        "surface:064fb9e55f63b74f69d40187",
+        "surface:1c00b29f77283165b9c6f902",
+        "surface:67e17a30b0353bb838569630",
+        "surface:e286a9e33edef15f4eb96788"
+      ],
+      "sourcesRefs": [
+        "source:5a0063768f9fd1516e7fa6fc",
+        "source:69ca4cbee252968e56448867",
+        "source:8f5decd9afc903241c08b2bb",
+        "source:725af9588e27446735e1df69",
+        "source:2957742bcd54e7b68ba1cae4",
+        "source:f2f4b0c35a950a13d6e3d34d",
+        "source:7882c76368511b377bff2a23",
+        "source:3b8d6b21cd8657b805fe17a3",
+        "source:0da62307eb2ffc4405c6261d",
+        "source:ee4911b9eea16931cf076b3a"
+      ]
+    },
+    {
+      "_order": 407,
+      "reviewId": "j39msusd-usdy-ondo-finance-257932ba96b963acdcb6-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x54cd901491aef397084453f4372b93c33260e2a6",
+        "controlId": "usdy-ethereum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-10-11T07:30:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J39MsUSD)",
+      "windowStartSec": 1767023825,
+      "windowEndSec": 1791703826,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a15473c4e56e0d26e050bbe5",
+        "surface:304125da79e53e93ecf96013",
+        "surface:f43a146cd8d526e30bf70ffc",
+        "surface:e765d0a63d9dd778194c2efa",
+        "surface:1c00b29f77283165b9c6f902",
+        "surface:451268bd329199e39e3d51d8",
+        "surface:27a2ea0d54d07f59958a345c"
+      ],
+      "sourcesRefs": [
+        "source:69ca4cbee252968e56448867",
+        "source:7882c76368511b377bff2a23",
+        "source:329a3033f02386cbdfb8c20d",
+        "source:3b8d6b21cd8657b805fe17a3",
+        "source:0da62307eb2ffc4405c6261d",
+        "source:ee4911b9eea16931cf076b3a",
+        "source:25730e50ef24db4d3f54f61e",
+        "source:ed1908f7635dd042563e23da",
+        "source:a6ab91178c54c74944e72c92"
+      ]
+    },
+    {
+      "_order": 408,
+      "reviewId": "j39msusd-usdy-ondo-finance-8d01a9198ffdc5e17d2f-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantle:0x5be26527e817998a7206475496fde1e68957c5a6",
+        "controlId": "usdy-ethereum-layerzero-oft-adapter-owner"
+      },
+      "reviewedAt": "2026-10-11T07:30:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J39MsUSD)",
+      "windowStartSec": 1698169754,
+      "windowEndSec": 1791703826,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a49bb2853f1d2d017ab81006",
+        "surface:304125da79e53e93ecf96013",
+        "surface:f43a146cd8d526e30bf70ffc",
+        "surface:dc723edcb64367a45aa4a482",
+        "surface:1c00b29f77283165b9c6f902",
+        "surface:247dd1b58d3312c21fb4ddd5",
+        "surface:402cb113f68554a4b9c8e3eb"
+      ],
+      "sourcesRefs": [
+        "source:ed8236d32524481e270b12c7",
+        "source:69ca4cbee252968e56448867",
+        "source:7882c76368511b377bff2a23",
+        "source:3b8d6b21cd8657b805fe17a3",
+        "source:de22bb5c2042d3d552734e31",
+        "source:71cce46415d74eb4fb3027ef",
+        "source:e3602d6505b93e2a244c20c3",
+        "source:0da62307eb2ffc4405c6261d",
+        "source:ee4911b9eea16931cf076b3a"
+      ]
+    },
+    {
+      "_order": 612,
+      "reviewId": "h35zeusd-usdy-ondo-finance-083d3dbb17c4bba23702-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "osmosis:ibc/23104D411A6EB6031FA92FB75F227422B84989969E91DCAD56A535DD7FF0A373",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:44:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H35ZeUSD)",
+      "windowStartSec": 1691054520,
+      "windowEndSec": 1791715467,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:550c35e56cdfd713e31c2d08",
+        "surface:08a8bd17cd619932258cc965",
+        "surface:b6e12b3eefdfefbda8801dd5",
+        "surface:5d32e3d26320f23063189d95"
+      ],
+      "sourcesRefs": [
+        "source:e9a92ad9f1306b771d202852",
+        "source:7fbc03a31d227c333b8cf0b4",
+        "source:9ecf90ff4c8ba91fb4a092b4",
+        "source:ab11fac7c49a23887dafac1b",
+        "source:52993884b2242867c2833c49",
+        "source:60ee2858fa75fea04074bc0a",
+        "source:008bc406ffd35227a1d5a592",
+        "source:3af1a70a890d1e82b8d75390",
+        "source:0af9a7693e30271a992d76c3",
+        "source:03a09ea843c183f14bcbe776",
+        "source:c6877e463550c78ffa967b8e",
+        "source:c14ed255b3d4404975e35622",
+        "source:5b62f013ca0bd8f3fcd6005a"
+      ]
+    },
+    {
+      "_order": 613,
+      "reviewId": "h35zeusd-usdy-ondo-finance-0f2bb8c181665cd2967e-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "mantra:ibc/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:44:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H35ZeUSD)",
+      "windowStartSec": 1691054520,
+      "windowEndSec": 1791715467,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:550c35e56cdfd713e31c2d08",
+        "surface:08a8bd17cd619932258cc965",
+        "surface:5df0564ff15ce655acfbefee",
+        "surface:0aecdda5ad55186014852c59"
+      ],
+      "sourcesRefs": [
+        "source:e9a92ad9f1306b771d202852",
+        "source:270d097019e32b77ff142571",
+        "source:935600e6d00c8619e7bba0f1",
+        "source:78e0ef1c8dacfcc163d7b526",
+        "source:8d10f11816f93175db1527dc",
+        "source:4937a5a13c4076dc28dc4ae7",
+        "source:f2ed893f603b35b0c64436dd",
+        "source:7fbc03a31d227c333b8cf0b4",
+        "source:9ecf90ff4c8ba91fb4a092b4",
+        "source:7fb773739e7b4c5c13ff6ec9",
+        "source:c6877e463550c78ffa967b8e",
+        "source:c14ed255b3d4404975e35622",
+        "source:5b62f013ca0bd8f3fcd6005a",
+        "source:c2faff41eb2dbe74e06a0a02"
+      ]
+    },
+    {
+      "_order": 614,
+      "reviewId": "h35zeusd-usdy-ondo-finance-844336bd64220f3349a2-20261011",
+      "assetId": "usdy-ondo-finance",
+      "scope": {
+        "kind": "control",
+        "routeId": "injective:ibc/93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:44:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H35ZeUSD)",
+      "windowStartSec": 1691054520,
+      "windowEndSec": 1791715467,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:550c35e56cdfd713e31c2d08",
+        "surface:08a8bd17cd619932258cc965",
+        "surface:b6e12b3eefdfefbda8801dd5",
+        "surface:b1076e4a06f37e6391bdd6bb"
+      ],
+      "sourcesRefs": [
+        "source:e9a92ad9f1306b771d202852",
+        "source:7fbc03a31d227c333b8cf0b4",
+        "source:9ecf90ff4c8ba91fb4a092b4",
+        "source:c6877e463550c78ffa967b8e",
+        "source:c14ed255b3d4404975e35622",
+        "source:5b62f013ca0bd8f3fcd6005a",
+        "source:6a4076831a97a0873c70ca4e",
+        "source:25a75b25f345245b36da5fb7",
+        "source:646cdf3f5de90d21155740e1",
+        "source:fab06a44b176eccb57061726",
+        "source:ebf6c9cc6110f2b5ad8be0d4",
+        "source:773897fdb804c3a6c4a3931f",
+        "source:72b3ebbe7c36c69da225e643"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 593,
+      "id": "source:bef180357e796e9d6768437c",
+      "value": {
+        "label": "Pinned emergency state, keyless endpoint",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:32:57.417Z",
+        "location": "eth_call, requested block 26166530; block hash 0x0bf4466b94a8f19e71e10853f5f23c178e0260935470fdf3e8c2bdf336ca3dab",
+        "excerpt": "Exact Ethereum token explorer logs displayed 50 recent Transfer/Approval records with further pagination; adapter 0xa6275720b3fb1efe3e6ef2b5bf2293148852307d explorer logs displayed current cross-chain activity. These are bounded displayed pages, not an inception-to-current log census. paused()=false on both token and exact OndoMintBurnAdapter at block 26166530, timestamp 2026-10-11T03:30:35Z; artifact I42AlUSDb-usdy-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 594,
+      "id": "source:4ae6fd989045c784a2ba2519",
+      "value": {
+        "label": "Issuer announcements / bridge disclosure",
+        "url": "https://docs.ondo.finance/tools/ondo-bridge",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Issuer documents USDY LayerZero paths and Canary, LayerZero Labs, Ondo DVNs. No exact Ethereum bridge incident found; configured emergency facilities are standing capabilities, not themselves evidence of an incident."
+      }
+    },
+    {
+      "_order": 595,
+      "id": "source:cf24745a6e5b49405df01225",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x96f6ef951840721adbf46ac996b59e0235cb985c/logs",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Exact Ethereum token explorer logs displayed 50 recent Transfer/Approval records with further pagination; adapter 0xa6275720b3fb1efe3e6ef2b5bf2293148852307d explorer logs displayed current cross-chain activity. These are bounded displayed pages, not an inception-to-current log census. paused()=false on both token and exact OndoMintBurnAdapter at block 26166530, timestamp 2026-10-11T03:30:35Z; artifact I42AlUSDb-usdy-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 596,
+      "id": "source:a22a1ab66b039bf30577e9a5",
+      "value": {
+        "label": "Exact Ondo adapter verified source",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa6275720b3fb1efe3e6ef2b5bf2293148852307d",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "OndoMintBurnAdapter token constructor binds exact USDY token 0x96f6ef951840721adbf46ac996b59e0235cb985c; adapter exposes pausing."
+      }
+    },
+    {
+      "_order": 597,
+      "id": "source:a965885f80f1bffe66cdd313",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xad49610a1f99fac0b77b42ec9e3e21f986fc765349481278d52fcb96c12e3fb7",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Deployment creation timestamp 2023-07-11T18:46:23Z; identity bound to 0x96f6ef951840721adbf46ac996b59e0235cb985c."
+      }
+    },
+    {
+      "_order": 598,
+      "id": "source:71f92f69dd03eb28b7e4b516",
+      "value": {
+        "label": "Issuer incident/status review",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Issuer April 23, 2026 report states USDY/Ondo Stocks bridges did not pause for Kelp and remained unaffected. Drift theft prompted targeted USDY pause/freezing of stolen tokens; it is not reported as USDY bridge mint/supply-integrity compromise. Current exact Ethereum token and adapter pause reads both false; no currently active suspension of this exact control found. Historical precautionary pause and recipient freezes are disclosed, not erased."
+      }
+    },
+    {
+      "_order": 599,
+      "id": "source:65abd49f7eeb079f9a755488",
+      "value": {
+        "label": "Rekt exact adverse-context disposition",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt",
+        "excerpt": "Rekt Drift Protocol report identifies USDY tokens stolen from Drift vaults on Solana by Drift admin compromise; it does not establish compromise/unbacked mint/theft of this Ethereum USDY bridge control. Primary Ondo incident disposition and current exact reads constrain scope."
+      }
+    },
+    {
+      "_order": 2078,
+      "id": "source:5a0063768f9fd1516e7fa6fc",
+      "value": {
+        "label": "Pinned exact token and adapter emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:16:23.611Z",
+        "location": "eth_call batch; agents/curation-campaign/research/J39MsUSD-usdy-arbitrum-emergency.json",
+        "excerpt": "Exact arbitrum token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 513729880, header 2026-10-11T05:34:15.000Z, hash 0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2; selector 0x5c975abb. Keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com; actual RPC observedAt 2026-10-11T07:16:23.611Z."
+      }
+    },
+    {
+      "_order": 2079,
+      "id": "source:69ca4cbee252968e56448867",
+      "value": {
+        "label": "DefiLlama complete hacks dataset",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt; inherited I42AlUSDb source observation preserved, not re-dated",
+        "excerpt": "1299 full records searched; exact search terms and match counts retained in lane research artifact."
+      }
+    },
+    {
+      "_order": 2080,
+      "id": "source:8f5decd9afc903241c08b2bb",
+      "value": {
+        "label": "Exact adapter bounded explorer activity and verified source",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x0be393dc46248e4285dc5caca3084bc7e9bfbb41/logs",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token JSON logs page returned 50 recent Transfer/Approval records with pagination; latest visible transfer block 513691376 / 2026-10-11T02:23:39Z. Exact adapter page returned 50 OFTSent/OFTReceived and related records, including OFTReceived at 513517323 / 2026-10-10T12:50:29Z. These bounded pages are not an inception-to-current census. Verified OndoMintBurnAdapter exposes paused()."
+      }
+    },
+    {
+      "_order": 2081,
+      "id": "source:725af9588e27446735e1df69",
+      "value": {
+        "label": "Exact deployment bounded explorer activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d/logs",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token JSON logs page returned 50 recent Transfer/Approval records with pagination; latest visible transfer block 513691376 / 2026-10-11T02:23:39Z. Exact adapter page returned 50 OFTSent/OFTReceived and related records, including OFTReceived at 513517323 / 2026-10-10T12:50:29Z. These bounded pages are not an inception-to-current census."
+      }
+    },
+    {
+      "_order": 2082,
+      "id": "source:2957742bcd54e7b68ba1cae4",
+      "value": {
+        "label": "Exact adapter verified ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x0be393dc46248e4285dc5caca3084bc7e9bfbb41",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved explorer verified contract source/ABI response consulted at this UTC time",
+        "excerpt": "Verified OndoMintBurnAdapter exposes paused() and constructor binds exact USDY token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d."
+      }
+    },
+    {
+      "_order": 2083,
+      "id": "source:f2f4b0c35a950a13d6e3d34d",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x028b1b24a7e5ee1d09e3a11ebaab1f9a979d7b50fa3fff3eee12bcceaa2a9ac4",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved primary explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Successful exact token creation block 240467591, timestamp 2024-08-07T19:02:37Z, token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d."
+      }
+    },
+    {
+      "_order": 2084,
+      "id": "source:7882c76368511b377bff2a23",
+      "value": {
+        "label": "Issuer announcements / bridge disclosure",
+        "url": "https://docs.ondo.finance/tools/ondo-bridge",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt; inherited I42AlUSDb source observation preserved, not re-dated",
+        "excerpt": "Issuer lists USDY LayerZero paths including Arbitrum, Mantle and Sei, three independent DVNs, emergency pause and rate-limit facilities. Standing architecture is not proof of incident absence."
+      }
+    },
+    {
+      "_order": 2085,
+      "id": "source:3b8d6b21cd8657b805fe17a3",
+      "value": {
+        "label": "LayerZero Labs KelpDAO Incident Report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt; inherited I42AlUSDb source observation preserved, not re-dated",
+        "excerpt": "Affected OApp single-verifier configuration; No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 2086,
+      "id": "source:0da62307eb2ffc4405c6261d",
+      "value": {
+        "label": "Issuer incident/status review",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt; inherited I42AlUSDb source observation preserved, not re-dated",
+        "excerpt": "Issuer April 23, 2026 report: USDY/Ondo Stocks bridges did not pause for Kelp and remained unaffected; during Drift theft Ondo paused USDY where appropriate and froze stolen tokens. This is a precautionary holder-theft response, not a reported USDY bridge mint/supply-integrity compromise."
+      }
+    },
+    {
+      "_order": 2087,
+      "id": "source:ee4911b9eea16931cf076b3a",
+      "value": {
+        "label": "Rekt exact adverse-context disposition",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "observedAt": "2026-10-11T05:57:42Z",
+        "location": "Retrieved page, exact scope described in excerpt; inherited I42AlUSDb source observation preserved, not re-dated",
+        "excerpt": "Drift report identifies USDY tokens stolen from Drift vaults on Solana through Drift administrative compromise, not a disclosed compromise of these USDY Arbitrum/Mantle/Sei token or adapter controls."
+      }
+    },
+    {
+      "_order": 2088,
+      "id": "source:329a3033f02386cbdfb8c20d",
+      "value": {
+        "label": "Pinned exact token and adapter emergency state",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-10-11T07:17:18.963Z",
+        "location": "eth_call batch; agents/curation-campaign/research/J39MsUSD-usdy-sei-emergency.json",
+        "excerpt": "Exact sei token 0x54cd901491aef397084453f4372b93c33260e2a6 and OndoMintBurnAdapter 0x6f04b655d5209e85e47d3920a2ef407a66e83f6c both returned paused()=false at block 236942377, header 2026-10-11T07:11:29.000Z, hash 0xf8d3c6c9d97bf9594c384a0bb0a1bf4133424debb42606201cf9915469093aef; selector 0x5c975abb. Keyless endpoint https://evm-rpc.sei-apis.com; actual RPC observedAt 2026-10-11T07:17:18.963Z."
+      }
+    },
+    {
+      "_order": 2089,
+      "id": "source:25730e50ef24db4d3f54f61e",
+      "value": {
+        "label": "Exact deployment bounded explorer activity",
+        "url": "https://seiscan.io/address/0x54cd901491aef397084453f4372b93c33260e2a6",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token explorer displayed latest 25 of 7,263 transactions, including Approve/Transfer and approve at block 236942377. Exact verified adapter explorer displayed Send and internal LayerZero Endpoint V2 activity, including block 236881062. The token page was dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census."
+      }
+    },
+    {
+      "_order": 2090,
+      "id": "source:ed1908f7635dd042563e23da",
+      "value": {
+        "label": "Exact adapter bounded explorer activity and verified source",
+        "url": "https://seiscan.io/address/0x6f04b655d5209e85e47d3920a2ef407a66e83f6c",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token explorer displayed latest 25 of 7,263 transactions, including Approve/Transfer and approve at block 236942377. Exact verified adapter explorer displayed Send and internal LayerZero Endpoint V2 activity, including block 236881062. The token page was dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Verified OndoMintBurnAdapter exposes paused()."
+      }
+    },
+    {
+      "_order": 2091,
+      "id": "source:a6ab91178c54c74944e72c92",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://seiscan.io/tx/0x115577fae24cf1e65efec04b079b3792e5872479ea08f6a84e0462d5512189a7",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved primary explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Successful exact token creation block 186493129, timestamp 2025-12-29T15:57:05Z, token 0x54cd901491aef397084453f4372b93c33260e2a6."
+      }
+    },
+    {
+      "_order": 2092,
+      "id": "source:ed8236d32524481e270b12c7",
+      "value": {
+        "label": "Pinned exact token and adapter emergency state",
+        "url": "https://api-mantle-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:27:10.396Z",
+        "location": "eth_call batch; agents/curation-campaign/research/J39MsUSD-usdy-mantle-emergency-current.json",
+        "excerpt": "Exact mantle token 0x5be26527e817998a7206475496fde1e68957c5a6 and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 101786626, header 2026-10-11T07:26:04.000Z, hash 0xc9ede8f73ea313588a02625a1b9875876169a3e2166cfdc944b54a8655844892; selector 0x5c975abb. Keyless endpoint https://api-mantle-mainnet.n.dwellir.com; actual RPC observedAt 2026-10-11T07:27:10.396Z."
+      }
+    },
+    {
+      "_order": 2093,
+      "id": "source:de22bb5c2042d3d552734e31",
+      "value": {
+        "label": "Exact adapter bounded explorer activity and verified source",
+        "url": "https://mantlescan.xyz/address/0x0be393dc46248e4285dc5caca3084bc7e9bfbb41",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token explorer displayed latest 25 of 26,116 transactions, including Approve/Transfer, and block 101697317. Exact verified adapter displayed Send and internal LayerZero Endpoint V2 activity, including block 101752773. Token page dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Verified OndoMintBurnAdapter exposes paused()."
+      }
+    },
+    {
+      "_order": 2094,
+      "id": "source:71cce46415d74eb4fb3027ef",
+      "value": {
+        "label": "Exact deployment bounded explorer activity",
+        "url": "https://mantlescan.xyz/address/0x5be26527e817998a7206475496fde1e68957c5a6",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved exact explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Exact token explorer displayed latest 25 of 26,116 transactions, including Approve/Transfer, and block 101697317. Exact verified adapter displayed Send and internal LayerZero Endpoint V2 activity, including block 101752773. Token page dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census."
+      }
+    },
+    {
+      "_order": 2095,
+      "id": "source:e3602d6505b93e2a244c20c3",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://mantlescan.xyz/tx/0xb48070326302e1471f2f40999b5b792bc21c3440317045840d41a320e3eb6ed1",
+        "observedAt": "2026-10-11T07:30:26Z",
+        "location": "Preserved primary explorer response consulted at this UTC time; remote retrieval clock not separately recorded",
+        "excerpt": "Successful exact token creation block 17335134, timestamp 2023-10-24T17:49:14Z, token 0x5be26527e817998a7206475496fde1e68957c5a6."
+      }
+    },
+    {
+      "_order": 3442,
+      "id": "source:e9a92ad9f1306b771d202852",
+      "value": {
+        "label": "Complete DefiLlama hacks serialized-field search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:37:05.833Z",
+        "location": "All 1299 retrieved rows/all fields; H35ZeUSD-tracker-search.json",
+        "excerpt": "Ondo/USDY/Noble/Injective name matches zero; Osmosis two unrelated project incidents and MANTRA one chain incident retained for primary disposition. Name nonmatch is not absence proof."
+      }
+    },
+    {
+      "_order": 3443,
+      "id": "source:7fbc03a31d227c333b8cf0b4",
+      "value": {
+        "label": "Ondo live issuer status",
+        "url": "https://betterstack.ondo.finance/",
+        "observedAt": "2026-10-11T10:38:10Z",
+        "location": "Raw status headline; page update 2026-10-11T10:37:53Z",
+        "excerpt": "All services are online. Current status only; not historical incident absence."
+      }
+    },
+    {
+      "_order": 3444,
+      "id": "source:9ecf90ff4c8ba91fb4a092b4",
+      "value": {
+        "label": "Cosmos primary ICS20 precompile advisory",
+        "url": "https://github.com/cosmos/evm/security/advisories/GHSA-54gx-3cgr-7mfm",
+        "observedAt": "2026-10-11T10:44:27Z",
+        "location": "ASA-2026-002, March 2026; affected component and remediation sections",
+        "excerpt": "January exploit loss is attributed to Saga EVM; known affected chains mitigated or patched. No exact USDY voucher incident is identified; this is not a lifetime IBC safety certificate."
+      }
+    },
+    {
+      "_order": 3445,
+      "id": "source:ab11fac7c49a23887dafac1b",
+      "value": {
+        "label": "Pinned exact USDY voucher supply",
+        "url": "https://lcd.osmosis.zone/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2F23104D411A6EB6031FA92FB75F227422B84989969E91DCAD56A535DD7FF0A373",
+        "observedAt": "2026-10-11T10:41:27.491Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3446,
+      "id": "source:52993884b2242867c2833c49",
+      "value": {
+        "label": "Pinned chain block time",
+        "url": "https://lcd.osmosis.zone/cosmos/base/tendermint/v1beta1/blocks/72325447",
+        "observedAt": "2026-10-11T10:41:27.149Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit block header height 72325447, time 2026-10-11T10:29:58.320235065Z."
+      }
+    },
+    {
+      "_order": 3447,
+      "id": "source:60ee2858fa75fea04074bc0a",
+      "value": {
+        "label": "Bounded exact-channel or denom transaction search",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27ausdy%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "observedAt": "2026-10-11T10:44:07.330Z",
+        "location": "One returned indexed transaction; no creation-to-now census",
+        "excerpt": "Bounded exact channel/denom tx search returned code=0, height=72265276, tx=2D732FCEFAE6EFACCCC37B73EA6693E1B856CE004013B553C14C1EED84E197EF, time=2026-10-10T12:09:34Z. Exact ausdy packet and resulting voucher bank/transfer events identify this deployment. This is one indexed transaction, not first issuance or a lifetime census."
+      }
+    },
+    {
+      "_order": 3448,
+      "id": "source:008bc406ffd35227a1d5a592",
+      "value": {
+        "label": "Pinned exact USDY denomination trace",
+        "url": "https://lcd.osmosis.zone/ibc/apps/transfer/v1/denom_traces/23104D411A6EB6031FA92FB75F227422B84989969E91DCAD56A535DD7FF0A373",
+        "observedAt": "2026-10-11T10:41:27.421Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3449,
+      "id": "source:3af1a70a890d1e82b8d75390",
+      "value": {
+        "label": "Pinned exact IBC channel",
+        "url": "https://lcd.osmosis.zone/ibc/core/channel/v1/channels/channel-750/ports/transfer",
+        "observedAt": "2026-10-11T10:41:27.220Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3450,
+      "id": "source:0af9a7693e30271a992d76c3",
+      "value": {
+        "label": "Pinned exact IBC client status",
+        "url": "https://lcd.osmosis.zone/ibc/core/client/v1/client_status/07-tendermint-2704",
+        "observedAt": "2026-10-11T10:41:27.354Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3451,
+      "id": "source:03a09ea843c183f14bcbe776",
+      "value": {
+        "label": "Pinned exact IBC connection",
+        "url": "https://lcd.osmosis.zone/ibc/core/connection/v1/connections/connection-2241",
+        "observedAt": "2026-10-11T10:41:27.287Z",
+        "location": "LCD REST with x-cosmos-block-height: 72325447; canonical block 72325447 at 2026-10-11T10:29:58.320235065Z",
+        "excerpt": "Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3452,
+      "id": "source:c6877e463550c78ffa967b8e",
+      "value": {
+        "label": "Ondo issuer launch announcement",
+        "url": "https://ondo.finance/blog/introducing-ondo-usd-yield-usdy",
+        "observedAt": "2026-10-11T10:38:10Z",
+        "location": "Issuer article published 2023-08-03T09:22:00Z; launch paragraph",
+        "excerpt": "USDY is launching. Conservative token issuer-launch window fallback under Campaign E; not a voucher creation receipt."
+      }
+    },
+    {
+      "_order": 3453,
+      "id": "source:c14ed255b3d4404975e35622",
+      "value": {
+        "label": "Ondo issuer security response",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-11T10:38:10Z",
+        "location": "April 23, 2026 issuer article; Kelp and Drift response sections",
+        "excerpt": "USDY and Ondo Stocks bridges did not pause for Kelp. Drift prompted targeted USDY pause/freezing where appropriate. This is disclosed, not erased; the article does not identify a supply-integrity failure on these IBC vouchers."
+      }
+    },
+    {
+      "_order": 3454,
+      "id": "source:5b62f013ca0bd8f3fcd6005a",
+      "value": {
+        "label": "Rekt bounded incident index and scoped indexed search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:38:10Z",
+        "location": "Retrieved current index plus site-scoped issuer/asset/bridge search",
+        "excerpt": "No exact Ondo USDY IBC control incident identified. MANTRA Cosmos EVM underflow and Nomic forwarding leads retained; no full archive census asserted."
+      }
+    },
+    {
+      "_order": 3455,
+      "id": "source:270d097019e32b77ff142571",
+      "value": {
+        "label": "Pinned exact USDY voucher supply",
+        "url": "https://api.mantrachain.io/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2F6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A",
+        "observedAt": "2026-10-11T10:41:42.101Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3456,
+      "id": "source:935600e6d00c8619e7bba0f1",
+      "value": {
+        "label": "Pinned chain block time",
+        "url": "https://api.mantrachain.io/cosmos/base/tendermint/v1beta1/blocks/18752819",
+        "observedAt": "2026-10-11T10:41:27.795Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit block header height 18752819, time 2026-10-11T10:29:55.608937639Z."
+      }
+    },
+    {
+      "_order": 3457,
+      "id": "source:78e0ef1c8dacfcc163d7b526",
+      "value": {
+        "label": "Pinned exact USDY denomination trace",
+        "url": "https://api.mantrachain.io/ibc/apps/transfer/v1/denoms/6749D16BC09F419C090C330FC751FFF1C96143DB7A4D2FCAEC2F348A3E17618A",
+        "observedAt": "2026-10-11T10:41:41.954Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3458,
+      "id": "source:8d10f11816f93175db1527dc",
+      "value": {
+        "label": "Pinned exact IBC channel",
+        "url": "https://api.mantrachain.io/ibc/core/channel/v1/channels/channel-1/ports/transfer",
+        "observedAt": "2026-10-11T10:41:27.945Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3459,
+      "id": "source:4937a5a13c4076dc28dc4ae7",
+      "value": {
+        "label": "Pinned exact IBC client status",
+        "url": "https://api.mantrachain.io/ibc/core/client/v1/client_status/07-tendermint-1",
+        "observedAt": "2026-10-11T10:41:41.800Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3460,
+      "id": "source:f2ed893f603b35b0c64436dd",
+      "value": {
+        "label": "Pinned exact IBC connection",
+        "url": "https://api.mantrachain.io/ibc/core/connection/v1/connections/connection-1",
+        "observedAt": "2026-10-11T10:41:28.097Z",
+        "location": "LCD REST with x-cosmos-block-height: 18752819; canonical block 18752819 at 2026-10-11T10:29:55.608937639Z",
+        "excerpt": "Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3461,
+      "id": "source:7fb773739e7b4c5c13ff6ec9",
+      "value": {
+        "label": "Bounded exact-channel or denom transaction search",
+        "url": "https://mantra-api.polkachu.com/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27ausdy%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "observedAt": "2026-10-11T10:44:07.431Z",
+        "location": "One returned indexed transaction; no creation-to-now census",
+        "excerpt": "Bounded exact channel/denom tx search returned code=0, height=18603583, tx=504EAEA8B2F12303ED685765851EBAFD4AAA12D0609793D54B2F3337BB447E18, time=2026-10-05T17:38:21Z. Exact ausdy packet and resulting voucher bank/transfer events identify this deployment. This is one indexed transaction, not first issuance or a lifetime census."
+      }
+    },
+    {
+      "_order": 3462,
+      "id": "source:c2faff41eb2dbe74e06a0a02",
+      "value": {
+        "label": "MANTRA primary exact affected-scope and restart postmortem",
+        "url": "https://x.com/MANTRA_Chain/status/2093288372995543088",
+        "observedAt": "2026-10-11T10:44:27Z",
+        "location": "August 28, 2026 primary postmortem; affected balances and restart",
+        "excerpt": "Loss involved native MANTRA in the burn and legacy genesis multisig. No customer account, exchange-held customer balance, deposit address or application contract was debited. Chain resumed on patched v8.4.0 after the precautionary halt. No native MANTRA fund recovery is inferred; the statement excludes application-account debits, not all operational disruption."
+      }
+    },
+    {
+      "_order": 3463,
+      "id": "source:6a4076831a97a0873c70ca4e",
+      "value": {
+        "label": "Pinned exact USDY voucher supply",
+        "url": "https://sentry.lcd.injective.network/cosmos/bank/v1beta1/supply/by_denom?denom=ibc%2F93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9",
+        "observedAt": "2026-10-11T10:42:08.280Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3464,
+      "id": "source:25a75b25f345245b36da5fb7",
+      "value": {
+        "label": "Pinned chain block time",
+        "url": "https://sentry.lcd.injective.network/cosmos/base/tendermint/v1beta1/blocks/186816752",
+        "observedAt": "2026-10-11T10:42:08.071Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit block header height 186816752, time 2026-10-11T10:42:06.742242212Z."
+      }
+    },
+    {
+      "_order": 3465,
+      "id": "source:646cdf3f5de90d21155740e1",
+      "value": {
+        "label": "Bounded exact-channel or denom transaction search",
+        "url": "https://sentry.lcd.injective.network/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-148%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "observedAt": "2026-10-11T10:44:07.601Z",
+        "location": "One returned indexed transaction; no creation-to-now census",
+        "excerpt": "Bounded exact channel/denom tx search returned code=0, height=186814862, tx=62171FF727D9A94A754C6B7046A80C64C8E2C1B34F9393D516942800D8F60550, time=2026-10-11T10:23:13Z. Exact channel receive is uusdc, not USDY. Wave H5 permits an exact-channel transaction surface; this is bounded channel activity only, not observed USDY flow or a proof that an empty USDY index means no activity."
+      }
+    },
+    {
+      "_order": 3466,
+      "id": "source:fab06a44b176eccb57061726",
+      "value": {
+        "label": "Pinned exact USDY denomination trace",
+        "url": "https://sentry.lcd.injective.network/ibc/apps/transfer/v1/denom_traces/93EAE5F9D6C14BFAC8DD1AFDBE95501055A7B22C5D8FA8C986C31D6EFADCA8A9",
+        "observedAt": "2026-10-11T10:42:08.240Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3467,
+      "id": "source:ebf6c9cc6110f2b5ad8be0d4",
+      "value": {
+        "label": "Pinned exact IBC channel",
+        "url": "https://sentry.lcd.injective.network/ibc/core/channel/v1/channels/channel-148/ports/transfer",
+        "observedAt": "2026-10-11T10:42:08.116Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3468,
+      "id": "source:773897fdb804c3a6c4a3931f",
+      "value": {
+        "label": "Pinned exact IBC client status",
+        "url": "https://sentry.lcd.injective.network/ibc/core/client/v1/client_status/07-tendermint-212",
+        "observedAt": "2026-10-11T10:42:08.199Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 3469,
+      "id": "source:72b3ebbe7c36c69da225e643",
+      "value": {
+        "label": "Pinned exact IBC connection",
+        "url": "https://sentry.lcd.injective.network/ibc/core/connection/v1/connections/connection-195",
+        "observedAt": "2026-10-11T10:42:08.157Z",
+        "location": "LCD REST with x-cosmos-block-height: 186816752; canonical block 186816752 at 2026-10-11T10:42:06.742242212Z",
+        "excerpt": "Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 316,
+      "id": "surface:fc9aaf910f8f380560acbbcb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer April 23, 2026 report states USDY/Ondo Stocks bridges did not pause for Kelp and remained unaffected. Drift theft prompted targeted USDY pause/freezing of stolen tokens; it is not reported as USDY bridge mint/supply-integrity compromise. Current exact Ethereum token and adapter pause reads both false; no currently active suspension of this exact control found. Historical precautionary pause and recipient freezes are disclosed, not erased."
+      }
+    },
+    {
+      "_order": 317,
+      "id": "surface:7d82bcf6f96a21de3041cd10",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.ondo.finance/tools/ondo-bridge",
+        "finding": "Issuer documents USDY LayerZero paths and Canary, LayerZero Labs, Ondo DVNs. No exact Ethereum bridge incident found; configured emergency facilities are standing capabilities, not themselves evidence of an incident."
+      }
+    },
+    {
+      "_order": 318,
+      "id": "surface:baf66b6b3c77f7854cb0e03f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "finding": "Rekt Drift Protocol report identifies USDY tokens stolen from Drift vaults on Solana by Drift admin compromise; it does not establish compromise/unbacked mint/theft of this Ethereum USDY bridge control. Primary Ondo incident disposition and current exact reads constrain scope."
+      }
+    },
+    {
+      "_order": 319,
+      "id": "surface:e639dab9137c4424cefdd6fc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x96f6ef951840721adbf46ac996b59e0235cb985c/logs",
+        "finding": "Exact Ethereum token explorer logs displayed 50 recent Transfer/Approval records with further pagination; adapter 0xa6275720b3fb1efe3e6ef2b5bf2293148852307d explorer logs displayed current cross-chain activity. These are bounded displayed pages, not an inception-to-current log census. paused()=false on both token and exact OndoMintBurnAdapter at block 26166530, timestamp 2026-10-11T03:30:35Z; artifact I42AlUSDb-usdy-ethereum-paused.json."
+      }
+    },
+    {
+      "_order": 1035,
+      "id": "surface:80169b108685cb2559a101b1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer April23 report excludes USDY bridges from the Kelp incident and preserves actual Drift targeted precautionary USDY pause/freezing; no exact-control supply-integrity failure disclosed. Exact arbitrum token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 513729880, header 2026-10-11T05:34:15.000Z, hash 0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2; selector 0x5c975abb. Keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com; actual RPC observedAt 2026-10-11T07:16:23.611Z."
+      }
+    },
+    {
+      "_order": 1036,
+      "id": "surface:304125da79e53e93ecf96013",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.ondo.finance/tools/ondo-bridge",
+        "finding": "Issuer documents this exact chain among USDY bridge paths and emergency facilities; no known exact token/adapter compromise, unbacked mint, theft or stuck/lost supply located on the named issuer surfaces. No lifetime no-pause assertion."
+      }
+    },
+    {
+      "_order": 1037,
+      "id": "surface:f43a146cd8d526e30bf70ffc",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reused full 1299-row serialized-field search in research/I42AlUSDb-tracker-search.json, observed 2026-10-11T05:57:42Z; issuer, asset, LayerZero and all chain aliases searched. No Ondo/USDY name match is discovery only, not deployment absence."
+      }
+    },
+    {
+      "_order": 1038,
+      "id": "surface:064fb9e55f63b74f69d40187",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "finding": "Holder tokens stolen from Drift Solana vaults are not evidence of compromise of this exact arbitrum USDY token/adapter bridge control. Actual precautionary response remains disclosed; current exact exposed pause flags are false."
+      }
+    },
+    {
+      "_order": 1039,
+      "id": "surface:1c00b29f77283165b9c6f902",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Provider May20 report confines April18 incident to Kelp rsETH single-verifier OApp: No other OApps, channels or transactions were compromised. Event-specific exclusion, not lifetime LayerZero assurance."
+      }
+    },
+    {
+      "_order": 1040,
+      "id": "surface:67e17a30b0353bb838569630",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d/logs",
+        "finding": "Exact token JSON logs page returned 50 recent Transfer/Approval records with pagination; latest visible transfer block 513691376 / 2026-10-11T02:23:39Z. Exact adapter page returned 50 OFTSent/OFTReceived and related records, including OFTReceived at 513517323 / 2026-10-10T12:50:29Z. These bounded pages are not an inception-to-current census. Exact arbitrum token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 513729880, header 2026-10-11T05:34:15.000Z, hash 0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2; selector 0x5c975abb. Keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com; actual RPC observedAt 2026-10-11T07:16:23.611Z."
+      }
+    },
+    {
+      "_order": 1041,
+      "id": "surface:e286a9e33edef15f4eb96788",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x0be393dc46248e4285dc5caca3084bc7e9bfbb41/logs",
+        "finding": "Exact adapter observation: Exact token JSON logs page returned 50 recent Transfer/Approval records with pagination; latest visible transfer block 513691376 / 2026-10-11T02:23:39Z. Exact adapter page returned 50 OFTSent/OFTReceived and related records, including OFTReceived at 513517323 / 2026-10-10T12:50:29Z. These bounded pages are not an inception-to-current census. Exact arbitrum token 0x35e050d3c0ec2d29d269a8ecea763a183bdf9a9d and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 513729880, header 2026-10-11T05:34:15.000Z, hash 0x400e1baaec08d47b409c47a846346c6eb1da0e02283303bc55bb1fb270cc7cb2; selector 0x5c975abb. Keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com; actual RPC observedAt 2026-10-11T07:16:23.611Z."
+      }
+    },
+    {
+      "_order": 1042,
+      "id": "surface:a15473c4e56e0d26e050bbe5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer April23 report excludes USDY bridges from the Kelp incident and preserves actual Drift targeted precautionary USDY pause/freezing; no exact-control supply-integrity failure disclosed. Exact sei token 0x54cd901491aef397084453f4372b93c33260e2a6 and OndoMintBurnAdapter 0x6f04b655d5209e85e47d3920a2ef407a66e83f6c both returned paused()=false at block 236942377, header 2026-10-11T07:11:29.000Z, hash 0xf8d3c6c9d97bf9594c384a0bb0a1bf4133424debb42606201cf9915469093aef; selector 0x5c975abb. Keyless endpoint https://evm-rpc.sei-apis.com; actual RPC observedAt 2026-10-11T07:17:18.963Z."
+      }
+    },
+    {
+      "_order": 1043,
+      "id": "surface:e765d0a63d9dd778194c2efa",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "finding": "Holder tokens stolen from Drift Solana vaults are not evidence of compromise of this exact sei USDY token/adapter bridge control. Actual precautionary response remains disclosed; current exact exposed pause flags are false."
+      }
+    },
+    {
+      "_order": 1044,
+      "id": "surface:451268bd329199e39e3d51d8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0x54cd901491aef397084453f4372b93c33260e2a6",
+        "finding": "Exact token explorer displayed latest 25 of 7,263 transactions, including Approve/Transfer and approve at block 236942377. Exact verified adapter explorer displayed Send and internal LayerZero Endpoint V2 activity, including block 236881062. The token page was dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Exact sei token 0x54cd901491aef397084453f4372b93c33260e2a6 and OndoMintBurnAdapter 0x6f04b655d5209e85e47d3920a2ef407a66e83f6c both returned paused()=false at block 236942377, header 2026-10-11T07:11:29.000Z, hash 0xf8d3c6c9d97bf9594c384a0bb0a1bf4133424debb42606201cf9915469093aef; selector 0x5c975abb. Keyless endpoint https://evm-rpc.sei-apis.com; actual RPC observedAt 2026-10-11T07:17:18.963Z."
+      }
+    },
+    {
+      "_order": 1045,
+      "id": "surface:27a2ea0d54d07f59958a345c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seiscan.io/address/0x6f04b655d5209e85e47d3920a2ef407a66e83f6c",
+        "finding": "Exact adapter observation: Exact token explorer displayed latest 25 of 7,263 transactions, including Approve/Transfer and approve at block 236942377. Exact verified adapter explorer displayed Send and internal LayerZero Endpoint V2 activity, including block 236881062. The token page was dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Exact sei token 0x54cd901491aef397084453f4372b93c33260e2a6 and OndoMintBurnAdapter 0x6f04b655d5209e85e47d3920a2ef407a66e83f6c both returned paused()=false at block 236942377, header 2026-10-11T07:11:29.000Z, hash 0xf8d3c6c9d97bf9594c384a0bb0a1bf4133424debb42606201cf9915469093aef; selector 0x5c975abb. Keyless endpoint https://evm-rpc.sei-apis.com; actual RPC observedAt 2026-10-11T07:17:18.963Z."
+      }
+    },
+    {
+      "_order": 1046,
+      "id": "surface:a49bb2853f1d2d017ab81006",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer April23 report excludes USDY bridges from the Kelp incident and preserves actual Drift targeted precautionary USDY pause/freezing; no exact-control supply-integrity failure disclosed. Exact mantle token 0x5be26527e817998a7206475496fde1e68957c5a6 and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 101786626, header 2026-10-11T07:26:04.000Z, hash 0xc9ede8f73ea313588a02625a1b9875876169a3e2166cfdc944b54a8655844892; selector 0x5c975abb. Keyless endpoint https://api-mantle-mainnet.n.dwellir.com; actual RPC observedAt 2026-10-11T07:27:10.396Z."
+      }
+    },
+    {
+      "_order": 1047,
+      "id": "surface:dc723edcb64367a45aa4a482",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/drift-protocol-rekt",
+        "finding": "Holder tokens stolen from Drift Solana vaults are not evidence of compromise of this exact mantle USDY token/adapter bridge control. Actual precautionary response remains disclosed; current exact exposed pause flags are false."
+      }
+    },
+    {
+      "_order": 1048,
+      "id": "surface:247dd1b58d3312c21fb4ddd5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mantlescan.xyz/address/0x5be26527e817998a7206475496fde1e68957c5a6",
+        "finding": "Exact token explorer displayed latest 25 of 26,116 transactions, including Approve/Transfer, and block 101697317. Exact verified adapter displayed Send and internal LayerZero Endpoint V2 activity, including block 101752773. Token page dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Exact mantle token 0x5be26527e817998a7206475496fde1e68957c5a6 and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 101786626, header 2026-10-11T07:26:04.000Z, hash 0xc9ede8f73ea313588a02625a1b9875876169a3e2166cfdc944b54a8655844892; selector 0x5c975abb. Keyless endpoint https://api-mantle-mainnet.n.dwellir.com; actual RPC observedAt 2026-10-11T07:27:10.396Z."
+      }
+    },
+    {
+      "_order": 1049,
+      "id": "surface:402cb113f68554a4b9c8e3eb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mantlescan.xyz/address/0x0be393dc46248e4285dc5caca3084bc7e9bfbb41",
+        "finding": "Exact adapter observation: Exact token explorer displayed latest 25 of 26,116 transactions, including Approve/Transfer, and block 101697317. Exact verified adapter displayed Send and internal LayerZero Endpoint V2 activity, including block 101752773. Token page dated Oct11 07:16:32 UTC and adapter page 07:17:23 UTC. This is a bounded displayed-page observation, not a lifetime emergency census. Exact mantle token 0x5be26527e817998a7206475496fde1e68957c5a6 and OndoMintBurnAdapter 0x0be393dc46248e4285dc5caca3084bc7e9bfbb41 both returned paused()=false at block 101786626, header 2026-10-11T07:26:04.000Z, hash 0xc9ede8f73ea313588a02625a1b9875876169a3e2166cfdc944b54a8655844892; selector 0x5c975abb. Keyless endpoint https://api-mantle-mainnet.n.dwellir.com; actual RPC observedAt 2026-10-11T07:27:10.396Z."
+      }
+    },
+    {
+      "_order": 1654,
+      "id": "surface:550c35e56cdfd713e31c2d08",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer asset/bridge disclosures reviewed alongside live issuer status and USDY launch chronology. Historical targeted Drift pause/freezes are retained, not called a bridge exploit or silently erased; no exact IBC voucher mint/supply-integrity incident is identified. Current channel/client emergency surfaces are recorded separately."
+      }
+    },
+    {
+      "_order": 1655,
+      "id": "surface:08a8bd17cd619932258cc965",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://betterstack.ondo.finance/",
+        "finding": "All services online at the observed page update; bounded current status, not historical absence."
+      }
+    },
+    {
+      "_order": 1656,
+      "id": "surface:b6e12b3eefdfefbda8801dd5",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row/all-field issuer, asset, IBC/rail and chain search plus Rekt current index/scoped search and Cosmos primary disclosures; generic chain/other-token incidents are not exact USDY-control failures. No named primary source establishes an unresolved adverse event on this exact control."
+      }
+    },
+    {
+      "_order": 1657,
+      "id": "surface:5d32e3d26320f23063189d95",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lcd.osmosis.zone/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27ausdy%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "finding": "Bounded exact channel/denom tx search returned code=0, height=72265276, tx=2D732FCEFAE6EFACCCC37B73EA6693E1B856CE004013B553C14C1EED84E197EF, time=2026-10-10T12:09:34Z. Exact ausdy packet and resulting voucher bank/transfer events identify this deployment. This is one indexed transaction, not first issuance or a lifetime census. Explicit x-cosmos-block-height=72325447; block time 2026-10-11T10:29:58.320235065Z; exact channel-750 STATE_OPEN; connection-2241 binds 07-tendermint-2704, whose status is Active; trace maps transfer/channel-750 to ausdy; exact voucher supply 16135850813408193642258 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 1658,
+      "id": "surface:5df0564ff15ce655acfbefee",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row/all-field issuer, asset, IBC/rail and chain search plus Rekt current index/scoped search and Cosmos primary disclosures; generic chain/other-token incidents are not exact USDY-control failures. MANTRA primary postmortem excludes customer/application-account debits and confirms patched restart; native MANTRA recovery remains unresolved, not assigned to this USDY voucher."
+      }
+    },
+    {
+      "_order": 1659,
+      "id": "surface:0aecdda5ad55186014852c59",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mantra-api.polkachu.com/cosmos/tx/v1beta1/txs?query=fungible_token_packet.denom%3D%27ausdy%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "finding": "Bounded exact channel/denom tx search returned code=0, height=18603583, tx=504EAEA8B2F12303ED685765851EBAFD4AAA12D0609793D54B2F3337BB447E18, time=2026-10-05T17:38:21Z. Exact ausdy packet and resulting voucher bank/transfer events identify this deployment. This is one indexed transaction, not first issuance or a lifetime census. Explicit x-cosmos-block-height=18752819; block time 2026-10-11T10:29:55.608937639Z; exact channel-1 STATE_OPEN; connection-1 binds 07-tendermint-1, whose status is Active; trace maps transfer/channel-1 to ausdy; exact voucher supply 29390375898769175084854 raw units. Channel/connection proof_height equals the requested pin, and every response echoes x-cosmos-block-height. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    },
+    {
+      "_order": 1660,
+      "id": "surface:b1076e4a06f37e6391bdd6bb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sentry.lcd.injective.network/cosmos/tx/v1beta1/txs?query=recv_packet.packet_dst_channel%3D%27channel-148%27&page=1&limit=1&order_by=ORDER_BY_DESC",
+        "finding": "Bounded exact channel/denom tx search returned code=0, height=186814862, tx=62171FF727D9A94A754C6B7046A80C64C8E2C1B34F9393D516942800D8F60550, time=2026-10-11T10:23:13Z. Exact channel receive is uusdc, not USDY. Wave H5 permits an exact-channel transaction surface; this is bounded channel activity only, not observed USDY flow or a proof that an empty USDY index means no activity. Explicit x-cosmos-block-height=186816752; block time 2026-10-11T10:42:06.742242212Z; exact channel-148 STATE_OPEN; connection-195 binds 07-tendermint-212, whose status is Active; trace maps transfer/channel-148 to ausdy; exact voucher supply 523896789593744392742 raw units. Channel/connection proof_height equals the requested pin. No closed channel or frozen/expired client observed at this pin. No economic supply override or escrow-conservation claim."
+      }
+    }
+  ]
+}

@@ -1,0 +1,475 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 12,
+      "reviewId": "incident-c-brsrv-ethereum-native-negative-2026-10-07",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "kind": "control",
+        "controlId": "BRSRV Ethereum native issuance service surface"
+      },
+      "reviewedAt": "2026-10-07T15:36:04.960631+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_C)",
+      "windowStartSec": 1784749655,
+      "windowEndSec": 1791386027,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:01e374fa63105d8ee8621462",
+        "surface:a34829ab7b018f643184f5cd",
+        "surface:06bb0e7c0267c3fd979fedc6",
+        "surface:fb95aa1b05c2b3a1fb205167"
+      ],
+      "sourcesRefs": [
+        "source:c9507fcdeda5846a4a3bd56b",
+        "source:9fb0bd3bc17814b66121bdbd",
+        "source:9940c111ad32d8f9f4844af3",
+        "source:5dc13f9ef6ae94f21a35f768",
+        "source:04f4195fa605fff2de557395"
+      ]
+    },
+    {
+      "_order": 30,
+      "reviewId": "incident-c2-brsrv-solana-native-negative-2026-10-07",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "kind": "control",
+        "controlId": "BRSRV Solana Token-2022 mint authority"
+      },
+      "reviewedAt": "2026-10-07T16:03:48.629098+00:00",
+      "reviewer": "Sol unknown-resolver wave 2026-10-07 (INCIDENT_C2)",
+      "windowStartSec": 1741960221,
+      "windowEndSec": 1791388836,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:73c0095e20f3c5c733538dc4",
+        "surface:0292c2c9d708cbefb9db23e5",
+        "surface:cd6bb1ce090d69376b8f3244"
+      ],
+      "sourcesRefs": [
+        "source:3222da4d4b86118813b7f484",
+        "source:380a988e523a779117e162d2",
+        "source:d1f750c180a4ba46df85932f",
+        "source:21292dfdd25761c5e48f77be",
+        "source:5c2a2f68048ec715d8ca3eb4",
+        "source:4abc1011750c183b2101afb2",
+        "source:4b1d591728ae44d5ba7204d0",
+        "source:e1be095a73567bf4198c6a90",
+        "source:0105600e8f4435af12d9439c"
+      ]
+    },
+    {
+      "_order": 54,
+      "reviewId": "w2l10-brsrv-tempo-native-negative-2026-10-09",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "kind": "control",
+        "controlId": "BRSRV Tempo native issuance service surface"
+      },
+      "reviewedAt": "2026-10-09T11:45:25Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L10Blackrock)",
+      "windowStartSec": 1784751302,
+      "windowEndSec": 1791157646,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ed5ce1522180534f4bc1eaf8",
+        "surface:94245b4f26c0ecad510e1644",
+        "surface:c280b03f7d7767b5f65580f3"
+      ],
+      "sourcesRefs": [
+        "source:b2229086b09a9fb6466c0cd1",
+        "source:58e107a4a78dceeb883b9ce3",
+        "source:b25fa70012315ff279cef977",
+        "source:9e61611cbca5a1fb563ec26b",
+        "source:1bbf140de8f7999743d10cf3",
+        "source:13a30a34aa324555ab0d8520",
+        "source:8fdc048543d0cc4d3a78820b"
+      ]
+    },
+    {
+      "_order": 687,
+      "reviewId": "ir-iss-m-brsrv-blackrock-ethereum-evm-master-20261030",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "kind": "control",
+        "controlId": "BRSRV EVM master and upgrade owner"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (brsrv-blackrock), 2026-10-30",
+      "windowStartSec": 1784749655,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:13988eafbfe0c18bb3c2c2cb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d871980c3c0a785c6dc7c691",
+        "surface:053d1c523a326b65f94362bb",
+        "surface:781525e8359042d585e87d21"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 19,
+      "id": "source:c9507fcdeda5846a4a3bd56b",
+      "value": {
+        "label": "Exact issuer fund status and permissioned issuance disclosure",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "observedAt": "2026-10-07T15:18:32.326966+00:00",
+        "location": "Overview/About This Fund and Key Facts, NAV as of06-Oct-2026; reviewed exact fund CUSIP09261A839/RSVXX, not BUIDL",
+        "excerpt": "The Fund issues OnChain Shares through a permissioned system that operates in connection with one or more public, permissionless blockchains."
+      }
+    },
+    {
+      "_order": 20,
+      "id": "source:9fb0bd3bc17814b66121bdbd",
+      "value": {
+        "label": "Pinned exact token explorer lifetime event census",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&fromBlock=0&toBlock=26141331&address=0x3078bcf707e457d3af2f938a2a478bbeea50a942&page=1&offset=1000",
+        "observedAt": "2026-10-07T15:15:41.930624+00:00",
+        "location": "Numeric pin26141331/hash0x77db2ac8fa72b552af49db4e71391b585b577b32974a99dbaccb25b48f4839da at2026-10-07T15:13:47Z; page1=157; page2=0 terminal; creation25590451; ABI-decoded complete event families",
+        "excerpt": "No records found"
+      }
+    },
+    {
+      "_order": 21,
+      "id": "source:9940c111ad32d8f9f4844af3",
+      "value": {
+        "label": "Pinned exact TrustService permission-event census",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&fromBlock=0&toBlock=26141331&address=0x6c0e8dfb1682a1659a1ab9add9d43058be132921&page=1&offset=1000",
+        "observedAt": "2026-10-07T15:15:42.360985+00:00",
+        "location": "Ethereum0x6c0e8dfb1682a1659a1ab9add9d43058be132921 blocks0–26141331;13 events; page2 terminal; actual creation25590457",
+        "excerpt": "No records found"
+      }
+    },
+    {
+      "_order": 22,
+      "id": "source:5dc13f9ef6ae94f21a35f768",
+      "value": {
+        "label": "Verified deployed native issuance implementation source",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0xc4ecf0307ff0c45c0546e0debedbbd0e47ac3354",
+        "observedAt": "2026-10-07T15:17:01.090234+00:00",
+        "location": "contracts/token/IDSToken.sol event Issue; DSToken.issueTokensWithMultipleLocks onlyIssuerOrAbove; StandardToken Pause/Unpause/Seize interface. Native creation Upgraded binds this implementation.",
+        "excerpt": "event Issue(address indexed to, uint256 value, uint256 valueLocked);"
+      }
+    },
+    {
+      "_order": 23,
+      "id": "source:04f4195fa605fff2de557395",
+      "value": {
+        "label": "Independent complete DefiLlama incident table search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T15:18:32.327016+00:00",
+        "location": "1295-row full JSON; name filters BlackRock/BRSRV/RSVXX/Securitize each0; scratch/INCIDENT_C/tracker-search.json; exact returned initial row name cited only to authenticate table identity",
+        "excerpt": "ApeCoin"
+      }
+    },
+    {
+      "_order": 53,
+      "id": "source:3222da4d4b86118813b7f484",
+      "value": {
+        "label": "Issuer exact BRSRV fund status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "About This Fund; NAV06-Oct-2026; RSVXX/CUSIP09261A839; current issuer security-related product disclosure reviewed",
+        "excerpt": "The Fund issues OnChain Shares through a permissioned system that operates in connection with one or more public, permissionless blockchains."
+      }
+    },
+    {
+      "_order": 54,
+      "id": "source:380a988e523a779117e162d2",
+      "value": {
+        "label": "Transfer agent metadata bound in exact mint creation",
+        "url": "https://metadata.securitize.io/brsrv.json",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "initializeTokenMetadata URI in exact Solana mint434571795 receipt; issuer-hosted name/symbol",
+        "excerpt": "BlackRock Daily Reinvestment Stablecoin Reserve Vehicle"
+      }
+    },
+    {
+      "_order": 55,
+      "id": "source:d1f750c180a4ba46df85932f",
+      "value": {
+        "label": "Complete pinned native Solana inventory and receipts",
+        "url": "https://solana-mainnet.g.alchemy.com/v2",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "getSignaturesForAddress3addresses; explicit before-oldest terminal[];5getTransaction receipts; getBlock454270318; scratch INCIDENT_C2/brsrv-solana-complete-signatures.json, all-transactions.json and pinned-header.json",
+        "excerpt": "qo2wtnTWcJn4dAGKaKYha6oM5PRQwUknmMpfCBeNuA7"
+      }
+    },
+    {
+      "_order": 56,
+      "id": "source:21292dfdd25761c5e48f77be",
+      "value": {
+        "label": "Independent full DefiLlama incident table",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-07T15:47:30.722537+00:00",
+        "location": "All1295 rows searched BlackRock/BRSRV/RSVXX/Securitize and exact native Solana mint/controller/program;0matches. Representative first-row exact name confirms table identity.",
+        "excerpt": "ApeCoin"
+      }
+    },
+    {
+      "_order": 57,
+      "id": "source:5c2a2f68048ec715d8ca3eb4",
+      "value": {
+        "label": "Exact native controller transaction receipt",
+        "url": "https://solscan.io/tx/3g7Wcy9fL1DZC2477TuB7widPdi7upDX7vPR5ajVWeaoPjBgmZNHHaXo7ijKcZwV21m9Q6YfJcCTvUyC8sC991Bi",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "Archival getTransaction receipt; finalized slot434571986; raw decoded logs/inner instructions retained in brsrv-solana-all-transactions.json",
+        "excerpt": "Program log: Instruction: CreateIdentityAccount"
+      }
+    },
+    {
+      "_order": 58,
+      "id": "source:4abc1011750c183b2101afb2",
+      "value": {
+        "label": "Exact native controller transaction receipt",
+        "url": "https://solscan.io/tx/2TTTEZxsjcXr3qBnp8722szKTHrUBTnytzgZP7v51fDUM9h9T5GqCqL8zi5ELhXkMveutGE51ec3jKJX7tkHbMB8",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "Archival getTransaction receipt; finalized slot326718112; raw decoded logs/inner instructions retained in brsrv-solana-all-transactions.json",
+        "excerpt": "New authority Some(8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6)"
+      }
+    },
+    {
+      "_order": 59,
+      "id": "source:4b1d591728ae44d5ba7204d0",
+      "value": {
+        "label": "Exact native controller transaction receipt",
+        "url": "https://solscan.io/tx/2LuZvSKDE1YN9Z1SU2x1PdP36D4AN98GEJfvpaxGzcRsPeZGpoX9TmEGZEGG1uPyN6YgAcNfxaZkfEHk8LmMpF8h",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "Archival getTransaction receipt; finalized slot440318501; raw decoded logs/inner instructions retained in brsrv-solana-all-transactions.json",
+        "excerpt": "Program log: Instruction: CreateIdentityAccount"
+      }
+    },
+    {
+      "_order": 60,
+      "id": "source:e1be095a73567bf4198c6a90",
+      "value": {
+        "label": "Exact native controller transaction receipt",
+        "url": "https://solscan.io/tx/2RKZNi3ktqjQ2i9S6imAQnUZB2ZVmQjtitZzuMQ6rVcHsH4UEDbiBmaXRgkXd7TPyEancvAJHD8oQSRrRzv8PRVN",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "Archival getTransaction receipt; finalized slot326714033; raw decoded logs/inner instructions retained in brsrv-solana-all-transactions.json",
+        "excerpt": "Deployed program 7tXjmbkZVY3Gmg9kDBebcNXT1yC5pyoxxXVLwdbv9tvP"
+      }
+    },
+    {
+      "_order": 61,
+      "id": "source:0105600e8f4435af12d9439c",
+      "value": {
+        "label": "Exact native controller transaction receipt",
+        "url": "https://solscan.io/tx/6qvSkPv5ZKkpVZac46iMkqhy1AJGd74Q9qmT9GYKfvA6AjTfQR1ueG9PTS1eG61ic1mW7454veAbV85bV3Z2jfc",
+        "observedAt": "2026-10-07T16:03:48.629046+00:00",
+        "location": "Archival getTransaction receipt; finalized slot434571795; raw decoded logs/inner instructions retained in brsrv-solana-all-transactions.json",
+        "excerpt": "Program log: Instruction: CreateController"
+      }
+    },
+    {
+      "_order": 134,
+      "id": "source:b2229086b09a9fb6466c0cd1",
+      "value": {
+        "label": "Exact issuer fund status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "observedAt": "2026-10-09T11:45:25Z",
+        "location": "RSVXX/CUSIP 09261A839; About This Fund and NAV as of 08-Oct-2026",
+        "excerpt": "The Fund issues OnChain Shares through a permissioned system that operates in connection with one or more public, permissionless blockchains."
+      }
+    },
+    {
+      "_order": 135,
+      "id": "source:58e107a4a78dceeb883b9ce3",
+      "value": {
+        "label": "July 31 OnChain prospectus",
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-09T11:45:25Z",
+        "location": "Printed pp.4-5 Use of the Blockchain: registered shareholder rails and administrative permissions",
+        "excerpt": "these public blockchains include Ethereum, Tempo, and Solana"
+      }
+    },
+    {
+      "_order": 136,
+      "id": "source:b25fa70012315ff279cef977",
+      "value": {
+        "label": "Numeric-pinned exact Tempo token and TrustService histories",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-10-09T11:42:38Z",
+        "location": "eth_getLogs finite windows 31137322..42641165; 29 logs, 8 fetched transactions; pin hash b493b1920838f0a607624e1d666d4daee4cf80a1ef40011583956ceabce93a5c; scratch/W2L10Blackrock/tempo-census.json",
+        "excerpt": "DSTrustServiceRoleAdded: final MASTER 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e at block 31237514."
+      }
+    },
+    {
+      "_order": 137,
+      "id": "source:9e61611cbca5a1fb563ec26b",
+      "value": {
+        "label": "Independently pinned Tempo authority state and header",
+        "url": "https://api-tempo-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-09T11:44:48.801Z",
+        "location": "block 42641165, hash 0xb493b1920838f0a607624e1d666d4daee4cf80a1ef40011583956ceabce93a5c, timestamp 2026-10-04T23:47:26Z; owner(), getDSService(1), getRole(master), eth_getCode(master), totalSupply(); scratch/W2L10Blackrock/tempo-authority-bindings.json",
+        "excerpt": "getDSService(1)=0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275; getRole(0xe01605f6b6dc593b7d2917f4a0940db2a625b09e)=1; totalSupply()=0."
+      }
+    },
+    {
+      "_order": 138,
+      "id": "source:1bbf140de8f7999743d10cf3",
+      "value": {
+        "label": "Verified DSToken event ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc4ecf0307ff0c45c0546e0debedbbd0e47ac3354",
+        "observedAt": "2026-10-09T11:45:25Z",
+        "location": "Verified Ethereum reference event ABI; existing October 5 Tempo implementation-runtime correspondence retained, not newly asserted by ABI decoding",
+        "excerpt": "DSToken; DSServiceSet, Issue, Burn, OwnershipTransferred, Upgraded event definitions."
+      }
+    },
+    {
+      "_order": 139,
+      "id": "source:13a30a34aa324555ab0d8520",
+      "value": {
+        "label": "Verified TrustService event ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xcf5f7cec13168144b82ef83fda638e81938c218b",
+        "observedAt": "2026-10-09T11:45:25Z",
+        "location": "Verified TrustService event ABI; exact role-event topics independently Keccak-derived",
+        "excerpt": "DSTrustServiceRoleAdded(address,uint8,address); DSTrustServiceRoleRemoved(address,uint8,address)."
+      }
+    },
+    {
+      "_order": 140,
+      "id": "source:8fdc048543d0cc4d3a78820b",
+      "value": {
+        "label": "Supplementary independent incident index",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-09T11:43:29Z",
+        "location": "1297-row full JSON name filters BlackRock/BRSRV/RSVXX/Securitize; zero matches",
+        "excerpt": "No matching exact fund or transfer-agent name."
+      }
+    },
+    {
+      "_order": 3788,
+      "id": "source:13988eafbfe0c18bb3c2c2cb",
+      "value": {
+        "label": "BlackRock BRSRV OnChain fund product page",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "location": "Fetched 2026-10-30T10:55:00Z (HTTP 200, title \"BlackRock Daily Reinvestment Stablecoin Reserve Vehicle | RSVXX | OnChain Shares\")",
+        "excerpt": "BlackRock Daily Reinvestment Stablecoin Reserve Vehicle (BRSRV/RSVXX) OnChain shares; permissioned issuance. The product page carries fund metrics and no security-incident or emergency notice."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 20,
+      "id": "surface:01e374fa63105d8ee8621462",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "finding": "Reviewed the exact RSVXX OnChain fund product/status page, current NAV and fund metrics dated October 6, plus official-domain search for BlackRock Daily Reinvestment Stablecoin Reserve Vehicle security incident/cyber breach/BRSRV. No exact Ethereum issuance incident notice located. Product reporting is not an exhaustive security-status feed. This institutional fund has no public DAO governance incident index in the reviewed materials; no unpublished governance or social-channel absence is claimed."
+      }
+    },
+    {
+      "_order": 21,
+      "id": "surface:a34829ab7b018f643184f5cd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&fromBlock=0&toBlock=26141331&address=0x3078bcf707e457d3af2f938a2a478bbeea50a942&page=1&offset=1000",
+        "finding": "Complete exact Ethereum native-token explorer eth_getLogs census, fromBlock0 through numeric pin26141331; creation block25590451 at Unix1784749655. Page1 offset1000 returns157 events; page2 returns status0/message No records found/result[]. Verified ABI decodes Upgraded1 (creation only), OwnershipTransferred3 (creation/deployer setup and final owner by25590685), Initialized1, DSServiceSet11 (all initial setup at25590669), Issue47, Transfer47 and TxShares47. Pause/Unpause/Seize/Burn, token role/freeze and later upgrade events0 in the complete returned event stream. Reviewed issue activity against native role-gated implementation; no publicly identified unexpected issuance incident found. Ordinary issuance is not independently reconciled to reserves and not asserted financially authorized. No cap/key/execution-scope assurance is inferred. Pin hash0x77db2ac8fa72b552af49db4e71391b585b577b32974a99dbaccb25b48f4839da, timestamp2026-10-07T15:13:47Z. Request/range/ABI evidence retained in scratch/INCIDENT_C/ethereum-fund-census.json and brsrv-verified-source.json. Routine authorized deployment/setup privileged events are not incidents by themselves. Complete emitted privileged-event listing (block, tx, event and exact parameters): [{\"block\":25590451,\"tx\":\"0x2eef66c3a1df6f83f1230fc67074103675653df308a0437439fb36b5344bc0a1\",\"event\":\"Upgraded\",\"logIndex\":\"0x14c\",\"topics\":[\"0x000000000000000000000000c4ecf0307ff0c45c0546e0debedbbd0e47ac3354\"],\"data\":\"0x\"},{\"block\":25590451,\"tx\":\"0x2eef66c3a1df6f83f1230fc67074103675653df308a0437439fb36b5344bc0a1\",\"event\":\"OwnershipTransferred\",\"logIndex\":\"0x14d\",\"topics\":[\"0x0000000000000000000000000000000000000000000000000000000000000000\",\"0x0000000000000000000000000c81357a047581bf078a323821226698d39618b8\"],\"data\":\"0x\"},{\"block\":25590452,\"tx\":\"0x23756bd126b7a11dbde1315cc6ad037625821f5bb832ce3e49717ed8f88584e6\",\"event\":\"OwnershipTransferred\",\"logIndex\":\"0x194\",\"topics\":[\"0x0000000000000000000000000c81357a047581bf078a323821226698d39618b8\",\"0x000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"],\"data\":\"0x\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2e9\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000000004000000000000000000000000afe55b7f80b785611b90dd5fef4bbdf9e79279c2\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2ea\",\"topics\":[],\"data\":\"0x00000000000000000000000000000000000000000000000000000000000002000000000000000000000000002160509a7cecf79a12f1fbbce1c8574fdc8a3154\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2eb\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000000400000000000000000000000000bead86b75e62fbb62fc9c58f15a4f6836639a681\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2ec\",\"topics\":[],\"data\":\"0x00000000000000000000000000000000000000000000000000000000000000010000000000000000000000006c0e8dfb1682a1659a1ab9add9d43058be132921\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2ed\",\"topics\":[],\"data\":\"0x00000000000000000000000000000000000000000000000000000000000000080000000000000000000000001b0f94f4bf4f75dff9ca97633c9b7bd298bbce73\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2ee\",\"topics\":[],\"data\":\"0x00000000000000000000000000000000000000000000000000000000000001000000000000000000000000004521f85b07eec02302250d1508eea6171ee50ad1\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2ef\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000000020000000000000000000000000d1f7ae5512059578ef64d5f71dcbad49eb7e3ccf\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2f0\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000000040000000000000000000000000467c7358473dd31735e8a1fa5c91753f2281f2ea\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2f1\",\"topics\":[],\"data\":\"0x00000000000000000000000000000000000000000000000000000000000010000000000000000000000000006c1662bb346f80fda68e970331ef5cb4803de733\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2f2\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000002001000000000000000000000000fd08aaf0366dab1ccb398f88ee433d058f0eb0d5\"},{\"block\":25590669,\"tx\":\"0x3b3048687ead7ee3aa7f8eeb11d66dfa26d87b9050053b670d750c88f848b90f\",\"event\":\"DSServiceSet\",\"logIndex\":\"0x2f3\",\"topics\":[],\"data\":\"0x0000000000000000000000000000000000000000000000000000000000002004000000000000000000000000b4a23fa8d6bb22db8fb194ae799dcd84a7f49ba8\"},{\"block\":25590685,\"tx\":\"0xc73a8b83a87ae8e152622657c2769d7de722b8c500d87136253e49b453aae4b8\",\"event\":\"OwnershipTransferred\",\"logIndex\":\"0x1d7\",\"topics\":[\"0x000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\",\"0x000000000000000000000000e01605f6b6dc593b7d2917f4a0940db2a625b09e\"],\"data\":\"0x\"}]."
+      }
+    },
+    {
+      "_order": 22,
+      "id": "surface:06bb0e7c0267c3fd979fedc6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.etherscan.io/v2/api?chainid=1&module=logs&action=getLogs&fromBlock=0&toBlock=26141331&address=0x6c0e8dfb1682a1659a1ab9add9d43058be132921&page=1&offset=1000",
+        "finding": "Complete exact bound Ethereum TrustService history fromBlock0 through26141331, creation25590457. Page1 offset1000 returns13 logs, page2 terminates with No records found/result[]. Verified TrustService ABI identifies9 DSTrustServiceRoleAdded and2 DSTrustServiceRoleRemoved, plus1 creation Upgraded and1 Initialized. All role changes are initial setup between25590458 and25590686: deployer/master transitions reconcile to final documented EOA0xe01605f6b6dc593b7d2917f4a0940db2a625b09e and six issuer paths. No later/unexplained role or upgrade change observed in this finite window. Unverified nested issuer implementations remain separate unresolved execution-scope facts; no negative is submitted for them or for Tempo/Solana/the multi-chain owner control. Routine authorized deployment/setup privileged events are not incidents by themselves. Complete emitted privileged-event listing (block, tx, event and exact parameters): [{\"block\":25590457,\"tx\":\"0xa20ba19ab6a008084bc0d00d853b68c39a92a43c7141e3d748b1b046ee79b77b\",\"event\":\"Upgraded\",\"logIndex\":\"0x17d\",\"topics\":[\"0x000000000000000000000000cf5f7cec13168144b82ef83fda638e81938c218b\"],\"data\":\"0x\"},{\"block\":25590458,\"tx\":\"0xaec7ea9f73f88edd27c9f6fd8ccabd84cac407e6faf7d3eeb3429b0ff6b85016\",\"event\":\"DSTrustServiceRoleRemoved\",\"logIndex\":\"0x185\",\"topics\":[],\"data\":\"0x0000000000000000000000000c81357a047581bf078a323821226698d39618b800000000000000000000000000000000000000000000000000000000000000010000000000000000000000000c81357a047581bf078a323821226698d39618b8\"},{\"block\":25590458,\"tx\":\"0xaec7ea9f73f88edd27c9f6fd8ccabd84cac407e6faf7d3eeb3429b0ff6b85016\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x186\",\"topics\":[],\"data\":\"0x000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000c81357a047581bf078a323821226698d39618b8\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x15f\",\"topics\":[],\"data\":\"0x0000000000000000000000002160509a7cecf79a12f1fbbce1c8574fdc8a31540000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x160\",\"topics\":[],\"data\":\"0x000000000000000000000000bead86b75e62fbb62fc9c58f15a4f6836639a6810000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x161\",\"topics\":[],\"data\":\"0x0000000000000000000000006c1662bb346f80fda68e970331ef5cb4803de7330000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x162\",\"topics\":[],\"data\":\"0x000000000000000000000000fd08aaf0366dab1ccb398f88ee433d058f0eb0d50000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x163\",\"topics\":[],\"data\":\"0x000000000000000000000000a9994621f1c3ee59846df756488229e8efdcb8bf0000000000000000000000000000000000000000000000000000000000000008000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x164\",\"topics\":[],\"data\":\"0x0000000000000000000000003bef25a65d55e1a77a92a3b55c5b8c010130e8e40000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590662,\"tx\":\"0x2ad07ca5975e9e23622129e02b7ca6518702486b5bbb8fceb90841ccd7768a8e\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x165\",\"topics\":[],\"data\":\"0x0000000000000000000000005072ed40eba6be38c2370cad1cb1df0202924e530000000000000000000000000000000000000000000000000000000000000002000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590686,\"tx\":\"0x95647b3e9d0e93beb37c5f626d14044e5aa177e7269d9776f1c5158ad6a8a72c\",\"event\":\"DSTrustServiceRoleRemoved\",\"logIndex\":\"0x194\",\"topics\":[],\"data\":\"0x000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"},{\"block\":25590686,\"tx\":\"0x95647b3e9d0e93beb37c5f626d14044e5aa177e7269d9776f1c5158ad6a8a72c\",\"event\":\"DSTrustServiceRoleAdded\",\"logIndex\":\"0x195\",\"topics\":[],\"data\":\"0x000000000000000000000000e01605f6b6dc593b7d2917f4a0940db2a625b09e0000000000000000000000000000000000000000000000000000000000000001000000000000000000000000f3d08b450851841368bf8e5b2b4a7502528b383c\"}]."
+      }
+    },
+    {
+      "_order": 23,
+      "id": "surface:fb95aa1b05c2b3a1fb205167",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched full1295-row independent incident JSON table by name substrings BlackRock/BRSRV/RSVXX/Securitize; all four return0 matches. Supplementary exact-name rekt/SlowMist/DeFiLlama-oriented query (BlackRock Daily Reinvestment Stablecoin Reserve Vehicle OR BRSRV) hack exploit incident returned no source-matched fund-control incident. The unrelated REKT ticker and tokenized-RWA product listing were not incidents. Tracker silence is supplementary, not proof of perpetual absence."
+      }
+    },
+    {
+      "_order": 43,
+      "id": "surface:73c0095e20f3c5c733538dc4",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "finding": "Reviewed exact OnChain fund current issuer product/status and transfer-agent native metadata; no exact Solana BRSRV control incident notice. Product reporting is not comprehensive security feed. Official-domain BRSRV/Solana exploit/compromise/incident search produced no deployment-matched report. Institutionally administered fund—not public DAO; no public DAO incident-governance index established and no unpublished social absence claimed."
+      }
+    },
+    {
+      "_order": 44,
+      "id": "surface:0292c2c9d708cbefb9db23e5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2",
+        "finding": "Exact Solana native mint 9rX4yuAirQkm5JC26v3oSfGencsxwjB8kkmgf2dwWe9N and program-owned mint/freeze/permanent-delegate authority J8hicFRuULsSJQXyK828gtszFjh1odeAxYJtx9R1DL12; controlling program 7tXjmbkZVY3Gmg9kDBebcNXT1yC5pyoxxXVLwdbv9tvP with ProgramData 7u9rE6ESU4c831q4tGQBDA12zpVjRruEHYjT25mKN7V1. Alchemy archival getSignaturesForAddress finalized, limit1000: mint3,authority1,ProgramData2 signatures;5unique successful getTransaction(jsonParsed,maxSupportedTransactionVersion0) receipts. Explicit before-oldest terminal page for each address returns result[]; program deployment326714033/time1741960221 and initial authorized setAuthority326718112/time1741961854, exact mint/controller creation434571795/time1784749615 and two ordinary identity/associated-token-account creations434571986 and440318501. All actual Token-2022 mint/controller initialization extensions and authority mutation and all loader program-data mutations reviewed. Native mint has no MintTo/Burn/Freeze/Thaw/SetAuthority after initialization and0supply at finalized slot454270318; no unbacked mint inferred from absence alone. Initial upgrade-authority rotation is signed by prior authority5HfSZLzDmRz9wf8rJkvL94MHFKXU7i7px1bWGtLi1R3C through normal BPF loader setAuthority, to8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6; NOT an incident. No program upgrade or authority change after that initial rotation appears in complete ProgramData history. Fixed finite pin454270318/hashqo2wtnTWcJn4dAGKaKYha6oM5PRQwUknmMpfCBeNuA7/time1791388836. Later current control-state read454270565 is supplemental—not misrepresented as same-pin state. PublicNode returned empty histories despite archival Alchemy5transactions; PublicNode empties explicitly NOT proof of absence. No broad Securitize program-wide every-fund transaction census, key-custody/quorum or executable authorization guarantee inferred. Exact fund/controller transaction review: slot326714033 timestamp1741960221 tx2RKZNi3ktqjQ2i9S6imAQnUZB2ZVmQjtitZzuMQ6rVcHsH4UEDbiBmaXRgkXd7TPyEancvAJHD8oQSRrRzv8PRVN instructions/logs: Deployed program 7tXjmbkZVY3Gmg9kDBebcNXT1yC5pyoxxXVLwdbv9tvP; slot326718112 timestamp1741961854 tx2TTTEZxsjcXr3qBnp8722szKTHrUBTnytzgZP7v51fDUM9h9T5GqCqL8zi5ELhXkMveutGE51ec3jKJX7tkHbMB8 instructions/logs: New authority Some(8d36iv2YUD8yDChuVZchx1NqE4qkDWCAEgsUEEUqzbB6); slot434571795 timestamp1784749615 tx6qvSkPv5ZKkpVZac46iMkqhy1AJGd74Q9qmT9GYKfvA6AjTfQR1ueG9PTS1eG61ic1mW7454veAbV85bV3Z2jfc instructions/logs: Program log: Instruction: CreateController, Program log: Instruction: CreateAssetController, Program log: MetadataPointerInstruction::Initialize, Program log: Instruction: InitializeMintCloseAuthority, Program log: TransferHookInstruction::Initialize, Program log: Instruction: InitializePermanentDelegate, Program log: Instruction: InitializeMint2, Program log: TokenMetadataInstruction: Initialize, Program log: Instruction: CreatePolicyEngine, Program log: Instruction: CreateIdentityRegistry; slot434571986 timestamp1784749697 tx3g7Wcy9fL1DZC2477TuB7widPdi7upDX7vPR5ajVWeaoPjBgmZNHHaXo7ijKcZwV21m9Q6YfJcCTvUyC8sC991Bi instructions/logs: Program log: Instruction: CreateIdentityAccount, Program log: Instruction: CreateIdentityAccount, Program log: Instruction: CreateTrackerAccount, Program log: Create, Program log: Instruction: GetAccountDataSize, Program log: Initialize the associated token account, Program log: Instruction: InitializeImmutableOwner, Program log: Instruction: InitializeAccount3, Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time; slot440318501 timestamp1787164652 tx2LuZvSKDE1YN9Z1SU2x1PdP36D4AN98GEJfvpaxGzcRsPeZGpoX9TmEGZEGG1uPyN6YgAcNfxaZkfEHk8LmMpF8h instructions/logs: Program log: Instruction: CreateIdentityAccount, Program log: Instruction: CreateIdentityAccount, Program log: Instruction: CreateTrackerAccount, Program log: Create, Program log: Instruction: GetAccountDataSize, Program log: Initialize the associated token account, Program log: Instruction: InitializeImmutableOwner, Program log: Instruction: InitializeAccount3, Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time"
+      }
+    },
+    {
+      "_order": 45,
+      "id": "surface:cd6bb1ce090d69376b8f3244",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All1295 DefiLlama hacks rows searched BlackRock/BRSRV/RSVXX/Securitize and exact Solana mint/authority/program;0matches. Supplements full transaction-history review; unrelated tokenizedBlackRock stocks or impostorBRSRVtickers are not exact fund incidents."
+      }
+    },
+    {
+      "_order": 80,
+      "id": "surface:ed5ce1522180534f4bc1eaf8",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "finding": "Exact RSVXX/CUSIP 09261A839 product status and July 31 OnChain prospectus recovered. Product reports October 8 NAV and describes the permissioned share class; no exact Tempo native-control incident is disclosed on these reviewed surfaces. Product reporting is not an exhaustive security feed. No unpublished governance or social-channel absence is claimed."
+      }
+    },
+    {
+      "_order": 81,
+      "id": "surface:94245b4f26c0ecad510e1644",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Numeric pin 42641165/hash 0xb493b1920838f0a607624e1d666d4daee4cf80a1ef40011583956ceabce93a5c, timestamp 2026-10-04T23:47:26Z. Recovered 116 contiguous finite windows (31137322 through 42641165, at most 100000 blocks each), 29 logs across exact token and bound TrustService. Token creation at 31237292 and TrustService creation at 31237322; eth_getCode immediately before each creation is 0x. Token 16 events: Upgraded1, Initialized1, OwnershipTransferred3, DSServiceSet11. Trust13: Upgraded1, Initialized1, RoleAdded9, RoleRemoved2. All 8 event-bearing transactions were retrieved and signed by original deployer 0x864f58e46d018a802bda516ae9708675128854d8; owner/MASTER transitions proceed from that deployer to initialization service 0x99a9987f2caabdf160e3d6ab33ec135419b9ba89 and final documented MASTER 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e, reconciling emitted prior-role actors. No emitted event follows setup block 31237514 in this recovered finite window. No Issue/Burn/Transfer/Seize/Pause/Unpause or later upgrade/service/role mutation is present. Routine setup is not adjudicated as an incident. Current-pin token owner, getDSService(1), getRole(MASTER), code and zero supply independently read through Dwellir. Complete decoded privileged-event inventory: [{\"event\":\"Upgraded\",\"block\":31237292,\"tx\":\"0xc81290126b99a30b7ce4b849ec335fbb2b965c58854b9dbbc732c65903b66b32\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"implementation\":\"0x0fc27145a78be5eeb133aca8a20569c90b389c56\"}},{\"event\":\"OwnershipTransferred\",\"block\":31237292,\"tx\":\"0xc81290126b99a30b7ce4b849ec335fbb2b965c58854b9dbbc732c65903b66b32\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"previousOwner\":\"0x0000000000000000000000000000000000000000\",\"newOwner\":\"0x864f58e46d018a802bda516ae9708675128854d8\"}},{\"event\":\"Initialized\",\"block\":31237292,\"tx\":\"0xc81290126b99a30b7ce4b849ec335fbb2b965c58854b9dbbc732c65903b66b32\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"version\":1}},{\"event\":\"OwnershipTransferred\",\"block\":31237294,\"tx\":\"0x3bf1a3117aaddc341439f98fcafa504a70b05d274fb7bd7044961920bf59789f\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"previousOwner\":\"0x864f58e46d018a802bda516ae9708675128854d8\",\"newOwner\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"Upgraded\",\"block\":31237322,\"tx\":\"0x2f04f4be08d95d04709e407229222c82ba5ac16d6730c1555978c327dbfeae4e\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"implementation\":\"0x0ea6d8ef1e8b9efd9395e9bd8288a24f2754f02d\"}},{\"event\":\"Initialized\",\"block\":31237322,\"tx\":\"0x2f04f4be08d95d04709e407229222c82ba5ac16d6730c1555978c327dbfeae4e\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"version\":1}},{\"event\":\"DSTrustServiceRoleRemoved\",\"block\":31237324,\"tx\":\"0xc25f31f4f70ccb5b1000848419c3b524fd43f712636199dfa156460fd06ddcf2\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x864f58e46d018a802bda516ae9708675128854d8\",\"role\":1,\"sender\":\"0x864f58e46d018a802bda516ae9708675128854d8\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237324,\"tx\":\"0xc25f31f4f70ccb5b1000848419c3b524fd43f712636199dfa156460fd06ddcf2\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\",\"role\":1,\"sender\":\"0x864f58e46d018a802bda516ae9708675128854d8\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x84d37dfa4e6a1395faceab1120506718a9eeac86\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0xb7d43cd861eee4f3b3c4cd69b853c7f5525d4dc4\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0xfbdd6a4f828c4d29aa8dafc4570a241907660fc0\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0xb8707668acf4c3e025a90e88515b923529e10a69\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0xa9994621f1c3ee59846df756488229e8efdcb8bf\",\"role\":8,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x7c8b1e4e9fecda57b6107278bab614e67f3a8bf4\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237464,\"tx\":\"0xcc2c44ea066a73f2c5153d9f2edf7b819d9672af597c174f2172ea85e201459d\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x5072ed40eba6be38c2370cad1cb1df0202924e53\",\"role\":2,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":4,\"serviceAddress\":\"0xc50ac5b3e1e5b3ad213368fb0cf5949e3fcf6f2d\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":512,\"serviceAddress\":\"0x84d37dfa4e6a1395faceab1120506718a9eeac86\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":1024,\"serviceAddress\":\"0xb7d43cd861eee4f3b3c4cd69b853c7f5525d4dc4\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":1,\"serviceAddress\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":8,\"serviceAddress\":\"0x12aa50c88d10efa7ead035dc4c8520a03063eaf4\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":256,\"serviceAddress\":\"0xb82cc0316d4ae667923b4d89f1555cd6e7b0f145\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":32,\"serviceAddress\":\"0xb286ea37feeb1a62e8a611dee1203d8d14c3b921\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":64,\"serviceAddress\":\"0x471730c1bdf592b18888aa5055948c1634f83bb1\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":4096,\"serviceAddress\":\"0xfbdd6a4f828c4d29aa8dafc4570a241907660fc0\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":8193,\"serviceAddress\":\"0xb8707668acf4c3e025a90e88515b923529e10a69\"}},{\"event\":\"DSServiceSet\",\"block\":31237480,\"tx\":\"0x9a46e429f977b9ee28c0d6ffd9a9fce3f924cb6e0ce13d8f354724f546835149\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"serviceId\":8196,\"serviceAddress\":\"0x833a2852d4a8b49409ab1961483478c4735205f0\"}},{\"event\":\"OwnershipTransferred\",\"block\":31237512,\"tx\":\"0xccc3bf0f0b20f99b76915db9f8af81f79b4bfd63b5d65d42658cf48a1324544f\",\"address\":\"0xe36e2e79beb1b7f618201eead6106a7d737695e3\",\"args\":{\"previousOwner\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\",\"newOwner\":\"0xe01605f6b6dc593b7d2917f4a0940db2a625b09e\"}},{\"event\":\"DSTrustServiceRoleRemoved\",\"block\":31237514,\"tx\":\"0x74d440e12fdfda116763a7b279455b89cddf5ecce01afcf1054adccd0758dfd7\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\",\"role\":1,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}},{\"event\":\"DSTrustServiceRoleAdded\",\"block\":31237514,\"tx\":\"0x74d440e12fdfda116763a7b279455b89cddf5ecce01afcf1054adccd0758dfd7\",\"address\":\"0xe2eb9d836e488dbbd9fa0baa391ff4034eeac275\",\"args\":{\"targetAddress\":\"0xe01605f6b6dc593b7d2917f4a0940db2a625b09e\",\"role\":1,\"sender\":\"0x99a9987f2caabdf160e3d6ab33ec135419b9ba89\"}}]. This negative covers the exact Tempo native service only. It does not certify nested issuer authorization, absence of all possible events, financial mint reconciliation, the multi-chain master, Ethereum or Solana. Unverified nested implementation and executable-authorizer questions remain open."
+      }
+    },
+    {
+      "_order": 82,
+      "id": "surface:c280b03f7d7767b5f65580f3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1297-row independent incident table retrieved 2026-10-09T11:43:29Z; name substrings BlackRock/BRSRV/RSVXX/Securitize return zero matches. Supplementary table silence is not perpetual incident absence or a source of financial authorization."
+      }
+    },
+    {
+      "_order": 1882,
+      "id": "surface:d871980c3c0a785c6dc7c691",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200). The BRSRV OnChain fund product page and the July 31, 2026 prospectus are the issuer's disclosure surfaces; permissioned issuance is described, and no incident, exploit, pause or emergency notice appears on the product page. The fund publishes no dedicated security-status feed, so this is a bounded issuer surface, not a clean-history certificate. The rail is Securitize-native (issuer-operated); this issuer surface is the rail witness under OQ-2."
+      }
+    },
+    {
+      "_order": 1883,
+      "id": "surface:053d1c523a326b65f94362bb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200); the full table was searched case-insensitively across every field for BlackRock, BRSRV and RSVXX. No row names the asset, its issuer or a reviewed control; the feed publishes no control-domain incident on this mint path. Tracker silence is supplementary, not proof of perpetual absence."
+      }
+    },
+    {
+      "_order": 1884,
+      "id": "surface:781525e8359042d585e87d21",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x3078bcf707e457d3af2f938a2a478bbeea50a942",
+        "finding": "Pinned exact-control read of the BRSRV EVM master and upgrade owner 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e. Ethereum governed token 0x3078bc…a942: creation block 25,590,451 at 2026-07-22T19:47:35Z (tx 0x2eef66c3a1df6f83f1230fc67074103675653df308a0437439fb36b5344bc0a1, creation receipt status 0x1); 50,000-block eth_getLogs census blocks 26,255,082–26,305,081 pinned at 26,305,081 (2026-10-30T10:49:47Z) returned 0 logs; owner() at the pin returned 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e and paused() reverts (the token exposes no pause surface). eth_getCode for 0xe016… at the pin returned 0x (codeless EOA). Tempo governed token 0xe36e2e79beb1b7f618201eead6106a7d737695e3: 50,000-block census blocks 46,544,902–46,594,901 pinned at 46,594,901 (2026-10-30T10:49:58Z) returned 0 logs and owner() at the pin returned the same 0xe016… address. Verified implementation 0xc4ecf030…ac3354 (Blockscout) exposes the MASTER issue path; role membership was re-read only as the owner() value, not as a full role census. Reads are bounded to the 50,000-block floor and the creation receipts."
+      }
+    }
+  ]
+}

@@ -1,0 +1,601 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 214,
+      "reviewId": "i29xaumb-meusd-mezo-21c4ecacaa4764d6a4e5-20261011",
+      "assetId": "meusd-mezo",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "controlIds": [
+          "meusd-ethereum-ntt-manager",
+          "meusd-ntt-owner-safe",
+          "meusd-wormhole-transceiver-guardian-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:16:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I29XAUmb)",
+      "windowStartSec": 1747059899,
+      "windowEndSec": 1791699376,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:edc43b4da5efcb68467b063b",
+        "surface:4727f8251069097d2d2ebd41",
+        "surface:76d39c8f3af9ab0c35163adf",
+        "surface:2e901e4994c13682e0640f00",
+        "surface:c2b37d310735824789f85d5e"
+      ],
+      "sourcesRefs": [
+        "source:7d65146e2e9ef36257482509",
+        "source:52d66902ee7ce7994575ce61",
+        "source:d2b891adbd80b75a5bf412de",
+        "source:8e05773d4cc192440e4e1b22",
+        "source:83656812ee289a890eeb4057",
+        "source:e362347769c5607eb0e8e78a",
+        "source:0f38977078c41058a0e0923d",
+        "source:fc5390628ff943e76997b56b",
+        "source:9c89cc3370eafb347af2565e",
+        "source:6d4dea025becaf7cb00b5a0f",
+        "source:e1609d6e71cc0ed1593ca9cd",
+        "source:554a18da556499b69500bcd8",
+        "source:3c2a7985c0d54ce86a8b8c90",
+        "source:64d18b4e1e7005d2cc9ca036",
+        "source:28a140c3dc424a6984e769c8",
+        "source:44e05111dd3a4d123e9acaf1",
+        "source:8780b5e2f8af68b638a8fc8b"
+      ]
+    },
+    {
+      "_order": 441,
+      "reviewId": "j27sfrxusd-meusd-mezo-fab4ffd1ef51e9a3da75-20261011",
+      "assetId": "meusd-mezo",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "controlIds": [
+          "meusd-base-ntt-manager",
+          "meusd-ntt-owner-safe",
+          "meusd-wormhole-transceiver-guardian-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:36:39Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J27SfrxUSD)",
+      "windowStartSec": 1770892543,
+      "windowEndSec": 1791704199,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4e9654acc104c092e88881e3",
+        "surface:36440a156155c9a633c89869",
+        "surface:88cd71d7c8f117a6fc28c245",
+        "surface:2e901e4994c13682e0640f00",
+        "surface:c2b37d310735824789f85d5e"
+      ],
+      "sourcesRefs": [
+        "source:24da960cf5c2b732fda1e7ec",
+        "source:5c201ddb439d2bf1ef06fcc4",
+        "source:e10f2535a456a65882c016a6",
+        "source:17517ab2f376b4f607e9c952",
+        "source:02a1e2ba8469c85ae1d2f206",
+        "source:580d695ef73ca092f78a4717",
+        "source:b3732b01996c3346ef6e27d6",
+        "source:cb5455c9620ae7f47f71bf33",
+        "source:e46c5077cb9a186e9501cd69",
+        "source:6d4dea025becaf7cb00b5a0f",
+        "source:e1609d6e71cc0ed1593ca9cd",
+        "source:554a18da556499b69500bcd8",
+        "source:3c2a7985c0d54ce86a8b8c90",
+        "source:13b4bef32d68d9307e921675",
+        "source:28a140c3dc424a6984e769c8",
+        "source:44e05111dd3a4d123e9acaf1",
+        "source:8780b5e2f8af68b638a8fc8b"
+      ]
+    },
+    {
+      "_order": 768,
+      "reviewId": "inc6-meusd-mezo-mezo-20261124",
+      "assetId": "meusd-mezo",
+      "scope": {
+        "kind": "control",
+        "routeId": "mezo:0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "controlIds": [
+          "meusd-mezo-ntt-manager",
+          "meusd-ntt-owner-safe",
+          "meusd-wormhole-transceiver-guardian-validation"
+        ]
+      },
+      "reviewedAt": "2026-11-24T02:15:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-6 negative incident review",
+      "windowStartSec": 1747067052,
+      "windowEndSec": 1795485439,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:360ef4224377a24caf85bcee",
+        "surface:6dfaa9a7b0feed223b761240",
+        "surface:a8b94830c49bcb3895431e12",
+        "surface:541ba2123f17066a20846bcf",
+        "surface:eab3dbed1747c545765c07e4"
+      ],
+      "sourcesRefs": [
+        "source:fd4512154c0d068f34b0b96f",
+        "source:2f2ed5e618c431a12c59be63",
+        "source:61b3ebb6a5c3b729f8d4d551",
+        "source:2120f8e10425ba24549fa705",
+        "source:e82abc688422862b0112be21"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 973,
+      "id": "source:7d65146e2e9ef36257482509",
+      "value": {
+        "label": "Recent exact NTT manager and transceiver emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:17.992Z",
+        "location": "Ethereum26166713 / 2026-10-11T04:07:11Z; artifact I29XAUmb-meusd-ethereum-isPaused.json",
+        "excerpt": "isPaused()=false on manager0x5293158bf7a81ed05418da497a80f7e6dbf4477e and transceiver0x147379a0174780570d07d70a14fb244ee5f2d786, successful non-simulated reads; pin hash0x512c137e126e3be68159045d557441e0546c806af234c00b2c68c89f12ff6fd5."
+      }
+    },
+    {
+      "_order": 974,
+      "id": "source:52d66902ee7ce7994575ce61",
+      "value": {
+        "label": "Independent incident tracker full response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:53:02.843631Z",
+        "location": "1299rows / all-field case-insensitive term scan",
+        "excerpt": "Mezo match is Velar Perps on Mezo, bridgeHack false; no MUSD/Wormhole asset or rail-name match. Ethereum/Base and other chain-only rows not misattributed. Full term counts retained in I29XAUmb-practical-observations.json."
+      }
+    },
+    {
+      "_order": 975,
+      "id": "source:d2b891adbd80b75a5bf412de",
+      "value": {
+        "label": "Exact MUSD Ethereum NTT transceiver displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x147379a0174780570d07d70a14fb244ee5f2d786/logs",
+        "observedAt": "2026-10-11T05:53:15.538323Z",
+        "location": "default descending event page",
+        "excerpt": "50 displayed transceiver receive/send/relaying rows; no Paused/NotPaused label on this bounded page."
+      }
+    },
+    {
+      "_order": 976,
+      "id": "source:8e05773d4cc192440e4e1b22",
+      "value": {
+        "label": "Exact MUSD Ethereum NTT manager displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x5293158bf7a81ed05418da497a80f7e6dbf4477e/logs",
+        "observedAt": "2026-10-11T05:53:15.536914Z",
+        "location": "default descending event page",
+        "excerpt": "50 displayed NTT message/transfer rows, no Paused/NotPaused label on this bounded page."
+      }
+    },
+    {
+      "_order": 977,
+      "id": "source:83656812ee289a890eeb4057",
+      "value": {
+        "label": "Exact MUSD Ethereum displayed token events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186/logs",
+        "observedAt": "2026-10-11T05:53:02.559804Z",
+        "location": "default descending event page",
+        "excerpt": "50 displayed decoded Transfer events; pagination remains. No lifetime census inferred."
+      }
+    },
+    {
+      "_order": 978,
+      "id": "source:e362347769c5607eb0e8e78a",
+      "value": {
+        "label": "Exact current transceiver implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x05bd601c3c381Fd3d099dBb574Cc39eA5D8b4a69",
+        "observedAt": "2026-10-11T05:55:09.243240Z",
+        "location": "verified WormholeTransceiver / isPaused ABI",
+        "excerpt": "Verified current transceiver implementation exposes isPaused; current emergency state read binds the exact proxy."
+      }
+    },
+    {
+      "_order": 979,
+      "id": "source:0f38977078c41058a0e0923d",
+      "value": {
+        "label": "Exact current NTT manager implementation ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x075108F275Ed81c9CFc01065E6e50CEea81D6363",
+        "observedAt": "2026-10-11T05:55:09.243054Z",
+        "location": "verified NttManager / isPaused ABI",
+        "excerpt": "Verified current manager implementation exposes isPaused/pause/unpause and rate-limit configuration; current pause read is bound to exact proxy. No route-capacity or authority conclusion."
+      }
+    },
+    {
+      "_order": 980,
+      "id": "source:fc5390628ff943e76997b56b",
+      "value": {
+        "label": "Exact MUSD token verified emergency surface",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "observedAt": "2026-10-11T05:54:58.345116Z",
+        "location": "verified MUSD ABI",
+        "excerpt": "Exact MUSD token ABI exposes no paused/isPaused/frozen state getter; bridge emergency state is on exact NTT manager/transceiver."
+      }
+    },
+    {
+      "_order": 981,
+      "id": "source:9c89cc3370eafb347af2565e",
+      "value": {
+        "label": "Exact MUSD Ethereum creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x94086fe581746e574ecc1cbc650c546a8502d092deb0aa2aae9afb1d96800285",
+        "observedAt": "2026-10-11T05:54:07.550929Z",
+        "location": "successful creation transaction / block22467780",
+        "excerpt": "MUSD deployed at block22467780 on2025-05-12T14:24:59Z."
+      }
+    },
+    {
+      "_order": 982,
+      "id": "source:6d4dea025becaf7cb00b5a0f",
+      "value": {
+        "label": "Issuer infrastructure incident exclusion",
+        "url": "https://mezo.org/blog/incident-report-july-1-2026/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "scope exclusion",
+        "excerpt": "Email/database exposure; smart contracts, chain and bridge unaffected."
+      }
+    },
+    {
+      "_order": 983,
+      "id": "source:e1609d6e71cc0ed1593ca9cd",
+      "value": {
+        "label": "Issuer scoped October incident and operational containment",
+        "url": "https://mezo.org/blog/incident-report-october-5-2026/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "Summary / October6 timeline / recovery",
+        "excerpt": "Attack target VotingEscrow veBTC positions and BTC redemption, not a disclosed MUSD NTT mint failure. Bridge withdrawals paused09:17, all Mezo transactions halted09:27, bridge/chain unpaused15:00 onOctober6. BTC restitution is promised, not verified completed."
+      }
+    },
+    {
+      "_order": 984,
+      "id": "source:554a18da556499b69500bcd8",
+      "value": {
+        "label": "Issuer scoped native bridge vulnerability",
+        "url": "https://mezo.org/blog/keeping-funds-safe-on-mezo/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "AssetsBridge remediation timeline",
+        "excerpt": "Unexploited AssetsBridge precompile vulnerability; March24 pause, March25 fix/unpause, no funds lost. Native precompile is not separately deployed Ethereum NTT manager."
+      }
+    },
+    {
+      "_order": 985,
+      "id": "source:3c2a7985c0d54ce86a8b8c90",
+      "value": {
+        "label": "Issuer scoped Velar postmortem",
+        "url": "https://mezo.org/blog/velars-perpdex-exploited-on-mezo",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "Velar pool failure / attacker transfer",
+        "excerpt": "Velar BTC/MUSD pool exploit; attacker transported MUSD through Wormhole. Transport of stolen pool tokens is not NTT mint/supply-integrity failure."
+      }
+    },
+    {
+      "_order": 986,
+      "id": "source:64d18b4e1e7005d2cc9ca036",
+      "value": {
+        "label": "Issuer exact NTT deployment manifest",
+        "url": "https://raw.githubusercontent.com/mezo-org/ntt-bridge-musd-mainnet/main/deployment.json",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "chains.Ethereum",
+        "excerpt": "MUSD token, burning NTT manager and Wormhole transceiver bind the exact reviewed Ethereum control; manifest paused false is not used as current pin."
+      }
+    },
+    {
+      "_order": 987,
+      "id": "source:28a140c3dc424a6984e769c8",
+      "value": {
+        "label": "Independent Rekt targeted search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "current feed and exact-name indexed searches",
+        "excerpt": "Bounded Rekt/feed and indexed issuer/asset search; no exact MUSD NTT incident identified. Not full archive absence."
+      }
+    },
+    {
+      "_order": 988,
+      "id": "source:44e05111dd3a4d123e9acaf1",
+      "value": {
+        "label": "Wormhole provider announcements",
+        "url": "https://wormhole.com/blog",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "first12of120 posts",
+        "excerpt": "Bounded current provider announcements reviewed; not a complete historical archive."
+      }
+    },
+    {
+      "_order": 989,
+      "id": "source:8780b5e2f8af68b638a8fc8b",
+      "value": {
+        "label": "Wormhole NTT provider security disclosures",
+        "url": "https://wormhole.com/docs/products/token-transfers/native-token-transfers/concepts/security/",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "NTT security / Global Accountant",
+        "excerpt": "NTT security mechanisms reviewed; no exact MUSD NTT incident identified in consulted provider surfaces. Security design is not an absence proof."
+      }
+    },
+    {
+      "_order": 2272,
+      "id": "source:24da960cf5c2b732fda1e7ec",
+      "value": {
+        "label": "Recent exact Base NTT emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:26:14.307Z",
+        "location": "block52456339 / 2026-10-11T07:00:25Z; J27SfrxUSD-meusd-base-isPaused.json and -capacities.json",
+        "excerpt": "Manager and transceiver isPaused=false. Manager outbound capacity184467440737095516150000000000; Ethereum(2) and Mezo(50) inbound capacity10000000000000000000000000 rawunits each. Successful non-simulated reads, pinhash0xd01768a51b0e407a67466da92a4d719588f3eebf600c5727760c5c79381ba5ec. Earlier transport/invalid-argument attempts remain failures, not absence."
+      }
+    },
+    {
+      "_order": 2273,
+      "id": "source:5c201ddb439d2bf1ef06fcc4",
+      "value": {
+        "label": "Independent incident tracker full response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:25:10.810Z",
+        "location": "1299rows / all-field case-insensitive term scan",
+        "excerpt": "Full1299-row all-field search found Mezo Velar Perps (bridgeHack false); zero MUSD/Wormhole/Bima/USBD/Frax/sfrxUSD/OpenEden/cUSDO/CCIP name matches. All chain-only matches retained in J27SfrxUSD-tracker-search.json."
+      }
+    },
+    {
+      "_order": 2274,
+      "id": "source:e10f2535a456a65882c016a6",
+      "value": {
+        "label": "Exact Base NTT transceiver events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x15c465e7df34f8ca06fdcae0569206cedf3f4467/logs",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "50-row descending API page",
+        "excerpt": "36 ReceivedMessage,7 SendTransceiverMessage,7 RelayingInfo. Current proxy metadata identifies0xae52c85f4483e4fb14f17d1dd8ad2aeb12d890c0 implementation; no Paused/NotPaused label in page, pagination remains."
+      }
+    },
+    {
+      "_order": 2275,
+      "id": "source:17517ab2f376b4f607e9c952",
+      "value": {
+        "label": "Exact Base NTT manager events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x3eb418bdbe95b4b9cf465ecfbd8424685acd1bc1/logs",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "50-row descending API page",
+        "excerpt": "19 TransferRedeemed,19 MessageAttestedTo,6 TransferSent(digest),6 TransferSent(details); latest displayed block52455836 at2026-10-11T06:43:39Z. No Paused/NotPaused label in bounded page; not full history."
+      }
+    },
+    {
+      "_order": 2276,
+      "id": "source:02a1e2ba8469c85ae1d2f206",
+      "value": {
+        "label": "Exact Base MUSD bounded token events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186/logs",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "50-row descending API page",
+        "excerpt": "29 decoded Transfer rows,21 Approval rows; pagination remains. Latest displayed block52456278 at2026-10-11T06:58:23Z; no emergency label in inspected page."
+      }
+    },
+    {
+      "_order": 2277,
+      "id": "source:580d695ef73ca092f78a4717",
+      "value": {
+        "label": "Exact Base NTT manager ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7d61512edc44dba19ea9758e9f383547cec38366",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "verified NttManager ABI",
+        "excerpt": "Current manager proxy event metadata binds this implementation. ABI exposes isPaused/pause/unpause and getCurrentOutboundCapacity/getCurrentInboundCapacity; the exposed flags and capacities were pinned on exact proxy."
+      }
+    },
+    {
+      "_order": 2278,
+      "id": "source:b3732b01996c3346ef6e27d6",
+      "value": {
+        "label": "Exact Base transceiver ABI",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xae52c85f4483e4fb14f17d1dd8ad2aeb12d890c0",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "verified WormholeTransceiver ABI",
+        "excerpt": "Current transceiver implementation source retrieved; isPaused selector0xb187bd26 is called on exact Base transceiver proxy, not reused state from another chain."
+      }
+    },
+    {
+      "_order": 2279,
+      "id": "source:cb5455c9620ae7f47f71bf33",
+      "value": {
+        "label": "Exact Base MUSD source",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "verified MUSD source and ABI",
+        "excerpt": "is_verified:true; contracts/token/MUSD.sol; Ownable/ERC20Permit with mintList/burnList. No token-wide pause/freeze/emergency getter in exact source; separately deployed NTT manager/transceiver expose isPaused."
+      }
+    },
+    {
+      "_order": 2280,
+      "id": "source:e46c5077cb9a186e9501cd69",
+      "value": {
+        "label": "Exact Base MUSD creation API",
+        "url": "https://base.blockscout.com/api?module=contract&action=getcontractcreation&contractaddresses=0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+        "observedAt": "2026-10-11T07:26:38Z",
+        "location": "exact address factory-creation entry",
+        "excerpt": "contractAddress matches Base MUSD; block42051598; timestamp1770892543 (2026-02-12T10:35:43Z); tx0xe224a17672f6068fc03322ca4d99eafdf0a791d5af407d256921022945ae8970; factory0x255e7ce3abc1280891cd74fdfb560a7c1708495e. Top-level transaction is a Safe execTransaction with internal factory creation, not a direct-created-contract tx."
+      }
+    },
+    {
+      "_order": 2281,
+      "id": "source:13b4bef32d68d9307e921675",
+      "value": {
+        "label": "Issuer exact NTT deployment manifest",
+        "url": "https://raw.githubusercontent.com/mezo-org/ntt-bridge-musd-mainnet/main/deployment.json",
+        "observedAt": "2026-10-11T01:46:06Z",
+        "location": "chains.Base",
+        "excerpt": "Base token0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186, manager0x3eb418bdbe95b4b9cf465ecfbd8424685acd1bc1 and transceiver0x15c465e7df34f8ca06fdcae0569206cedf3f4467 bind this exact burning-spoke control; manifest paused:false not substituted for a pin."
+      }
+    },
+    {
+      "_order": 4236,
+      "id": "source:fd4512154c0d068f34b0b96f",
+      "value": {
+        "label": "Complete DefiLlama hacks search for Mezo / MUSD / Wormhole NTT (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full JSON array (1,375 hack records through 2026-11-22)",
+        "excerpt": "Zero MUSD or Mezo Wormhole NTT bridge-integrity exploits across 1,375 records. Records third-party Velar Perps on Mezo (2026-02-19, $401k predictable oracle manipulation on Velar PerpDEX BTC/MUSD pool, unrelated to MUSD mint/NTT contracts) and legacy Wormhole Portal Solana exploit (2022-02-02, predating Mezo and NTT v1.1.0 by 3+ years)."
+      }
+    },
+    {
+      "_order": 4237,
+      "id": "source:2f2ed5e618c431a12c59be63",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Mezo / MUSD / Wormhole NTT (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "Published leaderboard __NEXT_DATA__ index (333 entries)",
+        "excerpt": "Zero Mezo or MUSD entries across 333 entries; legacy 2022-02-03 Wormhole Portal Solana entry predates Mezo MUSD and NTT v1.1.0."
+      }
+    },
+    {
+      "_order": 4238,
+      "id": "source:61b3ebb6a5c3b729f8d4d551",
+      "value": {
+        "label": "Mezo official MUSD documentation and status review (2026-11-24)",
+        "url": "https://mezo.org/docs/users/borrow/",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "Mezo borrow/MUSD documentation and public site (HTTP 200)",
+        "excerpt": "Official Mezo documentation describes active MUSD issuance and Wormhole NTT cross-chain transfers with no MUSD contract exploit, unbacked mint, or active bridge halt disclosed."
+      }
+    },
+    {
+      "_order": 4239,
+      "id": "source:2120f8e10425ba24549fa705",
+      "value": {
+        "label": "Wormhole Foundation GitHub published security advisories (2026-11-24)",
+        "url": "https://github.com/wormhole-foundation/wormhole/security/advisories",
+        "observedAt": "2026-11-24T02:15:00Z",
+        "location": "GitHub security advisories page (wormhole-foundation/wormhole, HTTP 200)",
+        "excerpt": "Published advisories list no Mezo MUSD or Wormhole NTT v1.1.0 guardian/manager compromise affecting this deployment during 2025-05-12..2026-11-24."
+      }
+    },
+    {
+      "_order": 4240,
+      "id": "source:e82abc688422862b0112be21",
+      "value": {
+        "label": "Pinned Mezo MUSD and Wormhole NTT locking-hub creation, emergency state, and 50k-block log scan",
+        "url": "https://mezo-mainnet.boar.network",
+        "observedAt": "2026-11-24T01:57:30.988Z",
+        "location": "Mezo blocks 178718, 1579320, 13435776 and eth_getLogs [13385777..13435776]",
+        "excerpt": "MUSD 0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186 created at block 178718 (2025-05-12T16:24:12.000Z, hash 0xbd9e21f4...); NTT locking manager 0x7efb386675d75280d39aae42964a6776de0ee0bd created at block 1579320 (2025-07-09T22:30:48.000Z, hash 0xe1c76c09...). At block 13435776 (2026-11-24T01:57:19.000Z, hash 0x3de8bfd4...): totalSupply=18,991,634.9229 MUSD, NTT escrow balance=2,879,962.3395 MUSD, manager isPaused()=false, transceiver 0x62deeafe... isPaused()=false, owner()=0x98d8899c... (5-of-9 Safe), token()=MUSD. Bounded 50,000-block eth_getLogs on manager and transceiver returned 34 normal transfer/attestation logs and 0 pause/upgrade/ownership admin events."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 517,
+      "id": "surface:edc43b4da5efcb68467b063b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://mezo.org/blog/incident-report-october-5-2026/",
+        "finding": "No known exact Ethereum MUSD NTT mint-control/supply-integrity incident after named practical surfaces. Adjacent Velar pool, native AssetsBridge, infrastructure and veBTC incidents remain expressly disclosed and scoped. October6 resolved containment pause/halt without identified NTT integrity failure is not treated as an NTT exploit; promised BTC recovery is not marked complete. Full lifetime log census is not required."
+      }
+    },
+    {
+      "_order": 518,
+      "id": "surface:4727f8251069097d2d2ebd41",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186/logs",
+        "finding": "Exact token/manager/transceiver bounded displayed pages retrieved; token no pause getter. Manager/transceiver isPaused=false at numbered recent block26166713, timestamp2026-10-11T04:07:11Z via keyless Dwellir; no lifetime or whole-route liveness asserted."
+      }
+    },
+    {
+      "_order": 519,
+      "id": "surface:76d39c8f3af9ab0c35163adf",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row all-field scan of issuer/asset/rail/chains found Velar pool lead only for Mezo. Scoped primary postmortem distinguishes pool failure from NTT transport."
+      }
+    },
+    {
+      "_order": 520,
+      "id": "surface:2e901e4994c13682e0640f00",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Targeted indexed issuer/asset search and retrieved current feed; bounded non-discovery, not exhaustive absence."
+      }
+    },
+    {
+      "_order": 521,
+      "id": "surface:c2b37d310735824789f85d5e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://wormhole.com/blog",
+        "finding": "Current12of120posts and NTT security disclosure surface reviewed; no exact MUSD NTT failure identified; old Wormhole2022wETH attack not fanned to later NTT."
+      }
+    },
+    {
+      "_order": 1160,
+      "id": "surface:4e9654acc104c092e88881e3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://mezo.org/blog/incident-report-october-5-2026/",
+        "finding": "No known exact Base MUSD NTT mint-control/supply-integrity incident after named practical surfaces. Adjacent Velar pool, native AssetsBridge, infrastructure and veBTC incidents remain expressly disclosed and scoped. October6 resolved containment pause/halt without identified NTT integrity failure is not treated as an NTT exploit; promised BTC recovery is not marked complete. Full lifetime log census is not required."
+      }
+    },
+    {
+      "_order": 1161,
+      "id": "surface:36440a156155c9a633c89869",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186/logs",
+        "finding": "Wave F exact explorer JSON substitutes retrieved token, NTT manager and transceiver 50-row pages: token Transfer/Approval; manager TransferRedeemed/MessageAttestedTo/TransferSent; transceiver ReceivedMessage/SendTransceiverMessage/RelayingInfo. No decoded Paused/NotPaused label in inspected pages; pagination remains. Verified token has no emergency getter. Exact manager and transceiver isPaused=false at Base block52456339 (2026-10-11T07:00:25Z), keyless Dwellir; manager outbound capacity184467440737095516150000000000 and inbound capacity10000000000000000000000000 for both Ethereum(2) and Mezo(50), raw18-decimal units at same pin. Bounded absence of known incident, not lifetime census, whole-route liveness or Safe authority certification."
+      }
+    },
+    {
+      "_order": 1162,
+      "id": "surface:88cd71d7c8f117a6fc28c245",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row all-field issuer/asset/rail/chain scan at2026-10-11T07:25:10.810Z. Mezo match is Velar Perps, bridgeHack=false; no MUSD/Wormhole match. Generic chain rows not attributed to this exact NTT control."
+      }
+    },
+    {
+      "_order": 2218,
+      "id": "surface:360ef4224377a24caf85bcee",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://mezo.org/docs/users/borrow/",
+        "finding": "Mezo official MUSD documentation and website reviewed on 2026-11-24. MUSD and its Wormhole NTT v1.1.0 locking hub remain active with no disclosed MUSD bridge compromise, unbacked mint, or active pause. Bounded public search, not an exhaustive private incident archive."
+      }
+    },
+    {
+      "_order": 2219,
+      "id": "surface:6dfaa9a7b0feed223b761240",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks feed (1,375 records through 2026-11-22) searched for Mezo, MUSD, Wormhole, and exact Mezo contract addresses. Zero MUSD or NTT bridge exploits; the 2026-02-19 Velar Perps $401k exploit on Mezo targeted third-party Velar PerpDEX's oracle timing rather than MUSD or NTT contracts, and the 2022-02-02 Wormhole Portal Solana hack predated Mezo and NTT v1.1.0."
+      }
+    },
+    {
+      "_order": 2220,
+      "id": "surface:a8b94830c49bcb3895431e12",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Mezo, MUSD, and Wormhole. Zero Mezo or MUSD entries; legacy 2022 Wormhole entry predates Mezo and NTT v1.1.0."
+      }
+    },
+    {
+      "_order": 2221,
+      "id": "surface:541ba2123f17066a20846bcf",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/wormhole-foundation/wormhole/security/advisories",
+        "finding": "Wormhole Foundation GitHub security advisories reviewed on 2026-11-24. No advisory discloses a compromise of Wormhole NTT v1.1.0 locking-hub managers, transceivers, or Guardian verification affecting Mezo MUSD."
+      }
+    },
+    {
+      "_order": 2222,
+      "id": "surface:eab3dbed1747c545765c07e4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mezo-mainnet.boar.network",
+        "finding": "Pinned Mezo RPC creation, emergency-state, and bounded 50,000-block log scan on MUSD (0xdd468a1d...), NTT locking manager (0x7efb3866...), and transceiver (0x62deeafe...). Token created block 178718 (2025-05-12T16:24:12.000Z), manager created block 1579320 (2025-07-09T22:30:48.000Z). At block 13435776 (2026-11-24T01:57:19.000Z, hash 0x3de8bfd4319f6da08120ade8dd5ec90ca8bd93d8c15289b9aca29fb60e14d452): totalSupply=18,991,634.9229 MUSD, escrow=2,879,962.3395 MUSD, manager isPaused()=false, transceiver isPaused()=false. Bounded eth_getLogs [13385777..13435776] returned 34 bridge transfer logs and 0 pause/upgrade/ownership admin events (bounded window, not a lifetime census)."
+      }
+    }
+  ]
+}

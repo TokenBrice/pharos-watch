@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 128,
+      "assetId": "susdt-spark",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Spark Vault V2 implementation source pinned at repository commit 51c6d7a",
+          "url": "https://github.com/sparkdotfi/spark-vaults-v2/blob/51c6d7a1da85944804ba87234f2eac13dba8330e/src/SparkVault.sol"
+        },
+        {
+          "label": "ChainSecurity Spark Vault V2 v1.0.1 code assessment pinned at repository commit 51c6d7a",
+          "url": "https://github.com/sparkdotfi/spark-vaults-v2/blob/51c6d7a1da85944804ba87234f2eac13dba8330e/audits/v101-chainsecurity.pdf"
+        },
+        {
+          "label": "Spark Ethereum address registry pinned at commit 2ec1f5c",
+          "url": "https://github.com/sparkdotfi/spark-address-registry/blob/2ec1f5c9b9d6b2f8b94a4a2f063b83d56175f265/src/Ethereum.sol"
+        },
+        {
+          "label": "Spark documentation portal and Liquidity Layer disclosure surface",
+          "url": "https://docs.spark.fi/"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the fixed-block spUSDT state read",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "spUSDT resolves to fiat-cash at runtime through variant inheritance from usdt-tether: shared/lib/classification/resolve-mechanism-archetype.ts returns the parent archetype when a variant has no archetypeOverride. At Ethereum block 25711775 (hash 0xd958e1b0089bd7b3fb281b7dff4b8fdff66d13316730c61145d37aa0202adf19; 2026-08-08T17:35:59Z), the registered spUSDT proxy reported USDT as asset, SparkVault implementation 0x1b992302652A92611DCd5090D1Cb388C6377f455, 370,105,984.444809 shares, 380,153,905.837093 USDT of formula-defined totalAssets, 267,196,380.017282 USDT assetsOutstanding, 112,957,525.819811 USDT idle vault liquidity, and one TAKER_ROLE member. The verified implementation makes shares deposit-backed, gives holders deterministic pro-rata conversion and redemption rights against available vault USDT, and requires actual USDT transfer for minting; this supports limited claimAndSegregation. It does not create legal segregation, a trust, or bankruptcy remoteness, and totalAssets is explicitly the share/rate formula rather than the vault's token balance. The taker may remove liquidity into unspecified yield strategies. Neither the reviewed disclosure surface nor the code audit publishes a current spUSDT-specific downstream venue allocation, successor-custody plan, or an independent reconciliation of taker assets to the vault's formula-defined obligation, so custodyContinuity and assuranceAndReconciliation remain unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Spark docs, pinned address registry, deployed vault state, and implementation identify the vault and its single permissioned taker but do not publish the current downstream venue/custodian set, provider allocations, segregation or anti-rehypothecation controls, or failure and successor-custody mechanics for spUSDT.",
+          "sourceUrl": "https://docs.spark.fi/"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The pinned implementation explicitly computes totalAssets from totalSupply and the rate accumulator, not from the current USDT balance, and the reviewed sources publish no independent reconciliation of the taker's deployed assets to spUSDT share liabilities and accrued vault obligations.",
+          "sourceUrl": "https://github.com/sparkdotfi/spark-vaults-v2/blob/51c6d7a1da85944804ba87234f2eac13dba8330e/src/SparkVault.sol"
+        }
+      }
+    }
+  ]
+}

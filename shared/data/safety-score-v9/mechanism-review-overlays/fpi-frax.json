@@ -1,0 +1,65 @@
+{
+  "overlays": [
+    {
+      "_order": 43,
+      "assetId": "fpi-frax",
+      "archetype": "algorithmic",
+      "reviewedAt": "2026-09-04",
+      "sources": [
+        {
+          "label": "Frax FPI overview (reviewed 2026-09-04; CPI-U peg, 100% collateral-ratio design, FPIS mint-and-sell response to AMO yield shortfall, and FPIS phase-out)",
+          "url": "https://docs.frax.com/protocol/assets/fpi/overview"
+        },
+        {
+          "label": "Frax FPI Controller Pool documentation (reviewed 2026-09-04; FRAX mint/redeem and AMO controls)",
+          "url": "https://docs.frax.com/protocol/assets/fpi/controller_pool"
+        },
+        {
+          "label": "FIP-341 Frax Singularity Roadmap Part 1 (proposal dated 2024-03-21; FPIS resolution)",
+          "url": "https://gov.frax.finance/t/fip-341-frax-singularity-roadmap-part-1/2987"
+        },
+        {
+          "label": "Frax FPI collateral API snapshot at Ethereum block 25627253 (updatedAt 2026-07-27T22:51:47Z; fetched 2026-07-27T22:52:02Z)",
+          "url": "https://api.frax.finance/v2/fpifpis/fpi-collateral"
+        },
+        {
+          "label": "Ethereum JSON-RPC batch at block 25638254 (active Controller Pool state; reviewed 2026-08-08)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "FPIControllerPool Solidity source pinned at frax-solidity commit 30532c8 (commit dated 2025-10-03; reviewed 2026-09-04)",
+          "url": "https://github.com/FraxFinance/frax-solidity/blob/30532c8cefcbf5c7efafcff4369261bd435a4859/src/hardhat/contracts/FPI/FPIControllerPool.sol"
+        }
+      ],
+      "notes": "Reviewed 2026-09-04. Frax's current FPI overview documents FPIS mint-and-sale only as a response to AMO yield falling below CPI and the dated FIP-341 governance proposal documents FPIS absorption and conversion. The Controller Pool documentation and pinned implementation establish FRAX mint/redeem, TWAMM peg operations, AMO lending, and governance pause controls, but the reviewed source set publishes no post-loss holder waterfall, reserve-loss allocation, reserve draw priority, insurance, sponsor support, or enforceable recapitalization/recovery commitment. Those peg and shortfall controls are not a loss-recovery promise, so lossRecovery is recorded as reviewed unavailable rather than as a measured weakness. The 2026-07-27 collateral snapshot and 2026-08-08 fixed-block contract reads retain the existing measured profile inputs.",
+      "metrics": {
+        "exogenousBackingShare": 0.871,
+        "reflexiveBackingShare": 0,
+        "contractionCapacityRatio": 0.871
+      },
+      "components": {
+        "contractionCapacity": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "confidenceAndIncentives": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "oracleAndControlAssumptions": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "emergencyRecovery": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "lossRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed 2026-09-04: the FPI overview, Controller Pool documentation, and FIP-341 proposal describe FPIS issuance and sale for an AMO yield shortfall and later FPIS conversion, but publish no post-loss holder waterfall, reserve-loss allocation, reserve draw priority, insurance, sponsor support, or enforceable recapitalization/recovery commitment. This is reviewed issuer non-disclosure, not a measured weakness.",
+          "sourceUrl": "https://docs.frax.com/protocol/assets/fpi/overview"
+        }
+      }
+    }
+  ]
+}

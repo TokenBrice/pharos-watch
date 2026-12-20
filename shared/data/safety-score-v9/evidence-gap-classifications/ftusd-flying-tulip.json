@@ -1,0 +1,284 @@
+{
+  "entries": [
+    {
+      "_order": 732,
+      "id": "uw-ftusd-flying-tulip-effac2af1e6107c7",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:c133bac79bb7b18eba7d8780",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:82e5e5be759f0410677fd90d",
+        "source:e2331187dea9d6cf2666c064"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:2134865233e283c1aa18058f",
+        "surface:5092499718b5caf3cb408f21",
+        "surface:8a5a14020183396efccdce90",
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:7425d1ea590c6b44655b8de6",
+        "surface:1ac4a4b3f50def2e24d90fcc"
+      ],
+      "rationale": "The exact missing data are whole-slice liquidityHorizon for USDC/USDT/USSD/USDe strategy wrappers. Docs, risks, deployment book, live issuer dashboard and verified wrapper withdrawal/queue code disclose mutable venues, liquidity-dependent withdrawals, rate-limit buffers and queue servicing, not a guaranteed all-position final-cash horizon. Dashboard availableToWithdraw/replenishment are conditional current fractions, not that bound; no scalar is inferred from Aave or token transfer speed."
+    },
+    {
+      "_order": 733,
+      "id": "uw-ftusd-flying-tulip-d597b3a967b2535d",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:dfcc5635d873d2412f9a7650",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:82e5e5be759f0410677fd90d",
+        "source:e2331187dea9d6cf2666c064"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:2134865233e283c1aa18058f",
+        "surface:5092499718b5caf3cb408f21",
+        "surface:8a5a14020183396efccdce90",
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:7425d1ea590c6b44655b8de6",
+        "surface:1ac4a4b3f50def2e24d90fcc"
+      ],
+      "rationale": "The exact missing data are whole-slice liquidityHorizon for USDC/USDT/USSD/USDe strategy wrappers. Docs, risks, deployment book, live issuer dashboard and verified wrapper withdrawal/queue code disclose mutable venues, liquidity-dependent withdrawals, rate-limit buffers and queue servicing, not a guaranteed all-position final-cash horizon. Dashboard availableToWithdraw/replenishment are conditional current fractions, not that bound; no scalar is inferred from Aave or token transfer speed."
+    },
+    {
+      "_order": 734,
+      "id": "uw-ftusd-flying-tulip-7b94df76a280a3d4",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f6242e3dbcc4f20c9651ee54",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:82e5e5be759f0410677fd90d",
+        "source:e2331187dea9d6cf2666c064"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:2134865233e283c1aa18058f",
+        "surface:5092499718b5caf3cb408f21",
+        "surface:8a5a14020183396efccdce90",
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:7425d1ea590c6b44655b8de6",
+        "surface:1ac4a4b3f50def2e24d90fcc"
+      ],
+      "rationale": "The exact missing data are whole-slice liquidityHorizon for USDC/USDT/USSD/USDe strategy wrappers. Docs, risks, deployment book, live issuer dashboard and verified wrapper withdrawal/queue code disclose mutable venues, liquidity-dependent withdrawals, rate-limit buffers and queue servicing, not a guaranteed all-position final-cash horizon. Dashboard availableToWithdraw/replenishment are conditional current fractions, not that bound; no scalar is inferred from Aave or token transfer speed."
+    },
+    {
+      "_order": 735,
+      "id": "uw-ftusd-flying-tulip-c9732f69911f3c16",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f8963f38762ea9a32c166957",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:82e5e5be759f0410677fd90d",
+        "source:e2331187dea9d6cf2666c064"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:2134865233e283c1aa18058f",
+        "surface:5092499718b5caf3cb408f21",
+        "surface:8a5a14020183396efccdce90",
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:7425d1ea590c6b44655b8de6",
+        "surface:1ac4a4b3f50def2e24d90fcc"
+      ],
+      "rationale": "The exact missing data are whole-slice liquidityHorizon for USDC/USDT/USSD/USDe strategy wrappers. Docs, risks, deployment book, live issuer dashboard and verified wrapper withdrawal/queue code disclose mutable venues, liquidity-dependent withdrawals, rate-limit buffers and queue servicing, not a guaranteed all-position final-cash horizon. Dashboard availableToWithdraw/replenishment are conditional current fractions, not that bound; no scalar is inferred from Aave or token transfer speed."
+    },
+    {
+      "_order": 1345,
+      "id": "pf-e1-1-ftusd-flying-tulip-cost-20261029",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:ftusd-flying-tulip:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:42Z",
+      "reviewer": "PF-E1-1 route-terms curation 2026-10-29",
+      "sourcesRefs": [
+        "source:45d82877dabe66e6c498185d",
+        "source:6054ae71d12b2c99c4683906"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:6124fd71ed9ed3bb9faaffc7"
+      ],
+      "rationale": "Flying Tulip describes the sell flow only at the prevailing rate with in-app, changeable exit parameters. The deployed MintAndRedeem charges a mutable per-collateral redeemFeeBps whose only bound is below 10000 bps; the earlier 7 bps observation is a live parameter, not a published tariff. With no published fee schedule or ceiling the all-in cost stays undisclosed rather than uncurated."
+    },
+    {
+      "_order": 1452,
+      "id": "c24-ftusd-crvusd-liquidity-20261020",
+      "assetId": "ftusd-flying-tulip",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:b796d68ac821a87c31595a14",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:39:34Z",
+      "reviewer": "C24 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:3f532057b61be76b230689af"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:512813742e5a8240c3c0baff",
+        "surface:36dd1f42c683b4805bd64332",
+        "surface:5092499718b5caf3cb408f21"
+      ],
+      "rationale": "The exact current Ethereum crvUSD wrapper 0xce447e0a379f1cb37fd25f83f43eeedb9aea74bc has a disclosed partial circuit-breaker window, but no complete position-realization deadline. Variable cooldowns, lending liquidity and strategy rebalances prevent promoting the 10% window into a full horizon. Separate current-availability producer work remains possible and is not converted into executable USD capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 785,
+      "id": "source:82e5e5be759f0410677fd90d",
+      "value": {
+        "url": "https://docs.flyingtulip.com/risks/",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": null,
+        "location": "Market, Liquidity & Volatility Risk",
+        "excerpt": "On‑chain markets can move quickly; liquidity can disappear in stress.",
+        "assertion": "No bounded whole-position realization horizon is promised for the USDC, USDT, USSD or USDe strategy wrappers."
+      }
+    },
+    {
+      "_order": 786,
+      "id": "source:e2331187dea9d6cf2666c064",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x095d8B8D4503D590F647343F7cD880Fa2abbbf59",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": null,
+        "location": "Verified ftYieldWrapper: canWithdraw",
+        "excerpt": "return (availableToWithdraw() >= amount);",
+        "assertion": "Withdrawal availability depends on strategy liquidity; queue methods provide no all-position final-cash time guarantee."
+      }
+    },
+    {
+      "_order": 1714,
+      "id": "source:3f532057b61be76b230689af",
+      "value": {
+        "url": "https://docs.flyingtulip.com/product-suite/ft-usd/",
+        "observedAt": "2026-10-20T22:39:34Z",
+        "datumAsOf": null,
+        "location": "Selling ftUSD; Risks: Liquidity/exit timing and Parameter risk",
+        "excerpt": "Timing and any small exit/cooldown parameters are shown in-app (subject to change with risk settings and network conditions). Staked assets (LSTs) may require queues; large rebalances can take time.",
+        "assertion": "The current terms do not supply a maximum whole-crvUSD-strategy realization horizon. Same-snapshot partial circuit-breaker availability is a separate producer candidate, not a whole-position unwind guarantee."
+      }
+    },
+    {
+      "_order": 1738,
+      "id": "source:45d82877dabe66e6c498185d",
+      "value": {
+        "url": "https://docs.flyingtulip.com/product-suite/ft-usd/",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "Selling ftUSD",
+        "excerpt": "Convert ftUSD → input asset at the prevailing rate. Timing and any small exit/cooldown parameters are shown in-app (subject to change with risk settings and network conditions).",
+        "assertion": "Flying Tulip publishes no numeric redemption fee, fee ceiling or exit-cost bound; the sell flow is described only at the prevailing rate with in-app, changeable exit parameters."
+      }
+    },
+    {
+      "_order": 1739,
+      "id": "source:6054ae71d12b2c99c4683906",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8852B132B72613a16f1E3960978a3d45c0A7c3C6",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "CollateralInfo.redeemFeeBps and fee validation",
+        "excerpt": "uint16 redeemFeeBps; ... if (redeemFeeBps_ >= BPS) revert InvalidFeeBps(redeemFeeBps_);",
+        "assertion": "The deployed fee is a mutable per-collateral uint16 parameter whose only bound is below 10000 bps and which the owner can change; no published schedule or conservative ceiling exists, and the previously observed 7 bps is a pin, not a tariff."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2064,
+      "id": "surface:512813742e5a8240c3c0baff",
+      "value": "https://docs.flyingtulip.com/product-suite/ft-usd/"
+    },
+    {
+      "_order": 2065,
+      "id": "surface:2134865233e283c1aa18058f",
+      "value": "https://docs.flyingtulip.com/risks/"
+    },
+    {
+      "_order": 2066,
+      "id": "surface:5092499718b5caf3cb408f21",
+      "value": "https://docs.flyingtulip.com/contract-addresses/"
+    },
+    {
+      "_order": 2067,
+      "id": "surface:8a5a14020183396efccdce90",
+      "value": "https://flyingtulip.com/address-book/flying-tulip-address-book-prod.json"
+    },
+    {
+      "_order": 2068,
+      "id": "surface:36dd1f42c683b4805bd64332",
+      "value": "https://api.flyingtulip.com/status/ftusd/dashboard?days=30&include_series=false&include_events=false"
+    },
+    {
+      "_order": 2069,
+      "id": "surface:7425d1ea590c6b44655b8de6",
+      "value": "https://flyingtulip.com/ftusd/dashboard/"
+    },
+    {
+      "_order": 2070,
+      "id": "surface:1ac4a4b3f50def2e24d90fcc",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x095d8B8D4503D590F647343F7cD880Fa2abbbf59"
+    },
+    {
+      "_order": 2933,
+      "id": "surface:6124fd71ed9ed3bb9faaffc7",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x8852B132B72613a16f1E3960978a3d45c0A7c3C6"
+    }
+  ]
+}

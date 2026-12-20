@@ -1,0 +1,236 @@
+{
+  "entries": [
+    {
+      "_order": 444,
+      "id": "uw-dgld-gold-token-sa-12ac892f0aa7275a",
+      "assetId": "dgld-gold-token-sa",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:physical-to-usd:dgld-gold-token-sa"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:11d0e7c97ef6b39693829d11",
+        "source:a128e0fb396e6ad0ef13e2d9",
+        "source:a5644802d958b4582603a753"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08992319d75bf0ac1e6056e0",
+        "surface:0cc618e08b45b137fb053e71",
+        "surface:11a8d3004c1a4938b1f93136",
+        "surface:e981496bb3b1f5189beca143",
+        "surface:0bee5e9d1d52d49aa98d14ce",
+        "surface:53d7e7c6adae54730ba17d3c"
+      ],
+      "rationale": "Neither direct issuer physical delivery nor the composed physical-to-USD route has a published complete maximum. Governing terms permit suspension/postponement, guide provides only Europe shipping 3-7 business days after earlier quote/KYC/payment, and no bounded gold sale-to-spendable-USD endpoint is disclosed. Do not reinterpret shipping estimates as full SLA."
+    },
+    {
+      "_order": 445,
+      "id": "uw-dgld-gold-token-sa-108b3e6066f20ead",
+      "assetId": "dgld-gold-token-sa",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:dgld-gold-token-sa:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:57Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R51)",
+      "sourcesRefs": [
+        "source:11d0e7c97ef6b39693829d11",
+        "source:a128e0fb396e6ad0ef13e2d9",
+        "source:a5644802d958b4582603a753"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08992319d75bf0ac1e6056e0",
+        "surface:0cc618e08b45b137fb053e71",
+        "surface:11a8d3004c1a4938b1f93136",
+        "surface:e981496bb3b1f5189beca143",
+        "surface:0bee5e9d1d52d49aa98d14ce",
+        "surface:53d7e7c6adae54730ba17d3c"
+      ],
+      "rationale": "Neither direct issuer physical delivery nor the composed physical-to-USD route has a published complete maximum. Governing terms permit suspension/postponement, guide provides only Europe shipping 3-7 business days after earlier quote/KYC/payment, and no bounded gold sale-to-spendable-USD endpoint is disclosed. Do not reinterpret shipping estimates as full SLA."
+    },
+    {
+      "_order": 1207,
+      "id": "campaign-lane29-dgld-physical-usd-output-20261009",
+      "assetId": "dgld-gold-token-sa",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "output",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:physical-to-usd:dgld-gold-token-sa",
+        "exposureId": null,
+        "requiredDatum": "output"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:33:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane29Gaib)",
+      "sourcesRefs": [
+        "source:76f63d00c6f1bf895e9391dc",
+        "source:5bb1020c557be916458f033a",
+        "source:0bbeb61775a80c5f76120b3a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08992319d75bf0ac1e6056e0",
+        "surface:0cc618e08b45b137fb053e71",
+        "surface:11a8d3004c1a4938b1f93136"
+      ],
+      "rationale": "Issuer terms and FAQ establish physical allocated-gold co-ownership and delivery, not a promised cash payment. The composed physical-to-USD route additionally needs a sale quote, deductions and authoritative final same-notional USD valuation. Accessible governing terms, delivery guide and FAQ disclose no complete final cash-output quote; gold spot value, current token market price and one-ounce entitlement cannot substitute. No outputAssets=[fiat:USD] or at-par valuation is authored."
+    },
+    {
+      "_order": 1437,
+      "id": "campaign-l71-v9g-86c822c42a210378",
+      "assetId": "dgld-gold-token-sa",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:dgld-gold-token-sa:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L71DOLA)",
+      "sourcesRefs": [
+        "source:ce9b0d37557d75a239e3af08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08992319d75bf0ac1e6056e0"
+      ],
+      "rationale": "Successfully retrieved July 2026 terms specify an initially 0.20% burning fee for direct delivery and no burning fee for third-party delivery, but delivery, fabrication, transportation, insurance, customs and tax costs are quoted per request without a published all-in bound. Existing documentedVariableFee config correctly preserves this uncertainty; the exact frozen offchain-issuer cost gap receives sourced C, not a zero-fee replacement."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 505,
+      "id": "source:11d0e7c97ef6b39693829d11",
+      "value": {
+        "url": "https://dgld.ch/docs/terms",
+        "observedAt": "2026-10-03T22:54:57Z",
+        "datumAsOf": null,
+        "location": "Section 8.1 Delivery discretion",
+        "excerpt": "GTSA may refuse, suspend or postpone a Delivery where required by applicable law",
+        "assertion": "Physical delivery may be delayed; no end-to-end maximum is supplied."
+      }
+    },
+    {
+      "_order": 506,
+      "id": "source:a128e0fb396e6ad0ef13e2d9",
+      "value": {
+        "url": "https://dgld.ch/news/dgld-complete-step-by-step-guide-november-2025",
+        "observedAt": "2026-10-03T22:54:57Z",
+        "datumAsOf": "2025-11-19",
+        "location": "Shipping details",
+        "excerpt": "Europe: 3–7 business days, insured post",
+        "assertion": "Shipping leg estimate excludes quoting/KYC, acceptance, gold sale and final bank proceeds."
+      }
+    },
+    {
+      "_order": 507,
+      "id": "source:a5644802d958b4582603a753",
+      "value": {
+        "url": "https://files.dgld.ch/dgld-white-paper.pdf",
+        "observedAt": "2026-10-03T22:54:57Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Part I.1 Market volatility",
+        "excerpt": "Neither the Issuer nor any other person is under an obligation to purchase or sell DGLD, provide liquidity, intervene in the secondary market, or otherwise support the price of the DGLD.",
+        "assertion": "Physical co-ownership/delivery is not guaranteed cash settlement."
+      }
+    },
+    {
+      "_order": 1298,
+      "id": "source:76f63d00c6f1bf895e9391dc",
+      "value": {
+        "url": "https://dgld.ch/docs/terms",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": null,
+        "location": "4.1 Nature of rights / 8.2 Delivery",
+        "excerpt": "DGLD does not confer any financial return, interest, dividend, claim for repayment, synthetic exposure or derivative right against GTSA.",
+        "assertion": "The issuer delivers physical gold rather than fiat proceeds. No issuer-promised cash redemption value or final gold-sale-to-spendable-USD quote is established."
+      }
+    },
+    {
+      "_order": 1299,
+      "id": "source:5bb1020c557be916458f033a",
+      "value": {
+        "url": "https://dgld.ch/about-faq",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": null,
+        "location": "What are the risks of holding DGLD?",
+        "excerpt": "no one is obligated to provide liquidity or support the price",
+        "assertion": "Metal identity and co-ownership do not establish executable same-notional final USD output. Secondary market sale is a separate route requiring its own observation."
+      }
+    },
+    {
+      "_order": 1300,
+      "id": "source:0bbeb61775a80c5f76120b3a",
+      "value": {
+        "url": "https://dgld.ch/news/dgld-complete-step-by-step-guide-november-2025",
+        "observedAt": "2026-10-09T10:33:03Z",
+        "datumAsOf": "2025-11-19",
+        "location": "3. How to take physical delivery of gold",
+        "excerpt": "They reply (usually same day) with:",
+        "assertion": "Retail delivery is individually quoted, with delivery expenses, rather than a published stress-notional final USD sale quote. The guide labels facts as of November 19, 2025 despite its September 2026 wording update."
+      }
+    },
+    {
+      "_order": 1682,
+      "id": "source:ce9b0d37557d75a239e3af08",
+      "value": {
+        "url": "https://dgld.ch/docs/terms",
+        "observedAt": "2026-10-10T23:35:12Z",
+        "datumAsOf": null,
+        "location": "Sections 8.2.1, 8.2.2, 10.3 and 10.6",
+        "excerpt": "Such Delivery Fees are separate from the Burning Fee and will be quoted to the Tokenholder before the Delivery is processed.",
+        "assertion": "The 0.20% direct-delivery burning fee does not bound all-in exit cost. Third-party delivery has no burning fee but separately quoted unbounded provider costs."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1297,
+      "id": "surface:08992319d75bf0ac1e6056e0",
+      "value": "https://dgld.ch/docs/terms"
+    },
+    {
+      "_order": 1298,
+      "id": "surface:0cc618e08b45b137fb053e71",
+      "value": "https://dgld.ch/news/dgld-complete-step-by-step-guide-november-2025"
+    },
+    {
+      "_order": 1299,
+      "id": "surface:11a8d3004c1a4938b1f93136",
+      "value": "https://dgld.ch/about-faq"
+    },
+    {
+      "_order": 1300,
+      "id": "surface:e981496bb3b1f5189beca143",
+      "value": "https://dgld.ch/news/dgld-update"
+    },
+    {
+      "_order": 1301,
+      "id": "surface:0bee5e9d1d52d49aa98d14ce",
+      "value": "https://files.dgld.ch/dgld-white-paper.pdf"
+    },
+    {
+      "_order": 1302,
+      "id": "surface:53d7e7c6adae54730ba17d3c",
+      "value": "https://dgld.ch/audits"
+    }
+  ]
+}

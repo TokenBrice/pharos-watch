@@ -1,0 +1,117 @@
+{
+  "entries": [
+    {
+      "_order": 477,
+      "id": "uw-usyc-hashnote-c61d61b73e76bed2",
+      "assetId": "usyc-hashnote",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:73bb3f9ea2b0aa057a0ae5d7",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:22911fc409f29ccc3776644b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d35adf467e8ee53eea5fe48",
+        "surface:c76a12eb767cee94996862bc",
+        "surface:aabfd71c964999228d87f019",
+        "surface:2706bf35d13045f312525537",
+        "surface:c55ddcaeefad9eb1daeb856a",
+        "surface:7b6a90c424150ccf22b5675b",
+        "surface:7dd079345c892ebd0715ca53"
+      ],
+      "rationale": "Exact missing datum is maximum maturity of the fund-share claim admitted under this sourceKey, not maturity of underlying T-bills/repo. Product terms, subscription/redemption docs, issuer STEP application and Circle financial filing disclose a redeemable fund interest and short-duration investments without a fund-share final maturity or maximum residual maturity. Immediate/T0 redemption and underlying investment tenors cannot be inserted as fund-share maturity."
+    },
+    {
+      "_order": 1459,
+      "id": "ures1-usyc-reserve-liquidity-20261021",
+      "assetId": "usyc-hashnote",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:73bb3f9ea2b0aa057a0ae5d7",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-21T13:31:07Z",
+      "reviewer": "URES1 final downgrade research 2026-10-21",
+      "sourcesRefs": [
+        "source:3ae8cc265ba789673c77d245",
+        "source:8390c0742fc412be71db9591"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d35adf467e8ee53eea5fe48",
+        "surface:cf93feaabc1930f232a18ecc",
+        "surface:2e56b5d1b3e63909f809c55d",
+        "surface:a7f16f18826251e9cf101f2d"
+      ],
+      "rationale": "Missing datum is a sourced maximum full-reserve realization horizon for the SDYF fund-share exposure. Standard instant Teller liquidity has finite capacity; T+0/T+1 describes holder redemption and separately configured PLTs can provide up to100% instant liquidity for extra fees. No unconditional whole-fund realization covenant was retrieved. Underlying Treasury tenor is not fund-share maturity or whole-reserve liquidity. This is researched non-disclosure, not evidence of impaired assets or failed redemption."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 533,
+      "id": "source:22911fc409f29ccc3776644b",
+      "value": {
+        "url": "https://usyc.docs.hashnote.com/overview/product-structuring.md",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": null,
+        "location": "Product Structuring, second paragraph",
+        "excerpt": "Tokens represent shares in the fund",
+        "assertion": "The admitted exact Chainlink claim is an SDYF fund-share interest; neither its contractual maximum residual maturity nor a final maturity date is disclosed here."
+      }
+    },
+    {
+      "_order": 1725,
+      "id": "source:3ae8cc265ba789673c77d245",
+      "value": {
+        "url": "https://www.circle.com/usyc",
+        "observedAt": "2026-10-21T13:31:07Z",
+        "datumAsOf": null,
+        "location": "Near-instant redemptions; Key facts; Settlement FAQs",
+        "excerpt": "Near-instant redemption up to instant-redemption capacity; above capacity settles T+0 or T+1. Available networks Arc, BNB, Canton, Ethereum, NEAR and Solana.",
+        "assertion": "Finite instant capacity and holder-specific redemption timing do not publish an unconditional maximum realization horizon for the entire fund-share reserve exposure."
+      }
+    },
+    {
+      "_order": 1726,
+      "id": "source:8390c0742fc412be71db9591",
+      "value": {
+        "url": "https://usyc.docs.hashnote.com/overview/subscription-and-redemption",
+        "observedAt": "2026-10-21T13:31:07Z",
+        "datumAsOf": null,
+        "location": "Private Liquidity Teller",
+        "excerpt": "PLTs allow the client to have up to 100% instant liquidity; this can be configured; additional fees apply.",
+        "assertion": "A separate configured holder liquidity facility cannot establish a universal whole-fund reserve realization maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1388,
+      "id": "surface:7b6a90c424150ccf22b5675b",
+      "value": "https://forum.arbitrum.foundation/t/hashnote-usyc-step-application/23587"
+    },
+    {
+      "_order": 2914,
+      "id": "surface:2e56b5d1b3e63909f809c55d",
+      "value": "https://usyc.docs.hashnote.com/overview/product-structuring"
+    },
+    {
+      "_order": 2915,
+      "id": "surface:a7f16f18826251e9cf101f2d",
+      "value": "https://www.sec.gov/Archives/edgar/data/1876042/000187604226000062/R31.htm"
+    }
+  ]
+}

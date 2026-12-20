@@ -89,6 +89,9 @@ export const PR_PREPARE_COMMANDS = [
 /** Shared by docs-only inline validation and mixed-PR static guards. */
 export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [
   { id: "verified-doc-links", program: "npm", args: ["run", "check:verified-doc-links"] },
+  { id: "agent-guides", program: "npm", args: ["run", "check:agent-guides"] },
+  { id: "doc-corpus-budget", program: "npm", args: ["run", "check:doc-corpus-budget"] },
+  { id: "route-context-budgets", program: "npm", args: ["run", "check:route-context-budgets"] },
   { id: "doc-sync", program: "npm", args: ["run", "check:doc-sync"] },
   { id: "doc-ownership-invariants", program: "npm", args: ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"] },
 ];
@@ -239,4 +242,16 @@ export function buildPrLaneCommandArgs(
       break;
   }
   return args;
+}
+
+/** Resolve the same manifest command and shard coordinates the hosted runner used. */
+export function hostedLaneCommand(env: NodeJS.ProcessEnv) {
+  if (env.PR_LANE_ID === "docs-inline") return { id: "docs-inline", cmd: "node scripts/maintenance/generate-pr-workflow-matrix.ts --run" };
+  const command = getPrLane(env.PR_LANE_ID as PrLaneId).commands[0];
+  const args = buildPrLaneCommandArgs(command, {
+    base: env.PR_BASE_SHA, head: env.PR_HEAD_SHA,
+    shard: env.PR_LANE_SHARD ? Number(env.PR_LANE_SHARD) : undefined,
+    shardCount: env.PR_LANE_SHARD_COUNT ? Number(env.PR_LANE_SHARD_COUNT) : undefined,
+  });
+  return { id: command.id, cmd: [command.program, ...args].join(" ") };
 }

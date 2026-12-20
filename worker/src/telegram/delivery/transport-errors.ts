@@ -24,7 +24,7 @@ export interface TelegramTransportFailure {
 }
 
 export class TelegramSendOriginatedError extends Error {
-  cause?: unknown;
+  override cause?: unknown;
 
   constructor(message: string, options?: { cause?: unknown }) {
     super(message);

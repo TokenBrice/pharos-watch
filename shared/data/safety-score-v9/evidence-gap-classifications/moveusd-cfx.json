@@ -1,0 +1,338 @@
+{
+  "entries": [
+    {
+      "_order": 83,
+      "id": "uw-moveusd-cfx-b217e002b2419dbb",
+      "assetId": "moveusd-cfx",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:14Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:cb7ecd67b277398a5ae923cc",
+        "source:2c68ecb21247872eb6d6a077"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aacbf45178efb6ce481b054",
+        "surface:e4fb5bccb732d23629020be7",
+        "surface:d019d3318fdcffde70486f55",
+        "surface:7e3a31ab436ce67bb77ac1d4",
+        "surface:2e66f8a59e3666cd0da2a30c",
+        "surface:245985f6a9b9d213e558b05e",
+        "surface:7f6452258eb5eb00b5f3eab0",
+        "surface:f543bfae9afe86ff2248d752",
+        "surface:1a0414b1e3338b62edafefe2",
+        "surface:4d1f18b310dcbcc4c2e4335c",
+        "surface:0e244aa91382266183885515"
+      ],
+      "rationale": "The dated whole-supply MOVEUSD reserve-to-on/off-chain-liabilities procedure, cadence and exceptions are not published. Continuous customer-ledger matching and the 1:1 bank-deposit assertion do not establish total token/backing reconciliation. No public dated financial report or supply-to-bank reconciliation was located."
+    },
+    {
+      "_order": 84,
+      "id": "uw-moveusd-cfx-62988acf2c72d54d",
+      "assetId": "moveusd-cfx",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:14Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:d19fc6100a43dda0b2c4de82",
+        "source:a2fd4ddde5279f1ee224fbf4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aacbf45178efb6ce481b054",
+        "surface:e4fb5bccb732d23629020be7",
+        "surface:d019d3318fdcffde70486f55",
+        "surface:7e3a31ab436ce67bb77ac1d4",
+        "surface:2e66f8a59e3666cd0da2a30c",
+        "surface:245985f6a9b9d213e558b05e",
+        "surface:7f6452258eb5eb00b5f3eab0",
+        "surface:f543bfae9afe86ff2248d752",
+        "surface:1a0414b1e3338b62edafefe2",
+        "surface:4d1f18b310dcbcc4c2e4335c",
+        "surface:0e244aa91382266183885515"
+      ],
+      "rationale": "The current dated whole-asset MOVEUSD reserve composition and balance denominator are undisclosed. The issuer standing 1:1 bank-deposit category claim and customer ledger API are not a current financial reserve snapshot; existing July static composition cannot be honestly date-refreshed."
+    },
+    {
+      "_order": 85,
+      "id": "rs074-moveusd-cfx-exit-cost-20261029",
+      "assetId": "moveusd-cfx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:moveusd-cfx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS074 research sprint 2026-10-29 (RS-074)",
+      "sourcesRefs": [
+        "source:feaa3bea1fbca37de92d6d2d",
+        "source:998e83e39e0d8c86f2fdfd89",
+        "source:7cfd2e287a87898b9d7b7715"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aacbf45178efb6ce481b054",
+        "surface:e4fb5bccb732d23629020be7",
+        "surface:245985f6a9b9d213e558b05e",
+        "surface:7f6452258eb5eb00b5f3eab0",
+        "surface:4d1f18b310dcbcc4c2e4335c",
+        "surface:2e66f8a59e3666cd0da2a30c",
+        "surface:7e3a31ab436ce67bb77ac1d4",
+        "surface:d019d3318fdcffde70486f55"
+      ],
+      "rationale": "Re-read 2026-10-29 across the CFX homepage, Trust Center, complete documentation index (llms.txt), platform overview, Terms and Conditions, and the On-Chain and Treasury product pages: CFX publishes no withdrawal fee schedule, rate table, tier, minimum, or maximum for the MOVEUSD offchain-issuer redemption path. The only withdrawal cost artefacts are authenticated API responses - the binding quote fixes amounts and fees per request, and the indicative-rate endpoint expressly states: \"binding amounts and fees are only fixed once a quote is created.\" The \"CFX fee $0.00\" string on the On-Chain page is an illustrative quote mock-up sample, not a route cost term. This renewal binds the captured c75c4603 redemption generation on the same research-normalized route scope, superseding uw-moveusd-cfx-8d6670102e106bd6, whose evidence was captured against the preceding ef133b3f generation; the cause and disclosure finding are unchanged and freshly re-verified."
+    },
+    {
+      "_order": 2037,
+      "id": "xnd-20261106-moveusd-cfx-capacity",
+      "assetId": "moveusd-cfx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:moveusd-cfx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:a4c984e09ec3d2828e061223",
+        "source:4c1a6d62a3bcfb874aaad2e4",
+        "source:7e1d0c33506e707570df8bad"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4aacbf45178efb6ce481b054",
+        "surface:7e3a31ab436ce67bb77ac1d4",
+        "surface:7f6452258eb5eb00b5f3eab0",
+        "surface:b4bbad7dae4be5c0a08d9b0f",
+        "surface:642a63dc03942542ba12eb26",
+        "surface:92af86177f1da50e2593b239",
+        "surface:2764581eb21b38ce390d683a"
+      ],
+      "rationale": "CFX documents MOVEUSD conversion back to regulated banking and customer-specific withdrawal quotes. The reviewed public surfaces publish no numeric executable redemption limit, funded payout facility size or committed completion bound. Illustrative UI amounts, deposit backing and indicative settlement descriptions are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 114,
+      "id": "source:cb7ecd67b277398a5ae923cc",
+      "value": {
+        "url": "https://cfx.to/treasury",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": null,
+        "location": "How it works, Reconcile",
+        "excerpt": "Every entry reconciles continuously, with an audit trail.",
+        "assertion": "This describes internal bank/customer ledger entries, not total MOVEUSD and offchain liability reconciliation to same-clock reserve balances."
+      }
+    },
+    {
+      "_order": 115,
+      "id": "source:2c68ecb21247872eb6d6a077",
+      "value": {
+        "url": "https://docs.cfx.to/reference/get_v1-ledger-accounts-id.md",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": "2026-06-29",
+        "location": "Ledger Account API description",
+        "excerpt": "Each account holds a MoveUSD balance, is backed by an on-chain Solana account",
+        "assertion": "Individual balances are exposed; aggregate bank reserve reconciliation cadence and coverage are not."
+      }
+    },
+    {
+      "_order": 116,
+      "id": "source:d19fc6100a43dda0b2c4de82",
+      "value": {
+        "url": "https://cfx.to/",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": null,
+        "location": "Hero reserve assertion",
+        "excerpt": "Every dollar is a cash deposit placed across 3,000+ FDIC-insured banks and tokenized 1:1, one token per deposited dollar.",
+        "assertion": "Standing category claim has no dated actual reserve balance/whole-book denominator."
+      }
+    },
+    {
+      "_order": 117,
+      "id": "source:a2fd4ddde5279f1ee224fbf4",
+      "value": {
+        "url": "https://trust.cfx.to/",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": null,
+        "location": "Issuer custody description",
+        "excerpt": "Customer funds are held in segregated custodial accounts with FDIC-member banks",
+        "assertion": "Names neither reserve banks nor current amounts. No dated composition report is available."
+      }
+    },
+    {
+      "_order": 2060,
+      "id": "source:feaa3bea1fbca37de92d6d2d",
+      "value": {
+        "url": "https://docs.cfx.to/reference/post_v1-withdrawal-quote.md",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2026-05-08",
+        "location": "Create Quote - endpoint description",
+        "excerpt": "This Create Quote generates a binding quote, which includes an unsigned Solana transaction facilitating the transfer of funds from the nominated user wallet into a CFX withdrawal wallet.",
+        "assertion": "Binding withdrawal amounts and fees exist only inside an authenticated quote returned to a verified identity; the page publishes no public fee schedule, rate, tier, minimum, or maximum for the MOVEUSD offchain withdrawal route."
+      }
+    },
+    {
+      "_order": 2061,
+      "id": "source:998e83e39e0d8c86f2fdfd89",
+      "value": {
+        "url": "https://docs.cfx.to/llms.txt",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": null,
+        "location": "API Reference: Withdraw API - Rate entry",
+        "excerpt": "Get the indicative conversion rate between a source and target currency before creating a withdrawal. Use this to preview the FX rate; binding amounts and fees are only fixed once a quote is created.",
+        "assertion": "The complete documentation index exposes fees only as quote-time outputs; it lists no published withdrawal fee schedule or cost table for this route, and the Africa channel endpoint returns per-channel fees at call time rather than a schedule."
+      }
+    },
+    {
+      "_order": 2062,
+      "id": "source:7cfd2e287a87898b9d7b7715",
+      "value": {
+        "url": "https://cfx.to/on-chain",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "Quote terminal mock-up, fee row",
+        "excerpt": "CFX fee $0.00",
+        "assertion": "The only fee figure on the marketing corpus appears inside an illustrative quote mock-up carrying sample amounts and an example API key; it is not a published fee schedule or an applicable route cost term."
+      }
+    },
+    {
+      "_order": 2776,
+      "id": "source:a4c984e09ec3d2828e061223",
+      "value": {
+        "url": "https://cfx.to/on-chain",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "How it works / Redeem",
+        "excerpt": "Convert back into regulated U.S. banking, compliantly.",
+        "assertion": "The MOVEUSD page describes issuer conversion back to banking without an executable payout amount, limit, funded facility or completion bound."
+      }
+    },
+    {
+      "_order": 2777,
+      "id": "source:4c1a6d62a3bcfb874aaad2e4",
+      "value": {
+        "url": "https://docs.cfx.to/reference/post_v1-withdrawal-quote",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Create Quote",
+        "excerpt": "Generate a quote for Withdrawal on the CFX network.",
+        "assertion": "Withdrawal execution requires a customer-specific binding quote; this public documentation does not publish a route-wide executable limit or committed completion amount."
+      }
+    },
+    {
+      "_order": 2778,
+      "id": "source:7e1d0c33506e707570df8bad",
+      "value": {
+        "url": "https://docs.cfx.to/reference/get_v1-withdrawal-usage",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Get Withdrawal Usage",
+        "excerpt": "Retrieve withdrawal product usages for a given identity or organization.",
+        "assertion": "The public usage page describes identity/organization-specific withdrawal data behind authenticated access, without actual current customer limit values."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 250,
+      "id": "surface:4aacbf45178efb6ce481b054",
+      "value": "https://cfx.to/"
+    },
+    {
+      "_order": 251,
+      "id": "surface:e4fb5bccb732d23629020be7",
+      "value": "https://trust.cfx.to/"
+    },
+    {
+      "_order": 252,
+      "id": "surface:d019d3318fdcffde70486f55",
+      "value": "https://cfx.to/treasury"
+    },
+    {
+      "_order": 253,
+      "id": "surface:7e3a31ab436ce67bb77ac1d4",
+      "value": "https://cfx.to/on-chain"
+    },
+    {
+      "_order": 254,
+      "id": "surface:2e66f8a59e3666cd0da2a30c",
+      "value": "https://cfx.to/legal/terms-and-conditions"
+    },
+    {
+      "_order": 255,
+      "id": "surface:245985f6a9b9d213e558b05e",
+      "value": "https://docs.cfx.to/llms.txt"
+    },
+    {
+      "_order": 256,
+      "id": "surface:7f6452258eb5eb00b5f3eab0",
+      "value": "https://docs.cfx.to/docs/key-features.md"
+    },
+    {
+      "_order": 257,
+      "id": "surface:f543bfae9afe86ff2248d752",
+      "value": "https://docs.cfx.to/reference/get_v1-ledger-accounts-id.md"
+    },
+    {
+      "_order": 258,
+      "id": "surface:1a0414b1e3338b62edafefe2",
+      "value": "https://docs.cfx.to/reference/get_v1-withdrawal-estimate.md"
+    },
+    {
+      "_order": 259,
+      "id": "surface:4d1f18b310dcbcc4c2e4335c",
+      "value": "https://docs.cfx.to/reference/post_v1-withdrawal-quote.md"
+    },
+    {
+      "_order": 260,
+      "id": "surface:0e244aa91382266183885515",
+      "value": "https://explorer.solana.com/address/3AdhVEX6k85yNivHVXDEiY3WyP2WgFQTUZCahGaeC2qm"
+    },
+    {
+      "_order": 3524,
+      "id": "surface:b4bbad7dae4be5c0a08d9b0f",
+      "value": "https://docs.cfx.to/docs/key-features"
+    },
+    {
+      "_order": 3525,
+      "id": "surface:642a63dc03942542ba12eb26",
+      "value": "https://docs.cfx.to/reference/get_v1-withdrawal-usage.md"
+    },
+    {
+      "_order": 3526,
+      "id": "surface:92af86177f1da50e2593b239",
+      "value": "https://docs.cfx.to/reference/get_v1-withdrawal-usage"
+    },
+    {
+      "_order": 3527,
+      "id": "surface:2764581eb21b38ce390d683a",
+      "value": "https://docs.cfx.to/reference/post_v1-withdrawal-quote"
+    }
+  ]
+}

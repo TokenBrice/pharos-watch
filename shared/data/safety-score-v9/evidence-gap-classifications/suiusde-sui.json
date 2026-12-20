@@ -1,0 +1,137 @@
+{
+  "entries": [
+    {
+      "_order": 405,
+      "id": "uw-suiusde-sui-3db7f74f6276d7be",
+      "assetId": "suiusde-sui",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:307254215894779e1640e7d8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:012538d55529f98bc96b3a96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f0734002b2b4fbce40ce570",
+        "surface:814f2386464a77d6f5f8c2b6",
+        "surface:34e36b7f2ee7107316a8c6ba",
+        "surface:721565aef1da0083f54501dd",
+        "surface:7b900b84b6cd9b52c19a406a",
+        "surface:574f3c6c8e8f2224ecb4dbe3"
+      ],
+      "rationale": "No complete liquidityHorizon is published for the Coinbase Prime off-chain USDC, USDe, or other USDC reserve slices. The live transparency endpoint gives amounts and custodian locations, not whole-slice withdrawal or liquidation maxima. Unified USDe liquidity and issuer pro-rata redemption do not establish each custody slice's liquidity horizon; legal terms permit suspension and supply no timing bound."
+    },
+    {
+      "_order": 406,
+      "id": "uw-suiusde-sui-9feca9a1ada5eba0",
+      "assetId": "suiusde-sui",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3932ebed0fe9d1fb275fdca0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:012538d55529f98bc96b3a96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f0734002b2b4fbce40ce570",
+        "surface:814f2386464a77d6f5f8c2b6",
+        "surface:34e36b7f2ee7107316a8c6ba",
+        "surface:721565aef1da0083f54501dd",
+        "surface:7b900b84b6cd9b52c19a406a",
+        "surface:574f3c6c8e8f2224ecb4dbe3"
+      ],
+      "rationale": "No complete liquidityHorizon is published for the Coinbase Prime off-chain USDC, USDe, or other USDC reserve slices. The live transparency endpoint gives amounts and custodian locations, not whole-slice withdrawal or liquidation maxima. Unified USDe liquidity and issuer pro-rata redemption do not establish each custody slice's liquidity horizon; legal terms permit suspension and supply no timing bound."
+    },
+    {
+      "_order": 407,
+      "id": "uw-suiusde-sui-87abe6688d6d92b7",
+      "assetId": "suiusde-sui",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:8278fc97cbe0fe9c83e2aee2",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:52:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R55)",
+      "sourcesRefs": [
+        "source:012538d55529f98bc96b3a96"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3f0734002b2b4fbce40ce570",
+        "surface:814f2386464a77d6f5f8c2b6",
+        "surface:34e36b7f2ee7107316a8c6ba",
+        "surface:721565aef1da0083f54501dd",
+        "surface:7b900b84b6cd9b52c19a406a",
+        "surface:574f3c6c8e8f2224ecb4dbe3"
+      ],
+      "rationale": "No complete liquidityHorizon is published for the Coinbase Prime off-chain USDC, USDe, or other USDC reserve slices. The live transparency endpoint gives amounts and custodian locations, not whole-slice withdrawal or liquidation maxima. Unified USDe liquidity and issuer pro-rata redemption do not establish each custody slice's liquidity horizon; legal terms permit suspension and supply no timing bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 462,
+      "id": "source:012538d55529f98bc96b3a96",
+      "value": {
+        "url": "https://www.esuidollar.io/legal/mint-user-agreement",
+        "observedAt": "2026-10-03T22:52:53Z",
+        "datumAsOf": null,
+        "location": "Sections 1 and 3, reserves and service availability; last updated April 2026",
+        "excerpt": "The Issuer does not guarantee that minting or redemption will always be available.",
+        "assertion": "Issuer describes primarily USDe reserves, institutional custody and discretionary redemption, but no complete slice-specific realization horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1172,
+      "id": "surface:3f0734002b2b4fbce40ce570",
+      "value": "https://www.esuidollar.io/"
+    },
+    {
+      "_order": 1173,
+      "id": "surface:814f2386464a77d6f5f8c2b6",
+      "value": "https://www.esuidollar.io/legal/mint-user-agreement"
+    },
+    {
+      "_order": 1174,
+      "id": "surface:34e36b7f2ee7107316a8c6ba",
+      "value": "https://www.esuidollar.io/legal/terms-of-service"
+    },
+    {
+      "_order": 1175,
+      "id": "surface:721565aef1da0083f54501dd",
+      "value": "https://whitelabel.ethena.fi/"
+    },
+    {
+      "_order": 1176,
+      "id": "surface:7b900b84b6cd9b52c19a406a",
+      "value": "https://whitelabel.ethena.fi/transparency"
+    },
+    {
+      "_order": 1177,
+      "id": "surface:574f3c6c8e8f2224ecb4dbe3",
+      "value": "https://whitelabel.ethena.fi/api/transparency"
+    }
+  ]
+}

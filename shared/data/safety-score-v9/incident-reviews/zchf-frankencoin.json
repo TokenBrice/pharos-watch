@@ -1,0 +1,967 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 307,
+      "reviewId": "i02eurcb-zchf-frankencoin-05a7e4c4985bcd6e0f75-20261011",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1749108769,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:447058d96f13791f640f8f1b",
+        "surface:0e270a723e21711d8b3e69c2",
+        "surface:0c3fc849140bc29c423def62",
+        "surface:840a14176d964ee9a75efe56",
+        "surface:0d0cf2dd1fff96f49003166b",
+        "surface:a9841f7cff31cf7bb5afacff"
+      ],
+      "sourcesRefs": [
+        "source:de15281bf2bc68dcdf28b7cb",
+        "source:79788c21d5c9fd85e5511472",
+        "source:5fa3aba0d88a4dd01f324260",
+        "source:ab4431408ed0cff37c104bfe",
+        "source:cd200f62745ad347099a06c1",
+        "source:39ce9f7b75f51d03cd7ee88c",
+        "source:8943736eb01040b8aa36c733",
+        "source:0f6b2c77281e70cecf97985b",
+        "source:0e4f46178cd35c3be61a4cf0",
+        "source:92e74cd7c43905f4e9b45837"
+      ]
+    },
+    {
+      "_order": 308,
+      "reviewId": "i02eurcb-zchf-frankencoin-138c7fd709e9e3b250e9-20261011",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1749111515,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:33bc602af9322dca623dd6f8",
+        "surface:d85fb31e9d1656f417f07c2c",
+        "surface:0c3fc849140bc29c423def62",
+        "surface:840a14176d964ee9a75efe56",
+        "surface:9b86970f784c0c6eea786f14",
+        "surface:8bbfe3e87b8b04d37694edda"
+      ],
+      "sourcesRefs": [
+        "source:9d1902a5e12eec6f99d63ff2",
+        "source:4fedf2fc483545b34ae84874",
+        "source:257543c3d758eb2d16b26e23",
+        "source:58e704a0ba1c91df98b4d618",
+        "source:eb17dc5a8a11ff4847466817",
+        "source:5fa3aba0d88a4dd01f324260",
+        "source:ab4431408ed0cff37c104bfe",
+        "source:0f6b2c77281e70cecf97985b",
+        "source:0e4f46178cd35c3be61a4cf0",
+        "source:92e74cd7c43905f4e9b45837"
+      ]
+    },
+    {
+      "_order": 309,
+      "reviewId": "i02eurcb-zchf-frankencoin-588e39b40599416d7308-20261011",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1749111919,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:f8912d5a1dc4f3154ff85f6a",
+        "surface:f18b34e3b5cdf64120383e64",
+        "surface:0c3fc849140bc29c423def62",
+        "surface:840a14176d964ee9a75efe56",
+        "surface:0fd288707028c9161f138b41",
+        "surface:fae0c42fc18f47f60c1f669e"
+      ],
+      "sourcesRefs": [
+        "source:f53ade7ebfcbed5a4105f0fa",
+        "source:343c35c8230d2f04d800847a",
+        "source:9d51c8513f6635a4fc6658fd",
+        "source:9494a9d00ef795ee744cd36c",
+        "source:710a83fb501c2bb7941ad713",
+        "source:5fa3aba0d88a4dd01f324260",
+        "source:ab4431408ed0cff37c104bfe",
+        "source:0f6b2c77281e70cecf97985b",
+        "source:0e4f46178cd35c3be61a4cf0",
+        "source:92e74cd7c43905f4e9b45837"
+      ]
+    },
+    {
+      "_order": 310,
+      "reviewId": "i02eurcb-zchf-frankencoin-8f31e895808f5ed4547c-20261011",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1749113152,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:194772b99194e57b74756a9e",
+        "surface:22a3c8480c333cb182b5ee6e",
+        "surface:0c3fc849140bc29c423def62",
+        "surface:840a14176d964ee9a75efe56",
+        "surface:f437f393e4d34e28196a6d7c",
+        "surface:6f986e5ffda155e8afd8f088"
+      ],
+      "sourcesRefs": [
+        "source:5f136cc9f076599600ed4829",
+        "source:f3efa0f5e1051e0e9dbb1b84",
+        "source:cb08f167536e40e197f5f873",
+        "source:4b2ca23a080085cc33315a4a",
+        "source:5fa3aba0d88a4dd01f324260",
+        "source:ab4431408ed0cff37c104bfe",
+        "source:0f6b2c77281e70cecf97985b",
+        "source:0e4f46178cd35c3be61a4cf0",
+        "source:92e74cd7c43905f4e9b45837",
+        "source:e937e660e29af2e67acf5cc9"
+      ]
+    },
+    {
+      "_order": 311,
+      "reviewId": "i02eurcb-zchf-frankencoin-cb78cc9412a47cffabaf-20261011",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1749114272,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:45ff4934f7baa59660652c93",
+        "surface:a3065c22d831eb056f655dad",
+        "surface:0c3fc849140bc29c423def62",
+        "surface:840a14176d964ee9a75efe56",
+        "surface:fecc3d38f1e0f676de9e62d6",
+        "surface:8a1f32eaa70196cf529385aa"
+      ],
+      "sourcesRefs": [
+        "source:d033c659f619669a392c4d14",
+        "source:a5e80bf4f1f1e322e74897c6",
+        "source:5fa3aba0d88a4dd01f324260",
+        "source:ab4431408ed0cff37c104bfe",
+        "source:0f6b2c77281e70cecf97985b",
+        "source:0e4f46178cd35c3be61a4cf0",
+        "source:92e74cd7c43905f4e9b45837",
+        "source:71dca00e171fe63a83923302",
+        "source:53aa57b89a4a48f48b27d3f8",
+        "source:8126bdb0e3c3deae063dd3aa"
+      ]
+    },
+    {
+      "_order": 887,
+      "reviewId": "bridge-zchf-frankencoin-polygon-20261212",
+      "assetId": "zchf-frankencoin",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1749108114,
+      "windowEndSec": 1797075856,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d8c140d3e92ca423a3cd9bbd",
+        "surface:b103f52952ca0705d300db28",
+        "surface:e73d98687e3a9a768abd4ab3",
+        "surface:7b96f314d8af2f99836be7bf",
+        "surface:0e5173ccd5bb6bede4a542c1",
+        "surface:4fbcb5ea6dbe3356df5e8b46",
+        "surface:77c01624e57cf8e5a45c6e4e",
+        "surface:9c8b1ee2872984c77accf653"
+      ],
+      "sourcesRefs": [
+        "source:f9e044878d3c790bc58d4ddb",
+        "source:766530309f68cdca438afeda",
+        "source:b76c817f93f409a59ec08aa7",
+        "source:7fe6bdf7ae467022703d20dd",
+        "source:be07cf6a892f062da63bfc63",
+        "source:0684a2d63ecf439f0b352a59",
+        "source:88092144b869affbfa104025",
+        "source:76144b450bb24f1bb950172f",
+        "source:6b44b2bb60ceef2edd768f4a",
+        "source:3c0e7ca5aac86bca2e40cde0",
+        "source:bd847d225070a85a99f3461f",
+        "source:0a6e9cac858b3c6fbb5abc02",
+        "source:619c8d6af71142702cc85bbb"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1507,
+      "id": "source:de15281bf2bc68dcdf28b7cb",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:30.923Z",
+        "location": "Numbered block 158042254; retained inventory/emergency and subject-state JSONs",
+        "excerpt": "Exact optimism token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token approvals and pool TokensConsumed through October 9. Bounded displayed pages only, no lifetime log census. Numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307): RMN proxy 0x55b3fca23eddd28b1f5b4a3c7975f63efd2d06ce global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269, 465200170687744372. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 1508,
+      "id": "source:79788c21d5c9fd85e5511472",
+      "value": {
+        "label": "DefiLlama complete tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Full-text review; retained tracker-search JSON",
+        "excerpt": "No exact Frankencoin/ZCHF/CCIP pool incident found; optimism name hits were not fanned."
+      }
+    },
+    {
+      "_order": 1509,
+      "id": "source:5fa3aba0d88a4dd01f324260",
+      "value": {
+        "label": "Official ZCHF pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/ZCHF",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "CCIP ZCHF token directory",
+        "excerpt": "Exact ZCHF deployments are CCIP-controlled, not the host chain canonical bridges."
+      }
+    },
+    {
+      "_order": 1510,
+      "id": "source:ab4431408ed0cff37c104bfe",
+      "value": {
+        "label": "Chainlink emergency rate-state semantics",
+        "url": "https://docs.chain.link/ccip/v1/concepts/rate-limit-management/emergency-actions",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Capacity=1/rate=1 emergency guidance",
+        "excerpt": "A lane can stop through the rate limiter without ERC20 Pause logs; current enabled rate buckets were checked."
+      }
+    },
+    {
+      "_order": 1511,
+      "id": "source:cd200f62745ad347099a06c1",
+      "value": {
+        "label": "Displayed exact CCIP pool events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page",
+        "excerpt": "Displayed token approvals and pool TokensConsumed through October 9."
+      }
+    },
+    {
+      "_order": 1512,
+      "id": "source:39ce9f7b75f51d03cd7ee88c",
+      "value": {
+        "label": "Displayed exact token events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page/request",
+        "excerpt": "Displayed token approvals and pool TokensConsumed through October 9."
+      }
+    },
+    {
+      "_order": 1513,
+      "id": "source:8943736eb01040b8aa36c733",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x8a9185c4536d1568fe1d2a75fd8ab2c1d908bc71fc60710c31200ac225209f6f",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact optimism token first activity 2025-06-05T07:32:49Z; conservative review window begins here."
+      }
+    },
+    {
+      "_order": 1514,
+      "id": "source:0f6b2c77281e70cecf97985b",
+      "value": {
+        "label": "Frankencoin CCIP issuer proposal",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Discussion 74; predecessor chainlink-ccip--I02EURC.md",
+        "excerpt": "Primary issuer CCIP integration proposal searched with asset/chain incident terms."
+      }
+    },
+    {
+      "_order": 1515,
+      "id": "source:0e4f46178cd35c3be61a4cf0",
+      "value": {
+        "label": "Chainlink security advisories",
+        "url": "https://github.com/smartcontractkit/ccip/security/advisories",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Primary advisory disclosure surface; predecessor rail cache",
+        "excerpt": "No exact ZCHF deployed pool incident found in bounded primary security disclosure review."
+      }
+    },
+    {
+      "_order": 1516,
+      "id": "source:92e74cd7c43905f4e9b45837",
+      "value": {
+        "label": "Rekt targeted rail review",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Predecessor primary tracker search memo",
+        "excerpt": "No exact named ZCHF CCIP control incident found."
+      }
+    },
+    {
+      "_order": 1517,
+      "id": "source:9d1902a5e12eec6f99d63ff2",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:30.417Z",
+        "location": "Numbered block 513730386; retained inventory/emergency and subject-state JSONs",
+        "excerpt": "Exact arbitrum token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token Transfer/Approval through October 4 and pool Burned/TokensConsumed through August 1. Bounded displayed pages only, no lifetime log census. Numbered block 513730386 (2026-10-11T05:36:49.000Z, hash 0x16e41fe5a28a45175bcdd8c4d39470d39751db1132e4f1895cf882b45268aaeb): RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145 global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 1518,
+      "id": "source:4fedf2fc483545b34ae84874",
+      "value": {
+        "label": "DefiLlama complete tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Full-text review; retained tracker-search JSON",
+        "excerpt": "No exact Frankencoin/ZCHF/CCIP pool incident found; arbitrum name hits were not fanned."
+      }
+    },
+    {
+      "_order": 1519,
+      "id": "source:257543c3d758eb2d16b26e23",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://arbiscan.io/tx/0x70d57abf4d3c21f20affbda1dde7d84ec7dd8e5c293d4014017bc6d2fce5e9d7",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact arbitrum token first activity 2025-06-05T08:18:35Z; conservative review window begins here."
+      }
+    },
+    {
+      "_order": 1520,
+      "id": "source:58e704a0ba1c91df98b4d618",
+      "value": {
+        "label": "Displayed exact CCIP pool events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page",
+        "excerpt": "Displayed token Transfer/Approval through October 4 and pool Burned/TokensConsumed through August 1."
+      }
+    },
+    {
+      "_order": 1521,
+      "id": "source:eb17dc5a8a11ff4847466817",
+      "value": {
+        "label": "Displayed exact token events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page/request",
+        "excerpt": "Displayed token Transfer/Approval through October 4 and pool Burned/TokensConsumed through August 1."
+      }
+    },
+    {
+      "_order": 1522,
+      "id": "source:f53ade7ebfcbed5a4105f0fa",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:31.314Z",
+        "location": "Numbered block 52446970; retained inventory/emergency and subject-state JSONs",
+        "excerpt": "Exact base token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed exact pool Minted/Burned/TokensConsumed through October 9–10. Token API returned 429; alternate token explorer requests 403. These are access failures, not empty/negative token history. The owning CCIP pool event page is available and reviewed. Bounded displayed pages only, no lifetime log census. Numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5): RMN proxy 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269, 465200170687744372. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 1523,
+      "id": "source:343c35c8230d2f04d800847a",
+      "value": {
+        "label": "DefiLlama complete tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Full-text review; retained tracker-search JSON",
+        "excerpt": "No exact Frankencoin/ZCHF/CCIP pool incident found; base name hits were not fanned."
+      }
+    },
+    {
+      "_order": 1524,
+      "id": "source:9d51c8513f6635a4fc6658fd",
+      "value": {
+        "label": "Displayed exact CCIP pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page",
+        "excerpt": "Displayed exact pool Minted/Burned/TokensConsumed through October 9–10. Token API returned 429; alternate token explorer requests 403. These are access failures, not empty/negative token history. The owning CCIP pool event page is available and reviewed."
+      }
+    },
+    {
+      "_order": 1525,
+      "id": "source:9494a9d00ef795ee744cd36c",
+      "value": {
+        "label": "Displayed exact token events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page/request",
+        "excerpt": "Displayed exact pool Minted/Burned/TokensConsumed through October 9–10. Token API returned 429; alternate token explorer requests 403. These are access failures, not empty/negative token history. The owning CCIP pool event page is available and reviewed."
+      }
+    },
+    {
+      "_order": 1526,
+      "id": "source:710a83fb501c2bb7941ad713",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://basescan.org/tx/0x9d82fdf8bc902b8171db3f21cdcf3f9e4c25962707ea6f1d9f4c6890f40b835f",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact base token first activity 2025-06-05T08:25:19Z; conservative review window begins here."
+      }
+    },
+    {
+      "_order": 1527,
+      "id": "source:5f136cc9f076599600ed4829",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency state",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T06:18:30.217Z",
+        "location": "Numbered block 97256653; retained inventory/emergency and subject-state JSONs",
+        "excerpt": "Exact avalanche token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Exact pool events view displays no matching entries; exact token/pool Routescan log requests successfully return zero logs over the 500-block window 97256154–97256653. This is only the displayed bounded surface, not no lifetime activity. Bounded displayed pages only, no lifetime log census. Numbered block 97256653 (2026-10-11T05:36:46.000Z, hash 0xf7def1ac9d5b922523966bc6167cd63a5cb7090a5b5bb4e94b1b41e9bde9e9d2): RMN proxy 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 1528,
+      "id": "source:f3efa0f5e1051e0e9dbb1b84",
+      "value": {
+        "label": "DefiLlama complete tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Full-text review; retained tracker-search JSON",
+        "excerpt": "No exact Frankencoin/ZCHF/CCIP pool incident found; avalanche name hits were not fanned."
+      }
+    },
+    {
+      "_order": 1529,
+      "id": "source:cb08f167536e40e197f5f873",
+      "value": {
+        "label": "Displayed exact token events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553&fromBlock=97256154&toBlock=97256653&page=1&offset=1000",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page/request",
+        "excerpt": "Exact pool events view displays no matching entries; exact token/pool Routescan log requests successfully return zero logs over the 500-block window 97256154–97256653. This is only the displayed bounded surface, not no lifetime activity."
+      }
+    },
+    {
+      "_order": 1530,
+      "id": "source:4b2ca23a080085cc33315a4a",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/transactions/0xca9fa3a44c62d5bfdb4b8d3b48cdbc86396d2402f21b2a41d524e00e72792a43",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact avalanche token first activity 2025-06-05T08:45:52Z; conservative review window begins here."
+      }
+    },
+    {
+      "_order": 1531,
+      "id": "source:e937e660e29af2e67acf5cc9",
+      "value": {
+        "label": "Displayed exact CCIP pool events",
+        "url": "https://snowtrace.io/address/0x7cbac118b3f299f8be1c3dba66368d96b37d7743#events",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page",
+        "excerpt": "Exact pool events view displays no matching entries; exact token/pool Routescan log requests successfully return zero logs over the 500-block window 97256154–97256653. This is only the displayed bounded surface, not no lifetime activity."
+      }
+    },
+    {
+      "_order": 1532,
+      "id": "source:d033c659f619669a392c4d14",
+      "value": {
+        "label": "Pinned exact pool and RMN emergency state",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:18:30.986Z",
+        "location": "Numbered block 80732724; retained inventory/emergency and subject-state JSONs",
+        "excerpt": "Exact sonic token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token page shows ordinary governance denyMinter action (April 22, 2026, applicant 0x7577Fa688799B520F3689D875b0D9C7A3bbc721B, message No), not a demonstrated CCIP failure; pool events view displays no matching entries. Empty display is not asserted to prove no activity. Bounded displayed pages only, no lifetime log census. Numbered block 80732724 (2026-10-11T05:28:14.000Z, hash 0xe97ef81133ec3fc850035f2d7bd1977bd3249359411bbf461a413ba6d751d414): RMN proxy 0x60536ef486db5e0e1771874e31485c12e3c2844f global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 1533,
+      "id": "source:a5e80bf4f1f1e322e74897c6",
+      "value": {
+        "label": "DefiLlama complete tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Full-text review; retained tracker-search JSON",
+        "excerpt": "No exact Frankencoin/ZCHF/CCIP pool incident found; sonic name hits were not fanned."
+      }
+    },
+    {
+      "_order": 1534,
+      "id": "source:71dca00e171fe63a83923302",
+      "value": {
+        "label": "Displayed exact CCIP pool events",
+        "url": "https://sonicscan.org/address/0x7cbac118b3f299f8be1c3dba66368d96b37d7743#events",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page",
+        "excerpt": "Displayed token page shows ordinary governance denyMinter action (April 22, 2026, applicant 0x7577Fa688799B520F3689D875b0D9C7A3bbc721B, message No), not a demonstrated CCIP failure; pool events view displays no matching entries. Empty display is not asserted to prove no activity."
+      }
+    },
+    {
+      "_order": 1535,
+      "id": "source:53aa57b89a4a48f48b27d3f8",
+      "value": {
+        "label": "Displayed exact token events",
+        "url": "https://sonicscan.org/address/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553#events",
+        "observedAt": "2026-10-11T06:18:00Z",
+        "location": "As-displayed bounded event page/request",
+        "excerpt": "Displayed token page shows ordinary governance denyMinter action (April 22, 2026, applicant 0x7577Fa688799B520F3689D875b0D9C7A3bbc721B, message No), not a demonstrated CCIP failure; pool events view displays no matching entries. Empty display is not asserted to prove no activity."
+      }
+    },
+    {
+      "_order": 1536,
+      "id": "source:8126bdb0e3c3deae063dd3aa",
+      "value": {
+        "label": "Exact token first activity",
+        "url": "https://sonicscan.org/tx/0x02b458d169f63153bdf789f5343c03e04952e8d51560794896e98f81a68665dd",
+        "observedAt": "2026-10-11T02:06:21Z",
+        "location": "Creation transaction/block timestamp",
+        "excerpt": "Exact sonic token first activity 2025-06-05T09:04:32Z; conservative review window begins here."
+      }
+    },
+    {
+      "_order": 4888,
+      "id": "source:f9e044878d3c790bc58d4ddb",
+      "value": {
+        "label": "Frankencoin public issue and pull request history",
+        "url": "https://api.github.com/repos/Frankencoin-ZCHF/Frankencoin/issues?state=all&per_page=100",
+        "observedAt": "2026-12-12T11:48:45Z",
+        "location": "82 returned items including #68, #69, #140 and #141",
+        "excerpt": "The native-fee issue had a payable fix before this deployment. The proposed auction concerns guest stablecoin bridges. The named CCIP retirements are Avalanche and Sonic."
+      }
+    },
+    {
+      "_order": 4889,
+      "id": "source:766530309f68cdca438afeda",
+      "value": {
+        "label": "DefiLlama hacks, Polygon ZCHF review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-12-12T11:44:42Z",
+        "location": "1,403 records, Frankencoin, ZCHF, CCIP, Chainlink and exact token and pool addresses",
+        "excerpt": "No ZCHF, Frankencoin, CCIP or exact deployment address match. The Chainlink references concern price feeds and lending markets, without an identified Polygon ZCHF bridge compromise."
+      }
+    },
+    {
+      "_order": 4890,
+      "id": "source:b76c817f93f409a59ec08aa7",
+      "value": {
+        "label": "Chainlink ZCHF mainnet directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/ZCHF",
+        "observedAt": "2026-12-12T11:51:26Z",
+        "location": "Six listed networks, Ethereum and Polygon token and pool rows",
+        "excerpt": "Polygon and Ethereum each list the matching BurnMint pool at version 1.5.1. Directory inclusion alone does not imply an enabled channel."
+      }
+    },
+    {
+      "_order": 4891,
+      "id": "source:7fe6bdf7ae467022703d20dd",
+      "value": {
+        "label": "Frankencoin documentation",
+        "url": "https://docs.frankencoin.com/llms-full.txt",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "Cross-Chain Transfers and CCIP and Blockchain Hacks",
+        "excerpt": "The Polygon row lists the exact ZCHF token and selector 4051577828743386545. The issuer describes governance-controlled limits and cross-chain failure risks."
+      }
+    },
+    {
+      "_order": 4892,
+      "id": "source:be07cf6a892f062da63bfc63",
+      "value": {
+        "label": "ZCHF Polygon on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:51.822Z",
+        "location": "Ethereum peer eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:51:51.424Z, 2026-12-12T11:51:51.822Z)",
+        "excerpt": "Ethereum pool 0x9359cd75549dae00cdd8d22297bc9b13fbbe4b79 supports the Polygon selector and returns the reviewed Polygon pool. RMN 0x411de17f12d1a34ecc7f45f49844626267c75e81 global and Polygon-specific curse checks false. Outbound limiter disabled, inbound enabled with 220000 ZCHF available of 220000."
+      }
+    },
+    {
+      "_order": 4893,
+      "id": "source:0684a2d63ecf439f0b352a59",
+      "value": {
+        "label": "Frankencoin chain retirement notice",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/issues/141",
+        "observedAt": "2026-12-12T11:51:27Z",
+        "location": "2 December 2026, issue 141",
+        "excerpt": "The notice names Avalanche and Sonic for withdrawal from the mainnet CCIP configuration. It does not name Polygon."
+      }
+    },
+    {
+      "_order": 4894,
+      "id": "source:88092144b869affbfa104025",
+      "value": {
+        "label": "Frankencoin repository security",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/security",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "GitHub public security index",
+        "excerpt": "No published advisories shown in this index."
+      }
+    },
+    {
+      "_order": 4895,
+      "id": "source:76144b450bb24f1bb950172f",
+      "value": {
+        "label": "Chainlink CCIP security advisories",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-12-12T11:44:43Z",
+        "location": "Public GitHub security index",
+        "excerpt": "No published advisory in the reviewed index. That index alone does not establish an absence of incidents."
+      }
+    },
+    {
+      "_order": 4896,
+      "id": "source:6b44b2bb60ceef2edd768f4a",
+      "value": {
+        "label": "ZCHF Polygon on polygon-bor-rpc.publicnode.com",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:46:21.150Z",
+        "location": "eth_getLogs 98863563–98913562 ending at 98913562 (0x997070e886b96d5479bb41aa9ac0c24c64afc6478ff3dbf8e682d97bd66e5dc2, 2026-12-12T11:44:16Z) and eth_call (observed 2026-12-12T11:45:30.890Z, 2026-12-12T11:46:21.150Z, 2026-12-12T11:45:42.179Z)",
+        "excerpt": "The all-topic search at token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743 returned no logs. getToken matches, isMinter(pool)=true, Ethereum supported. RMN 0xf1ceaa46d8d13cac9fc38aaef3d3d14754c5a9c2 isCursed() and isCursed(bytes16) for Ethereum both false. Inbound rate limiter disabled, outbound enabled with 200000 ZCHF available of 200000."
+      }
+    },
+    {
+      "_order": 4897,
+      "id": "source:3c0e7ca5aac86bca2e40cde0",
+      "value": {
+        "label": "ZCHF Polygon on polygon.drpc.org",
+        "url": "https://polygon.drpc.org",
+        "observedAt": "2026-12-12T11:51:41.547Z",
+        "location": "Deployment receipt and getRemotePools/getRemoteToken at 98913562 (0x997070e886b96d5479bb41aa9ac0c24c64afc6478ff3dbf8e682d97bd66e5dc2, 2026-12-12T11:44:16Z) (observed 2026-12-12T11:48:00.726Z, 2026-12-12T11:51:41.547Z)",
+        "excerpt": "Token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 deployment receipt 0x251e1ec51e45491b1f8b87dbf0947554df99228c931bef75667dbadfe837895f at 72384538 (0xdc37d05ff535dc35653bf9493af906206d0f17d0d3d20355bd3de80de4b50527, 2025-06-05T07:21:54Z). Deployment transaction logs include both token and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Chain selector 5009297550715157269 returns Ethereum pool 0x9359cd75549dae00cdd8d22297bc9b13fbbe4b79 and token 0xb58e61c3098d85632df34eecfb899a1ed80921cb."
+      }
+    },
+    {
+      "_order": 4898,
+      "id": "source:bd847d225070a85a99f3461f",
+      "value": {
+        "label": "Rekt incident ranking, Polygon ZCHF review",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-12-12T11:44:42Z",
+        "location": "336 published entries",
+        "excerpt": "No Frankencoin, ZCHF, CCIP or exact token or pool address match in the retrieved leaderboard. The list is incomplete."
+      }
+    },
+    {
+      "_order": 4899,
+      "id": "source:0a6e9cac858b3c6fbb5abc02",
+      "value": {
+        "label": "Sourcify Polygon BurnMintTokenPool",
+        "url": "https://sourcify.dev/server/v2/contract/137/0x7cbac118b3f299f8be1c3dba66368d96b37d7743?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Verified runtime and ABI",
+        "excerpt": "Pinned code matches the pool ABI including ownership, rate-limit administration, configuration, router and remote-pool changes."
+      }
+    },
+    {
+      "_order": 4900,
+      "id": "source:619c8d6af71142702cc85bbb",
+      "value": {
+        "label": "Sourcify Polygon BridgedFrankencoin",
+        "url": "https://sourcify.dev/server/v2/contract/137/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553?fields=abi,deployment,compilation,runtimeBytecode",
+        "observedAt": "2026-12-12T11:44:07Z",
+        "location": "Verified runtime and ABI",
+        "excerpt": "Pinned code matches the token ABI including MinterApplied, MinterDenied, Loss, CrossTransfer and AccountingSynchronized."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 794,
+      "id": "surface:447058d96f13791f640f8f1b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "finding": "Reused primary Frankencoin CCIP proposal, directory and issuer/asset/chain incident searches for ZCHF plus optimism; no exact named CCIP incident found. Not a certificate of absence."
+      }
+    },
+    {
+      "_order": 795,
+      "id": "surface:0e270a723e21711d8b3e69c2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text search for Frankencoin, ZCHF, Chainlink, CCIP and optimism, alongside predecessor full tracker search, found no exact ZCHF CCIP control incident. Generic chain entries are not asset/control joins."
+      }
+    },
+    {
+      "_order": 796,
+      "id": "surface:0c3fc849140bc29c423def62",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Predecessor targeted ZCHF/Frankencoin/Chainlink/CCIP review found no exact named ZCHF pool incident."
+      }
+    },
+    {
+      "_order": 797,
+      "id": "surface:840a14176d964ee9a75efe56",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/ccip/security/advisories",
+        "finding": "Reused Chainlink primary security advisory and audited CCIP bridge disclosure review; no exact deployed ZCHF pool adverse incident or active suspension found. JavaScript-only CCIP status shell is not current state; actual RMN/rate getters supply state."
+      }
+    },
+    {
+      "_order": 798,
+      "id": "surface:0d0cf2dd1fff96f49003166b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "finding": "Exact optimism token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token approvals and pool TokensConsumed through October 9. Bounded displayed pages only, no lifetime log census. Numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307): RMN proxy 0x55b3fca23eddd28b1f5b4a3c7975f63efd2d06ce global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269, 465200170687744372. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 799,
+      "id": "surface:a9841f7cff31cf7bb5afacff",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "finding": "Displayed token approvals and pool TokensConsumed through October 9. Token page limitations are explicitly disclosed; current owning-pool emergency state is separately pinned."
+      }
+    },
+    {
+      "_order": 800,
+      "id": "surface:33bc602af9322dca623dd6f8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "finding": "Reused primary Frankencoin CCIP proposal, directory and issuer/asset/chain incident searches for ZCHF plus arbitrum; no exact named CCIP incident found. Not a certificate of absence."
+      }
+    },
+    {
+      "_order": 801,
+      "id": "surface:d85fb31e9d1656f417f07c2c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text search for Frankencoin, ZCHF, Chainlink, CCIP and arbitrum, alongside predecessor full tracker search, found no exact ZCHF CCIP control incident. Generic chain entries are not asset/control joins."
+      }
+    },
+    {
+      "_order": 802,
+      "id": "surface:9b86970f784c0c6eea786f14",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "finding": "Exact arbitrum token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token Transfer/Approval through October 4 and pool Burned/TokensConsumed through August 1. Bounded displayed pages only, no lifetime log census. Numbered block 513730386 (2026-10-11T05:36:49.000Z, hash 0x16e41fe5a28a45175bcdd8c4d39470d39751db1132e4f1895cf882b45268aaeb): RMN proxy 0xc311a21e6fef769344eb1515588b9d535662a145 global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 803,
+      "id": "surface:8bbfe3e87b8b04d37694edda",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "finding": "Displayed token Transfer/Approval through October 4 and pool Burned/TokensConsumed through August 1. Token page limitations are explicitly disclosed; current owning-pool emergency state is separately pinned."
+      }
+    },
+    {
+      "_order": 804,
+      "id": "surface:f8912d5a1dc4f3154ff85f6a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "finding": "Reused primary Frankencoin CCIP proposal, directory and issuer/asset/chain incident searches for ZCHF plus base; no exact named CCIP incident found. Not a certificate of absence."
+      }
+    },
+    {
+      "_order": 805,
+      "id": "surface:f18b34e3b5cdf64120383e64",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text search for Frankencoin, ZCHF, Chainlink, CCIP and base, alongside predecessor full tracker search, found no exact ZCHF CCIP control incident. Generic chain entries are not asset/control joins."
+      }
+    },
+    {
+      "_order": 806,
+      "id": "surface:0fd288707028c9161f138b41",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x7cbac118b3f299f8be1c3dba66368d96b37d7743/logs",
+        "finding": "Exact base token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed exact pool Minted/Burned/TokensConsumed through October 9–10. Token API returned 429; alternate token explorer requests 403. These are access failures, not empty/negative token history. The owning CCIP pool event page is available and reviewed. Bounded displayed pages only, no lifetime log census. Numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5): RMN proxy 0xc842c69d54f83170c42c4d556b4f6b2ca53dd3e8 global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269, 465200170687744372. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 807,
+      "id": "surface:fae0c42fc18f47f60c1f669e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553/logs",
+        "finding": "Displayed exact pool Minted/Burned/TokensConsumed through October 9–10. Token API returned 429; alternate token explorer requests 403. These are access failures, not empty/negative token history. The owning CCIP pool event page is available and reviewed. Token page limitations are explicitly disclosed; current owning-pool emergency state is separately pinned."
+      }
+    },
+    {
+      "_order": 808,
+      "id": "surface:194772b99194e57b74756a9e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "finding": "Reused primary Frankencoin CCIP proposal, directory and issuer/asset/chain incident searches for ZCHF plus avalanche; no exact named CCIP incident found. Not a certificate of absence."
+      }
+    },
+    {
+      "_order": 809,
+      "id": "surface:22a3c8480c333cb182b5ee6e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text search for Frankencoin, ZCHF, Chainlink, CCIP and avalanche, alongside predecessor full tracker search, found no exact ZCHF CCIP control incident. Generic chain entries are not asset/control joins."
+      }
+    },
+    {
+      "_order": 810,
+      "id": "surface:f437f393e4d34e28196a6d7c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0x7cbac118b3f299f8be1c3dba66368d96b37d7743#events",
+        "finding": "Exact avalanche token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Exact pool events view displays no matching entries; exact token/pool Routescan log requests successfully return zero logs over the 500-block window 97256154–97256653. This is only the displayed bounded surface, not no lifetime activity. Bounded displayed pages only, no lifetime log census. Numbered block 97256653 (2026-10-11T05:36:46.000Z, hash 0xf7def1ac9d5b922523966bc6167cd63a5cb7090a5b5bb4e94b1b41e9bde9e9d2): RMN proxy 0xcbd48a8eb077381c3c4eb36b402d7283ab2b11bc global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 811,
+      "id": "surface:6f986e5ffda155e8afd8f088",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&address=0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553&fromBlock=97256154&toBlock=97256653&page=1&offset=1000",
+        "finding": "Exact pool events view displays no matching entries; exact token/pool Routescan log requests successfully return zero logs over the 500-block window 97256154–97256653. This is only the displayed bounded surface, not no lifetime activity. Token page limitations are explicitly disclosed; current owning-pool emergency state is separately pinned."
+      }
+    },
+    {
+      "_order": 812,
+      "id": "surface:45ff4934f7baa59660652c93",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/discussions/74",
+        "finding": "Reused primary Frankencoin CCIP proposal, directory and issuer/asset/chain incident searches for ZCHF plus sonic; no exact named CCIP incident found. Not a certificate of absence."
+      }
+    },
+    {
+      "_order": 813,
+      "id": "surface:a3065c22d831eb056f655dad",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete 1299-row full-text search for Frankencoin, ZCHF, Chainlink, CCIP and sonic, alongside predecessor full tracker search, found no exact ZCHF CCIP control incident. Generic chain entries are not asset/control joins."
+      }
+    },
+    {
+      "_order": 814,
+      "id": "surface:fecc3d38f1e0f676de9e62d6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0x7cbac118b3f299f8be1c3dba66368d96b37d7743#events",
+        "finding": "Exact sonic token 0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553 and pool 0x7cbac118b3f299f8be1c3dba66368d96b37d7743. Displayed token page shows ordinary governance denyMinter action (April 22, 2026, applicant 0x7577Fa688799B520F3689D875b0D9C7A3bbc721B, message No), not a demonstrated CCIP failure; pool events view displays no matching entries. Empty display is not asserted to prove no activity. Bounded displayed pages only, no lifetime log census. Numbered block 80732724 (2026-10-11T05:28:14.000Z, hash 0xe97ef81133ec3fc850035f2d7bd1977bd3249359411bbf461a413ba6d751d414): RMN proxy 0x60536ef486db5e0e1771874e31485c12e3c2844f global isCursed()=false and isCursed(bytes16(uint128(selector)))=false for every getSupportedChains() selector 5009297550715157269. Enabled inbound/outbound rate buckets have positive capacity/refill and tokens equal capacity; disabled zero rate limiters are off, not a paused lane. No emergency capacity=1/rate=1 limiter was observed. Verified token code has no pause/freeze getter; no fictitious paused() state is asserted."
+      }
+    },
+    {
+      "_order": 815,
+      "id": "surface:8a1f32eaa70196cf529385aa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0xd4dd9e2f021bb459d5a5f6c24c12fe09c5d45553#events",
+        "finding": "Displayed token page shows ordinary governance denyMinter action (April 22, 2026, applicant 0x7577Fa688799B520F3689D875b0D9C7A3bbc721B, message No), not a demonstrated CCIP failure; pool events view displays no matching entries. Empty display is not asserted to prove no activity. Token page limitations are explicitly disclosed; current owning-pool emergency state is separately pinned."
+      }
+    },
+    {
+      "_order": 2638,
+      "id": "surface:d8c140d3e92ca423a3cd9bbd",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.frankencoin.com/llms-full.txt",
+        "finding": "Searched the retrieved Frankencoin documentation for Polygon, ZCHF, CCIP, incident, exploit and pause. The risk discussion is prospective. No stated Polygon loss or suspension identified."
+      }
+    },
+    {
+      "_order": 2639,
+      "id": "surface:b103f52952ca0705d300db28",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://api.github.com/repos/Frankencoin-ZCHF/Frankencoin/issues?state=all&per_page=100",
+        "finding": "The native-fee issue had a payable fix before this deployment. The proposed auction concerns guest stablecoin bridges. The named CCIP retirements are Avalanche and Sonic."
+      }
+    },
+    {
+      "_order": 2640,
+      "id": "surface:e73d98687e3a9a768abd4ab3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/issues/141",
+        "finding": "The notice names Avalanche and Sonic for withdrawal from the mainnet CCIP configuration. It does not name Polygon."
+      }
+    },
+    {
+      "_order": 2641,
+      "id": "surface:7b96f314d8af2f99836be7bf",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/security",
+        "finding": "No published advisories shown in this index."
+      }
+    },
+    {
+      "_order": 2642,
+      "id": "surface:0e5173ccd5bb6bede4a542c1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "No published advisory in the reviewed index. That index alone does not establish an absence of incidents."
+      }
+    },
+    {
+      "_order": 2643,
+      "id": "surface:4fbcb5ea6dbe3356df5e8b46",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "No ZCHF, Frankencoin, CCIP or exact deployment address match. The Chainlink references concern price feeds and lending markets, without an identified Polygon ZCHF bridge compromise."
+      }
+    },
+    {
+      "_order": 2644,
+      "id": "surface:77c01624e57cf8e5a45c6e4e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "No Frankencoin, ZCHF, CCIP or exact token or pool address match in the retrieved leaderboard. The list is incomplete."
+      }
+    },
+    {
+      "_order": 2645,
+      "id": "surface:9c8b1ee2872984c77accf653",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon-bor-rpc.publicnode.com",
+        "finding": "Polygon 98863563–98913562 returned no token or pool events including minter, ownership, rate-limit or route changes. At 98913562 (0x997070e886b96d5479bb41aa9ac0c24c64afc6478ff3dbf8e682d97bd66e5dc2, 2026-12-12T11:44:16Z) the Ethereum lane is supported, with no global or source curse and outbound capacity available. This is a bounded observation."
+      }
+    }
+  ]
+}

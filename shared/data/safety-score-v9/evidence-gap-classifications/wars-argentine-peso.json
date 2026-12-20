@@ -1,0 +1,549 @@
+{
+  "entries": [
+    {
+      "_order": 566,
+      "id": "uw-wars-argentine-peso-03cf24407b84549e",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T00:05:55Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R51)",
+      "sourcesRefs": [
+        "source:fa960756b15d822df431d75a",
+        "source:2d44d6195fa5d9d817c3b876",
+        "source:2a1a679dd7245bf7f65a3982",
+        "source:a45f40e5b027296f22cb51f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:066daf942084c3909e9fba87",
+        "surface:54a68192b259de12705cd1ca",
+        "surface:40a77e22572292b9986d8314",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:1d0d1f87be9ccb64157036d7",
+        "surface:173a8cc65a3d655a7589bf4d"
+      ],
+      "rationale": "The missing datum is a fresh wARS-specific measured reserve composition and complete denominator, not token supply. The archive's latest June 30 certificate is historical, excludes audit/review assurance, and cannot enter the longer assurance lane. Product, October-2025 whitepaper, legal/API surfaces and indexed regulator search publish no later measured reserve book. Generic regulated liquid instruments cannot replace current weights; historical dates and composition remain unchanged."
+    },
+    {
+      "_order": 594,
+      "id": "uw-wars-argentine-peso-58c362d6b754b3af",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:wars-argentine-peso:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:36Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R84)",
+      "sourcesRefs": [
+        "source:18a5e088a593cd526f0c68d8",
+        "source:e8846c193c00d6569b6093e6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:40a77e22572292b9986d8314",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:23789a02555341d95d3109ee",
+        "surface:8ff64d56b6049723f643367a"
+      ],
+      "rationale": "No complete numeric/evaluable tariff for the direct wARS issuer/B2B redemption cohort is published across product, legal and API surfaces. Public 0.5% retail wallet buy/sell commissions are a different cohort/operation; no-hidden-fees is not zero-fees. API quotes expose changing rates, not a direct redemption tariff."
+    },
+    {
+      "_order": 1154,
+      "id": "campaign-lane17-v9g-a19525378aaf0f31",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:e3e446dd98a2dd393ee104f7",
+        "source:61e7d59d369f0c5205d074d7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:4041404671705cb45604ba13"
+      ],
+      "rationale": "The required mechanism quality evidence is not currently disclosed: the latest report is a June 30 certification, expressly not an audit or review, with ad-hoc cadence. Preserve the historical named accountant and full reconciliation facts; do not infer a current qualifying assurance grade or non-reconciliation. No newer itemized independently corroborated reserve-to-liability evidence was linked by the reviewed index."
+    },
+    {
+      "_order": 1155,
+      "id": "campaign-lane17-v9g-4168f880b33e6460",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:wars-argentine-peso:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:15Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane17Peso)",
+      "sourcesRefs": [
+        "source:6824894a7258513c43714871",
+        "source:95cf94495d14d37be09e63a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The issuer does not publish an enforceable maximum end-to-end settlement time for the captured offchain-issuer route. Market-sale/on-off-ramp access and 24/7 marketing do not constitute a final ARS payout guarantee; the binding token whitepaper expressly denies a redemption right. No settlement duration is invented; capacity remains producer-owned."
+    },
+    {
+      "_order": 1348,
+      "id": "campaign-l07wars-bridge-route-20261010",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:36:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L07WARS)",
+      "sourcesRefs": [
+        "source:52c39981e9135c63b9cd3e79",
+        "source:f0a45124fe5fc480a50dc30d",
+        "source:7b42f4d353f34da39a5aad3f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:37235028bea4e6331013550c",
+        "surface:3cc9829183470996319d6870",
+        "surface:8eb5a127c34ac8b0ebce6bcb",
+        "surface:1083a588f4e84cc430c6cee5"
+      ],
+      "rationale": "The unresolved portion of the bridge economic-control review is the exact Tempo token liability relationship. Issuer roster, bridge directory, October-2025 whitepaper and TIP-20 specification disclose no binding of Tempo wARS to canonical escrow or independent native issuer liabilities. Preserve all nine other-chain route/control facts; the discovered Tempo admin and issuer contract are known diagnostic facts, not proof of no-escrow or census completeness."
+    },
+    {
+      "_order": 1349,
+      "id": "campaign-l07wars-exit-capacity-20261010",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:wars-argentine-peso:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:36:12Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L07WARS)",
+      "sourcesRefs": [
+        "source:5162edba9da36c6a03cc6fc5",
+        "source:cb731d56d90d2fb2859df1f5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:1a5848fd6e2e97981140aea0",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:9e315432a1f526fe89fde0e6"
+      ],
+      "rationale": "The offchain-issuer route has no disclosed funded same-notional capacity. The whitepaper expressly denies token-holder redemption rights; Argentine ramp terms describe market sales and discretionary per-operation limits. Neither historical reserve deposits, 1:1 marketing, bridge mint capacity nor an unspecified platform limit can be substituted for holder-exit capacity. Existing cost and settlement C classifications stay unchanged."
+    },
+    {
+      "_order": 1902,
+      "id": "rs2030-v9g-756d7bba0017e983",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wars-argentine-peso:9cbc77eaa83c49b0eaa8",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:wars-argentine-peso:9cbc77eaa83c49b0eaa8"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:02Z",
+      "reviewer": "RS2-030 control-identity and reserve research 2026-10-30",
+      "sourcesRefs": [
+        "source:774a9f2dde07df5ca1f9b8ae",
+        "source:ddd543abfe389e8aca2be8cd",
+        "source:83e79170fa23bd462451e127",
+        "source:9dd43301cf2633438ad3aece",
+        "source:0f2d49e370e7feaf4123af1b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:37235028bea4e6331013550c",
+        "surface:8c8a40b558031878701917fe",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The merged BSC wARS lane bsc:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d compiles with known capabilities (bridge-mint, burn, freeze, parameter-change), unbounded cap semantics, unbounded claim impairment, global-claim economic-loss scope, a celo:0x5ca3f8eeba12d83408fc097c2dad79212456f20f EOA authority, zero delay and a 0.5733% share of attributed bridge supply. Its one open factor is the deployment-scoped incident state: every other issuer-operated wARS lane (ethereum, base, worldchain, polygon, gnosis) carries a reviewed negative incident disposition, BSC does not, and no negative incident review names this route. Ripio's current bridge developer documentation, local-stablecoin product page and wFIAT attestation index publish deposit/mint mechanics, one BridgeDeposit address per chain, a daily per-token mint cap and June 30 2026 reserve certifications only: no incident register, no deployment-scoped incident disposition, no halt, exploit or remediation notice and no incident-response terms. The public exploit census and the 2026 breach index list no Ripio or wARS incident, so they support neither an adverse disposition nor a clean one; the datum stays issuer-undisclosed rather than public."
+    },
+    {
+      "_order": 1903,
+      "id": "rs2030-v9g-a877e22517faf6cf",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:wars-argentine-peso:0de4757f05f0a75e11c1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:wars-argentine-peso:0de4757f05f0a75e11c1"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:02Z",
+      "reviewer": "RS2-030 control-identity and reserve research 2026-10-30",
+      "sourcesRefs": [
+        "source:774a9f2dde07df5ca1f9b8ae",
+        "source:ddd543abfe389e8aca2be8cd",
+        "source:83e79170fa23bd462451e127",
+        "source:9dd43301cf2633438ad3aece",
+        "source:0f2d49e370e7feaf4123af1b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:37235028bea4e6331013550c",
+        "surface:8c8a40b558031878701917fe",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The Celo wARS lane celo:0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d compiles as the route-level bridge control with no authored control inventory: bridge-mint only, unbounded cap semantics, unbounded claim impairment, deployment economic-loss scope, contract authority celo:0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 and a 2.1467% share of attributed bridge supply. Its deployment-scoped incident state is the only unresolved datum, and no negative incident review names this route although the ethereum, base, worldchain, polygon and gnosis lanes are reviewed. The issuer's current bridge developer documentation lists Celo among the supported chains and publishes the shared BridgeDeposit address, burn/mint flow and daily mint cap; its product page's release list covers attestations, price feeds, chain deployments and the bridge launch; the attestation index carries June 30 2026 reserve certifications. None publishes an incident register, a Celo-lane incident disposition, a halt or exploit notice, or remediation and successor-custody terms for the bridge. Public incident censuses (DeFiLlama hacks, the 2026 breach index) list no Ripio or wARS incident, so the datum remains issuer-undisclosed."
+    },
+    {
+      "_order": 1904,
+      "id": "rs2030-v9g-5c3e7e14f742f764",
+      "assetId": "wars-argentine-peso",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:02Z",
+      "reviewer": "RS2-030 control-identity and reserve research 2026-10-30",
+      "sourcesRefs": [
+        "source:774a9f2dde07df5ca1f9b8ae",
+        "source:ddd543abfe389e8aca2be8cd",
+        "source:83e79170fa23bd462451e127",
+        "source:9dd43301cf2633438ad3aece",
+        "source:0f2d49e370e7feaf4123af1b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:dfd011f5188d071a3fcf332c",
+        "surface:37235028bea4e6331013550c",
+        "surface:8c8a40b558031878701917fe",
+        "surface:d956f40c5e19ac2a670d9300"
+      ],
+      "rationale": "The wARS control inventory is fully identified (six native UUPS deployments under the shared 0x466c02e2 EOA and the 4-of-7 Safe, the BridgeDeposit/LimitedMinterBridge transfer rail and ten registered issuer-listed deployments), but the component cannot carry a known status because three lanes remain unresolved: BSC (0.5733% of attributed bridge supply) and Celo (2.1467%) each lack a deployment-scoped incident disposition, and the zero-share Tempo TIP-20 0x20c0000000000000000000009ebea3d43a08bad1 remains unbound to a canonical issuer liability. For BSC and Celo the missing datum is exactly the incident disposition reviewed here; for Tempo the liability relationship is already recorded as issuer-undisclosed (campaign-l07wars-bridge-route-20261010). Ripio publishes no incident register, no per-lane incident disposition and no remediation terms on its bridge documentation, product page or attestation index, and public incident censuses list no Ripio or wARS incident. The residual blockers are therefore issuer non-disclosures, not missing research on the authority, capability or materiality facts, which are already known for every lane."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 611,
+      "id": "source:fa960756b15d822df431d75a",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-04T00:05:18Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Newest wARS reserve archive entry",
+        "excerpt": "wARS Attestation: June 2026",
+        "assertion": "The latest published wARS reserve certificate still covers June 30, not a fresh current measured book."
+      }
+    },
+    {
+      "_order": 612,
+      "id": "source:2d44d6195fa5d9d817c3b876",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wARS%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-04T00:05:18Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Page 1 engagement scope",
+        "excerpt": "This professional engagement does not constitute an audit or a review",
+        "assertion": "A factual certificate, not audit/review assurance; the older measured reserve denominator cannot be refreshed or promoted into a longer assurance freshness lane."
+      }
+    },
+    {
+      "_order": 613,
+      "id": "source:2a1a679dd7245bf7f65a3982",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-10-04T00:05:18Z",
+        "datumAsOf": null,
+        "location": "How it works, step 2",
+        "excerpt": "Funds are held in regulated liquid instruments.",
+        "assertion": "Current product language supplies eligible backing types, but no fresh wARS-specific amounts, weights or measured full-book denominator."
+      }
+    },
+    {
+      "_order": 614,
+      "id": "source:a45f40e5b027296f22cb51f9",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-04T00:05:18Z",
+        "datumAsOf": null,
+        "location": "Page 2 economic model; version dated October 2025",
+        "excerpt": "issuer may publish independent third-party attestations periodically",
+        "assertion": "Discretionary attestations and general segregated-account backing, not current measured reserve class weights."
+      }
+    },
+    {
+      "_order": 633,
+      "id": "source:18a5e088a593cd526f0c68d8",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": null,
+        "location": "Redemption flow",
+        "excerpt": "Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
+        "assertion": "Fiat redemption disclosed without a numeric all-in direct wARS issuer/B2B tariff."
+      }
+    },
+    {
+      "_order": 634,
+      "id": "source:e8846c193c00d6569b6093e6",
+      "value": {
+        "url": "https://docs.ripio.com/crypto-as-a-service/reusable-quotes/create-reusable-quote",
+        "observedAt": "2026-10-03T23:15:36Z",
+        "datumAsOf": null,
+        "location": "Quote workflow",
+        "excerpt": "Please note that these rates are subject to change depending on the amount of base/quote currency the end user is willing to trade.",
+        "assertion": "B2B quote-dependent prices, not a complete public wARS direct redemption fee formula."
+      }
+    },
+    {
+      "_order": 1205,
+      "id": "source:e3e446dd98a2dd393ee104f7",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": null,
+        "location": "wARS latest listed report",
+        "excerpt": "wARS Attestation: June 2026",
+        "assertion": "Latest listed report remains June 30; no newer reserve/liability examination is linked."
+      }
+    },
+    {
+      "_order": 1206,
+      "id": "source:61e7d59d369f0c5205d074d7",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wARS%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Identification of the Information Subject to the Engagement",
+        "excerpt": "This professional engagement does not constitute an audit or a review",
+        "assertion": "The signed July 28 certification is specific procedures against issuer-supplied documentation, not an audit/review opinion or a monthly/quarterly assurance series."
+      }
+    },
+    {
+      "_order": 1207,
+      "id": "source:6824894a7258513c43714871",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": null,
+        "location": "Technical architecture, page 3",
+        "excerpt": "there is no “redemption” right",
+        "assertion": "Holders can sell in the market; the issuer whitepaper does not promise a guaranteed direct-redemption completion time."
+      }
+    },
+    {
+      "_order": 1208,
+      "id": "source:95cf94495d14d37be09e63a9",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-09T10:32:15Z",
+        "datumAsOf": null,
+        "location": "Why integrate / on-off-ramp",
+        "excerpt": "24/7 borderless liquidity",
+        "assertion": "Marketing availability does not quantify guaranteed final ARS bank settlement at the scored notional."
+      }
+    },
+    {
+      "_order": 1532,
+      "id": "source:52c39981e9135c63b9cd3e79",
+      "value": {
+        "url": "https://bridge.ripio.com/developers",
+        "observedAt": "2026-10-10T23:36:12Z",
+        "datumAsOf": null,
+        "location": "Overview and Contract & token addresses",
+        "excerpt": "The Ripio Bridge moves LATAM stablecoins between chains with a burn-and-mint model",
+        "assertion": "The documented burn/mint directory covers nine EVM chains and the 18-decimal wARS address; it provides no binding for the separately issuer-listed six-decimal Tempo deployment."
+      }
+    },
+    {
+      "_order": 1533,
+      "id": "source:f0a45124fe5fc480a50dc30d",
+      "value": {
+        "url": "https://tempo.xyz/developers/docs/protocol/tip20/spec",
+        "observedAt": "2026-10-10T23:36:12Z",
+        "datumAsOf": null,
+        "location": "TIP-20 Tokens Specification",
+        "excerpt": "TIP-20 tokens support standard fungible token operations such as transfers, mints, and burns.",
+        "assertion": "Local token-standard capability establishes no Ripio-specific bridge/native liability relationship."
+      }
+    },
+    {
+      "_order": 1534,
+      "id": "source:7b42f4d353f34da39a5aad3f",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-10T23:36:12Z",
+        "datumAsOf": null,
+        "location": "Available local stablecoins",
+        "excerpt": "wARS Argentine Peso (ARS)",
+        "assertion": "The current issuer roster identifies the Tempo token but supplies no canonical escrow, backing-liability mapping or issuer/native route binding for it."
+      }
+    },
+    {
+      "_order": 1535,
+      "id": "source:5162edba9da36c6a03cc6fc5",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-10T23:36:12Z",
+        "datumAsOf": null,
+        "location": "Page 3 No e-money or deposits",
+        "excerpt": "a token holder could only sell the token in the market –there is no “redemption” right",
+        "assertion": "The issuer expressly denies a holder redemption entitlement; 1:1 reserve backing is not executable capacity."
+      }
+    },
+    {
+      "_order": 1536,
+      "id": "source:cb731d56d90d2fb2859df1f5",
+      "value": {
+        "url": "https://terms.ripio.com/ar/on-off-ramp",
+        "observedAt": "2026-10-10T23:36:12Z",
+        "datumAsOf": null,
+        "location": "Sections 9.2.1, 9.2.10 and 9.3.2",
+        "excerpt": "RIPIO puede determinar o modificar los límites de las distintas operaciones que estarán informados en las respectivas operaciones.",
+        "assertion": "Platform sales are discretionary and operation-specific; no funded wARS-specific same-notional execution capacity or public numerical limit is supplied."
+      }
+    },
+    {
+      "_order": 2593,
+      "id": "source:774a9f2dde07df5ca1f9b8ae",
+      "value": {
+        "url": "https://bridge.ripio.com/developers",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": null,
+        "location": "Overview; Contract & token addresses; Function reference (remainingMintCapacity)",
+        "excerpt": "The Ripio Bridge moves LATAM stablecoins between chains with a burn-and-mint model: tokens are burned on the source chain and minted on the destination chain by the bridge operator. The BridgeDeposit contract is deployed at the same address on every supported EVM chain (factory deployment). Minting is subject to a daily cap per token, per chain.",
+        "assertion": "The issuer's current bridge documentation publishes the burn/mint model, one BridgeDeposit address per chain and a daily per-token mint cap, and contains no incident register, no halt, exploit or remediation notice and no deployment-scoped incident disposition for the wARS BSC or Celo lanes."
+      }
+    },
+    {
+      "_order": 2594,
+      "id": "source:ddd543abfe389e8aca2be8cd",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": null,
+        "location": "Available local stablecoins; WFIAT Releases & Updates",
+        "excerpt": "WFIAT Releases & Updates: first attestation of wBRL collateral certified by local public accountants; second attestation of wARS collateral certified by local public accountants (31.03.2026); 26 March, 2026 first price oracle for our wFIAT tokens; March 3, 2026 wFIAT now deployed in Gnosis, Polygon and BSC; 11 Jan, 2026 the wFiat Bridge was launched.",
+        "assertion": "The issuer's complete current release list covers reserve attestations, Chainlink price feeds, chain deployments (including BSC) and the bridge launch, and carries no incident, halt, exploit or remediation entry for wARS or the bridge."
+      }
+    },
+    {
+      "_order": 2595,
+      "id": "source:83e79170fa23bd462451e127",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-30T11:04:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "wARS / wBRL / wMXN / wCOP / wCLP attestation index",
+        "excerpt": "Third-party verification of reserve balances for every wFIAT stablecoin issued on-chain. wARS Attestation: June 2026 - 30/06/2026.",
+        "assertion": "The current attestation index publishes only June 30, 2026 reserve certifications per wFIAT token and no incident census or deployment-scoped incident disposition."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1627,
+      "id": "surface:066daf942084c3909e9fba87",
+      "value": "https://www.ripio.com/en/cryptocurrencies/wars"
+    },
+    {
+      "_order": 1628,
+      "id": "surface:54a68192b259de12705cd1ca",
+      "value": "https://www.ripio.com/es/assets/wars/whitepaper"
+    },
+    {
+      "_order": 1629,
+      "id": "surface:40a77e22572292b9986d8314",
+      "value": "https://terms.ripio.com/ar/wallet"
+    },
+    {
+      "_order": 1631,
+      "id": "surface:1d0d1f87be9ccb64157036d7",
+      "value": "https://www.argentina.gob.ar/cnv/registro-de-proveedores-de-servicios-de-activos-virtuales"
+    },
+    {
+      "_order": 1632,
+      "id": "surface:173a8cc65a3d655a7589bf4d",
+      "value": "https://etherscan.io/address/0x0dc4f92879b7670e5f4e4e6e3c801d229129d90d#code"
+    },
+    {
+      "_order": 1694,
+      "id": "surface:23789a02555341d95d3109ee",
+      "value": "https://docs.ripio.com/crypto-as-a-service/reusable-quotes/create-reusable-quote"
+    },
+    {
+      "_order": 1695,
+      "id": "surface:8ff64d56b6049723f643367a",
+      "value": "https://docs.ripio.com/crypto-as-a-service/fiat-withdrawals/create-fiat-withdrawal"
+    },
+    {
+      "_order": 2676,
+      "id": "surface:4041404671705cb45604ba13",
+      "value": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wARS%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+    },
+    {
+      "_order": 2806,
+      "id": "surface:8eb5a127c34ac8b0ebce6bcb",
+      "value": "https://tempo.xyz/developers/docs/protocol/tip20/spec"
+    },
+    {
+      "_order": 2807,
+      "id": "surface:1083a588f4e84cc430c6cee5",
+      "value": "https://explore.tempo.xyz/address/0x20c0000000000000000000009EbEa3D43a08bad1?tab=token"
+    },
+    {
+      "_order": 2808,
+      "id": "surface:1a5848fd6e2e97981140aea0",
+      "value": "https://terms.ripio.com/ar/on-off-ramp"
+    }
+  ]
+}

@@ -1,32 +1,18 @@
-/**
- * Compiles the machine-readable policy block in `docs/editorial-style.md` into
- * `shared/lib/editorial-style.generated.ts`.
- *
- * The Markdown document is the sole authored authority: prose rules and the
- * fenced `editorial-policy` JSON live side by side so a prompt line can never
- * drift from the regex that enforces it. This generator only serializes data.
- * It never emits executable logic, and the runtime facade
- * (`shared/lib/editorial-style.ts`) is hand-written.
- *
- * Validation is deliberately strict: an invalid regex or an unknown register
- * reference in the fence would otherwise reach the digest hard gate and block a
- * production edition. Every failure here is a build failure.
- */
+/** Compile the canonical policy into runtime-neutral data after validating every rule. */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { EditorialPolicy, EditorialSeverity } from "../../shared/lib/editorial-style";
-import { EDITORIAL_POLICY as GENERATED_EDITORIAL_POLICY } from "../../shared/lib/editorial-style.generated";
+import type { EditorialPolicy, EditorialSeverity } from "@shared/lib/editorial-style";
+import { EDITORIAL_POLICY as GENERATED_EDITORIAL_POLICY } from "@shared/lib/editorial-style.generated";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DOC_PATH = join(__dirname, "../../docs/editorial-style.md");
+const POLICY_PATH = join(__dirname, "../../shared/data/editorial-policy.json");
 const OUTPUT = join(__dirname, "../../shared/lib/editorial-style.generated.ts");
-const CHECK_MODE = process.argv.includes("--check");
+const USAGE = "Usage: node --import tsx scripts/maintenance/generate-editorial-style.ts [--check] [--json]";
 
-const FENCE_RE = /```json editorial-policy\n([\s\S]*?)\n```/;
 const REGISTER_GROUPS: Record<string, true> = { editorial: true, technical: true, product: true };
 const SEVERITIES: Record<string, true> = { hard: true, advisory: true, off: true };
 const KNOWN_EXCEPTIONS: Record<string, true> = {
@@ -44,17 +30,10 @@ function numericVersion(version: string): number {
   return Number(version);
 }
 
+/** @deprecated Compatibility for the generator tests that still pass the style guide. */
 export function extractPolicyBlock(markdown: string): string {
-  const match = FENCE_RE.exec(markdown);
-  if (!match?.[1]) {
-    throw new Error(
-      "[editorial-style] No ```json editorial-policy fence found in docs/editorial-style.md.",
-    );
-  }
-  if (FENCE_RE.exec(markdown.slice(match.index + match[0].length))) {
-    throw new Error("[editorial-style] Multiple editorial-policy fences found; exactly one is allowed.");
-  }
-  return match[1];
+  assert(markdown.includes("shared/data/editorial-policy.json"), "Style guide must link to the canonical policy.");
+  return readFileSync(POLICY_PATH, "utf8");
 }
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -66,11 +45,11 @@ export function validatePolicy(raw: string): EditorialPolicy {
   try {
     parsed = JSON.parse(raw) as EditorialPolicy;
   } catch (error) {
-    throw new Error(`[editorial-style] Policy block is not valid JSON: ${(error as Error).message}`);
+    throw new Error(`[editorial-style] Policy is not valid JSON: ${(error as Error).message}`);
   }
 
   assert(
-    // eslint-disable-next-line security/detect-unsafe-regex -- anchored finite version shape over the checked-in policy fence.
+    // eslint-disable-next-line security/detect-unsafe-regex -- anchored finite version shape over the checked-in policy.
     typeof parsed.version === "string" && /^(?:0|[1-9]\d*)\.(?:0|[1-9](?:\d*[1-9])?)$/.test(parsed.version),
     "version must be an unambiguous MAJOR.MINOR number.",
   );
@@ -115,7 +94,7 @@ export function validatePolicy(raw: string): EditorialPolicy {
       );
       assert(pattern.flags.includes("g"), `rule "${rule.id}" patterns must be global so every match is reported.`);
       try {
-        // eslint-disable-next-line security/detect-non-literal-regexp -- validating the authored policy fence's own patterns at build time.
+        // eslint-disable-next-line security/detect-non-literal-regexp -- validating the authored policy's own patterns at build time.
         new RegExp(pattern.source, pattern.flags);
       } catch (error) {
         throw new Error(
@@ -140,7 +119,7 @@ export function validatePolicy(raw: string): EditorialPolicy {
       `rule "${rule.id}" closerOnly must be boolean.`,
     );
     assert(
-      // eslint-disable-next-line security/detect-unsafe-regex -- anchored finite version shape over the checked-in policy fence.
+      // eslint-disable-next-line security/detect-unsafe-regex -- anchored finite version shape over the checked-in policy.
       typeof rule.introducedIn === "string" && /^(?:0|[1-9]\d*)\.(?:0|[1-9](?:\d*[1-9])?)$/.test(rule.introducedIn),
       `rule "${rule.id}" needs an unambiguous MAJOR.MINOR introducedIn version.`,
     );
@@ -216,14 +195,13 @@ export function assertMonotonicPolicyVersion(current: EditorialPolicy, next: Edi
 export function renderModule(policy: EditorialPolicy): string {
   const hash = policyHash(policy);
   return [
-    "// Generated by scripts/maintenance/generate-editorial-style.ts from the",
-    "// `editorial-policy` fence in docs/editorial-style.md. Do not edit by hand:",
-    "// edit the document and regenerate. Serialized data only, no logic.",
+    "// Generated by scripts/maintenance/generate-editorial-style.ts from",
+    "// shared/data/editorial-policy.json. Do not edit by hand.",
     'import type { EditorialPolicy } from "./editorial-style";',
     "",
     `export const EDITORIAL_STYLE_VERSION = ${JSON.stringify(policy.version)};`,
     "",
-    "/** Deterministic hash of the policy block. Bumps whenever enforcement changes. */",
+    "/** Deterministic hash of the policy. Bumps whenever enforcement changes. */",
     `export const EDITORIAL_STYLE_HASH = ${JSON.stringify(hash)};`,
     "",
     `export const EDITORIAL_POLICY: EditorialPolicy = ${JSON.stringify(policy, null, 2)} as const;`,
@@ -231,19 +209,20 @@ export function renderModule(policy: EditorialPolicy): string {
   ].join("\n");
 }
 
-function main(): void {
-  const policy = validatePolicy(extractPolicyBlock(readFileSync(DOC_PATH, "utf8")));
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { check: { type: "boolean" }, json: { type: "boolean" } },
+  });
+  if (writeCliHelpIfRequested(values, USAGE)) return;
+  const policy = validatePolicy(readFileSync(POLICY_PATH, "utf8"));
   assertMonotonicPolicyVersion(GENERATED_EDITORIAL_POLICY, policy);
+  const message = (status: string, text: string) =>
+    values.json ? JSON.stringify({ status, version: policy.version, hash: policyHash(policy) }) : text;
   syncGeneratedArtifacts({
     artifacts: [{ path: OUTPUT, contents: renderModule(policy) }],
-    check: CHECK_MODE,
-    staleMessage:
-      "shared/lib/editorial-style.generated.ts is out of date. Run `node --import tsx scripts/maintenance/generate-editorial-style.ts`.",
-    currentMessage: "Editorial style policy is current",
-    writtenMessage: "Generated editorial style policy",
+    check: values.check === true,
+    staleMessage: message("stale", "shared/lib/editorial-style.generated.ts is out of date. Run `node --import tsx scripts/maintenance/generate-editorial-style.ts`."),
+    currentMessage: message("current", "Editorial style policy is current"),
+    writtenMessage: message("written", "Generated editorial style policy"),
   });
-}
-
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  main();
-}
+}, { label: "generate-editorial-style", usage: USAGE });

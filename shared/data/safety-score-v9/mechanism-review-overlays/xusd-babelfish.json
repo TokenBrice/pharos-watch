@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 196,
+      "assetId": "xusd-babelfish",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-13",
+      "sources": [
+        {
+          "label": "BabelFish XUSD overview and 1:1 aggregator mechanics",
+          "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/what-is-babelfish.md"
+        },
+        {
+          "label": "BabelFish balancing curves and documented accepted bAssets",
+          "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/getting-started/balancing-curves.md"
+        },
+        {
+          "label": "BabelFish documented XUSD statistics page",
+          "url": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/xusd-statistics"
+        },
+        {
+          "label": "BabelFish masset-manager reserve contract",
+          "url": "https://rootstock.blockscout.com/address/0x1440d19436bEEaf8517896bffB957A88ec95a00F"
+        },
+        {
+          "label": "Rootstock public RPC used for fixed-block reads",
+          "url": "https://public-node.rsk.co"
+        },
+        {
+          "label": "Original Rootstock observation block 9109001, re-read with twelve manager token balances on 2026-10-20",
+          "url": "https://rootstock.blockscout.com/block/9109001"
+        },
+        {
+          "label": "Rootstock observation block 9342363, twelve manager token balances observed 2026-10-20T22:16:04.825Z",
+          "url": "https://rootstock.blockscout.com/block/9342363"
+        }
+      ],
+      "notes": "The original 2026-08-13 review start and limited claimAndSegregation grade are retained without renewal. BabelFish documents XUSD minting/redemption against accepted bAssets, basket constraints and balancing penalties up to 10%; no new legal or custody quality credit is asserted. Source-scoped correction: on 2026-10-20T22:15:54.721Z, the original Rootstock block 9109001 (2026-07-30T21:20:15Z; hash 0x7aef591ea808d32569f8fcbd7671ca9b2dc404a125251102f183330ebf5e0d8f) was re-read for XUSD totalSupply and twelve positive manager token balances. Their raw 18-decimal nominal units sum exactly to totalSupply, 1986509287260538088950304; the former 53.4% premise omitted basket constituents and is withdrawn, not recast as a reserve shortfall. At block 9342363 (2026-10-20T22:11:59Z; hash 0x29f70dbe1a4002044ea67e6d1f1828f43150cf0e260d0dc6d6cd584aeae4fe65), observed 2026-10-20T22:16:04.825Z, the same twelve balances sum exactly to nominal supply 1942740017102662516595930. Neither equality is USD solvency or independent financial assurance: bridge-sensitive valuations, complete economic obligations and underlying custody-continuity safeguards remain unestablished. The current issuer statistics page still labels its dashboard temporarily offline and links manager balances; it supplies no dated independent whole-book reconciliation. Accordingly the unsupported weak assurance grade becomes unavailable, while custody remains unavailable on its actual disclosure scope. Other adverse control and withdrawal facts remain intact.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The issuer documents the manager balance surface and native/bridged basket constituents but not complete underlying bridge/custody-provider allocations, anti-rehypothecation safeguards, or provider-failure and successor arrangements. The former 53.4% nominal-balance premise is withdrawn: twelve manager token balances exactly reconcile in nominal units to XUSD supply at original block 9109001 and current block 9342363. This corrects an incomplete roster; it establishes neither whole-book economic valuation nor custody continuity.",
+          "sourceUrl": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/xusd-statistics"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The cited issuer statistics page publishes no dated independent reserve-to-liability examination, and its linked manager-token balances do not establish bridge-sensitive USD values or complete economic obligations. Re-reading the original block 9109001 with all twelve positive token balances disproves the former partial-roster 53.4% nominal-coverage premise; missing financial assurance is not a measured shortfall or a weak grade. The original review start is retained without renewal.",
+          "sourceUrl": "https://babelfish.gitbook.io/the-babelfish-gitbook/tutorials-and-guides/xusd-statistics"
+        }
+      }
+    }
+  ]
+}

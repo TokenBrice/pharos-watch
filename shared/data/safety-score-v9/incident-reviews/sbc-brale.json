@@ -1,0 +1,116 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 100,
+      "reviewId": "i22ustbb-sbc-brale-70825a54738bc73c302d-20261011",
+      "assetId": "sbc-brale",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:sbc-brale:70825a54738bc73c302d"
+      },
+      "reviewedAt": "2026-10-11T05:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I22USTBb)",
+      "windowStartSec": 1660332046,
+      "windowEndSec": 1791697047,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:150fa0644a2b6ff37e9efe3d",
+        "surface:c0147fb508111d44aeaf3656",
+        "surface:a2453ff63c640ddf152abaaa"
+      ],
+      "sourcesRefs": [
+        "source:5cfd707459897858655d12fe",
+        "source:57c507e387296c189eb7eec6",
+        "source:f6e906856e5c05186a2d3337",
+        "source:3371db498ca15b59199b95c6",
+        "source:deadf0d5dc9dae62ddb3ca8b",
+        "source:68f51383f70e2f3b88b73eaa",
+        "source:0e3f2098ae667a1405f99b01",
+        "source:23c83b5c6f8c92df250c1b2a"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 316,
+      "id": "source:5cfd707459897858655d12fe",
+      "value": {
+        "label": "Pinned native pause and observed OFT route rate state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:33:12.372Z",
+        "location": "26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z",
+        "excerpt": "Exact Ethereum SBC native token 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16 and OFT proxy 0xb9d852a3f9b3a82e243faab0272604102a111e1a displayed explorer/events retrieved. Visible OFTReceived/OFTSent transactions April 25 follow DVN restoration; bounded displayed page, no lifetime census. Native paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. OFT implementation exposes no global paused() getter, but getAmountCanBeSent(uint32) for displayed EIDs 30168 and 30109 returns zero inflight and positive remaining allowance at the same block; only these observed routes were queried, not a complete peer inventory."
+      }
+    },
+    {
+      "_order": 317,
+      "id": "source:f6e906856e5c05186a2d3337",
+      "value": {
+        "label": "Brale DVN restoration",
+        "url": "https://brale.xyz/blog/bringing-our-layerzero-dvn-back-up",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Primary April 24 follow-up",
+        "excerpt": "Mainnet/testnet DVN back online after security assessment and hardening; no exact mint/supply-integrity failure disclosed."
+      }
+    },
+    {
+      "_order": 318,
+      "id": "source:3371db498ca15b59199b95c6",
+      "value": {
+        "label": "Brale resolved precautionary containment",
+        "url": "https://brale.xyz/blog/containing-our-layerzero-dvn-in-response-to-the-kelpdao-incident",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Primary April 20 containment notice",
+        "excerpt": "Brale April 20 2026 disclosed precautionary Gasolina DVN DNS/API shutdown and durable containment; primary notice says no customer impact, funds risk or credentials exposure. April 24 restoration says mainnet/testnet DVN back online after security assessment/hardening. Historical exact SBC DVN dependence is not assumed; the resolved precautionary interruption is explicitly retained, not denied or mislabeled supply/mint failure. Under Wave E this resolved no-integrity-failure precautionary pause is not disqualifying."
+      }
+    },
+    {
+      "_order": 319,
+      "id": "source:deadf0d5dc9dae62ddb3ca8b",
+      "value": {
+        "label": "Exact SBC OFT events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xb9d852a3f9b3a82e243faab0272604102a111e1a/logs",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Displayed first event page",
+        "excerpt": "Exact Ethereum SBC native token 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16 and OFT proxy 0xb9d852a3f9b3a82e243faab0272604102a111e1a displayed explorer/events retrieved. Visible OFTReceived/OFTSent transactions April 25 follow DVN restoration; bounded displayed page, no lifetime census. Native paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. OFT implementation exposes no global paused() getter, but getAmountCanBeSent(uint32) for displayed EIDs 30168 and 30109 returns zero inflight and positive remaining allowance at the same block; only these observed routes were queried, not a complete peer inventory."
+      }
+    },
+    {
+      "_order": 320,
+      "id": "source:68f51383f70e2f3b88b73eaa",
+      "value": {
+        "label": "Exact SBC native creation",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x7d5b06366e0d96d24edc9edb6c92f1fb8ea020535d7e65999eac9f885e3fe22d",
+        "observedAt": "2026-10-11T05:37:27Z",
+        "location": "Native Ethereum token creation, block 15328805",
+        "excerpt": "2022-08-12T19:20:46Z exact native SBC deployment creation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 172,
+      "id": "surface:150fa0644a2b6ff37e9efe3d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://brale.xyz/blog/containing-our-layerzero-dvn-in-response-to-the-kelpdao-incident",
+        "finding": "Brale April 20 2026 disclosed precautionary Gasolina DVN DNS/API shutdown and durable containment; primary notice says no customer impact, funds risk or credentials exposure. April 24 restoration says mainnet/testnet DVN back online after security assessment/hardening. Historical exact SBC DVN dependence is not assumed; the resolved precautionary interruption is explicitly retained, not denied or mislabeled supply/mint failure. Under Wave E this resolved no-integrity-failure precautionary pause is not disqualifying."
+      }
+    },
+    {
+      "_order": 174,
+      "id": "surface:a2453ff63c640ddf152abaaa",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xb9d852a3f9b3a82e243faab0272604102a111e1a/logs",
+        "finding": "Exact Ethereum SBC native token 0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16 and OFT proxy 0xb9d852a3f9b3a82e243faab0272604102a111e1a displayed explorer/events retrieved. Visible OFTReceived/OFTSent transactions April 25 follow DVN restoration; bounded displayed page, no lifetime census. Native paused()=false at block 26166573, hash 0x5f1809741f680ec6784658281998ee52cb5919b9adefeb2f365db6b7cf3df4dc, UTC 2026-10-11T03:39:11Z. OFT implementation exposes no global paused() getter, but getAmountCanBeSent(uint32) for displayed EIDs 30168 and 30109 returns zero inflight and positive remaining allowance at the same block; only these observed routes were queried, not a complete peer inventory."
+      }
+    }
+  ]
+}

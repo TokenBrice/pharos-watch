@@ -17,17 +17,16 @@ import {
   type ExecutionResult,
   type NpmScriptCommand,
 } from "../lib/command-runner.mts";
-import { runGateLanes } from "../lib/gate-lanes.mts";
+import { appendGateSummary, gateFailure, type GateLeaf } from "../lib/gate-lanes.mts";
 import {
   formatFailureTail,
   reportGateResult,
-  type GateLaneReport,
   type GateReport,
   type OutputWriter,
 } from "../lib/report-violations.mts";
 import { PATH_FAMILIES, enumerateDocReferences, matchesOwnershipGlob } from "../lib/doc-ownership-registry.mts";
 import { hasStaticGuardBaselineEntry } from "../lib/static-guard-baseline.mjs";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { PR_DOC_COMMANDS, prArtifactCheckArgs, type PrLaneCommandDefinition } from "../lib/pr-lanes.mts";
 import { SENSITIVE_COPY_ROOTS } from "../ci/check-sensitive-page-copy.ts";
 import { isHomepageCopyPath } from "../ci/check-homepage-health-copy.ts";
@@ -60,6 +59,7 @@ const DEFAULT_STRUCTURAL_CONCURRENCY = 3;
 const FULL_LINT_TRIGGER_PATHS = new Set([
   "eslint.config.mjs",
   "scripts/lib/eslint-architecture-rules.mjs",
+  "scripts/lib/static-guard-baseline.mjs",
   ".ci/static-guard-baselines.json",
 ]);
 // `check:worker-config` also pins the workflow origin literals it cannot import
@@ -84,7 +84,7 @@ const FROZEN_INVARIANT_TRIGGER_PATHS = new Set([
   "src/lib/compare-pages.ts",
   "src/lib/compare-pairs.ts",
 ]);
-const FROZEN_INVARIANT_TRIGGER_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
+const STABLECOIN_CATALOG_PREFIXES = ["shared/lib/stablecoins/", "shared/data/stablecoins/"];
 const FAILURE_SCENARIO_TRIGGER_PATHS = new Set([
   "scripts/ci/check-failure-scenarios.ts",
   "data/failure-scenarios.json",
@@ -144,6 +144,9 @@ const COMPILE_STATIC_CHECKS: Record<string, true> = {
   "lint:typed:changed": true,
   typecheck: true,
   "typecheck:worker": true,
+  "typecheck:tests": true,
+  "typecheck:guards": true,
+  "typecheck:contracts": true,
 };
 
 // The cached ESLint lanes stay on the dedicated sequential track so `compile`
@@ -175,6 +178,7 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["check:env-contract", 25],
   ["lint:typed:changed", 35],
   ["typecheck", 20],
+  ["typecheck:tests", 18],
   ["check:critical-coverage-completeness", 15],
   ["check:worker-package", 13],
   ["check:verified-doc-links", 12],
@@ -184,6 +188,11 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
   ["audit:deps", 3],
   ["check:sql-safety", 2],
   ["check:doc-sync", 2],
+  ["check:agent-guides", 1],
+  ["check:doc-corpus-budget", 1],
+  ["check:route-context-budgets", 2],
+  ["check:safety-score-v9-data", 2],
+  ["check:review-registry-wiring", 1],
   ["check:html-fixture-metadata", 1],
   ["check:sensitive-page-copy", 1],
   ["check:homepage-health-copy", 1],
@@ -197,6 +206,7 @@ const PARALLEL_STATIC_CHECK_WEIGHTS = new Map<string, number>([
 export const STRUCTURAL_CHECKS = [
   "check:provider-resilience",
   "check:fetch-body-timeouts",
+  "check:inline-escape-comments",
   "check:runtime-reachability",
   "check:architecture-boundaries",
   "check:script-entrypoints",
@@ -204,6 +214,9 @@ export const STRUCTURAL_CHECKS = [
   "check:dependency-review-gaps",
   "check:editorial-content",
   "check:agent-skills",
+  "check:agent-guides",
+  "check:safety-score-v9-data",
+  "check:review-registry-wiring",
 ] as const;
 
 function resolveStructuralConcurrency(env: NodeJS.ProcessEnv = process.env): number {
@@ -287,6 +300,20 @@ function selectsRootTypecheck(changedFiles: readonly string[], cwd = process.cwd
   return needsProgram.some((file) => programFiles.has(resolve(cwd, file)));
 }
 
+function staticLeaf(command: NpmScriptCommand, result: ExecutionResult & { durationMs: number }): GateLeaf {
+  return {
+    id: command.scriptName,
+    command: command.cmd,
+    durationMs: result.durationMs,
+    exitCode: result.status,
+    status: result.aborted ? "skipped" : result.status === 0 ? "passed" : "failed",
+    failureTail: result.status === 0 || result.aborted ? "" : formatFailureTail(
+      result.output || result.error?.message || formatNpmFailure(result),
+    ),
+    ...(result.status !== 0 && !result.aborted ? { firstError: gateFailure(result) } : {}),
+  };
+}
+
 async function runStructuralChecks({
   env = process.env,
   runCommandImpl = runSpawnCommand,
@@ -294,7 +321,7 @@ async function runStructuralChecks({
 }: Pick<PrStaticCheckOptions, "env" | "runCommandImpl" | "stdout"> = {}): Promise<number> {
   const log = (message: string) => stdout.write(`[check:structural] ${message}\n`);
   const result = await runParallelExecutionUnits(
-    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([createNpmScriptCommand(name)])),
+    STRUCTURAL_CHECKS.map((name) => createExecutionUnit([{ ...createNpmScriptCommand(name), captureOutput: Boolean(env.GITHUB_STEP_SUMMARY) }])),
     {
       continueOnError: true,
       maxParallel: resolveStructuralConcurrency(env),
@@ -302,7 +329,9 @@ async function runStructuralChecks({
       runCommandImpl,
     },
   );
+  appendGateSummary(env.GITHUB_STEP_SUMMARY, result.results.map((outcome) => staticLeaf(outcome.unit.commands[0], outcome)));
   for (const outcome of result.results) {
+    if (outcome.output) stdout.write(outcome.output);
     const command = outcome.unit.commands[0];
     log(`${command.scriptName}: ${outcome.status === 0 ? "passed" : formatNpmFailure(outcome)}`);
   }
@@ -381,22 +410,43 @@ export function buildPrStaticCheckPlan(
   const { classification, commands: baselineChecks } = selectPrBaselineChecks(changedFiles);
   const commands: PrStaticCheckCommand[] = [
     {
-      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file))
+      name: changedFiles.some((file) => FULL_LINT_TRIGGER_PATHS.has(file) || file.startsWith("scripts/lib/eslint-rules/"))
         ? "lint"
         : "lint:changed",
     },
   ];
   // Changed files inside the `lint:typed` globs get the typed config on the PR
   // tier (#2423); the full run stays nightly unless a typed-config input
-  // changes. No in-scope file selects neither.
+  // changes. Out-of-scope modules may still have in-scope direct importers.
   // Validate the typed scope before either lane is chosen: a glob-less script fails closed.
   const typedLintPatterns = readTypedLintPatterns();
   if (changedFiles.some((file) => TYPED_LINT_CONFIG_INPUTS.has(file))) {
     commands.push({ name: "lint:typed" });
-  } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0) {
+  } else if (selectTypedLintFiles(changedFiles, { exists: (file) => existsSync(resolve(cwd, file)), patterns: typedLintPatterns }).length > 0
+    || changedFiles.some((file) => ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
+      && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))
+      && existsSync(resolve(cwd, file)))) {
     commands.push({ name: "lint:typed:changed" });
   }
   if (selectsRootTypecheck(changedFiles, cwd)) commands.push({ name: "typecheck" });
+  const compilerChanged = changedFiles.some((file) => ROOT_DEPENDENCY_PATHS.has(file) || file === "tsconfig.base.json");
+  if (compilerChanged || changedFiles.some((file) => /\.[cm]?tsx?$|\.(?:test|spec)\.[cm]?jsx?$|(?:^|\/)tsconfig[^/]*\.json$/.test(file))) {
+    commands.push({ name: "typecheck:tests" });
+  }
+  if (compilerChanged || changedFiles.some((file) => file === "tsconfig.guards.json" || /^scripts\/.*\.mjs$/.test(file))) {
+    commands.push({ name: "typecheck:guards" });
+  }
+  if (compilerChanged || changedFiles.some((file) => file.startsWith("shared/contracts/"))) {
+    commands.push({ name: "typecheck:contracts" });
+  }
+  if (changedFiles.length && existsSync(resolve(cwd, ".git"))) commands.push({ name: "git:diff-check" });
+
+  // This lane has no head-bound LCOV artifact. For 1–5 directly edited critical
+  // sources run CRITICAL_COVERAGE_COMPARE_REF=<frozen base> npm run coverage:critical
+  // on the PR head in the test workspace. It generates fresh LCOV then invokes
+  // check-critical-coverage.ts with the same range. Test/plumbing edits may
+  // expand to the full corpus, so never run that producer or trust stale local
+  // coverage/lcov.info here. Completeness is mandatory on every PR.
   commands.push(
     { name: "check:env-contract" },
     { name: "check:critical-coverage-completeness" },
@@ -455,6 +505,22 @@ export function buildPrStaticCheckPlan(
   if (hasCronGuardScriptTrigger && !baselineChecks.some((command) => command.name === "check:cron-connections")) {
     commands.push({ name: "check:cron-connections" });
   }
+  const coverageInputs = changedFiles.filter((file) =>
+    /^(?:shared|worker|scripts)\//.test(file) && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file)));
+  const catalogChanged = coverageInputs.some((file) =>
+    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
+    || file === "shared/lib/stablecoins.ts"
+    || file.startsWith("shared/types/stablecoin-meta")
+    || file === "scripts/lib/stablecoin-catalog-sources.ts"
+    || file === "scripts/maintenance/run-coverage-audit.ts");
+  const domains = [
+    ["oracle-risk", /oracle-risk/],
+    ["mechanism-archetype", /mechanism-archetype/],
+    ["redemption-backstops", /redemption-backstop|^shared\/(?:types\/redemption|lib\/(?:live-reserve-adapters|methodology-versions\/constants))/],
+  ] as const;
+  const args = domains.filter(([, pattern]) => catalogChanged || coverageInputs.some((file) => pattern.test(file)))
+    .map(([domain]) => `--domain=${domain}`);
+  if (args.length) commands.push({ name: "audit:coverage", args });
   commands.push(...baselineChecks);
 
 
@@ -509,7 +575,7 @@ export function selectPrBaselineChecks(changedFiles: readonly string[]) {
   const isProductionInput = (file: string) => !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file));
   if (changedFiles.some((file) => isProductionInput(file) && (
     FROZEN_INVARIANT_TRIGGER_PATHS.has(file) ||
-    FROZEN_INVARIANT_TRIGGER_PREFIXES.some((prefix) => file.startsWith(prefix))
+    STABLECOIN_CATALOG_PREFIXES.some((prefix) => file.startsWith(prefix))
   ))) {
     commands.push({ name: "check:frozen-invariants" });
   }
@@ -541,6 +607,7 @@ export function prStaticLeafArgs(
   command: { name: string; args?: readonly string[] },
   refs: { base: string; head: string; auditBase?: () => string },
 ): string[] {
+  if (command.name === "git:diff-check") return ["diff", "--check", "--end-of-options", `${refs.base}...${refs.head}`, "--"];
   if (command.name === "lint:changed" || command.name === "lint:typed:changed") {
     return [`--base=${refs.base}`, `--head=${refs.head}`];
   }
@@ -550,6 +617,11 @@ export function prStaticLeafArgs(
 
 /** Preserve direct npm exec docs checks alongside npm-script static leaves. */
 export function createPrStaticLeafCommand(command: PrStaticCheckCommand, args: readonly string[]): NpmScriptCommand {
+  if (command.name === "git:diff-check") return { ...createSpawnCommand("git", args), scriptName: command.name };
+  if (command.name === "typecheck:guards" || command.name === "typecheck:contracts") {
+    const config = command.name === "typecheck:guards" ? "tsconfig.guards.json" : "shared/contracts/tsconfig.json";
+    return { ...createSpawnCommand("node", ["node_modules/typescript-7/bin/tsc", "-p", config]), scriptName: command.name };
+  }
   if (command.manifestCommand) {
     return { ...createSpawnCommand("npm", command.manifestCommand.args), scriptName: command.name };
   }
@@ -564,22 +636,28 @@ export async function runPrStaticChecks({
   stderr = process.stderr,
   stdout = process.stdout,
 }: PrStaticCheckOptions = {}): Promise<number> {
-  if (argv.includes("--structural")) {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      base: { type: "string" }, head: { type: "string" }, group: { type: "string" },
+      json: { type: "boolean" }, staged: { type: "boolean" }, structural: { type: "boolean" },
+    },
+  });
+  if (writeCliHelpIfRequested(values, "Usage: npm run check:pr:static -- [--structural | --group=compile|guards --base <ref> --head <ref> --json]", stdout)) return 0;
+  if (values.structural) {
     if (argv.length !== 1) throw new Error("--structural cannot be combined with other options.");
     return runStructuralChecks({ env, runCommandImpl, stdout });
   }
   const startedAt = Date.now();
-  const { base, head, rest, staged } = parseChangedFileArgs(argv, env);
-  if (staged) throw new Error("check:pr:static requires a --base/--head range; use check:focused --staged for index-selected checks.");
-  const json = rest.includes("--json");
-  const groupOption = rest.find((arg) => arg.startsWith("--group="));
-  const groupValue = groupOption?.slice("--group=".length);
+  const defaults = parseChangedFileArgs([], env);
+  const base = typeof values.base === "string" ? values.base : defaults.base;
+  const head = typeof values.head === "string" ? values.head : defaults.head;
+  if (values.staged) throw new Error("check:pr:static requires a --base/--head range; use check:focused --staged for index-selected checks.");
+  const json = values.json === true;
+  const groupValue = values.group;
   if (groupValue !== undefined && groupValue !== "compile" && groupValue !== "guards") {
     throw new Error(`Unknown --group value: ${groupValue}. Expected compile or guards.`);
   }
   const group: PrStaticCheckGroup | undefined = groupValue;
-  const unknownOptions = rest.filter((arg) => arg !== "--json" && arg !== groupOption);
-  if (unknownOptions.length > 0) throw new Error(`Unknown option(s): ${unknownOptions.join(", ")}`);
   const changedFiles = suppliedChangedFiles ? [...suppliedChangedFiles] : collectChangedFiles({ base, head });
   const { classification, commands } = buildPrStaticCheckPlan(changedFiles, { group });
   const logOutput = json ? stderr : stdout;
@@ -603,72 +681,29 @@ export async function runPrStaticChecks({
   const reporter = {
     start: (cmd: string) => log(`[check:pr:static] ${cmd}`),
   };
-  const laneReports: GateLaneReport[] = runnableCommands.map((command) => ({
-    id: command.name,
-    command: createPrStaticLeafCommand(command, command.args ?? []).cmd,
-    status: "skipped",
-    durationMs: 0,
-    failureTail: "",
-  }));
-  const laneIndexes = new WeakMap<NpmScriptCommand, number>();
-  const createTrackedCommand = (command: PrStaticCheckCommand): NpmScriptCommand => {
-    const index = runnableCommands.findIndex((candidate) => candidate === command);
-    const npmCommand = createPrStaticLeafCommand(command, command.args ?? []);
-    const trackedCommand = json ? { ...npmCommand, captureOutput: true } : npmCommand;
-    laneIndexes.set(trackedCommand, index);
-    return trackedCommand;
-  };
-  const sequentialCommands = sequential.map(createTrackedCommand);
-  const parallelUnits = parallel.map((command) => createExecutionUnit([
-    createTrackedCommand(command),
-  ]));
-  const runTrackedLanes = async (
-    trackedCommands: readonly NpmScriptCommand[],
-    signal: AbortSignal,
-    reportStarts: boolean,
-  ): Promise<ExecutionResult> => {
-    let executionResult: ExecutionResult = { status: 0, failedCmd: null, aborted: false };
-    const reports = await runGateLanes(trackedCommands, {
-      command: (command) => command.cmd,
-      failureTail: (result, command) => result.status === 0 || result.aborted
-        ? ""
-        : formatFailureTail(result.output ?? formatNpmFailure({ ...result, failedCmd: command.cmd })),
-      id: (command) => command.scriptName,
-      onResult: (result, command) => {
-        if (result.status !== 0) executionResult = { ...result, failedCmd: command.cmd };
-      },
-      run: (command) => {
-        if (signal.aborted) return { status: 130, aborted: true };
-        if (reportStarts) reporter.start(command.cmd);
-        return runCommandImpl(command, { ...env, PR_BASE_SHA: base, PR_HEAD_SHA: head } as Record<string, string>, { signal });
-      },
-      status: (result) => result.status === 0 ? "passed" : result.aborted ? "skipped" : "failed",
-    });
-    for (const [index, command] of trackedCommands.entries()) {
-      const laneIndex = laneIndexes.get(command);
-      if (laneIndex !== undefined) laneReports[laneIndex] = reports[index];
-    }
-    return executionResult;
-  };
-  const controller = new AbortController();
-  const trackedRunner: CommandImplementation<NpmScriptCommand> = (command, _extraEnv, options) =>
-    runTrackedLanes([command], options?.signal ?? controller.signal, false);
-  const stopOnFailure = <T extends ExecutionResult>(promise: Promise<T>): Promise<T> => promise.then((result) => {
-    if (result.status !== 0) controller.abort();
-    return result;
-  });
-  const [sequentialResult, parallelResult] = await Promise.all([
-    stopOnFailure(runTrackedLanes(sequentialCommands, controller.signal, true)),
-    stopOnFailure(runParallelExecutionUnits(parallelUnits, {
-      getCommandEnv: () => env as Record<string, string>,
-      maxParallel,
+  // Each leaf is independent. Preserve the separate lint lane and bounded
+  // compile pool, collecting outcomes in plan order even after a failure.
+  const runPool = (pool: readonly PrStaticCheckCommand[], concurrency: number) =>
+    runParallelExecutionUnits(pool.map((command) => createExecutionUnit([{
+      ...createPrStaticLeafCommand(command, command.args ?? []),
+      captureOutput: json || Boolean(env.GITHUB_STEP_SUMMARY),
+    }], { command })), {
+      continueOnError: true,
+      getCommandEnv: () => ({ ...env, PR_BASE_SHA: base, PR_HEAD_SHA: head }) as Record<string, string>,
+      maxParallel: concurrency,
       reporter,
-      runCommandImpl: trackedRunner,
-      signal: controller.signal,
-    })),
-  ]);
-  const failed = laneReports.some((lane) => lane.status === "failed") ||
-    [sequentialResult, parallelResult].some((result) => result.status !== 0 && !result.aborted);
+      runCommandImpl,
+    });
+  const pools = await Promise.all([runPool(sequential, 1), runPool(parallel, maxParallel)]);
+  const outcomes = new Map(pools.flatMap((pool) => pool.results.map((result) => [result.unit.command, result] as const)));
+  const laneReports = runnableCommands.map((command) => {
+    const outcome = outcomes.get(command);
+    if (!outcome) throw new Error(`Missing static result for ${command.name}`);
+    if (!json && outcome.output) stdout.write(outcome.output);
+    return staticLeaf(outcome.unit.commands[0], outcome);
+  });
+  appendGateSummary(env.GITHUB_STEP_SUMMARY, laneReports);
+  const failed = pools.some((pool) => pool.status !== 0);
   const report: GateReport<typeof classification> = {
     base,
     head,
@@ -678,10 +713,11 @@ export async function runPrStaticChecks({
     status: failed ? "failed" : "passed",
     durationMs: Math.max(0, Date.now() - startedAt),
   };
-  const failure = [sequentialResult, parallelResult].find(
-    (result) => result.status !== 0 && !result.aborted,
-  );
-  if (!json && failure) throw new Error(formatNpmFailure(failure));
+  if (!json) {
+    for (const lane of laneReports) {
+      if (lane.status !== "passed") stderr.write(`[check:pr:static] ${lane.status}: ${lane.command} — ${lane.firstError ?? "cancelled"}\n`);
+    }
+  }
   reportGateResult(report, { json, label: "check:pr:static", stderr, stdout });
   return failed ? 1 : 0;
 }

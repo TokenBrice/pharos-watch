@@ -1,0 +1,68 @@
+{
+  "overlays": [
+    {
+      "_order": 183,
+      "assetId": "scrvusd-curve",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Curve scrvUSD developer documentation (Yearn VaultV3 ERC-4626, idle non-rehypothecated crvUSD, deployment address)",
+          "url": "https://docs.curve.finance/developer/scrvusd/overview"
+        },
+        {
+          "label": "Ethereum JSON-RPC endpoint used for the pinned ERC-4626 eth_call reads",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Measured via eth_call on https://ethereum-rpc.publicnode.com at finalized Ethereum block 25572098 (hash 0xe8ce3b782f8ed4b2d25fa6f5cf9c89599c8b9dc1d3f99cda18c9e7f3fdc1d0d5, 2026-07-20T06:21:11Z). The vault address 0x0655977FEb2f289A4aB78af67BAB0d17aAb84367 is the deployment published in Curve's scrvUSD documentation. asset() returned 0xf939e0a03fb07f59a73314e73794be0e57ac1b4e (crvUSD); totalSupply() was 17,646,424.19749236 shares; totalAssets() was 19,501,274.739452712 crvUSD; convertToAssets(totalSupply) returned exactly the same 19,501,274.739452712 (delta 0%), an underlying conversion ratio of 1.10511198 crvUSD per share. A crvUSD balanceOf(vault) read returned exactly totalAssets, confirming the documentation's claim that deposits sit idle in the vault (Yearn VaultV3 v3.0.4, no strategies, no rehypothecation) and are always available to redeem. scrvUSD originates no collateralized debt and operates no liquidation pool, so wrapper-level collateralization and liquidation components and metrics are structurally N/A; crvUSD-tier CDP risk remains upstream in the crvUSD system. Branch isolation is adequate: the vault holds no strategies and the measured idle balance matches totalAssets one-for-one, so no strategy or counterparty layer sits between shares and crvUSD. Backstop and shutdown/bad-debt are limited: no vault-level backstop, shutdown, or bad-debt mechanism is documented - losses or halts would come from the upstream crvUSD system and Curve DAO governance. Structural redemption is adequate: the documented always-redeemable idle-asset design is confirmed by the full-supply convertToAssets measurement. NOT established: any vault-level emergency shutdown path, the exact dynamic weight bounds currently configured for fee splits, and any insurance above the raw crvUSD claim.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "not-applicable",
+          "rationale": "scrvUSD is an ERC-4626 (Yearn VaultV3) savings vault over crvUSD and does not originate a separate collateralized debt system.",
+          "sourceUrl": "https://docs.curve.finance/developer/scrvusd/overview"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "The vault holds idle crvUSD and operates no liquidation pool; crvUSD-tier liquidation mechanics remain with the upstream crvUSD system.",
+          "sourceUrl": "https://docs.curve.finance/developer/scrvusd/overview"
+        }
+      },
+      "analogousMetrics": {
+        "underlyingCrvusdConversionRatio": 1.10511198
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "scrvUSD is an ERC-4626 savings share and has no local collateralization parameters.",
+          "sourceUrl": "https://docs.curve.finance/developer/scrvusd/overview"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The vault does not create borrower positions or liquidate collateral; deposits sit idle and unencumbered.",
+          "sourceUrl": "https://docs.curve.finance/developer/scrvusd/overview"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

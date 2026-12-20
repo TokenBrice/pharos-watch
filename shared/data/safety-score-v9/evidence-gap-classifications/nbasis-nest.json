@@ -1,0 +1,593 @@
+{
+  "entries": [
+    {
+      "_order": 236,
+      "id": "uw-nbasis-nest-25f86f426677ed79",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:215f3e73e97f6f3aa668dcb6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:a1a1cce8e91bfb46551dca58",
+        "source:12a8f8a40bcd0919902a05f4",
+        "source:c5ae9b13cfc030ccb27a89fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:6320e86c6fc8784aee02a66b",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:d510793f6007d050a8d88776",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:063d0050e5ab206c667f7249"
+      ],
+      "rationale": "Exact missing datum is whole-position liquidityHorizon for nBASIS USCC and USTB claims. New manager overview and USTB risk disclosures distinguish daily dealing from guaranteed timing: Protocol Redeem is Ethereum-only, dynamically capped and suspendable. Exact Nest positions are on Plume. Public fund, redemption, risk, Nest operations/legal and audit surfaces publish no Nest-specific full-position bound. Offering materials are private; no calendar maximum is inferred from market-day T+1/T+2 or daily liquidity."
+    },
+    {
+      "_order": 237,
+      "id": "uw-nbasis-nest-eb1de6c5c9b48e6a",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e83e3d84c18208edc253be48",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R52)",
+      "sourcesRefs": [
+        "source:a1a1cce8e91bfb46551dca58",
+        "source:12a8f8a40bcd0919902a05f4",
+        "source:c5ae9b13cfc030ccb27a89fe"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9686623abfee22c5e6e963c8",
+        "surface:e206a6a0d0332293d6b8d912",
+        "surface:6320e86c6fc8784aee02a66b",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:d510793f6007d050a8d88776",
+        "surface:76ba5e64a376528b42a7b677",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:063d0050e5ab206c667f7249"
+      ],
+      "rationale": "Exact missing datum is whole-position liquidityHorizon for nBASIS USCC and USTB claims. New manager overview and USTB risk disclosures distinguish daily dealing from guaranteed timing: Protocol Redeem is Ethereum-only, dynamically capped and suspendable. Exact Nest positions are on Plume. Public fund, redemption, risk, Nest operations/legal and audit surfaces publish no Nest-specific full-position bound. Offering materials are private; no calendar maximum is inferred from market-day T+1/T+2 or daily liquidity."
+    },
+    {
+      "_order": 314,
+      "id": "uw-nbasis-nest-6f7a192f3a41646b",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:nbasis-nest:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:00Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R62)",
+      "sourcesRefs": [
+        "source:d35adc9341a164cb542bc0d8",
+        "source:a3a1a948c7175bbf98daf2f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ceb7971023a7ae38cbbfa2a",
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:d470f3a876629897afe56faa",
+        "surface:f5e5846109248257325d14b4",
+        "surface:2c281c057f2c9269808cd793",
+        "surface:c1d88d2ea20a679f2327ab12",
+        "surface:7313a5fdd9214ec092f0ddad",
+        "surface:9a535af19ca622b7cda1a9e3",
+        "surface:e2f2368d9ced1ac520fe992d"
+      ],
+      "rationale": "The exact datum is final queued-redemption settlement maximum at the modeled notional. Reviewed legal terms, integration/API flow, vault directory, liquidity policy and permissioned fulfillment documentation publish estimates and liquidity-dependent processing, not a binding asset-specific completion maximum. Current nOPAL T+1 is explicitly an estimate; typical hour/T+2–T+5 figures are not guaranteed. nBASIS remains in the exact registry but is absent from the current Arc-only directory."
+    },
+    {
+      "_order": 315,
+      "id": "uw-nbasis-nest-3ad3ab86cf507742",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:215f3e73e97f6f3aa668dcb6",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:00Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R62)",
+      "sourcesRefs": [
+        "source:fbda4a3e7fc4b38e1c27c424",
+        "source:2e8e990fa87862a8f8a344d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6320e86c6fc8784aee02a66b",
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:e24a65d0c587ce6b681ba07a",
+        "surface:7fc9db21e5e83012b07a8684",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:a04dcab3b43e4729e1b0a501",
+        "surface:74f0cfc13336b4b16434c8ac"
+      ],
+      "rationale": "Exact missing datum: maximum maturity days of nBASIS's USCC and USTB fund-share claims, not futures/T-bills in their underlying portfolios. Public issuer fund pages, current holdings, legal risk disclosures and investor dealing docs identify rolling NAV shares with liquidity schedules, not a hard termination/maturity maximum. Definitive investor documents are supplied privately through the Investor Portal; no public claim-level maximum was located. Do not use a Treasury holding maturity or WAM as a share maturity."
+    },
+    {
+      "_order": 316,
+      "id": "uw-nbasis-nest-88f4423aa534e97a",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:e83e3d84c18208edc253be48",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:00Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R62)",
+      "sourcesRefs": [
+        "source:fbda4a3e7fc4b38e1c27c424",
+        "source:2e8e990fa87862a8f8a344d3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6320e86c6fc8784aee02a66b",
+        "surface:1221a31e56f021c1e629eb55",
+        "surface:79d6b4bdbd7d947691bad5c5",
+        "surface:e24a65d0c587ce6b681ba07a",
+        "surface:7fc9db21e5e83012b07a8684",
+        "surface:d7f796bbe7eb8cd0e7936be3",
+        "surface:a04dcab3b43e4729e1b0a501",
+        "surface:74f0cfc13336b4b16434c8ac"
+      ],
+      "rationale": "Exact missing datum: maximum maturity days of nBASIS's USCC and USTB fund-share claims, not futures/T-bills in their underlying portfolios. Public issuer fund pages, current holdings, legal risk disclosures and investor dealing docs identify rolling NAV shares with liquidity schedules, not a hard termination/maturity maximum. Definitive investor documents are supplied privately through the Investor Portal; no public claim-level maximum was located. Do not use a Treasury holding maturity or WAM as a share maturity."
+    },
+    {
+      "_order": 318,
+      "id": "pf-e1-1-nbasis-nest-cost-20261029",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:nbasis-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:42Z",
+      "reviewer": "PF-E1-1 route-terms curation 2026-10-29",
+      "sourcesRefs": [
+        "source:bc11c90ac7fe480a2e4b7ff6",
+        "source:b1c0e4a119b8e09bd6d1f789",
+        "source:0a80f341162973ac13eb5bdb",
+        "source:70acc50aba5c9ef04240b97f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:c6772c61e115a2414b66ffb4",
+        "surface:098a08cd3a97f2c6a38c08c6",
+        "surface:aeccb1f184f8de4da75657ac"
+      ],
+      "rationale": "The queued nBASIS fee is a configuration-driven percentage plus flat amount. The only numeric ceiling is the mutable per-vault maxFees rate, itself bounded by the contract's 20% FEE_CAP, and the observed quote returns zero for one Plume pUSD request. Nest publishes no fee schedule or unconditional all-in bound, so no same-notional cost datum can be authored without inventing one."
+    },
+    {
+      "_order": 804,
+      "id": "uw-nbasis-nest-c75e3440f4e6897d",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ff2aec19f6de12be3fe60567",
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-exposure",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R17)",
+      "sourcesRefs": [
+        "source:a57235229d9e8c22c927d719",
+        "source:70f47b022694f6e62608dece",
+        "source:cc5ada6c9b098785bd450f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4513067dd53be135b96c4b89",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d8c00dc5b9ebe746368529bd",
+        "surface:09fcf8fe38a0a8e33ce82b6f",
+        "surface:c5c9b53fe661c545ae85c30c",
+        "surface:8166ab16ba0842f2a8ac4cb1",
+        "surface:d510793f6007d050a8d88776",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "The exact USD4,400 unsettled claim class (including reserve-exposure), obligor, maximum maturity and realization horizon are not publicly disclosed. The live query still omits the schema-supported requestId. Superstate expressly makes transaction state and payment allocation private/authenticated and documents that inbound payments are not completed subscriptions. Its issued USCC token and generic T+1/T+2 dealing terms cannot identify this pending claim or contractual rights. The unavailable Nest risk board is not the basis for C."
+    },
+    {
+      "_order": 805,
+      "id": "uw-nbasis-nest-d3ad34ce8639adfa",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ff2aec19f6de12be3fe60567",
+        "factorKey": "assetClass",
+        "pillar": "backing",
+        "requiredDatum": "assetClass",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R17)",
+      "sourcesRefs": [
+        "source:a57235229d9e8c22c927d719",
+        "source:70f47b022694f6e62608dece",
+        "source:cc5ada6c9b098785bd450f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4513067dd53be135b96c4b89",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d8c00dc5b9ebe746368529bd",
+        "surface:09fcf8fe38a0a8e33ce82b6f",
+        "surface:c5c9b53fe661c545ae85c30c",
+        "surface:8166ab16ba0842f2a8ac4cb1",
+        "surface:d510793f6007d050a8d88776",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "The exact USD4,400 unsettled claim class (including reserve-exposure), obligor, maximum maturity and realization horizon are not publicly disclosed. The live query still omits the schema-supported requestId. Superstate expressly makes transaction state and payment allocation private/authenticated and documents that inbound payments are not completed subscriptions. Its issued USCC token and generic T+1/T+2 dealing terms cannot identify this pending claim or contractual rights. The unavailable Nest risk board is not the basis for C."
+    },
+    {
+      "_order": 806,
+      "id": "uw-nbasis-nest-45312db2563706b1",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ff2aec19f6de12be3fe60567",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R17)",
+      "sourcesRefs": [
+        "source:a57235229d9e8c22c927d719",
+        "source:70f47b022694f6e62608dece",
+        "source:cc5ada6c9b098785bd450f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4513067dd53be135b96c4b89",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d8c00dc5b9ebe746368529bd",
+        "surface:09fcf8fe38a0a8e33ce82b6f",
+        "surface:c5c9b53fe661c545ae85c30c",
+        "surface:8166ab16ba0842f2a8ac4cb1",
+        "surface:d510793f6007d050a8d88776",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "The exact USD4,400 unsettled claim class (including reserve-exposure), obligor, maximum maturity and realization horizon are not publicly disclosed. The live query still omits the schema-supported requestId. Superstate expressly makes transaction state and payment allocation private/authenticated and documents that inbound payments are not completed subscriptions. Its issued USCC token and generic T+1/T+2 dealing terms cannot identify this pending claim or contractual rights. The unavailable Nest risk board is not the basis for C."
+    },
+    {
+      "_order": 807,
+      "id": "uw-nbasis-nest-bc2054032583a90b",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ff2aec19f6de12be3fe60567",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R17)",
+      "sourcesRefs": [
+        "source:a57235229d9e8c22c927d719",
+        "source:70f47b022694f6e62608dece",
+        "source:cc5ada6c9b098785bd450f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4513067dd53be135b96c4b89",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d8c00dc5b9ebe746368529bd",
+        "surface:09fcf8fe38a0a8e33ce82b6f",
+        "surface:c5c9b53fe661c545ae85c30c",
+        "surface:8166ab16ba0842f2a8ac4cb1",
+        "surface:d510793f6007d050a8d88776",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "The exact USD4,400 unsettled claim class (including reserve-exposure), obligor, maximum maturity and realization horizon are not publicly disclosed. The live query still omits the schema-supported requestId. Superstate expressly makes transaction state and payment allocation private/authenticated and documents that inbound payments are not completed subscriptions. Its issued USCC token and generic T+1/T+2 dealing terms cannot identify this pending claim or contractual rights. The unavailable Nest risk board is not the basis for C."
+    },
+    {
+      "_order": 808,
+      "id": "uw-nbasis-nest-4467f5f777ffebf1",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:ff2aec19f6de12be3fe60567",
+        "factorKey": "obligorConcentration",
+        "pillar": "backing",
+        "requiredDatum": "issuerOrObligorKey",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:51Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R17)",
+      "sourcesRefs": [
+        "source:a57235229d9e8c22c927d719",
+        "source:70f47b022694f6e62608dece",
+        "source:cc5ada6c9b098785bd450f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4513067dd53be135b96c4b89",
+        "surface:386c99004c8105ca6cbbac3c",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:f5e5846109248257325d14b4",
+        "surface:d8c00dc5b9ebe746368529bd",
+        "surface:09fcf8fe38a0a8e33ce82b6f",
+        "surface:c5c9b53fe661c545ae85c30c",
+        "surface:8166ab16ba0842f2a8ac4cb1",
+        "surface:d510793f6007d050a8d88776",
+        "surface:fdbb83ab01b95c92025f1527",
+        "surface:1221a31e56f021c1e629eb55"
+      ],
+      "rationale": "The exact USD4,400 unsettled claim class (including reserve-exposure), obligor, maximum maturity and realization horizon are not publicly disclosed. The live query still omits the schema-supported requestId. Superstate expressly makes transaction state and payment allocation private/authenticated and documents that inbound payments are not completed subscriptions. Its issued USCC token and generic T+1/T+2 dealing terms cannot identify this pending claim or contractual rights. The unavailable Nest risk board is not the basis for C."
+    },
+    {
+      "_order": 2040,
+      "id": "xnd-20261106-nbasis-nest-capacity",
+      "assetId": "nbasis-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:nbasis-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:6312547556f8b39b100af944",
+        "source:1212e52b0212e047ff1616e0",
+        "source:44c683cd0ec9b44208eeb21e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:c93a35cf0b8280c1097b9906"
+      ],
+      "rationale": "nBASIS queued redemption is documented, with extendable estimated timing and waiting periods that do not guarantee settlement. The product-specific commitment schedule is explicitly unconfigured. No reviewed surface supplies a quantitative queue payout limit, funded facility size or committed completion SLA; NAV, liquidity-buffer targets and other vaults schedules are not this route capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 278,
+      "id": "source:a1a1cce8e91bfb46551dca58",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc.md",
+        "observedAt": "2026-10-03T23:49:10Z",
+        "datumAsOf": null,
+        "location": "Redeeming",
+        "excerpt": "Proceeds are delivered T+1 for requests received before 5pm ET, or T+2 after.",
+        "assertion": "USCC publishes market-day dealing; it does not establish a whole nBASIS position calendar-day realization bound."
+      }
+    },
+    {
+      "_order": 279,
+      "id": "source:12a8f8a40bcd0919902a05f4",
+      "value": {
+        "url": "https://superstate.com/assets/ustb",
+        "observedAt": "2026-10-03T23:49:10Z",
+        "datumAsOf": null,
+        "location": "Summary of Risk Factors: Protocol Redeem",
+        "excerpt": "Timing is not guaranteed; despite references to “instantaneous,” transactions may be delayed due to blockchain, network, cybersecurity, or other operational disruptions, and the functionality is limited to the Ethereum blockchain.",
+        "assertion": "Direct issuer risk disclosure expressly rejects a guaranteed instantaneous execution bound; Nest holds Plume USTB."
+      }
+    },
+    {
+      "_order": 371,
+      "id": "source:fbda4a3e7fc4b38e1c27c424",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/available-funds/bitwise-uscc",
+        "observedAt": "2026-10-03T22:45:46Z",
+        "datumAsOf": null,
+        "location": "Fund information and Documents",
+        "excerpt": "Fund documents and statements are available in the Investor Portal.",
+        "assertion": "Public USCC terms disclose NAV and daily dealing but no maturity maximum for the fund-share claim held by nBASIS."
+      }
+    },
+    {
+      "_order": 372,
+      "id": "source:2e8e990fa87862a8f8a344d3",
+      "value": {
+        "url": "https://superstate.com/assets/ustb",
+        "observedAt": "2026-10-03T22:45:46Z",
+        "datumAsOf": "2026-09-21",
+        "location": "About USTB and holdings",
+        "excerpt": "Ownership in the Fund is represented by USTB, held either as a token or in book-entry record keeping.",
+        "assertion": "Treasury holding maturity dates are not the maturity of the USTB fund-share claim."
+      }
+    },
+    {
+      "_order": 883,
+      "id": "source:a57235229d9e8c22c927d719",
+      "value": {
+        "url": "https://docs.superstate.com/investors/api/transactions-api.md",
+        "observedAt": "2026-10-04T23:47:42Z",
+        "datumAsOf": null,
+        "location": "Authentication; transaction_type note",
+        "excerpt": "This endpoint requires API key authentication with the `TransactionViewer` role. Contact Superstate for an API key.",
+        "assertion": "The transaction status and payment-to-subscription binding needed to identify this unsettled claim are private, not an on-chain token holding."
+      }
+    },
+    {
+      "_order": 884,
+      "id": "source:70f47b022694f6e62608dece",
+      "value": {
+        "url": "https://docs.superstate.com/investors/tokenized-funds/subscribe.md",
+        "observedAt": "2026-10-04T23:43:44Z",
+        "datumAsOf": null,
+        "location": "How to subscribe In the portal, steps 3–4",
+        "excerpt": "3. Send funds following the displayed instructions.",
+        "assertion": "Subscription payment instructions and completion evidence are investor-specific; a pending payment cannot be classified as delivered USCC shares."
+      }
+    },
+    {
+      "_order": 885,
+      "id": "source:cc5ada6c9b098785bd450f65",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-basis-vault/positions?liveLiquidity=true",
+        "observedAt": "2026-10-04T23:46:51Z",
+        "datumAsOf": null,
+        "location": "data.positions.yieldAssets[superstate-uscc].tokens[0].pendingTransactions",
+        "excerpt": "\"pendingTransactions\":[{\"type\":\"PendingDeposit\",\"amount\":1,\"price\":4400,\"value\":4400}]",
+        "assertion": "Even liveLiquidity=true omits requestId, payment destination, legal claim and settlement status for the USD4,400 pending item."
+      }
+    },
+    {
+      "_order": 1747,
+      "id": "source:b1c0e4a119b8e09bd6d1f789",
+      "value": {
+        "url": "https://api.nest.credit/v1/actions/vaults/nest-basis-vault/redeem/quote",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "Read-only POST: chainId 98866, redemptionType nest, shareAmount 100000000000, redemptionAsset 0x222365ef19f7947e5484218551b56bb3965aa7af",
+        "excerpt": "{\"feeAmount\":\"0\",\"fees\":{\"ratePpm\":0,\"flatAmount\":\"0\",\"maxRatePpm\":0,\"maxFlatAmount\":\"0\"}}",
+        "assertion": "The live nBASIS quote returns a zero fee under the rate-plus-flat formula for this one Plume pUSD request. A per-request quote is not a published schedule and does not establish zero cost for other chains, outputs or notionals."
+      }
+    },
+    {
+      "_order": 2784,
+      "id": "source:6312547556f8b39b100af944",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Vault list and nBASIS details",
+        "excerpt": "Standard redemptions typically complete in 1-4 days, but can be extended depending on underlying fund liquidity.",
+        "assertion": "The directory lists nBASIS and expressly qualifies standard settlement timing; balances and indicative timing are not committed queue capacity."
+      }
+    },
+    {
+      "_order": 2786,
+      "id": "source:44c683cd0ec9b44208eeb21e",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-basis-vault/liquidity-schedule",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "HTTP 404 JSON error response",
+        "excerpt": "Liquidity schedule is not configured for vault 'nest-basis-vault'",
+        "assertion": "The official product-specific endpoint explicitly states that no liquidity schedule is configured; this response does not establish a suspension."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 698,
+      "id": "surface:6320e86c6fc8784aee02a66b",
+      "value": "https://api.nest.credit/v1/vaults/nest-basis-vault/positions"
+    },
+    {
+      "_order": 926,
+      "id": "surface:7fc9db21e5e83012b07a8684",
+      "value": "https://docs.superstate.com/investors/tokenized-funds/available-funds/invesco-ustb"
+    },
+    {
+      "_order": 927,
+      "id": "surface:a04dcab3b43e4729e1b0a501",
+      "value": "https://superstate.com/assets/uscc#disclaimers"
+    },
+    {
+      "_order": 928,
+      "id": "surface:74f0cfc13336b4b16434c8ac",
+      "value": "https://superstate.com/assets/ustb#disclaimers"
+    },
+    {
+      "_order": 2238,
+      "id": "surface:4513067dd53be135b96c4b89",
+      "value": "https://nest.credit/"
+    },
+    {
+      "_order": 2240,
+      "id": "surface:d8c00dc5b9ebe746368529bd",
+      "value": "https://api.nest.credit/v1/vaults/nest-basis-vault/positions?liveLiquidity=true"
+    },
+    {
+      "_order": 2241,
+      "id": "surface:09fcf8fe38a0a8e33ce82b6f",
+      "value": "https://docs.nest.credit/developers/api/reference/vaults/slug/positions/get"
+    },
+    {
+      "_order": 2242,
+      "id": "surface:c5c9b53fe661c545ae85c30c",
+      "value": "https://docs.superstate.com/investors/tokenized-funds/subscribe.md"
+    },
+    {
+      "_order": 2243,
+      "id": "surface:8166ab16ba0842f2a8ac4cb1",
+      "value": "https://docs.superstate.com/investors/api/transactions-api.md"
+    },
+    {
+      "_order": 2938,
+      "id": "surface:c6772c61e115a2414b66ffb4",
+      "value": "https://api.nest.credit/v1/actions/vaults/nest-basis-vault/redeem/quote"
+    },
+    {
+      "_order": 3531,
+      "id": "surface:c93a35cf0b8280c1097b9906",
+      "value": "https://api.nest.credit/v1/vaults/nest-basis-vault/liquidity-schedule"
+    }
+  ]
+}

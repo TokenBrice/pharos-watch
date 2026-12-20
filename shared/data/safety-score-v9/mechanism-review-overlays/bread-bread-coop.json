@@ -1,0 +1,121 @@
+{
+  "overlays": [
+    {
+      "_order": 423,
+      "assetId": "bread-bread-coop",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-12-07",
+      "sources": [
+        {
+          "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+          "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+        },
+        {
+          "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+          "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+        },
+        {
+          "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+          "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+        },
+        {
+          "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+          "url": "https://docs.bread.coop/cooperative/governance/finances/"
+        },
+        {
+          "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+          "url": "https://gnosis.blockscout.com/block/49657993"
+        },
+        {
+          "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+          "url": "https://rpc.gnosischain.com"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:34:00Z against Sourcify exact-match Bread.sol (0x3146b62466b76642127b9f4fe34fa7cd9968bf96), Bread Cooperative Docs, and pinned Gnosis Chain RPC reads at block 49657993 (hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe, 2026-12-07T01:30:20Z). Proxy 0xa555d5344f6fb6c65da19e403cb4c1ec4a1a5ee3 resolves EIP-1967 implementation 0x3146b62466b76642127b9f4fe34fa7cd9968bf96 and both EIP-1967 admin and owner() to the 5-of-10 Bread Cooperative Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad (zero upgrade timelock). At block 49657993, BREAD totalSupply() is 350,254.160454812858422993 BREAD; the proxy holds 276,573.870810973285392897 Gnosis Savings xDAI (sDAI, 0xaf204776c7245bf4147c2612bf6e5972ee483701) shares with both convertToAssets(balance) and maxWithdraw(BREAD) equal to 351,358.158749433754659025 WXDAI (100.315% of totalSupply, leaving 1,103.998294620896236032 xDAI undistributed yield surplus), zero idle WXDAI, and zero native xDAI. holderClaim is limited: Bread.sol establishes permissionless 1:1 mint(receiver) from payable xDAI into sDAI and atomic 1:1 burn(amount, receiver) back to native xDAI with zero fee, while claimYield() mints BREAD to owner/yieldClaimer strictly up to _yieldAccrued() = sexyDai.convertToAssets(balance) - totalSupply(); no binding legal terms or statutory claim exist and the EIP-173 proxy is upgradeable without timelock. liabilityConservation is limited: single-chain BREAD supply and sDAI backing reconcile on-chain at a pinned block with reproducible ERC-4626 valuation, without independent financial assurance. positionCustody is limited: immediate holdings are itemized on-chain in the BREAD proxy and Gnosis sDAI vault and rescueToken() reverts on sexyDai, but zero-delay Safe upgradeability, unverified signer independence, and absent legal segregation or continuity protections keep it limited. encumbranceAndAllocation is unavailable: zero-timelock proxy upgrade authority and the absence of binding legal terms leave enforceable whole-holder allocation, creditor exclusion, and insolvency priority unestablished. defaultRecovery is unavailable: fixed 1:1 burn() depends on happy-path sDAI withdrawal with no code-enforced pro-rata shortfall allocation, funded backstop, or enforceable default priority. Underlying sdai-gnosis and xdai-gnosis/Sky bridge risks remain serial dependencies.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
+          "sourceUrl": "https://docs.bread.coop/cooperative/governance/finances/",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Current Bread.sol holds sDAI shares, caps claimYield() at surplus above totalSupply, and blocks rescueToken() on sDAI, but the EIP-173 proxy is upgradeable with zero timelock by the 5-of-10 Bread Cooperative Safe and Bread Cooperative Docs publish no legally binding terms establishing whole-holder allocation, creditor exclusion, non-encumbrance, or insolvency priority.",
+            "sources": [
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
+          "sourceUrl": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96",
+          "review": {
+            "reviewedAt": "2026-12-07",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-NEW-1 2026-12-07",
+            "rationale": "Verified Bread.sol and Solidarity Fund documentation establish ordinary 1:1 burn() via sDAI withdrawal only; neither discloses a funded backstop, pro-rata shortfall handling if sDAI assets fall below BREAD supply, or enforceable default and insolvency priority. Happy-path ERC-4626 conversion does not prove stressed recovery.",
+            "sources": [
+              {
+                "label": "Sourcify exact-match verified Bread implementation (gnosis, 0x3146b62466b76642127b9f4fe34fa7cd9968bf96): mint, burn, claimYield, and rescueToken guards",
+                "url": "https://repo.sourcify.dev/100/0x3146b62466b76642127b9f4fe34fa7cd9968bf96"
+              },
+              {
+                "label": "Bread Cooperative Docs: BREAD Token overview and Gnosis Chain contract address",
+                "url": "https://docs.bread.coop/cooperative/currency/bread-token/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Solidarity Fund baking, burning, and monthly yield distribution",
+                "url": "https://docs.bread.coop/tools/solidarity-fund/how-it-works/"
+              },
+              {
+                "label": "Bread Cooperative Docs: Finances, Core Safe 0x918def5d593f46735f74f9e2b280fe51af3a99ad, and Solidarity Fund treasury separation",
+                "url": "https://docs.bread.coop/cooperative/governance/finances/"
+              },
+              {
+                "label": "Gnosis Chain finalized block 49657993 (2026-12-07T01:30:20Z, hash 0xcc44e3ad9875a81a20f2df4d06570e85b1c4d52c08241c46d05d77f6a49205fe): pinned BREAD, sDAI, and proxy slot census",
+                "url": "https://gnosis.blockscout.com/block/49657993"
+              },
+              {
+                "label": "Gnosis Chain public JSON-RPC used for pinned eth_call and storage reads at block 49657993",
+                "url": "https://rpc.gnosischain.com"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+{
+  "entries": [
+    {
+      "_order": 205,
+      "id": "uw-usdm-moneta-6df9131af4f4dc9b",
+      "assetId": "usdm-moneta",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdm-moneta:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:17:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:96e340cca93469bb051b021a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:db544949a62ee146384ce206",
+        "surface:19df9ccd77fac9a1c6e3fc1a",
+        "surface:821fca82f77512495c93295e",
+        "surface:580504dbead17fb74124c720",
+        "surface:29be8c07b620417064cc700e",
+        "surface:ace1048ad42b3f4fdfd93246"
+      ],
+      "rationale": "No end-to-end maximum for redemption to final spendable bank USD is disclosed. Moneta terms disclaim processing completion time; litepaper gives compliance/cutoffs rather than a maximum. NBX processing cannot substitute for Moneta-attributed claims, which require prior settled Moneta funds."
+    },
+    {
+      "_order": 206,
+      "id": "uw-usdm-moneta-102e99ff7fb6de96",
+      "assetId": "usdm-moneta",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:17:21Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:664d3fd8d43a26de7c2ef997"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:db544949a62ee146384ce206",
+        "surface:1a2dbb3a96b61a74d2a97bd8",
+        "surface:09fba3aaa5d74cd743a2fcb7",
+        "surface:29be8c07b620417064cc700e",
+        "surface:580504dbead17fb74124c720",
+        "surface:a45bad422a9e54c6591aeaa9",
+        "surface:37b1d340bbe8681d7deb1ad8"
+      ],
+      "rationale": "No current whole-asset reserve composition with measured category/provider allocations across the separate Moneta and NBX books is disclosed. Aggregate daily reserve balances and historical 80/20 allocation do not establish a same-date combined-token composition; NBX explicitly excludes cross-backing."
+    },
+    {
+      "_order": 207,
+      "id": "w1b01-20261206-usdm-moneta-offchain-issuer-exit-cost",
+      "assetId": "usdm-moneta",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:usdm-moneta:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:54cf896f2d4bb1a21915b0fa",
+        "source:075b107cc2970c9e9be54cf6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:19df9ccd77fac9a1c6e3fc1a",
+        "surface:3c0c621a19518f1546aa3739",
+        "surface:321425bed3a48cdbc2a89e51"
+      ],
+      "rationale": "Live Moneta FAQ read 2026-12-06 (HTTP 200, Last-Modified 2026-12-03) publishes a capped issuer burning fee: 0.1% with a USD 50 minimum and USD 5,000 maximum, including Cardano network fees, and states that redemption is 1:1 to the linked bank account. The same FAQ says fees are subject to change and that bank fees may apply independently, so independent bank charges remain unbounded and no all-in cost ceiling is published for redemption:usdm-moneta:offchain-issuer. The catalog already represents the capped issuer component exactly (feeComponents USD feeBps 10, minAmount 50, maxAmount 5,000) and holds cost open under v9RouteReviewTerms.scoringDisposition bounded-terms-gap (missingScoringFields capacity, settlement, cost). Because a bounded-terms-gap holds and bank fees are unbounded, v9RouteCostTerms.feeBpsMax is not authored; the 2026-10-03 'required-data-public' row is superseded by a researched nondisclosure: the issuer formula is public, the all-in cost is not."
+    },
+    {
+      "_order": 2070,
+      "id": "xnd-20261106-usdm-moneta-capacity",
+      "assetId": "usdm-moneta",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdm-moneta:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:187d96dbd75a9d38f3f45bcd",
+        "source:cf2a18924875ca7d37daad18"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:19df9ccd77fac9a1c6e3fc1a",
+        "surface:580504dbead17fb74124c720"
+      ],
+      "rationale": "Moneta documents USDM-to-USD redemption for approved institutional accounts and states \"The default limit is 10,000 USD per day\". This customer mint/burn quota and contact-based higher limits do not quantify issuer-wide funded executable capacity, and the governing terms disclaim processing-time warranties."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 234,
+      "id": "source:96e340cca93469bb051b021a",
+      "value": {
+        "url": "https://moneta.global/terms-of-service.pdf",
+        "observedAt": "2026-10-03T23:04:31Z",
+        "datumAsOf": "2026-07-22",
+        "location": "Section 17 disclaimer of warranties",
+        "excerpt": "Moneta makes no representations or warranties regarding the amount of time needed to \ncomplete processing",
+        "assertion": "Governing terms expressly disclaim a completion-time warranty, so no final spendable-USD maximum is established."
+      }
+    },
+    {
+      "_order": 235,
+      "id": "source:664d3fd8d43a26de7c2ef997",
+      "value": {
+        "url": "https://moneta.global/transparency/",
+        "observedAt": "2026-10-03T23:06:34Z",
+        "datumAsOf": null,
+        "location": "Reserve Composition",
+        "excerpt": "US Government Money Market Funds",
+        "assertion": "Current transparency shows reserve categories and aggregate balance, but not dated category weights or both separate issuer books and common liability denominator."
+      }
+    },
+    {
+      "_order": 2911,
+      "id": "source:187d96dbd75a9d38f3f45bcd",
+      "value": {
+        "url": "https://moneta.global/resources/faq/",
+        "observedAt": "2026-11-06T19:27:48Z",
+        "datumAsOf": null,
+        "location": "Embedded FAQPage / mint-burn limit",
+        "excerpt": "The default limit is 10,000 USD per day. Contact Us if you require higher limits.",
+        "assertion": "The issuer's embedded FAQ publishes a default customer mint/burn quota, not aggregate funded USDM redemption capacity."
+      }
+    },
+    {
+      "_order": 2912,
+      "id": "source:cf2a18924875ca7d37daad18",
+      "value": {
+        "url": "https://moneta.global/terms-of-service.pdf",
+        "observedAt": "2026-11-06T19:27:50Z",
+        "datumAsOf": "2026-07-22",
+        "location": "USDM terms / 1.6.3.3",
+        "excerpt": "Redeeming USDM: If you wish to exchange your USDM for US dollars, set up a Moneta Account, and send the USDM to the designated address.",
+        "assertion": "Terms updated 22 July 2026 establish account-based USDM redemption and disclaim processing-time warranties; the current FAQ limits fiat redemption to KYB-approved institutions."
+      }
+    },
+    {
+      "_order": 3243,
+      "id": "source:54cf896f2d4bb1a21915b0fa",
+      "value": {
+        "url": "https://moneta.global/resources/faq/",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "FAQ structured acceptedAnswer: Can USDM be redeemed for USD?",
+        "excerpt": "Yes. Verified users redeem USDM 1:1 to their linked bank account. Redemptions carry a 0.1% fee with a $50 minimum and $5,000 maximum.",
+        "assertion": "The issuer redemption fee is a capped formula (0.1%, USD 50 minimum, USD 5,000 maximum) paid to the linked bank account; it is not a universal all-in cost bound."
+      }
+    },
+    {
+      "_order": 3244,
+      "id": "source:075b107cc2970c9e9be54cf6",
+      "value": {
+        "url": "https://moneta.global/resources/faq/",
+        "observedAt": "2026-12-06T15:50:38Z",
+        "datumAsOf": null,
+        "location": "FAQ structured acceptedAnswer: Are there mint/burn fees?",
+        "excerpt": "• Minting: No fees. • Burning: 0.1% fee ($50 minimum, capped at $5,000). Includes Cardano network fees. Fees subject to change and bank fees may apply independently.",
+        "assertion": "Independent bank fees apply on top of the capped issuer fee and are not bounded; the fee schedule is expressly subject to change."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 583,
+      "id": "surface:db544949a62ee146384ce206",
+      "value": "https://moneta.global/"
+    },
+    {
+      "_order": 584,
+      "id": "surface:19df9ccd77fac9a1c6e3fc1a",
+      "value": "https://moneta.global/resources/faq/"
+    },
+    {
+      "_order": 585,
+      "id": "surface:821fca82f77512495c93295e",
+      "value": "https://moneta.global/terms-of-service/"
+    },
+    {
+      "_order": 586,
+      "id": "surface:580504dbead17fb74124c720",
+      "value": "https://moneta.global/terms-of-service.pdf"
+    },
+    {
+      "_order": 587,
+      "id": "surface:29be8c07b620417064cc700e",
+      "value": "https://moneta.global/USDM%20Lite%20Paper.pdf"
+    },
+    {
+      "_order": 588,
+      "id": "surface:ace1048ad42b3f4fdfd93246",
+      "value": "https://nbx.com/en/usdm-terms"
+    },
+    {
+      "_order": 589,
+      "id": "surface:1a2dbb3a96b61a74d2a97bd8",
+      "value": "https://moneta.global/transparency/"
+    },
+    {
+      "_order": 590,
+      "id": "surface:09fba3aaa5d74cd743a2fcb7",
+      "value": "https://moneta.global/learn/usdm-reserve-architecture/"
+    },
+    {
+      "_order": 591,
+      "id": "surface:a45bad422a9e54c6591aeaa9",
+      "value": "https://nbx.com/en/usdm"
+    },
+    {
+      "_order": 592,
+      "id": "surface:37b1d340bbe8681d7deb1ad8",
+      "value": "https://cdn.prod.website-files.com/6152dfaed2ce58d94ef37b88/6ab4e90ceb46558d48fc093a_USDM%20White%20Paper%20-%20Modified%20version%202026-09-24.pdf"
+    },
+    {
+      "_order": 3873,
+      "id": "surface:3c0c621a19518f1546aa3739",
+      "value": "https://moneta.global/resources/litepaper/"
+    },
+    {
+      "_order": 3874,
+      "id": "surface:321425bed3a48cdbc2a89e51",
+      "value": "https://moneta.global/getting-started/"
+    }
+  ]
+}

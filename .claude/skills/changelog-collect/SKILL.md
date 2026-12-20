@@ -1,1 +1,1 @@
-../../../.codex/skills/changelog-collect/SKILL.md
+../../../.agents/skills/changelog-collect/SKILL.md

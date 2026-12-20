@@ -1,0 +1,803 @@
+{
+  "entries": [
+    {
+      "_order": 696,
+      "id": "uw-usdn-noble-ccb8d0cf1f4a5932",
+      "assetId": "usdn-noble",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:usdn-noble:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:f0224f31464197c42ee7ce13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:7630511b9aaf082032b244fe",
+        "surface:4be20c824acd3addcbca4857",
+        "surface:a1b18a2b2631f9d69204c490"
+      ],
+      "rationale": "Exact USDN issuer redemption cost schedule and guaranteed whole-wrapper withdrawal terms are not published. Current claim/transfer/relay/wM conversion steps do not disclose a fixed USDN fee or maximum completion window; generic Noble site terms do not establish them."
+    },
+    {
+      "_order": 697,
+      "id": "uw-usdn-noble-1dbea78a422ad5df",
+      "assetId": "usdn-noble",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "withdrawalTerms",
+        "pillar": "backing",
+        "requiredDatum": "withdrawalTerms",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:f0224f31464197c42ee7ce13"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:7630511b9aaf082032b244fe",
+        "surface:4be20c824acd3addcbca4857",
+        "surface:a1b18a2b2631f9d69204c490"
+      ],
+      "rationale": "Exact USDN issuer redemption cost schedule and guaranteed whole-wrapper withdrawal terms are not published. Current claim/transfer/relay/wM conversion steps do not disclose a fixed USDN fee or maximum completion window; generic Noble site terms do not establish them."
+    },
+    {
+      "_order": 1183,
+      "id": "campaign-lane23-usdn-reserve-classification",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "reserve-exposure"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:204fcff3437365a56c085b7f",
+        "source:25713d72f446d20771f46849",
+        "source:764d8c4d8978d778a0ae64a4",
+        "source:7ed494381793b793690bd21e",
+        "source:5ca96fdfba7c32f9a8279b9b",
+        "source:7ed494381793b793690bd21e:2",
+        "source:5ca96fdfba7c32f9a8279b9b:2",
+        "source:7ed494381793b793690bd21e:3",
+        "source:5ca96fdfba7c32f9a8279b9b:3",
+        "source:7ed494381793b793690bd21e:4",
+        "source:5ca96fdfba7c32f9a8279b9b:4",
+        "source:7ed494381793b793690bd21e:5",
+        "source:5ca96fdfba7c32f9a8279b9b:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:2246b79a3a69eb3e872443ac"
+      ],
+      "rationale": "Exact captured live exposure is 100% U.S. Treasury bills & cash (M0 eligible collateral), not the sidecar's immediate locked-M instrument. No exhaustive dated class-and-obligor split is disclosed for the mixed Treasury-and-cash bucket. Preserve captured weights, composition clocks and the direct-M dependency; do not replace look-through data with a newly invented portfolio. The live JavaScript dashboard was recovered and URL-checked; it displays supply/rewards/ecosystem information without the required current instrument disclosure. Published network-supply/minter API recipes expose amounts, not underlying instrument/class/obligor composition. Historical November 2024 collateral-structure commentary is not a current whole-exposure eligibility certificate."
+    },
+    {
+      "_order": 1184,
+      "id": "campaign-lane23-usdn-reserve-asset-class",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "assetClass"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:204fcff3437365a56c085b7f",
+        "source:25713d72f446d20771f46849",
+        "source:764d8c4d8978d778a0ae64a4",
+        "source:7ed494381793b793690bd21e",
+        "source:5ca96fdfba7c32f9a8279b9b",
+        "source:7ed494381793b793690bd21e:2",
+        "source:5ca96fdfba7c32f9a8279b9b:2",
+        "source:7ed494381793b793690bd21e:3",
+        "source:5ca96fdfba7c32f9a8279b9b:3",
+        "source:7ed494381793b793690bd21e:4",
+        "source:5ca96fdfba7c32f9a8279b9b:4",
+        "source:7ed494381793b793690bd21e:5",
+        "source:5ca96fdfba7c32f9a8279b9b:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:2246b79a3a69eb3e872443ac"
+      ],
+      "rationale": "Exact captured live exposure is 100% U.S. Treasury bills & cash (M0 eligible collateral), not the sidecar's immediate locked-M instrument. Treasury bills and cash span different classes; no weights permit a single exact class or an invented 100% government-Treasury classification. Preserve captured weights, composition clocks and the direct-M dependency; do not replace look-through data with a newly invented portfolio. The live JavaScript dashboard was recovered and URL-checked; it displays supply/rewards/ecosystem information without the required current instrument disclosure. Published network-supply/minter API recipes expose amounts, not underlying instrument/class/obligor composition. Historical November 2024 collateral-structure commentary is not a current whole-exposure eligibility certificate."
+    },
+    {
+      "_order": 1185,
+      "id": "campaign-lane23-usdn-reserve-liquidity",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:204fcff3437365a56c085b7f",
+        "source:25713d72f446d20771f46849",
+        "source:764d8c4d8978d778a0ae64a4",
+        "source:7ed494381793b793690bd21e",
+        "source:5ca96fdfba7c32f9a8279b9b",
+        "source:7ed494381793b793690bd21e:2",
+        "source:5ca96fdfba7c32f9a8279b9b:2",
+        "source:7ed494381793b793690bd21e:3",
+        "source:5ca96fdfba7c32f9a8279b9b:3",
+        "source:7ed494381793b793690bd21e:4",
+        "source:5ca96fdfba7c32f9a8279b9b:4",
+        "source:7ed494381793b793690bd21e:5",
+        "source:5ca96fdfba7c32f9a8279b9b:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:2246b79a3a69eb3e872443ac"
+      ],
+      "rationale": "Exact captured live exposure is 100% U.S. Treasury bills & cash (M0 eligible collateral), not the sidecar's immediate locked-M instrument. No unconditional, exact whole-bucket stressed realization bound is disclosed. Preserve captured weights, composition clocks and the direct-M dependency; do not replace look-through data with a newly invented portfolio. The live JavaScript dashboard was recovered and URL-checked; it displays supply/rewards/ecosystem information without the required current instrument disclosure. Published network-supply/minter API recipes expose amounts, not underlying instrument/class/obligor composition. Historical November 2024 collateral-structure commentary is not a current whole-exposure eligibility certificate."
+    },
+    {
+      "_order": 1186,
+      "id": "campaign-lane23-usdn-reserve-maturity",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:204fcff3437365a56c085b7f",
+        "source:25713d72f446d20771f46849",
+        "source:764d8c4d8978d778a0ae64a4",
+        "source:7ed494381793b793690bd21e",
+        "source:5ca96fdfba7c32f9a8279b9b",
+        "source:7ed494381793b793690bd21e:2",
+        "source:5ca96fdfba7c32f9a8279b9b:2",
+        "source:7ed494381793b793690bd21e:3",
+        "source:5ca96fdfba7c32f9a8279b9b:3",
+        "source:7ed494381793b793690bd21e:4",
+        "source:5ca96fdfba7c32f9a8279b9b:4",
+        "source:7ed494381793b793690bd21e:5",
+        "source:5ca96fdfba7c32f9a8279b9b:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:2246b79a3a69eb3e872443ac"
+      ],
+      "rationale": "Exact captured live exposure is 100% U.S. Treasury bills & cash (M0 eligible collateral), not the sidecar's immediate locked-M instrument. Short-term Treasury wording is not an exact whole-bucket contractual maturity maximum; cash, fund and instrument scope remain unestablished. Preserve captured weights, composition clocks and the direct-M dependency; do not replace look-through data with a newly invented portfolio. The live JavaScript dashboard was recovered and URL-checked; it displays supply/rewards/ecosystem information without the required current instrument disclosure. Published network-supply/minter API recipes expose amounts, not underlying instrument/class/obligor composition. Historical November 2024 collateral-structure commentary is not a current whole-exposure eligibility certificate."
+    },
+    {
+      "_order": 1187,
+      "id": "campaign-lane23-usdn-reserve-obligor",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:63d6ecb59fa2e77c7c5a7f18",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:204fcff3437365a56c085b7f",
+        "source:25713d72f446d20771f46849",
+        "source:764d8c4d8978d778a0ae64a4",
+        "source:7ed494381793b793690bd21e",
+        "source:5ca96fdfba7c32f9a8279b9b",
+        "source:7ed494381793b793690bd21e:2",
+        "source:5ca96fdfba7c32f9a8279b9b:2",
+        "source:7ed494381793b793690bd21e:3",
+        "source:5ca96fdfba7c32f9a8279b9b:3",
+        "source:7ed494381793b793690bd21e:4",
+        "source:5ca96fdfba7c32f9a8279b9b:4",
+        "source:7ed494381793b793690bd21e:5",
+        "source:5ca96fdfba7c32f9a8279b9b:5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:3f3f23528e59c5d3869476a9",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:b1af9a5499dab634c970216d",
+        "surface:2246b79a3a69eb3e872443ac"
+      ],
+      "rationale": "Exact captured live exposure is 100% U.S. Treasury bills & cash (M0 eligible collateral), not the sidecar's immediate locked-M instrument. No exhaustive current obligor identity/weight census is disclosed for the captured aggregate, and immediate M issuers cannot substitute for underlying portfolio obligors. Preserve captured weights, composition clocks and the direct-M dependency; do not replace look-through data with a newly invented portfolio. The live JavaScript dashboard was recovered and URL-checked; it displays supply/rewards/ecosystem information without the required current instrument disclosure. Published network-supply/minter API recipes expose amounts, not underlying instrument/class/obligor composition. Historical November 2024 collateral-structure commentary is not a current whole-exposure eligibility certificate."
+    },
+    {
+      "_order": 1395,
+      "id": "campaign-l42-usdn-issuer-capacity-nondisclosure",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:usdn-noble:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "reviewedAt": "2026-10-10T23:29:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L42EthenaUSDC)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:7bbcf1884650b9cbcff42c30",
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:7630511b9aaf082032b244fe"
+      ],
+      "rationale": "The retrieved NASD terms last revised 2025-02-26 cover site-assisted third-party transactions, expressly disclaim intermediary participation, and publish no issuer dollar redemption capacity or daily throughput commitment. Noble's current overview/architecture describe M locked through M0 Portal and on-chain USDN issuance, not a same-notional USD fiat payout guarantee. No $100k/$1m curve, full-supply fallback, available StableSwap liquidity or M0 backing balance is admissible capacity for this exact offchain-issuer route. This is researched absence of a published binding route bound, not a failed source retrieval and not measured zero capacity.",
+      "sourcesRefs": [
+        "source:428b6765b718765106de5794",
+        "source:0e724bea5f951f553cbf88d9"
+      ]
+    },
+    {
+      "_order": 1396,
+      "id": "campaign-l42-usdn-issuer-settlement-nondisclosure",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:usdn-noble:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "reviewedAt": "2026-10-10T23:29:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L42EthenaUSDC)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:7bbcf1884650b9cbcff42c30",
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:7630511b9aaf082032b244fe"
+      ],
+      "rationale": "All three primary surfaces were retrieved. NASD terms last revised 2025-02-26 disclaim control of blockchains and liability for third-party delays and make no maximum transaction or issuer payout SLA. Current Noble overview/architecture describe collateral bridging and rewards mechanics, not a binding fiat redemption completion bound. The existing diagnostic same-day/86400-second value cannot establish this exact required datum. Bridge transfer timing or sampled app speed is not an issuer maximum settlement bound.",
+      "sourcesRefs": [
+        "source:5ab8132c4f7c360d06478f07",
+        "source:f2655174a0de8bd1932acdbd"
+      ]
+    },
+    {
+      "_order": 1501,
+      "id": "rs-041-usdn-noble-queue-redeem-settlement-20261029",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdn-noble:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:07Z",
+      "reviewer": "SprintRS041 research sprint 2026-10-29 (RS-041)",
+      "sourcesRefs": [
+        "source:6b4f2bb488d690d5446025cb",
+        "source:c0deb43e2f419bb8aa3e4a92",
+        "source:90db340a87f81fd652e8ee2c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bbcf1884650b9cbcff42c30",
+        "surface:4be20c824acd3addcbca4857",
+        "surface:c394b41c445a52069bc78179",
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:630364a63c29a909f6480e9f",
+        "surface:cfc0f2d25a5c71bd20cf02b0",
+        "surface:ad49f450759a88de96a56936",
+        "surface:f0bf93f862dd3c66e07d94b2"
+      ],
+      "rationale": "Exact queue-redeem settlement is not published. The operating terms state that \"NASD has no control over any blockchain and therefore cannot and does not ensure that any transaction details that you submit or receive via our Services will be validated by or confirmed on the relevant blockchain\" and that transactions are effected with the Third-Party Protocol, so no maximum completion bound exists in the binding terms. The current application describes the path only as \"Redeem on Ethereum / Move your USDN to Ethereum as wM\" with Claim / Transfer / Relay steps and states no completion time, and the x/dollar module reference exposes permissionless \"portal deliver\" relaying with no delivery deadline or SLA. Bridge speed samples and guardian/relayer behaviour are not an issuer maximum settlement bound."
+    },
+    {
+      "_order": 1502,
+      "id": "rs-041-usdn-noble-queue-redeem-cost-20261029",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:usdn-noble:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:07Z",
+      "reviewer": "SprintRS041 research sprint 2026-10-29 (RS-041)",
+      "sourcesRefs": [
+        "source:838a93dcdd51c33adb7caf87",
+        "source:c0deb43e2f419bb8aa3e4a92",
+        "source:d302ea76a4bb2695091c41e7",
+        "source:90db340a87f81fd652e8ee2c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bbcf1884650b9cbcff42c30",
+        "surface:4be20c824acd3addcbca4857",
+        "surface:c394b41c445a52069bc78179",
+        "surface:561bfdaba77c7c902589ebe8",
+        "surface:630364a63c29a909f6480e9f",
+        "surface:cfc0f2d25a5c71bd20cf02b0",
+        "surface:ad49f450759a88de96a56936",
+        "surface:f0bf93f862dd3c66e07d94b2"
+      ],
+      "rationale": "No same-notional cost bound is published for the USDN-to-wM lever nor for the downstream conversion. The binding terms state only that \"Access to certain Services is free. However, NASD may charge fees ... All pricing and payment terms for such Fees are as indicated on the Services\" and that third-party network fees are not NASD fees, publishing no amount, rate, tier or cap. The current application shows the redemption path without any fee, and its separate \"Swap wM for USDC\" flow publishes no quote source, fee or guaranteed rate. The architecture page documents the M0 Portal / Wormhole NTT lock-mint route without a bridge or relay fee. A complete bridge, relay, gas and downstream-swap ceiling therefore remains undisclosed."
+    },
+    {
+      "_order": 1906,
+      "id": "rs2-031-usdn-noble-oracle-profile-20261030",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T10:58:00Z",
+      "reviewer": "RS2-031 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:a5b8977ab1cbac71a786f7d5",
+        "source:14b580dd8d53983e0ac88aa7",
+        "source:181cb83e3ac641761beccb51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:ad49f450759a88de96a56936",
+        "surface:cfc0f2d25a5c71bd20cf02b0",
+        "surface:f0bf93f862dd3c66e07d94b2"
+      ],
+      "rationale": "USDN's price authority is not published at the granularity the profile requires. The current issuer architecture states the only valuation path that exists locally: Noble periodically receives an updated index from M0 and mints the supply difference between total principal times index and current supply. That establishes index-based accounting, not a USD spot quote, and the same page and the module reference publish no local price authority identity, feed or consumer address, price-source peer or transceiver set, updater/transmitter keys, or oracle program upgrade authority. The references page points only at M0 and Wormhole as underlying documentation and names no oracle operator, so the denomination-side topology remains issuer-undisclosed rather than oracleless. The tier therefore stays opaque-or-unknown and the review stays a bounded unknown; current M0 upstream collateral valuation, exit liquidity and the portal's per-message relaying stay outside this scope."
+    },
+    {
+      "_order": 1907,
+      "id": "rs2-031-usdn-noble-oracle-tier-20261030",
+      "assetId": "usdn-noble",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T10:58:00Z",
+      "reviewer": "RS2-031 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:a5b8977ab1cbac71a786f7d5",
+        "source:14b580dd8d53983e0ac88aa7",
+        "source:181cb83e3ac641761beccb51"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7630511b9aaf082032b244fe",
+        "surface:ad49f450759a88de96a56936",
+        "surface:cfc0f2d25a5c71bd20cf02b0",
+        "surface:f0bf93f862dd3c66e07d94b2"
+      ],
+      "rationale": "The tier datum cannot be assigned from published evidence in either direction. It is not admissible as oracleless because USDN supply and value derive from an M0-sourced index delivered cross-chain through the M0 Portal, with the module reference exposing permissionless portal relaying and a configured peer, so an external privileged input exists even though no USD spot feed is named. It is not admissible as standard-external, single-source-or-laggy or privileged-internal-pricing because no reviewed surface identifies the index publisher, the authenticating peer or transceiver configuration, the signer or transmitter topology, the update cadence guarantee, or the oracle/portal upgrade authority that would distinguish those tiers. Advisory owner reports, dashboards and the M index endpoint are observations, not a disclosed price-authority design. The missing design datum is undisclosed by the issuer and the parent protocol, so the tier remains an attributed nondisclosure rather than a research task."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 742,
+      "id": "source:f0224f31464197c42ee7ce13",
+      "value": {
+        "url": "https://dollar.noble.xyz/",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "Move your USDN to Ethereum as wM.",
+        "assertion": "Discloses a redemption pathway, not fixed fees or end-to-end settlement bounds."
+      }
+    },
+    {
+      "_order": 1255,
+      "id": "source:204fcff3437365a56c085b7f",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/architecture/",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "Cross-Chain Operations",
+        "excerpt": "This bridging mechanism locks the original $M tokens on Ethereum and sends the equivalent value to Noble.",
+        "assertion": "Noble documentation establishes an immediate M escrow claim. It does not identify the exact portfolio/class weights, obligors, realization bound or maximum tenor of the captured look-through Treasury-and-cash bucket."
+      }
+    },
+    {
+      "_order": 1256,
+      "id": "source:25713d72f446d20771f46849",
+      "value": {
+        "url": "https://docs.m0.org/protocol/minting-burning",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "Collateral System; Offchain Backing & Onchain Representation",
+        "excerpt": "Minters are responsible for maintaining sufficient eligible collateral offchain. The value of this collateral is reported onchain through the MinterGateway.",
+        "assertion": "M0 documentation describes offchain collateral values and validator verification, without a dated exhaustive instrument/obligor roster for the exact aggregate captured Treasury-and-cash exposure."
+      }
+    },
+    {
+      "_order": 1257,
+      "id": "source:764d8c4d8978d778a0ae64a4",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "Primary Market Liquidity; Supported Routes",
+        "excerpt": "This involves an onboarding process with the Issuer of the desired stablecoin.",
+        "assertion": "Conditional issuer onboarding, source-specific quotes and partial solver fills do not provide an unconditional whole-reserve realization horizon or governing portfolio maturity maximum."
+      }
+    },
+    {
+      "_order": 1258,
+      "id": "source:7ed494381793b793690bd21e",
+      "value": {
+        "url": "https://dashboard.m0.org/",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Recovered JavaScript dashboard; Overview and Stablecoins Powered by M0",
+        "excerpt": "Stablecoin Supply; Rewards Distributed; STABLECOINS POWERED BY M0; Noble Dollar · USDN.",
+        "assertion": "URL-checked rendered dashboard publishes supply/reward and ecosystem information, but no dated exhaustive security/cash class weights, instrument maturity roster, underlying obligor census or whole-bucket realization guarantee for the exact captured look-through exposure."
+      }
+    },
+    {
+      "_order": 1259,
+      "id": "source:5ca96fdfba7c32f9a8279b9b",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Network Supply; Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters { address isActive activationTimestamp collateral minted burned }",
+        "assertion": "The published API recipe exposes aggregate collateral and minter balances. A minter-value census is not an exact current underlying security/cash composition, contractual tenor or instrument-obligor roster."
+      }
+    },
+    {
+      "_order": 1260,
+      "id": "source:7ed494381793b793690bd21e:2",
+      "value": {
+        "url": "https://dashboard.m0.org/",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Recovered JavaScript dashboard; Overview and Stablecoins Powered by M0",
+        "excerpt": "Stablecoin Supply; Rewards Distributed; STABLECOINS POWERED BY M0; Noble Dollar · USDN.",
+        "assertion": "URL-checked rendered dashboard publishes supply/reward and ecosystem information, but no dated exhaustive security/cash class weights, instrument maturity roster, underlying obligor census or whole-bucket realization guarantee for the exact captured look-through exposure."
+      }
+    },
+    {
+      "_order": 1261,
+      "id": "source:5ca96fdfba7c32f9a8279b9b:2",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Network Supply; Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters { address isActive activationTimestamp collateral minted burned }",
+        "assertion": "The published API recipe exposes aggregate collateral and minter balances. A minter-value census is not an exact current underlying security/cash composition, contractual tenor or instrument-obligor roster."
+      }
+    },
+    {
+      "_order": 1262,
+      "id": "source:7ed494381793b793690bd21e:3",
+      "value": {
+        "url": "https://dashboard.m0.org/",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Recovered JavaScript dashboard; Overview and Stablecoins Powered by M0",
+        "excerpt": "Stablecoin Supply; Rewards Distributed; STABLECOINS POWERED BY M0; Noble Dollar · USDN.",
+        "assertion": "URL-checked rendered dashboard publishes supply/reward and ecosystem information, but no dated exhaustive security/cash class weights, instrument maturity roster, underlying obligor census or whole-bucket realization guarantee for the exact captured look-through exposure."
+      }
+    },
+    {
+      "_order": 1263,
+      "id": "source:5ca96fdfba7c32f9a8279b9b:3",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Network Supply; Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters { address isActive activationTimestamp collateral minted burned }",
+        "assertion": "The published API recipe exposes aggregate collateral and minter balances. A minter-value census is not an exact current underlying security/cash composition, contractual tenor or instrument-obligor roster."
+      }
+    },
+    {
+      "_order": 1264,
+      "id": "source:7ed494381793b793690bd21e:4",
+      "value": {
+        "url": "https://dashboard.m0.org/",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Recovered JavaScript dashboard; Overview and Stablecoins Powered by M0",
+        "excerpt": "Stablecoin Supply; Rewards Distributed; STABLECOINS POWERED BY M0; Noble Dollar · USDN.",
+        "assertion": "URL-checked rendered dashboard publishes supply/reward and ecosystem information, but no dated exhaustive security/cash class weights, instrument maturity roster, underlying obligor census or whole-bucket realization guarantee for the exact captured look-through exposure."
+      }
+    },
+    {
+      "_order": 1265,
+      "id": "source:5ca96fdfba7c32f9a8279b9b:4",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Network Supply; Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters { address isActive activationTimestamp collateral minted burned }",
+        "assertion": "The published API recipe exposes aggregate collateral and minter balances. A minter-value census is not an exact current underlying security/cash composition, contractual tenor or instrument-obligor roster."
+      }
+    },
+    {
+      "_order": 1266,
+      "id": "source:7ed494381793b793690bd21e:5",
+      "value": {
+        "url": "https://dashboard.m0.org/",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Recovered JavaScript dashboard; Overview and Stablecoins Powered by M0",
+        "excerpt": "Stablecoin Supply; Rewards Distributed; STABLECOINS POWERED BY M0; Noble Dollar · USDN.",
+        "assertion": "URL-checked rendered dashboard publishes supply/reward and ecosystem information, but no dated exhaustive security/cash class weights, instrument maturity roster, underlying obligor census or whole-bucket realization guarantee for the exact captured look-through exposure."
+      }
+    },
+    {
+      "_order": 1267,
+      "id": "source:5ca96fdfba7c32f9a8279b9b:5",
+      "value": {
+        "url": "https://docs.m0.org/api-reference/protocol/recipes/network-supply",
+        "observedAt": "2026-10-09T10:42:52Z",
+        "datumAsOf": null,
+        "location": "Network Supply; Issuers and reserves",
+        "excerpt": "issuers: minterGateway_minters { address isActive activationTimestamp collateral minted burned }",
+        "assertion": "The published API recipe exposes aggregate collateral and minter balances. A minter-value census is not an exact current underlying security/cash composition, contractual tenor or instrument-obligor roster."
+      }
+    },
+    {
+      "_order": 1602,
+      "id": "source:428b6765b718765106de5794",
+      "value": {
+        "url": "https://dollar.noble.xyz/terms-of-use",
+        "observedAt": "2026-10-10T23:29:46Z",
+        "datumAsOf": "2025-02-26",
+        "location": "Opening disclaimers and section 1.4 Transfers of User Assets",
+        "excerpt": "WE DO NOT PARTICIPATE IN ANY TRANSACTIONS ON THIRD-PARTY PROTOCOLS",
+        "assertion": "NASD site terms do not promise issuer redemption capacity; users authorize third-party transactions themselves."
+      }
+    },
+    {
+      "_order": 1603,
+      "id": "source:0e724bea5f951f553cbf88d9",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/architecture/",
+        "observedAt": "2026-10-10T23:29:46Z",
+        "datumAsOf": null,
+        "location": "Cross-Chain Operations",
+        "excerpt": "This bridging mechanism locks the original $M tokens on Ethereum and sends the equivalent value to Noble.",
+        "assertion": "The disclosed collateral bridge identifies the M claim; it does not quantify fiat redemption capacity for the configured issuer route."
+      }
+    },
+    {
+      "_order": 1604,
+      "id": "source:5ab8132c4f7c360d06478f07",
+      "value": {
+        "url": "https://dollar.noble.xyz/terms-of-use",
+        "observedAt": "2026-10-10T23:29:46Z",
+        "datumAsOf": "2025-02-26",
+        "location": "Section 2.3 Assumption of Risk and section 3.6 Third-Party Services",
+        "excerpt": "NASD has no control over any blockchain and therefore cannot and does not ensure that any transaction details that you submit or receive via our Services will be validated by or confirmed on the relevant blockchain",
+        "assertion": "The published terms provide no binding maximum settlement time and disclaim third-party processing guarantees."
+      }
+    },
+    {
+      "_order": 1605,
+      "id": "source:f2655174a0de8bd1932acdbd",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/overview/",
+        "observedAt": "2026-10-10T23:29:46Z",
+        "datumAsOf": null,
+        "location": "How USDN Works",
+        "excerpt": "By locking $M on Ethereum through M0's Portal bridge",
+        "assertion": "The overview establishes the collateral representation mechanism, not a same-day fiat redemption SLA."
+      }
+    },
+    {
+      "_order": 1924,
+      "id": "source:838a93dcdd51c33adb7caf87",
+      "value": {
+        "url": "https://dollar.noble.xyz/terms-of-use",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": null,
+        "location": "Section 6.1 Fees",
+        "excerpt": "Access to certain Services is free. However, NASD may charge fees (\"Fees\") in connection with your use of certain Services, including without limitation, Fees based on the User Assets processed through the Services. All pricing and payment terms for such Fees are as indicated on the Services",
+        "assertion": "The USDN operating site's binding terms permit NASD fees and state that pricing appears only on the Services, but publish no fee amount, rate, tier or all-in cost ceiling for the USDN-to-wM redemption."
+      }
+    },
+    {
+      "_order": 1925,
+      "id": "source:6b4f2bb488d690d5446025cb",
+      "value": {
+        "url": "https://dollar.noble.xyz/terms-of-use",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": null,
+        "location": "Sections 1.4, 2.3 and 9.4",
+        "excerpt": "NASD has no control over any blockchain and therefore cannot and does not ensure that any transaction details that you submit or receive via our Services will be validated by or confirmed on the relevant blockchain",
+        "assertion": "The operating terms disclaim any confirmation guarantee and state that all transactions through Third-Party Protocols are effected between the user and that protocol, publishing no redemption completion deadline, processing window or relay SLA."
+      }
+    },
+    {
+      "_order": 1926,
+      "id": "source:c0deb43e2f419bb8aa3e4a92",
+      "value": {
+        "url": "https://dollar.noble.xyz/",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": null,
+        "location": "Redemption card",
+        "excerpt": "Redeem on Ethereum\nMove your USDN to Ethereum as wM.",
+        "assertion": "The current redemption application describes a three-step Claim / Transfer / Relay path to Ethereum wM and states neither a redemption fee nor a completion time."
+      }
+    },
+    {
+      "_order": 1927,
+      "id": "source:d302ea76a4bb2695091c41e7",
+      "value": {
+        "url": "https://dollar.noble.xyz/swap",
+        "observedAt": "2026-10-29T18:58:00Z",
+        "datumAsOf": null,
+        "location": "Swap card",
+        "excerpt": "Swap wM for USDC\nConvert your wM to USDC on Ethereum.",
+        "assertion": "The downstream wM-to-USDC conversion is a separate application flow; no quote source, fee or guaranteed rate is published."
+      }
+    },
+    {
+      "_order": 1928,
+      "id": "source:90db340a87f81fd652e8ee2c",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/architecture",
+        "observedAt": "2026-10-29T18:58:00Z",
+        "datumAsOf": null,
+        "location": "Cross-Chain Operations",
+        "excerpt": "Both $M principal and the accrued yield are bridged to Noble from Ethereum via Wormhole's Native Token Transfer (NTT) through M0's M Portal... This bridging mechanism locks the original $M tokens on Ethereum and sends the equivalent value to Noble.",
+        "assertion": "The issuer architecture page documents the lock-mint route and permissionless portal relaying, but publishes no bridge or relay fee and no maximum delivery time."
+      }
+    },
+    {
+      "_order": 2599,
+      "id": "source:a5b8977ab1cbac71a786f7d5",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/architecture/",
+        "observedAt": "2026-10-30T10:50:00Z",
+        "datumAsOf": null,
+        "location": "Rebasing Mechanism; Cross-Chain Operations",
+        "excerpt": "Index Update: Noble periodically receives an updated index from M0",
+        "assertion": "The issuer architecture page describes only an index-accounting path (supply = total principal x index) sourced from M0; it publishes no USD spot-price authority, feed identity, updater/transmitter key topology or oracle upgrade authority for USDN."
+      }
+    },
+    {
+      "_order": 2600,
+      "id": "source:14b580dd8d53983e0ac88aa7",
+      "value": {
+        "url": "https://docs.noble.xyz/technical_reference/modules/dollar",
+        "observedAt": "2026-10-30T10:52:00Z",
+        "datumAsOf": null,
+        "location": "Noble USDN; Usage",
+        "excerpt": "The Noble Dollar (USDN) Module facilitates the issuance and management of USDN, a stablecoin backed by $M (M^0 token).",
+        "assertion": "The module reference exposes mint, burn, transfer, yield claim and permissionless portal deliver relaying with no published price feed, price source contract, signer set or oracle administration topology."
+      }
+    },
+    {
+      "_order": 2601,
+      "id": "source:181cb83e3ac641761beccb51",
+      "value": {
+        "url": "https://docs.noble.xyz/learn/usdn/references",
+        "observedAt": "2026-10-30T10:51:00Z",
+        "datumAsOf": null,
+        "location": "Protocol Documentation; Development Resources",
+        "excerpt": "Foundation for USDN's rebasing mechanism: https://docs.m0.org",
+        "assertion": "The references page links M0 and Wormhole as the only pricing and transport documentation and lists no oracle program, feed address, transmitter set or local price-authority operator."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1961,
+      "id": "surface:561bfdaba77c7c902589ebe8",
+      "value": "https://docs.noble.xyz/learn/usdn/overview/"
+    },
+    {
+      "_order": 1962,
+      "id": "surface:7630511b9aaf082032b244fe",
+      "value": "https://docs.noble.xyz/learn/usdn/architecture/"
+    },
+    {
+      "_order": 1963,
+      "id": "surface:4be20c824acd3addcbca4857",
+      "value": "https://dollar.noble.xyz/"
+    },
+    {
+      "_order": 1964,
+      "id": "surface:a1b18a2b2631f9d69204c490",
+      "value": "https://noble.xyz/terms-of-use"
+    },
+    {
+      "_order": 2842,
+      "id": "surface:7bbcf1884650b9cbcff42c30",
+      "value": "https://dollar.noble.xyz/terms-of-use"
+    },
+    {
+      "_order": 3040,
+      "id": "surface:c394b41c445a52069bc78179",
+      "value": "https://dollar.noble.xyz/swap"
+    },
+    {
+      "_order": 3041,
+      "id": "surface:630364a63c29a909f6480e9f",
+      "value": "https://docs.noble.xyz/learn/usdn/architecture"
+    },
+    {
+      "_order": 3042,
+      "id": "surface:cfc0f2d25a5c71bd20cf02b0",
+      "value": "https://docs.noble.xyz/learn/usdn/references"
+    },
+    {
+      "_order": 3043,
+      "id": "surface:ad49f450759a88de96a56936",
+      "value": "https://docs.noble.xyz/technical_reference/modules/dollar"
+    },
+    {
+      "_order": 3044,
+      "id": "surface:f0bf93f862dd3c66e07d94b2",
+      "value": "https://github.com/noble-assets/dollar"
+    }
+  ]
+}

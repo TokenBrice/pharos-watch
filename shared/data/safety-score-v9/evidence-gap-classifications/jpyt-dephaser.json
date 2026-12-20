@@ -1,0 +1,253 @@
+{
+  "entries": [
+    {
+      "_order": 451,
+      "id": "uw-jpyt-dephaser-ca1577c14ebb72ca",
+      "assetId": "jpyt-dephaser",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:82944d00450a938ffbe6da5a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d63ed3af872cd86623e87a7d",
+        "surface:4e7f52aa2957c7cec40e8e00",
+        "surface:02a3a8947a938d1e1bd9d754",
+        "surface:f4739e65107fb0dfc40731aa",
+        "surface:988f75012621251255d8dd40",
+        "surface:ef3c894bd348580f7e753110",
+        "surface:7481c40abd8b1e9d2419aa1e",
+        "surface:0311d0d8bdcc377804d891a4"
+      ],
+      "rationale": "No daily, periodic or continuous whole-supply financial reconciliation regime is disclosed. The source ledger increments/decrements deposited tokens and minted JPY, but the operator's fee/profit extraction and multiple managers mean those local counters are not an independent whole-liability backing reconciliation. Terms, complete issuer docs index, audit disclosure and public contract sources disclose automation/visibility without a financial comparison cadence."
+    },
+    {
+      "_order": 452,
+      "id": "rs-089-jpyt-dephaser-redeem-settlement-20261029",
+      "assetId": "jpyt-dephaser",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:jpyt-dephaser:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:25:26Z",
+      "reviewer": "SprintRS089 research sprint 2026-10-29 (RS-089)",
+      "sourcesRefs": [
+        "source:fd50f025b726bb7e80314ab9",
+        "source:9a9afd261839eea9b79a4691",
+        "source:a4dbe3d119d4885a162e519f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d63ed3af872cd86623e87a7d",
+        "surface:63379115eef06c2482c884f2",
+        "surface:5847d0de6ca9eac8889544d2",
+        "surface:4e7f52aa2957c7cec40e8e00",
+        "surface:5c90db65a3f5b531e8f36afc",
+        "surface:f4739e65107fb0dfc40731aa",
+        "surface:88cb00da542e0d9980bec7be",
+        "surface:988f75012621251255d8dd40",
+        "surface:ef3c894bd348580f7e753110"
+      ],
+      "rationale": "The stablecoin-redeem route publishes no maximum settlement interval. DePhaser's redemption page and its DEX page describe a typical \"few minutes\" two-step conversion (Request Conversion, then Convert) and frame the short delay as a flash-loan buffer, but neither states a maximum, deadline, guaranteed completion time or per-request SLA; the operative Terms of Service reproduce only exchange-rate recalculation and user-paid gas, with no processing window, banking cut-off or completion commitment. Typical descriptive timing is not a bounded maximum and is not promoted into one. No per-request limit, queue position or committed capacity is published either; capacity remains a separate runtime datum outside this scope."
+    },
+    {
+      "_order": 453,
+      "id": "uw-jpyt-dephaser-42d8a37a3ffab0c8",
+      "assetId": "jpyt-dephaser",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a2f4852919f76747cfcbfab8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:0e1ff610828c83d24659a8f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d63ed3af872cd86623e87a7d",
+        "surface:63379115eef06c2482c884f2",
+        "surface:5847d0de6ca9eac8889544d2",
+        "surface:4e7f52aa2957c7cec40e8e00",
+        "surface:f4739e65107fb0dfc40731aa",
+        "surface:988f75012621251255d8dd40",
+        "surface:7481c40abd8b1e9d2419aa1e"
+      ],
+      "rationale": "The exact stablecoin-redeem fee and hard completion SLA are not published. Few minutes is typical descriptive timing, not a maximum guarantee; gas is user-paid. Public manager source applies its configurable protocolFeeBps to deposits, not a disclosed deployed redemption rate, and withdraws from Aave before delayed execution. Neither actual USDT nor USDC reserve slice has a published bounded unwind horizon under available pool liquidity constraints. No typical timing or deposit fee is promoted into these maxima."
+    },
+    {
+      "_order": 454,
+      "id": "uw-jpyt-dephaser-820a89ffc8953588",
+      "assetId": "jpyt-dephaser",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a6af55f3a7b4b8f35f7f2e66",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:06Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R09)",
+      "sourcesRefs": [
+        "source:0e1ff610828c83d24659a8f9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d63ed3af872cd86623e87a7d",
+        "surface:63379115eef06c2482c884f2",
+        "surface:5847d0de6ca9eac8889544d2",
+        "surface:4e7f52aa2957c7cec40e8e00",
+        "surface:f4739e65107fb0dfc40731aa",
+        "surface:988f75012621251255d8dd40",
+        "surface:7481c40abd8b1e9d2419aa1e"
+      ],
+      "rationale": "The exact stablecoin-redeem fee and hard completion SLA are not published. Few minutes is typical descriptive timing, not a maximum guarantee; gas is user-paid. Public manager source applies its configurable protocolFeeBps to deposits, not a disclosed deployed redemption rate, and withdraws from Aave before delayed execution. Neither actual USDT nor USDC reserve slice has a published bounded unwind horizon under available pool liquidity constraints. No typical timing or deposit fee is promoted into these maxima."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 511,
+      "id": "source:82944d00450a938ffbe6da5a",
+      "value": {
+        "url": "https://docs.dephaser.com/how-it-works/money-flow.md",
+        "observedAt": "2026-10-03T22:54:00Z",
+        "datumAsOf": null,
+        "location": "Transparent and Reliable Operations",
+        "excerpt": "every step of the transaction is recorded on the blockchain, ensuring full visibility for users.",
+        "assertion": "Issuer describes on-chain transaction visibility and Aave collateral, not a specified whole-supply reserve/liability financial-reconciliation cadence."
+      }
+    },
+    {
+      "_order": 512,
+      "id": "source:0e1ff610828c83d24659a8f9",
+      "value": {
+        "url": "https://docs.dephaser.com/operation/redeem-usdt-usdc.md",
+        "observedAt": "2026-10-03T22:57:25Z",
+        "datumAsOf": null,
+        "location": "Redemption introduction and steps 4-7",
+        "excerpt": "The process of redeeming USDT or USDC takes only a few minutes to complete.",
+        "assertion": "Issuer describes a typical few-minute two-step conversion and exact USDT Optimism/USDC Base outputs, but supplies no numeric redemption fee schedule, guaranteed maximum settlement or per-slice bounded Aave liquidity horizon."
+      }
+    },
+    {
+      "_order": 2208,
+      "id": "source:fd50f025b726bb7e80314ab9",
+      "value": {
+        "url": "https://docs.dephaser.com/operation/redeem-usdt-usdc.md",
+        "observedAt": "2026-10-29T19:25:26Z",
+        "datumAsOf": null,
+        "location": "Redeem USDT/USDC — introduction and steps 4-7 (Request Conversion, Convert)",
+        "excerpt": "The process of redeeming USDT or USDC takes only a few minutes to complete. For further details, please refer to our DEX page.",
+        "assertion": "The issuer redemption page describes a typical few-minute two-step conversion (request, then convert) and states no maximum, deadline, guarantee or per-request completion commitment."
+      }
+    },
+    {
+      "_order": 2209,
+      "id": "source:9a9afd261839eea9b79a4691",
+      "value": {
+        "url": "https://docs.dephaser.com/how-it-works/dex.md",
+        "observedAt": "2026-10-29T19:25:26Z",
+        "datumAsOf": null,
+        "location": "A Redemption Process for Security and Reliability",
+        "excerpt": "To protect the system from malicious activities, such as flash loan attacks and other forms of exploitation, the redemption of USDT or USDC after returning JPYT takes only a few minutes to complete.",
+        "assertion": "The redemption delay is explained as a flash-loan buffer with descriptive typical timing only; no upper bound, cut-off or SLA is published for the delay."
+      }
+    },
+    {
+      "_order": 2210,
+      "id": "source:a4dbe3d119d4885a162e519f",
+      "value": {
+        "url": "https://docs.dephaser.com/policy/terms-of-service.md",
+        "observedAt": "2026-10-29T19:25:26Z",
+        "datumAsOf": "2024-09-12",
+        "location": "Minting and Redemption of JPYT — Redeeming USDT/USDC",
+        "excerpt": "the exchange rate used will be recalculated at the time of redemption based on the average Lock-In Exchange Rate across all positions on the platform. This may result in receiving a different amount of USDT or USDC compared to the initial lock-in amount.",
+        "assertion": "The operative Terms of Service (effective 12 September 2024) address only the redemption exchange-rate recalculation and user-paid gas; they publish no processing window, maximum completion time, banking cut-off or settlement SLA."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1313,
+      "id": "surface:d63ed3af872cd86623e87a7d",
+      "value": "https://docs.dephaser.com/llms.txt"
+    },
+    {
+      "_order": 1314,
+      "id": "surface:4e7f52aa2957c7cec40e8e00",
+      "value": "https://docs.dephaser.com/how-it-works/money-flow.md"
+    },
+    {
+      "_order": 1315,
+      "id": "surface:02a3a8947a938d1e1bd9d754",
+      "value": "https://docs.dephaser.com/how-it-works/reliable-yen-stablecoin.md"
+    },
+    {
+      "_order": 1316,
+      "id": "surface:f4739e65107fb0dfc40731aa",
+      "value": "https://docs.dephaser.com/policy/terms-of-service.md"
+    },
+    {
+      "_order": 1317,
+      "id": "surface:988f75012621251255d8dd40",
+      "value": "https://docs.dephaser.com/concept/audit.md"
+    },
+    {
+      "_order": 1318,
+      "id": "surface:ef3c894bd348580f7e753110",
+      "value": "https://github.com/0xDephaser/contracts"
+    },
+    {
+      "_order": 1319,
+      "id": "surface:7481c40abd8b1e9d2419aa1e",
+      "value": "https://raw.githubusercontent.com/0xDephaser/contracts/main/src/UsdtDepositManager.sol"
+    },
+    {
+      "_order": 1320,
+      "id": "surface:0311d0d8bdcc377804d891a4",
+      "value": "https://explorer.optimism.io/address/0xc47da4cb96ce65a96844a01bfae509f9d5454534"
+    },
+    {
+      "_order": 1321,
+      "id": "surface:63379115eef06c2482c884f2",
+      "value": "https://docs.dephaser.com/operation/redeem-usdt-usdc.md"
+    },
+    {
+      "_order": 1322,
+      "id": "surface:5847d0de6ca9eac8889544d2",
+      "value": "https://docs.dephaser.com/how-it-works/dex.md"
+    },
+    {
+      "_order": 3216,
+      "id": "surface:5c90db65a3f5b531e8f36afc",
+      "value": "https://docs.dephaser.com/how-it-works/security.md"
+    },
+    {
+      "_order": 3217,
+      "id": "surface:88cb00da542e0d9980bec7be",
+      "value": "https://docs.dephaser.com/concept/what-is-jpyt.md"
+    }
+  ]
+}

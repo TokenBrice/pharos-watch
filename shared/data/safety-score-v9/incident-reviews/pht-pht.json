@@ -1,0 +1,439 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 152,
+      "reviewId": "i44usdqb-pht-pht-108079dcaef8dee7bf86-20261011",
+      "assetId": "pht-pht",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077",
+        "controlIds": [
+          "pht-ethereum-endpoint-delegate",
+          "pht-ethereum-oft-adapter-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I44USDQb)",
+      "windowStartSec": 1739441027,
+      "windowEndSec": 1791698337,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c40fe92fd83f9fa58c9f4236",
+        "surface:7a379c82ced9cd8d55c8fff8",
+        "surface:0494b8bb60cdfab8a1af214a",
+        "surface:5c9726dbb98bddf72e486cd0",
+        "surface:c7b9c1642507a7bb71b16220",
+        "surface:10503292b64e4221c8ea4068"
+      ],
+      "sourcesRefs": [
+        "source:084da9cead8b8967c1759adb",
+        "source:f1910df98628af2a3855bdbe",
+        "source:555774f938728d8c471f6f68",
+        "source:939f4cb81a8fc8d117a3f492",
+        "source:d3ca9e3419e8c3f2d908a07b",
+        "source:ecc4a92f883c97230ae97f9d",
+        "source:512ff9fa7aafda69bb588f71",
+        "source:c0ffea386ff32ee0403f9da3",
+        "source:6cfbf5b907ea954aad00cb70",
+        "source:039faf8fb6a029f3456f915e"
+      ]
+    },
+    {
+      "_order": 153,
+      "reviewId": "i44usdqb-pht-pht-21fbe275e42181f9530c-20261011",
+      "assetId": "pht-pht",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xe75220cb014dfb2d354bb59be26d7458bb8d0706",
+        "controlIds": [
+          "pht-polygon-endpoint-delegate",
+          "pht-polygon-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I44USDQb)",
+      "windowStartSec": 1749208942,
+      "windowEndSec": 1791698337,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c40fe92fd83f9fa58c9f4236",
+        "surface:7a379c82ced9cd8d55c8fff8",
+        "surface:0494b8bb60cdfab8a1af214a",
+        "surface:5c9726dbb98bddf72e486cd0",
+        "surface:798e82e5b545d6e2a3c8e7b1",
+        "surface:0bbfef03dce9c2f8b554d401"
+      ],
+      "sourcesRefs": [
+        "source:084da9cead8b8967c1759adb",
+        "source:f1910df98628af2a3855bdbe",
+        "source:555774f938728d8c471f6f68",
+        "source:c0ffea386ff32ee0403f9da3",
+        "source:00d3eb56ad208367278c9dc8",
+        "source:ead3480bc98f3ed02fd80803",
+        "source:2867647068afa82fe6782966",
+        "source:7657bd901ec65d7d9813e7e9",
+        "source:6cfbf5b907ea954aad00cb70",
+        "source:90124de04035c85c121745cc",
+        "source:039faf8fb6a029f3456f915e"
+      ]
+    },
+    {
+      "_order": 662,
+      "reviewId": "pht-pht-issuer-surface-negative-2026-10-29",
+      "assetId": "pht-pht",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077"
+        ]
+      },
+      "reviewedAt": "2026-10-29T21:12:00Z",
+      "reviewer": "IR-ISS-06 issuer-surface review (pht-pht), 2026-10-29",
+      "windowStartSec": 1739441027,
+      "windowEndSec": 1793232000,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:facd21e1e8cd5856fc12516f",
+        "source:ae5da37d6820af0c00973ad1",
+        "source:a4dd49d5f18d14ae6a777a8e",
+        "source:64d39ba43dfe3a97d0d20b0e",
+        "source:7d758a1952aba6668b136e87",
+        "source:0e13a9f96877ff0958a4a8d6",
+        "source:58dfde3e654174872dd0be23",
+        "source:9d46098f70058eaaa0abcc0e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0d13f13dae879f1f8ddc1f66",
+        "surface:a49e60e9c1c521d3334524cb",
+        "surface:b62231e58a87b3e8d8a5f109",
+        "surface:e2c6f634d7d2579b5356ffd0",
+        "surface:2953010b1425b162c47d6b0e",
+        "surface:d7370f28939d9c9e92e9e58e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 620,
+      "id": "source:f1910df98628af2a3855bdbe",
+      "value": {
+        "label": "Issuer exact bridge route binding",
+        "url": "https://docs.apacx.io/user-guides/mint-redeem-and-bridge-pht.md",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Inherited primary retrieval in predecessor rail cache (recorded 2026-10-11T01:39Z–01:47Z), reviewed at this observation clock; LayerZero/OFT route description",
+        "excerpt": "LayerZero OFT; Ethereum to Tron route."
+      }
+    },
+    {
+      "_order": 621,
+      "id": "source:555774f938728d8c471f6f68",
+      "value": {
+        "label": "Issuer contingency risk-management page",
+        "url": "https://docs.apacx.io/what-is-pht/risk-management.md",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Inherited primary retrieval in predecessor rail cache (recorded 2026-10-11T01:39Z–01:47Z), reviewed at this observation clock; Emergency-shutdown contingency",
+        "excerpt": "Potential emergency shutdown and proposed monitoring; not an actual adverse event disclosure."
+      }
+    },
+    {
+      "_order": 622,
+      "id": "source:939f4cb81a8fc8d117a3f492",
+      "value": {
+        "label": "Exact Ethereum adapter event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x567a173bb4baf009d13222759330c1a84b667bd2/logs",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "First displayed 50 decoded event rows",
+        "excerpt": "Native verified Dai ABI and exact OFT adapter 0x567a173bb4baf009d13222759330c1a84b667bd2 ABI expose no pause/freeze/rate-limit getter. Adapter first displayed 50-event page separately reviewed: OFTSent/OFTReceived/OwnershipTransferred/PeerSet (January 9 2026 through June 6 2025). Native first creation February 13 2025 10:03:47Z, before adapter March 3 creation, is used for the window. No nonexistent paused() call is fabricated."
+      }
+    },
+    {
+      "_order": 623,
+      "id": "source:d3ca9e3419e8c3f2d908a07b",
+      "value": {
+        "label": "Exact deployed token displayed event rows",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xbe370ad45d44eb45174c4ec60b88839fef32c077/logs",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "First returned page; 50 records, next_page_params retained",
+        "excerpt": "Exact deployment ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-09-09T14:15:47.000000Z through 2025-10-08T09:40:47.000000Z; observed event types: Approval(address indexed src, address indexed guy, uint256 wad), Transfer(address indexed src, address indexed dst, uint256 wad). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 624,
+      "id": "source:ecc4a92f883c97230ae97f9d",
+      "value": {
+        "label": "Verified exact control implementation ABI",
+        "url": "https://etherscan.io/address/0x567a173bb4baf009d13222759330c1a84b667bd2#code",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete function/event ABI",
+        "excerpt": "No global paused/frozen/rate-limit emergency-state getter is exposed by this verified implementation; unsupported getters are not inferred false."
+      }
+    },
+    {
+      "_order": 625,
+      "id": "source:512ff9fa7aafda69bb588f71",
+      "value": {
+        "label": "Exact deployed token explorer",
+        "url": "https://etherscan.io/address/0xbe370ad45d44eb45174c4ec60b88839fef32c077#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract creator / first activity, verified code, displayed latest transaction rows; Complete Dai ABI / Contract creator",
+        "excerpt": "Exact deployed token 0xbe370ad45d44eb45174c4ec60b88839fef32c077; bounded displayed page, dynamic Events tab Loading; no empty-tab absence claim. Native creation block 21836843, 2025-02-13T10:03:47Z (1739441027); no pause/freeze/rate-limit getter."
+      }
+    },
+    {
+      "_order": 626,
+      "id": "source:039faf8fb6a029f3456f915e",
+      "value": {
+        "label": "Issuer displayed announcements",
+        "url": "https://x.com/apacx_io",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Inherited primary retrieval in predecessor rail cache (recorded 2026-10-11T01:39Z–01:47Z), reviewed at this observation clock; Bounded displayed announcements/register",
+        "excerpt": "Reused APACX issuer bridge guide/risk-management page and bounded APACX X feed (seven posts dated August-October 2025), supplemented issuer/asset/LayerZero/Ethereum/Polygon incident/exploit/pause/hack search. No exact-control adverse event found. Risk-management emergency-shutdown language describes a contingency, not a reported executed shutdown. Bounded displayed issuer surface, not exhaustive archive."
+      }
+    },
+    {
+      "_order": 627,
+      "id": "source:00d3eb56ad208367278c9dc8",
+      "value": {
+        "label": "Pinned exact proxy implementation",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "EIP1967 implementation slot; research/I44USDQb-pht-polygon-implementation.json",
+        "excerpt": "Exact Polygon ERC1967 proxy implementation pinned at block 95324670, hash 0xf4c0541f4b9ff7a6d4f9867ea7ee0886db5764c3f7ba2d45b5c14851170bc943, 2026-10-11T04:17:36.000Z: 0x98210a4b34eafd668838108c99ad13a2b4340618 via EIP1967 eth_getStorageAt; keyless https://polygon-mainnet.g.alchemy.com/v2/. Complete exact-match PhtOFTUpgradeable implementation ABI exposes no pause/freeze/rate-limit getter. No nonexistent emergency getter is inferred false. Creation June 6 2025 11:22:22Z supplies window start."
+      }
+    },
+    {
+      "_order": 628,
+      "id": "source:ead3480bc98f3ed02fd80803",
+      "value": {
+        "label": "Exact deployed token displayed event rows",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xe75220cb014dfb2d354bb59be26d7458bb8d0706/logs",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "First returned page; 50 records, next_page_params retained",
+        "excerpt": "Exact deployment polygon:0xe75220cb014dfb2d354bb59be26d7458bb8d0706; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-10T00:59:29.000000Z through 2026-09-11T07:04:03.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 629,
+      "id": "source:2867647068afa82fe6782966",
+      "value": {
+        "label": "Exact deployed token explorer",
+        "url": "https://polygonscan.com/address/0xe75220cb014dfb2d354bb59be26d7458bb8d0706#events",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract creator / first activity, verified code, displayed latest transaction rows",
+        "excerpt": "Exact deployed token 0xe75220cb014dfb2d354bb59be26d7458bb8d0706; bounded displayed page, dynamic Events tab Loading; no empty-tab absence claim."
+      }
+    },
+    {
+      "_order": 630,
+      "id": "source:7657bd901ec65d7d9813e7e9",
+      "value": {
+        "label": "Exact PHT Polygon creation",
+        "url": "https://polygonscan.com/tx/0x93e42a1fe3b43971eaf23534f7337312890ca21b3148dfc8ee70fb3196c411ac",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Contract creation block 72431824",
+        "excerpt": "2025-06-06T11:22:22Z; exact PHT Polygon proxy created."
+      }
+    },
+    {
+      "_order": 631,
+      "id": "source:90124de04035c85c121745cc",
+      "value": {
+        "label": "Verified exact control implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/137/0x98210a4b34eafd668838108c99ad13a2b4340618?fields=abi",
+        "observedAt": "2026-10-11T05:58:57Z",
+        "location": "Complete function/event ABI",
+        "excerpt": "No global paused/frozen/rate-limit emergency-state getter is exposed by this verified implementation; unsupported getters are not inferred false."
+      }
+    },
+    {
+      "_order": 3766,
+      "id": "source:facd21e1e8cd5856fc12516f",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "Executive summary; operating-stance changes",
+        "excerpt": "The breach began on March 6, 2026... The impact was made possible by the affected OApp's single-verifier configuration... No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 3767,
+      "id": "source:ae5da37d6820af0c00973ad1",
+      "value": {
+        "label": "Security Alliance Radar: initial takeaways on the LayerZero DVN incident",
+        "url": "https://radar.securityalliance.org/initial-takeaways-layerzero-dvn-incident/",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "Opening incident paragraph; DVN configuration guidance",
+        "excerpt": "On 2026/04/18 17:35 UTC... LayerZero DVN, which was configured as the sole validator for the Kelp DAO OApp."
+      }
+    },
+    {
+      "_order": 3768,
+      "id": "source:a4dd49d5f18d14ae6a777a8e",
+      "value": {
+        "label": "CoinDesk: Kelp DAO says LayerZero defaults caused the exploit",
+        "url": "https://www.coindesk.com/tech/2026/04/20/kelp-dao-claims-layerzero-s-default-settings-are-what-actually-caused-the-usd290-million-disaster",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "Article body, default-configuration dispute",
+        "excerpt": "LayerZero's own quickstart guide and default GitHub configuration point to a 1/1 DVN setup... 40% of protocols on LayerZero are currently using the same configuration... LayerZero has said it will no longer sign messages for any application running a single-verifier setup."
+      }
+    },
+    {
+      "_order": 3769,
+      "id": "source:64d39ba43dfe3a97d0d20b0e",
+      "value": {
+        "label": "DefiLlama hacks dataset query",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "Full JSON response, 1328 rows; case-insensitive filter apacx|pht|quantoz",
+        "excerpt": "1328 rows; apacx|pht|quantoz filter returned 0 rows. The LayerZero-rail event appears only as Kelp (2026-04-18, Cross-Chain Message Spoofing, $293M)."
+      }
+    },
+    {
+      "_order": 3770,
+      "id": "source:7d758a1952aba6668b136e87",
+      "value": {
+        "label": "APACX risk management documentation",
+        "url": "https://docs.apacx.io/what-is-pht/risk-management",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "Full page: smart-contract, market/black-swan and regulatory sections",
+        "excerpt": "Emergency Shutdown Procedures: In extreme circumstances... the protocol can activate emergency shutdown procedures to halt operations temporarily."
+      }
+    },
+    {
+      "_order": 3771,
+      "id": "source:0e13a9f96877ff0958a4a8d6",
+      "value": {
+        "label": "Ethereum Blockscout: PHT creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x2192137f8e752300882f1bd041e4ad5dd57f03b5394748f5dd680754dedc1b3f",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "to DssDeploy 0x48EF28295101afFd8590911B86cc5F282D4e60eB, method deployDai(uint256); block_number 21836843; timestamp",
+        "excerpt": "method deployDai(uint256 chainId... value 1); block_number 21836843; timestamp 2025-02-13T10:03:47.000000Z; from 0x76dB01fC4FC21dD20f37bdf17dbe2D53e14bf1a2 (tagged PHT Stablecoin: Deployer)."
+      }
+    },
+    {
+      "_order": 3772,
+      "id": "source:58dfde3e654174872dd0be23",
+      "value": {
+        "label": "Pinned Ethereum read: PHT adapter effective receive library and ULN config for Polygon inbound",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "eth_call at block 24900000 (hash 0x34c0776f3d11d96d622809960b888954e8e4662a37a3d67b1871a24ce274a591, 2026-04-17T13:53:47Z)",
+        "excerpt": "EndpointV2.getReceiveLibrary(0x567a173bb4baf009d13222759330c1a84b667bd2, 30109) returned 0xc02ab410f0734efa3f14628780e6e695156024c2 (default); getUlnConfig returned confirmations 120, requiredDVNCount 2, optionalDVNCount 0, threshold 0, DVNs 0x589dedbd617e0cbcb916a9223f4d1300c294236b and 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc."
+      }
+    },
+    {
+      "_order": 3773,
+      "id": "source:9d46098f70058eaaa0abcc0e",
+      "value": {
+        "label": "Pinned Polygon read: PHT Polygon OFT effective receive library and ULN config for Ethereum inbound",
+        "url": "https://api-polygon-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-29T21:09:00Z",
+        "location": "eth_call at block 85100000 (hash 0x989e701317355799422c2eddfebe518bd2acf2cb3c57de38ed237be7e9fd29d7, 2026-04-04T16:27:17Z)",
+        "excerpt": "EndpointV2.getReceiveLibrary(0xe75220cb014dfb2d354bb59be26d7458bb8d0706, 30101) returned 0x1322871e4ab09bc7f5717189434f97bbd9546e95 (default); getUlnConfig returned confirmations 15, requiredDVNCount 2, optionalDVNCount 0, threshold 0, DVNs 0x23de2fe932d9043291f870324b74f820e11dc81a and 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 328,
+      "id": "surface:c40fe92fd83f9fa58c9f4236",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/apacx_io",
+        "finding": "Reused APACX issuer bridge guide/risk-management page and bounded APACX X feed (seven posts dated August-October 2025), supplemented issuer/asset/LayerZero/Ethereum/Polygon incident/exploit/pause/hack search. No exact-control adverse event found. Risk-management emergency-shutdown language describes a contingency, not a reported executed shutdown. Bounded displayed issuer surface, not exhaustive archive."
+      }
+    },
+    {
+      "_order": 329,
+      "id": "surface:c7b9c1642507a7bb71b16220",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0xbe370ad45d44eb45174c4ec60b88839fef32c077#events",
+        "finding": "Exact deployment ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-09-09T14:15:47.000000Z through 2025-10-08T09:40:47.000000Z; observed event types: Approval(address indexed src, address indexed guy, uint256 wad), Transfer(address indexed src, address indexed dst, uint256 wad). Pagination remains; no lifetime census asserted. Native verified Dai ABI and exact OFT adapter 0x567a173bb4baf009d13222759330c1a84b667bd2 ABI expose no pause/freeze/rate-limit getter. Adapter first displayed 50-event page separately reviewed: OFTSent/OFTReceived/OwnershipTransferred/PeerSet (January 9 2026 through June 6 2025). Native first creation February 13 2025 10:03:47Z, before adapter March 3 creation, is used for the window. No nonexistent paused() call is fabricated."
+      }
+    },
+    {
+      "_order": 330,
+      "id": "surface:10503292b64e4221c8ea4068",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xbe370ad45d44eb45174c4ec60b88839fef32c077/logs",
+        "finding": "Exact-address displayed decoded logs first page only; pagination not exhausted. Exact deployment ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-09-09T14:15:47.000000Z through 2025-10-08T09:40:47.000000Z; observed event types: Approval(address indexed src, address indexed guy, uint256 wad), Transfer(address indexed src, address indexed dst, uint256 wad). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 331,
+      "id": "surface:798e82e5b545d6e2a3c8e7b1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygonscan.com/address/0xe75220cb014dfb2d354bb59be26d7458bb8d0706#events",
+        "finding": "Exact deployment polygon:0xe75220cb014dfb2d354bb59be26d7458bb8d0706; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-10T00:59:29.000000Z through 2026-09-11T07:04:03.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted. Exact Polygon ERC1967 proxy implementation pinned at block 95324670, hash 0xf4c0541f4b9ff7a6d4f9867ea7ee0886db5764c3f7ba2d45b5c14851170bc943, 2026-10-11T04:17:36.000Z: 0x98210a4b34eafd668838108c99ad13a2b4340618 via EIP1967 eth_getStorageAt; keyless https://polygon-mainnet.g.alchemy.com/v2/. Complete exact-match PhtOFTUpgradeable implementation ABI exposes no pause/freeze/rate-limit getter. No nonexistent emergency getter is inferred false. Creation June 6 2025 11:22:22Z supplies window start."
+      }
+    },
+    {
+      "_order": 332,
+      "id": "surface:0bbfef03dce9c2f8b554d401",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xe75220cb014dfb2d354bb59be26d7458bb8d0706/logs",
+        "finding": "Exact-address displayed decoded logs first page only; pagination not exhausted. Exact deployment polygon:0xe75220cb014dfb2d354bb59be26d7458bb8d0706; displayed explorer page shows verified contract/current activity; dynamic Events tab itself shows Loading, so no empty-tab inference. Separately retrieved exact-address Blockscout events page: 50 rows, 2026-10-10T00:59:29.000000Z through 2026-09-11T07:04:03.000000Z; observed event types: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). Pagination remains; no lifetime census asserted."
+      }
+    },
+    {
+      "_order": 1846,
+      "id": "surface:0d13f13dae879f1f8ddc1f66",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.apacx.io/",
+        "finding": "Absent surface: status.apacx.io does not resolve (DNS NXDOMAIN checked 2026-10-29). APACX publishes no status feed, so no status-page incident was read; recorded as an absence, not a clean search."
+      }
+    },
+    {
+      "_order": 1847,
+      "id": "surface:a49e60e9c1c521d3334524cb",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.apacx.io/PHT",
+        "finding": "The issuer product page returned HTTP 200 but serves a client-rendered shell with no retrievable news or incident content (only meta tags were readable). Recorded as no readable announcement surface; the documentation and social surfaces below were used instead."
+      }
+    },
+    {
+      "_order": 1848,
+      "id": "surface:b62231e58a87b3e8d8a5f109",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.apacx.io/what-is-pht/risk-management",
+        "finding": "Reviewed the issuer's risk-management documentation (HTTP 200). It describes contingency controls only: audits (SlowMist), a bug-bounty programme, planned real-time monitoring, overcollateralization, automatic liquidation and emergency shutdown procedures. It discloses no actual adverse event, pause, exploit, loss, key or admin change, or verification-configuration change. This is a contingency page, not an incident log."
+      }
+    },
+    {
+      "_order": 1849,
+      "id": "surface:e2c6f634d7d2579b5356ffd0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Queried the full DefiLlama hacks dataset (1328 rows, access 2026-10-29T21:09Z). Case-insensitive filter apacx|pht|quantoz returned 0 rows. The LayerZero-rail event appears only as Kelp (2026-04-18, Cross-Chain Message Spoofing, $293M, Ethereum and Arbitrum), a third-party OApp event with no APACX or PHT row. The tracker is a bounded public dataset, not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1850,
+      "id": "surface:2953010b1425b162c47d6b0e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Pinned reads at keyless endpoints, never latest. (1) Canonical deployment ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077 (Dai-source PHT; creation block 21836843, 2025-02-13T10:03:47Z, tx 0x2192137f8e752300882f1bd041e4ad5dd57f03b5394748f5dd680754dedc1b3f, deployDai via DssDeploy): eth_getLogs at pinned block 26224760 (hash 0x2a6c0b20faae49bb23f77a582b517057741efcee5bd423a8552f672144c83b85, 2026-10-19T06:14:11Z) over 26174760-26224760 (2026-10-12T07:01:23Z to the pin) for OwnershipTransferred, Paused, Unpaused, Upgraded, RoleGranted and RoleRevoked returned zero rows; the helper reports state empty, which is not proof of absence. (2) Verifier-exposure reads per OQ-1, pinned inside the 2026-03-06 to 2026-05-20 provider exposure: on Ethereum at block 24900000 (2026-04-17T13:53:47Z) the PHT adapter's inbound verification from Polygon (eid 30109) required 2 DVNs, 0x589dedbd617e0cbcb916a9223f4d1300c294236b (the disclosed compromised LayerZero Labs DVN) and 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc; on Polygon at block 85100000 (2026-04-04T16:27:17Z) the PHT OFT's inbound verification from Ethereum (eid 30101) required 2 DVNs, 0x23de2fe932d9043291f870324b74f820e11dc81a and 0xd56e4eab23cb81f43168f9f45211eb027b9ac7cc, with the compromised DVN absent. With two required attestations and no optional path in either pin, the compromised verifier alone could not satisfy either lane. (3) The Tron lane tron:TXdN5fvFjCdqjWJRvWmBzSRLBN7JLYmmrs is excluded from coveredRoutes: Tron state reads reject a historical state pin, so no point-in-time verification-config read inside the exposure exists for it; OQ-1 requires such a read before a negative window may extend across the exposure. (4) Covered-rail note per OQ-2: ethereum:0xbe370ad45d44eb45174c4ec60b88839fef32c077 is APACX native CDP issuance, an issuer-operated rail for which this issuer-surface review is the rail witness; polygon:0xe75220cb014dfb2d354bb59be26d7458bb8d0706 is an APACX-deployed LayerZero OFT whose rail witness is the LayerZero provider review, not this record."
+      }
+    },
+    {
+      "_order": 1851,
+      "id": "surface:d7370f28939d9c9e92e9e58e",
+      "value": {
+        "kind": "social",
+        "url": "https://x.com/apacx_io",
+        "finding": "APACX's X account returned HTTP 200 but post content could not be retrieved non-interactively. Recorded as an unreadable surface, not a clean search; no in-window issuer incident announcement was readable there. Coverage correction after RV-IR-ISS item 06: the polygon OFT lane is dropped because its exemption rested on a partial in-interval read with no interval UlnConfigSet/ReceiveLibrarySet sweep (C-2), and the tron lane stays excluded for an unknown verification state. Only the ethereum lane, an issuer-operated APACX native CDP issuance route (owner ruling OQ-2: the issuer-surface review is the rail witness, marked for route-level rail issuer-operated), remains covered."
+      }
+    }
+  ]
+}

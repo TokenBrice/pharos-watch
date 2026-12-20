@@ -1,0 +1,39 @@
+{
+  "overlays": [
+    {
+      "_order": 120,
+      "assetId": "idrt-rupiah-token",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Rupiah Token issuer issuance/redemption disclosure",
+          "url": "https://rupiahtoken.com/"
+        },
+        {
+          "label": "Rupiah Token dedicated Indonesian bank-account FAQ",
+          "url": "https://rupiahtoken.com/faq/dimana-cadangan-uang-backing-rupiah-token-disimpan-apa-buktinya"
+        },
+        {
+          "label": "August 31 2026 independent accountant bank-deposit and whole-circulation AUP, dated September 29",
+          "url": "https://s3.ap-southeast-1.amazonaws.com/content.rupiahtoken.com/AUP_PT_Rupiah_Token_Indonesia_FPE_Aug_31_2026_70d8e0d4cf.pdf?updated_at=2026-09-29T09:04:00.517Z"
+        }
+      ],
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The August 31, 2026 AUP and issuer bank-account FAQ identify dedicated Indonesian bank accounts and time deposits but disclose neither bank identities/allocations nor anti-rehypothecation and failure, replacement or successor-custody arrangements. These researched unknowns are not verified deficiencies.",
+          "sourceUrl": "https://s3.ap-southeast-1.amazonaws.com/content.rupiahtoken.com/AUP_PT_Rupiah_Token_Indonesia_FPE_Aug_31_2026_70d8e0d4cf.pdf?updated_at=2026-09-29T09:04:00.517Z"
+        }
+      },
+      "notes": "Re-reviewed October 1 using the complete August 31 AUP, dated September 29, current issuer conversion disclosure and dedicated-bank-account FAQ. The AUP matches bank accounts/time deposits to all reported circulation at 1:1 and expressly provides no audit/review opinion or other assurance. Existing limited claimAndSegregation and assuranceAndReconciliation grades are retained, not upgraded. Bank provider allocation, enforceable insolvency segregation and successor-custody arrangements remain undisclosed; custodyContinuity stays unavailable rather than weak. The 2019 whitepaper is historical and does not establish current legal redemption or custody protection."
+    }
+  ]
+}

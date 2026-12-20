@@ -1,0 +1,466 @@
+{
+  "entries": [
+    {
+      "_order": 1463,
+      "id": "v3-oracle-alusd-alchemix-2026-10-29",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:46:00Z",
+      "reviewer": "RS-003 research sprint 2026-10-29",
+      "sourcesRefs": [
+        "source:fddbdb580f6a6d00f8869c4a",
+        "source:b8276c978966662f3594d580",
+        "source:20a9ced60f061a4f6d028829"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0c1780fa5a8fa1f046baa5cc",
+        "surface:5b5405b2036c964263d32ee8",
+        "surface:440cda7c2ed5f722443e6e3c",
+        "surface:c94199d37a771fd43affb43b",
+        "surface:320042bf2b7c8f39cc38f463"
+      ],
+      "rationale": "The complete current oracle profile for V3 alUSD is not published. The issuer documents that collateral is valued at the MYT share price with a fixed 95% liquidation threshold and that individual strategies are priced either by a fundamental oracle measuring backing against outstanding shares or by an externally priced oracle, but it publishes no per-deployment feed or aggregator identity, heartbeat/deviation bounds, fallback sequence, or manipulability review for the strategy stack, and it states that MYT strategy weights are a mutable point-in-time configuration read from the live app. The tier and branch applicability required for this datum therefore cannot be established from issuer disclosure; asserting a known topology from the published categories would be inference. This classification binds only to the whole-asset oracle profile, not to any single strategy adapter."
+    },
+    {
+      "_order": 1464,
+      "id": "v3-reserve-composition-alusd-alchemix-2026-11-19",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-19T22:58:00Z",
+      "reviewer": "Issue #2132 same-scope re-review 2026-11-19",
+      "sourcesRefs": [
+        "source:ba09be8b8f996f1ac599291e",
+        "source:36c022e1859c39fd53a2f3f6",
+        "source:3f932219483188e50166dbc1",
+        "source:8375b8952fc17e69ab056253",
+        "source:29b6ec3365d8934f23233c25"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5b5405b2036c964263d32ee8",
+        "surface:440cda7c2ed5f722443e6e3c",
+        "surface:c94199d37a771fd43affb43b",
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:30da05dc49b8f479c2178962",
+        "surface:e25649463c6906968ebf82e2",
+        "surface:f4b4b062a8cb6f218d8f174b",
+        "surface:57837cdb54e52910eb11e2a1",
+        "surface:8e39dee7e30c5542ffeda7fc",
+        "surface:9f1181505a10b7cffc8d7b30"
+      ],
+      "rationale": "A whole-token alUSD composition is still not published. The reserve sidecar now holds an issuer-submitted pinned composition of the three V3 alUSD MYT vaults (PR #2129, 2026-11-18 blocks, selected-slices scope), reproduced from adapter reads rather than issuer disclosure and mutable by the DAO allocator. Today's re-read confirms the rest is undisclosed: MYT docs publish per-chain strategy rosters and risk caps but defer current weights to the live app; Transmuter docs describe vesting payouts and pro-rata bad-debt haircuts without balances; the migration page records the completed April 2026 cutover with no legacy V2 residual statement; the Q2 2026 quarterly financial report publishes aggregate Elixir (AMO) pool values, Transmuter deposit/claim flows and treasury aggregates, no alUSD asset-liability table; and the bridge documentation names architecture, not custody balances. No issuer surface nets MYT vault assets, AMO, Transmuter, bridge custody or legacy supply outside V3 issuance against outstanding alUSD. This is issuer non-disclosure, not a producer failure."
+    },
+    {
+      "_order": 1881,
+      "id": "rs027-alusd-bridge-meta-fantom-20261030",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:alusd-alchemix:053c7d2e059baa617f47",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:alusd-alchemix:053c7d2e059baa617f47"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:35Z",
+      "reviewer": "RS2-027 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:97ccc238faf710ebd962e072",
+        "source:9703320da59f4338c36e6a81",
+        "source:9fb3174f45faa5c6adb9ad08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3ec593edb8d60ceabdac2d8",
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:06319dbb899004a8cff51508",
+        "surface:82871ec868b2f39928f67931",
+        "surface:4aa657eae9f351de8ee528c7"
+      ],
+      "rationale": "The Fantom alUSD deployment (route fantom:0xb67fa6defce4042070eb1ae1511dcd6dcc6a532e) compiles as a bridge control with no controller and no authored rail: the reviewed route row records only Alchemix native issuance via the legacy AlchemistV2 plus an unresolved legacy bridge/admin rail. The issuer's L2 page covers only Optimism and Arbitrum and names Everclear as the sole whitelisted bridge with Alchemix-owned bridge contracts; no Alchemix surface publishes the Fantom bridge contract, its owner or admin, the xERC20 peer/limit configuration, or any incident disposition for that deployment. The control's authority and economic semantics therefore cannot be established from issuer disclosure, and no negative incident review covers the route."
+    },
+    {
+      "_order": 1882,
+      "id": "rs027-alusd-bridge-meta-optimism-20261030",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:alusd-alchemix:4dc867bc293415d880a1",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:alusd-alchemix:4dc867bc293415d880a1"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:35Z",
+      "reviewer": "RS2-027 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:97ccc238faf710ebd962e072",
+        "source:75eed6f155e015ca13cdf03a",
+        "source:9fb3174f45faa5c6adb9ad08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3ec593edb8d60ceabdac2d8",
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:06319dbb899004a8cff51508",
+        "surface:4aa657eae9f351de8ee528c7"
+      ],
+      "rationale": "The Optimism alUSD route optimism:0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a compiles with a reviewed controller contract and a LayerZero V2 failure domain, but the issuer publishes only the v3 alUSD roster (synth, Alchemist, Transmuter, both safes) and names Everclear as the only whitelisted bridge. No Alchemix surface names the active xERC20 bridge controller or its admin, the allowed peer set, the per-peer mint limits, or a route-level incident disposition; the role matrix stops at the v3 Alchemist, Transmuter and MYT contracts. The route's authority and economic semantics cannot be closed from issuer disclosure."
+    },
+    {
+      "_order": 1883,
+      "id": "rs027-alusd-bridge-meta-arbitrum-20261030",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:alusd-alchemix:d1c39169f73959af716e",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:alusd-alchemix:d1c39169f73959af716e"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:35Z",
+      "reviewer": "RS2-027 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:97ccc238faf710ebd962e072",
+        "source:2919b0c566ed20d3886be6d3",
+        "source:9fb3174f45faa5c6adb9ad08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3ec593edb8d60ceabdac2d8",
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:82871ec868b2f39928f67931",
+        "surface:4aa657eae9f351de8ee528c7"
+      ],
+      "rationale": "The Arbitrum alUSD route arbitrum:0xcb8fa9a76b8e203d8c3797bf438d8fb81ea3326a compiles with a reviewed controller contract and a LayerZero V2 failure domain, but the issuer publishes only the v3 alUSD roster (synth, Alchemist, Transmuter, both safes) and names Everclear as the only whitelisted bridge. No Alchemix surface names the active xERC20 bridge controller or its admin, the allowed peer set, the per-peer mint limits, or a route-level incident disposition; the role matrix stops at the v3 Alchemist, Transmuter and MYT contracts. The route's authority and economic semantics cannot be closed from issuer disclosure."
+    },
+    {
+      "_order": 1884,
+      "id": "rs027-alusd-economic-bridge-20261030",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:bridge"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:35Z",
+      "reviewer": "RS2-027 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:97ccc238faf710ebd962e072",
+        "source:9703320da59f4338c36e6a81",
+        "source:9fb3174f45faa5c6adb9ad08"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a3ec593edb8d60ceabdac2d8",
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:06319dbb899004a8cff51508",
+        "surface:82871ec868b2f39928f67931",
+        "surface:4aa657eae9f351de8ee528c7"
+      ],
+      "rationale": "The bridge economic-control review is not a current known fact. The issuer's L2 page describes the xERC20/lockbox architecture, names Everclear as the only whitelisted bridge and states the bridge contracts are Alchemix-owned, and the contract rosters publish the xERC20 token addresses, but no Alchemix surface publishes the per-chain route table (controller addresses, peer sets, xERC20 limits), any rail for the Fantom deployment beyond the L2 page's Optimism/Arbitrum scope, or route-level incident dispositions. The seven reviewed routes therefore include one with no identified rail and none carries a published incident disposition."
+    },
+    {
+      "_order": 1885,
+      "id": "rs027-alusd-economic-mint-20261030",
+      "assetId": "alusd-alchemix",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:35Z",
+      "reviewer": "RS2-027 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:9fb3174f45faa5c6adb9ad08",
+        "source:f2ff3ba6fcde7f55ecda574b",
+        "source:9703320da59f4338c36e6a81"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:320042bf2b7c8f39cc38f463",
+        "surface:4aa657eae9f351de8ee528c7",
+        "surface:a3ec593edb8d60ceabdac2d8",
+        "surface:06319dbb899004a8cff51508",
+        "surface:82871ec868b2f39928f67931"
+      ],
+      "rationale": "The mint economic-control review is authored but not a current known fact. The issuer publishes v3 role holders only (v3 admin Safe 3-of-7, DAO treasury multisig, seven Guardian wallets) and the v3 alUSD contract roster plus xERC20 token addresses; it publishes no legacy V2 AlToken ADMIN_ROLE or minter/ceiling roster, no census of live legacy mint authorizations, and no Fantom AlchemistV2 ProxyAdmin owner or upgrade authority. The residual datum is an issuer authorization census that no Alchemix surface discloses, so the mint review's completeness cannot be established from issuer disclosure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1732,
+      "id": "source:fddbdb580f6a6d00f8869c4a",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/concepts/liquidations",
+        "observedAt": "2026-10-29T18:45:05Z",
+        "datumAsOf": null,
+        "location": "Liquidations - triggers and thresholds",
+        "excerpt": "Only a fall in the value the MYT reports, such as an exploit, a strategy reporting negative returns, or an oracle-priced strategy (a liquid staking token, for example) trading below its underlying, can push your LTV toward the fixed 95% liquidation threshold.",
+        "assertion": "The issuer names externally priced strategies as a loss channel and fixes a 95% liquidation threshold, but publishes no feed, aggregator, heartbeat, deviation bound or fallback sequence."
+      }
+    },
+    {
+      "_order": 1733,
+      "id": "source:b8276c978966662f3594d580",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/concepts/myt-and-yield",
+        "observedAt": "2026-10-29T18:45:05Z",
+        "datumAsOf": null,
+        "location": "Mix-Yield Token - strategy risk classification inputs",
+        "excerpt": "Classification is driven by four inputs: how you enter and exit (contract or DEX), how the strategy is priced (fundamental or external oracle), withdrawal duration risk, and other factors such as the age of the strategy or confidence in the team.",
+        "assertion": "Pricing is disclosed only as a category (fundamental NAV priced against outstanding shares, or an externally priced oracle) at the strategy level; no per-strategy oracle identity is published."
+      }
+    },
+    {
+      "_order": 1734,
+      "id": "source:20a9ced60f061a4f6d028829",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/concepts/myt-and-yield",
+        "observedAt": "2026-10-29T18:45:05Z",
+        "datumAsOf": null,
+        "location": "Mix-Yield Token - composition mutability",
+        "excerpt": "The exact strategies, weights, and allocations inside each MYT are a point-in-time configuration. Always check the live composition, risk tiers, and allocations",
+        "assertion": "The oracle branch inventory cannot be a stable published fact because the DAO can revote strategy weights and the issuer defers exact composition to live app state."
+      }
+    },
+    {
+      "_order": 2561,
+      "id": "source:97ccc238faf710ebd962e072",
+      "value": {
+        "url": "https://v2-docs.alchemix.fi/alchemix-ecosystem/alchemix-on-l2",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Appendix - Everclear Bridge",
+        "excerpt": "Alchemix uses the xERC20 + Lockbox standard pioneered by Everclear (prev Connext). Currently, Everclear is also the only whitelisted bridge. Bridging alAssets and ALCX is secured through Everclear's cross-chain message system through the Arbitrum and Optimism canonical bridges. Everclear has the right to pause its system. ... Because of this system, Alchemix is not exclusively dependent on Everclear for bridging services. The bridge contracts on each chain are owned by Alchemix, with the intent to turn ownership over to veALCX.",
+        "assertion": "The issuer names Everclear as the only whitelisted bridge and states each chain's bridge contracts are Alchemix-owned, but publishes no bridge controller address, xERC20 peer set or mint limit configuration, per-route incident disposition, or any rail for the Fantom deployment."
+      }
+    },
+    {
+      "_order": 2562,
+      "id": "source:9703320da59f4338c36e6a81",
+      "value": {
+        "url": "https://v2-docs.alchemix.fi/alchemix-ecosystem/alchemix-on-l2",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Introduction - deployment scope",
+        "excerpt": "Alchemix primarily operates on the Ethereum Mainnet but also maintains additional deployments on Optimism and Arbitrum.",
+        "assertion": "The L2 page acknowledges only Ethereum, Optimism and Arbitrum deployments; the Fantom alUSD deployment and its bridge or admin rail are not described anywhere on the page."
+      }
+    },
+    {
+      "_order": 2563,
+      "id": "source:9fb3174f45faa5c6adb9ad08",
+      "value": {
+        "url": "https://docs.alchemix.fi/governance/guides/contract-roles",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Who holds the roles",
+        "excerpt": "On Ethereum, Optimism, and Arbitrum, two multisigs hold roles. The v3 admin Safe (3-of-7) administers the Alchemist, the Transmuter, the Mix-Yield Token vault, and the MYT management contracts. The DAO treasury multisig on each of those chains holds the Guardian and Sentinel circuit-breaker roles and receives protocol fees.",
+        "assertion": "Role holders are published for the v3 Alchemist, Transmuter and MYT stack only; no legacy V2 AlToken ADMIN_ROLE, minter or bridge-controller role is named, and Fantom is absent from the table."
+      }
+    },
+    {
+      "_order": 2564,
+      "id": "source:75eed6f155e015ca13cdf03a",
+      "value": {
+        "url": "https://docs.alchemix.fi/dev/contracts/optimism",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Mix USDC (alUSD) and Shared contracts",
+        "excerpt": "MYT Vault 0xAf510a560744880410f0f65e3341A020FBC2cA41; Alchemist 0x930750a3510E703535e943E826ABa3c364fFC1De; Transmuter 0x693b7594Ae0633d9c5574D0da46a040f92F5b281; alUSD (synth) 0xCB8FA9a76b8e203D8C3797bF438d8FB81Ea3326A; v3 admin Safe 0x3Dda174aa9E897e18b8E10e6Ce39c2a52398181d; DAO multisig 0xC224bf25Dcc99236F00843c7D8C4194abE8AA94a",
+        "assertion": "The Optimism roster lists the v3 alUSD components and the two safes; it names no xERC20 lockbox, bridge controller, mint ceiling holder or legacy admin for the bridged alUSD supply."
+      }
+    },
+    {
+      "_order": 2565,
+      "id": "source:2919b0c566ed20d3886be6d3",
+      "value": {
+        "url": "https://docs.alchemix.fi/dev/contracts/arbitrum",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Mix USDC (alUSD) and Shared contracts",
+        "excerpt": "MYT Vault 0xEba62B842081CeF5a8184318Dc5C4E4aACa9f651; Alchemist 0x930750a3510E703535e943E826ABa3c364fFC1De; alUSD (synth) 0xCB8FA9a76b8e203D8C3797bF438d8FB81Ea3326A; v3 admin Safe 0xeE1Aa1C3D0622fCeD823c7720cf9E8079558484b; DAO multisig 0x7e108711771DfdB10743F016D46d75A9379cA043",
+        "assertion": "The Arbitrum roster lists the v3 alUSD components and the two safes; it names no xERC20 lockbox, bridge controller, mint ceiling holder or legacy admin for the bridged alUSD supply."
+      }
+    },
+    {
+      "_order": 2566,
+      "id": "source:f2ff3ba6fcde7f55ecda574b",
+      "value": {
+        "url": "https://docs.alchemix.fi/dev/contracts/ethereum",
+        "observedAt": "2026-10-30T11:00:35Z",
+        "datumAsOf": null,
+        "location": "Cross-chain (xERC20)",
+        "excerpt": "Canonical xERC20 representations used to bridge the alAssets across chains. alUSD (xERC20) 0xe9D672f89493c7286A9BAfC6b763364EC0BFe4Fe; alETH (xERC20) 0xab2e847b6bA3F772d385038e5b4fF131c161AB4B",
+        "assertion": "The Ethereum roster publishes the xERC20 token addresses but no xERC20 controller, allowed peer set, mint limit, AlToken minter/ceiling roster or legacy V2 authorization census."
+      }
+    },
+    {
+      "_order": 3010,
+      "id": "source:ba09be8b8f996f1ac599291e",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/concepts/myt-and-yield",
+        "observedAt": "2026-11-19T22:50:00Z",
+        "datumAsOf": null,
+        "location": "Mix-Yield Token - per-chain strategy rosters and risk caps",
+        "excerpt": "These strategies can change with DAO-issued votes. You can view the current strategy breakdowns directly in the UI",
+        "assertion": "The issuer publishes per-chain MYT strategy rosters and global risk caps and defers current strategy weights to live app state; the page carries no per-strategy balance table and no whole-token composition document."
+      }
+    },
+    {
+      "_order": 3011,
+      "id": "source:36c022e1859c39fd53a2f3f6",
+      "value": {
+        "url": "https://docs.alchemix.fi/Alchemix_Q2_2026_Financial_Report.pdf",
+        "observedAt": "2026-11-19T22:55:00Z",
+        "datumAsOf": "2026-07-01",
+        "location": "Q2 2026 Financial Report - Elixir Contents; Transmuter Deposits and Claims",
+        "excerpt": "This quarter the Elixirs contracted by $0.85M (-7.00%) primarily due to the decrease in the price of Ethereum.",
+        "assertion": "The newest quarterly report publishes aggregate Elixir (AMO) pool values, Transmuter deposit and claim flows, and treasury and deposit aggregates; it carries no alUSD-scoped asset-liability table, no MYT strategy balances, no legacy V2 residual statement and no bridge-custody reconciliation."
+      }
+    },
+    {
+      "_order": 3012,
+      "id": "source:3f932219483188e50166dbc1",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/v3-migration",
+        "observedAt": "2026-11-19T22:50:00Z",
+        "datumAsOf": null,
+        "location": "V3 Migration - completed migration record",
+        "excerpt": "The V2 to V3 migration completed in April 2026.",
+        "assertion": "The migration page records the completed April 2026 V2-to-V3 cutover and moved-position totals as history; it publishes no post-migration legacy V2 residual statement and no whole-token liability reconciliation."
+      }
+    },
+    {
+      "_order": 3013,
+      "id": "source:8375b8952fc17e69ab056253",
+      "value": {
+        "url": "https://docs.alchemix.fi/user/safety/risk-considerations",
+        "observedAt": "2026-11-19T22:50:00Z",
+        "datumAsOf": null,
+        "location": "Risk Considerations - The Alchemix Bridge",
+        "excerpt": "A lockbox is used on Mainnet Ethereum. The circulating supply on Ethereum is capped at what was minted there.",
+        "assertion": "The issuer documents LayerZero OFT bridge architecture, DVN coverage, the Mainnet lockbox and xERC20 rate limits and states alUSD is minted or burned by the Alchemist or Transmuter on each chain, but publishes no bridge-custody balance or cross-chain supply reconciliation."
+      }
+    },
+    {
+      "_order": 3014,
+      "id": "source:29b6ec3365d8934f23233c25",
+      "value": {
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-11-19T22:55:00Z",
+        "datumAsOf": "2026-11-19",
+        "location": "eth_call totalAssets()/asset() on the three V3 alUSD MYT vaults at blocks Ethereum 26452265, Optimism 159765128, Arbitrum 525751200",
+        "excerpt": "totalAssets() 8033132944177 (Ethereum), 643037209808 (Optimism), 36038760830 (Arbitrum); asset() returns USDC on all three chains",
+        "assertion": "Fresh pinned reads confirm the three MYT vaults are live and USDC-denominated (8,712,208.91 USDC combined), but on-chain reads reconcile nothing: no issuer surface nets these assets against outstanding alUSD, AMO or Transmuter balances, bridge custody or legacy supply outside V3 issuance."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 211,
+      "id": "surface:440cda7c2ed5f722443e6e3c",
+      "value": "https://docs.alchemix.fi/user/concepts/transmuter"
+    },
+    {
+      "_order": 2924,
+      "id": "surface:0c1780fa5a8fa1f046baa5cc",
+      "value": "https://docs.alchemix.fi/user/concepts/liquidations"
+    },
+    {
+      "_order": 2925,
+      "id": "surface:5b5405b2036c964263d32ee8",
+      "value": "https://docs.alchemix.fi/user/concepts/myt-and-yield"
+    },
+    {
+      "_order": 2926,
+      "id": "surface:c94199d37a771fd43affb43b",
+      "value": "https://docs.alchemix.fi/user/v3-migration"
+    },
+    {
+      "_order": 2927,
+      "id": "surface:320042bf2b7c8f39cc38f463",
+      "value": "https://docs.alchemix.fi/governance/guides/contract-roles"
+    },
+    {
+      "_order": 3413,
+      "id": "surface:a3ec593edb8d60ceabdac2d8",
+      "value": "https://v2-docs.alchemix.fi/alchemix-ecosystem/alchemix-on-l2"
+    },
+    {
+      "_order": 3414,
+      "id": "surface:06319dbb899004a8cff51508",
+      "value": "https://docs.alchemix.fi/dev/contracts/optimism"
+    },
+    {
+      "_order": 3415,
+      "id": "surface:82871ec868b2f39928f67931",
+      "value": "https://docs.alchemix.fi/dev/contracts/arbitrum"
+    },
+    {
+      "_order": 3416,
+      "id": "surface:4aa657eae9f351de8ee528c7",
+      "value": "https://docs.alchemix.fi/dev/contracts/ethereum"
+    },
+    {
+      "_order": 3667,
+      "id": "surface:30da05dc49b8f479c2178962",
+      "value": "https://docs.alchemix.fi/Alchemix_Q2_2026_Financial_Report.pdf"
+    },
+    {
+      "_order": 3668,
+      "id": "surface:e25649463c6906968ebf82e2",
+      "value": "https://alchemixfi.medium.com/alchemix-q1-2026-report-summary-061011a15bda"
+    },
+    {
+      "_order": 3669,
+      "id": "surface:f4b4b062a8cb6f218d8f174b",
+      "value": "https://docs.alchemix.fi/user/safety/risk-considerations"
+    },
+    {
+      "_order": 3670,
+      "id": "surface:57837cdb54e52910eb11e2a1",
+      "value": "https://blockworks.com/token-transparency/filing/alchemix"
+    },
+    {
+      "_order": 3671,
+      "id": "surface:8e39dee7e30c5542ffeda7fc",
+      "value": "https://forum.alchemix.fi/"
+    },
+    {
+      "_order": 3672,
+      "id": "surface:9f1181505a10b7cffc8d7b30",
+      "value": "https://alchemix.fi/"
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "entries": [
+    {
+      "_order": 135,
+      "id": "uw-sofid-sofi-3f557166054a9fae",
+      "assetId": "sofid-sofi",
+      "scope": {
+        "componentKey": "mechanism-review:custodyContinuity",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "mechanism-review:custodyContinuity",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R31)",
+      "sourcesRefs": [
+        "source:b185d000b4ad70ae0a4b7e17",
+        "source:376ef35ab3388fd6a4b4d8e9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:38c7c499a53bea3bae31d42e",
+        "surface:155fc2f98f8c4b2b4dd88af6",
+        "surface:c3efb9d69db3b88a8a0dae83",
+        "surface:34934f44f35f8a14b3e81f73",
+        "surface:aeea89519756efbccdb364e3",
+        "surface:ee4edb5eb177d2465f394f5d"
+      ],
+      "rationale": "The independent July examination establishes unencumbered cash at the Federal Reserve and a BitGo-created fiduciary bank account, with allocation and segregation from BitGo. The commercial depository remains unnamed and no SOFID-specific substitute-provider, continuity or failure-recovery arrangement is disclosed in the report, holder terms, risk disclosures or BitGo service materials. Existing adverse holder-claim evidence is preserved; no favorable whole-component quality is inferred."
+    },
+    {
+      "_order": 810,
+      "id": "uw-sofid-sofi-fc25d48c36f5ef08",
+      "assetId": "sofid-sofi",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:sofid-sofi:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T23:49:07Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R19)",
+      "sourcesRefs": [
+        "source:c706a3587cbe52c1021f5a26",
+        "source:84c8e90366c6a36e92042aa6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:38c7c499a53bea3bae31d42e",
+        "surface:2efe132c53f25f54fd78a50f",
+        "surface:c3efb9d69db3b88a8a0dae83",
+        "surface:d73c0d76f4791864cb7aa13a",
+        "surface:7cdbec31e852de8e5138e2b3",
+        "surface:4daa8a8570788a398fe4a0b3",
+        "surface:ee4edb5eb177d2465f394f5d",
+        "surface:dfadec2c2927948d60ca3b9c",
+        "surface:b4d25142ce5f7cf9646cf3d6",
+        "surface:0e826e0216df8117a718a98e"
+      ],
+      "rationale": "The exact institutional BitGo/SoFi SOFID redemption cost is not publicly quantified. May 27 SoFi terms permit issuance/redemption fees disclosed separately; June retail trading tiers do not price this institutional rail. SoFiUSD-specific BitGo Additional Terms send Fees to a login-only platform; Burn Tokens docs expose enterprise fee fields, not public SOFID values. General mint terms make the displayed transaction fee controlling. Reserve attestations do not supply a tariff; zero and USD1 testnet examples are unsupported."
+    },
+    {
+      "_order": 1291,
+      "id": "campaign-lane51-sofid-sofi-settlement",
+      "assetId": "sofid-sofi",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:sofid-sofi:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:36:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane51Tokenised)",
+      "sourcesRefs": [
+        "source:6aeceb9e7718971569929fe3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c3efb9d69db3b88a8a0dae83"
+      ],
+      "rationale": "Reviewed the current public SOFID terms and the BitGo institutional infrastructure disclosure. The public terms provide no numeric unconditional maximum from accepted redemption request to completed USD payout. Separate customer agreements and operational conditions remain unquantified; 24/7 blockchain availability or par redemption does not establish settlement completion."
+    },
+    {
+      "_order": 2052,
+      "id": "xnd-20261106-sofid-sofi-capacity",
+      "assetId": "sofid-sofi",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:sofid-sofi:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:9400f7ae22981b5ba68c2caa",
+        "source:7223a3eae0eb16034f964fa2",
+        "source:1f37c45d962a0cfa84f2edff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:80db88ca3b574e392d733eed",
+        "surface:93c84a167713d644a1d866a0",
+        "surface:4daa8a8570788a398fe4a0b3",
+        "surface:aeea89519756efbccdb364e3",
+        "surface:2efe132c53f25f54fd78a50f"
+      ],
+      "rationale": "The current BitGo guide includes SoFi USD (SOFID) among available redeemable assets, and the Mint FAQ states \"Maximum is $100M per transaction\". This qualified-client platform transaction ceiling, approval workflow and approximate timing do not establish a SoFiUSD-specific issuer-wide funded executable payout facility."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 173,
+      "id": "source:b185d000b4ad70ae0a4b7e17",
+      "value": {
+        "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-Stablecoin-Attestation-Report-7.31.2026.pdf",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Schedule II, page 5",
+        "excerpt": "In a fiduciary account at a depository institution established by BitGo Trust Company, Inc.",
+        "assertion": "Names BitGo and the Federal Reserve, allocation and non-reuse safeguards, but not the commercial depository or substitute/failure-continuity arrangements."
+      }
+    },
+    {
+      "_order": 174,
+      "id": "source:376ef35ab3388fd6a4b4d8e9",
+      "value": {
+        "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SOFID-Risk-Disclosure-1.pdf",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Section 5.2 Third-Party Risk",
+        "excerpt": "Failures, insolvency, misconduct, or service interruptions of third parties may adversely affect SOFID.",
+        "assertion": "Warns of continuity failure without a token-specific substitute-custodian or recovery commitment."
+      }
+    },
+    {
+      "_order": 888,
+      "id": "source:c706a3587cbe52c1021f5a26",
+      "value": {
+        "url": "https://www.bitgo.com/legal/bitgo-additional-terms/",
+        "observedAt": "2026-10-04T23:49:06Z",
+        "datumAsOf": "2026-03-25",
+        "location": "Fiat Referenced Coins / SoFiUSD / Fees",
+        "excerpt": "Fees: [http://app.bitgo.com/my/mint/fees](http://app.bitgo.com/my/mint/fees)",
+        "assertion": "Exact SoFiUSD fee schedule is linked only to institutional platform, which redirects to login; no public numerical redemption fee is shown."
+      }
+    },
+    {
+      "_order": 889,
+      "id": "source:84c8e90366c6a36e92042aa6",
+      "value": {
+        "url": "https://developers.bitgo.com/docs/mint-redeem-tokens",
+        "observedAt": "2026-10-04T23:49:07Z",
+        "datumAsOf": null,
+        "location": "2. List Supported Tokens; 3. List Asset Pairs",
+        "excerpt": "View the tokens available to your enterprise, including burn minimums, fees, and your role for each token.",
+        "assertion": "Burn fees and pair basis points are enterprise-authenticated data; USD1 testnet example numbers are not SoFiUSD terms."
+      }
+    },
+    {
+      "_order": 1437,
+      "id": "source:6aeceb9e7718971569929fe3",
+      "value": {
+        "url": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SOFID-Terms-of-Use-1.pdf",
+        "observedAt": "2026-10-09T10:36:27Z",
+        "datumAsOf": "2026-05-27",
+        "location": "Sections I.D and I.F, PDF pages 3–4",
+        "excerpt": "The Issuer may suspend, delay, or limit issuance or redemption for SoFi Customers in certain circumstances and subject to applicable law.",
+        "assertion": "Approved-customer redemption is subject to separate agreements and operational requirements; the published token-holder terms contain no unconditional completed-payout deadline."
+      }
+    },
+    {
+      "_order": 2905,
+      "id": "source:9400f7ae22981b5ba68c2caa",
+      "value": {
+        "url": "https://support.bitgo.com/support/solutions/articles/158000440951-intro-to-bitgo-mint",
+        "observedAt": "2026-11-06T19:27:19Z",
+        "datumAsOf": null,
+        "location": "Mint FAQ / transaction limits",
+        "excerpt": "Minimum mint and redeem is $100 per transaction. Maximum is $100M per transaction.",
+        "assertion": "BitGo publishes per-transaction platform bounds, account/asset qualification and approximate redemption timing; no SoFiUSD funded aggregate facility size is stated."
+      }
+    },
+    {
+      "_order": 2906,
+      "id": "source:7223a3eae0eb16034f964fa2",
+      "value": {
+        "url": "https://support.bitgo.com/support/solutions/articles/158000472160-mint-and-redeem-user-guide",
+        "observedAt": "2026-11-06T19:28:34Z",
+        "datumAsOf": null,
+        "location": "User guide / assets available today",
+        "excerpt": "Some assets available today include USD1, SoFi USD (SOFID), and USDC.",
+        "assertion": "The current BitGo guide names SoFi USD as available to qualified Bank & Trust clients and describes redeem orders routed for Trust-team approval."
+      }
+    },
+    {
+      "_order": 2907,
+      "id": "source:1f37c45d962a0cfa84f2edff",
+      "value": {
+        "url": "https://www.bitgo.com/legal/bitgo-coin-minting-services-terms/",
+        "observedAt": "2026-11-06T19:31:17Z",
+        "datumAsOf": "2026-03-25",
+        "location": "Minting and redemption terms / transaction limits",
+        "excerpt": "BitGo reserves the right to impose transaction limits, in its sole discretion",
+        "assertion": "The terms updated 25 March 2026 govern client redemption requests and retain compliance/finality conditions and discretionary transaction limits."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 391,
+      "id": "surface:38c7c499a53bea3bae31d42e",
+      "value": "https://www.sofi.com/crypto/sofiusd/"
+    },
+    {
+      "_order": 392,
+      "id": "surface:155fc2f98f8c4b2b4dd88af6",
+      "value": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-Stablecoin-Attestation-Report-7.31.2026.pdf"
+    },
+    {
+      "_order": 393,
+      "id": "surface:c3efb9d69db3b88a8a0dae83",
+      "value": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SOFID-Terms-of-Use-1.pdf"
+    },
+    {
+      "_order": 394,
+      "id": "surface:34934f44f35f8a14b3e81f73",
+      "value": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SOFID-Risk-Disclosure-1.pdf"
+    },
+    {
+      "_order": 395,
+      "id": "surface:aeea89519756efbccdb364e3",
+      "value": "https://www.bitgo.com/resources/blog/bitgo-selected-by-sofi-to-provide-stablecoin-infrastructure/"
+    },
+    {
+      "_order": 396,
+      "id": "surface:ee4edb5eb177d2465f394f5d",
+      "value": "https://www.bitgo.com/legal/bitgo-additional-terms/"
+    },
+    {
+      "_order": 1257,
+      "id": "surface:dfadec2c2927948d60ca3b9c",
+      "value": "https://app.bitgo.com/my/mint/fees"
+    },
+    {
+      "_order": 2247,
+      "id": "surface:2efe132c53f25f54fd78a50f",
+      "value": "https://www.sofi.com/crypto/legal/sofid-terms/"
+    },
+    {
+      "_order": 2248,
+      "id": "surface:d73c0d76f4791864cb7aa13a",
+      "value": "https://www.sofi.com/crypto/legal/crypto-fee-sheet"
+    },
+    {
+      "_order": 2249,
+      "id": "surface:7cdbec31e852de8e5138e2b3",
+      "value": "https://www.bitgo.com/products/mint/"
+    },
+    {
+      "_order": 2250,
+      "id": "surface:b4d25142ce5f7cf9646cf3d6",
+      "value": "https://developers.bitgo.com/docs/mint-redeem-tokens"
+    },
+    {
+      "_order": 2251,
+      "id": "surface:0e826e0216df8117a718a98e",
+      "value": "https://d32ijn7u0aqfv4.cloudfront.net/wp/wp-content/uploads/raw/SoFiUSD-Stablecoin-Attestation-Report-8.31.2026.pdf"
+    },
+    {
+      "_order": 3599,
+      "id": "surface:80db88ca3b574e392d733eed",
+      "value": "https://support.bitgo.com/support/solutions/articles/158000440951-intro-to-bitgo-mint"
+    },
+    {
+      "_order": 3600,
+      "id": "surface:93c84a167713d644a1d866a0",
+      "value": "https://support.bitgo.com/support/solutions/articles/158000472160-mint-and-redeem-user-guide"
+    }
+  ]
+}

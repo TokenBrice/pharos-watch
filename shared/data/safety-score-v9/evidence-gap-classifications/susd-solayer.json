@@ -1,0 +1,211 @@
+{
+  "entries": [
+    {
+      "_order": 309,
+      "id": "uw-susd-solayer-d218a65b490a4880",
+      "assetId": "susd-solayer",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6837588c618552d18f5a5234",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R27)",
+      "sourcesRefs": [
+        "source:af4237d8eb623f220fc6f776",
+        "source:08d1c2c6beb24283e3d2a55d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4c875f4388de59304f6bd2f5",
+        "surface:db677e33b9839d3580c3c457",
+        "surface:5763536e2beb34cd8726511f",
+        "surface:edc371ba228d81ffc4a6a07b",
+        "surface:3621b5ecd6a4dd7ac6a87867",
+        "surface:05aa2d2a455078d9c92ac211",
+        "surface:45ec59ce7a7725129cff1bff",
+        "surface:5fae7133a9a69a2ddbd96c0c",
+        "surface:41331eef6edf079b9d90445d",
+        "surface:eedf6064d99247e94139da63"
+      ],
+      "rationale": "No maximum entire-cUSDO-position cash-realization horizon is disclosed across Solayer QLP/withdrawal terms and OpenEden redemption/user agreement. Normal two-business-day processing is conditional, measured from acceptance and not a full-position guarantee. The current issuer sunset notice additionally says post-Dec31 manual withdrawals take longer without bounding that delay. cUSDO-to-USDO conversion is not cash settlement."
+    },
+    {
+      "_order": 310,
+      "id": "rs-040-susd-solayer-exit-cost-20261029",
+      "assetId": "susd-solayer",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:susd-solayer:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS040 research sprint 2026-10-29 (RS-040)",
+      "sourcesRefs": [
+        "source:b8cbf57f08fc701284af63bb",
+        "source:75915c1e533733d0c90289dc",
+        "source:495bb061c404e9343179fff4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:4c875f4388de59304f6bd2f5",
+        "surface:db677e33b9839d3580c3c457",
+        "surface:e97fb0417d03d7623ba9c31f",
+        "surface:9e34e63ce22b1e2167d3bdd6",
+        "surface:1d0db2ff4d856e66779811ee",
+        "surface:02b61c83170956329c2d3c77",
+        "surface:b46fbdb061b2c33a1bb31b50",
+        "surface:79bb6562f7b7c637c6d42e3b",
+        "surface:3621b5ecd6a4dd7ac6a87867"
+      ],
+      "rationale": "The required cost datum is the all-in charge to redeem the same notional through the issuer-facilitated sUSD-to-USDC rail (protocol or QLP fee/commission/spread). The issuer corpus publishes no such figure: the withdrawal tutorial names only an sUSD burn and the associated network fee, the RFQ stakeholder page describes a depositor-set mint-order commission that is pooled to reward QLPs, the withdrawal FAQ describes the QLP payout with no fee, and the sUSD product page and legal terms state no redemption fee. Published cost is therefore limited to unspecified network/gas charges, which are not an issuer redemption fee. This classification binds the current route key only; the earlier cost classification uw-susd-solayer-3c1d9609c225e08e binds the superseded route key ending ef133b3f-...-afbec72172c6."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 362,
+      "id": "source:af4237d8eb623f220fc6f776",
+      "value": {
+        "url": "https://t.me/s/solayer_announcements/229",
+        "observedAt": "2026-10-03T22:58:52Z",
+        "datumAsOf": "2026-07-22",
+        "location": "Issuer sunset notice / post 229",
+        "excerpt": "After Dec 31, withdrawals will be processed manually and will take longer",
+        "assertion": "The sunset introduces manual withdrawals with no numerical outer settlement bound."
+      }
+    },
+    {
+      "_order": 363,
+      "id": "source:08d1c2c6beb24283e3d2a55d",
+      "value": {
+        "url": "https://docs.solayer.org/susd/tutorials/withdraw.md",
+        "observedAt": "2026-10-03T22:56:26Z",
+        "datumAsOf": null,
+        "location": "What to Expect / Processing Time",
+        "excerpt": "Up to 2 business days (T+1) to process via Solayer’s partners",
+        "assertion": "Normal partner processing is not an unconditional deadline for realizing the whole cUSDO reserve position."
+      }
+    },
+    {
+      "_order": 2294,
+      "id": "source:b8cbf57f08fc701284af63bb",
+      "value": {
+        "url": "https://docs.solayer.org/susd/tutorials/withdraw.md",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": null,
+        "location": "Step 5: Approve in Wallet; Summary",
+        "excerpt": "This includes sUSD burn and associated network fee. ... While the operation may take up to 2 business days (T+1), you can always monitor progress in real-time.",
+        "assertion": "The issuer's withdrawal tutorial names only an sUSD burn and the associated network fee; it publishes no protocol, partner or QLP redemption fee amount, rate, tier or upper bound."
+      }
+    },
+    {
+      "_order": 2295,
+      "id": "source:75915c1e533733d0c90289dc",
+      "value": {
+        "url": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders",
+        "observedAt": "2026-10-29T18:55:00Z",
+        "datumAsOf": null,
+        "location": "Users (Stablecoin Depositors) - Commission Allocation",
+        "excerpt": "The specified commission is pooled in the decentralized RFQ system to reward Qualified Liquidity Providers (QLPs) that fulfill orders.",
+        "assertion": "The only published commission is a depositor-set mint-order commission pooled to reward QLPs; no redemption-side fee schedule or spread bound is published for the QLP-filled USDC payout."
+      }
+    },
+    {
+      "_order": 2296,
+      "id": "source:495bb061c404e9343179fff4",
+      "value": {
+        "url": "https://docs.solayer.org/susd/protocol-info/faqs",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": null,
+        "location": "FAQ 5: How does the withdrawal process work?",
+        "excerpt": "To withdraw, the user sends sUSD to initiate the process. The protocol calculates and sends the corresponding wrapped T-Bill to the qualified liquidity provider, who then fulfills the withdrawal by transferring the USDC back to the user.",
+        "assertion": "The withdrawal FAQ describes the QLP redemption path without any fee, spread, commission or cost bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 888,
+      "id": "surface:4c875f4388de59304f6bd2f5",
+      "value": "https://docs.solayer.org/llms.txt"
+    },
+    {
+      "_order": 889,
+      "id": "surface:db677e33b9839d3580c3c457",
+      "value": "https://docs.solayer.org/susd/tutorials/withdraw.md"
+    },
+    {
+      "_order": 890,
+      "id": "surface:5763536e2beb34cd8726511f",
+      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders.md"
+    },
+    {
+      "_order": 891,
+      "id": "surface:edc371ba228d81ffc4a6a07b",
+      "value": "https://docs.solayer.org/susd/protocol-info/transparency%26security.md"
+    },
+    {
+      "_order": 892,
+      "id": "surface:3621b5ecd6a4dd7ac6a87867",
+      "value": "https://solayer.org/terms"
+    },
+    {
+      "_order": 893,
+      "id": "surface:05aa2d2a455078d9c92ac211",
+      "value": "https://t.me/s/solayer_announcements/229"
+    },
+    {
+      "_order": 894,
+      "id": "surface:45ec59ce7a7725129cff1bff",
+      "value": "https://docs.openeden.com/usdo/cusdo-token.md"
+    },
+    {
+      "_order": 896,
+      "id": "surface:41331eef6edf079b9d90445d",
+      "value": "https://docs.openeden.com/usdo/usdo-token/reserve-assets.md"
+    },
+    {
+      "_order": 897,
+      "id": "surface:eedf6064d99247e94139da63",
+      "value": "https://docs.openeden.com/usdo/legal/user-agreement.md"
+    },
+    {
+      "_order": 898,
+      "id": "surface:79bb6562f7b7c637c6d42e3b",
+      "value": "https://solayer.org/product/susd"
+    },
+    {
+      "_order": 3254,
+      "id": "surface:e97fb0417d03d7623ba9c31f",
+      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/process"
+    },
+    {
+      "_order": 3255,
+      "id": "surface:9e34e63ce22b1e2167d3bdd6",
+      "value": "https://docs.solayer.org/susd/decentralized-rfq-protocol/stakeholders"
+    },
+    {
+      "_order": 3256,
+      "id": "surface:1d0db2ff4d856e66779811ee",
+      "value": "https://docs.solayer.org/susd/protocol-info/faqs"
+    },
+    {
+      "_order": 3257,
+      "id": "surface:02b61c83170956329c2d3c77",
+      "value": "https://docs.solayer.org/susd/protocol-info/litepaper"
+    },
+    {
+      "_order": 3258,
+      "id": "surface:b46fbdb061b2c33a1bb31b50",
+      "value": "https://docs.solayer.org/susd/yield-bearing-stablecoin/susd-features"
+    }
+  ]
+}

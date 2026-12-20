@@ -1,0 +1,715 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 298,
+      "reviewId": "i40weusdb-weusd-picwe-1b9c539b740ce771354f-20261011",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+        "controlIds": [
+          "weusd-arbitrum-cross-chain-contract",
+          "weusd-evm-admin-common-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:29:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1750907893,
+      "windowEndSec": 1791700156,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d78d422746c101a851eb8dd5",
+        "surface:862df79a2026b7b9171a7d4b",
+        "surface:a0daa5760ae12119d4571314",
+        "surface:d1166219b004eacc0eab793e",
+        "surface:9473d99514784347a49109c2",
+        "surface:9f5043e954fb1ce960fa5e88",
+        "surface:71f9abea1833fb863eeea176"
+      ],
+      "sourcesRefs": [
+        "source:51b02e96a09313eaf8f197f1",
+        "source:d9f3c264ae39706df142a90b",
+        "source:feb49ace0297f153cf84898d",
+        "source:9e757bd017f4da9d46a45857",
+        "source:651132f692244d49fc8ce606",
+        "source:bbc68ee679e04e3452f5cf49",
+        "source:4deab8634a9055086be2a363",
+        "source:2dd4c4dcce6e484d8b90af26",
+        "source:586b3f934572cd5edba92233",
+        "source:de7f241f52b16d2637b087a8"
+      ]
+    },
+    {
+      "_order": 299,
+      "reviewId": "i40weusdb-weusd-picwe-4701d65903f7d03c3691-20261011",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+        "controlIds": [
+          "weusd-base-cross-chain-contract",
+          "weusd-base-role-hash-holder",
+          "weusd-evm-admin-common-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:29:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1750907663,
+      "windowEndSec": 1791700156,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d78d422746c101a851eb8dd5",
+        "surface:862df79a2026b7b9171a7d4b",
+        "surface:a0daa5760ae12119d4571314",
+        "surface:d1166219b004eacc0eab793e",
+        "surface:9473d99514784347a49109c2",
+        "surface:3e3006e6e0209ea5c10228e8",
+        "surface:5fd57a90acf27276a1348fd1"
+      ],
+      "sourcesRefs": [
+        "source:51b02e96a09313eaf8f197f1",
+        "source:ddee8f042ea9fb8da796f225",
+        "source:dd2270a741564559e4e18867",
+        "source:8e3e2b0971e0b6c75200e76a",
+        "source:651132f692244d49fc8ce606",
+        "source:f28cde33e57d9a7a0e16b3f8",
+        "source:4deab8634a9055086be2a363",
+        "source:2dd4c4dcce6e484d8b90af26",
+        "source:586b3f934572cd5edba92233",
+        "source:de7f241f52b16d2637b087a8"
+      ]
+    },
+    {
+      "_order": 300,
+      "reviewId": "i40weusdb-weusd-picwe-decdf8b9c051c892e802-20261011",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "kind": "control",
+        "routeId": "plume:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+        "controlIds": [
+          "weusd-evm-admin-common-domain",
+          "weusd-plume-cross-chain-contract"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:29:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1751549656,
+      "windowEndSec": 1791700156,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d78d422746c101a851eb8dd5",
+        "surface:862df79a2026b7b9171a7d4b",
+        "surface:a0daa5760ae12119d4571314",
+        "surface:d1166219b004eacc0eab793e",
+        "surface:9473d99514784347a49109c2",
+        "surface:cb5b9b6b29c80fb1817b4481",
+        "surface:623f9e0361fd450e44dd4b0c"
+      ],
+      "sourcesRefs": [
+        "source:51b02e96a09313eaf8f197f1",
+        "source:651132f692244d49fc8ce606",
+        "source:d135bab3c9617c92bf1793d3",
+        "source:4deab8634a9055086be2a363",
+        "source:ee7880a6c44aea5cd861c8c9",
+        "source:e64ef19e3ecb8b357b91c2ef",
+        "source:2dd4c4dcce6e484d8b90af26",
+        "source:a9e0a5cffc17d45eff9b43ff",
+        "source:586b3f934572cd5edba92233",
+        "source:de7f241f52b16d2637b087a8"
+      ]
+    },
+    {
+      "_order": 301,
+      "reviewId": "i40weusdb-weusd-picwe-8a0f73de5ecd0052db68-20261011",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "kind": "control",
+        "routeId": "movement:0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6",
+        "controlIds": [
+          "weusd-movement-cross-chain-relayer",
+          "weusd-movement-package-publisher-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:29:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I40WEUSDb)",
+      "windowStartSec": 1750910468,
+      "windowEndSec": 1791700156,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d78d422746c101a851eb8dd5",
+        "surface:862df79a2026b7b9171a7d4b",
+        "surface:a0daa5760ae12119d4571314",
+        "surface:d1166219b004eacc0eab793e",
+        "surface:d66968049a1d87dbcb8febe8",
+        "surface:8669f0023442e58bc5e5219d",
+        "surface:0da636d5426b1f4a8292040e"
+      ],
+      "sourcesRefs": [
+        "source:51b02e96a09313eaf8f197f1",
+        "source:1dc9dce6cd85c164c13c0c70",
+        "source:6e5d0132fe7ce1525076c985",
+        "source:96a1b84e680e1bb44758b099",
+        "source:20a980b928b890b38d5ad26d",
+        "source:d06ad72b26373e07137bda03",
+        "source:7ebe7b5342c34970fc0fef49",
+        "source:ac646499a3477553ad798b13",
+        "source:f9d5762c15604e25bc7afd6d",
+        "source:6e70e8f90dfa802c76e9151a",
+        "source:2dd4c4dcce6e484d8b90af26",
+        "source:a0d16ade85e17734a9f17ffa",
+        "source:18a0584a57b75d200dbed030"
+      ]
+    },
+    {
+      "_order": 609,
+      "reviewId": "h31thbill-weusd-picwe-dc392fff5823dd7b65f6-20261011",
+      "assetId": "weusd-picwe",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xdd73ea766b80417c0607a3f08e34a0c415d89d56",
+        "controlIds": [
+          "weusd-bsc-cross-chain-contract",
+          "weusd-evm-admin-common-domain"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:35:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H31thBILL)",
+      "windowStartSec": 1750907484,
+      "windowEndSec": 1791714926,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d78d422746c101a851eb8dd5",
+        "surface:862df79a2026b7b9171a7d4b",
+        "surface:a0daa5760ae12119d4571314",
+        "surface:d1166219b004eacc0eab793e",
+        "surface:9473d99514784347a49109c2",
+        "surface:309592fc77268b48d8c3177c",
+        "surface:ed7ee6333b326e37cd39f3d4"
+      ],
+      "sourcesRefs": [
+        "source:51b02e96a09313eaf8f197f1",
+        "source:02bb3cae089f09deed609433",
+        "source:f87b610434b2895a59750373",
+        "source:dfa4e77cd262fb01e5a8a9b5",
+        "source:651132f692244d49fc8ce606",
+        "source:accd88c849a0519c7a71c773",
+        "source:4deab8634a9055086be2a363",
+        "source:2dd4c4dcce6e484d8b90af26",
+        "source:586b3f934572cd5edba92233",
+        "source:de7f241f52b16d2637b087a8"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1449,
+      "id": "source:51b02e96a09313eaf8f197f1",
+      "value": {
+        "label": "DefiLlama full-record bounded text search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:28:10Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized1299-record DefiLlama corpus searched for PicWe/WEUSD, proprietary rail and chain names; no exact issuer/asset text match. Retained Rekt displayed/indexed search identified no exact asset article. Bounded searches, not lifetime proof. PicWe primary docs identify own burn/mint rail without third-party bridge dependency."
+      }
+    },
+    {
+      "_order": 1450,
+      "id": "source:d9f3c264ae39706df142a90b",
+      "value": {
+        "label": "Pinned Cross-Chain emergency state",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:28:23.636Z",
+        "location": "Numeric pinned eth_call controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/calldata0x5c975abb, returned zero; full header provenance in named receipt",
+        "excerpt": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block513737469 /2026-10-11T06:11:49.000Z /hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://arb-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-arbitrum-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1451,
+      "id": "source:feb49ace0297f153cf84898d",
+      "value": {
+        "label": "Exact WEUSD displayed explorer activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/logs",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Decoded token API or undecoded controller API bounded page; cached scout report for Arbitrum/Plume, direct read for Base",
+        "excerpt": "Exact displayed paginated explorer API showed controller rows at block497910157 /2026-08-24T13:51:36Z, decoded:null. Undecoded controller topics not asserted to be clean or absence of Pause events. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block513737469 /2026-10-11T06:11:49.000Z /hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://arb-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-arbitrum-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1452,
+      "id": "source:9e757bd017f4da9d46a45857",
+      "value": {
+        "label": "Exact WEUSD token creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x48ad4209e9830c90efee1d749c9ceddb499e9d99c19ee2deb32f10a7da07d388",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Explorer creation witness retrieved by scout; reviewed from cached source record at actual parent UTC time",
+        "excerpt": "Token creation2025-06-26T03:18:13Z; begins before controller creation, conservatively covering both."
+      }
+    },
+    {
+      "_order": 1453,
+      "id": "source:651132f692244d49fc8ce606",
+      "value": {
+        "label": "PicWe proprietary rail disclosure",
+        "url": "https://docs.picwe.org/cross-chain-transfer",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Own burn/mint signed-message infrastructure; not dependent on third-party bridges."
+      }
+    },
+    {
+      "_order": 1454,
+      "id": "source:bbc68ee679e04e3452f5cf49",
+      "value": {
+        "label": "Official exact token/controller inventory",
+        "url": "https://docs.picwe.org/developers/contracts",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Separates WEUSD token and shared Cross-Chain controller on arbitrum."
+      }
+    },
+    {
+      "_order": 1455,
+      "id": "source:4deab8634a9055086be2a363",
+      "value": {
+        "label": "PicWe rail security disclosures",
+        "url": "https://docs.picwe.org/developers/security",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Issuer rail security/incident-response procedures searched; no completed adverse incident identified there. Procedures/audit/marketing not a guarantee of clean history."
+      }
+    },
+    {
+      "_order": 1456,
+      "id": "source:2dd4c4dcce6e484d8b90af26",
+      "value": {
+        "label": "Rekt bounded asset/rail search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T01:50:07Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Full serialized1299-record DefiLlama corpus searched for PicWe/WEUSD, proprietary rail and chain names; no exact issuer/asset text match. Retained Rekt displayed/indexed search identified no exact asset article. Bounded searches, not lifetime proof. PicWe primary docs identify own burn/mint rail without third-party bridge dependency."
+      }
+    },
+    {
+      "_order": 1457,
+      "id": "source:586b3f934572cd5edba92233",
+      "value": {
+        "label": "PicWe issuer bridge thread",
+        "url": "https://x.com/PicWeGlobal/status/1981801686524998125",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 1458,
+      "id": "source:de7f241f52b16d2637b087a8",
+      "value": {
+        "label": "PicWe issuer chain announcement",
+        "url": "https://x.com/PicWeGlobal/status/2072953493493542915",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 1459,
+      "id": "source:ddee8f042ea9fb8da796f225",
+      "value": {
+        "label": "Pinned Cross-Chain emergency state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:28:40.286Z",
+        "location": "Numeric pinned eth_call controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/calldata0x5c975abb, returned zero; full header provenance in named receipt",
+        "excerpt": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block52454872 /2026-10-11T06:11:31.000Z /hash0x4f4179666248a699fb96683b1557009db8a5d92ca95b6fd75bf4aca6d545f389. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://base-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-base-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1460,
+      "id": "source:dd2270a741564559e4e18867",
+      "value": {
+        "label": "Exact WEUSD displayed explorer activity",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd73ea766b80417c0607a3f08e34a0c415d89d56/logs",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Decoded token API or undecoded controller API bounded page; cached scout report for Arbitrum/Plume, direct read for Base",
+        "excerpt": "Exact displayed paginated explorer API showed token Approval at block51925509 /2026-09-29T00:06:05Z. Base controller API429/BaseScan403; recovered exact token events include Approval to controller, rather than treating failed page as absence. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block52454872 /2026-10-11T06:11:31.000Z /hash0x4f4179666248a699fb96683b1557009db8a5d92ca95b6fd75bf4aca6d545f389. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://base-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-base-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1461,
+      "id": "source:8e3e2b0971e0b6c75200e76a",
+      "value": {
+        "label": "Exact WEUSD token creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x5ccac9ba4ab9a040dff6e06f65e7e166060261e3d6996df912b2cf81efaf3336",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Explorer creation witness retrieved by scout; reviewed from cached source record at actual parent UTC time",
+        "excerpt": "Token creation2025-06-26T03:14:23Z; begins before controller creation, conservatively covering both."
+      }
+    },
+    {
+      "_order": 1462,
+      "id": "source:f28cde33e57d9a7a0e16b3f8",
+      "value": {
+        "label": "Official exact token/controller inventory",
+        "url": "https://docs.picwe.org/developers/contracts",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Separates WEUSD token and shared Cross-Chain controller on base."
+      }
+    },
+    {
+      "_order": 1463,
+      "id": "source:d135bab3c9617c92bf1793d3",
+      "value": {
+        "label": "Official exact token/controller inventory",
+        "url": "https://docs.picwe.org/developers/contracts",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Separates WEUSD token and shared Cross-Chain controller on plume."
+      }
+    },
+    {
+      "_order": 1464,
+      "id": "source:ee7880a6c44aea5cd861c8c9",
+      "value": {
+        "label": "Exact WEUSD displayed explorer activity",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/logs",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Decoded token API or undecoded controller API bounded page; cached scout report for Arbitrum/Plume, direct read for Base",
+        "excerpt": "Exact displayed paginated explorer API showed controller rows at block27128964 /2025-09-10T17:54:17Z, decoded:null. Undecoded controller topics not asserted to be clean or absence of Pause events. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block98715949 /2026-10-11T06:11:50.000Z /hash0x56b2e18e5b1aa6d91c0d3f33914ae40c89a961cd4866a7317d6129b351320385. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://rpc.plume.org, receipt research/I40WEUSDb-weusd-plume-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1465,
+      "id": "source:e64ef19e3ecb8b357b91c2ef",
+      "value": {
+        "label": "Exact WEUSD token creation",
+        "url": "https://explorer.plume.org/api/v2/transactions/0xfb31d3365bd8ad762c03f7f977a634045d64a709cf779a58e2db8190b39e3b52",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Explorer creation witness retrieved by scout; reviewed from cached source record at actual parent UTC time",
+        "excerpt": "Token creation2025-07-03T13:34:16Z; begins before controller creation, conservatively covering both."
+      }
+    },
+    {
+      "_order": 1466,
+      "id": "source:a9e0a5cffc17d45eff9b43ff",
+      "value": {
+        "label": "Pinned Cross-Chain emergency state",
+        "url": "https://rpc.plume.org",
+        "observedAt": "2026-10-11T06:28:24.254Z",
+        "location": "Numeric pinned eth_call controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/calldata0x5c975abb, returned zero; full header provenance in named receipt",
+        "excerpt": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block98715949 /2026-10-11T06:11:50.000Z /hash0x56b2e18e5b1aa6d91c0d3f33914ae40c89a961cd4866a7317d6129b351320385. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://rpc.plume.org, receipt research/I40WEUSDb-weusd-plume-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 1467,
+      "id": "source:1dc9dce6cd85c164c13c0c70",
+      "value": {
+        "label": "PicWe proprietary rail disclosure",
+        "url": "https://docs.picwe.org/cross-chain-transfer",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Own burn/mint signed-message infrastructure; no third-party bridge dependency."
+      }
+    },
+    {
+      "_order": 1468,
+      "id": "source:6e5d0132fe7ce1525076c985",
+      "value": {
+        "label": "Official exact Movement module identity",
+        "url": "https://docs.picwe.org/developers/contracts",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Current module0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6 is distinct from prior legacy Movement WEUSD package; no substitution."
+      }
+    },
+    {
+      "_order": 1469,
+      "id": "source:96a1b84e680e1bb44758b099",
+      "value": {
+        "label": "PicWe security disclosures",
+        "url": "https://docs.picwe.org/developers/security",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Issuer security disclosures describe emergency stop/incident response, not an incident absence guarantee; no specific adverse module event identified."
+      }
+    },
+    {
+      "_order": 1470,
+      "id": "source:20a980b928b890b38d5ad26d",
+      "value": {
+        "label": "On-chain module emergency ABI",
+        "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/module/weusd_cross_chain_gas",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Chain-returned ABI exposes is_paused() bool and pause/unpause entries; no source/source_map is present."
+      }
+    },
+    {
+      "_order": 1471,
+      "id": "source:d06ad72b26373e07137bda03",
+      "value": {
+        "label": "Pinned exact Movement emergency state",
+        "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resource/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6::weusd_cross_chain_gas::GlobalManage?ledger_version=225702370",
+        "observedAt": "2026-10-11T06:28:24.460Z",
+        "location": "Documented helper GET resource with explicit ledger_version225702370 and containing block/header evidence; full receipt research/I40WEUSDb-weusd-movement-paused.json",
+        "excerpt": "Exact current module GlobalManage paused=false at ledger version225702370, block100032064 /2026-10-11T06:11:50.000Z /hash0x380981f783c8ab4575f33cb2daec4e171259e501e82a8d86cc4a3b16cf8b2439, via documented pinned Movement helper; receipt research/I40WEUSDb-weusd-movement-paused.json. Resource contains192 source IDs/114 target IDs; counters/active collections are not proof of stuck/failed supply and their outcomes were not censused. No known stuck-supply report identified."
+      }
+    },
+    {
+      "_order": 1472,
+      "id": "source:7ebe7b5342c34970fc0fef49",
+      "value": {
+        "label": "Exact package first publication",
+        "url": "https://mainnet.movementnetwork.xyz/v1/transactions/by_version/11293928",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Successful non-upgrade publish_package_txn at version11293928 /2025-06-26T04:01:08.454078Z."
+      }
+    },
+    {
+      "_order": 1473,
+      "id": "source:ac646499a3477553ad798b13",
+      "value": {
+        "label": "Exact first cross-chain event",
+        "url": "https://mainnet.movementnetwork.xyz/v1/transactions/by_version/11323053",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Exact decoded Movement REST transaction API displayed package publish version11293928 on2025-06-26T04:01:08.454078Z, first CrossChainBurn version11323053 on2025-06-26T06:24:46.457948Z, sampled later burn version197326935 on2026-08-19T10:13:56.275872Z and mint version53405113 on2026-03-07T09:00:28.458225Z. MoveScan UI shells were not treated as absence; real decoded transaction/event APIs supply bounded exact activity, not a lifetime census. Exact current module GlobalManage paused=false at ledger version225702370, block100032064 /2026-10-11T06:11:50.000Z /hash0x380981f783c8ab4575f33cb2daec4e171259e501e82a8d86cc4a3b16cf8b2439, via documented pinned Movement helper; receipt research/I40WEUSDb-weusd-movement-paused.json. Resource contains192 source IDs/114 target IDs; counters/active collections are not proof of stuck/failed supply and their outcomes were not censused. No known stuck-supply report identified."
+      }
+    },
+    {
+      "_order": 1474,
+      "id": "source:f9d5762c15604e25bc7afd6d",
+      "value": {
+        "label": "Exact bounded later source burn",
+        "url": "https://mainnet.movementnetwork.xyz/v1/transactions/by_version/197326935",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "CrossChainBurn24.619928 WEUSD to Arbitrum42161 at2026-08-19T10:13:56.275872Z."
+      }
+    },
+    {
+      "_order": 1475,
+      "id": "source:6e70e8f90dfa802c76e9151a",
+      "value": {
+        "label": "Exact bounded later target mint",
+        "url": "https://mainnet.movementnetwork.xyz/v1/transactions/by_version/53405113",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "CrossChainMint4.85 WEUSD from BSC56 at2026-03-07T09:00:28.458225Z."
+      }
+    },
+    {
+      "_order": 1476,
+      "id": "source:a0d16ade85e17734a9f17ffa",
+      "value": {
+        "label": "PicWe bridge announcement",
+        "url": "https://x.com/PicWeGlobal/status/1981801686524998125",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 1477,
+      "id": "source:18a0584a57b75d200dbed030",
+      "value": {
+        "label": "PicWe issuer announcements",
+        "url": "https://x.com/PicWeGlobal/status/2072953493493542915",
+        "observedAt": "2026-10-11T06:29:16Z",
+        "location": "Retrieved primary page or explorer API; practical bounded review retained in eurs-usdz-practical--I40WEUSDb.md",
+        "excerpt": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 3423,
+      "id": "source:02bb3cae089f09deed609433",
+      "value": {
+        "label": "Pinned BSC emergency state and authenticated creation receipts",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:32:08.270Z",
+        "location": "research/H31thBILL-weusd-bsc-emergency.json, token-creation.json, controller-creation.json",
+        "excerpt": "Exact BSC Cross-Chain controller paused() selector0x5c975abb returns zero/false at block127004184/hash0xac0ab626fd20fe1a8e6688f1276f27df721ca051626e04c834ee4a17bc05d6bd/time2026-10-11T10:31:50Z, observed10:32:05.332Z. Selector is in retrieved runtime and matches prior successful same-controller calls. BscScan source403; no complete verified ABI or complete emergency-interface census claimed. Newly supported pinned creation receipts: token52108777/hash0xea233649dea5adaa3e6171cb7a58b95fa8dd74f27d63648b2ebff033e7a9e05e/time2025-06-26T03:11:24Z tx0xc637de28106ccb8387051cdc2f57917d961361d43c409505771f3b4922e2e1db; controller52108799/hash0xeafdf080fbb3c4b013c57e49b6f2048a9c3dbbe1bcc05ab9f53a14a06c61d6b3/time2025-06-26T03:11:57Z tx0x11ca343d7c395be0e7993c2371528ba4de7bf35d03272c9a81531bd45dfb7e11. Both status0x1 and exact contractAddress; neither null/error nor sibling state reused."
+      }
+    },
+    {
+      "_order": 3424,
+      "id": "source:f87b610434b2895a59750373",
+      "value": {
+        "label": "Exact BSC explorer address-filtered transactions",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0x4b3495391ebb170af31185aed7bb4dfa903ed1fd&type=transaction&pageSize=20&page=1&order=desc",
+        "observedAt": "2026-10-11T10:32:59.940493+00:00",
+        "location": "data.list first20 / data.total",
+        "excerpt": "Exact BSC explorer JSON transaction pages recover bounded address-matched activity: 20 token rows (approve/transfer selectors) and 20 controller rows (0x26572372), each receiptsStatus=1. Token API reports total500 (cap), controller391. No pause/freeze/emergency call identified in these displayed rows; controller selector is not asserted decoded and success is not cross-chain delivery proof. Older pagination remains; neither a lifetime census nor absence proof. Exact creation receipts and the current paused getter are recorded separately."
+      }
+    },
+    {
+      "_order": 3425,
+      "id": "source:dfa4e77cd262fb01e5a8a9b5",
+      "value": {
+        "label": "Exact BSC explorer address-filtered transactions",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0xdd73ea766b80417c0607a3f08e34a0c415d89d56&type=transaction&pageSize=20&page=1&order=desc",
+        "observedAt": "2026-10-11T10:32:58.833411+00:00",
+        "location": "data.list first20 / data.total",
+        "excerpt": "Exact BSC explorer JSON transaction pages recover bounded address-matched activity: 20 token rows (approve/transfer selectors) and 20 controller rows (0x26572372), each receiptsStatus=1. Token API reports total500 (cap), controller391. No pause/freeze/emergency call identified in these displayed rows; controller selector is not asserted decoded and success is not cross-chain delivery proof. Older pagination remains; neither a lifetime census nor absence proof. Exact creation receipts and the current paused getter are recorded separately."
+      }
+    },
+    {
+      "_order": 3426,
+      "id": "source:accd88c849a0519c7a71c773",
+      "value": {
+        "label": "PicWe exact BSC token/controller directory",
+        "url": "https://docs.picwe.org/developers/contracts",
+        "observedAt": "2026-10-11T10:35:26Z",
+        "location": "WEUSD Core Contracts / BSC Mainnet",
+        "excerpt": "WEUSD 0xdd73EA766B80417C0607A3f08E34A0C415D89D56 and Cross-Chain 0x4b3495391ebB170aF31185AeD7bB4dfa903Ed1Fd. The directory claims explorer verification; no BSC verified source was retrieved here."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 758,
+      "id": "surface:d78d422746c101a851eb8dd5",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/PicWeGlobal/status/2072953493493542915",
+        "finding": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 759,
+      "id": "surface:862df79a2026b7b9171a7d4b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/PicWeGlobal/status/1981801686524998125",
+        "finding": "Searched issuer @PicWeGlobal announcements for WEUSD/PicWe, bridge/pause/maintenance/incident/halt/suspend and assigned chain names. No exact-control adverse announcement identified in bounded/indexed search. Retrieved July3 2026 native-chain post and October24 2025 bridge thread; their zero-risk/decentralization marketing claims are not adopted as incident proof."
+      }
+    },
+    {
+      "_order": 760,
+      "id": "surface:a0daa5760ae12119d4571314",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full serialized1299-record DefiLlama corpus searched for PicWe/WEUSD, proprietary rail and chain names; no exact issuer/asset text match. Retained Rekt displayed/indexed search identified no exact asset article. Bounded searches, not lifetime proof. PicWe primary docs identify own burn/mint rail without third-party bridge dependency."
+      }
+    },
+    {
+      "_order": 761,
+      "id": "surface:d1166219b004eacc0eab793e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Full serialized1299-record DefiLlama corpus searched for PicWe/WEUSD, proprietary rail and chain names; no exact issuer/asset text match. Retained Rekt displayed/indexed search identified no exact asset article. Bounded searches, not lifetime proof. PicWe primary docs identify own burn/mint rail without third-party bridge dependency."
+      }
+    },
+    {
+      "_order": 762,
+      "id": "surface:9473d99514784347a49109c2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.picwe.org/developers/security",
+        "finding": "Issuer rail security/incident-response procedures searched; no completed adverse incident identified there. Procedures/audit/marketing not a guarantee of clean history."
+      }
+    },
+    {
+      "_order": 763,
+      "id": "surface:9f5043e954fb1ce960fa5e88",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/logs",
+        "finding": "Exact displayed paginated explorer API showed controller rows at block497910157 /2026-08-24T13:51:36Z, decoded:null. Undecoded controller topics not asserted to be clean or absence of Pause events. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block513737469 /2026-10-11T06:11:49.000Z /hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://arb-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-arbitrum-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 764,
+      "id": "surface:71f9abea1833fb863eeea176",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block513737469 /2026-10-11T06:11:49.000Z /hash0xf5999b284261f180f1c3b2938cd242d6c37568f9dadc2914a5d32bc443898918. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://arb-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-arbitrum-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 765,
+      "id": "surface:3e3006e6e0209ea5c10228e8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xdd73ea766b80417c0607a3f08e34a0c415d89d56/logs",
+        "finding": "Exact displayed paginated explorer API showed token Approval at block51925509 /2026-09-29T00:06:05Z. Base controller API429/BaseScan403; recovered exact token events include Approval to controller, rather than treating failed page as absence. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block52454872 /2026-10-11T06:11:31.000Z /hash0x4f4179666248a699fb96683b1557009db8a5d92ca95b6fd75bf4aca6d545f389. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://base-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-base-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 766,
+      "id": "surface:5fd57a90acf27276a1348fd1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block52454872 /2026-10-11T06:11:31.000Z /hash0x4f4179666248a699fb96683b1557009db8a5d92ca95b6fd75bf4aca6d545f389. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://base-mainnet.g.alchemy.com/v2/, receipt research/I40WEUSDb-weusd-base-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 767,
+      "id": "surface:cb5b9b6b29c80fb1817b4481",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.plume.org/api/v2/addresses/0x4b3495391ebb170af31185aed7bb4dfa903ed1fd/logs",
+        "finding": "Exact displayed paginated explorer API showed controller rows at block27128964 /2025-09-10T17:54:17Z, decoded:null. Undecoded controller topics not asserted to be clean or absence of Pause events. No adverse event identified in bounded page; not complete history. Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block98715949 /2026-10-11T06:11:50.000Z /hash0x56b2e18e5b1aa6d91c0d3f33914ae40c89a961cd4866a7317d6129b351320385. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://rpc.plume.org, receipt research/I40WEUSDb-weusd-plume-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 768,
+      "id": "surface:623f9e0361fd450e44dd4b0c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.plume.org",
+        "finding": "Exact Cross-Chain controller0x4b3495391ebb170af31185aed7bb4dfa903ed1fd paused() returned false at numeric block98715949 /2026-10-11T06:11:50.000Z /hash0x56b2e18e5b1aa6d91c0d3f33914ae40c89a961cd4866a7317d6129b351320385. Selector0x5c975abb matches retrieved bytecode and previous successful getter reads; controller source is not explorer-verified, so no claim of source-verified ABI. Keylesshttps://rpc.plume.org, receipt research/I40WEUSDb-weusd-plume-paused.json. Current false is not lifetime absence."
+      }
+    },
+    {
+      "_order": 769,
+      "id": "surface:d66968049a1d87dbcb8febe8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://docs.picwe.org/developers/security",
+        "finding": "Issuer security disclosures describe emergency stop/incident response, not an incident absence guarantee; no specific adverse module event identified."
+      }
+    },
+    {
+      "_order": 770,
+      "id": "surface:8669f0023442e58bc5e5219d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.movementnetwork.xyz/v1/transactions/by_version/11323053",
+        "finding": "Exact decoded Movement REST transaction API displayed package publish version11293928 on2025-06-26T04:01:08.454078Z, first CrossChainBurn version11323053 on2025-06-26T06:24:46.457948Z, sampled later burn version197326935 on2026-08-19T10:13:56.275872Z and mint version53405113 on2026-03-07T09:00:28.458225Z. MoveScan UI shells were not treated as absence; real decoded transaction/event APIs supply bounded exact activity, not a lifetime census. Exact current module GlobalManage paused=false at ledger version225702370, block100032064 /2026-10-11T06:11:50.000Z /hash0x380981f783c8ab4575f33cb2daec4e171259e501e82a8d86cc4a3b16cf8b2439, via documented pinned Movement helper; receipt research/I40WEUSDb-weusd-movement-paused.json. Resource contains192 source IDs/114 target IDs; counters/active collections are not proof of stuck/failed supply and their outcomes were not censused. No known stuck-supply report identified."
+      }
+    },
+    {
+      "_order": 771,
+      "id": "surface:0da636d5426b1f4a8292040e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6/resource/0xf39c2674014dc3b3af9fd77f31ac69aa9398d8031f2c13a73fccbaca65641ff6::weusd_cross_chain_gas::GlobalManage?ledger_version=225702370",
+        "finding": "Exact current module GlobalManage paused=false at ledger version225702370, block100032064 /2026-10-11T06:11:50.000Z /hash0x380981f783c8ab4575f33cb2daec4e171259e501e82a8d86cc4a3b16cf8b2439, via documented pinned Movement helper; receipt research/I40WEUSDb-weusd-movement-paused.json. Resource contains192 source IDs/114 target IDs; counters/active collections are not proof of stuck/failed supply and their outcomes were not censused. No known stuck-supply report identified."
+      }
+    },
+    {
+      "_order": 1641,
+      "id": "surface:309592fc77268b48d8c3177c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0x4b3495391ebb170af31185aed7bb4dfa903ed1fd&type=transaction&pageSize=20&page=1&order=desc",
+        "finding": "Exact BSC explorer JSON transaction pages recover bounded address-matched activity: 20 token rows (approve/transfer selectors) and 20 controller rows (0x26572372), each receiptsStatus=1. Token API reports total500 (cap), controller391. No pause/freeze/emergency call identified in these displayed rows; controller selector is not asserted decoded and success is not cross-chain delivery proof. Older pagination remains; neither a lifetime census nor absence proof. Exact creation receipts and the current paused getter are recorded separately."
+      }
+    },
+    {
+      "_order": 1642,
+      "id": "surface:ed7ee6333b326e37cd39f3d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact BSC Cross-Chain controller paused() selector0x5c975abb returns zero/false at block127004184/hash0xac0ab626fd20fe1a8e6688f1276f27df721ca051626e04c834ee4a17bc05d6bd/time2026-10-11T10:31:50Z, observed10:32:05.332Z. Selector is in retrieved runtime and matches prior successful same-controller calls. BscScan source403; no complete verified ABI or complete emergency-interface census claimed. Newly supported pinned creation receipts: token52108777/hash0xea233649dea5adaa3e6171cb7a58b95fa8dd74f27d63648b2ebff033e7a9e05e/time2025-06-26T03:11:24Z tx0xc637de28106ccb8387051cdc2f57917d961361d43c409505771f3b4922e2e1db; controller52108799/hash0xeafdf080fbb3c4b013c57e49b6f2048a9c3dbbe1bcc05ab9f53a14a06c61d6b3/time2025-06-26T03:11:57Z tx0x11ca343d7c395be0e7993c2371528ba4de7bf35d03272c9a81531bd45dfb7e11. Both status0x1 and exact contractAddress; neither null/error nor sibling state reused."
+      }
+    }
+  ]
+}

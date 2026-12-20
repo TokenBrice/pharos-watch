@@ -1,0 +1,62 @@
+{
+  "overlays": [
+    {
+      "_order": 333,
+      "assetId": "home-homecoin",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "HomeCoin GitBook README pinned at 0ce86e4, covering loan backing and transparency claims",
+          "url": "https://github.com/homecoin-finance/gitbook/blob/0ce86e463c727bf5af03851f60ca5a58831c524a/README.md"
+        },
+        {
+          "label": "HomeCoin GitBook FAQ pinned at 0ce86e4, covering mortgage, Pan, and Egg mechanics",
+          "url": "https://github.com/homecoin-finance/gitbook/blob/0ce86e463c727bf5af03851f60ca5a58831c524a/getting-started/faq.md"
+        }
+      ],
+      "notes": "Pinned the official HomeCoin GitBook at commit 0ce86e463c727bf5af03851f60ca5a58831c524a and reviewed it on 2026-07-28. The docs describe mortgages repaid over many years or decades, Egg NFTs carrying lien and home fields, and a Pan that mints HOME, but publish no current loan tape, maturity distribution or WAM, dated portfolio valuation, appraisal refresh policy, or recurring NAV cadence. The generic foreclosure and lien narrative and claimed smart-contract audit do not establish current legal enforceability, loan seniority, credit quality, custody, or recovery performance, so components remain uncurated. Re-reviewed 2026-07-29 for the full manifest claim group. Task conclusions: creditQuality=limited; custody=limited; legalEnforceability=limited; maturityAndLiquidity=weak; recovery=limited; seniority=limited; valuationCadence=unavailable. Component nondisclosures and access blockers remain outside the overlay; only evidence-supported quality grades are materialized. Every unrelated metric, applicability ruling, component, source URL, profile field, analogous metric, venue share, and optional field is preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "HOME is mortgage-receivable backed and maturity therefore applies, but the pinned issuer docs publish no current loan tape, maturity distribution, WAM, or WAL; they only state that mortgages repay over years or decades.",
+          "sourceUrl": "https://github.com/homecoin-finance/gitbook/blob/0ce86e463c727bf5af03851f60ca5a58831c524a/getting-started/faq.md"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "The pinned issuer docs say home value and lien data may be viewed, but disclose no current portfolio valuation snapshot, appraisal refresh standard, NAV method, or recurring valuation cadence.",
+          "sourceUrl": "https://github.com/homecoin-finance/gitbook/blob/0ce86e463c727bf5af03851f60ca5a58831c524a/README.md"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "The pinned official GitBook README and FAQ were searched for a current portfolio valuation, appraisal refresh standard, NAV method, mark timestamp, independent administrator, and recurring valuation cadence. They publish generic viewability claims but none of those valuation controls.",
+          "sourceUrl": "https://github.com/homecoin-finance/gitbook/blob/0ce86e463c727bf5af03851f60ca5a58831c524a/README.md"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "recovery": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { brotliCompressSync } from "node:zlib";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,11 +23,14 @@ export const SHOCK_COVERAGE_REGISTRY_PATH = "shared/data/safety-score-v9/shock-c
 export const SHOCK_COVERAGE_REPLAY_ATTESTATIONS_PATH =
   "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json" as const;
 
+export const SHOCK_RUNTIME_PATH = "shared/data/safety-score-v9/shock-coverage-runtime.generated.json";
+
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const USAGE = `Usage: npx tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts [options]
+const USAGE = `Usage: node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts [options]
 
 Options:
   --check      Fail instead of writing when the registry is stale
+  --json       Print machine-readable results
   -h, --help   Show this help`;
 
 export interface CompactShockCoverageCodePin {
@@ -291,23 +295,42 @@ export function renderShockCoverageMeasurementRegistry(registry: ShockCoverageMe
   return `${JSON.stringify(registry, null, 2)}\n`;
 }
 
+// Keep every historical clock and pin. Repeated ordered pin sets account for
+// most of the expanded payload, and only a handful of distinct sets exist.
+export function renderShockRuntime(registry: ShockCoverageMeasurementRegistryV1): string {
+  const pinSets = new Map<string, number>();
+  const measurements = registry.measurements.map(({ archetype, codePins, measuredFacts, ...row }) => {
+    const { applicability, failureReason, ...facts } = measuredFacts;
+    if (archetype !== "cdp" || applicability !== row.applicability || failureReason !== row.failureReason) {
+      throw new Error(`Inconsistent shock measurement ${row.journalPath}`);
+    }
+    const key = JSON.stringify(codePins);
+    if (!pinSets.has(key)) pinSets.set(key, pinSets.size);
+    return { ...row, measuredFacts: facts, pinSet: pinSets.get(key) };
+  });
+  const payload = { ...registry, measurements, pinSets: [...pinSets.keys()].map((key) => JSON.parse(key)) };
+  return JSON.stringify({ brotli: brotliCompressSync(JSON.stringify(payload)).toString("base64") }) + "\n";
+}
+
 export function runShockCoverageMeasurementRegistryGenerator(args = process.argv.slice(2), root = REPO_ROOT): void {
-  const { values } = parseStrictCliArgs(args, { options: { check: { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(args, { options: { check: { type: "boolean" }, json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
 
   const registry = buildShockCoverageMeasurementRegistry(root);
+  const report = (message: string, ok = true) => values.json
+    ? JSON.stringify({ ok, journals: registry.measurements.length, message }) : message;
   syncGeneratedArtifacts({
     artifacts: [
+      { path: resolve(root, SHOCK_RUNTIME_PATH), contents: renderShockRuntime(registry) },
       {
         path: resolve(root, SHOCK_COVERAGE_REGISTRY_PATH),
         contents: renderShockCoverageMeasurementRegistry(registry),
       },
     ],
     check: values.check === true,
-    staleMessage:
-      "Shock-coverage measurement registry is stale. Run `npx tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts`.",
-    currentMessage: `Shock-coverage measurement registry is current (${registry.measurements.length} journals).`,
-    writtenMessage: `Generated shock-coverage measurement registry (${registry.measurements.length} journals).`,
+    staleMessage: report("Shock-coverage registry is stale. Run node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts", false),
+    currentMessage: report(`Shock-coverage measurement registry is current (${registry.measurements.length} journals).`),
+    writtenMessage: report(`Generated shock-coverage measurement registry (${registry.measurements.length} journals).`),
   });
 }
 

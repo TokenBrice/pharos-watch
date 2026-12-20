@@ -1,0 +1,141 @@
+{
+  "entries": [
+    {
+      "_order": 635,
+      "id": "uw-xsgd-straitsx-dceba177a79d91d5",
+      "assetId": "xsgd-straitsx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:418d874f941087ef32a15045",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
+      "sourcesRefs": [
+        "source:e508afe67f8c61f269c27709"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:147c942b4b3a79fa18562c4d",
+        "surface:d8aad643e1eb2170d82ed0f8",
+        "surface:eddcfb78fb862d3f801d3bbb",
+        "surface:648ae111410ceda759fa7396"
+      ],
+      "rationale": "The exact liquidityHorizon for the entire sovereign-instrument/overnight-repo slice is undisclosed. The report aggregates the two components without weights and states maturity, not time-to-cash. Redemption timing is not reserve liquidation timing; an overnight repo term cannot be applied to all sovereign bills."
+    },
+    {
+      "_order": 636,
+      "id": "uw-xsgd-straitsx-7b11beb47ffedafe",
+      "assetId": "xsgd-straitsx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:xsgd-straitsx:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R40)",
+      "sourcesRefs": [
+        "source:f729a1e8d3f203796086aee6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eddcfb78fb862d3f801d3bbb",
+        "surface:a48e647e263496c6bab422c8",
+        "surface:7f4791173c0f7a821c99fddd",
+        "surface:85c390e7fa18210b62503135",
+        "surface:147c942b4b3a79fa18562c4d",
+        "surface:d2ceccc8af88ce67c86b5783"
+      ],
+      "rationale": "The exact all-in same-notional cost or maximum for each direct-issuer fiat redemption route is undisclosed. Published rail fees (XSGD FAST/MEPS/SWIFT, XUSD USD40 withdrawal) and S$1 administration do not establish the contractual direct-issuer fee or cap network and third-party bank charges. Preserve these published components; do not substitute zero or one rail's fee for the aggregate route cost."
+    },
+    {
+      "_order": 2084,
+      "id": "xnd-20261106-xsgd-straitsx-capacity",
+      "assetId": "xsgd-straitsx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:xsgd-straitsx:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:d4b9fded8b43bf35519e31e1",
+        "source:de3b60b70903923ee46c06f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:66729893b6bd38da62c9f10b",
+        "surface:f6aa7b81a362c5477e5b68d1"
+      ],
+      "rationale": "StraitsX documents XSGD-to-SGD bank withdrawal and publishes \"200,000 (via FAST)\" per transaction, with personal \"500,000 per day\" and business \"1,000,000 per day\" ceilings. These platform account/rail limits do not quantify issuer-wide funded executable XSGD capacity or remaining account allowance, and are not the separate direct issuer channel's capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 673,
+      "id": "source:e508afe67f8c61f269c27709",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6abb46bca92eaa67297d7500_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20August%202026).pdf",
+        "observedAt": "2026-10-03T22:50:49Z",
+        "datumAsOf": "2026-08-31",
+        "location": "Page 5, reserve composition",
+        "excerpt": "Bonds or notes denominated in SGD with no more than three months residual maturity",
+        "assertion": "Maximum residual maturity is disclosed, but the combined bill/repo slice has no whole-slice liquidation horizon."
+      }
+    },
+    {
+      "_order": 2917,
+      "id": "source:d4b9fded8b43bf35519e31e1",
+      "value": {
+        "url": "https://support.straitsx.com/support/solutions/articles/157000366412-sgd-deposit-and-withdrawal-limits",
+        "observedAt": "2026-11-06T19:27:50Z",
+        "datumAsOf": null,
+        "location": "SGD withdrawal / personal and business tables",
+        "excerpt": "SGD Bank Transfer Out 10 200,000 (via FAST) 1,000,000 per day S$ 1",
+        "assertion": "The business account ceiling is SGD1,000,000/day and SGD200,000 per FAST transaction; personal accounts publish SGD500,000/day. The page shows March13 without a year, so no exact datum date is assigned."
+      }
+    },
+    {
+      "_order": 2918,
+      "id": "source:de3b60b70903923ee46c06f4",
+      "value": {
+        "url": "https://support.straitsx.com/support/solutions/articles/157000363433-what-is-xsgd-",
+        "observedAt": "2026-11-06T19:27:50Z",
+        "datumAsOf": "2025-08-21",
+        "location": "XSGD / collateral and redemption",
+        "excerpt": "It can always be redeemed at a 1:1 ratio with SGD on the StraitsX platform.",
+        "assertion": "The FAQ dated 21 August 2025 links XSGD platform bank withdrawal to equivalent SGD, without quantifying funded issuer-wide capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1801,
+      "id": "surface:648ae111410ceda759fa7396",
+      "value": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6abb46bca92eaa67297d7500_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20August%202026).pdf"
+    },
+    {
+      "_order": 3606,
+      "id": "surface:66729893b6bd38da62c9f10b",
+      "value": "https://support.straitsx.com/support/solutions/articles/157000366412-sgd-deposit-and-withdrawal-limits"
+    },
+    {
+      "_order": 3607,
+      "id": "surface:f6aa7b81a362c5477e5b68d1",
+      "value": "https://support.straitsx.com/support/solutions/articles/157000363433-what-is-xsgd-"
+    }
+  ]
+}

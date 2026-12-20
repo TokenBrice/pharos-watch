@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 59,
+      "assetId": "euri-banking-circle",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Banking Circle EURI whitepaper (fiduciary estate, holder benefit, redemption, bankruptcy remoteness, and Fireblocks tokenization infrastructure)",
+          "url": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html"
+        },
+        {
+          "label": "EURI issuer product disclosure",
+          "url": "https://www.eurite.com/"
+        },
+        {
+          "label": "EURI issuer attestation-process disclosure",
+          "url": "https://www.eurite.com/about-us/"
+        }
+      ],
+      "notes": "Banking Circle's EURI whitepaper describes a separate fiduciary estate under the Luxembourg 2003 Act with holders as third-party beneficiaries, fee-free par redemption within five business days, and bankruptcy remoteness from Banking Circle; that issuer-published structure supports limited claim and segregation. EURI's issuer pages say EY periodically attests 1:1 backing, but no dated public attestation output, measured assets-and-liabilities scope, or reproducible reconciliation method was found, so assurance and reconciliation stays weak (both components carried forward from the prior review). New this review, from a full re-read of the whitepaper: the fiat estate is self-custodied — Banking Circle itself acts as fiduciary over cash EUR and/or low-risk cash equivalents inside the CSSF-supervised credit institution, with holders' rights only against the fiduciary estate — and Fireblocks Ltd. is named as the tokenization and MPC wallet infrastructure provider (SOC 2 Type 2 per whitepaper sections E.9-E.10), with the bank's recovery plan to be extended to stablecoin issuance; that documented custody arrangement supports limited custody continuity. Not established: any external reserve bank or third-party fiat custodian for the estate, provider shares or allocations, explicit no-rehypothecation terms, custodian replacement or continuity provisions, and any dated EY reserve examination.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

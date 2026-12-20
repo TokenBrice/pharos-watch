@@ -1,0 +1,545 @@
+{
+  "entries": [
+    {
+      "_order": 832,
+      "id": "uw-jpysc-sbi-startale-f90a70ae8ae39785",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:19:30Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R39)",
+      "sourcesRefs": [
+        "source:4868c574b0c71d21962c4e16",
+        "source:64eb67ed33df0ac23032c77a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:af406394e153967813ed6846",
+        "surface:92d93bf7b39c52d386568b4c",
+        "surface:0870fecdb957dc7d0d809a53",
+        "surface:7343341d1cb7e98a7968748d",
+        "surface:fc95de106adab04c6abf2235"
+      ],
+      "rationale": "No published exact whole-supply on/off-chain liability-to-reserve reconciliation procedure and recurring cadence was located. Recovered Article 14 concerns trust-accounting reports/on-request information, not common-clock mint/burn and total liability reconciliation. Product purchase/issuance flow and historical balance equality establish ordinary ledger mechanics, not periodic/continuous financial assurance. Corporate trustee accounts and the September JGB announcement do not fill this atomic datum."
+    },
+    {
+      "_order": 833,
+      "id": "jpysc-sbi-startale-exit-cost-20261123",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:jpysc-sbi-startale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:109d122eae3cb2d58f08ecfb",
+        "source:a5cc78986aa1f554f45c146f",
+        "source:fcebaabab7690f3f5601066f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:3c4e4409f2df8fe155c38e71",
+        "surface:85bc33bb0748730af2878b0a",
+        "surface:5f636bc26c283156afa8b9d1",
+        "surface:55cc600aaecee335b1b8d521"
+      ],
+      "rationale": "No all-in redemption cost ceiling is published for the SBI Shinsei Trust direct JPYSC issuer redemption route. The issuer procedure page (shinseitrust.com/stablecoin/jpysc.html, verified unchanged through 2026-11-13 archive digest Q366EAV53LRFRQDPB4E7JE7XN4Q66LY3 referencing jpysc_terms_20260930.pdf) sets a JPY 3,000 per-application issuer fee excluding consumption tax and explicitly assigns both bank-transfer wire fees and Ethereum transfer gas/other charges to the applicant without a cap. SBI VC Trade's separate distributor buyback page does not bound direct issuer redemption costs. Replaces superseded cause-B row uw-jpysc-sbi-startale-93e9fb31f619d304 on the same research-normalized route scope (which fact-set-context.ts:344 ignored under policyRuleId v9.exit.reviewed-terms because only cause-C nondisclosure is admitted)."
+    },
+    {
+      "_order": 1321,
+      "id": "w2l14-v9g-f1c72cc974f7b0e2",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:752f80c12e4e4590f32ad54d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:e79929b442072d1557b22d7b",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered exact issuer balance table and governing terms identify this reserve class but do not disclose a stressed realization horizon for this entire exposure. The current enforced ordinance requires demand withdrawal or cancellable term deposits where applicable; ability to request cancellation is not a guaranteed final-cash stressed settlement bound. Conditional JPYSC holder redemption within two Japanese business days is not the liquidation horizon of this individual reserve instrument."
+    },
+    {
+      "_order": 1322,
+      "id": "w2l14-v9g-c86e292159739b4d",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:752f80c12e4e4590f32ad54d",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:f2c91f86638c5e369c5a4217",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered exact issuer table labels ordinary or term deposits without instrument-level contractual maturity dates or a hard whole-exposure maximum. The current enforced ordinance supplies withdrawal/cancellation eligibility, not a maximum deposit term; its three-calendar-month JGB limit does not cover deposits. No zero-day maturity, bank-deposit N/A, or generic bank-product term is inferred."
+    },
+    {
+      "_order": 1323,
+      "id": "w2l14-v9g-5feed84f990a215f",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:752f80c12e4e4590f32ad54d",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:d652335cd383867213f69c19",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered September 30 exact trust-property balance table discloses aggregate ordinary and term deposit amounts but no deposit-taking bank names or allocations. The issuer and trustee are not automatically the underlying deposit obligors. The current enforced ordinance constrains eligible financial institutions without naming the actual institutions holding this exposure."
+    },
+    {
+      "_order": 1324,
+      "id": "w2l14-v9g-33d14657df1eeef0",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:afb889168e14e7aacff094b0",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:e79929b442072d1557b22d7b",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered exact issuer balance table and governing terms identify this reserve class but do not disclose a stressed realization horizon for this entire exposure. The current enforced ordinance requires demand withdrawal or cancellable term deposits where applicable; ability to request cancellation is not a guaranteed final-cash stressed settlement bound. Conditional JPYSC holder redemption within two Japanese business days is not the liquidation horizon of this individual reserve instrument."
+    },
+    {
+      "_order": 1325,
+      "id": "w2l14-v9g-111bc3b0ce4e4444",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:afb889168e14e7aacff094b0",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:f2c91f86638c5e369c5a4217",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered exact issuer table labels ordinary or term deposits without instrument-level contractual maturity dates or a hard whole-exposure maximum. The current enforced ordinance supplies withdrawal/cancellation eligibility, not a maximum deposit term; its three-calendar-month JGB limit does not cover deposits. No zero-day maturity, bank-deposit N/A, or generic bank-product term is inferred."
+    },
+    {
+      "_order": 1326,
+      "id": "w2l14-v9g-61e097a9211d8021",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:afb889168e14e7aacff094b0",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:d652335cd383867213f69c19",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered September 30 exact trust-property balance table discloses aggregate ordinary and term deposit amounts but no deposit-taking bank names or allocations. The issuer and trustee are not automatically the underlying deposit obligors. The current enforced ordinance constrains eligible financial institutions without naming the actual institutions holding this exposure."
+    },
+    {
+      "_order": 1327,
+      "id": "w2l14-v9g-e789ff8529bf2bc2",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:5457d74b7925413de5ebb346",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T11:47:28Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W2L14Startale)",
+      "sourcesRefs": [
+        "source:e79929b442072d1557b22d7b",
+        "source:8637de39c261101fec4d6c9c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:a3006ec872c59252d20a0f21",
+        "surface:7a539d7d4bd8cc6cf524336b"
+      ],
+      "rationale": "The recovered exact issuer balance table and governing terms identify this reserve class but do not disclose a stressed realization horizon for this entire exposure. The current enforced ordinance requires demand withdrawal or cancellable term deposits where applicable; ability to request cancellation is not a guaranteed final-cash stressed settlement bound. Conditional JPYSC holder redemption within two Japanese business days is not the liquidation horizon of this individual reserve instrument."
+    },
+    {
+      "_order": 2032,
+      "id": "xnd-20261106-jpysc-sbi-startale-capacity",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:jpysc-sbi-startale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:03Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:7bbc37bf6732e9012e6d21ed",
+        "source:8eba2845abf4d3d822833de4",
+        "source:b66c6459378d3937c0b40f65"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:3c4e4409f2df8fe155c38e71"
+      ],
+      "rationale": "The exact JPYSC direct issuer route is documented. No amount ceiling is legal entitlement rather than funded capacity; the two-business-day standard expressly admits extensions. The reviewed terms and procedure publish no executable quantity, facility size or committed completion SLA. Trust assets and published reserve balances are not capacity."
+    },
+    {
+      "_order": 2128,
+      "id": "jpysc-sbi-startale-exit-settlement-20261123",
+      "assetId": "jpysc-sbi-startale",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:jpysc-sbi-startale:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-23T23:25:00Z",
+      "reviewer": "Pharos 2026-11-23 night run (EXIT lane, exit-1)",
+      "sourcesRefs": [
+        "source:8eba2845abf4d3d822833de4",
+        "source:7bbc37bf6732e9012e6d21ed",
+        "source:b66c6459378d3937c0b40f65",
+        "source:92f50a312792b8bd22afdc7b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f6b349e8c8c0b6b7502f3a8b",
+        "surface:e5b9b9913537ea0b3381938a",
+        "surface:3c4e4409f2df8fe155c38e71",
+        "surface:85bc33bb0748730af2878b0a",
+        "surface:55cc600aaecee335b1b8d521"
+      ],
+      "rationale": "No unconditional end-to-end settlement completion SLA is published for the SBI Shinsei Trust direct JPYSC issuer redemption route. Governing JPYSC terms dated 2026-09-30 (jpysc_terms_20260930.pdf, Art. 4(1)-(2)) establish a two-Japanese-bank-business-day standard after request acceptance but expressly state that completion may exceed the standard performance period ('標準履行期間を超える期間を要する可能性がある。') for verification and compliance checks. The issuer procedure page (verified unchanged through 2026-11-13) likewise requires identity and legality verification before acceptance and wallet notification, and disclaims trustee liability for delays."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 935,
+      "id": "source:4868c574b0c71d21962c4e16",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-10-05T00:19:30Z",
+        "datumAsOf": "2026-06-30",
+        "location": "発行残高 table",
+        "excerpt": "2026年6月30日 19時時点",
+        "assertion": "Latest product balance table is historical June 30, not a current exact whole-book composition."
+      }
+    },
+    {
+      "_order": 936,
+      "id": "source:64eb67ed33df0ac23032c77a",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260630.pdf",
+        "observedAt": "2026-10-05T00:19:30Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Article 14, p.23",
+        "excerpt": "信託財産状況報 告書」 という。 ）の交付又は信託財産状況報告書に記載すべき事項の電磁的方法による提供を行 わないものとする。",
+        "assertion": "The terms do not routinely deliver the trust property report; beneficiary requests are provided separately. This does not disclose a supply/backing reconciliation cadence."
+      }
+    },
+    {
+      "_order": 937,
+      "id": "source:109d122eae3cb2d58f08ecfb",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-10-05T00:19:30Z",
+        "datumAsOf": null,
+        "location": "当社に対する直接償還手続, item 4",
+        "excerpt": "JPYSCの償還手数料は、お申し込み1件につき3,000円（消費税等別）とします。銀行振込に係る送金手数料はJPYSC保有者にご負担いただきます。",
+        "assertion": "Exact direct issuer fee formula is public but the producer leaves documented-variable unevaluated: JPY FX/tax, bank and gas charges require same-notional quote. W15 B, not a fabricated all-in scalar."
+      }
+    },
+    {
+      "_order": 1483,
+      "id": "source:e79929b442072d1557b22d7b",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-10-09T11:47:28Z",
+        "datumAsOf": "2026-09-30",
+        "location": "発行残高 September 30 complete trust-property table; recovered through r.jina.ai text copy",
+        "excerpt": "普通預金残高（比率）：¥10,303,388,515（51.26%）; 定期預金残高（比率）：¥8,800,000,000（43.78%）; 日本国債時価（比率）：¥997,700,000（4.96%）",
+        "assertion": "The recovered exact issuer balance table and governing terms identify this reserve class but do not disclose a stressed realization horizon for this entire exposure. The current enforced ordinance requires demand withdrawal or cancellable term deposits where applicable; ability to request cancellation is not a guaranteed final-cash stressed settlement bound. Conditional JPYSC holder redemption within two Japanese business days is not the liquidation horizon of this individual reserve instrument."
+      }
+    },
+    {
+      "_order": 1484,
+      "id": "source:8637de39c261101fec4d6c9c",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260930.pdf",
+        "observedAt": "2026-10-09T11:47:28Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Articles 4(2), 4(4), 6 and 14; recovered through r.jina.ai text copy",
+        "excerpt": "本信託財産の預貯金先の銀行等の破綻等又は本信託財産の運用損等により",
+        "assertion": "This is the specific JPYSC governing document, not generic SBI bank deposit terms; it does not supply the missing exposure-specific datum."
+      }
+    },
+    {
+      "_order": 1485,
+      "id": "source:f2c91f86638c5e369c5a4217",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-10-09T11:47:28Z",
+        "datumAsOf": "2026-09-30",
+        "location": "発行残高 September 30 complete trust-property table; recovered through r.jina.ai text copy",
+        "excerpt": "普通預金残高（比率）：¥10,303,388,515（51.26%）; 定期預金残高（比率）：¥8,800,000,000（43.78%）; 日本国債時価（比率）：¥997,700,000（4.96%）",
+        "assertion": "The recovered exact issuer table labels ordinary or term deposits without instrument-level contractual maturity dates or a hard whole-exposure maximum. The current enforced ordinance supplies withdrawal/cancellation eligibility, not a maximum deposit term; its three-calendar-month JGB limit does not cover deposits. No zero-day maturity, bank-deposit N/A, or generic bank-product term is inferred."
+      }
+    },
+    {
+      "_order": 1486,
+      "id": "source:d652335cd383867213f69c19",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-10-09T11:47:28Z",
+        "datumAsOf": "2026-09-30",
+        "location": "発行残高 September 30 complete trust-property table; recovered through r.jina.ai text copy",
+        "excerpt": "普通預金残高（比率）：¥10,303,388,515（51.26%）; 定期預金残高（比率）：¥8,800,000,000（43.78%）; 日本国債時価（比率）：¥997,700,000（4.96%）",
+        "assertion": "The recovered September 30 exact trust-property balance table discloses aggregate ordinary and term deposit amounts but no deposit-taking bank names or allocations. The issuer and trustee are not automatically the underlying deposit obligors. The current enforced ordinance constrains eligible financial institutions without naming the actual institutions holding this exposure."
+      }
+    },
+    {
+      "_order": 2765,
+      "id": "source:7bbc37bf6732e9012e6d21ed",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "Direct issuer redemption procedure, items 1 to 4",
+        "excerpt": "取引時確認等、適法性確認等が必要となります。",
+        "assertion": "Direct holders submit an application, complete identity/legality checks, transfer JPYSC and receive JPY to their own bank account; no quantitative facility or throughput is supplied."
+      }
+    },
+    {
+      "_order": 2766,
+      "id": "source:8eba2845abf4d3d822833de4",
+      "value": {
+        "url": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260930.pdf",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Article 4(1) and (2), PDF page 4",
+        "excerpt": "標準履行期間を超える期間を要する可能性がある。",
+        "assertion": "The terms set no transaction amount ceiling and a two-business-day standard after acceptance, but expressly allow verification-related extensions; this is no unconditional completion bound."
+      }
+    },
+    {
+      "_order": 2767,
+      "id": "source:b66c6459378d3937c0b40f65",
+      "value": {
+        "url": "https://www.shinseitrust.com/faq.html",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "How to cash out stablecoins?",
+        "excerpt": "当社に対して直接償還請求をする",
+        "assertion": "The issuer confirms direct redemption as distinct from selling to SBI VC Trade, while warning procedures may take time."
+      }
+    },
+    {
+      "_order": 3035,
+      "id": "source:a5cc78986aa1f554f45c146f",
+      "value": {
+        "url": "https://web.archive.org/web/20261113121313id_/https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-11-23T23:22:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "当社に対する直接償還手続 (items 3-4) and 取引約款更新日 2026.9.30",
+        "excerpt": "ただし、当社に対してJPYSCを移転させるために必要なガス代その他の費用は申請者負担となります。 ... JPYSCの償還手数料は、お申し込み1件につき3,000円（消費税等別）とします。銀行振込に係る送金手数料はJPYSC保有者にご負担いただきます。",
+        "assertion": "The 2026-11-13 archive of shinseitrust.com/stablecoin/jpysc.html (same SHA-1 digest Q366EAV53LRFRQDPB4E7JE7XN4Q66LY3 as 2026-10-12; still linking jpysc_terms_20260930.pdf) confirms the JPY 3,000 issuer fee excludes consumption tax, holder-borne bank transfer fees, and Ethereum gas/transfer charges with no published all-in cost ceiling."
+      }
+    },
+    {
+      "_order": 3036,
+      "id": "source:fcebaabab7690f3f5601066f",
+      "value": {
+        "url": "https://www.sbivc.co.jp/jpysc",
+        "observedAt": "2026-11-23T23:17:00Z",
+        "datumAsOf": null,
+        "location": "JPYSC product page and fee disclosure",
+        "excerpt": "SBI VCトレードの販売価格及び買取価格は、1JPYSC＝1円から乖離することはありません。 ... 口座管理費、年会費、日本円の入出金手数料、暗号資産の受取・送付（入出庫）手数料はかかりません。",
+        "assertion": "SBI VC Trade's exchange buyback page describes walled-garden distributor buybacks (noting external deposits/withdrawals are currently unavailable) and does not publish a fee ceiling for SBI Shinsei Trust's direct issuer redemption route."
+      }
+    },
+    {
+      "_order": 3037,
+      "id": "source:92f50a312792b8bd22afdc7b",
+      "value": {
+        "url": "https://web.archive.org/web/20261113121313id_/https://www.shinseitrust.com/stablecoin/jpysc.html",
+        "observedAt": "2026-11-23T23:22:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "当社に対する直接償還手続 and 買取に要する期間",
+        "excerpt": "当社は、取引時確認等、適法性確認等が完了し、申請受付後、JPYSC保有者に対して償還用のウォレットアドレスを通知し、JPYSC保有者は当該アドレス宛に償還を希望する数量のJPYSCを移転します。",
+        "assertion": "Direct issuer redemption requires pre-acceptance identity and legality verification before SBI Shinsei Trust issues a redemption wallet address, with no published maximum duration for verification or end-to-end JPY bank settlement."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2347,
+      "id": "surface:f6b349e8c8c0b6b7502f3a8b",
+      "value": "https://www.shinseitrust.com/stablecoin/jpysc.html"
+    },
+    {
+      "_order": 2348,
+      "id": "surface:af406394e153967813ed6846",
+      "value": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260630.pdf"
+    },
+    {
+      "_order": 2349,
+      "id": "surface:92d93bf7b39c52d386568b4c",
+      "value": "https://www.shinseitrust.com/corporate/ir.html"
+    },
+    {
+      "_order": 2350,
+      "id": "surface:0870fecdb957dc7d0d809a53",
+      "value": "https://www.shinseitrust.com/news.html"
+    },
+    {
+      "_order": 2351,
+      "id": "surface:7343341d1cb7e98a7968748d",
+      "value": "https://www.sbigroup.co.jp/news/2026/0907_16567.html"
+    },
+    {
+      "_order": 2352,
+      "id": "surface:fc95de106adab04c6abf2235",
+      "value": "https://etherscan.io/address/0x6781d5631bfe47432b089e64e3eab3b6edd26177#code"
+    },
+    {
+      "_order": 2788,
+      "id": "surface:e5b9b9913537ea0b3381938a",
+      "value": "https://www.shinseitrust.com/stablecoin/pdf/jpysc_terms_20260930.pdf"
+    },
+    {
+      "_order": 2789,
+      "id": "surface:a3006ec872c59252d20a0f21",
+      "value": "https://laws.e-gov.go.jp/api/2/law_data/505M60000002048_20260601_508M60000002051?elm=MainProvision-Article_3"
+    },
+    {
+      "_order": 2790,
+      "id": "surface:7a539d7d4bd8cc6cf524336b",
+      "value": "https://laws.e-gov.go.jp/api/2/law_data/357M50000040016_20260601_508M60000002051?elm=MainProvision-Article_22"
+    },
+    {
+      "_order": 3521,
+      "id": "surface:3c4e4409f2df8fe155c38e71",
+      "value": "https://www.shinseitrust.com/faq.html"
+    },
+    {
+      "_order": 3697,
+      "id": "surface:85bc33bb0748730af2878b0a",
+      "value": "https://www.sbivc.co.jp/jpysc"
+    },
+    {
+      "_order": 3698,
+      "id": "surface:5f636bc26c283156afa8b9d1",
+      "value": "https://www.sbivc.co.jp/assets/docs/manual_tt.pdf"
+    },
+    {
+      "_order": 3699,
+      "id": "surface:55cc600aaecee335b1b8d521",
+      "value": "https://web.archive.org/web/20261113121313id_/https://www.shinseitrust.com/stablecoin/jpysc.html"
+    }
+  ]
+}

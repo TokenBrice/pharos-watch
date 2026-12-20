@@ -1,0 +1,86 @@
+{
+  "overlays": [
+    {
+      "_order": 316,
+      "assetId": "usdz-anzen",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Anzen introduction",
+          "url": "https://docs.anzen.finance/welcome-to-anzen/introduction.md"
+        },
+        {
+          "label": "Anzen RWA partner",
+          "url": "https://docs.anzen.finance/welcome-to-anzen/rwa-partner.md"
+        },
+        {
+          "label": "Anzen FAQ",
+          "url": "https://docs.anzen.finance/welcome-to-anzen/faq.md"
+        },
+        {
+          "label": "DefiLlama 202 Anzen USDz",
+          "url": "https://stablecoins.llama.fi/stablecoin/202"
+        },
+        {
+          "label": "Anzen site",
+          "url": "https://anzen.finance/"
+        },
+        {
+          "label": "Anzen USDz overview (raw Markdown)",
+          "url": "https://docs.anzen.finance/usdz-101/overview.md"
+        },
+        {
+          "label": "Anzen USDz collateral disclosure: no holder claims to collateral assets",
+          "url": "https://docs.anzen.finance/usdz-101/backing-assets-collateral.md"
+        }
+      ],
+      "notes": "Original 2026-08-08 review start and unrelated claims retained. USDz is a private-credit-backed token represented by SPCT. Credit quality and custody retain their limited documentary treatment; portfolio WAM, SPCT valuation cadence, holder seniority and recovery waterfall remain unavailable. Source-scope correction researched 2026-10-20: permissioned SPCT structure and audited software do not establish an enforceable USDz-holder claim. The issuer's Backing Assets / Collateral page expressly states that collateral information creates neither a relationship between USDz and collateral nor claims for USDz holders to the collateral assets. legalEnforceability is therefore weak on an affirmative product-specific disclaimer, not limited on a missing public indenture. This is a withdrawal of unsupported favorable legal credit; it does not infer insolvency, loss of assets or an actual default, and does not renew metrics or sibling components.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "USDz backed 1:1 by permissioned Secured Private Credit Tokens (SPCT) over diversified U.S. private credit. No public portfolio WAM. Searched Anzen intro, FAQ, RWA partner pages, DefiLlama 202.",
+          "sourceUrl": "https://docs.anzen.finance/welcome-to-anzen/introduction.md"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "No dual-sourced numeric NAV/valuation cadence for SPCT marks published on open docs. Searched intro/FAQ/partner pages for daily/weekly/monthly cadence language with a pinable figure — not found.",
+          "sourceUrl": "https://docs.anzen.finance/welcome-to-anzen/faq.md"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "The Anzen introduction, SPCT overview, eligibility, transparency, and Percent partner disclosures were searched for lien priority, tranche position, collateral-agent rights, capital-stack rank, and holder loss priority. They describe secured private credit but publish no product-specific seniority terms or waterfall.",
+          "sourceUrl": "https://docs.anzen.finance/usdz-101/overview.md"
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "The public Anzen docs and transparency surface describe onchain SPCT reserve visibility but publish no SPCT valuation methodology, independent administrator, mark timestamp, or recurring NAV/re-appraisal cadence.",
+          "sourceUrl": "https://docs.anzen.finance/welcome-to-anzen/faq.md"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "The Anzen and Percent partner disclosures describe underwriting and historical defaults but publish no USDz/SPCT-specific default servicing, collateral realization, reserve draw, recapitalization, or holder recovery waterfall.",
+          "sourceUrl": "https://docs.anzen.finance/welcome-to-anzen/rwa-partner.md"
+        }
+      }
+    }
+  ]
+}

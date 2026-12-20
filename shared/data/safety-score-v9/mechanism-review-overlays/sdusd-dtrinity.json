@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 242,
+      "assetId": "sdusd-dtrinity",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "dTRINITY binding Terms of Use (Trinity Foundation Ltd.) — Protocol Tokens carry no legal right of redemption or claim; ERC-4626 vault tokens are algorithmic proportional interests only",
+          "url": "https://docs.dtrinity.org/informational/terms-of-use"
+        },
+        {
+          "label": "dTRINITY sdUSD (dSTAKE) documentation — ERC-4626 vault staking dUSD into dLEND, permissionless atomic staking, liquidity-gated unstaking, up to 10 bps unstake fee",
+          "url": "https://docs.dtrinity.org/protocol-components/sdusd"
+        },
+        {
+          "label": "dTRINITY deployed-address registry — chain-isolated sdUSD deployments and 24-hour timelock on core governance multisigs",
+          "url": "https://docs.dtrinity.org/security/addresses"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — fixed-block eth_call reads of the sdUSD dSTAKE vault at block 25572082",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "sdUSD is dTRINITY's dSTAKE ERC-4626 vault receipt over dUSD, with staked dUSD supplied into dLEND; deployments are chain-isolated on Ethereum and Fraxtal. CLAIM AND SEGREGATION (weak): dTRINITY's binding Terms of Use (Trinity Foundation Ltd., Singapore) expressly state that ERC-4626 vault tokens 'represent algorithmic and proportional interests in on-chain smart contract vaults' and 'do not represent any legal right of redemption, repayment, convertibility, or claim against Trinity or any other person or entity', and that Trinity does not operate, control, or custody the protocol and owes no fiduciary duty. This is affirmative adverse legal evidence — an explicit disclaimer of holder claims — so the tier is weak rather than merely limited, consistent with the underlying dUSD overlay. A code-level claim does exist: the sdUSD documentation describes permissionless, atomic staking and unstaking with no cooldown, though unstaking is liquidity-gated by dLEND utilization and can incur up to 10 bps in fees retained by the vault. CUSTODY CONTINUITY (limited): Reserves are dUSD held by the dSTAKE vault contracts and supplied into the dLEND lending market; there is no named off-chain custodian and no rehypothecation path. Custody is smart-contract based but NOT immutable: on-chain at Ethereum block 25572082 via PublicNode RPC, the sdUSD proxy's EIP-1967 implementation slot resolves to 0x9c278036c3c4529472751502dfc71bb1f0a3bfd4, and the address registry plus project-verified admin review document a ProxyAdmin owned by a 24-hour TimelockController driven by a single 3-of-5 Safe, so vault code and routing can change after the delay. The dTRINITY registry documents the 24-hour timelock and chain-isolated deployments. Material gaps: upgradeability, concentrated admin, and no custodian diversification or succession framework. ASSURANCE AND RECONCILIATION (limited): Vault accounting is continuously reconcilable on-chain — at block 25572082, totalAssets()=345,641.07 dUSD against totalSupply()=340,381.04 sdUSD (NAV ~1.01545) — matching the documented NAV-accrual design. What was NOT established: no independent audit reports or attestations reconciling reserves to circulation were located — the documentation's security section exposes no audits page (two probes returned 404/empty), and the Terms expressly disclaim reliance on any interface-reported metrics; no independent assurance of the upstream dUSD reserve backing was established in this review. Tiers: claim weak on explicit disclaimer; custody and assurance limited on documented-plus-on-chain evidence with material gaps.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "weak"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "entries": [
+    {
+      "_order": 812,
+      "id": "rs-081-mfone-exit-settlement-20261029",
+      "assetId": "mf-one-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:mf-one-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:49Z",
+      "reviewer": "SprintRS081 research sprint 2026-10-29 (RS-081)",
+      "sourcesRefs": [
+        "source:bbc37a7b469523e6da4a1689",
+        "source:bae355d08e5dff920f9c54dc",
+        "source:dddd46dfbec8544998c6caa0",
+        "source:fce49f01000201b35fe8893b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e8aa490b5a34bf7a3b57c60",
+        "surface:0020641864ec6f3ef44ca230",
+        "surface:b8ce99435d3f625e6fe71e45"
+      ],
+      "rationale": "Midas publishes only a conditional standard-redemption cycle: requests accumulate and are processed after the next strategy NAV update, timing 'depends on the specific strategy and can span several days or weeks', and facilities may be paused for security, depeg or volatility events. No mF-ONE settlement interval, cycle date, submission cut-off or maximum wait is published, and the docs corpus has no mF-ONE product or final-terms page. The route's settlement window is therefore not disclosed by the issuer."
+    },
+    {
+      "_order": 1277,
+      "id": "campaign-lane46-mf-one-midas-reserve-composition",
+      "assetId": "mf-one-midas",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:23Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane46Midas)",
+      "sourcesRefs": [
+        "source:b16328159c5bc46c0e748581",
+        "source:993608dc351593d44923f235"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:27446ab57761021dee4809c1",
+        "surface:c23d3da4c729ff04428bcb0a"
+      ],
+      "rationale": "The successfully retrieved fresh mFONE API labels 99.57% of protocol equity as unmapped general_wallet, with small Midas USDC positions. A FundShares wallet label and current NAV reporting do not disclose the full credit/digital-asset constituents or reconciled note-to-token liability book. Complete reserve composition remains researched non-disclosure; the historical unresolved sidecar and its review clock are preserved."
+    },
+    {
+      "_order": 1446,
+      "id": "g01mfone-mf-one-midas-exit-capacity-20261011",
+      "assetId": "mf-one-midas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:bb7cfe27-10b3-44dc-ab9a-e3545970e7fb:redemption:mf-one-midas:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-11T08:37:49Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (G01MFONE)",
+      "sourcesRefs": [
+        "source:ee742cca646f5566165a5319",
+        "source:1c183a4754e8bff80730fb70"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b725a2a6cb04a7b180b25469",
+        "surface:c23d3da4c729ff04428bcb0a",
+        "surface:c3a23f5181d33bbeff6204a9",
+        "surface:27446ab57761021dee4809c1"
+      ],
+      "rationale": "Successfully recovered exact-product disclosures and issuer-wide liquidity documentation do not publish funded capacity for the captured standard offchain-issuer route at its USD 3287537.279579105 canonical request. The product requires strategy-manager funding; standard redemptions follow NAV updates and natural underlying settlement. The transparency API's October 11 observation remains dominated by unmapped fund shares, not callable liquidity. Product loading defaults, portfolio NAV, instant pool/sleeve targets and a technical daily mint-token limit are not standard holder-exit capacity. This is researched nondisclosure, not zero capacity or exhaustion; existing settlement C and fee facts remain unchanged."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1410,
+      "id": "source:b16328159c5bc46c0e748581",
+      "value": {
+        "url": "https://api-prod.midas.app/api/transparency?token=mFONE",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": "2026-10-09T10:06:09Z",
+        "location": "reports.assets_by_protocol and reports.assets_by_wallet; updatedAt",
+        "excerpt": "\"updatedAt\":\"2026-10-09T10:06:09.538Z\"; protocol_type general_wallet = unmapped; equity_pct_nav general_wallet = 99.57; wallet label mFONE_FundShares",
+        "assertion": "The dominant fund-share-labelled position remains unmapped and has no constituent or note-to-token book reconciliation."
+      }
+    },
+    {
+      "_order": 1411,
+      "id": "source:993608dc351593d44923f235",
+      "value": {
+        "url": "https://docs.midas.app/llms-full.txt",
+        "observedAt": "2026-10-09T10:35:23Z",
+        "datumAsOf": null,
+        "location": "Asset Transparency and Pricing of the mToken",
+        "excerpt": "The section provides a real-time view of the underlying portfolio, including asset allocations, protocol exposures, and the on-chain wallets used by the strategy.",
+        "assertion": "General transparency descriptions do not supply the missing mFONE legal instrument, constituent facilities or exact reconciled token reserve denominator."
+      }
+    },
+    {
+      "_order": 1704,
+      "id": "source:ee742cca646f5566165a5319",
+      "value": {
+        "url": "https://midas.app/mfone",
+        "observedAt": "2026-10-11T08:37:49Z",
+        "datumAsOf": null,
+        "location": "Exact mF-ONE product identity and footnote 3; primary text recovered through https://r.jina.ai/https://midas.app/mfone",
+        "excerpt": "A redemption can only be completed once the Strategy Manager has set aside the corresponding funds. Any latency in that step may extend the overall processing time and is not controlled by Midas.",
+        "assertion": "The exact product identifies conditional manager funding but publishes no binding funded standard-redemption amount available to an eligible holder at the requested notional. Loading and $0.00 interface defaults are not execution observations."
+      }
+    },
+    {
+      "_order": 1705,
+      "id": "source:1c183a4754e8bff80730fb70",
+      "value": {
+        "url": "https://docs.midas.app/llms-full.txt",
+        "observedAt": "2026-10-11T08:37:49Z",
+        "datumAsOf": null,
+        "location": "Open Liquidity Architecture: Choosing Your Redemption Method, Internal Liquidity Sleeve and FAQ; recovered through https://r.jina.ai/https://docs.midas.app/llms-full.txt",
+        "excerpt": "Standard Redemption: This option is fee-free and follows the natural settlement timeline of the underlying assets. Redemption requests accumulate and are processed after the next price update",
+        "assertion": "The issuer describes a queued standard route, without a published funded same-notional capacity bound. Separate instant capacity is availability-dependent; typical sleeve allocations and capped MSL facilities cannot establish standard-route capacity."
+      }
+    },
+    {
+      "_order": 2113,
+      "id": "source:bbc37a7b469523e6da4a1689",
+      "value": {
+        "url": "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Redemption Method — Standard Redemption",
+        "excerpt": "Standard Redemption: This option is fee-free and follows the natural settlement timeline of the underlying assets. Redemption requests accumulate and are processed after the next price update, i.e. the next time the Net Asset Value (NAV) of the portfolio is determined in line with our standard processes ... The scheduling of the next price update depends on the specific strategy and can span several days or weeks. For some strategies, the redemption request needs to be submitted within a specific window prior to the next price update in order to be processed in the next redemption cycle.",
+        "assertion": "Settlement is described only as a strategy-dependent accumulation cycle; the issuer publishes no mF-ONE settlement interval, cycle date, maximum wait or submission cut-off."
+      }
+    },
+    {
+      "_order": 2114,
+      "id": "source:bae355d08e5dff920f9c54dc",
+      "value": {
+        "url": "https://docs.midas.app/liquidity-and-composability/open-liquidity-architecture",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Redemption Method — emergency pause note",
+        "excerpt": "In order to protect tokenholders, Midas has standard emergency processes. We may pause deposit and redemption facilities in the event of, but not limited to, external security incidents (e.g., hacks in the broader market), external depeg events, external bad debt events, technical failures, internal security incidents, or extreme market volatility, that create contagion risks.",
+        "assertion": "Standard-redemption settlement can be suspended indefinitely at issuer discretion, so no bounded settlement commitment exists for the route."
+      }
+    },
+    {
+      "_order": 2115,
+      "id": "source:dddd46dfbec8544998c6caa0",
+      "value": {
+        "url": "https://docs.midas.app/llms.txt",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Documentation index — legal product documentation list",
+        "excerpt": "- [mTBILL](https://docs.midas.app/resources/legal-product-documentation/mtbill.md) ... (the product-documentation index lists per-product pages for mArb, mAPOLLO, mBASIS, mBTC, mHYPER, mTBILL and others, but there is no mF-ONE product or final-terms page)",
+        "assertion": "The issuer documentation corpus contains no mF-ONE-specific legal product page, so no product-level settlement term can exist on the docs site for this token."
+      }
+    },
+    {
+      "_order": 2116,
+      "id": "source:fce49f01000201b35fe8893b",
+      "value": {
+        "url": "https://docs.midas.app/transparency/asset-transparency",
+        "observedAt": "2026-10-29T19:24:49Z",
+        "datumAsOf": null,
+        "location": "Asset Transparency",
+        "excerpt": "Anyone can verify the collateral composition of an mToken through the transparency section on the website.",
+        "assertion": "The transparency page covers composition only and publishes no redemption settlement timing for mF-ONE."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2745,
+      "id": "surface:27446ab57761021dee4809c1",
+      "value": "https://api-prod.midas.app/api/transparency?token=mFONE"
+    }
+  ]
+}

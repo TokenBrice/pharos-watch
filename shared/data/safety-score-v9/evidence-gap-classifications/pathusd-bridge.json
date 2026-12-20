@@ -1,0 +1,487 @@
+{
+  "entries": [
+    {
+      "_order": 86,
+      "id": "uw-pathusd-bridge-c6b196689ec6c5d1",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:pathusd-bridge:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:14Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R19)",
+      "sourcesRefs": [
+        "source:3df1cf6bfb860a2fd9e6e3d1",
+        "source:a86f4db1040f536f5e4c1164"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e4be4be23f6e9aa171496f1",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:9500953a61c958b193be4571",
+        "surface:7818254624336785b0811b4d",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:4f4871180a2137b6718a076f",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:9864286f009f6ceb1df82db5",
+        "surface:6d37160ac4db0d3d013146d7"
+      ],
+      "rationale": "Exact all-in pathUSD-to-USDC issuer-redemption cost is not public. The Bridge fee disclosure leaves partner service-charge amounts to the partner, passes variable gas through, and directs users to account-specific fees. Neither issuance FAQ nor pathUSD docs/API supplies a numeric schedule or evaluable complete formula."
+    },
+    {
+      "_order": 758,
+      "id": "uw-pathusd-bridge-8f866c2e3db79615",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1c4dd3588a3d275a0d87b130",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-04T01:13:38Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R29)",
+      "sourcesRefs": [
+        "source:04af77ea4203882730337369",
+        "source:f146e38ecc9e5e5b5695e408",
+        "source:bd887f07558000b3802758a7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e4be4be23f6e9aa171496f1",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:a93a43cafb6b653416fc6847",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:9864286f009f6ceb1df82db5",
+        "surface:33abc92953d6909fce41f34b"
+      ],
+      "rationale": "The exact maturityDaysMax of the entire pathUSD Treasury claim bucket remains undisclosed. Legal terms limit bills to three months but also permit repos, MMFs and tokenized claims; the dashboard says Treasuries include MMFs comprised of T-bill ladders with less than 3-month duration. Duration is not maximum maturity, and underlying bill duration does not establish fund-share maturity. Neither disclosure binds every held claim in this pooled bucket to a governing maturity maximum; no 90-day maximum is inferred."
+    },
+    {
+      "_order": 1171,
+      "id": "campaign-Lane19Sygnum-v9g-88c1607430e87a38",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:a22ec39a4e8c0c90221be7c2",
+        "source:4e9a3fbeee501cbd4217bad9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9864286f009f6ceb1df82db5",
+        "surface:09ac747381a8bdc2cccc04d8"
+      ],
+      "rationale": "Public category amounts are acknowledged, not withheld or invented. The required complete pathUSD composition remains undisclosed: the treasury category lacks an exact instrument census and category amounts do not reconcile to the stated reserve denominator. No normalization, inferred Treasuries asset class, provider allocation or tracked dependency is authored."
+    },
+    {
+      "_order": 1415,
+      "id": "campaign-L55UTY-pathusd-cash-liquidity-scope",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-bound:pathusd:cash:conditional-banking-hours-liquidity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-bound:pathusd:cash:conditional-banking-hours-liquidity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L55UTY)",
+      "sourcesRefs": [
+        "source:e442f8439f50a14fe564862e",
+        "source:acd353f922de87809087ab0f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:9864286f009f6ceb1df82db5"
+      ],
+      "rationale": "The cash banking-hours liquidity candidate is scope-unmatched against the frozen opaque reserve envelope. Its current required pathUSD-specific instrument/provider applicability is not disclosed on the retrieved primary surfaces. Public aggregate cash amounts and generic conditional banking-hours terms are acknowledged, but cannot identify and certify the exact reserve exposure or repair the unreconciled whole-book composition. Retain the diagnostic and bounded liquidity uncertainty; no amount, share, horizon or stressed settlement credit is authored."
+    },
+    {
+      "_order": 1416,
+      "id": "campaign-L55UTY-pathusd-treasury-liquidity-scope",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-bound:pathusd:treasury:conditional-business-day-liquidity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-bound:pathusd:treasury:conditional-business-day-liquidity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:35:13Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L55UTY)",
+      "sourcesRefs": [
+        "source:33c19a56cca68bd1e382d355",
+        "source:acd353f922de87809087ab0f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:9864286f009f6ceb1df82db5"
+      ],
+      "rationale": "The treasury business-day liquidity candidate is scope-unmatched against the frozen opaque reserve envelope. Its required pathUSD-specific instrument/partner applicability is not disclosed on the retrieved primary surfaces. The generic one-business-day target does not establish identified exposure coverage or an enforceable pathUSD whole-position deadline. Retain the diagnostic and bounded uncertainty; no assumed instrument allocation, horizon or final USD settlement credit is authored."
+    },
+    {
+      "_order": 1585,
+      "id": "rs039-pathusd-treasury-liquidity-20261029",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1c4dd3588a3d275a0d87b130",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS039 research sprint 2026-10-29 (RS-039)",
+      "sourcesRefs": [
+        "source:e4f25992d507b89ec7cc9cf1",
+        "source:b10c7a3fa4318fa2aa7d4539",
+        "source:91d31d8d73051863bb82bea8",
+        "source:4af68d5ade0f5a4fee7013ea",
+        "source:6057c47248ee8e3aaa7ddfec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:33abc92953d6909fce41f34b",
+        "surface:9864286f009f6ceb1df82db5",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:4f4871180a2137b6718a076f",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:7bc75a9864421b4627938a4a"
+      ],
+      "rationale": "The required liquidityHorizon is the maximum cash-realization interval of the 74.5% pathUSD Treasury claim bucket (reserve:1c4dd3588a3d275a0d87b130). Bridge publishes the bucket only as an aggregate dollar amount plus a duration footnote for the money-market/T-bill ladders it may contain, and publishes category-level redemption windows in its reserve-configuration documentation (traditional treasuries: US banking hours; tokenized treasuries: primarily US banking hours; treasuries redeemable within 1 business day). Those cells describe the program options a developer can select and are not bound to which instruments or custodians actually hold pathUSD's treasury balance, which the issuer does not identify; the binding stablecoin terms impose only an aggregate market-value floor at the New York close. No enforceable per-holding realization deadline for this pooled bucket is published, so no horizon value is authored and no one-day bound is inferred from a category menu."
+    },
+    {
+      "_order": 1586,
+      "id": "rs039-pathusd-cash-liquidity-20261029",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ad8f3089c8d58cf408e0be9a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:20:00Z",
+      "reviewer": "SprintRS039 research sprint 2026-10-29 (RS-039)",
+      "sourcesRefs": [
+        "source:e4f25992d507b89ec7cc9cf1",
+        "source:b10c7a3fa4318fa2aa7d4539",
+        "source:91d31d8d73051863bb82bea8",
+        "source:a6a6542bf9c299afe97a5809",
+        "source:6057c47248ee8e3aaa7ddfec"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:33abc92953d6909fce41f34b",
+        "surface:9864286f009f6ceb1df82db5",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:4f4871180a2137b6718a076f",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:7bc75a9864421b4627938a4a"
+      ],
+      "rationale": "The required liquidityHorizon is the maximum cash-realization interval of the 25.5% pathUSD Cash bucket (reserve:ad8f3089c8d58cf408e0be9a). The issuer reports the cash bucket only as an aggregate amount and describes cash reserve allocation as available for 'rapid redemptions' without a duration or cut-off, while its reserve-management table separates off-chain USD (instantly redeemable during US banking hours) from on-chain stablecoins (instantly redeemable 24/7) and never discloses which of the two the pathUSD cash balance holds. A conditional banking-hours statement therefore cannot be bound to this bucket, and the binding terms guarantee no realization interval at all. The conditional banking-hours discount is recorded here as a candidate only; no horizon value is authored."
+    },
+    {
+      "_order": 2044,
+      "id": "xnd-20261106-pathusd-bridge-capacity",
+      "assetId": "pathusd-bridge",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:pathusd-bridge:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:d5cc61373b48abe68ae99338",
+        "source:da7f381699914115a8935bab",
+        "source:f4423dd2144456822fe0821f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d37160ac4db0d3d013146d7",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:6ef83cb1ab41496be4b651c6"
+      ],
+      "rationale": "Tempo identifies mainnet pathUSD as Bridge-issued and redeemable to USDC through Bridge. Bridge terms publish conditional processing and risk-based customer limits without numerical values. No executable redemption amount, funded payout facility or committed completion bound is published in these reviewed surfaces; backing and DEX quote-token roles are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 120,
+      "id": "source:3df1cf6bfb860a2fd9e6e3d1",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/fee-disclosure-statement/overview",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": null,
+        "location": "Service Charge",
+        "excerpt": "The decision to impose such a charge, including its amount, is determined solely by the Partner.",
+        "assertion": "No pathUSD applicable partner fee amount/rate/cap is published."
+      }
+    },
+    {
+      "_order": 121,
+      "id": "source:a86f4db1040f536f5e4c1164",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/row-user-terms/bridge-building-limited",
+        "observedAt": "2026-10-03T22:53:14Z",
+        "datumAsOf": "2026-05-05",
+        "location": "7.1 Fees",
+        "excerpt": "You can access the fees we charge for Orders through your Partner Account",
+        "assertion": "Fees are account-specific, not a public same-notional pathUSD schedule."
+      }
+    },
+    {
+      "_order": 818,
+      "id": "source:04af77ea4203882730337369",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-10-03T23:47:12Z",
+        "datumAsOf": null,
+        "location": "Section 2, reserve classes",
+        "excerpt": "(a) U.S. Treasury bills three months or less from their respective maturities;",
+        "assertion": "Three-month limit governs bills only, not money-market-fund shares or tokenized fund claims permitted in the same reserve."
+      }
+    },
+    {
+      "_order": 819,
+      "id": "source:f146e38ecc9e5e5b5695e408",
+      "value": {
+        "url": "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
+        "observedAt": "2026-10-03T23:47:12Z",
+        "datumAsOf": "2026-10-03",
+        "location": "reserves[1]",
+        "excerpt": "\"type\": \"treasury\"",
+        "assertion": "PathUSD public API discloses a pooled Treasury amount but no constituent claim identities or whole-bucket maturity maximum."
+      }
+    },
+    {
+      "_order": 820,
+      "id": "source:bd887f07558000b3802758a7",
+      "value": {
+        "url": "https://reserves.bridge.xyz/path_usd",
+        "observedAt": "2026-10-04T01:13:38Z",
+        "datumAsOf": "2026-10-04",
+        "location": "Reserve Assets and Investment Allocation, Treasury footnote",
+        "excerpt": "** Treasuries include money-market funds comprised of T-bill ladders with less than 3-month duration.",
+        "assertion": "Dashboard characterizes the Treasury bucket as including MMFs with T-bill ladders; disclosed duration is not the maximum maturity of all held claims or the maturity of fund shares."
+      }
+    },
+    {
+      "_order": 1231,
+      "id": "source:a22ec39a4e8c0c90221be7c2",
+      "value": {
+        "url": "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2026-10-09T10:20:33Z",
+        "location": "Dated public pathUSD reserve API",
+        "excerpt": "\"last_updated\": \"2026-10-09T10:20:33Z\"; \"total_reserve_amount\": \"71257752.29\"; cash \"19161280.75\"; treasury \"52096485.21\"",
+        "assertion": "Cash plus treasury is 71257765.96, exceeding the reported reserve total by 13.67. No instrument-level treasury split or reconciled denominator is supplied."
+      }
+    },
+    {
+      "_order": 1232,
+      "id": "source:4e9a3fbeee501cbd4217bad9",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Treasury Partners and Reserve Type table",
+        "excerpt": "BlackRock; Fidelity Investments; Superstate (USTB); BUIDL",
+        "assertion": "Generic custom-stablecoin eligibility and named partners do not identify which instruments constitute pathUSD treasury or their shares."
+      }
+    },
+    {
+      "_order": 1636,
+      "id": "source:e442f8439f50a14fe564862e",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management",
+        "observedAt": "2026-10-10T23:35:13Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Reserve Allocation / Reserve Type table / Reserve Partners",
+        "excerpt": "Off-chain USD (business hours liquidity)",
+        "assertion": "Generic Bridge reserve-management terms describe banking-hours cash availability, but do not bind an identified pathUSD cash exposure or disclose its institution, governing instrument and applicable execution conditions."
+      }
+    },
+    {
+      "_order": 1637,
+      "id": "source:acd353f922de87809087ab0f",
+      "value": {
+        "url": "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
+        "observedAt": "2026-10-10T23:35:13Z",
+        "datumAsOf": "2026-10-10T23:20:35Z",
+        "location": "last_updated / total_reserve_amount / reserves",
+        "excerpt": "\"last_updated\": \"2026-10-10T23:20:35Z\"; \"total_reserve_amount\": \"71358064.05\"; cash \"17816876.5\"; treasury \"53541201.47\"",
+        "assertion": "The two reported category amounts sum to 71358077.97, exceeding the reported reserve total by 13.92. The public response gives aggregate categories, not reserve instruments, providers, conditions or a reconciled instrument-level denominator."
+      }
+    },
+    {
+      "_order": 1638,
+      "id": "source:33c19a56cca68bd1e382d355",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management",
+        "observedAt": "2026-10-10T23:35:13Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Reserve Allocation / Reserve Type table / Reserve Partners",
+        "excerpt": "Reserves allocated to treasuries earn maximum rewards, and can be redeemed within 1 business day.",
+        "assertion": "Generic Bridge treasury-redemption terms state one business day and banking-hours conditions, but do not identify the instruments or allocation within the pathUSD treasury category or certify a pathUSD whole-position final-cash deadline."
+      }
+    },
+    {
+      "_order": 2297,
+      "id": "source:e4f25992d507b89ec7cc9cf1",
+      "value": {
+        "url": "https://reserves.bridge.xyz/path_usd",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-29T19:10:00Z",
+        "location": "Reserve Assets and Investment Allocation (page last updated Oct 29, 2026, 7:10 PM UTC)",
+        "excerpt": "Reserve Assets and Investment Allocation $12,204,898 Cash 25.5% $35,659,883 Treasury** 74.5% ** Treasuries include money-market funds comprised of T-bill ladders with less than 3-month duration.",
+        "assertion": "The issuer's pathUSD reserve page publishes only two aggregated categories (cash 25.5%, Treasury 74.5%) plus a duration footnote for the treasury category; it publishes no instrument-level census, no split of the cash bucket between bank USD and on-chain stablecoins, and no cash-realization interval for either category."
+      }
+    },
+    {
+      "_order": 2298,
+      "id": "source:b10c7a3fa4318fa2aa7d4539",
+      "value": {
+        "url": "https://transparency.bridge.xyz/v0/stablecoins/path_usd",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": "2026-10-29T19:00:47Z",
+        "location": "Public transparency payload, reserves array",
+        "excerpt": "{\"last_updated\":\"2026-10-29T19:00:47Z\",\"total_onchain_amount\":\"47864751.422684\",\"total_reserve_amount\":\"47864751.42\",\"reserves\":[{\"type\":\"cash\",\"amount\":\"12204897.69\"},{\"type\":\"treasury\",\"amount\":\"35659883.05\"}],\"collateralization_ratio\":\"1.0\"}",
+        "assertion": "The live transparency payload reports the categories as bare dollar amounts (cash 12,204,897.69; treasury 35,659,883.05) with no instrument, tenor, maturity, venue or realization attribute attached to either category."
+      }
+    },
+    {
+      "_order": 2299,
+      "id": "source:91d31d8d73051863bb82bea8",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserve-management",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "Choosing Your Reserve Allocation — reserve type / reward / redemption-window table",
+        "excerpt": "Reserve Type ... Redemption Window Treasuries ... Traditional treasuries: US banking hours Tokenized treasuries: Primarily US banking hours, with some availability outside of banking hours ... Off-chain USD (business hours liquidity) ... Instantly redeemable during US banking hours ... On-chain stablecoins* (off-hours liquidity) ... Instantly redeemable 24/7",
+        "assertion": "Bridge publishes a redemption-window cell per reserve type, but the page is a program-configuration menu for a custom stablecoin: it assigns no window to pathUSD's own balances and never states which reserve types its treasury or cash categories contain, so no single window binds the identified pathUSD exposures."
+      }
+    },
+    {
+      "_order": 2300,
+      "id": "source:4af68d5ade0f5a4fee7013ea",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserves",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "Cash vs Treasuries (archived reserves page)",
+        "excerpt": "Treasuries : Reserves allocated to treasuries earn maximum rewards, and can be redeemed within 1 business day.",
+        "assertion": "The one-business-day treasury statement describes the redeemability of the treasury reserve option in the program's configuration menu, not an instrument-level or pathUSD-specific deadline for the pooled treasury bucket, whose holdings and custodian allocation are undisclosed."
+      }
+    },
+    {
+      "_order": 2301,
+      "id": "source:6057c47248ee8e3aaa7ddfec",
+      "value": {
+        "url": "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "02 Bridge Stablecoin Reserve",
+        "excerpt": "BBI maintains a reserve of high-quality, liquid assets ... having an aggregate market value expressed in U.S. dollars, as of 5:00 pm New York time on each day the Federal Reserve Bank of New York is open (a “Business Day”), at least equal to the number of then outstanding Bridge Stablecoins multiplied by one U.S. dollar.",
+        "assertion": "The binding reserve obligation is an aggregate market-value floor measured at the New York close of each Business Day; the terms impose no per-category realization deadline or liquidity bound on the assets held in the reserve."
+      }
+    },
+    {
+      "_order": 2302,
+      "id": "source:a6a6542bf9c299afe97a5809",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reserves",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "Cash vs Treasuries (archived reserves page)",
+        "excerpt": "Cash : Reserves allocated to cash are available for rapid redemptions to all of Bridge's supported currencies, but we do not earn on funds held in cash.",
+        "assertion": "Cash is described by an unquantified 'rapid redemptions' phrase tied to supported-currency redemption; no duration, cut-off or maximum realization interval is attached to the cash bucket."
+      }
+    },
+    {
+      "_order": 2795,
+      "id": "source:d5cc61373b48abe68ae99338",
+      "value": {
+        "url": "https://tempo.xyz/developers/docs/protocol/exchange/quote-tokens",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "pathUSD, Issuance & Backing",
+        "excerpt": "pathUSD can be minted by depositing USDC.e and redeemed back to USDC through Bridge.",
+        "assertion": "Identifies the production pathUSD issuer redemption route and USDC output; no executable amount or payout facility is stated."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 261,
+      "id": "surface:9e4be4be23f6e9aa171496f1",
+      "value": "https://www.bridge.xyz/"
+    },
+    {
+      "_order": 264,
+      "id": "surface:7818254624336785b0811b4d",
+      "value": "https://www.bridge.xyz/legal/row-user-terms/bridge-building-limited"
+    },
+    {
+      "_order": 267,
+      "id": "surface:4f4871180a2137b6718a076f",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/reserves"
+    },
+    {
+      "_order": 269,
+      "id": "surface:9864286f009f6ceb1df82db5",
+      "value": "https://transparency.bridge.xyz/v0/stablecoins/path_usd"
+    },
+    {
+      "_order": 270,
+      "id": "surface:6d37160ac4db0d3d013146d7",
+      "value": "https://tempo.xyz/developers/docs/protocol/exchange/quote-tokens"
+    },
+    {
+      "_order": 2110,
+      "id": "surface:a93a43cafb6b653416fc6847",
+      "value": "https://www.bridge.xyz/legal/licenses/us-licenses-and-registrations"
+    },
+    {
+      "_order": 2111,
+      "id": "surface:33abc92953d6909fce41f34b",
+      "value": "https://reserves.bridge.xyz/path_usd"
+    }
+  ]
+}

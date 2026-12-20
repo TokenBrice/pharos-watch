@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 328,
+      "assetId": "usda-alpha-partner",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Alpha Partner public site",
+          "url": "https://alphapartner.vip/"
+        },
+        {
+          "label": "Alpha Partner Rules and Trust disclosure",
+          "url": "https://ap-organization-1.gitbook.io/alpha-partners/rules-and-trust.md"
+        },
+        {
+          "label": "Alpha Partner documentation index searched for USDA-specific material",
+          "url": "https://ap-organization-1.gitbook.io/alpha-partners/llms.txt"
+        }
+      ],
+      "notes": "October1 scoped recheck: all14 GitBook Markdown pages from the complete llms.txt index, AP U-Card front-end shell and all20 delivered script assets were fetched. No USDA-specific product, reserve composition, binding holder claim, segregation instrument, named reserve custodian, or assets/liabilities attestation was found. The sole substring USDA in a shipped vendor asset occurs within PREVIOUSDAY, not a token disclosure. Rules and Trust discusses real card sales/USDT deposits and unspecified banking partners only. All three fiat-cash components remain unavailable. Fiat-cash archetype remains inherited local metadata, not current issuer substantiation. This bounded search does not prove absence across the internet or close any gap.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Alpha Partner site and complete GitBook index do not publish a USDA-specific binding reserve or redemption claim, segregation structure, trust, or insolvency priority.",
+          "sourceUrl": "https://alphapartner.vip/"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Rules and Trust says only that some platform assets may be held with banking partners. It does not identify USDA reserve custodians, provider shares, anti-rehypothecation controls, or failure/replacement mechanics.",
+          "sourceUrl": "https://ap-organization-1.gitbook.io/alpha-partners/rules-and-trust.md"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Searched the Alpha Partner site, Rules and Trust page, and full documentation index. No USDA-specific reserve report, proof-of-reserves dataset, named attestor, or assets-to-liabilities reconciliation is published.",
+          "sourceUrl": "https://ap-organization-1.gitbook.io/alpha-partners/llms.txt"
+        }
+      }
+    }
+  ]
+}

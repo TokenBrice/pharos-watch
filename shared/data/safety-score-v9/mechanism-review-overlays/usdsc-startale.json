@@ -1,0 +1,52 @@
+{
+  "overlays": [
+    {
+      "_order": 229,
+      "assetId": "usdsc-startale",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Startale USD product page (1:1 backed, bankruptcy-remote structures, qualified custodians, daily-monitored reserves dashboard)",
+          "url": "https://usd.startale.com/"
+        },
+        {
+          "label": "Startale USD FAQ (independent monitoring of backing, no lock-ups, withdraw anytime)",
+          "url": "https://startale.com/en/blog/usdsc-faq"
+        },
+        {
+          "label": "M0 Extensions documentation (extensions backed 1:1 by eligible collateral; SwapFacility 1:1 wrap/unwrap)",
+          "url": "https://docs.m0.org/protocol/extensions"
+        },
+        {
+          "label": "M0 MinterGateway minting and burning documentation (validator-attested collateral, penalties, expiry, retrieval sign-off)",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "M0 protocol roles documentation (independent validators, 30-hour collateral update interval)",
+          "url": "https://docs.m0.org/protocol/roles"
+        },
+        {
+          "label": "M0 Protocol API GraphQL endpoint (live CollateralCurrent query)",
+          "url": "https://protocol-api.m0.org/graphql"
+        }
+      ],
+      "notes": "The Startale USD product page establishes that USDSC is backed by short-term U.S. Treasury Bills held in bankruptcy-remote structures with qualified custodians, that reserves are monitored daily, and that a public reserves dashboard is published. The Startale FAQ establishes that backing is monitored by independent entities, that collateral composition is checkable on the M0 Dashboard, and that USDSC has no lock-ups and can be withdrawn at any time. The M0 Extensions documentation establishes the structural claim: M0 extensions are backed 1:1 by eligible collateral with 1 extension token equal to 1 unit of value and always redeemable, and the SwapFacility router maintains perfect 1:1 value relationships between extensions and M with no slippage and atomic execution. The M0 MinterGateway documentation establishes the reserve-assurance design behind M: independent Validators cryptographically attest each Minter's off-chain collateral (typically U.S. Treasury Bills held in SPVs) before minting, collateral is treated as zero if not updated within the governance-set interval, minting above the governance collateralization ratio triggers penalties, excess-collateral retrievals require explicit validator sign-off, and deactivated minters' debt can be repaid by any holder as an informal liquidation path. The M0 roles documentation establishes that Validators are independent trusted entities, that the collateral update interval is currently 30 hours per a governance proposal, and that validators hold emergency freeze and mint-cancel powers. A live query of the M0 Protocol API on 2026-07-20 returned a populated CollateralCurrent object (including totalTokenCollateral of 256,307,955,236,922 raw units and yieldToMaturity 0.034615); raw unit semantics were not independently verified, so no solvency ratio is claimed from it — it is cited only as evidence that the attested collateral composition is published programmatically. fundClaimAndSeniority is limited: the 1:1 extension-of-M wrapper claim is documented in M0's binding technical docs and Startale's own disclosures assert bankruptcy-remote custody, but no USDSC-specific prospectus, trust agreement, named custodian, SPV identity, or holder-level legal claim and seniority terms were established, leaving the claim self-reported at the Startale layer. navValuation is adequate: the NAV method is a fixed $1.00 1:1 wrapper (not a floating fund NAV), documented in binding M0 docs, and the underlying collateral sufficiency is independently attested by M0 Validators on a documented ~30-hour cadence with a public dashboard and API — documented design plus independent third-party evidence. durationAndLiquidity is limited: redemption liquidity is documented as anytime with no lock-ups and the collateral is described as short-term T-bills, but no WAM, maturity table, or itemized holdings disclosure specific to the Startale structure was established. lossRecoveryDesign is adequate under the T-bill archetype's assurance control (matching the m-m0 overlay treatment): M0's validator attestation, collateral-expiry-to-zero, mint-ratio overcollateralization, retrieval sign-off, and deactivated-minter open-redemption design is documented and operates on-chain; this does not assert a separate legal recovery waterfall, which was NOT established.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

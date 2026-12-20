@@ -1,0 +1,125 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 627,
+      "reviewId": "xgz-goldzip-ethereum-mint-negative-review-20261015",
+      "assetId": "xgz-goldzip",
+      "scope": {
+        "kind": "control",
+        "controlId": "GoldZip owner mint and UUPS administration"
+      },
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_XgzGoldzip",
+      "windowStartSec": 1756282763,
+      "windowEndSec": 1792060631,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:c0a3bc0690bbaed0d24d0573",
+        "surface:5dd6331fab089fb23aee8599",
+        "surface:e5c684ece09a84a638585177",
+        "surface:cddc957f38fbb9217dae15d8",
+        "surface:eed5543e095572ef86741839"
+      ],
+      "sourcesRefs": [
+        "source:4544b5d03af69a5b1b731a2b",
+        "source:f3c1eee7901e4795fdb00add",
+        "source:8aa26fcf7f7d86d8bf1b6eaa",
+        "source:e6497b7cf058434297bd3d40"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3597,
+      "id": "source:4544b5d03af69a5b1b731a2b",
+      "value": {
+        "label": "Exact-controller pinned emergency state and bounded event census",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-15T11:07:10.115Z",
+        "location": "Ethereum 26197360; 2026-10-15T10:37:11Z; hash 0x958a36b84608b2d4560cf4a4647af29e6c881c698d492cd4141addec17f4bb4a; recent range 26147360-26197360; evidence/xgz-goldzip-recent-emergency-events.json",
+        "excerpt": "paused=false; current owner and implementation unchanged; 50,001-block verified-ABI emergency/control-event filter returns no events. Role grants/revocations also empty since deployment. No lifetime absence claim."
+      }
+    },
+    {
+      "_order": 3598,
+      "id": "source:f3c1eee7901e4795fdb00add",
+      "value": {
+        "label": "GoldZip issuer announcements",
+        "url": "https://goldzip.info/news/",
+        "observedAt": "2026-10-15T11:09:53Z",
+        "location": "News archive reopened during 2026-10-15 review",
+        "excerpt": "Current archive lists launch and partnership announcements; no identified exact-controller compromise."
+      }
+    },
+    {
+      "_order": 3599,
+      "id": "source:8aa26fcf7f7d86d8bf1b6eaa",
+      "value": {
+        "label": "DefiLlama hacks corpus",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-15T11:09:53Z",
+        "location": "1,302-row corpus exact-alias search",
+        "excerpt": "No GoldZip, HKGX or exact XGZ incident entry matched."
+      }
+    },
+    {
+      "_order": 3600,
+      "id": "source:e6497b7cf058434297bd3d40",
+      "value": {
+        "label": "Rekt incident archive search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-15T11:09:53Z",
+        "location": "site:rekt.news GoldZip OR XGZ search",
+        "excerpt": "No exact GoldZip/XGZ incident located; unrelated gold-token events excluded."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1722,
+      "id": "surface:c0a3bc0690bbaed0d24d0573",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://goldzip.info/news/",
+        "finding": "Issuer announcement archive and current contract/audit documentation contain no identified mint-controller compromise or exact-token exploit; a no-known finding is bounded to this search."
+      }
+    },
+    {
+      "_order": 1723,
+      "id": "surface:5dd6331fab089fb23aee8599",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://goldzip-1.gitbook.io/goldzip/goldzip-xgz/smart-contract.md",
+        "finding": "Issuer links smart-contract source and an audit attachment; the attachment could not be retrieved. No security incident or recovery disclosure was found on this source page."
+      }
+    },
+    {
+      "_order": 1724,
+      "id": "surface:e5c684ece09a84a638585177",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Searched 1,302 corpus entries for GoldZip, HKGX and exact XGZ aliases: no matching event. Absence from this corpus is not a guarantee."
+      }
+    },
+    {
+      "_order": 1725,
+      "id": "surface:cddc957f38fbb9217dae15d8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Site-scoped GoldZip/XGZ search returned no exact-token incident; unrelated New Gold Protocol and other gold-token reports were not attributed to XGZ."
+      }
+    },
+    {
+      "_order": 1726,
+      "id": "surface:eed5543e095572ef86741839",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "Creation transaction receipt at Ethereum block 23231220 (2025-08-27T08:19:23Z) contains the token initialization/owner/implementation logs. At block 26197360 (2026-10-15T10:37:11Z), paused=false, current implementation and owner unchanged. Verified-ABI emergency/upgrade/ownership/role/fee/freeze/force-burn filter over blocks 26147360-26197360 returns no events. Complete role grant/revoke census from 23231220 through 26197360 also returns no rows. Recent event coverage is bounded, not lifetime proof of no emergency."
+      }
+    }
+  ]
+}

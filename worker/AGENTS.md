@@ -1,26 +1,7 @@
-# Worker Agent Notes
+# Worker runtime
 
-Applies to `worker/`.
-
-## Read First
-
-- Read routed owner/runtime anchors: initialization/connections, API HTTP handling, or cron event-entry lifecycle. Schedule/dispatch/fence changes also read `docs/worker-infrastructure.md#cron-scheduling`.
-- Use the routed pipeline section of `docs/data-flow-map.md` when data flow changes.
-- Migration/deploy work: `docs/deployment-process.md` § “CI Deploy Sequence” and `worker/migrations/MANIFEST.md` § “Baseline (0000)” / § “Individual Migrations (current active files)”. Never reuse a migration sequence.
-- Safety Score: `docs/report-cards.md#v10-model`, `docs/process/safety-score-equivalence-harness.md` § “When to use it”, and `docs/process/safety-score-curation-expiry-sweep.md` § “1. Capture the current production input”.
-- DEX work: read the routed discovery contract; Telegram/digest work: `docs/telegram-architecture.md` § “Seam overview” and `docs/digest-pipeline.md` § “Overview”.
-
-## Rules
-
-- Do not read `Env` bindings at module initialization; derive runtime config inside request or scheduled contexts.
-- Worker code may import `@shared/*`, but must not import frontend `src/` modules.
-- Wire shapes and vocabularies belong to one schema in `shared/types/` or the exact `@pharos/contracts/{api-meta,api-keys,request-source}` exports; import that schema and its derived type instead of creating Worker-only interfaces or literal-union copies. Reuse primitive schemas and registry-derived mappings per `shared/AGENTS.md` and ADR-32.
-- Supply at publication, scoring, filtering, and history/delta boundaries uses `getCirculatingRawOrNull()` and historical `*OrNull` helpers; preserve null with an availability reason. Zero-default helpers are deleted and banned by ESLint; explicit observed zero remains zero.
-- For cron capacity and connection rules, follow `docs/process/cron-trigger-policy.md` § “Target”.
-- For D1 row null normalization and identity checks, follow `loadBlacklistCurrentBalanceMap()` in `worker/src/lib/blacklist-current-balances.ts`.
-- Changes to `worker/wrangler.toml` or `worker/wrangler.heavy.toml` require `npm run check:worker-config`; migration changes require `npm run check:migrations`.
-
-## Common Checks
-
-- Typecheck with `npm run typecheck:worker`; check schedules with `npm run check:cron-sync` and `npm run check:cron-connections`.
-- Focused tests live beside their owning unit in `__tests__/`; cron lane modules use `worker/src/cron/<lane>/__tests__/`, while flat cron modules use `worker/src/cron/__tests__/`. API, library, and handler suites follow their corresponding owner directories.
+- Read Env bindings only inside request or scheduled contexts. Never import frontend modules. Use [shared schemas](../shared/AGENTS.md) and derived types for wire contracts.
+- For pipeline changes use the routed section of `docs/data-flow-map.md`. Preserve null with an availability reason at scoring, filtering, publication, history and delta boundaries. For D1 normalization and identity checks follow `loadBlacklistCurrentBalanceMap()` in `worker/src/lib/blacklist-current-balances.ts`.
+- For schedule, dispatch or fence changes read [cron scheduling](../docs/worker-infrastructure.md#cron-scheduling). For deploys check [deployment order](../docs/deployment-process.md#ci-deploy-sequence) and `worker/migrations/MANIFEST.md`.
+- For Safety Score check the [model](../docs/report-cards.md#v10-model), [comparison criteria](../docs/process/safety-score-equivalence-harness.md#when-to-use-it) and [production input](../docs/process/safety-score-curation-expiry-sweep.md#1-capture-the-current-production-input). For DEX follow the routed discovery contract.
+- Run `npm run typecheck:worker` and suites in the owning unit's test directory. Wrangler configuration changes require `npm run check:worker-config`.

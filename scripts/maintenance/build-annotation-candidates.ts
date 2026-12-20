@@ -13,11 +13,14 @@
  * Failure mode: source-by-source. If the worker endpoint is unreachable —
  * or `PHAROS_API_KEY` is unset, which is the same thing from the queue's
  * point of view — the producer emits a note for that source and keeps
- * going so the repo-local sources still surface. Invalid replay/review input
- * or a filesystem failure exits non-zero. --replay merges retained snapshots
- * offline; only reviewer-authored dispositions close individual event IDs.
+ * going so the repo-local sources still surface; the snapshot's `collection`
+ * block then reports `degraded` with every unresolved window. Invalid replay or
+ * ledger input, or a filesystem failure, exits non-zero. --replay merges
+ * retained snapshots offline; only reviewer decisions in the tracked
+ * `shared/data/annotations/review-ledger.json` close individual event IDs.
  */
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -28,9 +31,17 @@ import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
   buildMaintenanceApiRequest,
 } from "../lib/maintenance-api";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
-import { parseStrictCliArgs, runCliEntrypoint } from "../lib/cli-args.mjs";
+import { assertCliUsage, parseStrictCliArgs, requireCliString, runDirectCli } from "../lib/cli-args.mjs";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import {
+  OPEN_REVIEW_LEDGER_STATUSES,
+  REVIEW_LEDGER_SCHEMA_VERSION,
+  ReviewLedgerEntrySchema,
+  ReviewLedgerSchema,
+  parseReviewLedger,
+  serializeReviewLedger,
+  type ReviewLedger,
+} from "@shared/types/review-ledgers";
 
 const ROOT = process.cwd();
 const API_BASE_URL = process.env.PHAROS_API_BASE?.trim() || DEFAULT_MAINTENANCE_API_BASE_URL;
@@ -41,6 +52,10 @@ const LAUNCH_LOOKBACK_DAYS = 30;
 const FETCH_TIMEOUT_MS = 6000;
 const SOURCE_TIMEOUT_MS = 30_000;
 const MAX_TAPE_PAGES = 25;
+const TAPE_SOURCES = ["depeg", "freeze"] as const;
+const DEFAULT_REVIEW_LEDGER_PATH = "shared/data/annotations/review-ledger.json";
+const QUEUE_ID_RE = /^(?:tape|launch|legacy):\S+$/;
+const OPEN_STATUSES: ReadonlySet<string> = new Set(OPEN_REVIEW_LEDGER_STATUSES);
 
 const LAST_SWEPT_RE = /<!--\s*last_swept_at:\s*(\d{4}-\d{2}-\d{2})\s*-->/;
 
@@ -289,7 +304,7 @@ export function readQueueCandidates(existingBody: string): Candidate[] {
       severity: value("severity"),
       id: value("id"),
       // Keep legacy/editorial annotations verbatim while giving the row an identity.
-      queueRow: line.replace(/ \| id: [^|]+/, "").replace(/ \| review: defer[^\n]*/, "").trimEnd(),
+      queueRow: line.replace(/ \| id: [^|]+/, "").replace(/ \| review: (?:defer|deferred|watched)\b[^\n]*/, "").trimEnd(),
     });
   }
   return candidates;
@@ -340,7 +355,7 @@ export function buildFile(existingBody: string, appendBlock: string): string {
   const trimmed = stripFooter(existingBody.trimEnd());
   const header =
     trimmed === ""
-      ? "# Annotation candidates\n\nReview queue feeding the `annotations-refresh` skill. Each identified row is a machine-found event — promote, drop, or defer in annotation-review.json. Generation never records review decisions.\n"
+      ? "# Annotation candidates\n\nReview queue feeding the `annotations-refresh` skill. Each identified row is a machine-found event — record it as promoted, dismissed, deferred, or watched in `shared/data/annotations/review-ledger.json` with `--record-decision`. Generation never records review decisions.\n"
       : "";
   const sections = [header, trimmed, appendBlock, reviewFooter].filter(Boolean);
   return (
@@ -359,24 +374,46 @@ const SourceCoverageSchema = z.object({
   pages: z.number().int().nonnegative(),
   note: z.string().optional(),
 });
+type SourceCoverage = z.infer<typeof SourceCoverageSchema>;
+const CollectionSchema = z.object({
+  status: z.enum(["complete", "degraded"]),
+  unresolvedGaps: z.array(SourceCoverageSchema),
+  missingSources: z.array(z.string()),
+});
+export type AnnotationCollection = z.infer<typeof CollectionSchema>;
 export const AnnotationSnapshotSchema = z.object({
   version: z.literal(1),
   generatedAt: z.string().datetime(),
   coverage: z.array(SourceCoverageSchema),
+  // Derived on every write; snapshots retained before it existed omit it.
+  collection: CollectionSchema.optional(),
   candidates: z.array(CandidateSchema),
 });
 export type AnnotationSnapshot = z.infer<typeof AnnotationSnapshotSchema>;
-export const AnnotationReviewSchema = z.object({
-  version: z.literal(1),
-  decisions: z.record(z.string(), z.object({
-    disposition: z.enum(["promote", "drop", "defer"]),
-    reviewedAt: z.string().datetime(),
-    reason: z.string().min(1),
-  }).strict()),
-}).strict();
-export type AnnotationReview = z.infer<typeof AnnotationReviewSchema>;
 
-export function mergeSnapshots(snapshots: AnnotationSnapshot[], existingBody: string, generatedAt: string): AnnotationSnapshot {
+/**
+ * An incomplete window stays unresolved until a complete window of the same
+ * source spans it. A tape source with no recorded window is missing, never
+ * an empty clean collection.
+ */
+export function summarizeCollection(coverage: readonly SourceCoverage[]): AnnotationCollection {
+  const spans = (outer: SourceCoverage, inner: SourceCoverage) =>
+    Date.parse(outer.since) <= Date.parse(inner.since) && Date.parse(outer.until) >= Date.parse(inner.until);
+  const unresolvedGaps = coverage.filter((gap) => !gap.complete
+    && !coverage.some((entry) => entry.complete && entry.source === gap.source && spans(entry, gap)));
+  const missingSources = TAPE_SOURCES.filter((source) => !coverage.some((entry) => entry.source === source));
+  return {
+    status: unresolvedGaps.length === 0 && missingSources.length === 0 ? "complete" : "degraded",
+    unresolvedGaps,
+    missingSources,
+  };
+}
+
+export function mergeSnapshots(
+  snapshots: AnnotationSnapshot[],
+  existingBody: string,
+  generatedAt: string,
+): AnnotationSnapshot & { collection: AnnotationCollection } {
   const candidates = new Map<string, Candidate>();
   const coverage = new Map<string, AnnotationSnapshot["coverage"][number]>();
   for (const snapshot of snapshots) {
@@ -388,15 +425,29 @@ export function mergeSnapshots(snapshots: AnnotationSnapshot[], existingBody: st
     version: 1,
     generatedAt,
     coverage: [...coverage.values()],
+    collection: summarizeCollection([...coverage.values()]),
     candidates: [...candidates.values()].map((candidate) => ({ ...candidate, id: candidateId(candidate) }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.coinId.localeCompare(b.coinId) || a.id.localeCompare(b.id)),
   };
 }
 
-export function renderReviewQueue(snapshot: AnnotationSnapshot, review: AnnotationReview, existingBody = "", hasLegacyBackup = false): string {
+function renderCollectionBanner(collection: AnnotationCollection): string {
+  if (collection.status === "complete") {
+    return "> Collection: complete — every source window was collected in full. A complete window is not a completed review.\n";
+  }
+  return [
+    "> **Collection: DEGRADED** — the rows below are what was collected, not the full backlog. " +
+      "Each unresolved window or missing source is unreviewed coverage until a complete collection spans it.",
+    ...collection.unresolvedGaps.map((gap) =>
+      `> Unresolved window: ${gap.source} ${gap.since} through ${gap.until}; ${gap.pages} page(s)${gap.note ? `; ${gap.note}` : ""}`),
+    ...collection.missingSources.map((source) => `> Missing source: ${source} (no collection window recorded)`),
+  ].join("\n>\n") + "\n";
+}
+
+export function renderReviewQueue(snapshot: AnnotationSnapshot, ledger: ReviewLedger, existingBody = "", hasLegacyBackup = false): string {
   const pending = snapshot.candidates.filter((candidate) => {
-    const decision = review.decisions[candidateId(candidate)];
-    return !decision || decision.disposition === "defer";
+    const entry = ledger.entries[candidateId(candidate)];
+    return !entry || OPEN_STATUSES.has(entry.status);
   });
   const notes = snapshot.coverage.map((entry) =>
     `${entry.source}: ${entry.complete ? "complete collection" : "INCOMPLETE collection"} ` +
@@ -405,18 +456,21 @@ export function renderReviewQueue(snapshot: AnnotationSnapshot, review: Annotati
   // comment for compatibility, but only explicit dispositions suppress rows.
   const footer = LAST_SWEPT_RE.exec(existingBody)?.[0] ?? "";
   const block = renderAppendBlock(snapshot.generatedAt.slice(0, 10), pending, notes);
+  const clean = (value: string) => value.replace(/[\r\n|]/g, " ");
   const withDeferrals = block.split("\n").map((line) => {
     const id = / \| id: ([^|]+)$/.exec(line)?.[1]?.trim();
-    const decision = id ? review.decisions[id] : undefined;
-    return decision?.disposition === "defer"
-      ? `${line} | review: defer — ${decision.reason.replace(/[\r\n|]/g, " ")}`
+    const entry = id ? ledger.entries[id] : undefined;
+    return entry && OPEN_STATUSES.has(entry.status)
+      ? `${line} | review: ${entry.status} — ${clean(entry.reason)}; trigger: ${clean(entry.trigger ?? "unspecified")}`
       : line;
   }).join("\n");
   const body = buildFile(footer, withDeferrals);
-  return hasLegacyBackup
+  const withLegacy = hasLegacyBackup
     ? body.replace("# Annotation candidates\n", "# Annotation candidates\n\n" +
       "Legacy review evidence: [original queue](annotation-candidates.legacy.md). Read its preserved notes, deferral evidence, and collection gaps alongside these rows; keep it with the review handoff.\n")
     : body;
+  return withLegacy.replace("# Annotation candidates\n",
+    `# Annotation candidates\n\n${renderCollectionBanner(snapshot.collection ?? summarizeCollection(snapshot.coverage))}`);
 }
 
 export function readSnapshotHistory(directory: string): AnnotationSnapshot[] {
@@ -435,33 +489,126 @@ export function readSnapshotHistory(directory: string): AnnotationSnapshot[] {
   return snapshots.sort((a, b) => a.generatedAt.localeCompare(b.generatedAt));
 }
 
-export async function runAnnotationCandidates(argv: string[], root = ROOT): Promise<void> {
-  const { values } = parseStrictCliArgs(argv, { options: {
-    replay: { type: "string" },
-    review: { type: "string" },
-  } });
+const DECISION_OPTIONS = ["status", "reason", "trigger", "reviewed-by"] as const;
+
+/** Read the tracked ledger; an absent default reads as empty, which suppresses nothing. */
+function readReviewLedger(path: string, explicit: boolean): ReviewLedger {
+  if (existsSync(path)) return parseReviewLedger(JSON.parse(readFileSync(path, "utf8")), "annotations");
+  if (explicit) throw new Error(`Review ledger not found: ${path}`);
+  return { schemaVersion: REVIEW_LEDGER_SCHEMA_VERSION, domain: "annotations", lastQuarterlyReviewAt: null, entries: {} };
+}
+
+/** Upsert one reviewer decision, or stamp the quarterly review, and rewrite canonical ledger bytes. */
+function recordReview(ledgerPath: string, ledger: ReviewLedger, values: Readonly<Record<string, unknown>>): string {
+  const decidedAt = typeof values["decided-at"] === "string" ? values["decided-at"] : new Date().toISOString();
+  let next: ReviewLedger;
+  let message: string;
+  if (typeof values["record-decision"] === "string") {
+    const id = values["record-decision"];
+    assertCliUsage(QUEUE_ID_RE.test(id), `--record-decision must be a printed queue row id (tape:, launch: or legacy:), got ${id}`);
+    const entry = ReviewLedgerEntrySchema.parse({
+      status: requireCliString(values.status, "--status"),
+      decidedAt,
+      reason: requireCliString(values.reason, "--reason"),
+      ...(typeof values.trigger === "string" ? { trigger: values.trigger } : {}),
+      ...(typeof values["reviewed-by"] === "string" ? { reviewedBy: values["reviewed-by"] } : {}),
+    });
+    next = { ...ledger, entries: { ...ledger.entries, [id]: entry } };
+    message = `Recorded ${entry.status} for ${id}`;
+  } else {
+    const previous = ledger.lastQuarterlyReviewAt;
+    next = ReviewLedgerSchema.parse({ ...ledger, lastQuarterlyReviewAt: decidedAt });
+    assertCliUsage(previous === null || Date.parse(decidedAt) >= Date.parse(previous),
+      `--decided-at ${decidedAt} precedes the recorded quarterly review ${previous}`);
+    message = `Recorded quarterly review at ${decidedAt}`;
+  }
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  writeFileSync(ledgerPath, serializeReviewLedger(ReviewLedgerSchema.parse(next)), "utf8");
+  return `${message} in ${ledgerPath}\n`;
+}
+
+function downloadHistory(directory: string, gh: (args: string[]) => string) {
+  const since = new Date(Date.now() - 90 * 86_400_000).toISOString().slice(0, 10);
+  const output = gh(["api", "--paginate", "-X", "GET", "repos/{owner}/{repo}/actions/workflows/agent-maintenance-candidates.yml/runs",
+    "-f", "created=>=" + since, "-f", "status=completed", "-f", "per_page=100", "--jq", ".workflow_runs[].id"]);
+  const ids = output.trim().split(/\s+/).filter(Boolean);
+  if (!ids.length || ids.some(id => !/^\d+$/.test(id))) throw new Error("Missing or invalid annotation run listing");
+  const gaps: string[] = [];
+  for (const id of ids) {
+    const dir = join(directory, id);
+    try {
+      if (!existsSync(dir) || !readdirSync(dir).length) gh(["run", "download", id, "--pattern", "agent-maintenance-candidates-*", "--dir", dir]);
+      readSnapshotHistory(dir);
+    } catch (error) {
+      process.stderr.write(`Annotation history gap for run ${id}: ${String(error)}\n`);
+      gaps.push(id);
+    }
+  }
+  return gaps;
+}
+
+export async function runAnnotationCandidates(argv: string[], root = ROOT,
+  gh = (args: string[]) => execFileSync("gh", args, { encoding: "utf8" }),
+): Promise<void> {
+  const { values } = parseStrictCliArgs(argv, {
+    options: {
+      "fetch-history": { type: "boolean" },
+      "history-dir": { type: "string" },
+      json: { type: "boolean" },
+      replay: { type: "string" },
+      "review-ledger": { type: "string" },
+      "record-decision": { type: "string" },
+      "record-quarterly-review": { type: "boolean" },
+      status: { type: "string" },
+      reason: { type: "string" },
+      trigger: { type: "string" },
+      "reviewed-by": { type: "string" },
+      "decided-at": { type: "string" },
+    },
+    conflicts: [["replay", "fetch-history", "record-decision", "record-quarterly-review"]],
+  });
   if (values.help) {
-    process.stdout.write("Usage: candidates:annotations [--replay <downloaded-artifact-directory>] [--review <review.json>]\n" +
+    process.stdout.write("Usage: candidates:annotations [--replay <directory> | --fetch-history [--history-dir <dir>]] [--json] [--review-ledger <ledger.json>]\n" +
+      "       candidates:annotations --record-decision <row-id> --status <promoted|dismissed|deferred|watched> --reason <text>\n" +
+      "         [--trigger <text>] [--reviewed-by <name>] [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
+      "       candidates:annotations --record-quarterly-review [--decided-at <ISO>] [--review-ledger <ledger.json>]\n" +
       "Default: collect a bounded 14-day tape window and local launch signals.\n" +
-      "--replay: merge all retained annotation snapshots offline, preserving local rows and dispositions.\n" +
-      "Writes agents/annotation-candidates.{md,json}; never writes review decisions or product annotations.\n");
+      "--fetch-history: download and replay 90 days of completed candidate runs in agents/annotation-history by default.\n" +
+      "--replay: merge all retained annotation snapshots offline, preserving local rows and ledger decisions.\n" +
+      `Reads decisions from ${DEFAULT_REVIEW_LEDGER_PATH}; deferred and watched rows need --trigger.\n` +
+      "Queue runs write agents/annotation-candidates.{md,json} only; record runs write only the ledger.\n");
     return;
   }
+  assertCliUsage(!values["history-dir"] || values["fetch-history"], "--history-dir requires --fetch-history");
+  const explicitLedger = typeof values["review-ledger"] === "string";
+  const ledgerPath = resolve(root, explicitLedger ? String(values["review-ledger"]) : DEFAULT_REVIEW_LEDGER_PATH);
+  const recording = values["record-decision"] !== undefined || values["record-quarterly-review"] === true;
+  for (const name of DECISION_OPTIONS) {
+    assertCliUsage(values[name] === undefined || values["record-decision"] !== undefined, `--${name} requires --record-decision`);
+  }
+  assertCliUsage(values["decided-at"] === undefined || recording, "--decided-at requires --record-decision or --record-quarterly-review");
+  if (recording) {
+    // Recording may create a ledger at an explicit migration or test path.
+    const message = recordReview(ledgerPath, readReviewLedger(ledgerPath, false), values);
+    process.stdout.write(values.json ? JSON.stringify({ ledgerPath, message }) + "\n" : message);
+    return;
+  }
+  const ledger = readReviewLedger(ledgerPath, explicitLedger);
   const outputPath = resolve(root, "agents/annotation-candidates.md");
   const snapshotPath = resolve(root, "agents/annotation-candidates.json");
   const legacyPath = resolve(root, "agents/annotation-candidates.legacy.md");
-  const reviewPath = resolve(root, typeof values.review === "string" ? values.review : "agents/annotation-review.json");
-  if (typeof values.review === "string" && !existsSync(reviewPath)) throw new Error(`Review file not found: ${reviewPath}`);
   const existingBody = existsSync(outputPath) ? readFileSync(outputPath, "utf8") : "";
-  const review = existsSync(reviewPath)
-    ? AnnotationReviewSchema.parse(JSON.parse(readFileSync(reviewPath, "utf8")))
-    : { version: 1 as const, decisions: {} };
   const hasSnapshot = existsSync(snapshotPath);
   const snapshots: AnnotationSnapshot[] = hasSnapshot
     ? [AnnotationSnapshotSchema.parse(JSON.parse(readFileSync(snapshotPath, "utf8")))]
     : [];
   const generatedAt = new Date().toISOString();
-  if (typeof values.replay === "string") {
+  let historyGaps: string[] = [];
+  if (values["fetch-history"]) {
+    const directory = resolve(root, String(values["history-dir"] ?? "agents/annotation-history"));
+    historyGaps = downloadHistory(directory, gh);
+    snapshots.push(...readSnapshotHistory(directory));
+  } else if (typeof values.replay === "string") {
     snapshots.push(...readSnapshotHistory(resolve(root, values.replay)));
   } else {
     const untilMs = Date.parse(generatedAt);
@@ -499,16 +646,19 @@ export async function runAnnotationCandidates(argv: string[], root = ROOT): Prom
   if (migrating && existsSync(legacyPath) && readFileSync(legacyPath, "utf8") !== existingBody) {
     throw new Error(`Legacy backup already contains different evidence: ${legacyPath}. Preserve both queues before migrating.`);
   }
-  const body = renderReviewQueue(snapshot, review, existingBody, migrating || existsSync(legacyPath));
+  const body = renderReviewQueue(snapshot, ledger, existingBody, migrating || existsSync(legacyPath));
   mkdirSync(dirname(outputPath), { recursive: true });
   if (migrating && !existsSync(legacyPath)) writeFileSync(legacyPath, existingBody, { encoding: "utf8", flag: "wx" });
   writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
   writeFileSync(outputPath, body, "utf8");
-  const incomplete = snapshot.coverage.filter((entry) => !entry.complete).length;
-  process.stdout.write(`Annotation candidates: ${readQueueCandidates(body).length} pending row(s); ` +
-    `${incomplete} incomplete source window(s). Full queue: ${outputPath}\n`);
+  const { status, unresolvedGaps, missingSources } = snapshot.collection;
+  if (historyGaps.length) process.exitCode = 1;
+  if (values.json) {
+    process.stdout.write(JSON.stringify({ ...snapshot, historyGaps }) + "\n");
+    return;
+  }
+  process.stdout.write(`Annotation candidates: ${readQueueCandidates(body).length} pending row(s); collection ${status} ` +
+    `(${unresolvedGaps.length} unresolved window(s), ${missingSources.length} missing source(s)). Full queue: ${outputPath}\n`);
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runAnnotationCandidates(process.argv.slice(2)), { label: "Failed to build annotation candidates" });
-}
+runDirectCli(import.meta.url, () => runAnnotationCandidates(process.argv.slice(2)), { label: "Failed to build annotation candidates" });

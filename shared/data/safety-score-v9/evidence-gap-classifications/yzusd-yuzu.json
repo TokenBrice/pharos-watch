@@ -1,0 +1,715 @@
+{
+  "entries": [
+    {
+      "_order": 287,
+      "id": "uw-yzusd-yuzu-09ca669209e389c7",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "componentKey": "access:graph:unresolved:yzusd-underlying-strategy-claims",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:graph:unresolved:yzusd-underlying-strategy-claims",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:54Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R60)",
+      "sourcesRefs": [
+        "source:103c05459e4cae8f65b811a9",
+        "source:15570d812aabdd12216df6c8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c07ebbe6b13bed2564153d7b",
+        "surface:7d9c677739cea594b73f11af",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:c1464665224d82927ec8d532",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6"
+      ],
+      "rationale": "The exact underlying strategy claim/controller access graph is undisclosed: current exposure_split provides labels and amounts but not all chain/contract/expiry identifiers, gross versus net loop accounting, or enforceable controller reach into each held claim. Native yzUSD/syzUSD pause authorities are separately verified; they do not establish the upstream strategy graph."
+    },
+    {
+      "_order": 288,
+      "id": "uw-yzusd-yuzu-6716612e8204a82a",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:yzusd-yuzu:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS026 research sprint 2026-10-29 (RS-026)",
+      "sourcesRefs": [
+        "source:ece35de204ce286e4c882ace",
+        "source:62bfa45288b02260a7a742a1",
+        "source:eb6ebd11d4962e03ff6fb42b",
+        "source:cb366eebf80fc769e3b33e71"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:696f0e89513d9e839e0bd6bd",
+        "surface:382278275af44f3228d86778",
+        "surface:5f938bb57e5bca4cc545e31d"
+      ],
+      "rationale": "The queued yzUSD primary redemption publishes no maximum interval between an accepted request and settled output. The current terms (last updated 15 April 2026) disclaim any redemption-timing guarantee (§7.2), promise only commercially reasonable efforts (§2.9/§2.11) and reserve queuing, rate-limiting and tranched processing during a pause (§2.7); the Alpha mint/redeem, token and fund-flow pages state eligibility, the USDT0 settlement asset and the 1:1 target but no processing deadline, cut-off, queue position or completion SLA. Settlement-window disclosure is required-but-absent for this route; legal entitlement and parity are unaffected. Re-verified 2026-10-29 and replacing the 2026-10-03 review uw-yzusd-yuzu-6716612e8204a82a; the stored scope.routeKey is rebound to the captured producer generation c75c4603-75cb-401c-b4c8-0443d02c0a37, which does not change the research-normalized scope key."
+    },
+    {
+      "_order": 759,
+      "id": "uw-yzusd-yuzu-331ecf24566eae41",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:12:00Z",
+      "reviewer": "SprintRS026 research sprint 2026-10-29 (RS-026)",
+      "sourcesRefs": [
+        "source:b2b7bbcfa9ec47214e5273f5",
+        "source:a6c6416c3dbaa61c214780d1",
+        "source:14f20f786c646d90b42f0bcc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9f63bf3aeef73019a099ea3d",
+        "surface:dff2a7ecdd04f5f02939b448",
+        "surface:a55221b85464a7988ed70cd6"
+      ],
+      "rationale": "The 2026-10-29 Accountable snapshot still discloses strategy-label totals rather than a held-position census: every exposure_split key resolves to a single empty sub-key with one aggregate value, values are signed, and no held LP/PT contract, series, expiry, gross assets, strategy debt or obligor accompanies a label. The issuer defines backing only as curated strategies valued at source every 15 minutes and disclaims dashboard completeness in §4.5 of the terms. Exact current instrument-level composition with net-debt accounting is therefore issuer non-disclosure, distinct from the published aggregate collateral ratio (1.155285) and ZK attestations. Re-verified 2026-10-29 and replacing the 2026-10-03 review uw-yzusd-yuzu-331ecf24566eae41; the label set and values moved (new Maple syrupUSDT/syrupUSDC/syrupUSDG buckets, a negative sUSDS loop entry) while the disclosure class did not, and no historical allocation, weight, maturity or liquidity horizon is refreshed here."
+    },
+    {
+      "_order": 1397,
+      "id": "l45-yzusd-prime-maturity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:4c0895639e68066ee73ced0a",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:0329315cf273dfc845fd2d3b",
+        "source:d633683b01e7e6ea4ece06d0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "yzPRIME is a receipt over a mixed strategy vault, not a directly held Treasury bill. The retrieved Prime product, gated mint/redeem rules, binding terms, strategy mandate and public exposure split do not disclose a maximum residual maturity covering the whole held yzPRIME slice. T-bill examples and open-ended redemption cannot establish maturityDaysMax=0 or a maximum tenor."
+    },
+    {
+      "_order": 1398,
+      "id": "l45-yzusd-re-lp-liquidity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:972181e235ea8ea4565ec4ff",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:dedb3df4d03032672b85e8f4",
+        "source:620a2489439ba71ade8cf268"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The exact Re reUSD LP source category is public, but the retrieved API exposes only its bucket label/value. A tracked reUSD identity does not prove the liquidity of the held LP claim. No complete held-pool identity, withdrawal conditions, same-notional unwind or stressed realization bound is disclosed on the retrieved issuer surfaces."
+    },
+    {
+      "_order": 1399,
+      "id": "l45-yzusd-usdg-pt-liquidity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:06c021dbc03328a7483feb49",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:c57a70e5181a3b97364068a4",
+        "source:e02d9e1275b1ead180d31668"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The published USDG PT loop label establishes a protocol-position category only. Its actual PT series, intermediary, leverage obligations and complete unwind conditions are not disclosed in the retrieved strategy/API/mandate surfaces. USDG token redemption timing and a sampled Pendle quote would not prove liquidity of this held leveraged claim."
+    },
+    {
+      "_order": 1400,
+      "id": "l45-yzusd-usdg-pt-obligor",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:06c021dbc03328a7483feb49",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:90de64efba5b2e4baf698d94",
+        "source:560a50e2b2480abfe13731eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The Global Dollar label is insufficient to assign the issuerOrObligorKey of the held leveraged principal-token position to Paxos directly. The retrieved API, issuer address roster, underlying-strategy description and whitelist scope disclose no complete held PT/SY/market/claim-obligor join. Existing no-coinId/no-dependency treatment is preserved."
+    },
+    {
+      "_order": 1401,
+      "id": "l45-yzusd-gho-liquidity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:1d9b7d693084da7eb7d043f5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:98d413fff0da0d667970d2aa",
+        "source:06aae78f3fe8a84a57423049"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The source key for current [Aave]_GHO is aave-gho, while the historical [Aave]_Gho review uses aave-gho-2. The retrieved primary payload does not identify the exact held claim or demonstrate a realized liquidity horizon for the current key. Historical same-name one-day metadata cannot be copied across the distinct keys as proof, and an upstream GHO exit route does not establish this strategy slice liquidity."
+    },
+    {
+      "_order": 1402,
+      "id": "l45-yzusd-residual-liquidity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a43e17dd08c648c61001de62",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:a6b1b3d6fca3286238136ea8",
+        "source:504a1febcaf07b0b4cafa599"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The residual Other reserve assets category retains no itemized held-instrument census or allocation-to-claim join on the retrieved disclosure surfaces. It cannot inherit the best liquidity of named neighboring buckets. The known historical residual and current Rest_of_Assets value do not establish liquidityHorizon."
+    },
+    {
+      "_order": 1403,
+      "id": "l45-yzusd-residual-maturity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:a43e17dd08c648c61001de62",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:37:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L45YZUSD)",
+      "sourcesRefs": [
+        "source:96e9b31bb84ffd3fcc31b4cb",
+        "source:268748f8852d83d2d54e1270"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d9c677739cea594b73f11af",
+        "surface:c1464665224d82927ec8d532",
+        "surface:9332a3e36891cba5fda52617",
+        "surface:d7c8e5822bd1253b8591a83f",
+        "surface:1ff738e680033a4b071829f3",
+        "surface:916f392ebd326be5fe1c4820",
+        "surface:a55221b85464a7988ed70cd6",
+        "surface:b30c9f856a36fd5100696411",
+        "surface:35701f5e2106d9f4103fcf80",
+        "surface:7e2c7c48501114d508f83d7b"
+      ],
+      "rationale": "The residual bucket is not an identified cash-only instrument. The retrieved public API, strategy mandate and binding terms give neither a complete gross holdings/maturity roster nor an enforceable maturity envelope for all residual claims. No zero, weighted-average or sampled maximum is authored."
+    },
+    {
+      "_order": 2087,
+      "id": "xnd-20261106-yzusd-yuzu-capacity",
+      "assetId": "yzusd-yuzu",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:yzusd-yuzu:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:15:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:e5b2c8cc2d20aabe7aa298e5",
+        "source:634cb1c561327b6f438ef8d1",
+        "source:88aea0f7241ca2fa6f3c7b7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9ec27303826525587f2d8fbc",
+        "surface:32fb8fbea402c2291a1629f0",
+        "surface:150ada399931668cbbdaa753",
+        "surface:696f0e89513d9e839e0bd6bd"
+      ],
+      "rationale": "The exact queued yzUSD-to-USDT0 route is distinct from syzUSD unstaking and yzPP redemption. Documentation permits gated eligible-investor redemption subject to program rules and risk limits. The three-day website window is not a committed SLA under terms expressly disclaiming timing and permitting constrained processing. No executable amount/limit or funded facility size is disclosed; reserves and other products’ limits are not this queue’s capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1606,
+      "id": "source:0329315cf273dfc845fd2d3b",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-prime/yuzu-prime.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": null,
+        "location": "Key Characteristics",
+        "excerpt": "underlying basket composition comprised of various institutional-grade tokenized traditional finance products",
+        "assertion": "The prime product describes a mixed strategy basket, not a binding maximum residual maturity covering every underlying claim."
+      }
+    },
+    {
+      "_order": 1607,
+      "id": "source:d633683b01e7e6ea4ece06d0",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-04-15",
+        "location": "4.4 Vault Receipt Token",
+        "excerpt": "Holding yzPRIME does not entitle the holder to any fixed or determinable return",
+        "assertion": "The binding vault-receipt terms provide no contractual whole-slice maturity maximum."
+      }
+    },
+    {
+      "_order": 1608,
+      "id": "source:dedb3df4d03032672b85e8f4",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / [Re]_reUSD_LP",
+        "excerpt": "[Re]_reUSD_LP",
+        "assertion": "The source discloses the named LP exposure and its value, but no held LP contract, pool-state denominator, unwind size or realized settlement bound."
+      }
+    },
+    {
+      "_order": 1609,
+      "id": "source:620a2489439ba71ade8cf268",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/transparency/accountable.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": null,
+        "location": "Accountable platform scope",
+        "excerpt": "without exposing private positions or trading strategies",
+        "assertion": "Aggregate public proof-of-solvency reporting does not disclose a position-level LP realization bound."
+      }
+    },
+    {
+      "_order": 1610,
+      "id": "source:c57a70e5181a3b97364068a4",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / [Global_Dollar]_PT_USDG_Loop",
+        "excerpt": "[Global_Dollar]_PT_USDG_Loop",
+        "assertion": "The named PT loop has no exact held principal-token contract, market, maturity, strategy debt or liquidation/realization time bound in the public bucket payload."
+      }
+    },
+    {
+      "_order": 1611,
+      "id": "source:e02d9e1275b1ead180d31668",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/faq/leveraged-strategies-looping.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": null,
+        "location": "Looping mechanics",
+        "excerpt": "Borrow against it in a correlated stable asset",
+        "assertion": "The generic looping explanation describes leverage mechanics without a contractual settlement or liquidation-time maximum."
+      }
+    },
+    {
+      "_order": 1612,
+      "id": "source:90de64efba5b2e4baf698d94",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / [Global_Dollar]_PT_USDG_Loop",
+        "excerpt": "[Global_Dollar]_PT_USDG_Loop",
+        "assertion": "The aggregate category label does not identify the exact PT contract, issuing SY/claim intermediary or final liability obligor."
+      }
+    },
+    {
+      "_order": 1613,
+      "id": "source:560a50e2b2480abfe13731eb",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/transparency/asset-whitelist.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": null,
+        "location": "Scope note",
+        "excerpt": "Additional smart contract surfaces the protocol may interact with during deployment (e.g. DEXes, routers, bridges, and aggregators, etc.) are not included.",
+        "assertion": "The published mandate does not provide exhaustive contract-level claim and intermediary identities."
+      }
+    },
+    {
+      "_order": 1614,
+      "id": "source:98d413fff0da0d667970d2aa",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / [Aave]_GHO",
+        "excerpt": "[Aave]_GHO",
+        "assertion": "The named category and value do not establish whether the held claim is direct GHO, a specific lending receipt or another strategy position, nor its whole-slice realization bound."
+      }
+    },
+    {
+      "_order": 1615,
+      "id": "source:06aae78f3fe8a84a57423049",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-04-15",
+        "location": "4.7 Strategy Rotation; Re-deployment",
+        "excerpt": "Underlying strategies, venues, and risk budgets may be added, removed, or rebalanced at Yuzu’s discretion",
+        "assertion": "A strategy-name match alone is not a binding continuing liquidity promise for every held instrument."
+      }
+    },
+    {
+      "_order": 1616,
+      "id": "source:a6b1b3d6fca3286238136ea8",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / Rest_of_Assets",
+        "excerpt": "Rest_of_Assets",
+        "assertion": "The residual bucket has a value without an itemized holdings/claim census or realization bounds."
+      }
+    },
+    {
+      "_order": 1617,
+      "id": "source:504a1febcaf07b0b4cafa599",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-04-15",
+        "location": "4.5 Transparency",
+        "excerpt": "displays may be delayed, estimated or incomplete and are provided as-is",
+        "assertion": "The dashboard is not an enforceable whole-residual liquidity guarantee."
+      }
+    },
+    {
+      "_order": 1618,
+      "id": "source:96e9b31bb84ffd3fcc31b4cb",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-10-07T13:44:59Z",
+        "location": "data.reserves.exposure_split / Rest_of_Assets",
+        "excerpt": "Rest_of_Assets",
+        "assertion": "No instrument identifiers, maturity roster or legally binding maturity envelope accompany this residual bucket."
+      }
+    },
+    {
+      "_order": 1619,
+      "id": "source:268748f8852d83d2d54e1270",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-10T23:34:24Z",
+        "datumAsOf": "2026-04-15",
+        "location": "4.7 Strategy Rotation; Re-deployment",
+        "excerpt": "Proceeds may be re-deployed across permitted strategies under the applicable policies.",
+        "assertion": "The terms allow strategy rotation and do not establish a contractual maximum maturity across all residual holdings."
+      }
+    },
+    {
+      "_order": 1845,
+      "id": "source:ece35de204ce286e4c882ace",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": "2026-04-15",
+        "location": "§7.2 Risk Disclosure; §2.9 and §2.11 primary redemption target; §2.7 pause and queue",
+        "excerpt": "Yuzu does not guarantee yields, reserve sufficiency, redemption timing, or continuous access to the Platform.",
+        "assertion": "The current terms publish no maximum interval, processing cadence, cut-off time or completion deadline between an accepted yzUSD redemption request and settled output; §2.9/§2.11 promise only commercially reasonable efforts subject to liquidity, operational and risk constraints, and §2.7 reserves queuing, rate-limiting, pro-rata and tranched processing during a pause."
+      }
+    },
+    {
+      "_order": 1846,
+      "id": "source:62bfa45288b02260a7a742a1",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/mint-and-redeem.md",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "Body and access hint",
+        "excerpt": "Minters mint/redeem yzUSD and yzPP with USDT0, subject to each related rule and prerequisite.",
+        "assertion": "The official Alpha mint/redeem page states the settlement asset (USDT0) and eligibility gating only; it publishes no processing deadline, queue position, daily window or completion SLA."
+      }
+    },
+    {
+      "_order": 1847,
+      "id": "source:eb6ebd11d4962e03ff6fb42b",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd.md",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Mint/Redeem (Gated)",
+        "excerpt": "only Eligible Investors (defined below) may mint or redeem yzUSD for USDT0 at 1:1, honoring program rules and risk limits",
+        "assertion": "Parity is stated as a target conditional on program rules and risk limits, and no redemption timing is published on the token page."
+      }
+    },
+    {
+      "_order": 1848,
+      "id": "source:cb366eebf80fc769e3b33e71",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/product-fund-flows.md",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": null,
+        "location": "Body",
+        "excerpt": "When the user mints or redeems yzUSD or yzPP, USDT0 is deposited into the Collateral Pool.",
+        "assertion": "The fund-flow page describes only the mint/redeem value path; it publishes no settlement window."
+      }
+    },
+    {
+      "_order": 1849,
+      "id": "source:b2b7bbcfa9ec47214e5273f5",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/yuzu",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "data.reserves.exposure_split (exposure_split_ts 2026.10.29 08:17:01 UTC)",
+        "excerpt": "\"[Ethena]_USDe_Loop\":{\"\":2.2481783074232664E7}",
+        "assertion": "Every exposure_split key resolves to a single empty sub-key carrying one aggregate value for a strategy label; no held LP/PT contract, series, expiry, gross assets, strategy debt or obligor accompanies any label, and values are signed (a negative \"[Sky]_sUSDS_Loop\":{\"\":-0.107399} entry sits in the same snapshot). The published split is therefore a signed label total, not an instrument-level holdings and net-debt census."
+      }
+    },
+    {
+      "_order": 1850,
+      "id": "source:a6c6416c3dbaa61c214780d1",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/collateral-pool-backing-assets.md",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "Collateral Pool (Backing Assets), Two Sources of Truth",
+        "excerpt": "The Collateral Pool consists of curated onchain strategies and assets.",
+        "assertion": "The issuer defines backing only as curated strategies and assets valued at source by Accountable every 15 minutes; it publishes no instrument-level allocation, maturity, liquidity horizon or net-debt reconciliation for the pool."
+      }
+    },
+    {
+      "_order": 1851,
+      "id": "source:14f20f786c646d90b42f0bcc",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/terms-and-conditions.md",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": "2026-04-15",
+        "location": "§4.5 Transparency",
+        "excerpt": "displays may be delayed, estimated or incomplete and are provided as-is",
+        "assertion": "The issuer expressly disclaims the completeness of dashboard reserve metrics, so published aggregates are not warranted as a current whole-book composition."
+      }
+    },
+    {
+      "_order": 2869,
+      "id": "source:e5b2c8cc2d20aabe7aa298e5",
+      "value": {
+        "url": "https://app.yuzu.money/terms",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": "2026-04-15",
+        "location": "Section 7.2",
+        "excerpt": "Yuzu does not guarantee yields, reserve sufficiency, redemption timing, or continuous access to the Platform.",
+        "assertion": "YUZU FINTECH LLC terms govern yzUSD, explicitly disclaim timing and permit pauses and constrained processing in sections 2.5–2.7."
+      }
+    },
+    {
+      "_order": 2870,
+      "id": "source:634cb1c561327b6f438ef8d1",
+      "value": {
+        "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": null,
+        "location": "Mint/Redeem (Gated)",
+        "excerpt": "only Eligible Investors (defined below) may mint or redeem yzUSD for USDT0 at 1:1, honoring program rules and risk limits.",
+        "assertion": "Documents the exact gated yzUSD-to-USDT0 route without quantitative capacity or a funded completion commitment."
+      }
+    },
+    {
+      "_order": 2871,
+      "id": "source:88aea0f7241ca2fa6f3c7b7d",
+      "value": {
+        "url": "https://www.yuzu.money/",
+        "observedAt": "2026-11-06T19:15:46Z",
+        "datumAsOf": null,
+        "location": "FAQ: How long does it take to get my money out?",
+        "excerpt": "Redeeming yzUSD for USDT0 goes through the gated redemption flow and takes up to 3 days",
+        "assertion": "Advertises a three-day window for yzUSD; the governing terms explicitly disclaim redemption timing, and no executable amount accompanies this window."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 838,
+      "id": "surface:696f0e89513d9e839e0bd6bd",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/mint-and-redeem.md"
+    },
+    {
+      "_order": 839,
+      "id": "surface:382278275af44f3228d86778",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd.md"
+    },
+    {
+      "_order": 2843,
+      "id": "surface:1ff738e680033a4b071829f3",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/transparency/asset-whitelist.md"
+    },
+    {
+      "_order": 2844,
+      "id": "surface:b30c9f856a36fd5100696411",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-prime/yuzu-prime.md"
+    },
+    {
+      "_order": 2845,
+      "id": "surface:35701f5e2106d9f4103fcf80",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-prime/yuzu-prime/mint-and-redeem.md"
+    },
+    {
+      "_order": 2846,
+      "id": "surface:7e2c7c48501114d508f83d7b",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/faq/leveraged-strategies-looping.md"
+    },
+    {
+      "_order": 2998,
+      "id": "surface:5f938bb57e5bca4cc545e31d",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/product-fund-flows.md"
+    },
+    {
+      "_order": 2999,
+      "id": "surface:9f63bf3aeef73019a099ea3d",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/collateral-pool-backing-assets.md"
+    },
+    {
+      "_order": 3000,
+      "id": "surface:dff2a7ecdd04f5f02939b448",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/underlying-strategies.md"
+    },
+    {
+      "_order": 3576,
+      "id": "surface:9ec27303826525587f2d8fbc",
+      "value": "https://app.yuzu.money/terms"
+    },
+    {
+      "_order": 3577,
+      "id": "surface:32fb8fbea402c2291a1629f0",
+      "value": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/yuzu-stablecoin-yzusd"
+    },
+    {
+      "_order": 3578,
+      "id": "surface:150ada399931668cbbdaa753",
+      "value": "https://www.yuzu.money/"
+    }
+  ]
+}

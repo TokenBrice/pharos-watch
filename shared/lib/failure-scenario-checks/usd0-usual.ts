@@ -240,7 +240,7 @@ const roleEvents = [
 ];
 
 class ScenarioReadUnavailableError extends Error {
-  name = "ScenarioReadUnavailableError";
+  override name = "ScenarioReadUnavailableError";
 }
 
 function verdict(

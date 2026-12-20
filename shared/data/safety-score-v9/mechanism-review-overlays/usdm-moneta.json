@@ -1,0 +1,71 @@
+{
+  "overlays": [
+    {
+      "_order": 114,
+      "assetId": "usdm-moneta",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-09-24",
+      "sources": [
+        {
+          "label": "Charli3 official ODV registry and USDM reserve-feed configuration",
+          "url": "https://github.com/Charli3-Official/datum-demo-v3/blob/main/mainnet-c3-networks.yaml"
+        },
+        {
+          "label": "Charli3 datum-demo reader and decoding documentation",
+          "url": "https://github.com/Charli3-Official/datum-demo-v3"
+        },
+        {
+          "label": "NBX USDM reserve-verification and supply-counter disclosure",
+          "url": "https://nbx.com/en/whatisusdm"
+        },
+        {
+          "label": "USDM Charli3 reserve-oracle integration disclosure",
+          "url": "https://medium.com/@USDMOfficial/transparent-stablecoin-the-power-of-the-charli3-oracle-for-mehens-bank-reserves-c14515ba9c25"
+        },
+        {
+          "label": "Koios Cardano address information API",
+          "url": "https://api.koios.rest/api/v1/address_info"
+        },
+        {
+          "label": "Koios Cardano asset information API",
+          "url": "https://api.koios.rest/api/v1/asset_info"
+        },
+        {
+          "label": "Moneta USDM transparency page (reserve mix and ratio with unnamed institutions)",
+          "url": "https://moneta.global/transparency/"
+        },
+        {
+          "label": "Moneta USDM Terms of Service (issuer, dollar-reserve backing, minting, and redemption terms)",
+          "url": "https://moneta.global/terms-of-service.pdf"
+        },
+        {
+          "label": "Moneta USDM Litepaper (segregated accounts at regulated financial institutions and reserve-management controls)",
+          "url": "https://moneta.global/USDM%20Lite%20Paper.pdf"
+        },
+        {
+          "label": "NBX modified USDM whitepaper notified2026-09-24: exact Cardano policy and separate reserve/continuity scopes",
+          "url": "https://cdn.prod.website-files.com/6152dfaed2ce58d94ef37b88/6ab4e90ceb46558d48fc093a_USDM%20White%20Paper%20-%20Modified%20version%202026-09-24.pdf"
+        },
+        {
+          "label": "Moneta Litepaper updated2025-09-05, fetched2026-10-02: segregation and no reuse",
+          "url": "https://moneta.global/USDM%20Lite%20Paper.pdf"
+        }
+      ],
+      "notes": "The issuer-linked whitepaper notified2026-09-24 identifies the exact shared Cardano policy, reserve-verification/counter mechanism and independently issued NBX/Moneta books with no cross-liability. It supports only the existing limited aggregate assurance and claim grades: no new independent financial attestation or token-wide legal priority is inferred. NBX-specific safeguarding, recovery/redemption plans, counterparty notice arrangements and continuing redemption after Moneta signing disruption are disclosed; they do not establish full custody/provider allocations, anti-reuse or successor-custody protection across the separate Moneta book. Custody continuity remains issuer-undisclosed only for that unclosed aggregate scope. Historical reserve ratios and Charli3 provider observations are not re-dated or asserted current.",
+      "metrics": {},
+      "components": {
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        },
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Current NBX issuer materials name Sparebanken Norge and Amundi and disclose NBX-specific safeguarding, third-party notice protections and recovery/redemption continuity. Those protections do not cover Moneta-attributable issuance. The complete current provider allocation and failure/replacement/successor-custody arrangements across both independent reserve books remain unpublished; no absence of all provider names or anti-rehypothecation controls is claimed.",
+          "sourceUrl": "https://cdn.prod.website-files.com/6152dfaed2ce58d94ef37b88/6ab4e90ceb46558d48fc093a_USDM%20White%20Paper%20-%20Modified%20version%202026-09-24.pdf"
+        }
+      }
+    }
+  ]
+}

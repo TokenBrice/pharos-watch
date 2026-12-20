@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 2,
+      "assetId": "lusd-liquity",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-14",
+      "sources": [
+        {
+          "label": "Liquity V1 TroveManager 0xA39739EF8b0231DbFA0DcdA07d7e29faAbCf4bb2 (getTCR, getEntireSystemColl, getEntireSystemDebt, MCR, CCR, checkRecoveryMode)",
+          "url": "https://etherscan.io/address/0xa39739ef8b0231dbfa0dcda07d7e29faabcf4bb2#readContract"
+        },
+        {
+          "label": "Liquity V1 StabilityPool 0x66017D22b0f8556afDd19FC67041899Eb65a21bb (getTotalLUSDDeposits)",
+          "url": "https://etherscan.io/address/0x66017d22b0f8556afdd19fc67041899eb65a21bb#readContract"
+        },
+        {
+          "label": "Liquity V1 PriceFeed 0x4c517D4e2C851CA76d7eC94B805269Df0f2201De (fetchPrice eth_call simulation; stale lastGoodPrice superseded)",
+          "url": "https://etherscan.io/address/0x4c517d4e2c851ca76d7ec94b805269df0f2201de#readContract"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at finalized block 25533257",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Liquity V1 documentation (110% MCR, Stability Pool liquidation, redistribution fallback)",
+          "url": "https://docs.liquity.org/liquity-v1/faq/stability-pool-and-liquidations"
+        },
+        {
+          "label": "Liquity V1 documentation (150% CCR / Recovery Mode)",
+          "url": "https://docs.liquity.org/liquity-v1/faq/recovery-mode"
+        },
+        {
+          "label": "Liquity V1 general protocol documentation",
+          "url": "https://docs.liquity.org/liquity-v1/faq/general"
+        },
+        {
+          "label": "Liquity V1 redemption documentation",
+          "url": "https://docs.liquity.org/liquity-v1/faq/redemptions-and-lusd-price-stability"
+        },
+        {
+          "label": "Pinned Liquity V1 TroveManager implementation",
+          "url": "https://github.com/liquity/dev/blob/3e64ee1b52c50d51587c64c1cf75e0ba82934979/packages/contracts/contracts/TroveManager.sol"
+        },
+        {
+          "label": "Pinned Liquity V1 StabilityPool implementation",
+          "url": "https://github.com/liquity/dev/blob/3e64ee1b52c50d51587c64c1cf75e0ba82934979/packages/contracts/contracts/StabilityPool.sol"
+        }
+      ],
+      "notes": "Measured on-chain 2026-07-14 at finalized Ethereum block 25533257 via journaled eth_call (evidence: shared/data/safety-score-v9/mechanism-measurements/lusd-liquity/2026-07-14-block-25533257.json; producer scripts/maintenance/measure-cdp-mechanism-metrics.ts, byte-replay verified). The contract graph was derived on-chain from the LUSD token (troveManagerAddress(), stabilityPoolAddress(), then TroveManager.priceFeed()) rather than from a published address list. TroveManager.getTCR at the canonical protocol price - an eth_call simulation of PriceFeed.fetchPrice() = 1875.88242714 USD/ETH, agreeing 0.0000% with the Chainlink ETH/USD feed - returned 5.033 (derivation check: getTCR == floor(coll x price / debt), exact). An earlier same-day read at block 25530791 used the frozen lastGoodPrice (1780.21673094, about 5.1% stale in the quiet system) and gave 4.776; superseded by owner decision D2 on 2026-07-14. StabilityPool.getTotalLUSDDeposits() over getEntireSystemDebt() gives a liquidation capacity ratio of 0.278; LUSD totalSupply() equals getEntireSystemDebt() exactly at the pinned block, so the ratio is identical against supply. checkRecoveryMode() was false, MCR 110%, CCR 150%. The pinned implementation and official documentation establish that Stability Pool deposits burn liquidated debt and that any residual debt and collateral are redistributed across active Troves, supporting an adequate backstop design while the measured 27.8% committed-capital ratio remains visible. Liquity V1 is one immutable ETH-only Trove system, so cross-branch isolation is structurally not applicable. Recovery Mode changes liquidation rules but the protocol has no shutdown or unconditional recapitalization facility, supporting limited shutdownAndBadDebt quality. Any holder can permissionlessly redeem LUSD for protocol-priced ETH from the lowest-collateralized Troves, supporting adequate structural redemption.",
+      "metrics": {
+        "collateralizationRatio": 5.033,
+        "liquidationCapacityRatio": 0.278
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "Liquity V1 is a single immutable ETH-only Trove system, so no separate collateral branches can transmit losses to one another.",
+          "sourceUrl": "https://docs.liquity.org/liquity-v1/faq/general"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 640,
+      "reviewId": "fd39-usdn-noble-bridge-negative-2026-10-20",
+      "assetId": "usdn-noble",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "noble:uusdn",
+        "controlKinds": [
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-20T22:24:17Z",
+      "reviewer": "FD39 bottom-up refinement 2026-10-21",
+      "windowStartSec": 1789862400,
+      "windowEndSec": 1792534783,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:84f81f3124494176861bad83",
+        "surface:a7d8ce8dd56a5ddcf38436e2",
+        "surface:e89dbdf9f77832a2abe72513"
+      ],
+      "sourcesRefs": [
+        "source:7d09e52df5efc54e519079be",
+        "source:a194e6ee0e0bb2f015074186",
+        "source:e9821d48bfb2051ad5356e94"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3649,
+      "id": "source:7d09e52df5efc54e519079be",
+      "value": {
+        "label": "Noble current USDN redemption application",
+        "url": "https://dollar.noble.xyz/",
+        "observedAt": "2026-10-20T22:23:50.837840+00:00",
+        "location": "Current redemption landing page; searched Noble/USDN incident, exploit, emergency and suspension notices",
+        "excerpt": "Redeem on Ethereum; Move your USDN to Ethereum as wM. Claim / Transfer / Relay."
+      }
+    },
+    {
+      "_order": 3650,
+      "id": "source:a194e6ee0e0bb2f015074186",
+      "value": {
+        "label": "Exact Noble portal emergency state",
+        "url": "https://api.noble.xyz/noble/dollar/portal/v1/paused",
+        "observedAt": "2026-10-20T22:20:12.673438+00:00",
+        "location": "Requested and returned gRPC height62034705; block E1131206F98FCB0A3766CFD802C987D9B6A07D078EE3B846EA778B18D7DE3064 at2026-10-20T22:19:43.787364193Z",
+        "excerpt": "{\"paused\":false}"
+      }
+    },
+    {
+      "_order": 3651,
+      "id": "source:e9821d48bfb2051ad5356e94",
+      "value": {
+        "label": "DefiLlama complete independent hack corpus",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-20T22:23:51.456461+00:00",
+        "location": "All1313 corpus rows; case-insensitive Noble/USDN search across complete serialized entries; corpus SHA256 abee481a278fcdccef9c245c57254be0497cf20618c3037fe044813f6d1437fb",
+        "excerpt": "Reviewer search result:[] for Noble and USDN; absence from this corpus is not a security guarantee."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1757,
+      "id": "surface:84f81f3124494176861bad83",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://dollar.noble.xyz/",
+        "finding": "Current exact USDN product interface offers claim/transfer/relay redemption to Ethereum wM and carries no identified incident or suspension notice. The current architecture and indexed noble.xyz exact USDN incident/exploit search were also reviewed; no exact USDN portal compromise was found. The blog index returned404, so no complete issuer-archive search is asserted."
+      }
+    },
+    {
+      "_order": 1758,
+      "id": "surface:a7d8ce8dd56a5ddcf38436e2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.noble.xyz/noble/dollar/portal/v1/paused",
+        "finding": "Exact Native Noble uusdn portal emergency state: paused=false at height62034705, whose requested and returned gRPC metadata match; blockhash and timestamp are recorded. This scopes emergency-state evidence to the reviewed deployment, not global Wormhole infrastructure or lifetime incident absence."
+      }
+    },
+    {
+      "_order": 1759,
+      "id": "surface:e89dbdf9f77832a2abe72513",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched complete1313-row incident corpus and searched exact Noble/USDN aliases throughout names, descriptions, chains and source records. No matching event was returned. The historical2022 Wormhole exploit is upstream provider history, not an incident attributed to the later Noble USDN deployment."
+      }
+    }
+  ]
+}

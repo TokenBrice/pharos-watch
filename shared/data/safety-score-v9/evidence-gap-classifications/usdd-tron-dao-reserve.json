@@ -1,0 +1,184 @@
+{
+  "entries": [
+    {
+      "_order": 510,
+      "id": "uw-usdd-tron-dao-reserve-138c319fe3470eb2",
+      "assetId": "usdd-tron-dao-reserve",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:87935c7af5eb97539e6ff53f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:02:26Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R08)",
+      "sourcesRefs": [
+        "source:ba26ca3f468b4b0c4e4d608a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3a5d5db76bee46bd6b9cf0ec",
+        "surface:8a90f02e3da3e632727c70d5",
+        "surface:87d3fb95dc9bb206118ff739",
+        "surface:0de091bc82165857737bcdc7",
+        "surface:1f4d2ac067d4cf0dd4d9f41c",
+        "surface:8f2bb74a53d48383dcb43aee"
+      ],
+      "rationale": "No maximum liquidityHorizon for realization of the entire Smart Allocator slice is published. Official docs describe team-selected investments; the current API identifies Aave/JustLend/Spark/Plasma holdings, earnings and rates, not a whole-slice realization guarantee. Interface terms and the access-control audit add no bound. Liquid investment marketing or one protocol withdrawal path cannot establish the slice-wide horizon."
+    },
+    {
+      "_order": 1455,
+      "id": "fd04-usdd-current-wholebook-composition-20261020",
+      "assetId": "usdd-tron-dao-reserve",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-20T22:19:00Z",
+      "reviewer": "FD04 bottom-up refinement 2026-10-21",
+      "sourcesRefs": [
+        "source:2f7035329a924a85770cb9d1",
+        "source:ce9b71c6d87d68c086c575d9",
+        "source:3d6d34347aa828c74b3e1213"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3d981045d09ae129cdd3acf1",
+        "surface:239b71d2f8eef1337e6eb04f",
+        "surface:4e4294e75e291fc76c54b1e5",
+        "surface:33a179747b73d6a1a02e895a",
+        "surface:11e9c89dc1663ac00cdd86c8",
+        "surface:b0e620326c9605e806f801eb",
+        "surface:0de091bc82165857737bcdc7",
+        "surface:8a90f02e3da3e632727c70d5",
+        "surface:92cb54529f170e1c4c611b0a"
+      ],
+      "rationale": "Current source-bound whole-USDD reserve composition is not established by the successful issuer snapshots. The reviewed Tron, Ethereum and BSC collateral APIs itemize gross lockedValue, debt and supply/earn totals but publish no accounting timestamp. The global allocator lists strategy holdings separately from origin-chain SA001-A debt, without a common checkpoint or position-to-origin-debt attribution. The API documentation, transparency surface, Smart Allocator description and security-audit index provide no replacement dated reconciled whole-book allocation. This is a researched disclosure boundary, not a failed HTTP fetch or proof that no reserves exist. The September 4 Tron scaffold remains historical; no weights, source dates, whole-supply reconciliation or favorable reserve admission are renewed. The live producer must continue withholding undated snapshots; any separate infrastructure defect retains its own cause. The reserve-composition gap remains open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 564,
+      "id": "source:ba26ca3f468b4b0c4e4d608a",
+      "value": {
+        "url": "https://docs.usdd.io/system-architecture/smart-allocator.md",
+        "observedAt": "2026-10-03T22:55:04Z",
+        "datumAsOf": null,
+        "location": "Smart Allocator introduction",
+        "excerpt": "Smart Allocator is a yield-sharing initiative where capital from USDD’s cash reserve is deployed into investment opportunities to earn returns in the form of interest and platform rewards.",
+        "assertion": "Describes investment deployment, not a guaranteed maximum time to realize the entire Smart Allocator reserve slice."
+      }
+    },
+    {
+      "_order": 1716,
+      "id": "source:2f7035329a924a85770cb9d1",
+      "value": {
+        "url": "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron",
+        "observedAt": "2026-10-20T22:19:00Z",
+        "datumAsOf": null,
+        "location": "JSON data.items and data totals",
+        "excerpt": "SA001-A lockedValue=809431711; usddTotalSupply=1297276911.9872293; totalCollateralValue=1999865156.78.",
+        "assertion": "The successful Tron collateral snapshot publishes itemized categories and totals but no source accounting timestamp or cross-chain reserve attribution."
+      }
+    },
+    {
+      "_order": 1717,
+      "id": "source:ce9b71c6d87d68c086c575d9",
+      "value": {
+        "url": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview",
+        "observedAt": "2026-10-20T22:19:00Z",
+        "datumAsOf": null,
+        "location": "JSON data.platformSummaryInfos, data.vaultInfos and data.debt",
+        "excerpt": "vaultInfos: tron SA001-A debt=809431711; eth SA001-A debt=435509896; bsc SA001-A debt=0; debt=1244941607.",
+        "assertion": "Global strategy holdings are listed separately from origin-chain debts; no position-to-origin-debt allocation or common accounting checkpoint is supplied."
+      }
+    },
+    {
+      "_order": 1718,
+      "id": "source:3d6d34347aa828c74b3e1213",
+      "value": {
+        "url": "https://docs.usdd.io/developers/usdd-public-api.md",
+        "observedAt": "2026-10-20T22:19:00Z",
+        "datumAsOf": null,
+        "location": "Common conventions and endpoint index sections 2 and 4",
+        "excerpt": "Public, read-only REST APIs for protocol data — supply, yield, collateral, Vaults and Smart Allocator allocations. statisticTime: Millisecond Unix timestamp.",
+        "assertion": "The issuer documents per-chain collateral snapshots, history and global allocator APIs, but does not supply an accounting checkpoint or origin-debt-to-position join in the inspected successful snapshot responses."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1492,
+      "id": "surface:3a5d5db76bee46bd6b9cf0ec",
+      "value": "https://docs.usdd.io/llms.txt"
+    },
+    {
+      "_order": 1493,
+      "id": "surface:8a90f02e3da3e632727c70d5",
+      "value": "https://docs.usdd.io/system-architecture/smart-allocator.md"
+    },
+    {
+      "_order": 1494,
+      "id": "surface:87d3fb95dc9bb206118ff739",
+      "value": "https://docs.usdd.io/introduction/collateral-asset-contract-addresses.md"
+    },
+    {
+      "_order": 1495,
+      "id": "surface:0de091bc82165857737bcdc7",
+      "value": "https://openapi.usdd.io/api/v1/smart-allocator/detail-overview"
+    },
+    {
+      "_order": 1496,
+      "id": "surface:1f4d2ac067d4cf0dd4d9f41c",
+      "value": "https://docs.usdd.io/legals/terms-of-use.md"
+    },
+    {
+      "_order": 1497,
+      "id": "surface:8f2bb74a53d48383dcb43aee",
+      "value": "https://www.chainsecurity.com/security-audit/usdd-rwa-smart-contracts"
+    },
+    {
+      "_order": 2904,
+      "id": "surface:3d981045d09ae129cdd3acf1",
+      "value": "https://usdd.io/data"
+    },
+    {
+      "_order": 2905,
+      "id": "surface:239b71d2f8eef1337e6eb04f",
+      "value": "https://docs.usdd.io/developers/usdd-public-api.md"
+    },
+    {
+      "_order": 2906,
+      "id": "surface:4e4294e75e291fc76c54b1e5",
+      "value": "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron"
+    },
+    {
+      "_order": 2907,
+      "id": "surface:33a179747b73d6a1a02e895a",
+      "value": "https://openapi.usdd.io/api/v1/data-platform/latest-collateral?chain=eth"
+    },
+    {
+      "_order": 2908,
+      "id": "surface:11e9c89dc1663ac00cdd86c8",
+      "value": "https://openapi.usdd.io/api/v1/data-platform/latest-collateral?chain=bsc"
+    },
+    {
+      "_order": 2909,
+      "id": "surface:b0e620326c9605e806f801eb",
+      "value": "https://openapi.usdd.io/api/v1/data-platform/overview/info"
+    },
+    {
+      "_order": 2910,
+      "id": "surface:92cb54529f170e1c4c611b0a",
+      "value": "https://docs.usdd.io/security/audits.md"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "overlays": [
+    {
+      "_order": 102,
+      "assetId": "xaum-matrixdock",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Matrixdock XAUm live reserve and redemption disclosure",
+          "url": "https://www.matrixdock.com/xaum"
+        },
+        {
+          "label": "Matrixdock purpose-trust and bankruptcy-remoteness disclosure",
+          "url": "https://www.matrixdock.com/transparency/bankruptcy-remoteness"
+        },
+        {
+          "label": "Bureau Veritas July 2026 physical gold inventory report",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FVaFEA9CzGKo22HcojuSO%2FMatrixdock%20Gold%20Bureau%20Veritas%20Audit%20Jul%202026.pdf?alt=media&token=54e9714e-c65f-4b0c-8bcf-c7869956dd20"
+        },
+        {
+          "label": "Matrixdock July 2026 inventory reconciliation and three-site inspection summary",
+          "url": "https://www.matrixdock.com/blog/announcements/reserve-transparency-built-through-continuous-operation-matrixdock-marks"
+        },
+        {
+          "label": "Matrixdock and Brink's XAUm vault partnership disclosure",
+          "url": "https://www.matrixdock.com/blog/announcements/brinks-matrixdock-xaum-gold-partnership"
+        },
+        {
+          "label": "Matrixdock XAUm binding token terms",
+          "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2Foa3Zaj3t7Mic13UuT1ph%2FXAUm%20Token%20Terms%20and%20Conditions.docx.pdf?alt=media&token=3cad87ae-7846-4bfe-ba2e-411fbf166f60"
+        },
+        {
+          "label": "Matrixdock XAUm physical redemption process",
+          "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/gold-token-xaum/minting-and-redeeming"
+        },
+        {
+          "label": "XAUm first physical-redemption burn transaction",
+          "url": "https://etherscan.io/tx/0x8716f5eb1d37a65c644b75e521905ff786e128a9a124a1f75d076ad6fa0ab905"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. Matrixdock reports 16,331.178 XAUm outstanding against 16,331.184 troy ounces in 508 bars. Its purpose-trust disclosure says token-issuing and asset-holding SPVs are segregated and bankruptcy remote, but no executed trust deed or holder-facing legal instrument is public, so claimAndSegregation is limited. The dated Bureau Veritas report physically inspected the 508 bars, and Matrixdock's inspection summary identifies Brink's Singapore, Brink's Hong Kong, and Malca-Amit Singapore as the active vault locations; this independently anchors the named custody set, but no failure, replacement, successor-custody, or rehypothecation terms are published, so custodyContinuity is limited. assuranceAndReconciliation is intentionally omitted because the coin's verified proofOfReserves.latestReport auto-resolves that component (audit, assets-only) as adequate. Archetype note: XAUm is a physically allocated gold token, so fiat-cash is a poor conceptual fit; a commodity-reserve archetype would be preferable if one is introduced.\n\nv9.14 phase-2 migration (2026-08-09): archetype moved from fiat-cash to commodity-claim. claimAndSegregation carries over verbatim as titleAndAllocation; custodyContinuity and assuranceAndReconciliation keep their keys, values, and evidence.\n\n2026-08-11 physical-redemption review: the binding XAUm Terms section 4 grants eligible holders physical delivery subject to current requirements and requires redeemed tokens to be burned. The issuer process specifies a 32.148-XAUm one-kilogram minimum and 0.25% fee. A public Ethereum transaction independently confirms the exact 32.148-XAUm burn leg of Matrixdock's April 2025 first-redemption record; the physical handover remains issuer-reported. This measured but only partly independently observable route supports limited physicalRedemption.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "entries": [
+    {
+      "_order": 993,
+      "id": "uw-ustbl-spiko-9af86cabf9f3c4a0",
+      "assetId": "ustbl-spiko",
+      "scope": {
+        "componentKey": "control:mint-meta:ustbl-spiko:c04d34d7ecd1b9ffeb48",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:78c90ae83149f69a8fd5e535",
+        "source:391a10d71d512b64a091a863"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3d6a09131b54e995b4d9560e",
+        "surface:0694915ed89a94f369c889d1",
+        "surface:1861eb7c8c4d423030e59946",
+        "surface:d91451b459d54c81cd6b26e3",
+        "surface:f5a1531d62f999b7fe9828f5",
+        "surface:10f8dd715a7befa62a54271f",
+        "surface:aba66f5ad6a45dd47ad7a5cd"
+      ],
+      "rationale": "Dfns relayer, treasury and client-wallet disclosures do not bind the Stellar token owner/admin account GBYIQXBKEB655EB3WTRITS6RR5GXEP6SQRBLPREZHNFYKT7WBMTMPR3H. Technical docs separate super-admin upgrade permissions from daily relayers. Exact admin key custody/signing policy and signer independence remain undisclosed. Do not transplant provider claims across roles."
+    },
+    {
+      "_order": 1303,
+      "id": "campaign-lane53-v9g-04eb937a4cf3d9fa",
+      "assetId": "ustbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:ustbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:37:27Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane53Spiko)",
+      "sourcesRefs": [
+        "source:805511eae8535a783aaa6a6b",
+        "source:73483aafd72cfbf9699579a1",
+        "source:8a68161d025594a390820257"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:768a180b1dab4b2bde4f7eeb",
+        "surface:534d697f5afeeaf143850af3",
+        "surface:23389ec22555fe780005f57d"
+      ],
+      "rationale": "Reviewed the exact fund prospectus section USTBL pages 21–23, current withdrawal recipe and standard/instant documentation. Normal order execution and NAV settlement remain business-calendar-, gate- and suspension-dependent. No unconditional elapsed-second maximum to completed same-notional final bank receipt is published. No conversion of D/D+1 business-day operation into seconds is admitted."
+    },
+    {
+      "_order": 2079,
+      "id": "xnd-20261106-ustbl-spiko-capacity",
+      "assetId": "ustbl-spiko",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:ustbl-spiko:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:55:23Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:d12060e8b32c22b5c7d531ea",
+        "source:3bcffb3d18b12bd4e19ce894"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8c28b0b0f02c92e6914c7973",
+        "surface:b673f8471349176d445f37cc"
+      ],
+      "rationale": "The current primary prospectus and exact-class KID establish holder redemption at NAV. The published 10% gate is discretionary and can defer requests; it is not an executable capacity commitment. No issuer-wide executable amount, funded facility size, or unconditional same-notional request-to-payment SLA is disclosed. AUM, reserve assets and borrowing permissions are not capacity. The gate may apply for 20 net asset values over a 3-month period, subject to a maximum duration of 1 month; this is not guaranteed executable throughput."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1046,
+      "id": "source:78c90ae83149f69a8fd5e535",
+      "value": {
+        "url": "https://tech.spiko.io/posts/spiko-blockchain-infrastructure/",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": "2025-10-24",
+        "location": "Relayer transaction signing",
+        "excerpt": "Secures transaction signing using a managed wallet from Dfns",
+        "assertion": "Relayer signing is disclosed, not exact Stellar owner/admin account GBYIQX… custody."
+      }
+    },
+    {
+      "_order": 1047,
+      "id": "source:391a10d71d512b64a091a863",
+      "value": {
+        "url": "https://dfns.co/article/announcing-spiko.md",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Scope of wallet adoption",
+        "excerpt": "Spiko started using DFNS wallets both for its own treasury and for client-facing activities.",
+        "assertion": "Broad provider statement does not identify the exact Stellar owner/admin key or approval policy."
+      }
+    },
+    {
+      "_order": 1455,
+      "id": "source:805511eae8535a783aaa6a6b",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-10-09T10:37:27Z",
+        "datumAsOf": "2026-09-01",
+        "location": "USTBL pages 21–23 order execution, holidays and redemption cap clauses",
+        "excerpt": "Orders received after 11:30 a.m. (Paris time) will be cleared on the following business day.",
+        "assertion": "Order/NAV calendars and gate durations are not an unconditional maximum to completed final-bank settlement."
+      }
+    },
+    {
+      "_order": 2950,
+      "id": "source:d12060e8b32c22b5c7d531ea",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf",
+        "observedAt": "2026-11-06T20:55:23Z",
+        "datumAsOf": "2026-09-01",
+        "location": "pp. 21–23: redemption entitlement, settlement and discretionary gate",
+        "excerpt": "a threshold of 10% of net assets",
+        "assertion": "The exact fund permits holder redemption at NAV and a discretionary 10% net-redemption gate. The trigger is not guaranteed throughput; unexecuted orders carry forward without priority over subsequent requests. No issuer-wide executable payout quantity or funded facility size is published."
+      }
+    },
+    {
+      "_order": 2951,
+      "id": "source:3bcffb3d18b12bd4e19ce894",
+      "value": {
+        "url": "https://cdn.spiko.finance/legal_docs/EN/KID_USTBL_EN.pdf",
+        "observedAt": "2026-11-06T20:55:22Z",
+        "datumAsOf": "2026-09-01",
+        "location": "p. 1: product identity; p. 3: early redemption",
+        "excerpt": "USD SHARE ISIN: FR001400ODM9",
+        "assertion": "Identifies the exact tracked share class and documents holder redemption requests with cutoff, calendar and gating qualifications; publishes no executable amount or funded redemption facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2563,
+      "id": "surface:3d6a09131b54e995b4d9560e",
+      "value": "https://www.spiko.io/spiko-treasury-bills-dollar"
+    },
+    {
+      "_order": 2564,
+      "id": "surface:10f8dd715a7befa62a54271f",
+      "value": "https://raw.githubusercontent.com/spiko-tech/stellar-contracts/main/address/production.json"
+    },
+    {
+      "_order": 2565,
+      "id": "surface:aba66f5ad6a45dd47ad7a5cd",
+      "value": "https://geco.amf-france.org/produit-d-epargne/c79398"
+    },
+    {
+      "_order": 3621,
+      "id": "surface:b673f8471349176d445f37cc",
+      "value": "https://cdn.spiko.finance/legal_docs/EN/KID_USTBL_EN.pdf"
+    }
+  ]
+}

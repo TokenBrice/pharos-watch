@@ -1,0 +1,94 @@
+{
+  "entries": [
+    {
+      "_order": 952,
+      "id": "uw-susdf-falcon-b4c227c58c154572",
+      "assetId": "susdf-falcon",
+      "scope": {
+        "componentKey": "control:mint-meta:susdf-falcon:286efb320e85b6a80a03",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:28:34Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K02)",
+      "sourcesRefs": [
+        "source:b3685724e53f42bc6543c2d7",
+        "source:27f2e75ebce9e5a289e981b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:330963a0b0a4b8f9d9a74b41",
+        "surface:7a3774629388d1a200167072",
+        "surface:897ace2e2b8af4faa911c729",
+        "surface:46456598af69ff0b792af6e9",
+        "surface:08a2c5db787e06fba21ecbff",
+        "surface:06c91ba95c4fb4b8907e64e7",
+        "surface:4689e1119a8806f13bd9947e",
+        "surface:ff196edcca0ca17325eff06c"
+      ],
+      "rationale": "Exact independent key controllers, custody scheme and configured signing policy for 4/6 Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7, owner of local sUSDf ProxyAdmin 0x16a2605c026bfe4f4b7f4471933714d9b2149ace, are undisclosed. Fireblocks/Ceffu MPC, hardware-managed keys and assurance testing concern reserve assets, not this Safe's signers. Generic multiple approvals do not prove human independence. Public contract/audit/terms and transparency disclosures provide no exact controller binding. Retain question; no reserve-to-admin custody inference."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1016,
+      "id": "source:b3685724e53f42bc6543c2d7",
+      "value": {
+        "url": "https://docs.falcon.finance/resources/frequently-asked-questions-faq.md",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": null,
+        "location": "Where is deposited collateral stored?",
+        "excerpt": "Your deposited collateral is securely stored through Falcon’s comprehensive custody framework. This includes off-exchange solutions with qualified custodians, Multi-Party Computation (MPC) and multi-signature schemes, and hardware-managed keys.",
+        "assertion": "Collateral-custody statement does not identify signer keys for sUSDf local ProxyAdmin owner Safe 0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7."
+      }
+    },
+    {
+      "_order": 1017,
+      "id": "source:27f2e75ebce9e5a289e981b8",
+      "value": {
+        "url": "https://falcon.finance/news/a-guide-to-transparency-and-security-in-falcon-finance",
+        "observedAt": "2026-10-05T12:28:34Z",
+        "datumAsOf": "2025-11-17",
+        "location": "Decentralized Governance and Controls",
+        "excerpt": "Administrative actions (like moving funds or changing parameters) require multiple approvals via a multisignature scheme.",
+        "assertion": "Generic administrative multiple-approval assertion gives no exact 4/6 Safe signer custody, named independent principals or configured off-chain approval policy."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2512,
+      "id": "surface:7a3774629388d1a200167072",
+      "value": "https://docs.falcon.finance/resources/frequently-asked-questions-faq.md"
+    },
+    {
+      "_order": 2513,
+      "id": "surface:897ace2e2b8af4faa911c729",
+      "value": "https://docs.falcon.finance/resources/smart-contracts.md"
+    },
+    {
+      "_order": 2514,
+      "id": "surface:08a2c5db787e06fba21ecbff",
+      "value": "https://app.falcon.finance/transparency"
+    },
+    {
+      "_order": 2515,
+      "id": "surface:06c91ba95c4fb4b8907e64e7",
+      "value": "https://falcon.finance/api/media/file/Final%20Combined%20Assurance%20report%2031.10.25.pdf"
+    },
+    {
+      "_order": 2516,
+      "id": "surface:4689e1119a8806f13bd9947e",
+      "value": "https://etherscan.io/address/0x0D132bEE412E6619a4863AEEdad97541BfDa3F34"
+    },
+    {
+      "_order": 2517,
+      "id": "surface:ff196edcca0ca17325eff06c",
+      "value": "https://etherscan.io/address/0x1e482b60bf19cb1cc859389e0ea3ded153f16bd7"
+    }
+  ]
+}

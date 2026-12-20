@@ -1,0 +1,239 @@
+{
+  "entries": [
+    {
+      "_order": 1,
+      "id": "erc4626-deployed-liquidity-bbqusdc-steakhouse-v2",
+      "assetId": "bbqusdc-steakhouse-v2",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:46a6f067f981b4eb160d120a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:986b3c8d7d1a696407dba706",
+        "source:bdc8df2def138296fe47d6eb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:32344f93dcfd49f7f144f272",
+        "surface:d13e86976340564198272ecf",
+        "surface:be0a64c95ab980a38723d0c6",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:b1e87746c2a42f2d2ebf60cf",
+        "surface:c9128c7785379ca0ec429b76",
+        "surface:c2bffafa5f2eda2cd049c32b"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Steakhouse High Yield USDC. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:ethereum:0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 930,
+      "id": "uw-bbqusdc-steakhouse-v2-2014782a5593ce03",
+      "assetId": "bbqusdc-steakhouse-v2",
+      "scope": {
+        "componentKey": "control:mint-meta:bbqusdc-steakhouse-v2:6d7178c63149443f4a43",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:04Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K01)",
+      "sourcesRefs": [
+        "source:d9adc9631db9cde0b173955e",
+        "source:0992baf501f8ad5759412624",
+        "source:ff43baee4cc2fe8675e849fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84a0cf10ce36d5ab6c4409a7",
+        "surface:d91a71dcb71ddf49de17f586",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:be20793c9ac4ca6bd67fecda",
+        "surface:93da486dfd129fb2f5f3de36",
+        "surface:6821314a6728763af4c346cc",
+        "surface:97b90f18d3e072e40d9771b7",
+        "surface:807e1134f60c1f9f490d691d",
+        "surface:d13e86976340564198272ecf",
+        "surface:bb9b93b3a2bb3a4aef78950a",
+        "surface:f1a5993514e15d7bf79c86e7"
+      ],
+      "rationale": "The exact bbqUSDC curator Safe and supervisor-owner Safe are already identified on-chain. Public owner-quorum/internal-review and high-security-multisig language does not disclose their signer-key custody technology, recovery arrangement or independently evidenced human separation. No named exact-controller MPC/HSM or other custody model was found across issuer, legal, audit, regulator and contract surfaces. C concerns these off-chain custody/independence data only; known topology and control reach are unchanged and typed questions remain."
+    },
+    {
+      "_order": 931,
+      "id": "uw-bbqusdc-steakhouse-v2-b0ecd22f3ac29a13",
+      "assetId": "bbqusdc-steakhouse-v2",
+      "scope": {
+        "componentKey": "control:mint-meta:bbqusdc-steakhouse-v2:592b1d6f378d690a78db",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:25:04Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K01)",
+      "sourcesRefs": [
+        "source:d9adc9631db9cde0b173955e",
+        "source:0992baf501f8ad5759412624",
+        "source:ff43baee4cc2fe8675e849fc"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84a0cf10ce36d5ab6c4409a7",
+        "surface:d91a71dcb71ddf49de17f586",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:be20793c9ac4ca6bd67fecda",
+        "surface:93da486dfd129fb2f5f3de36",
+        "surface:6821314a6728763af4c346cc",
+        "surface:97b90f18d3e072e40d9771b7",
+        "surface:807e1134f60c1f9f490d691d",
+        "surface:d13e86976340564198272ecf",
+        "surface:bb9b93b3a2bb3a4aef78950a",
+        "surface:f1a5993514e15d7bf79c86e7"
+      ],
+      "rationale": "The exact bbqUSDC curator Safe and supervisor-owner Safe are already identified on-chain. Public owner-quorum/internal-review and high-security-multisig language does not disclose their signer-key custody technology, recovery arrangement or independently evidenced human separation. No named exact-controller MPC/HSM or other custody model was found across issuer, legal, audit, regulator and contract surfaces. C concerns these off-chain custody/independence data only; known topology and control reach are unchanged and typed questions remain."
+    },
+    {
+      "_order": 1180,
+      "id": "campaign-lane23-bbqusdc-oracle-backstop",
+      "assetId": "bbqusdc-steakhouse-v2",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle:backstop",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle:backstop"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:52Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane23Steakhouse)",
+      "sourcesRefs": [
+        "source:35ee5cda15db91a4142aba7b",
+        "source:62ee32363e4418ffbda51698"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:22ca0481148a072c72c6b069"
+      ],
+      "rationale": "Reviewed issuer vault terms and Morpho lending/vault mechanics do not establish a funded or enforceable loss backstop for the exact BBQUSDC market roster. This is researched non-disclosure, not proof of zero insurance, zero recovery or no viable exit."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 4,
+      "id": "source:bdc8df2def138296fe47d6eb",
+      "value": {
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-15T10:45:06Z",
+        "datumAsOf": "2026-10-15T09:34:59Z",
+        "location": "ethereum block 26197050, hash 0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6; retained exact-vault market observation agents/2026-10-15-batch64-review/bbqusdc-markets-pin.json",
+        "excerpt": "{\"requestedBlock\":\"26197050\",\"block\":{\"number\":\"26197050\",\"hash\":\"0x5e8ca9eb6082e454ceb0d555bc3ca08de468e3e7e667b30e1fc7fda1e54599d6\",\"timestamp\":\"2026-10-15T09:34:59.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    },
+    {
+      "_order": 997,
+      "id": "source:d9adc9631db9cde0b173955e",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/infrastructure/supervisor-v2.md",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": null,
+        "location": "Architecture",
+        "excerpt": "A single Supervisor Owner (Steakhouse) controls the Supervisor v2 contract with a high-security multisig.",
+        "assertion": "Identifies the supervisory owner as a multisig, but gives no exact signer-key custody arrangement or independently evidenced separation for the bbqUSDC owner and curator."
+      }
+    },
+    {
+      "_order": 998,
+      "id": "source:0992baf501f8ad5759412624",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": null,
+        "location": "Owner Multisig; configuration caveat",
+        "excerpt": "Some of our vault configurations can have different owner multisigs, such as vaults that are integrated in fintech apps or wallets.",
+        "assertion": "Generic five-person quorum and internal review are disclosed; the document cautions against applying the canonical setup indiscriminately. It does not name custody technology for these two exact Safes."
+      }
+    },
+    {
+      "_order": 999,
+      "id": "source:ff43baee4cc2fe8675e849fc",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/audits/2026-02-23-cantina.pdf",
+        "observedAt": "2026-10-05T12:25:04Z",
+        "datumAsOf": "2026-02-23",
+        "location": "Section 2.2 Trust assumptions",
+        "excerpt": "This system relies on several strong trust assumptions around privileged roles and vault configuration.",
+        "assertion": "Code audit assesses privileged-role behavior, not operating-key custody, recovery or signer independence."
+      }
+    },
+    {
+      "_order": 1251,
+      "id": "source:35ee5cda15db91a4142aba7b",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "Services; Disclaimers and Limitation of Liability",
+        "excerpt": "UNDER NO CIRCUMSTANCES WILL ANY INDEMNIFIED PARTY BE REQUIRED TO DELIVER CRYPTOASSETS, PERFORM SPECIFIC OBLIGATIONS, OR PROVIDE EQUITABLE RELIEF.",
+        "assertion": "Issuer governing terms provide no enforceable exact-market funded insurance, rescue commitment or quantified loss backstop."
+      }
+    },
+    {
+      "_order": 1252,
+      "id": "source:62ee32363e4418ffbda51698",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-10-09T10:35:28Z",
+        "datumAsOf": null,
+        "location": "In-Kind Redemptions with forceDeallocate",
+        "excerpt": "It does not withdraw assets out of the Morpho protocol; instead, it shifts the user’s exposure from the vault to the underlying positions, even when those positions are illiquid.",
+        "assertion": "In-kind position transfer is not an insurance or collateral-loss backstop. No funded exact-market recovery promise is disclosed in these governing mechanics."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 4,
+      "id": "surface:d13e86976340564198272ecf",
+      "value": "https://app.morpho.org/ethereum/vault/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+    },
+    {
+      "_order": 5,
+      "id": "surface:be0a64c95ab980a38723d0c6",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeeff2c5bf38f90e3482a8b19f12e5a6d2fca757"
+    },
+    {
+      "_order": 9,
+      "id": "surface:c2bffafa5f2eda2cd049c32b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbfe734baab130048e20a64e800c4c2ec25756284"
+    },
+    {
+      "_order": 2474,
+      "id": "surface:d91a71dcb71ddf49de17f586",
+      "value": "https://kitchen.steakhouse.financial/"
+    },
+    {
+      "_order": 2479,
+      "id": "surface:97b90f18d3e072e40d9771b7",
+      "value": "https://smv.gob.pa/"
+    }
+  ]
+}

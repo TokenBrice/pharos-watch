@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "_order": 703,
+      "id": "uw-zsd-zephyr-protocol-6b6e9c91949391e0",
+      "assetId": "zsd-zephyr-protocol",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:269781b362b9fc8899c60d27",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:20:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R72)",
+      "sourcesRefs": [
+        "source:59bc6040c2357c846ccf3437",
+        "source:4055978c7b7f1408cf5d431a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9891baf80b9bb8c4ce2a9287",
+        "surface:a7992e7343e8a78ca574082c",
+        "surface:cad983e8ca4faa972c2a19b3",
+        "surface:509fa0134b30336d5467aedd",
+        "surface:3f162dca8162b43074df75d5",
+        "surface:103ddef3efdf7871d547c690"
+      ],
+      "rationale": "No hard whole-position liquidity/realization horizon is published for the ZEPH protocol reserve. Native conversion availability and block-based output spendability do not guarantee an elapsed-time full-position realization at a known value; the published reserve snapshot only measures balances. No fixed one-day or immediate bound is inferred from target block time."
+    }
+  ],
+  "sourceObservations": [],
+  "searchedSurfaceObservations": []
+}

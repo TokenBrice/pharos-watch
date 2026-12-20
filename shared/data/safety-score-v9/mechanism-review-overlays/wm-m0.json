@@ -1,0 +1,44 @@
+{
+  "overlays": [
+    {
+      "_order": 217,
+      "assetId": "wm-m0",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "M0 Wrapped M documentation (non-rebasing 1:1 wrapper; documented solvency invariant that M held by the wM contract always covers total wM liabilities)",
+          "url": "https://docs.m0.org/protocol/wrapped-m"
+        },
+        {
+          "label": "M0 protocol roles (independent Validator collateral attestations)",
+          "url": "https://docs.m0.org/protocol/roles"
+        },
+        {
+          "label": "M0 MinterGateway collateral verification and expiry rules",
+          "url": "https://docs.m0.org/protocol/minting-burning"
+        },
+        {
+          "label": "Ethereum public RPC endpoint used for pinned eth_call reads at block 25,572,262",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "wM is M0's documented non-rebasing 1:1 ERC-20 wrapper of M: users wrap M to wM and unwrap wM back to M at any time, and the WrappedMToken design enforces a documented solvency invariant — the M balance held by the wM contract must always be greater than or equal to total wM liabilities (supply plus accrued yield). The wrapper confers a direct, deterministic contract claim on M but no direct share or senior claim on the Minter SPV Treasuries backing M, supporting limited fund claim and seniority. On-chain verification 2026-07-20 (eth_call, latest blocks): Ethereum wM totalSupply() = 80,968,768.04 vs M (0x866A2BF4E572CbcF37D5071A7a58503Bfb36be1b) balanceOf(wM contract 0x437cc33344a0b27a429f795ff6b469c72698b291) = 81,020,878.80 at block 25,572,262 (via https://ethereum-rpc.publicnode.com); Arbitrum 88,459.94 vs 89,578.65 near block 485,762,887; Base 70,802.73 vs 71,545.57 near block 48,871,237; Plume 0.00 vs 0.058 near block 82,213,630 — the invariant holds on every EVM branch (over 99% of supply; the ~247,795 wM Solana SPL branch at slot 434,054,721 was not balance-verified). Underlying M collateral is independently attested on-chain by M0 Validators through MinterGateway updateCollateral (threshold signatures, fresh timestamps, expired collateral treated as zero), the design credited adequate in the published m-m0 overlay. On-chain proof with assets-and-liabilities scope at the wrapper layer plus the upstream validator attestation supports adequate lossRecoveryDesign. wM is a par wrapper with no fund-administrator NAV method, and no M collateral maturity/WAM table was established (the published m-m0 overlay likewise leaves duration uncurated); navValuation and durationAndLiquidity remain uncurated. 2026-07-29 preparation-only candidate: durationAndLiquidity=known/limited, navValuation=known/limited. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

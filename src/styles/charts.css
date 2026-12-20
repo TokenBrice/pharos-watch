@@ -1,0 +1,37 @@
+@layer components {
+  .pharos-chart-stage {
+    @apply rounded-xl border p-3 sm:p-4;
+    background: var(--chart-stage-bg);
+    border-color: var(--chart-stage-border);
+    box-shadow: var(--chart-stage-shadow);
+  }
+
+  /* Recharts sizes tick labels in this hidden span to keep edge ticks inside
+     the chart; every axis tick is mono (CHART_AXIS_TICK), so measure in the
+     same face or the last date label clips. */
+  #recharts_measurement_span {
+    font-family: var(--font-mono, monospace);
+  }
+
+  /* Non-interactive chart legend items render as clean borderless swatch + label
+     rows so they never compete with clickable filter pills. */
+  .pharos-chart-legend-chip {
+    @apply inline-flex items-center gap-1.5 text-xs text-muted-foreground;
+  }
+}
+
+@layer utilities {
+  /* Theme-aware chart grid opacity — targets Recharts CartesianGrid */
+  .recharts-cartesian-grid {
+    opacity: var(--chart-grid-opacity);
+  }
+
+  .recharts-tooltip-wrapper {
+    outline: none;
+  }
+
+  /* Theme-aware PSI band fill opacity */
+  .psi-chart .recharts-reference-area rect {
+    fill-opacity: var(--psi-band-opacity);
+  }
+}

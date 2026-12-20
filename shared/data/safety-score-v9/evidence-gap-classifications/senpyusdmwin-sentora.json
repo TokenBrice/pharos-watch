@@ -1,0 +1,197 @@
+{
+  "entries": [
+    {
+      "_order": 494,
+      "id": "uw-senpyusdmwin-sentora-1b4b759ba82fe191",
+      "assetId": "senpyusdmwin-sentora",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:45932da5711e4f45bb9a1b5c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:57:29Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R33)",
+      "sourcesRefs": [
+        "source:851f7c8e547a9c464c865449",
+        "source:e56af0bd63d34cb080168fbd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:6aaf322bd555579b04b956e2",
+        "surface:e5006c02250e02d4e8680d7a",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:9a1e574f85fdec00e06a9f79",
+        "surface:9a43c4598476fecf3e82b641",
+        "surface:bc24993183cd735c4a3c4494"
+      ],
+      "rationale": "The exact liquidityHorizon of each entire deployed lending protocol-position slice is not published. Source exit() pays available underlying or uses the configured liquidity adapter; pinned block 26114898 shows no liquidity adapter in all three wrappers. Docs/legal terms describe liquidity-conditional ordinary exit and in-kind position transfer, but no whole-slice cash realization bound. Collateral-token redemption SLAs are not lender-vault PYUSD/RLUSD realization SLAs; no immediate/one-day/seven-day scalar is justified."
+    },
+    {
+      "_order": 902,
+      "id": "uw-senpyusdmwin-sentora-4cc8d2260227bed6",
+      "assetId": "senpyusdmwin-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdmwin-sentora:4e82590576720b4c86e4",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:4505c50805ce14f7441449f4",
+        "source:575c7ebbf1ee4672c162d228"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:6aaf322bd555579b04b956e2",
+        "surface:e5006c02250e02d4e8680d7a",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:25db5e2f7ed40b0456d8b6c5",
+        "surface:71fd0e1c8226dfbf6622f989",
+        "surface:4f35ec015ff70f3a6603c7f8"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 903,
+      "id": "uw-senpyusdmwin-sentora-48ef66703f0215b2",
+      "assetId": "senpyusdmwin-sentora",
+      "scope": {
+        "componentKey": "control:mint-meta:senpyusdmwin-sentora:fe5d32a27119699e01ad",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:10:29Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsB)",
+      "sourcesRefs": [
+        "source:4505c50805ce14f7441449f4",
+        "source:575c7ebbf1ee4672c162d228"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfa952a776ac1838c0b2b2ff",
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:804e9e7ef9a50950cb374a49",
+        "surface:6aaf322bd555579b04b956e2",
+        "surface:e5006c02250e02d4e8680d7a",
+        "surface:12617fcf4cd90cb966db870a",
+        "surface:25db5e2f7ed40b0456d8b6c5",
+        "surface:71fd0e1c8226dfbf6622f989",
+        "surface:4f35ec015ff70f3a6603c7f8"
+      ],
+      "rationale": "Rebind the prior custody-only proof to this exact owner/curator 1-of-1 Safe keyCustody factor. Prior issuer legal/security/product/governance/reporting/audit and contract research establishes no public identity-to-sole-EOA mapping, independently attested signing/custody/recovery policy or inter-role human independence. Noncustodial user-asset terms and segregated-key execution claims do not bind these exact signers. Preserve any separate incident, delegated-reach and execution gaps U."
+    },
+    {
+      "_order": 1376,
+      "id": "l29-senpyusdmwin-custodyescrow-20261010",
+      "assetId": "senpyusdmwin-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "custodyEscrow",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "custodyEscrow"
+      },
+      "reviewedAt": "2026-10-10T23:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:9a1e574f85fdec00e06a9f79"
+      ],
+      "rationale": "Exact mWIN VaultV2 source establishes contract accounting and programmable adapter allocation, not whole-holder legal custody protections. Sentora's June 2026 terms describe non-custodial software and expressly disclaim custodian, escrow-agent and fiduciary roles. They do not publish this vault's borrower/collateral segregation, insolvency priority or a complete legal-layer custody denominator. This C classification records only those undisclosed safeguards; it does not assert absence of technical custody, eliminate independently unresolved contract scopes or grant a fully-onchain whole-allocation exemption.",
+      "sourcesRefs": [
+        "source:a353f8a0e2df490883934f47",
+        "source:3bcb164e2e7efd018eeb70b8"
+      ]
+    },
+    {
+      "_order": 1377,
+      "id": "l29-senpyusdmwin-leverage-20261010",
+      "assetId": "senpyusdmwin-sentora",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "reviewedAt": "2026-10-10T23:33:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L29SenPYUSDPS)",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:4811b6cf111b3a6abe47def9",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:13c4d414438109d2486b2bdd"
+      ],
+      "rationale": "The published MarketV1AdapterV2 implements lender supply/withdraw accounting, and Morpho documents curator-configurable adapters and caps. These establish neither the complete borrowing obligations nor a binding whole-holder leverage ceiling across mWIN borrower and lender-of-record legal layers. Sentora's retrieved terms and vault addendum publish no such ceiling. Historical zero adapter borrowShares remains a scoped observation, not no-borrowing-surface or a whole-allocation leverage bound; publicly readable contract closure is not reclassified as issuer nondisclosure by this review.",
+      "sourcesRefs": [
+        "source:38398caedfcc5f6a129b842c",
+        "source:b2d44827c435fae41d411110"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1574,
+      "id": "source:a353f8a0e2df490883934f47",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-10T23:29:49Z",
+        "datumAsOf": null,
+        "location": "Last Updated June 2026; sections 4.3, 4.10 and Appendix B-1 sections 2 and 7",
+        "excerpt": "At no point does the operation of a Sentora Vault amount to Sentora providing money transmitter, custodian, escrow agent, settlement agent, broker, dealer, financial intermediary, or fiduciary services.",
+        "assertion": "The retrieved terms disclaim Sentora custody and fiduciary duties but do not specify exact mWIN share-holder protections across the underlying lending and collateral legal layers. June 2026 is the stated document month; no exact datum day is inferred."
+      }
+    },
+    {
+      "_order": 1575,
+      "id": "source:3bcb164e2e7efd018eeb70b8",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
+        "observedAt": "2026-10-10T23:29:49Z",
+        "datumAsOf": null,
+        "location": "lib/vault-v2/src/VaultV2.sol: adapterRegistry, addAdapter, accrueInterestView and exit",
+        "excerpt": "If adapterRegistry is set to address(0), the vault can have any adapters.",
+        "assertion": "The exact deployed source publishes adapter-based technical accounting and withdrawal conditions, not borrower collateral custody agreements or enforceable exact-holder insolvency protections. No current adapter-state read or legal whole-book coverage is asserted."
+      }
+    },
+    {
+      "_order": 1576,
+      "id": "source:38398caedfcc5f6a129b842c",
+      "value": {
+        "url": "https://sentora.com/legal/terms-of-use",
+        "observedAt": "2026-10-10T23:29:49Z",
+        "datumAsOf": null,
+        "location": "Last Updated June 2026; section 4.2 and Appendix B-1 sections 3-6",
+        "excerpt": "Strategy configurations may change or evolve over time.",
+        "assertion": "The retrieved strategy terms describe mutable integrations, third-party dependency and loss risk but do not publish a hard leverage maximum or complete borrower/lender legal borrowing census for the mWIN vault."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

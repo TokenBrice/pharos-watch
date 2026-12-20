@@ -202,6 +202,7 @@ describe("Safety Score v9 evaluation-build manifest", () => {
       expect(V9_SCORE_EVALUATOR_SOURCE_PATHS, path).toContain(path);
     }
     expect(paths.some((path) => /(?:__tests__|fixtures|\.test[.-])/.test(path))).toBe(false);
+    expect(V9_SCORE_INPUT_DATA_PATHS).toContain("shared/data/safety-score-v9/shock-coverage-runtime.generated.json");
     expect(V9_SCORE_INPUT_DATA_PATHS).toContain("shared/data/safety-score-v9/reserve-bound-facts-v1.json");
     expect(V9_SCORE_INPUT_DATA_PATHS).toContain("shared/data/safety-score-v9/mechanism-review-overlays-v1.json");
     expect(V9_SCORE_INPUT_DATA_PATHS).toContain("shared/data/safety-score-v9/lender-collateral-classes-v1.json");

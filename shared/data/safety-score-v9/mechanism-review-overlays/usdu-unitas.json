@@ -1,0 +1,116 @@
+{
+  "overlays": [
+    {
+      "_order": 272,
+      "assetId": "usdu-unitas",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Unitas protocol overview and risk controls",
+          "url": "https://docs.unitas.so/"
+        },
+        {
+          "label": "Unitas backing, custody, and security overview",
+          "url": "https://docs.unitas.so/backing-custody-and-security/overview"
+        },
+        {
+          "label": "Unitas off-exchange settlement design",
+          "url": "https://docs.unitas.so/backing-custody-and-security/off-exchange-settlement-oes-in-unitas"
+        },
+        {
+          "label": "Unitas minting, hedging, and insurance design",
+          "url": "https://docs.unitas.so/solution-design/minting-usdu"
+        },
+        {
+          "label": "Unitas Accountable proof-of-solvency API snapshot",
+          "url": "https://cache.accountable.capital/dashboard/unitas"
+        }
+      ],
+      "notes": "Reviewed from Unitas issuer documentation and its designated Accountable proof-of-solvency feed at snapshot timestamp 2026-07-20T16:31:34.652Z. The feed reported $57,847,165.50 of reserves against $54,083,797.75 of USDu supply, giving marginBufferPct 6.958401 and a reserve excess of $3,763,367.75. Because Unitas publishes no current Insurance Fund balance or separate junior capital figure, lossAbsorptionShare 0.0695840142 uses that measured reserve excess as the only evidenced first-loss capacity and does not treat the documented fee allocation as funded capital. hedgeCoverageRatio 1 is a documented-policy figure, not an observed hedge measurement: Unitas states that short perpetual positions are sized to match long collateral exposure, rebalanced approximately hourly, with risk bots monitoring funding, collateral ratios, and margin health and topping up or deleveraging before internal thresholds. It documents Copper/Ceffu off-exchange custody, segregated storage, circuit breakers, an Insurance Fund funded from fees, and whitelisted mint/redemption flows. The live reserve buckets were 49.6077951% Solana, 49.1587700% Binance, and 1.2334349% BNB Chain. Every component remains limited because the current feed proves aggregate solvency but does not publish actual spot/perpetual notionals, net delta, leverage, margin-to-liquidation headroom, the Insurance Fund balance, stress outputs, or venue/custodian allocation behind each bucket. NOT established: observed hedge coverage, actual leverage and margin thresholds, a current funded Insurance Fund or binding loss waterfall, position-level funding/basis stress results, per-venue hedge and custodian shares, independently tested redemption/unwind capacity, and custody agreements or bankruptcy treatment. Source-scoped correction. Rechecked 2026-10-20: the issuer states a matched-hedge policy, while the Accountable API contains reserve assets and token liabilities without actual spot/perpetual notionals or a whole-book net-delta reconciliation. The original hedgeCoverageRatio 1 was explicitly a documented-policy figure, not an observed measurement. Source-scoped correction. Rechecked 2026-10-20: the historical 6.958401418842675 percent is aggregate reserve excess over USDu supply. Neither that arithmetic nor the current API establishes venue margin equity, maintenance requirements, liquidation thresholds or usable margin headroom. Source-scoped correction. Rechecked 2026-10-20: the original notes acknowledge no separate funded Insurance Fund or junior capital amount and no binding loss waterfall. Aggregate reserve excess and an intended fee allocation do not establish a quantified committed first-loss share.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction. Rechecked 2026-10-20: the issuer states a matched-hedge policy, while the Accountable API contains reserve assets and token liabilities without actual spot/perpetual notionals or a whole-book net-delta reconciliation. The original hedgeCoverageRatio 1 was explicitly a documented-policy figure, not an observed measurement.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/unitas"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction. Rechecked 2026-10-20: the historical 6.958401418842675 percent is aggregate reserve excess over USDu supply. Neither that arithmetic nor the current API establishes venue margin equity, maintenance requirements, liquidation thresholds or usable margin headroom.",
+          "sourceUrl": "https://cache.accountable.capital/dashboard/unitas"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction. Rechecked 2026-10-20: the original notes acknowledge no separate funded Insurance Fund or junior capital amount and no binding loss waterfall. Aggregate reserve excess and an intended fee allocation do not establish a quantified committed first-loss share.",
+          "sourceUrl": "https://docs.unitas.so/solution-design/minting-usdu"
+        }
+      },
+      "analogousMetrics": {
+        "totalReservesUsd": 57847165.5,
+        "totalSupplyUsd": 54083797.75,
+        "reserveExcessUsd": 3763367.75
+      },
+      "venueShares": [
+        {
+          "venueKey": "solana-onchain-reserves",
+          "share": 0.49607795113141717,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "solana"
+            }
+          ]
+        },
+        {
+          "venueKey": "binance-offexchange-position",
+          "share": 0.4915877001786717,
+          "failureDomains": [
+            {
+              "kind": "dex-protocol",
+              "key": "binance"
+            },
+            {
+              "kind": "reserve-custodian",
+              "key": "ceffu"
+            }
+          ]
+        },
+        {
+          "venueKey": "bnb-chain-reserves",
+          "share": 0.012334348689911177,
+          "failureDomains": [
+            {
+              "kind": "chain",
+              "key": "bsc"
+            }
+          ]
+        }
+      ],
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "quality": "limited"
+        },
+        "fundingBasisStress": {
+          "quality": "limited"
+        },
+        "marginAndLiquidation": {
+          "quality": "limited"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

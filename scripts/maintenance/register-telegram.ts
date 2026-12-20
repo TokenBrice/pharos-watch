@@ -1,4 +1,4 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env node
 /**
  * Manual recovery tool for forcing Telegram Bot API state outside the
  * Worker's 15-minute reconciliation loop. Replaces three shell scripts that
@@ -9,12 +9,8 @@
  * automatically through the Worker; this script exists for the cases where
  * reconciliation is unavailable or needs to be forced immediately.
  *
- * Usage:
- *   TELEGRAM_BOT_TOKEN=... tsx scripts/maintenance/register-telegram.ts --action commands
- *   TELEGRAM_BOT_TOKEN=... tsx scripts/maintenance/register-telegram.ts --action profile
- *   TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... tsx scripts/maintenance/register-telegram.ts --action webhook
- *   TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... tsx scripts/maintenance/register-telegram.ts --action all
- *   TELEGRAM_BOT_TOKEN=... tsx scripts/maintenance/register-telegram.ts --check   # dry run, print payloads
+ * Preview with node --import tsx scripts/maintenance/register-telegram.ts --action all
+ * Add --execute to apply the reviewed payloads.
  *
  * Command scope (only meaningful for --action commands):
  *   --scope default              setMyCommands default scope
@@ -41,19 +37,19 @@ import {
   assertCliUsage,
   parseCliInteger,
   parseStrictCliArgs,
-  runCliEntrypoint,
+  runDirectCli,
   writeCliHelpIfRequested,
 } from "../lib/cli-args.mjs";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
-const USAGE = `Usage: npx tsx scripts/maintenance/register-telegram.ts [options]
+const USAGE = `Usage: node --import tsx scripts/maintenance/register-telegram.ts [options]
 
 Options:
   --action <commands|profile|webhook|all>  Registration action (default: commands)
   --scope <scope>                          Command scope
   --chat-id <id>                           Chat id when --scope chat is selected
   --webhook-base-url <url>                 Override WEBHOOK_BASE_URL
-  --dry-run                                Print redacted payloads without Bot API calls
+  --dry-run                                Print redacted payloads without Bot API calls (default)
+  --execute                                Apply the selected registration to Telegram
   --check                                  Legacy alias for --dry-run
   -h, --help                               Show this help`;
 
@@ -77,10 +73,11 @@ export function parseTelegramRegistrationArgs(
 ): TelegramRegistrationCliOptions {
   const { values } = parseStrictCliArgs(argv, {
     allowNegativeValues: ["chat-id"],
-    conflicts: [["check", "dry-run"]],
+    conflicts: [["check", "dry-run", "execute"]],
     options: {
       action: { type: "string" },
       "chat-id": { type: "string" },
+      execute: { type: "boolean" },
       check: { type: "boolean" },
       "dry-run": { type: "boolean" },
       scope: { type: "string" },
@@ -134,7 +131,7 @@ export function parseTelegramRegistrationArgs(
       : env.WEBHOOK_BASE_URL?.trim() || API_ORIGIN,
     scope: rawScope as CommandScopeKind | null,
     chatId: typeof values["chat-id"] === "string" ? values["chat-id"] : null,
-    dryRun: values.check === true || values["dry-run"] === true,
+    dryRun: values.execute !== true,
     help,
   };
 }
@@ -275,10 +272,7 @@ async function runProfile(options: TelegramRegistrationCliOptions): Promise<void
 }
 
 async function runWebhook(options: TelegramRegistrationCliOptions): Promise<void> {
-  if (!options.webhookSecret) {
-    throw new Error("--action webhook requires TELEGRAM_WEBHOOK_SECRET");
-  }
-  const payload = buildWebhookPayload(options.webhookBaseUrl, options.webhookSecret);
+  const payload = buildWebhookPayload(options.webhookBaseUrl, options.webhookSecret ?? "***");
   if (options.dryRun) {
     console.log("DRY-RUN setWebhook:");
     console.log(JSON.stringify({ ...payload, secret_token: "***" }, null, 2));
@@ -296,6 +290,10 @@ export async function runTelegramRegistration(argv = process.argv.slice(2)): Pro
     throw new Error("TELEGRAM_BOT_TOKEN is required");
   }
 
+  if (!options.dryRun && (options.action === "webhook" || options.action === "all") && !options.webhookSecret) {
+    throw new Error("--action webhook requires TELEGRAM_WEBHOOK_SECRET");
+  }
+
   const actions: Action[] = options.action === "all"
     ? ["commands", "profile", "webhook"]
     : [options.action];
@@ -307,9 +305,4 @@ export async function runTelegramRegistration(argv = process.argv.slice(2)): Pro
   }
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  void runCliEntrypoint(() => runTelegramRegistration(), {
-    label: "register-telegram",
-    usage: USAGE,
-  });
-}
+runDirectCli(import.meta.url, () => runTelegramRegistration(), { label: "register-telegram", usage: USAGE });

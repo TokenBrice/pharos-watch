@@ -1,0 +1,136 @@
+{
+  "entries": [
+    {
+      "_order": 227,
+      "id": "uw-steakeurcv-steakhouse-60282d6cb0988623",
+      "assetId": "steakeurcv-steakhouse",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d8f8f20ed8354ca09e516cef",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:01:25Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R15)",
+      "sourcesRefs": [
+        "source:7f27ca31fc8e64e0f21c7203",
+        "source:e03352975d0cb9dfd3f5ac3b",
+        "source:c8ec88a0437f11a03b9c7b6f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:84a0cf10ce36d5ab6c4409a7",
+        "surface:6335ae092866d4c672a3ca93",
+        "surface:876c02483bbd8a24ee351379",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:6369269ab91770640875081f",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:608e8bdc3b6e07c66387680c",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:fdf4121f3454bd87204ecfa2",
+        "surface:63dd773baf899460567a377e",
+        "surface:efc9e0b2dffecdb49f8ba77b"
+      ],
+      "rationale": "The exact whole-position liquidityHorizon for this denominated Morpho lending claim is not disclosed as a guaranteed maximum. Product liquidity targets and instant/Repo marketing do not promise realization of every lender claim; verified exit and adapter code depend on available idle/market liquidity and borrower repayments. Legal terms disclaim operator custody and performance obligations. No timed full-position realization covenant or attestation is published on the searched issuer/docs/legal/contract surfaces."
+    },
+    {
+      "_order": 959,
+      "id": "uw-steakeurcv-steakhouse-abfaa368899fb74d",
+      "assetId": "steakeurcv-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:steakeurcv-steakhouse:eff8a0aa7937e21e928b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:33d20c8ac4e35d656429edf6",
+        "source:b6f776399867e6a90c206feb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:b219a0e4056fe7821f716ed7",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:379a74e2aacfe2ab7ef4b711",
+        "surface:9693fc1524d47306a4cc3dcf",
+        "surface:f50ca542720fcaf98b2631f0",
+        "surface:00b9fbf84c96952ea9ce1b38",
+        "surface:903f8947d83354eb2ad03a2f",
+        "surface:63dd773baf899460567a377e"
+      ],
+      "rationale": "Exact-controller key custody, human signer independence and approval/recovery policy are not disclosed for the listed Safe/EOA roles. Generic five-person owner approval and high-security multisig descriptions do not bind the identified V2 controllers or their keys. MPC discussed for third-party Midas/Fasanara issuance is not these vault controls. Keep typed custody questions; do not infer humans or custody from onchain labels. This C covers private operational safeguards, not observable owner/threshold/module data."
+    },
+    {
+      "_order": 960,
+      "id": "uw-steakeurcv-steakhouse-35787a8dbb792a71",
+      "assetId": "steakeurcv-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:steakeurcv-steakhouse:f982de0844471231f63e",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:33d20c8ac4e35d656429edf6",
+        "source:b6f776399867e6a90c206feb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6b8f456e7c675f5c65bc6d",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:26af60b8ef70bd2473298fee",
+        "surface:b219a0e4056fe7821f716ed7",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:379a74e2aacfe2ab7ef4b711",
+        "surface:9693fc1524d47306a4cc3dcf",
+        "surface:f50ca542720fcaf98b2631f0",
+        "surface:00b9fbf84c96952ea9ce1b38",
+        "surface:903f8947d83354eb2ad03a2f",
+        "surface:63dd773baf899460567a377e"
+      ],
+      "rationale": "Exact-controller key custody, human signer independence and approval/recovery policy are not disclosed for the listed Safe/EOA roles. Generic five-person owner approval and high-security multisig descriptions do not bind the identified V2 controllers or their keys. MPC discussed for third-party Midas/Fasanara issuance is not these vault controls. Keep typed custody questions; do not infer humans or custody from onchain labels. This C covers private operational safeguards, not observable owner/threshold/module data."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 266,
+      "id": "source:c8ec88a0437f11a03b9c7b6f",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/1/0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f?fields=all",
+        "observedAt": "2026-10-03T22:45:46Z",
+        "datumAsOf": null,
+        "location": "VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "Exact deployed withdrawal code requires deallocation when idle funds are insufficient; it does not promise a full-position availability horizon."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 668,
+      "id": "surface:fdf4121f3454bd87204ecfa2",
+      "value": "https://app.morpho.org/ethereum/vault/0xbeef0C075Da5D01112AE5cF34d257074fB5DDB2f"
+    },
+    {
+      "_order": 670,
+      "id": "surface:efc9e0b2dffecdb49f8ba77b",
+      "value": "https://sourcify.dev/server/v2/contract/1/0x5e3aca36fe2361e1866752ad74cb429f64cdcf1a?fields=all"
+    }
+  ]
+}

@@ -1,0 +1,226 @@
+{
+  "entries": [
+    {
+      "_order": 56,
+      "id": "uw-susn-noon-0c41085359de43b4",
+      "assetId": "susn-noon",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:015ea1b9b8efadf07356b8f6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:49:15Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R13)",
+      "sourcesRefs": [
+        "source:c3a5c3cc2cb7c8c4e5652720",
+        "source:f17bf8d11340ea29a4daefde"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:94072c3656bdc54d8b42d552",
+        "surface:7fce464f2e265ef715fc5054",
+        "surface:abbf5caed4cf6bc46021dbaa",
+        "surface:cea94cbdbe9f15ad2d8a539c",
+        "surface:fcf59ede1c0a0692fcd0230c",
+        "surface:5577f1aa4e465f8b8fc7cfab",
+        "surface:b2af41eeaa26778194b1cdc2",
+        "surface:a294f404f7fa20af2a39cc0b"
+      ],
+      "rationale": "The exact entire-position liquidityHorizon for USN staking wrapper shares is not assured by the published seven-day unstaking cooldown. Current liquidity docs additionally disclose a parent T+5 whole-reserve waterfall, but limit it to permissioned redemption; secondary exits remain market-depth dependent. Governing staking terms allow an unbounded temporary withdrawal freeze. No unconditional whole sUSN-position realization maximum is published. Preserve the known cooldown and conditional waterfall; do not turn them into an assured scalar USD bound."
+    },
+    {
+      "_order": 1916,
+      "id": "rs235-v9g-030e7f743dba0f13",
+      "assetId": "susn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susn-noon:3fd3733f647b8e61d739",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:susn-noon:3fd3733f647b8e61d739"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "The Base sUSN representation base:0x34a2798d47b238a7cba9d87d49618dee6c4d999f carries a known on-chain authority (owner 3-of-5 Safe 0xf56d33ef52642ce226a566610a979dc8d954592d, pinned Base block 52881338, empty modules, zero guard) and a raiseable 4,000,000-sUSN/28,800s rate-limiter bucket; the unresolved deployment datum is the issuer-side signer/key-custody independence and the deployment-scoped incident disposition, which no negative incident review has established. Noon publishes only the token address, a generic quorum/time-delay claim and architecture prose: no signer roster, hardware or MPC attestation, limiter ownership chain, per-route ISM/validator configuration or incident register for this deployment. Undisclosed, not absent."
+    },
+    {
+      "_order": 1918,
+      "id": "rs235-v9g-6434b2985c014440",
+      "assetId": "susn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "The sUSN inventory spans Ethereum canonical lock-mint plus zkSync, Sophon, Starknet, HyperEVM, Base, Citrea, Berachain and deprecated TAC representations. Noon publishes the token roster, one Base/Bera/Citrea upgrade timelock address and operations wallets, and generic multi-party-quorum/time-delay prose; it publishes no per-deployment authority, signer composition, key custody, cap authority, rate-limit authority, economic-loss allocation, deployment materiality or incident disposition for the wrapper, and the deprecated TAC/Sophon rows have no route disposition. The asset-level control inventory therefore stays bounded on issuer-side semantics rather than on missing addresses."
+    },
+    {
+      "_order": 1919,
+      "id": "rs235-v9g-91360a5d99630bb0",
+      "assetId": "susn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susn-noon:b841f8021be8170c6fc6",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:susn-noon:b841f8021be8170c6fc6"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "The Berachain sUSN representation 0xda67b4284609d2d48e5d10cfac411572727dc1ed carries a known on-chain authority (owner 3-of-5 Safe 0x94e9f383b085d32973634ea7c9bb2038ef9a3c58, pinned Berachain block 27768653) and a 4,000,000-sUSN/28,800s limiter owned by a 4-hour GenericTimelockV2; the unresolved datum is the issuer-side signer/key-custody and deployment incident disposition. Noon publishes the token address and a generic multisig/time-delay claim only: no signer roster, custody attestation, limiter or timelock ownership disclosure, per-route ISM/validator configuration, or incident register. The published surfaces cannot yield the missing deployment-scoped semantics."
+    },
+    {
+      "_order": 1922,
+      "id": "rs235-v9g-f6f9eb19c23b1c69",
+      "assetId": "susn-noon",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:susn-noon:3c81ff944f7a3932ddff",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:susn-noon:3c81ff944f7a3932ddff"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-035 research sprint 2026-10-30 (DeepSeek lane)",
+      "sourcesRefs": [
+        "source:495ea8d04755a8869b7b12f8",
+        "source:0432002c4896f0d6ce633634",
+        "source:019d7e1c7fa59e5975c0a933",
+        "source:f08b2942fa4a6ce9ccb6b6dc",
+        "source:01c6bf78bde5479a16e073a4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:515029a0843278a2e80bd342",
+        "surface:d1c17c040090342e8fefafe0",
+        "surface:65e897b213bc21114a888db0",
+        "surface:c692d5df8528a39a94e405eb",
+        "surface:1d80f1e607d070433080a934",
+        "surface:164e2011f8572afad4ac5c24"
+      ],
+      "rationale": "The Starknet sUSN representation 0x02411565ef1a14decfbe83d2e987cced918cd752508a3d9c55deb67148d14d17 compiles with a contract owner 0x25beda2df6bff2e5328d8dc873dd91c0c5ed3fac4ba9f295c022ea3217c3072 (pinned Starknet block 16693903) and a Hyperlane default ISM requiring 2-of-2 modules, but Noon publishes no owner account class, signer/key-custody attestation, session or outside-execution reach, upgradable mailbox/router/pauser controller identity, or deployment-scoped incident disposition. The issuer surface is a Starkscan link plus generic wording; the economic semantics that would let a reviewer certify authority and loss reach remain undisclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 79,
+      "id": "source:c3a5c3cc2cb7c8c4e5652720",
+      "value": {
+        "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/liquidity.md",
+        "observedAt": "2026-10-03T23:49:15Z",
+        "datumAsOf": null,
+        "location": "What this means for you",
+        "excerpt": "**Unstaking** <mark style=\"color:violet;\">**$sUSN**</mark> back to <mark style=\"color:violet;\">**$USN**</mark> follows a 7-day cooldown.",
+        "assertion": "Seven-day conversion to USN is disclosed; full USD realization additionally requires permissioned parent redemption or market liquidity."
+      }
+    },
+    {
+      "_order": 80,
+      "id": "source:f17bf8d11340ea29a4daefde",
+      "value": {
+        "url": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-susn-staking-terms.md",
+        "observedAt": "2026-10-03T23:49:15Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Section 11 Suspension and Emergency Actions",
+        "excerpt": "declare a temporary freeze on all staking withdrawals and interest payments; and",
+        "assertion": "The governing terms permit suspension without a stated maximum duration."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 142,
+      "id": "surface:94072c3656bdc54d8b42d552",
+      "value": "https://noon.capital"
+    },
+    {
+      "_order": 143,
+      "id": "surface:7fce464f2e265ef715fc5054",
+      "value": "https://docs.noon.capital/llms.txt"
+    },
+    {
+      "_order": 146,
+      "id": "surface:fcf59ede1c0a0692fcd0230c",
+      "value": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-susn-staking-terms.md"
+    },
+    {
+      "_order": 147,
+      "id": "surface:5577f1aa4e465f8b8fc7cfab",
+      "value": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-usn-terms-of-service"
+    },
+    {
+      "_order": 148,
+      "id": "surface:b2af41eeaa26778194b1cdc2",
+      "value": "https://docs.noon.capital/5.-the-security-framework/independent-collateral-verification"
+    },
+    {
+      "_order": 149,
+      "id": "surface:a294f404f7fa20af2a39cc0b",
+      "value": "https://eth.blockscout.com/address/0xE24a3DC889621612422A64E6388927901608B91D"
+    }
+  ]
+}

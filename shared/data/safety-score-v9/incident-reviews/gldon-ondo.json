@@ -1,0 +1,621 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 108,
+      "reviewId": "i45slvonb-gldon-ondo-753f2b3c56627709f3e3-20261011",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x423d42e505e64f99b6e277eb7ed324cc5606f139",
+        "controlIds": [
+          "gldon-ethereum-oft",
+          "gldon-ethereum-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:55:43Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I45SLVonb)",
+      "windowStartSec": 1765398431,
+      "windowEndSec": 1791698143,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:77107ef5690c5963eee3a577",
+        "surface:d88520e8bdc9dabf6801aa28",
+        "surface:d3910b528028ef986710e96b",
+        "surface:4024775d973d06be14bd325c"
+      ],
+      "sourcesRefs": [
+        "source:7a9b27660a6c4e32813dd36c",
+        "source:1f6a3f33f2302cbfbfd40d01",
+        "source:737eab32238fad9e6f36fb01",
+        "source:a1a7fc8c2a6d0dae0e4469da",
+        "source:15ea73161a69ce1171e04eef",
+        "source:2c63f26246af5ac8721a9f24",
+        "source:5fedd7d256899b9c22e5d19d",
+        "source:8c186dfa204f20cd4fea3073",
+        "source:8f69a65b2d64f27e9dabd386",
+        "source:8b612321dcc6c3100b7b70cf",
+        "source:3ab61be383ecfbfa84ba846c",
+        "source:c6da38986b9bc6159bf76e3b",
+        "source:e3f0f3506bf9ab7b9c44e3f8",
+        "source:f37a93fe225eebd4387d16d7"
+      ]
+    },
+    {
+      "_order": 371,
+      "reviewId": "j41slvon-gldon-ondo-aa4f8cd10fdfe386155a-20261011",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:gldon-ondo:aa4f8cd10fdfe386155a"
+      },
+      "reviewedAt": "2026-10-11T07:22:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J41SLVon)",
+      "windowStartSec": 1774599360,
+      "windowEndSec": 1791703358,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2c8bc4c928d3ad1067532f35",
+        "surface:538275bb6baf2c7c7bbbf384",
+        "surface:e9d4613aa12220f471bd435d",
+        "surface:06f0cc7c9768f0bfcf421bbf"
+      ],
+      "sourcesRefs": [
+        "source:ac3ca32966ba1cd738ba35fa",
+        "source:a3a4e0d01ac8fbb05d505b9e",
+        "source:36b2e1e8a4562747af084e21",
+        "source:84675f42aa84ec1153a6067f",
+        "source:bbfc0200082896d2d4d31764",
+        "source:006d5f553fc8dfc615f4144c",
+        "source:a5ef2c51f7a4aa52fa483b24",
+        "source:06971eae7545f7cbe5c604e2",
+        "source:a8aa9b7c032b0a153c7ca26c",
+        "source:eecbc1e8f3b585ae2e448cbf",
+        "source:39bcbd7c4f08b832d7bca303",
+        "source:a149b41aa93d27d198253bb8",
+        "source:d26fed1ff3ba30143f46f726"
+      ],
+      "retired": {
+        "reviewedAt": "2026-10-29",
+        "reviewer": "IR-2b review-key migration 2026-10-29",
+        "reason": "legacy digest matches no authored route/control payload in the current metadata; the row is retired pending re-authoring from the review's own dated sources"
+      }
+    },
+    {
+      "_order": 615,
+      "reviewId": "h36iauon-gldon-ondo-0347e8fe9be47e2cfe90-20261011",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xfa9a1e901085e269f6d428f79cd5252d8b919344",
+        "controlIds": [
+          "gldon-bsc-oft",
+          "gldon-bsc-oft-owner"
+        ]
+      },
+      "reviewedAt": "2026-10-11T11:22:43Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H36IAUon)",
+      "windowStartSec": 1765399486,
+      "windowEndSec": 1791717763,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:99261cdec9827c260a4ab04f",
+        "surface:062511d2f0c53a9ae3f0ab63",
+        "surface:716c47eb850f809fa57f8263",
+        "surface:f8f5de13531bbf9278a32e14",
+        "surface:14946ec5b06437e080f9b3d9",
+        "surface:e4334d6b7124f7894e370220"
+      ],
+      "sourcesRefs": [
+        "source:8f94f8ce7a33acb7af9500b7",
+        "source:94dfc60e1b1b5c5bfbb20bb4",
+        "source:d69da55001a820acbec96842",
+        "source:2009786246501d3fd7245e63",
+        "source:8742c283825871d28bd1ed1a",
+        "source:337f3d48d06abbf2b8609c7c",
+        "source:4c17064b2ed9867f880bfbb4",
+        "source:0fbd5ad1542df3d1df9a4271",
+        "source:e52aaa4040974db9ccdcf3f6",
+        "source:43184b20d3cebfa328031ade",
+        "source:924d1a53f3882a0d17d5fcf6"
+      ]
+    },
+    {
+      "_order": 643,
+      "reviewId": "nr3-gldon-ondo-ethereum-deployment-20261021",
+      "assetId": "gldon-ondo",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "ethereum:0x423d42e505e64f99b6e277eb7ed324cc5606f139",
+        "controlKinds": [
+          "mint",
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-21T00:46:14.299Z",
+      "reviewer": "NR3 exact deployment incident review 2026-10-21",
+      "windowStartSec": 1765398431,
+      "windowEndSec": 1792542203,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:3916b7caa3b2efc2856c1378",
+        "surface:0c90fb00173a7755f93fb5a3",
+        "surface:245cf620b916eaa6800a9706",
+        "surface:b6df7e908f60e6380b3fe9fa",
+        "surface:d5b58bfdb41669ede51cbfce"
+      ],
+      "sourcesRefs": [
+        "source:c94a2208dc6d6a15ecdc466a",
+        "source:02cf81d30b9e142242af0086",
+        "source:ec163d7f96c365f2a053aad4",
+        "source:19baeb2503a9ec76e5450354",
+        "source:4e31618ee0d3729cbadf1855",
+        "source:c4abcb2b8ea3b7bd9e326cc8",
+        "source:69ce6dace54d60e435f3f550",
+        "source:ad3cb17a71652dd99d7237ac",
+        "source:659f29b5b9229e58ffb0669c",
+        "source:d8b4d22096f52a5a11e69dec"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 364,
+      "id": "source:7a9b27660a6c4e32813dd36c",
+      "value": {
+        "label": "Pinned exact emergency-state readings",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:55:07.038Z",
+        "location": "Block26165912/hash0xe08203d863826d5eee043dc456a97520d2bb4284dd742d97f14393c30dffd177/time2026-10-11T01:26:47Z",
+        "excerpt": "TokenPauseManager0xfd48112e448417ca79305a518c4186df4b0a200a isTokenPaused(GLDON)=false. Current Messenger Inspector0x0b34233a94c3433092009d8903080553039bb7a1 globalPause=false and pausedIds(GLDON tokenId0x3ef89ac7e574e00160a0445effe324de2eecf258ad4cbc6c0c27b2d90faeefa4)=false. RateLimiter0x4d4e562d6882dc523b8d629d2e9df9230b699933 getAmountsAvailable for EIDs30102/30367 returns positive sendable/receivable and zero current flows. Real bounded state, not absence/immutable cap."
+      }
+    },
+    {
+      "_order": 365,
+      "id": "source:1f6a3f33f2302cbfbfd40d01",
+      "value": {
+        "label": "DefiLlama full hacks response",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:26.501321Z",
+        "location": "Full-text of all record fields",
+        "excerpt": "All 1299 rows searched for Ondo, SLVon, IAUon, GLDon, LayerZero, Kelp, Ethereum, BNB, BSC, HyperEVM and Hyperliquid. No issuer/asset/LayerZero/HyperEVM matches; Kelp2. Chain-only matches not attributed."
+      }
+    },
+    {
+      "_order": 366,
+      "id": "source:737eab32238fad9e6f36fb01",
+      "value": {
+        "label": "Resolved issuer upstream-vendor outage",
+        "url": "https://betterstack.ondo.finance/incident/960969",
+        "observedAt": "2026-10-11T05:55:43Z",
+        "location": "July13 timeline",
+        "excerpt": "Data Provider Status: upstream technology-vendor outage; global GM pause at 02:30UTC, renewed at 04:55; vendor fix and global GM unpause/trading restored at 05:43. A resolved operational outage, not a reported compromise/misissuance/theft/supply-integrity failure. No bridge non-impact is inferred."
+      }
+    },
+    {
+      "_order": 367,
+      "id": "source:a1a7fc8c2a6d0dae0e4469da",
+      "value": {
+        "label": "Ondo unified multi-asset bridge",
+        "url": "https://docs.ondo.finance/tools/ondo-bridge.md",
+        "observedAt": "2026-10-11T02:08:51Z",
+        "location": "Architecture and Security",
+        "excerpt": "Custom unified LayerZero OFT for Ondo Stocks on Ethereum, BNB Chain and HyperEVM, with emergency pause functionality."
+      }
+    },
+    {
+      "_order": 368,
+      "id": "source:15ea73161a69ce1171e04eef",
+      "value": {
+        "label": "Exact GLDON or emergency-controller explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0b34233a94c3433092009d8903080553039bb7a1/logs",
+        "observedAt": "2026-10-11T05:53:37.520463Z",
+        "location": "Returned explorer API page",
+        "excerpt": "Displayed 4 rows: GlobalPausedSet(bool paused); OwnershipTransferred(address indexed previousOwner, address indexed newOwner). Pagination=None. Inspector pause at23928066/2025-12-02 and unpause23942456/2025-12-04 predate GLDON first activity; no GLDON-period pause displayed."
+      }
+    },
+    {
+      "_order": 369,
+      "id": "source:2c63f26246af5ac8721a9f24",
+      "value": {
+        "label": "Exact GLDON or emergency-controller explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x423d42e505e64f99b6e277eb7ed324cc5606f139/logs",
+        "observedAt": "2026-10-11T05:53:37.374123Z",
+        "location": "Returned explorer API page",
+        "excerpt": "Displayed 50 rows: Approval(address indexed owner, address indexed spender, uint256 value); Transfer(address indexed from, address indexed to, uint256 value). Pagination={'index': 575, 'block_number': 26090657, 'items_count': 50}. Inspector pause at23928066/2025-12-02 and unpause23942456/2025-12-04 predate GLDON first activity; no GLDON-period pause displayed."
+      }
+    },
+    {
+      "_order": 370,
+      "id": "source:5fedd7d256899b9c22e5d19d",
+      "value": {
+        "label": "Exact GLDON or emergency-controller explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x6d119ebada730583ef8dc7b8506fa317a374796a/logs",
+        "observedAt": "2026-10-11T05:53:37.412524Z",
+        "location": "Returned explorer API page",
+        "excerpt": "Displayed 2 rows: OFTReceived(bytes32 indexed guid, uint32 srcEid, address indexed toAddress, uint256 amountReceivedLD); OwnershipTransferred(address indexed previousOwner, address indexed newOwner). Pagination=None. Inspector pause at23928066/2025-12-02 and unpause23942456/2025-12-04 predate GLDON first activity; no GLDON-period pause displayed."
+      }
+    },
+    {
+      "_order": 371,
+      "id": "source:8c186dfa204f20cd4fea3073",
+      "value": {
+        "label": "Exact GLDON or emergency-controller explorer events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xfd48112e448417ca79305a518c4186df4b0a200a/logs",
+        "observedAt": "2026-10-11T05:53:37.491276Z",
+        "location": "Returned explorer API page",
+        "excerpt": "Displayed 9 rows: RoleGranted(bytes32 indexed role, address indexed account, address indexed sender); RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender). Pagination=None. Inspector pause at23928066/2025-12-02 and unpause23942456/2025-12-04 predate GLDON first activity; no GLDON-period pause displayed."
+      }
+    },
+    {
+      "_order": 372,
+      "id": "source:8f69a65b2d64f27e9dabd386",
+      "value": {
+        "label": "Exact GLDON first activity",
+        "url": "https://eth.blockscout.com/api/v2/blocks/23984676",
+        "observedAt": "2026-10-11T05:55:43Z",
+        "location": "Block timestamp plus retained exact initialization logs",
+        "excerpt": "Exact GLDON token/OFT initialization at block23984676; block timestamp2025-12-10T20:27:11Z, hash0xdd546239f027e7425e6d7fc82805386ad28f5e352928855a241a1fe3ead216be."
+      }
+    },
+    {
+      "_order": 373,
+      "id": "source:8b612321dcc6c3100b7b70cf",
+      "value": {
+        "label": "Verified Inspector emergency ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0b34233a94c3433092009d8903080553039bb7a1",
+        "observedAt": "2026-10-11T05:55:43Z",
+        "location": "inspect/globalPause/pausedIds",
+        "excerpt": "inspect reverts on globalPause or pausedIds[id]; both getters exposed."
+      }
+    },
+    {
+      "_order": 374,
+      "id": "source:3ab61be383ecfbfa84ba846c",
+      "value": {
+        "label": "Verified delegated token pause ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfd48112e448417ca79305a518c4186df4b0a200a",
+        "observedAt": "2026-10-11T05:55:43Z",
+        "location": "isTokenPaused",
+        "excerpt": "isTokenPaused returns pausedTokens[token] || allTokensPaused."
+      }
+    },
+    {
+      "_order": 375,
+      "id": "source:c6da38986b9bc6159bf76e3b",
+      "value": {
+        "label": "LayerZero Kelp final postmortem",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T02:08:51Z",
+        "location": "May20 report",
+        "excerpt": "No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 376,
+      "id": "source:e3f0f3506bf9ab7b9c44e3f8",
+      "value": {
+        "label": "Issuer Kelp scope exclusion",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-11T02:08:51Z",
+        "location": "April23 security response",
+        "excerpt": "USDY and Ondo Stocks bridges did not pause during Kelp. USDY targeted freezing is not a GLDON-control incident."
+      }
+    },
+    {
+      "_order": 377,
+      "id": "source:f37a93fe225eebd4387d16d7",
+      "value": {
+        "label": "Rekt bounded issuer/rail search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T02:08:51Z",
+        "location": "Current index plus targeted site query",
+        "excerpt": "Predecessor current index and targeted Ondo/SLVon/IAUon/GLDon/LayerZero/Kelp query found no exact-control incident. Bounded, not complete archive certification."
+      }
+    },
+    {
+      "_order": 1863,
+      "id": "source:ac3ca32966ba1cd738ba35fa",
+      "value": {
+        "label": "Pinned exact emergency state and bounded security/rate events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:20:16.669Z",
+        "location": "Block48230709/2026-10-11T05:31:55Z; logs48180710–48230709; research/J41SLVon-hyperevm-security-rate-events.json, emergency-state.json, messenger.json, rate-state.json",
+        "excerpt": "Exact HyperEVM token 0x95febdd6f447b5278c9b98743b4254eb02c6ea1d, OFT 0x1750c8e2546338aca047e3b9ece8d8d986579115, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850553/2026-03-27T08:16:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1864,
+      "id": "source:006d5f553fc8dfc615f4144c",
+      "value": {
+        "label": "Exact displayed token event evidence reused",
+        "url": "https://hyperevmscan.io/address/0x95febdd6f447b5278c9b98743b4254eb02c6ea1d#events",
+        "observedAt": "2026-10-11T05:30:01.747Z",
+        "location": "Predecessor research/I45SLVonb-hyperevm-explorer.json; events as displayed",
+        "excerpt": "Retained exact-deployment displayed events include transfer/approval or initialization/configuration rows, with no established emergency-control failure. This pass's static token page contains Loading sections; it is not described as a recovered current events panel. Bounded pinned log substitute supplies the current observation."
+      }
+    },
+    {
+      "_order": 1865,
+      "id": "source:eecbc1e8f3b585ae2e448cbf",
+      "value": {
+        "label": "Exact token and OFT creation receipt",
+        "url": "https://hyperevmscan.io/tx/0xe2efc83e1e8005cbe538804dfb34a907bb08c0d9decd44ab9e521a687ea029f7",
+        "observedAt": "2026-10-11T07:21:16Z",
+        "location": "Transaction receipt event logs; block30850553; 2026-03-27T08:16:00Z",
+        "excerpt": "Success; creates token0x95febdd6f447b5278c9b98743b4254eb02c6ea1d and OFT0x1750c8e2546338aca047e3b9ece8d8d986579115. Receipt carries BeaconUpgraded, TokenPauseManagerSet, initialization and registration events; not an exploit or unbacked mint finding."
+      }
+    },
+    {
+      "_order": 3470,
+      "id": "source:8f94f8ce7a33acb7af9500b7",
+      "value": {
+        "label": "Exact BSC factory creation and bounded current state/logs",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T11:20:32.480Z",
+        "location": "Receipt71197027; state127010292/127010542/127010657; logs126960293–127010292",
+        "excerpt": "Receipt status0x1 and canonical block hash; null contractAddress is internal creation, exact token/OFT logs decoded with factory and Messenger verified ABIs. Current delegated flags false, established route capacities positive. Empty50000-block security-topic result is bounded, not proof of lifetime absence."
+      }
+    },
+    {
+      "_order": 3471,
+      "id": "source:94dfc60e1b1b5c5bfbb20bb4",
+      "value": {
+        "label": "Full DefiLlama incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T11:21:20.933Z",
+        "location": "Complete1299-record response, full-record name/chain/rail search",
+        "excerpt": "Ondo/IAUon/GLDon/LayerZero0 hits; Kelp2 leads retained; BSC260/BNB25/Ethereum546 are generic chain matches, not exact-control incidents."
+      }
+    },
+    {
+      "_order": 3472,
+      "id": "source:d69da55001a820acbec96842",
+      "value": {
+        "label": "Ondo current issuer status",
+        "url": "https://betterstack.ondo.finance/",
+        "observedAt": "2026-10-11T11:21:20.933Z",
+        "location": "Current status and most recent resolved incident",
+        "excerpt": "All services are online; API Services elevated errors resolved with deployed fix."
+      }
+    },
+    {
+      "_order": 3473,
+      "id": "source:2009786246501d3fd7245e63",
+      "value": {
+        "label": "Ondo resolved October API errors",
+        "url": "https://betterstack.ondo.finance/incident/1086449",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "Affected API Services; October10 02:03UTC resolution",
+        "excerpt": "APIs experienced elevated HTTP errors; We have identified the issue and deployed a fix. No bridge integrity failure disclosed in this report."
+      }
+    },
+    {
+      "_order": 3474,
+      "id": "source:8742c283825871d28bd1ed1a",
+      "value": {
+        "label": "Ondo resolved July vendor pause",
+        "url": "https://betterstack.ondo.finance/incident/960969",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "Resolved update July13 05:43UTC",
+        "excerpt": "The upstream technology vendor has identified the issue and implemented a fix. We have unpaused GM globally and resumed trading."
+      }
+    },
+    {
+      "_order": 3475,
+      "id": "source:337f3d48d06abbf2b8609c7c",
+      "value": {
+        "label": "LayerZero final Kelp scope report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "May20 executive summary",
+        "excerpt": "Kelp rsETH bridge lost116500 rsETH. No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 3476,
+      "id": "source:4c17064b2ed9867f880bfbb4",
+      "value": {
+        "label": "Ondo primary bridge non-impact explanation",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "April23 Kelp discussion",
+        "excerpt": "Ondo USDY and Ondo Stocks bridges did not pause; multi-DVN setups unaffected by Kelp."
+      }
+    },
+    {
+      "_order": 3477,
+      "id": "source:0fbd5ad1542df3d1df9a4271",
+      "value": {
+        "label": "Rekt index and bounded asset search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "Current index plus site-scoped GLDon/IAUon/Ondo bridge search",
+        "excerpt": "No exact GLDon/Ondo Stocks bridge incident established; current articles and unrelated ONDO-as-stolen-asset lead do not identify this control."
+      }
+    },
+    {
+      "_order": 3478,
+      "id": "source:e52aaa4040974db9ccdcf3f6",
+      "value": {
+        "label": "Verified BSC exact factory creation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x01bb8620c0aef4390c983a5a792d178af2733e82?fields=abi",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "NewGMTokenDeployed(address,address,string,string,address,address)",
+        "excerpt": "Factory event indexed proxy/beacon plus name/ticker/compliance/pause manager; topic0x7a17f95e4511303523685c183ebe78033998e1dfe6e39cfcec71d2a554524623 binds GLDon token in canonical receipt."
+      }
+    },
+    {
+      "_order": 3479,
+      "id": "source:43184b20d3cebfa328031ade",
+      "value": {
+        "label": "Verified corrected BSC GLDon per-token OFT",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x6b2cdc221a2ef9c3c35dac38514154c5c35dab57?fields=abi,metadata",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "exact_match and token/tokenId functions",
+        "excerpt": "Verified exact BSC OFT, independently joined by current idToOft and token/tokenId reads and creation registry event; compiled0x4d4e562... is OndoOwner, not OFT."
+      }
+    },
+    {
+      "_order": 3480,
+      "id": "source:924d1a53f3882a0d17d5fcf6",
+      "value": {
+        "label": "Verified exact BSC proxy and current implementation",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xfa9a1e901085e269f6d428f79cd5252d8b919344?fields=abi,proxyResolution",
+        "observedAt": "2026-10-11T11:22:43Z",
+        "location": "runtime match and proxyResolution",
+        "excerpt": "Exact chain56 runtime match; GMToken implementation0x578f397ca4661d1db4d9a65065d6b284a1a850fd. Verification clock is not deployment time."
+      }
+    },
+    {
+      "_order": 3664,
+      "id": "source:19baeb2503a9ec76e5450354",
+      "value": {
+        "label": "Exact deployment explorer and current ordinary activity",
+        "url": "https://etherscan.io/address/0x423d42e505e64f99b6e277eb7ed324cc5606f139#events",
+        "observedAt": "2026-10-21T00:39:18.590Z",
+        "location": "Exact gldon-ondo Ethereum address page and requested events tab",
+        "excerpt": "No exact deployment exploit, compromise or suspended-token notice was found in this bounded explorer review; ordinary current transactions are displayed. This does not establish immutable controls or an exhaustive lifetime event census."
+      }
+    },
+    {
+      "_order": 3665,
+      "id": "source:4e31618ee0d3729cbadf1855",
+      "value": {
+        "label": "Exact deployment creator transaction and creation-block header",
+        "url": "https://etherscan.io/tx/0xd44893c63ea157f403239cb968ffee492e53423c283b42c222260882e5a1e2a1",
+        "observedAt": "2026-10-21T00:41:38.037Z",
+        "location": "Ethereum creation block 23984676; 0xdd546239f027e7425e6d7fc82805386ad28f5e352928855a241a1fe3ead216be; 2025-12-10T20:27:11.000Z",
+        "excerpt": "The exact explorer token page identifies this creator transaction. Its successful receipt and matching block-hash header establish deployment first activity. Receipt retained in evidence/NR3/round3-creation-provenance.json."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 195,
+      "id": "surface:77107ef5690c5963eee3a577",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://betterstack.ondo.finance/incident/960969",
+        "finding": "Resolved July13 data-vendor outage and global GM pause disclosed; vendor fix/global unpause/trading resumed05:43UTC. No reported bridge mint/supply failure; not a claim of bridge non-impact."
+      }
+    },
+    {
+      "_order": 196,
+      "id": "surface:d88520e8bdc9dabf6801aa28",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer explicitly excludes Ondo Stocks bridge pause during Kelp. Reused exact-asset issuer/rail/chain searches."
+      }
+    },
+    {
+      "_order": 197,
+      "id": "surface:d3910b528028ef986710e96b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full response searched issuer/assets/rail/chain terms; no exact-control incident established. Reused bounded Rekt search. LayerZero final primary report excludes other OApps/channels/transactions."
+      }
+    },
+    {
+      "_order": 198,
+      "id": "surface:4024775d973d06be14bd325c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x423d42e505e64f99b6e277eb7ed324cc5606f139/logs",
+        "finding": "Exact GLDON token50 Transfer/Approval rows; OFT2 OFTReceived/OwnershipTransferred rows. External pause-manager9 role events; Inspector4 events include December2/4 global pause/unpause before GLDON first activity. Recent pinned token/global/id pause flags false; two destination rate states positive. Bounded explorer/RPC evidence, not a lifetime census."
+      }
+    },
+    {
+      "_order": 949,
+      "id": "surface:538275bb6baf2c7c7bbbf384",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer/security announcements searched for Ondo GLDON, Stocks, OFT, LayerZero and HyperEVM; April23 says Stocks bridges did not pause during Kelp. Prior same-asset searches reused; no exact bridge compromise identified."
+      }
+    },
+    {
+      "_order": 950,
+      "id": "surface:06f0cc7c9768f0bfcf421bbf",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Exact HyperEVM token 0x95febdd6f447b5278c9b98743b4254eb02c6ea1d, OFT 0x1750c8e2546338aca047e3b9ece8d8d986579115, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850553/2026-03-27T08:16:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1661,
+      "id": "surface:99261cdec9827c260a4ab04f",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://betterstack.ondo.finance/",
+        "finding": "Issuer status retrieved All services are online. Resolved July13 upstream-vendor precautionary GM global trading pause and October10 API elevated-error incident reviewed with primary resolutions; neither disclosed bridge compromise/misissuance/theft/lost supply, and no active suspension observed. Status is a bounded current/incident surface, not lifetime absence."
+      }
+    },
+    {
+      "_order": 1662,
+      "id": "surface:062511d2f0c53a9ae3f0ab63",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "April23 issuer security statement says Ondo Stocks bridges did not pause during Kelp. Exact GLDon BSC current token/control identities verified independently; no broader USDY or sibling incident attributed here."
+      }
+    },
+    {
+      "_order": 1663,
+      "id": "surface:716c47eb850f809fa57f8263",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "Wave F3/H6 substitute: exact factory creation receipt tx0x2c790834f19654cf42ebb7419030d0f1d49c75df47fe9c055bea739961a75dea pinned71197027/hash0x572266f74ae5223c9be0e08926b5d8a393c21b60c582f3ceda9b0358c34df3e5/2025-12-10T20:44:46Z status0x1; contractAddress=null for internal factory deployment, verified NewGMTokenDeployed/TokenRegistered logs bind token0xfa9a1e901085e269f6d428f79cd5252d8b919344 and OFT0x6b2cdc221a2ef9c3c35dac38514154c5c35dab57. Exact token/OFT/OndoOwner/Messenger/manager/Inspector/rate emitters verified ABI emergency/upgrade/role/rate/peer topics read126960293–127010292 inclusive50000 blocks; result empty in that bounded window only. At127010292/2026-10-11T11:17:39Z allTokensPaused/isTokenPaused/globalPause/pausedIds false and idToOft exact. At127010542 current manager/Inspector/rate/token/tokenId links confirm same identities; established Ethereum30101 positive send/receive capacity and nonzero peer. Correct HyperEVM30367 positive capacity/nonzero peer at127010657/2026-10-11T11:20:24Z. Initial mistakenly sampled30467 zero default is not a known configured route; official provider metadata identifies HyperEVM30367. No lifetime log census or clean message-history claim."
+      }
+    },
+    {
+      "_order": 1664,
+      "id": "surface:f8f5de13531bbf9278a32e14",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-row JSON searched all record fields for Ondo/IAUon/GLDon/LayerZero/BSC/BNB/Ethereum/HyperEVM/Hyperliquid and Kelp. Exact issuer/asset/rail-name hits0; chain-only rows not attributed. Kelp two leads retained and evaluated against primary LayerZero/issuer reports."
+      }
+    },
+    {
+      "_order": 1665,
+      "id": "surface:14946ec5b06437e080f9b3d9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current Rekt index retrieved and site-scoped GLDon/IAUon/Ondo bridge searches reviewed. No exact GLDon control incident established; incidental ONDO asset theft in New Market Trading is not this token/bridge. Indexed search is bounded, not a complete archive census."
+      }
+    },
+    {
+      "_order": 1666,
+      "id": "surface:e4334d6b7124f7894e370220",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "May20 provider primary report limits April18 Kelp attack to affected single-verifier OApp and states No other OApps, channels or transactions were compromised. Actual Kelp loss not suppressed or fanned to this GLDon BSC control."
+      }
+    },
+    {
+      "_order": 1767,
+      "id": "surface:3916b7caa3b2efc2856c1378",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog",
+        "finding": "Searched current issuer index and exact gldon-ondo ticker/name and bridge-security announcements; no scoped issuer exploit/loss notice found. April23 security disclosure explicitly separates continuing Ondo Stocks bridges from USDY targeted freezes."
+      }
+    },
+    {
+      "_order": 1768,
+      "id": "surface:0c90fb00173a7755f93fb5a3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x423d42e505e64f99b6e277eb7ed324cc5606f139#events",
+        "finding": "Exact deployment creator receipt establishes 2025-12-10T20:27:11.000Z first activity. Reviewed address/events surface and pinned current four emergency flags (all false); supplementary verified-ABI filtered 50001-block logs returned no matching events. No lifetime event-log completeness is asserted."
+      }
+    }
+  ]
+}

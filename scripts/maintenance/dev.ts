@@ -1,13 +1,16 @@
 #!/usr/bin/env node
 
 import { spawn, type ChildProcess } from "node:child_process";
+import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
+const USAGE = "Usage: npm run dev -- [--offline-replay]";
+let closeReplay: (() => void) | undefined;
 const children = new Set<ChildProcess>();
 let shuttingDown = false;
 
-function spawnChild(label: string, command: string, args: string[]): void {
+function spawnChild(label: string, command: string, args: string[], env = process.env): void {
   const child = spawn(command, args, {
-    env: process.env,
+    env,
     stdio: "inherit",
   });
   children.add(child);
@@ -21,6 +24,7 @@ function spawnChild(label: string, command: string, args: string[]): void {
     for (const other of children) {
       other.kill("SIGTERM");
     }
+    closeReplay?.();
     if (signal) {
       process.kill(process.pid, signal);
       return;
@@ -39,13 +43,34 @@ function spawnChild(label: string, command: string, args: string[]): void {
 function shutdown(signal: NodeJS.Signals): void {
   if (shuttingDown) return;
   shuttingDown = true;
+  closeReplay?.();
   for (const child of children) {
     child.kill(signal);
   }
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+export async function runDev(argv: readonly string[]) {
+  const { values } = parseStrictCliArgs(argv, { options: { "offline-replay": { type: "boolean" } } });
+  if (values.help) return console.log(USAGE);
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-spawnChild("proxy", process.execPath, ["--import", "tsx", "scripts/maintenance/dev-api-proxy.ts"]);
-spawnChild("next", "next", ["dev", "--webpack"]);
+  if (values["offline-replay"]) {
+    const { startReplay } = await import("./preview-agent");
+    const replay = await startReplay(0);
+    if (shuttingDown) return replay.close();
+    closeReplay = replay.close;
+    console.log(`[dev] Using simulated API data on ${replay.origin}`);
+    // next.config.ts enables the loopback rewrite only for a nonempty secret.
+    // Only Next receives this marker. No authenticated proxy is started.
+    spawnChild("next", "next", ["dev", "--webpack"], {
+      ...process.env, SITE_API_SHARED_SECRET: "offline-replay", DEV_PROXY_PORT: String(replay.port),
+      NEXT_PUBLIC_FORCE_SITE_DATA_PROXY: "false", NEXT_PUBLIC_API_BASE: "",
+    });
+  } else {
+    spawnChild("proxy", process.execPath, ["--import", "tsx", "scripts/maintenance/dev-api-proxy.ts"]);
+    spawnChild("next", "next", ["dev", "--webpack"]);
+  }
+}
+
+runDirectCli(import.meta.url, () => runDev(process.argv.slice(2)), { label: "dev", usage: USAGE });

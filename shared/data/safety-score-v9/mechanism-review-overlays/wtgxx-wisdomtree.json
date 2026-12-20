@@ -1,0 +1,106 @@
+{
+  "overlays": [
+    {
+      "_order": 101,
+      "assetId": "wtgxx-wisdomtree",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "WisdomTree Government Money Market Digital Fund document gateway",
+          "url": "https://dataspanapi.wisdomtree.com/pdr/documents/WEBSITE_FUND_DETAILS/WDT/US/EN-US/WTGXX_3/"
+        },
+        {
+          "label": "WisdomTree WTGXX live product page",
+          "url": "https://www.wisdomtreeconnect.com/digital-funds/money-market/wtgxx"
+        },
+        {
+          "label": "WisdomTree WTGXX live WAM and WAL aggregates",
+          "url": "https://dataspanapi.wisdomtree.com/funddetails/aggregates/?ticker=WTGXX"
+        },
+        {
+          "label": "WisdomTree WTGXX live daily and weekly liquid assets",
+          "url": "https://dataspanapi.wisdomtree.com/funddetails/liquid_assets/?ticker=WTGXX"
+        },
+        {
+          "label": "WisdomTree WTGXX itemized money-market holdings",
+          "url": "https://dataspanapi.wisdomtree.com/funddetails/money_market_holdings/?ticker=WTGXX"
+        },
+        {
+          "label": "WTGXX SEC Form N-MFP3 for June 30, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526296145/primary_doc.xml"
+        },
+        {
+          "label": "WTGXX prospectus dated March 10, 2026",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926003052/wtd39260497.htm"
+        },
+        {
+          "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+        },
+        {
+          "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+        },
+        {
+          "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
+        }
+      ],
+      "notes": "Official fund materials establish WTGXX as an open-end 1940 Act Rule 2a-7 fund, supporting limited fund claim and seniority. Live issuer data reports WAM of 29 days and WAL of 32 days as of July 14, 2026 and daily and weekly liquid assets of 99.86989% as of July 13, 2026; itemized holdings and the June 30 SEC N-MFP3 corroborate measured maturity and liquidity consistent with T+0 eligible-day settlement. This supports limited duration and liquidity because the API and N-MFP figures are fund-reported and no independent stress or liquidation attestation was established. The materials document a daily 4 p.m. NAV but do not identify an independent administrator, so NAV valuation remains uncurated. 2026-12-07T01:41:10Z component completion (W4A-MECH-PARTIAL): SEC EDGAR filings for WisdomTree Digital Trust (CIK 0001859001) resolve both previously uncurated components while preserving the July 15, 2026 clocks on fundClaimAndSeniority and durationAndLiquidity. Form 485BPOS (filed 2026-10-27) names The Bank of New York (BNY) as independent fund administrator, accounting agent, and custodian, Ernst & Young LLP as independent registered public accounting firm, and WisdomTree Transfers, Inc. as affiliated transfer agent, and documents daily 4:00 p.m. New York time Rule 2a-7 amortized-cost NAV calculation seeking $1.00 stability without a liquidity fee framework. Form N-MFP3 for November 30, 2026 (filed 2026-12-04) reports Series S000082184 net assets of $676,572,102.87, amortized cost of $678,580,037.27, WAM 26 days, WAL 26 days, daily and weekly liquid assets of 99.99%-100.01%, and daily market-based shadow NAV per share of $1.0002-$1.0004 ($1.0003 on November 30). Form N-CSR (filed 2026-09-03) includes Ernst & Young LLP's unqualified PCAOB audit opinion dated August 27, 2026 for the fiscal year ended June 30, 2026, including custodian and broker confirmation of securities owned. navValuation is adequate (independent BNY fund administration, monthly SEC Form N-MFP3 shadow-NAV reporting, and EY annual audit; daily NAV is not independently attested monthly so strong is not claimed). lossRecoveryDesign is adequate as this archetype's assurance-and-reconciliation control (monthly SEC N-MFP3 regulatory filings, unqualified EY FY2026 PCAOB audit, BNY custody/administration, and 1940 Act Rule 2a-7 segregation and Board oversight without liquidity fees; not strong because the EY audit is annual and shares are not FDIC/SIPC insured or sponsor-guaranteed).",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:10Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "SEC Form 485BPOS (filed 2026-10-27) names The Bank of New York (BNY) as independent fund administrator and custodian calculating daily 4:00 p.m. NY Rule 2a-7 amortized-cost NAV; monthly SEC Form N-MFP3 (2026-11-30, filed 2026-12-04) publishes daily market-based shadow NAVs ($1.0002-$1.0004); and Form N-CSR (filed 2026-09-03) carries Ernst & Young LLP's unqualified FY2026 PCAOB audit opinion dated August 27, 2026. Supports adequate NAV valuation (daily NAV itself is not independently attested monthly).",
+            "sources": [
+              {
+                "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+              },
+              {
+                "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+              },
+              {
+                "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
+              }
+            ]
+          }
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-12-07T01:41:10Z",
+            "reviewer": "Wave 4A Track 4A-2 W4A-MECH-PARTIAL 2026-12-07",
+            "rationale": "Monthly SEC Form N-MFP3 regulatory filings (latest 2026-11-30, filed 2026-12-04, net assets $676.57M), Ernst & Young LLP's unqualified PCAOB annual audit opinion dated August 27, 2026 (SEC Form N-CSR, confirming securities with custodian and brokers as of June 30, 2026), independent BNY custody/administration, and 1940 Act Rule 2a-7 statutory segregation and Board oversight (no liquidity fee framework) support adequate lossRecoveryDesign as this archetype's assurance-and-reconciliation control. Strong is not claimed because EY's audit is annual rather than monthly and no FDIC/SIPC or sponsor backstop applies.",
+            "sources": [
+              {
+                "label": "WisdomTree Digital Trust SEC Form 485BPOS Prospectus and SAI (filed 2026-10-27; names The Bank of New York as administrator/custodian, Ernst & Young LLP as independent registered public accounting firm, daily 4:00 p.m. Rule 2a-7 amortized-cost NAV, no liquidity fee framework)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926013296/pea1061023261485bpos.htm"
+              },
+              {
+                "label": "WisdomTree Digital Trust SEC Form N-CSR Annual Report for FY ended June 30, 2026 (filed 2026-09-03; Ernst & Young LLP unqualified PCAOB audit opinion dated August 27, 2026 confirming WTGXX financial statements and securities with custodian/brokers)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000121465926011400/wtdt827261ncsr.htm"
+              },
+              {
+                "label": "WTGXX SEC Form N-MFP3 for November 30, 2026 (filed 2026-12-04; Series S000082184 net assets $676,572,102.87, amortized cost $678,580,037.27, WAM 26 days, WAL 26 days, daily/weekly liquid assets 99.99%-100.01%, daily shadow NAV $1.0002-$1.0004)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1859001/000119312526488224/primary_doc.xml"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

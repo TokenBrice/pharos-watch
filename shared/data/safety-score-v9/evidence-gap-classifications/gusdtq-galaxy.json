@@ -1,0 +1,217 @@
+{
+  "entries": [
+    {
+      "_order": 352,
+      "id": "rs-040-gusdtq-galaxy-reserve-liquidity-20261029",
+      "assetId": "gusdtq-galaxy",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:78fb8d1e362a1af2d0a958aa",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS040 research sprint 2026-10-29 (RS-040)",
+      "sourcesRefs": [
+        "source:49f4fea953d1cee289a172c7",
+        "source:ee22509ff803f00db0262609"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6f89286f6c8eac7a9bd8df0f",
+        "surface:ccf05beed7810236384f2608"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum calendar interval in which the whole USDT deposited into Galaxy-curated Morpho lending markets can be realised. The exact vault page now publishes dated target allocation weights (2026-10-16) but no realisation timeline, liquidation horizon or whole-position exit maximum, and Galaxy's Curation terms section 3.2 disclaim withdrawal timing and realised amount. Galaxy's public disclosure corpus for this vault is the Curation terms plus the per-vault page, neither of which publishes the scalar bound, so the datum remains researched nondisclosure of a bound rather than measured zero liquidity. This entry replaces uw-gusdtq-galaxy-546c20416a03d72c, whose supporting excerpt ('No allocation has been published for this vault yet.') no longer appears on the vault page; the scope is unchanged."
+    },
+    {
+      "_order": 984,
+      "id": "uw-gusdtq-galaxy-f28db7ca39cb78cb",
+      "assetId": "gusdtq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdtq-galaxy:3015cf7b8d3b6deff8bc",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:e17f7ee722524cc58ef62576",
+        "source:65b94b5b87daa5f2da4160f0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:82055ce67c667074465740e8",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:089af78917bd593cf3abd227",
+        "surface:6f89286f6c8eac7a9bd8df0f",
+        "surface:e188c37431375078777e2f02",
+        "surface:51d6a95efefc3f2d0ec70ee9"
+      ],
+      "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
+    },
+    {
+      "_order": 985,
+      "id": "uw-gusdtq-galaxy-924b9f64973e400c",
+      "assetId": "gusdtq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdtq-galaxy:69fcd7ea620e5d625493",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:e17f7ee722524cc58ef62576",
+        "source:65b94b5b87daa5f2da4160f0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:82055ce67c667074465740e8",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:089af78917bd593cf3abd227",
+        "surface:6f89286f6c8eac7a9bd8df0f",
+        "surface:e188c37431375078777e2f02",
+        "surface:51d6a95efefc3f2d0ec70ee9"
+      ],
+      "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
+    },
+    {
+      "_order": 986,
+      "id": "uw-gusdtq-galaxy-a27f8259ad6b53c6",
+      "assetId": "gusdtq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdtq-galaxy:7c3485472cd625cfe60b",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:e17f7ee722524cc58ef62576",
+        "source:65b94b5b87daa5f2da4160f0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:82055ce67c667074465740e8",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:089af78917bd593cf3abd227",
+        "surface:6f89286f6c8eac7a9bd8df0f",
+        "surface:e188c37431375078777e2f02",
+        "surface:51d6a95efefc3f2d0ec70ee9"
+      ],
+      "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
+    },
+    {
+      "_order": 987,
+      "id": "uw-gusdtq-galaxy-031a4750bc133a0e",
+      "assetId": "gusdtq-galaxy",
+      "scope": {
+        "componentKey": "control:mint-meta:gusdtq-galaxy:8d7cbf3a6f4e0c715d3f",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:32:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K06)",
+      "sourcesRefs": [
+        "source:e17f7ee722524cc58ef62576",
+        "source:65b94b5b87daa5f2da4160f0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:82055ce67c667074465740e8",
+        "surface:d21aa784d0011cced9127d77",
+        "surface:089af78917bd593cf3abd227",
+        "surface:6f89286f6c8eac7a9bd8df0f",
+        "surface:e188c37431375078777e2f02",
+        "surface:51d6a95efefc3f2d0ec70ee9"
+      ],
+      "rationale": "Custody arrangement, human independence and signing policy for owner 0x42d510…, curator 0xa13094…, sentinel 0xb4b1c5… and allocator 0xd1fcd9… are not disclosed. Galaxy custody products and Fireblocks client distribution do not bind those exact controller keys. No issuer/auditor/provider statement identifies their custody; on-chain EOA identities do not answer the off-chain datum."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1039,
+      "id": "source:e17f7ee722524cc58ef62576",
+      "value": {
+        "url": "https://www.galaxy.com/newsroom/galaxy-launches-institutional-vault-curator",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": "2026-07-16",
+        "location": "Fireblocks Earn distribution",
+        "excerpt": "Through Fireblocks Earn, access runs through the same approval workflows, transaction signing, and policy controls institutions already use.",
+        "assertion": "This describes depositor/client workflows, not the four Galaxy controller EOAs."
+      }
+    },
+    {
+      "_order": 1040,
+      "id": "source:65b94b5b87daa5f2da4160f0",
+      "value": {
+        "url": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Exact USDT Quality vault transparency",
+        "excerpt": "No allocation has been published for this vault yet.",
+        "assertion": "Exact-vault transparency identifies the deployment but provides no controller-key custody schedule."
+      }
+    },
+    {
+      "_order": 2292,
+      "id": "source:49f4fea953d1cee289a172c7",
+      "value": {
+        "url": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": "2026-10-16",
+        "location": "Current optimal allocation (published 2026-10-16 17:00:23 UTC)",
+        "excerpt": "Current optimal allocation / Published 2026-10-16 17:00:23 UTC ... 90.00% Allocaton ... 5.35% ... 4.14% ... 0.51% ... No prior publication records.",
+        "assertion": "The exact USDT Quality vault page now publishes target allocation weights dated 2026-10-16, but publishes no cash-realization timeline, liquidity horizon or whole-position exit maximum; the earlier 'no allocation has been published' state no longer holds."
+      }
+    },
+    {
+      "_order": 2293,
+      "id": "source:ee22509ff803f00db0262609",
+      "value": {
+        "url": "https://docs.curation.galaxy.com/legal/terms-of-use",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "Section 3.2 Liquidity Constraints",
+        "excerpt": "We do not guarantee withdrawal timing or that transactions executed by a Covered Vault in connection with your assets will be executed at any particular price or amount.",
+        "assertion": "The curator terms expressly disclaim withdrawal timing and realization amount for the vault's supplied positions, so no enforceable calendar maximum exists in the contractual terms."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1007,
+      "id": "surface:6f89286f6c8eac7a9bd8df0f",
+      "value": "https://curation.galaxy.com/vaults/0x71ffb6a81786ec285d429d531cf655107b9d878d"
+    },
+    {
+      "_order": 2555,
+      "id": "surface:e188c37431375078777e2f02",
+      "value": "https://app.morpho.org/ethereum/vault/0x71ffB6a81786eC285D429d531Cf655107B9D878d/galaxy-usdt-quality"
+    },
+    {
+      "_order": 2556,
+      "id": "surface:51d6a95efefc3f2d0ec70ee9",
+      "value": "https://www.sec.gov/Archives/edgar/data/1859392/000185939226000084/exhibit992-q22026overvie.htm"
+    }
+  ]
+}

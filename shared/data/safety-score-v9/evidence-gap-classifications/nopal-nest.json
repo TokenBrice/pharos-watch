@@ -1,0 +1,619 @@
+{
+  "entries": [
+    {
+      "_order": 313,
+      "id": "uw-nopal-nest-3dab9c6a4d8e0460",
+      "assetId": "nopal-nest",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:nopal-nest:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:00Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R62)",
+      "sourcesRefs": [
+        "source:d35adc9341a164cb542bc0d8",
+        "source:a3a1a948c7175bbf98daf2f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0ceb7971023a7ae38cbbfa2a",
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:d470f3a876629897afe56faa",
+        "surface:f5e5846109248257325d14b4",
+        "surface:2c281c057f2c9269808cd793",
+        "surface:c1d88d2ea20a679f2327ab12",
+        "surface:7313a5fdd9214ec092f0ddad",
+        "surface:9a535af19ca622b7cda1a9e3",
+        "surface:e2f2368d9ced1ac520fe992d"
+      ],
+      "rationale": "The exact datum is final queued-redemption settlement maximum at the modeled notional. Reviewed legal terms, integration/API flow, vault directory, liquidity policy and permissioned fulfillment documentation publish estimates and liquidity-dependent processing, not a binding asset-specific completion maximum. Current nOPAL T+1 is explicitly an estimate; typical hour/T+2–T+5 figures are not guaranteed. nBASIS remains in the exact registry but is absent from the current Arc-only directory."
+    },
+    {
+      "_order": 317,
+      "id": "pf-e1-1-nopal-nest-cost-20261029",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:nopal-nest:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:42Z",
+      "reviewer": "PF-E1-1 route-terms curation 2026-10-29",
+      "sourcesRefs": [
+        "source:bc11c90ac7fe480a2e4b7ff6",
+        "source:728e37d0e3a28d26377cb9f8",
+        "source:0a80f341162973ac13eb5bdb",
+        "source:70acc50aba5c9ef04240b97f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:716861cd6930c2d41a2223d9",
+        "surface:ca85159c95fa5debdfda4ff8",
+        "surface:098a08cd3a97f2c6a38c08c6",
+        "surface:aeccb1f184f8de4da75657ac"
+      ],
+      "rationale": "The queued nOPAL fee is a configuration-driven percentage plus flat amount; the single observed Plume pUSD quote returns ratePpm 150 and no published schedule covers other chains or outputs. The only ceiling is the mutable per-vault maxFees rate bounded by the 20% FEE_CAP constant. Nest publishes no all-in bound, so the same-notional cost datum is not established."
+    },
+    {
+      "_order": 1189,
+      "id": "campaign-lane25-nopal-nest-1",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:ed6e93f487e18ca61e54071b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:a0e9795019d0783cbece2ca9",
+        "source:b480b17983cc12177ce53d3d",
+        "source:955f281de24f68f3f5e20d89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d71e8cb988e8e098107daa05",
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "Reviewed BlackOpal LiquidStone II and Nest strategy/operations disclosures. The liquid sleeve is only a part of the hybrid strategy; no whole-OALS2T stressed liquidation horizon is disclosed. Do not assign the sleeve’s daily liquidity to the complete private-credit exposure."
+    },
+    {
+      "_order": 1190,
+      "id": "campaign-lane25-nopal-nest-2",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:ed6e93f487e18ca61e54071b",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:a0e9795019d0783cbece2ca9",
+        "source:b480b17983cc12177ce53d3d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d71e8cb988e8e098107daa05",
+        "surface:b4ff508cbed9640a3ea3989d"
+      ],
+      "rationale": "Short-duration Brazilian receivables describe investment strategy without an exhaustive contractual maturity maximum for the LiquidStone II fund token. No numeric maximum or maturity-not-applicable claim is established by these primary disclosures."
+    },
+    {
+      "_order": 1191,
+      "id": "campaign-lane25-nopal-nest-3",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:6150a92db83c559f97dd2333",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:b480b17983cc12177ce53d3d",
+        "source:955f281de24f68f3f5e20d89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The Nest Treasury vault is a reinvesting portfolio share with short-duration Treasury/fund exposure. The underlying instruments’ short tenor and the vault’s four-day redemption estimate do not establish a hard maturity maximum for the nTBILL receipt. No fixed maximum is disclosed on the reviewed primary surfaces."
+    },
+    {
+      "_order": 1192,
+      "id": "campaign-lane25-nopal-nest-4",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:a55c78846f3199a41a3d2404",
+        "source:8c610b7f7f7b3f88c1606cf7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d470f3a876629897afe56faa",
+        "surface:34203f2581450a61259c4dfa"
+      ],
+      "rationale": "Reviewed current NAV/operations and flow-of-funds disclosures. The issuer publishes share pricing, mint/redemption mechanics and portfolio state, but these do not supply a recurring, whole-native-issuance internal ledger reconciliation procedure and cadence. Preserve reconciliation unknown rather than infer daily reconciliation from NAV updates."
+    },
+    {
+      "_order": 1193,
+      "id": "campaign-lane25-nopal-nest-15",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6150a92db83c559f97dd2333",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:39:03Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane25Nest)",
+      "sourcesRefs": [
+        "source:b480b17983cc12177ce53d3d",
+        "source:955f281de24f68f3f5e20d89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b4ff508cbed9640a3ea3989d",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The current nTBILL directory gives an up-to-four-day estimate, while current operations make standard redemption dependent on available liquidity and underlying realization. Neither supports the old one-day stressed liquidation horizon or an unconditional full-receipt realization guarantee. Replace the stale favorable label with unknown and classify the precise unestablished liquidity horizon C."
+    },
+    {
+      "_order": 1417,
+      "id": "l56-nopal-residual-v9g-d4dae9705cd3df48-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "reserve-exposure"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:214810ae2cbdc1f53c32edf0",
+        "source:75e2cff47bce96c31bffc0f3"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:bdcf8015d0e6469c4e48e16f",
+        "surface:08015fb5f7fd973245bd2545",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The captured source-native exposure is the Nest NAV reconciliation residual (weight 0.00007507963060221269), not the identified LiquidStone/OALS2T or liquid stablecoin legs. The exact issuer positions and price endpoints were successfully read during this review. They enumerate positions and aggregate NAV but do not identify the residual or disclose its reserve-exposure. Operational documentation includes pending asset movements in NAV but does not assign this residual to one. No asset class, obligor, liquidity horizon or maturity maximum is inferred from a numerical reconciliation difference; captured weights and historical review dates remain unchanged."
+    },
+    {
+      "_order": 1418,
+      "id": "l56-nopal-residual-v9g-cea3cd385ef7d14f-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "assetClass",
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "assetClass"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:214810ae2cbdc1f53c32edf0",
+        "source:75e2cff47bce96c31bffc0f3"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:bdcf8015d0e6469c4e48e16f",
+        "surface:08015fb5f7fd973245bd2545",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The captured source-native exposure is the Nest NAV reconciliation residual (weight 0.00007507963060221269), not the identified LiquidStone/OALS2T or liquid stablecoin legs. The exact issuer positions and price endpoints were successfully read during this review. They enumerate positions and aggregate NAV but do not identify the residual or disclose its assetClass. Operational documentation includes pending asset movements in NAV but does not assign this residual to one. No asset class, obligor, liquidity horizon or maturity maximum is inferred from a numerical reconciliation difference; captured weights and historical review dates remain unchanged."
+    },
+    {
+      "_order": 1419,
+      "id": "l56-nopal-residual-v9g-0d1df5daa5e7e3be-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:214810ae2cbdc1f53c32edf0",
+        "source:75e2cff47bce96c31bffc0f3"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:bdcf8015d0e6469c4e48e16f",
+        "surface:08015fb5f7fd973245bd2545",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The captured source-native exposure is the Nest NAV reconciliation residual (weight 0.00007507963060221269), not the identified LiquidStone/OALS2T or liquid stablecoin legs. The exact issuer positions and price endpoints were successfully read during this review. They enumerate positions and aggregate NAV but do not identify the residual or disclose its liquidityHorizon. Operational documentation includes pending asset movements in NAV but does not assign this residual to one. No asset class, obligor, liquidity horizon or maturity maximum is inferred from a numerical reconciliation difference; captured weights and historical review dates remain unchanged."
+    },
+    {
+      "_order": 1420,
+      "id": "l56-nopal-residual-v9g-d06c688f07c4e354-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:214810ae2cbdc1f53c32edf0",
+        "source:75e2cff47bce96c31bffc0f3"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:bdcf8015d0e6469c4e48e16f",
+        "surface:08015fb5f7fd973245bd2545",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The captured source-native exposure is the Nest NAV reconciliation residual (weight 0.00007507963060221269), not the identified LiquidStone/OALS2T or liquid stablecoin legs. The exact issuer positions and price endpoints were successfully read during this review. They enumerate positions and aggregate NAV but do not identify the residual or disclose its maturityDaysMax. Operational documentation includes pending asset movements in NAV but does not assign this residual to one. No asset class, obligor, liquidity horizon or maturity maximum is inferred from a numerical reconciliation difference; captured weights and historical review dates remain unchanged."
+    },
+    {
+      "_order": 1421,
+      "id": "l56-nopal-residual-v9g-874b03fa69493762-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "obligorConcentration",
+        "routeKey": null,
+        "exposureId": "reserve:d2823727a6e9fff44db24935",
+        "requiredDatum": "issuerOrObligorKey"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:214810ae2cbdc1f53c32edf0",
+        "source:75e2cff47bce96c31bffc0f3"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:bdcf8015d0e6469c4e48e16f",
+        "surface:08015fb5f7fd973245bd2545",
+        "surface:d470f3a876629897afe56faa"
+      ],
+      "rationale": "The captured source-native exposure is the Nest NAV reconciliation residual (weight 0.00007507963060221269), not the identified LiquidStone/OALS2T or liquid stablecoin legs. The exact issuer positions and price endpoints were successfully read during this review. They enumerate positions and aggregate NAV but do not identify the residual or disclose its issuerOrObligorKey. Operational documentation includes pending asset movements in NAV but does not assign this residual to one. No asset class, obligor, liquidity horizon or maturity maximum is inferred from a numerical reconciliation difference; captured weights and historical review dates remain unchanged."
+    },
+    {
+      "_order": 1711,
+      "id": "rs2-009-nopal-solana-incident-state-20261030",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nopal-nest:7f5dbc1163a4d56f170c",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:GArhnnDj3GYhmQeApKVXaRv4TQFwhPcs3SNF6FXsTeXq",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:020fb0de76c9a003a5b0f81a",
+        "source:5e75f6344bd6b875bcf544cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:068574e7ad90b7b1feaed997"
+      ],
+      "rationale": "The Solana nOPAL control's mint authority, OFT store and program upgrade authority are pinned on chain, so only the deployment-scoped incident disposition is unresolved. The current issuer vault directory and security policy were retrieved: the policy allows GitHub advisories, release notes or direct communication and publishes no incident register, and the vault directory carries no incident statement. No surface establishes an active or resolved incident for this deployment, and none supports a clean-control claim."
+    },
+    {
+      "_order": 1712,
+      "id": "rs2-009-nopal-solana-deployment-control-20261030",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nopal-nest:7f5dbc1163a4d56f170c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:nopal-nest:7f5dbc1163a4d56f170c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:020fb0de76c9a003a5b0f81a",
+        "source:5e75f6344bd6b875bcf544cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:068574e7ad90b7b1feaed997"
+      ],
+      "rationale": "The Solana OFT control has a pinned authority (SPL multisig 2Q755RWT... with OFTStore/admin J9tZ5VVz...), so its authority model is known; the control stays unresolved because no issuer surface publishes the deployment-scoped incident disposition or the complete peer/DVN and controller-signer topology. Both are withheld as issuer non-disclosure, with no inference that the route is clean or that an incident exists."
+    },
+    {
+      "_order": 1713,
+      "id": "rs2-009-nopal-deployment-controls-20261030",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T00:00:00Z",
+      "reviewer": "RS2-009 research sprint 2026-10-30 (batch 2)",
+      "sourcesRefs": [
+        "source:020fb0de76c9a003a5b0f81a",
+        "source:5e75f6344bd6b875bcf544cf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6d7d092486b875899e8fb39a",
+        "surface:068574e7ad90b7b1feaed997"
+      ],
+      "rationale": "Reviewed controls exist for the Solana, World Chain, Avalanche and Arc representations, but deployment-level semantics are not published: the issuer's vault directory and security policy carry no deployment-scoped incident disposition, no execution-scope table and no statement on the two OFT lanes that remain opaque. Residual incident/materiality semantics are retained as issuer-undisclosed; the stale favourable liquidity and maturity labels are not reinstated."
+    },
+    {
+      "_order": 2254,
+      "id": "l56-nopal-arc-incident-state-20261010",
+      "assetId": "nopal-nest",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:nopal-nest:1f55d8f7ee498c4a99f4",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "arc:0x119dd7daff816f29d7ee47596ae5e4bdc4299165",
+        "requiredDatum": "incidentState"
+      },
+      "reviewedAt": "2026-10-10T23:33:01Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L56NBASIS)",
+      "sourcesRefs": [
+        "source:e73bb89faf05ae9fcfeb4dbb",
+        "source:615050d143149103eca8d2ab"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:068574e7ad90b7b1feaed997",
+        "surface:8b10932d8fd8aef0ee0347b8",
+        "surface:d0386bb5ff64102ded9c55bd",
+        "surface:9a535af19ca622b7cda1a9e3"
+      ],
+      "rationale": "The current issuer security policy, audit index, exact nOPAL registry and repository advisory index were successfully retrieved. The policy permits private reporting and direct communication, while the public index says no advisories are published. None provides an independently supported, deployment-specific incident history or current active/resolved status for arc:0x119dd7daff816f29d7ee47596ae5e4bdc4299165. Retain unknown incidentState; the absence of a published advisory cannot establish no incident or a clean-control fact."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1270,
+      "id": "source:a0e9795019d0783cbece2ca9",
+      "value": {
+        "url": "https://www.blackopal.finance/",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "LiquidStone II",
+        "excerpt": "LiquidStone II is a hybrid-strategy providing exposure to short-duration Brazilian credit card receivables",
+        "assertion": "Short-duration strategy and a daily-redeemable liquid sleeve do not disclose the contractual maturity maximum or stressed liquidation horizon of the complete OALS2T claim."
+      }
+    },
+    {
+      "_order": 1271,
+      "id": "source:b480b17983cc12177ce53d3d",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults/",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "nOPAL and nTBILL strategy details",
+        "excerpt": "The vault takes stablecoin deposits and allocates them into tokenized exposure to BlackOpal’s LiquidStone II fund",
+        "assertion": "The directory identifies instruments and redemption estimates, not a contractual maturity cap or stressed realization guarantee for the whole fund receipt."
+      }
+    },
+    {
+      "_order": 1272,
+      "id": "source:955f281de24f68f3f5e20d89",
+      "value": {
+        "url": "https://docs.nest.credit/about/vault-operations-and-valuation",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "Standard Redemption",
+        "excerpt": "the vault processes that request as liquidity becomes available",
+        "assertion": "Vault settlement depends on underlying assets and available reserves; this does not establish exact reserve-slice maturity or stressed liquidation horizon."
+      }
+    },
+    {
+      "_order": 1273,
+      "id": "source:a55c78846f3199a41a3d2404",
+      "value": {
+        "url": "https://docs.nest.credit/about/vault-operations-and-valuation",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "Subscriptions and Minting; NAV and Price Updates",
+        "excerpt": "Routine NAV updates are handled by Nest operations.",
+        "assertion": "NAV pricing and bounded updates are disclosed; no recurring complete mint/burn issuance-ledger reconciliation procedure and cadence are specified."
+      }
+    },
+    {
+      "_order": 1274,
+      "id": "source:8c610b7f7f7b3f88c1606cf7",
+      "value": {
+        "url": "https://docs.nest.credit/security-and-compliance/flow-of-funds/",
+        "observedAt": "2026-10-09T10:39:03Z",
+        "datumAsOf": null,
+        "location": "Vault mints tokens in exchange for stablecoins",
+        "excerpt": "Users receive ERC-20 vault tokens that represent their position and accrue value over time.",
+        "assertion": "The descriptive fund lifecycle does not document full supply-to-internal-issuance-ledger reconciliation or its frequency."
+      }
+    },
+    {
+      "_order": 1639,
+      "id": "source:214810ae2cbdc1f53c32edf0",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-opal-vault/positions",
+        "observedAt": "2026-10-10T23:33:01Z",
+        "datumAsOf": null,
+        "location": "data.vaultAddress and data.positions",
+        "excerpt": "vaultAddress: 0x119dd7daff816f29d7ee47596ae5e4bdc4299165; positions contains liquidAssets and yieldAssets, including OALS2T and nTBILL.",
+        "assertion": "The exact nOPAL positions disclosure enumerates token balances but does not identify a NAV reconciliation residual as an asset, claim, obligor or settlement flow."
+      }
+    },
+    {
+      "_order": 1640,
+      "id": "source:75e2cff47bce96c31bffc0f3",
+      "value": {
+        "url": "https://api.nest.credit/v1/vaults/nest-opal-vault/price",
+        "observedAt": "2026-10-10T23:33:01Z",
+        "datumAsOf": null,
+        "location": "data",
+        "excerpt": "vaultAddress: 0x119dd7daff816f29d7ee47596ae5e4bdc4299165; nav: 120702379.43994892; price: 1.1043799999999997; totalSupply: 109294246.03845501.",
+        "assertion": "The exact nOPAL valuation endpoint reports aggregate NAV, share price and supply, without attributing any difference from enumerated positions to an asset, obligor, maturity or liquidity horizon."
+      }
+    },
+    {
+      "_order": 1641,
+      "id": "source:e73bb89faf05ae9fcfeb4dbb",
+      "value": {
+        "url": "https://docs.nest.credit/security-and-compliance/security-policy",
+        "observedAt": "2026-10-10T23:33:01Z",
+        "datumAsOf": null,
+        "location": "Security Updates",
+        "excerpt": "Notices may be published through: GitHub Security Advisories. Release notes. Direct communication for critical issues.",
+        "assertion": "The issuer describes optional publication channels and private reporting, but does not publish an exhaustive incident-state attestation for the exact Arc nOPAL deployment."
+      }
+    },
+    {
+      "_order": 1642,
+      "id": "source:615050d143149103eca8d2ab",
+      "value": {
+        "url": "https://github.com/plumenetwork/nest-protocol/security/advisories",
+        "observedAt": "2026-10-10T23:33:01Z",
+        "datumAsOf": null,
+        "location": "Security Advisories",
+        "excerpt": "There aren't any published security advisories",
+        "assertion": "The maintained public advisory index has no published advisory; this is not proof that Arc nOPAL has no incidents or that any incident is resolved."
+      }
+    },
+    {
+      "_order": 1750,
+      "id": "source:728e37d0e3a28d26377cb9f8",
+      "value": {
+        "url": "https://api.nest.credit/v1/actions/vaults/nest-opal-vault/redeem/quote",
+        "observedAt": "2026-10-29T18:45:42Z",
+        "datumAsOf": null,
+        "location": "Read-only POST: chainId 98866, redemptionType nest, shareAmount 100000000000, redemptionAsset 0x222365ef19f7947e5484218551b56bb3965aa7af",
+        "excerpt": "{\"feeAmount\":\"16656705\",\"fees\":{\"ratePpm\":150,\"flatAmount\":\"0\",\"maxRatePpm\":1500,\"maxFlatAmount\":\"0\"}}",
+        "assertion": "The live nOPAL quote returns ratePpm 150, flatAmount 0, feeAmount 16656705 raw units and maxRatePpm 1500 for this one Plume pUSD request. It is a single quote, not a published schedule or an all-in bound."
+      }
+    },
+    {
+      "_order": 2390,
+      "id": "source:020fb0de76c9a003a5b0f81a",
+      "value": {
+        "url": "https://docs.nest.credit/about/available-vaults",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Vault list; nOPAL (Nest BlackOpal LiquidStone II Vault) detail",
+        "excerpt": "Cash flows generated by the underlying assets are automatically reinvested into the vault, with returns reflected directly in the nOPAL token price rather than distributed. ... Redemption time: Typically 1-4 days; Settlement time depends on underlying fund liquidity, which targets a ~20% liquid reserve and ~80% allocation to credit card receivables with a 45-day average maturity.",
+        "assertion": "nOPAL value accrues through the vault's own token price rather than a distributed dividend or a market feed, and the issuer publishes no incident register, control-level execution scope or deployment-scoped incident disposition for the Solana or EVM OFT representations."
+      }
+    },
+    {
+      "_order": 2391,
+      "id": "source:5e75f6344bd6b875bcf544cf",
+      "value": {
+        "url": "https://docs.nest.credit/security-and-compliance/security-policy",
+        "observedAt": "2026-10-30T00:00:00Z",
+        "datumAsOf": null,
+        "location": "Security Updates",
+        "excerpt": "Notices may be published through: GitHub Security Advisories. Release notes. Direct communication for critical issues.",
+        "assertion": "The security policy describes optional publication channels and private reporting; it publishes no incident register, no deployment-scoped advisory and no statement that any nOPAL route has or has not experienced an incident."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2695,
+      "id": "surface:d71e8cb988e8e098107daa05",
+      "value": "https://www.blackopal.finance/"
+    },
+    {
+      "_order": 2852,
+      "id": "surface:bdcf8015d0e6469c4e48e16f",
+      "value": "https://api.nest.credit/v1/vaults/nest-opal-vault/positions"
+    },
+    {
+      "_order": 2853,
+      "id": "surface:08015fb5f7fd973245bd2545",
+      "value": "https://api.nest.credit/v1/vaults/nest-opal-vault/price"
+    },
+    {
+      "_order": 2854,
+      "id": "surface:068574e7ad90b7b1feaed997",
+      "value": "https://docs.nest.credit/security-and-compliance/security-policy"
+    },
+    {
+      "_order": 2855,
+      "id": "surface:8b10932d8fd8aef0ee0347b8",
+      "value": "https://github.com/plumenetwork/nest-protocol/security/advisories"
+    },
+    {
+      "_order": 2941,
+      "id": "surface:ca85159c95fa5debdfda4ff8",
+      "value": "https://api.nest.credit/v1/actions/vaults/nest-opal-vault/redeem/quote"
+    }
+  ]
+}

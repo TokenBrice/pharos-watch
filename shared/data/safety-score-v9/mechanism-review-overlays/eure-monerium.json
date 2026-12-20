@@ -1,0 +1,39 @@
+{
+  "overlays": [
+    {
+      "_order": 60,
+      "assetId": "eure-monerium",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Monerium EURe disclosure (licensed e-money, safeguarded euros, redemption, and priority claim)",
+          "url": "https://monerium.com/eure/"
+        },
+        {
+          "label": "Monerium fee and redemption schedule",
+          "url": "https://monerium.com/fee-schedule/"
+        },
+        {
+          "label": "Monerium financial information and safeguarded-assets reporting (names safeguarding institutions Arion bank, LHV bank, and State Street Global Advisors, and the LVNAV policy)",
+          "url": "https://monerium.com/financial-information/"
+        }
+      ],
+      "notes": "Monerium self-reports that EURe is licensed e-money representing one safeguarded euro, redeemable at par, with priority claims on segregated safeguarded assets; that issuer-only disclosure supports limited claim and segregation. Its financial-information page publishes an audited 2024 assets-and-liabilities table with EUR 26,521,018.35 of e-money matched by the same amount of safeguarded assets, but says regular public attestations are still being prepared and provides no current measured reconciliation. Source-scoped correction: assuranceAndReconciliation is unavailable, not measured weak; the cited disclosure does not establish a shortfall or a breached public-attestation obligation. The original July 20 review start is retained. New in that original review: the financial-information page names the safeguarding institutions — Arion bank (Iceland), LHV bank (Estonia), and State Street Global Advisors (Europe) — and states the policy of holding only as much in bank deposits as needed to meet anticipated redemptions, with the bulk of EURe safeguarded funds in the AAA rated State Street EUR Liquidity LVNAV Fund; named but self-reported arrangements without independent allocation evidence support limited custody continuity. Not established: per-institution allocations, custodian replacement or continuity provisions, an EURe-specific (versus all-e-money aggregate) safeguarding breakdown, and any current independent attestation.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited financial-information surface describes annual audited financial statements and a historical aggregate matching e-money to safeguarded assets, but says regular public reserve attestations are being prepared. It does not publish a current EURe-specific independently assured reserve-to-total-liability reconciliation. A missing public attestation is unresolved disclosure, not evidence of a reserve shortfall, a breached attestation duty or another measured financial deficiency. The original overlay review start and all other component claims are retained.",
+          "sourceUrl": "https://monerium.com/financial-information/"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

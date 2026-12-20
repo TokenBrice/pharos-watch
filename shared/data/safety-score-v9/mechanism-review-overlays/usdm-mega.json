@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 167,
+      "assetId": "usdm-mega",
+      "archetype": "tbill",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "MegaUSD Mint User Agreement (redemption commitment for whitelisted Mint Users; USDm Reserves primarily USDtb in institutional-custodian accounts separate from operating assets)",
+          "url": "https://app.megausd.money/mint-agreement"
+        },
+        {
+          "label": "MegaUSD site (reserve composition: USDC plus USDtb, primarily BlackRock BUIDL via Securitize)",
+          "url": "https://megausd.money/"
+        },
+        {
+          "label": "MegaETH USDm announcement (USDtb rails, ~90% BUIDL target with liquid stablecoins for redemptions, 24/7 USDtb-BUIDL atomic swaps)",
+          "url": "https://www.megaeth.com/blog-news/megaeth-introduces-usdm"
+        },
+        {
+          "label": "Ethena USDtb documentation (USDtb issued by Anchorage Digital Bank)",
+          "url": "https://docs.ethena.fi/usdtb"
+        },
+        {
+          "label": "MegaUSD dated backing-and-supply API (issuer valuation, not independent USDm NAV assurance)",
+          "url": "https://app.megausd.money/api/transparency/backing-and-supply/current"
+        }
+      ],
+      "notes": "Independently re-obtained on 2026-10-01 by R2VMintRecon. The Mint User Agreement identifies MegaUSD (BVI) Ltd, restricts direct redemption to eligible Mint Users and expressly disclaims making holders whole for third-party issuer failures. This documented adverse loss allocation supports weak under the mechanism-overlay evidence standard; it is not a grade assigned merely for missing evidence. At Ethereum block 26099030 and MegaETH block 28079538 the issuer API supply field equals Ethereum supply alone. The API discloses direct USDC/USDtb holdings, not the historical launch target or independent issuer-level NAV assurance. Published app bundles and all linked legal pages disclose no independent USDm NAV administrator or liability-scoped valuation examination; upstream Circle/Anchorage examinations do not cover MegaUSD. Existing limited fund-claim and liquidity qualities are retained; no new protective control is inferred. lossRecoveryDesign: The issuer expressly disclaims any obligation to make holders whole for third-party issuer failures. This weak assessment rests on documented adverse contractual allocation, not solely on absence of a disclosed recovery policy; no funded loss absorber or recapitalization waterfall is established.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "A dated issuer holdings API is public, but its supply field is Ethereum-only at the research pins. No independent USDm NAV administrator, documented valuation method or issuer-level reserve examination was found after reopening issuer terms, API and site; upstream-asset examinations do not settle this issuer-scoped fact.",
+          "sourceUrl": "https://app.megausd.money/api/transparency/backing-and-supply/current"
+        }
+      }
+    }
+  ]
+}

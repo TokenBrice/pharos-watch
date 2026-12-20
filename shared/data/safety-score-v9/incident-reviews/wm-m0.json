@@ -1,0 +1,723 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 131,
+      "reviewId": "i19mb-wm-m0-6837c00fdbfa518aa81c-20261011",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "controlIds": [
+          "wm-arbitrum-portal-admin",
+          "wm-arbitrum-portal-operator-pauser"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:40Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I19Mb)",
+      "windowStartSec": 1739985583,
+      "windowEndSec": 1791698320,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5b1eef75b540545a632a3121",
+        "surface:1966159eafbe50af31884de3",
+        "surface:c180ae4fc5f750225e58953b",
+        "surface:604da94b99d932bf6e942e63",
+        "surface:f29147bfd8101973d19f3f74",
+        "surface:44cac45030d88f2f23464af5",
+        "surface:4d050066787050b9599b9b89",
+        "surface:4c9bae2d99ccaf6429a738b6",
+        "surface:62326611d0edeb31317a02a9"
+      ],
+      "sourcesRefs": [
+        "source:e58b27412d95f5219e8abc18",
+        "source:89bef6610996753a1b1391b2",
+        "source:8316d78e46f6e5d817b23c67",
+        "source:c9fd245772ce59dd289e80c3",
+        "source:2054475341cfebb63a702661",
+        "source:8bab799b4db68af124ae214b",
+        "source:8d5294e5b97ab5ef396b21c3",
+        "source:c4a397b562175f83468eb854",
+        "source:7390d6dbe39994387858f856",
+        "source:c07762ee5246a9b17388b129",
+        "source:82e8aee91393159796012213",
+        "source:e6ca474782b58cca1a4959a2"
+      ]
+    },
+    {
+      "_order": 132,
+      "reviewId": "i19mb-wm-m0-9b034bd02cba1828f357-20261011",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "controlIds": [
+          "wm-base-portal-admin",
+          "wm-base-portal-operator-pauser"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:58:40Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I19Mb)",
+      "windowStartSec": 1761888847,
+      "windowEndSec": 1791698320,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5b1eef75b540545a632a3121",
+        "surface:1966159eafbe50af31884de3",
+        "surface:c180ae4fc5f750225e58953b",
+        "surface:604da94b99d932bf6e942e63",
+        "surface:f29147bfd8101973d19f3f74",
+        "surface:44cac45030d88f2f23464af5",
+        "surface:4d050066787050b9599b9b89",
+        "surface:7146e680f7d473b89306f198",
+        "surface:14b4cde1c7f7e4f1d64e5e9a"
+      ],
+      "sourcesRefs": [
+        "source:83a43362348a9f7a85267378",
+        "source:89bef6610996753a1b1391b2",
+        "source:e79cb320ead73fdb3ae669ff",
+        "source:5dee685375b56305aa027d7c",
+        "source:d5b72d8514427abb892a5883",
+        "source:8bab799b4db68af124ae214b",
+        "source:8d5294e5b97ab5ef396b21c3",
+        "source:c4a397b562175f83468eb854",
+        "source:7390d6dbe39994387858f856",
+        "source:c07762ee5246a9b17388b129",
+        "source:82e8aee91393159796012213",
+        "source:e6ca474782b58cca1a4959a2"
+      ]
+    },
+    {
+      "_order": 663,
+      "reviewId": "wm-m0-issuer-surface-negative-2026-10-29",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "arbitrum:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "base:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "bsc:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "linea:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "monad:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "plume:0x437cc33344a0b27a429f795ff6b469c72698b291",
+          "solana:mzeroXDoBpRVhnEXBra27qzAMdxgpWVY3DzQW7xMVJp",
+          "soneium:0x437cc33344a0b27a429f795ff6b469c72698b291"
+        ]
+      },
+      "reviewedAt": "2026-10-29T21:15:00Z",
+      "reviewer": "IR-ISS-16 issuer-surface review (wm-m0), 2026-10-29",
+      "windowStartSec": 1723593600,
+      "windowEndSec": 1793232000,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:5a9582a344970133affd8da1",
+        "surface:41cfb7c6641e97cdd4c6184e",
+        "surface:61f81160a0045b16e6026eef",
+        "surface:62e70282aebd3637fdb36d4c",
+        "surface:af23c503718dce124d741aeb",
+        "surface:96a10a2bd77c33383517555b"
+      ],
+      "sourcesRefs": [
+        "source:fdf18ee9ba40eec7d7f02de0",
+        "source:934577a18c097692d96fc0c1",
+        "source:ec62e6518a4385fd6aeb8d6a",
+        "source:d5d8d12c5d7657bb7715ae1c",
+        "source:a9d1f4173fe6bb55fd78ef90",
+        "source:8efa990bcb05af12754a878d",
+        "source:27903f9a04372bbcb1372573",
+        "source:e61b2527993a9f2cc9035063",
+        "source:2d67f0c5052ae1b832058a9b",
+        "source:273a0d57127af21b1ea2abb4",
+        "source:79790e17d8becd886f78a1a2",
+        "source:6c35ecbebc8d3ea9e365da00",
+        "source:2e16b8ea8b257a5b44452607"
+      ],
+      "retired": {
+        "reviewedAt": "2026-11-06",
+        "reviewer": "Safety unknowns campaign 2026-11-06 — k-ttr",
+        "reason": "The covered Plume route has a currently paused Portal, so this issuer-surface no-known-incident review no longer supports every named lane. Pinned eth_call paused() (0x5c975abb) on Plume Portal 0x36f586a30502ae3afb555b8aa4dcc05d233c2ece at block 104100000, hash 0xf011eb7f2f2db0013c74ab4362087aa6eac4809c129d9452080398ad16cc01d0 (2026-11-06T16:44:41Z), returned true via https://rpc.plume.org, observed 2026-11-06T18:26:32.375Z. Independent storage read at the same pin confirms the Pausable bool slot equals 1. Retire this aggregate witness without inventing pause onset, a control compromise, holder loss, or freshly reviewed coverage for the other routes. At the same pin, supportedBridgingPath(wM,1,wM)=true and bridge()=0x51dce104e5ba88fabc19a2c519f955bb834b0dc3, binding the paused Portal to this exact authored lane."
+      }
+    },
+    {
+      "_order": 735,
+      "reviewId": "inc2-wm-m0-bsc-20261123",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "controlIds": [
+          "wm-bsc-portal-v2-admin",
+          "wm-bsc-portal-v2-operator-pauser"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1759874073,
+      "windowEndSec": 1795476089,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ba132fb5a41962a0af021de9",
+        "surface:2e14a72a6ee18aee0d8cac0f",
+        "surface:8b7227d3ee93ec757ab51040",
+        "surface:1545fb509c1646db195b8571",
+        "surface:bf93768e3d035eb8cffba96c",
+        "surface:b096de3679ca30d632e28501"
+      ],
+      "sourcesRefs": [
+        "source:66d9f8f2fc5ad4157e725fd3",
+        "source:d861c9091e2a5db74c617a83",
+        "source:c0cd0d84854272ab8e0bbf63",
+        "source:c9cb4a3971628295e8a1ac9c",
+        "source:3ade3d83f9e8e332b69e8f0d",
+        "source:446b2260bb1a6a9fa0896a22",
+        "source:7f37556202d32bc77f4c53aa"
+      ]
+    },
+    {
+      "_order": 736,
+      "reviewId": "inc2-wm-m0-linea-20261123",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "control",
+        "routeId": "linea:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "controlIds": [
+          "wm-linea-portal-v2-admin",
+          "wm-linea-portal-v2-operator-pauser"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1755037115,
+      "windowEndSec": 1795461336,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ba132fb5a41962a0af021de9",
+        "surface:2e14a72a6ee18aee0d8cac0f",
+        "surface:8b7227d3ee93ec757ab51040",
+        "surface:1545fb509c1646db195b8571",
+        "surface:bf93768e3d035eb8cffba96c",
+        "surface:b79627046bc3e49e7b898904"
+      ],
+      "sourcesRefs": [
+        "source:66d9f8f2fc5ad4157e725fd3",
+        "source:c0cd0d84854272ab8e0bbf63",
+        "source:c9cb4a3971628295e8a1ac9c",
+        "source:ed129b110e10dd4a67032abd",
+        "source:3ade3d83f9e8e332b69e8f0d",
+        "source:446b2260bb1a6a9fa0896a22",
+        "source:7f37556202d32bc77f4c53aa"
+      ]
+    },
+    {
+      "_order": 737,
+      "reviewId": "inc2-wm-m0-soneium-20261123",
+      "assetId": "wm-m0",
+      "scope": {
+        "kind": "control",
+        "routeId": "soneium:0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "controlIds": [
+          "wm-soneium-portal-v2-admin",
+          "wm-soneium-portal-v2-operator-pauser"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1762532747,
+      "windowEndSec": 1795474553,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ba132fb5a41962a0af021de9",
+        "surface:2e14a72a6ee18aee0d8cac0f",
+        "surface:8b7227d3ee93ec757ab51040",
+        "surface:1545fb509c1646db195b8571",
+        "surface:bf93768e3d035eb8cffba96c",
+        "surface:6bbbd99c358197ce0757d9e8"
+      ],
+      "sourcesRefs": [
+        "source:66d9f8f2fc5ad4157e725fd3",
+        "source:c0cd0d84854272ab8e0bbf63",
+        "source:c9cb4a3971628295e8a1ac9c",
+        "source:4b0b51a0942c789f3c546871",
+        "source:3ade3d83f9e8e332b69e8f0d",
+        "source:446b2260bb1a6a9fa0896a22",
+        "source:7f37556202d32bc77f4c53aa"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 495,
+      "id": "source:e58b27412d95f5219e8abc18",
+      "value": {
+        "label": "Pinned emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:39.448Z",
+        "location": "Exact arbitrum 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 513715525, hash 0x17f308b870d36693685686523d623252681e70d5cb380acf2e375b2cd1fc8228, timestamp 2026-10-11T04:22:09.000Z, keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 496,
+      "id": "source:8316d78e46f6e5d817b23c67",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x437cc33344a0b27a429f795ff6b469c72698b291/logs",
+        "observedAt": "2026-10-11T05:57:08.094602Z",
+        "location": "Exact arbitrum 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact token explorer log API displays 50 decoded recent events; exact Portal log API displays 50 decoded recent events. No pause/freeze/emergency event label appears on these returned first pages; pagination exists, no full-history census claimed. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 513715525, hash 0x17f308b870d36693685686523d623252681e70d5cb380acf2e375b2cd1fc8228, timestamp 2026-10-11T04:22:09.000Z, keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 497,
+      "id": "source:c9fd245772ce59dd289e80c3",
+      "value": {
+        "label": "Exact controller displayed events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "observedAt": "2026-10-11T05:57:12.693768Z",
+        "location": "Exact arbitrum 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Decoded recent event page; event labels preserved in I19Mb-practical-observations.json; pagination means bounded coverage."
+      }
+    },
+    {
+      "_order": 498,
+      "id": "source:2054475341cfebb63a702661",
+      "value": {
+        "label": "Exact token creation",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x3df8185d615a909ac1d075a08ee933ad0d0f5a853cd6aa31612663ea9b256e85",
+        "observedAt": "2026-10-11T05:57:09.200240Z",
+        "location": "Exact arbitrum 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact successful token creation block 307758620; UTC 2025-02-19T17:19:43.000000Z."
+      }
+    },
+    {
+      "_order": 499,
+      "id": "source:83a43362348a9f7a85267378",
+      "value": {
+        "label": "Pinned emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:53:44.304Z",
+        "location": "Exact base 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 52451592, hash 0x8b385ad857c50a4336fb155bd9e7e8dafddf5964de3bccc6f52742fd7e56afe4, timestamp 2026-10-11T04:22:11.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 500,
+      "id": "source:e79cb320ead73fdb3ae669ff",
+      "value": {
+        "label": "Exact token displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x437cc33344a0b27a429f795ff6b469c72698b291/logs",
+        "observedAt": "2026-10-11T05:53:20.325948Z",
+        "location": "Exact base 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact token explorer log API displays 50 decoded recent events; exact Portal log API displays 50 decoded recent events. No pause/freeze/emergency event label appears on these returned first pages; pagination exists, no full-history census claimed. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 52451592, hash 0x8b385ad857c50a4336fb155bd9e7e8dafddf5964de3bccc6f52742fd7e56afe4, timestamp 2026-10-11T04:22:11.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 501,
+      "id": "source:5dee685375b56305aa027d7c",
+      "value": {
+        "label": "Exact controller displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "observedAt": "2026-10-11T05:53:21.123240Z",
+        "location": "Exact base 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Decoded recent event page; event labels preserved in I19Mb-practical-observations.json; pagination means bounded coverage."
+      }
+    },
+    {
+      "_order": 502,
+      "id": "source:d5b72d8514427abb892a5883",
+      "value": {
+        "label": "Exact token creation",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x9838e205ce6827c511160242e6aeafb5a63f357623af3a564c238405bebcd7d6",
+        "observedAt": "2026-10-11T05:53:28.568724Z",
+        "location": "Exact base 0x437cc33344a0b27a429f795ff6b469c72698b291 / controller 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "excerpt": "Exact successful token creation block 37549750; UTC 2025-10-31T05:34:07.000000Z."
+      }
+    },
+    {
+      "_order": 3774,
+      "id": "source:fdf18ee9ba40eec7d7f02de0",
+      "value": {
+        "label": "M0 newsroom article index",
+        "url": "https://www.m0.org/newsroom",
+        "observedAt": "2026-10-29T21:05:00Z",
+        "location": "Displayed press-release/article/podcast/event list, newest 2026-09-09 back to 2023-04-05",
+        "excerpt": "No item announces an M0 Portal, wM or $M key/admin compromise, pause, unauthorized mint or burn, escrow drain, stuck supply or unauthorized upgrade; the page has no incident or post-mortem section."
+      }
+    },
+    {
+      "_order": 3775,
+      "id": "source:934577a18c097692d96fc0c1",
+      "value": {
+        "label": "M0 status surface",
+        "url": "https://status.m0.org/",
+        "observedAt": "2026-10-29T21:05:30Z",
+        "location": "HTTP 200, client-rendered status application shell ('Loading... Fetching service status', 60 s auto-refresh)",
+        "excerpt": "Component state is fetched client-side and is absent from the served HTML, so the displayed status could not be read; recorded as unreadable, never as a clean search."
+      }
+    },
+    {
+      "_order": 3776,
+      "id": "source:ec62e6518a4385fd6aeb8d6a",
+      "value": {
+        "label": "M0 Portal V2 issuer bridge documentation",
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "observedAt": "2026-10-29T21:06:00Z",
+        "location": "Roles and permissions, security model, message types, adapter list",
+        "excerpt": "HubPortal locks/releases $M with per-isolated-spoke bridged-principal accounting; SpokePortal mints/burns; PAUSER_ROLE pauseSend/pauseReceive/pauseAll; OPERATOR_ROLE sets peers/adapters/chain ids; DEFAULT_ADMIN_ROLE upgrades Portal and each agent; adapters for Hyperlane, Wormhole and LayerZero V2. No incident, pause, peer-compromise or post-mortem notice published."
+      }
+    },
+    {
+      "_order": 3777,
+      "id": "source:d5d8d12c5d7657bb7715ae1c",
+      "value": {
+        "label": "M0 cross-chain integration guide",
+        "url": "https://docs.m0.org/build/cross-chain",
+        "observedAt": "2026-10-29T21:06:20Z",
+        "location": "Cross-chain integration page describing M0 Portal V2 as the issuer's own multichain bridge",
+        "excerpt": "Latest displayed deployment/announcement content names no incident, outage or emergency action on any covered lane."
+      }
+    },
+    {
+      "_order": 3778,
+      "id": "source:a9d1f4173fe6bb55fd78ef90",
+      "value": {
+        "label": "Full DefiLlama hacks query",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-29T21:07:00Z",
+        "location": "Complete response: 1328 rows, 2011-06-19 to 2026-10-28; every serialized field of every row scanned",
+        "excerpt": "Zero rows name M0, $M, Wrapped M, wM or an M0 Portal lane. In-window rail-adjacent rows present: Kelp 2026-04-18 ($293M, Ethereum/Arbitrum) and Radix 2026-08-31. Chain-only matches are not attributed to the asset."
+      }
+    },
+    {
+      "_order": 3779,
+      "id": "source:8efa990bcb05af12754a878d",
+      "value": {
+        "label": "LayerZero Labs KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-29T21:07:30Z",
+        "location": "Primary provider incident report, published 2026-05-20",
+        "excerpt": "Breach began 2026-03-06 (developer session-key theft, RPC-node poisoning, tampered LayerZero Labs DVN attestations); exploit 2026-04-18 via KelpDAO's single-verifier channel; 'No other OApps, channels or transactions were compromised'; cloud environment replaced, not patched."
+      }
+    },
+    {
+      "_order": 3780,
+      "id": "source:27903f9a04372bbcb1372573",
+      "value": {
+        "label": "Pinned Ethereum block header 26300990",
+        "url": "https://etherscan.io/block/26300990",
+        "observedAt": "2026-10-29T21:08:47Z",
+        "location": "block 26300990 hash 0x27e398252e97623ce7c776f6810240e5dfe2b675cb7106fcf2fbc7a93279396a timestamp 2026-10-29T21:08:47Z",
+        "excerpt": "Every Ethereum read in this review is pinned to this header; no later state is used."
+      }
+    },
+    {
+      "_order": 3781,
+      "id": "source:e61b2527993a9f2cc9035063",
+      "value": {
+        "label": "Pinned Ethereum wM ERC-1967 implementation",
+        "url": "https://etherscan.io/address/0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "observedAt": "2026-10-29T21:09:15Z",
+        "location": "eth_getStorageAt slot 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc at block 26300990",
+        "excerpt": "0x0000000000000000000000006d9db63afccf515f393d5e65be69d38bb3b29d13 - the audited Wrapped M V2 implementation the route metadata records as migrated on 2026-07-31, so no further admin upgrade is present at the pin."
+      }
+    },
+    {
+      "_order": 3782,
+      "id": "source:2d67f0c5052ae1b832058a9b",
+      "value": {
+        "label": "Arbitrum wM proxy creation transaction",
+        "url": "https://arbitrum.blockscout.com/tx/0x3df8185d615a909ac1d075a08ee933ad0d0f5a853cd6aa31612663ea9b256e85",
+        "observedAt": "2026-10-29T21:03:00Z",
+        "location": "Arbitrum block 307758620, contract creation of 0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "excerpt": "2025-02-19T17:19:43Z, EIP-1967 proxy with implementation 0x3BB83030F5f784B3dc2C6af5d7E77f7c39D65804; the earliest covered-lane first activity (1739985583)."
+      }
+    },
+    {
+      "_order": 3783,
+      "id": "source:273a0d57127af21b1ea2abb4",
+      "value": {
+        "label": "HyperEVM wM LayerZero receive config inside the exposure",
+        "url": "https://rpc.hyperliquid.xyz/evm",
+        "observedAt": "2026-10-29T21:06:50Z",
+        "location": "eth_call ULN302.getUlnConfig(0x77ef4e9d37524069f81890c537a5c5d390bb4b4d, eid 30101) via EndpointV2 0x3A73033C0b1407574C76BdBAc67f126f6b4a9AA9 at HyperEVM block 35000000 (2026-05-13T14:07:56Z)",
+        "excerpt": "confirmations 15, requiredDVNCount 1, optionalDVNCount 0, threshold 0, requiredDVN 0xcCE466a522984415bC91338c232d98869193D46e - a single required verifier whose operator could not be established from a primary operator list, so the compromised provider verifier cannot be excluded on this lane."
+      }
+    },
+    {
+      "_order": 3784,
+      "id": "source:79790e17d8becd886f78a1a2",
+      "value": {
+        "label": "Plasma wM LayerZero receive config inside the exposure; Plasma Portal support history block timestamps",
+        "url": "https://rpc.plasma.to",
+        "observedAt": "2026-10-29T21:07:20Z",
+        "location": "eth_call ULN302.getUlnConfig(0x77ef4e9d37524069f81890c537a5c5d390bb4b4d, eid 30101) via 0xe1844c5D63a9543023008D332Bd3d2e6f1FE1043 at Plasma block 19000000 (2026-04-12) | eth_getBlockByNumber for Plasma blocks 18757284, 19721871 and 34246807",
+        "excerpt": "confirmations 15, requiredDVNCount 2, optionalDVNCount 0, threshold 0, requiredDVNs 0x282b3386571f7f794450d5789911a9804FA346b4 and 0xa51cE237FaFA3052D5d3308Df38A024724Bb1274 - both required, so the compromised verifier alone could not approve. | 2026-04-08T22:59:07Z (M0 LayerZero adapter enabled), 2026-04-20T02:55:34Z (disabled), 2026-10-05T08:13:36Z - the adapter's active period (2026-04-08 to 2026-04-20) lies inside the provider exposure interval."
+      }
+    },
+    {
+      "_order": 3785,
+      "id": "source:6c35ecbebc8d3ea9e365da00",
+      "value": {
+        "label": "Plasma network contract and operator labels",
+        "url": "https://www.plasma.org/docs/plasma-chain/network-information/ecosystem-contracts",
+        "observedAt": "2026-10-29T21:10:00Z",
+        "location": "LayerZero contract and DVN table for Plasma",
+        "excerpt": "EndpointV2 0x6F475642a6e85809B1c36Fa62763669b1b48DD5B, receiveUln302 0xe1844c5D63a9543023008D332Bd3d2e6f1FE1043, Nethermind 0xa51ce237fafa3052d5d3308df38a024724bb1274; deprecated LZDeadDVN 0x6788f52439ACA6BFF597d3eeC2DC9a44B8FEE842."
+      }
+    },
+    {
+      "_order": 3786,
+      "id": "source:2e16b8ea8b257a5b44452607",
+      "value": {
+        "label": "Rise LayerZero DVN operator labels",
+        "url": "https://docs.risechain.com/docs/builders/mainnet-layerzero",
+        "observedAt": "2026-10-29T21:10:20Z",
+        "location": "DVN operator table sharing the same ULN 302 deployment as Plasma",
+        "excerpt": "LayerZero Labs 0x282b3386571f7f794450d5789911a9804fa346b4 (active V2), Nethermind 0x8d77d35604a9f37f488e41d1d916b2a0088f82dd, deprecated LZDeadDVN 0x6788f52439aca6bff597d3eec2dc9a44b8fee842."
+      }
+    },
+    {
+      "_order": 3948,
+      "id": "source:3ade3d83f9e8e332b69e8f0d",
+      "value": {
+        "label": "M0 live service status JSON",
+        "url": "https://status.m0.org/status.json",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "status.json generated 2026-11-23T23:35:39Z",
+        "excerpt": "8 of 9 services operational (Dashboard, Governance, Protocol API, Explorer, Swap, Launchpad, Docs, Orchestration API); non-control frontend UI Panel (panel.m0.org) shows HTTP probe outage; no bridge or contract control incident."
+      }
+    },
+    {
+      "_order": 4100,
+      "id": "source:66d9f8f2fc5ad4157e725fd3",
+      "value": {
+        "label": "Complete DefiLlama hacks search (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Zero M0 or wM entries across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4101,
+      "id": "source:d861c9091e2a5db74c617a83",
+      "value": {
+        "label": "Pinned BSC wM token and SpokePortal V2 creation, emergency state, PausableIsm check, and 50k-block log scans",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "BSC blocks 63832984, 104453608, 135358025 and logs [135308026, 135358025]",
+        "excerpt": "BSC wM token created at 63832984 (2025-10-07T21:54:33Z), SpokePortal V2 at 104453608 (2026-06-15T22:23:15Z); at finalized block 135358025 (hash 0xfaa475b4...) sendPaused()=false, receivePaused()=false, PausableIsm.paused()=false, defaultAdapter=Hyperlane 0xfcc1d596..., totalSupply=1.199999 wM, 0 admin logs across 50k blocks on both portal and token."
+      }
+    },
+    {
+      "_order": 4102,
+      "id": "source:c0cd0d84854272ab8e0bbf63",
+      "value": {
+        "label": "M0 platform contract addresses directory",
+        "url": "https://docs.m0.org/resources/addresses/m0-platform",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "M0 platform deployment directory",
+        "excerpt": "Publishes M0 wM (0x437cc333...) and SpokePortal V2 (0xd925c84b...) deployments with no adverse incident notice for BSC, Linea, or Soneium."
+      }
+    },
+    {
+      "_order": 4103,
+      "id": "source:c9cb4a3971628295e8a1ac9c",
+      "value": {
+        "label": "Rekt leaderboard incident screen (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML",
+        "excerpt": "Zero M0 or wM entries on the published rekt.news leaderboard."
+      }
+    },
+    {
+      "_order": 4104,
+      "id": "source:446b2260bb1a6a9fa0896a22",
+      "value": {
+        "label": "M0 issuer newsroom",
+        "url": "https://www.m0.org/newsroom",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published newsroom index",
+        "excerpt": "No wM, SpokePortal V2, or BSC/Linea/Soneium security incident or pause disclosed."
+      }
+    },
+    {
+      "_order": 4106,
+      "id": "source:ed129b110e10dd4a67032abd",
+      "value": {
+        "label": "Pinned Linea wM token and SpokePortal V2 creation, emergency state, PausableIsm check, and 50k-block log scans",
+        "url": "https://rpc.linea.build",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Linea blocks 21961611, 31049279, 32663638, 32692600 and logs [32642601, 32692600]",
+        "excerpt": "Linea wM token created at 21961611 (2025-08-12T22:18:35Z), SpokePortal V2 at 31049279 (2026-06-16T05:04:40Z); at finalized block 32692600 (hash 0xf1865341...) sendPaused()=false, receivePaused()=false, PausableIsm.paused()=false, totalSupply=0; 50k-block scan returned 0 token admin logs and only 1 authorized Safe OPERATOR_ROLE rotation (tx 0x3d20890c... at block 32663638)."
+      }
+    },
+    {
+      "_order": 4107,
+      "id": "source:4b0b51a0942c789f3c546871",
+      "value": {
+        "label": "Pinned Soneium wM token and SpokePortal V2 creation, emergency state, PausableIsm check, and 50k-block log scans",
+        "url": "https://rpc.soneium.org",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "Soneium blocks 14698998, 14919348, 21322419, 31169901 and logs [31119902, 31169901]",
+        "excerpt": "Soneium wM token created at 14698998 (2025-11-07T16:25:47Z), earliest mint at 14919348 (2025-11-12T18:50:47Z), SpokePortal V2 at 21322419 (2026-04-10T00:06:29Z) using Hyperlane-only adapter 0xfcc1d596...; at finalized block 31169901 (hash 0xa1aa814e...) sendPaused()=false, receivePaused()=false, PausableIsm.paused()=false, totalSupply=1.0 wM, 0 admin logs across 50k blocks on both portal and token."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 264,
+      "id": "surface:4c9bae2d99ccaf6429a738b6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x437cc33344a0b27a429f795ff6b469c72698b291/logs",
+        "finding": "Exact token explorer log API displays 50 decoded recent events; exact Portal log API displays 50 decoded recent events. No pause/freeze/emergency event label appears on these returned first pages; pagination exists, no full-history census claimed. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 513715525, hash 0x17f308b870d36693685686523d623252681e70d5cb380acf2e375b2cd1fc8228, timestamp 2026-10-11T04:22:09.000Z, keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 265,
+      "id": "surface:62326611d0edeb31317a02a9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "finding": "Retrieved bounded exact-controller decoded recent event page; no pause/emergency label in displayed page. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 513715525, hash 0x17f308b870d36693685686523d623252681e70d5cb380acf2e375b2cd1fc8228, timestamp 2026-10-11T04:22:09.000Z, keyless endpoint https://api-arbitrum-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 266,
+      "id": "surface:7146e680f7d473b89306f198",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x437cc33344a0b27a429f795ff6b469c72698b291/logs",
+        "finding": "Exact token explorer log API displays 50 decoded recent events; exact Portal log API displays 50 decoded recent events. No pause/freeze/emergency event label appears on these returned first pages; pagination exists, no full-history census claimed. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 52451592, hash 0x8b385ad857c50a4336fb155bd9e7e8dafddf5964de3bccc6f52742fd7e56afe4, timestamp 2026-10-11T04:22:11.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 267,
+      "id": "surface:14b4cde1c7f7e4f1d64e5e9a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd/logs",
+        "finding": "Retrieved bounded exact-controller decoded recent event page; no pause/emergency label in displayed page. Exact Spoke Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd: sendPaused=false and receivePaused=false at block 52451592, hash 0x8b385ad857c50a4336fb155bd9e7e8dafddf5964de3bccc6f52742fd7e56afe4, timestamp 2026-10-11T04:22:11.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. Exact wM paused=false and isFrozen(SpokePortal)=false at the same pin. This scopes the freeze observation to that controller only, not every holder."
+      }
+    },
+    {
+      "_order": 1852,
+      "id": "surface:5a9582a344970133affd8da1",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.m0.org/",
+        "finding": "The M0 status surface is a client-rendered application: HTTP 200 serves only a 'Fetching service status' shell with a 60 s auto-refresh, so no component state or incident history could be read. The surface is recorded as absent this run, never as a clean search. No in-window operational incident naming a covered lane could be enumerated from it."
+      }
+    },
+    {
+      "_order": 1853,
+      "id": "surface:41cfb7c6641e97cdd4c6184e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.m0.org/newsroom",
+        "finding": "Reviewed the displayed newsroom index (newest 2026-09-09 back to 2023-04-05). No in-window operational incident, pause, outage, compromise or post-mortem names an M0 Portal lane, wM or $M; the page carries no incident section, so the finding is bounded to the displayed list. Zero issuer-wide operational incidents enumerated."
+      }
+    },
+    {
+      "_order": 1854,
+      "id": "surface:61f81160a0045b16e6026eef",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.m0.org/protocol/portal-v2",
+        "finding": "Issuer-operated rail witness (owner ruling OQ-2): M0 Portal V2 is the issuer's own hub-and-spoke bridge, and this surface documents its lock/release and mint/burn paths, per-spoke bridged-principal bound, independent pauseSend/pauseReceive controls under PAUSER_ROLE, peer/adapter/chain-id configuration under OPERATOR_ROLE and Portal/adapter upgrades under DEFAULT_ADMIN_ROLE. It publishes no in-window pause, peer compromise, incident or post-mortem notice and no operational outage naming a covered lane. The Citrea lane's historical LayerZero ingress is recorded as disabled without a disable block or date in the reviewed route metadata, so its exposure to 2026-03-06..2026-05-20 cannot be excluded."
+      }
+    },
+    {
+      "_order": 1855,
+      "id": "surface:62e70282aebd3637fdb36d4c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks response read: 1328 rows spanning 2011-06-19 to 2026-10-28, every serialized field scanned for M0, $M, Wrapped M, wM, Portal, Wormhole, Hyperlane, LayerZero, Kelp, Radix and every covered chain name. Zero rows name M0 or a covered lane. In-window rail-adjacent rows: Kelp 2026-04-18 ($293M, Ethereum/Arbitrum) and Radix 2026-08-31; neither names an M0 lane and neither is attributed to the asset here. Chain-only matches are not attributed. Tracker omissions are not proof of absence."
+      }
+    },
+    {
+      "_order": 1856,
+      "id": "surface:af23c503718dce124d741aeb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Provider primary report: compromise began 2026-03-06, exploit 2026-04-18, remediation described on publication 2026-05-20; exposure interval applied here is 2026-03-06 to 2026-05-20. Owner ruling OQ-1 dispositions: hyperevm excluded - its in-interval receive config requires one DVN (0xcCE466a5...) whose operator is not established, so the compromised verifier alone cannot be excluded; plasma retained - its in-interval receive config requires LayerZero Labs 0x282b3386... and Nethermind 0xa51cE237... together (2-of-2) and no single verifier could approve; citrea excluded - historical LayerZero ingress now disabled with no established disable date. No report names an M0 lane, and the provider states no other OApps, channels or transactions were compromised. Coverage correction after RV-IR-ISS item 16: the plasma lane is dropped. Its 2-of-2 read (LayerZero Labs plus Nethermind in the interval) satisfies the threshold limb but the interval ReceiveLibrarySet/UlnConfigSet sweep was never produced, and C-2 admits neither limb alone. Retained lanes are arbitrum, base, bsc, linea, monad, plume, solana and soneium; hyperevm and citrea remain excluded as recorded above."
+      }
+    },
+    {
+      "_order": 1857,
+      "id": "surface:96a10a2bd77c33383517555b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "finding": "Pinned read at Ethereum block 26300990 (0x27e398252e97623ce7c776f6810240e5dfe2b675cb7106fcf2fbc7a93279396a, 2026-10-29T21:08:47Z) of the canonical hub-side wM deployment: proxy runtime present and implementation slot 0x6d9db63afccf515f393d5e65be69d38bb3b29d13, the audited Wrapped M V2 implementation recorded as migrated 2026-07-31, so no further admin upgrade or pause state change appears at the pin. Arbitrum spoke proxy creation is pinned at block 307758620 (2025-02-19T17:19:43Z). This is a canonical-deployment observation, never a per-lane admin-event claim; exact-lane screening belongs to the certificate."
+      }
+    },
+    {
+      "_order": 2113,
+      "id": "surface:ba132fb5a41962a0af021de9",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.m0.org/newsroom",
+        "finding": "M0 newsroom and platform deployment directory fetched on 2026-11-23 and searched for wM, Portal V2, Hyperlane, BSC, Linea, Soneium, pause, exploit, or bridge incidents. Zero control-domain security incidents or active pauses on BSC, Linea, or Soneium Portal V2 routes disclosed (note: separate Plume Portal pause is disqualified on its own lane); newsroom is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2114,
+      "id": "surface:8b7227d3ee93ec757ab51040",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) fetched on 2026-11-23 searched for M0, wM, Portal, Hyperlane, and exact contract addresses. Zero M0/wM matches."
+      }
+    },
+    {
+      "_order": 2115,
+      "id": "surface:1545fb509c1646db195b8571",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard fetched on 2026-11-23 searched for M0, wM, and Hyperlane. Zero M0/wM entries."
+      }
+    },
+    {
+      "_order": 2116,
+      "id": "surface:bf93768e3d035eb8cffba96c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://www.radixdlt.com/blog/public-incident-report-vault-authorisation-vulnerability-2026",
+        "finding": "Radix primary Hyperlane incident report reviewed on 2026-11-23; confirms the 2026 Hyperlane incident was scoped to Radix vault authorisation, not M0 Portal V2 EVM Hyperlane ISM/Mailbox lanes on BSC, Linea, or Soneium."
+      }
+    },
+    {
+      "_order": 2117,
+      "id": "surface:b096de3679ca30d632e28501",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd#events",
+        "finding": "BSC wM token 0x437cc33344a0b27a429f795ff6b469c72698b291 creation pinned at block 63832984 (2025-10-07T21:54:33Z, hash 0x8460570228dab90f6cc89a704fd3ff2c4ca47bf99f34cafa4cd29df13cb5b30e); SpokePortal V2 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd creation pinned at block 104453608 (2026-06-15T22:23:15Z, hash 0x29082132d74b633fe4122860f4e94bf86cbf303ab9c4203e55fd39675960e4cf), after the KelpDAO window and using pure Hyperlane default adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32. Bounded 50,000-block eth_getLogs over [135308026, 135358025] via Alchemy BSC RPC returned 0 admin/role/pause/upgrade matches on both SpokePortal V2 and wM token (bounded empty result, not proof of lifetime absence). Pinned finalized BSC block 135358025 (2026-11-23T23:21:29Z, hash 0xfaa475b488ce581a1ab5a40a0283d1becfd8f2d1a6461b36f70dde6eacb750ac): SpokePortal sendPaused()=false, receivePaused()=false, defaultAdapter=0xfcc1d596... (Hyperlane), PausableIsm(0x76cf9ddf...).paused()=false, wM totalSupply()=1.199999 wM."
+      }
+    },
+    {
+      "_order": 2118,
+      "id": "surface:b79627046bc3e49e7b898904",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://lineascan.build/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd#events",
+        "finding": "Linea wM token 0x437cc33344a0b27a429f795ff6b469c72698b291 creation pinned at block 21961611 (2025-08-12T22:18:35Z, hash 0x37c1bcea0cc39072e220cde73ca36e12249d736a129ec829849acc1307d204dc); SpokePortal V2 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd creation pinned at block 31049279 (2026-06-16T05:04:40Z, hash 0x3a875d3e4ccb35d7ab18b46b55c1be4b74442aab2e4e66877ed38d63a7c9df89), after the KelpDAO window and using pure Hyperlane default adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32. Bounded 50,000-block eth_getLogs over [32642601, 32692600] via https://rpc.linea.build returned 0 admin matches on wM token and 2 routine role-rotation events on SpokePortal V2 in single tx 0x3d20890c6776081e940d42bfdf8c909d1b637391aeaf5db4cd9393bb121d681c at block 32663638: admin Safe 0x48670b46380fe1645f0e3e821a25162db2589d19 granted OPERATOR_ROLE (0x97667070...) to 0xcfb72f136102559008e960aa33b94b2da94f3f88 and revoked it from 0xf2f1acbe0ba726fee8d75f3e32900526874740bb (authorized Safe operator rotation, zero pause or compromise). Pinned finalized Linea block 32692600 (2026-11-23T19:15:36Z, hash 0xf1865341014164b08b195dda2e0a1a7fc3e3719230782dcff35c85524d13d323): sendPaused()=false, receivePaused()=false, PausableIsm(0x0cedb173...).paused()=false, wM totalSupply()=0."
+      }
+    },
+    {
+      "_order": 2119,
+      "id": "surface:6bbbd99c358197ce0757d9e8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://soneium.blockscout.com/address/0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+        "finding": "Soneium wM token 0x437cc33344a0b27a429f795ff6b469c72698b291 creation pinned at block 14698998 (2025-11-07T16:25:47Z, hash 0x89eb782ddf866d34f526360f19c025e26a52e59b5badb8cabb3f7aa95d6b077a; earliest wM mint at block 14919348 on 2025-11-12T18:50:47Z); SpokePortal V2 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd creation pinned at block 21322419 (2026-04-10T00:06:29Z, hash 0xd9d775accf5097b35d13bb4f0fb5739483e9e0ed9332c42a7e3952168f274d83), with indexed Portal V2 history confirming only Hyperlane adapter 0xfcc1d596ad6cab0b5394eaa447d8626813180f32 for Ethereum origin 1. Bounded 50,000-block eth_getLogs over [31119902, 31169901] via https://rpc.soneium.org returned 0 admin/role/pause/upgrade matches on both SpokePortal V2 and wM token (bounded empty result, not proof of lifetime absence). Pinned finalized Soneium block 31169901 (2026-11-23T22:55:53Z, hash 0xa1aa814e3b047ce7b3799c9b3fbbb49c3793da6e21a495b22f237106183ec636): sendPaused()=false, receivePaused()=false, defaultAdapter=0xfcc1d596... (Hyperlane), PausableIsm(0x304d0ba1...).paused()=false, wM totalSupply()=1.0 wM."
+      }
+    }
+  ]
+}

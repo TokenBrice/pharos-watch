@@ -1,0 +1,94 @@
+{
+  "overlays": [
+    {
+      "_order": 313,
+      "assetId": "nwisdom-nest",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Nest available vaults documentation (nWISDOM assets, risks, and four-day redemption estimate)",
+          "url": "https://docs.nest.credit/about/available-vaults/"
+        },
+        {
+          "label": "Nest vault documentation (hourly NAV update process)",
+          "url": "https://docs.nest.credit/about/vaults/"
+        },
+        {
+          "label": "Nest liquidity and redemptions documentation",
+          "url": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+        },
+        {
+          "label": "Nest nWISDOM current price and NAV API",
+          "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/price"
+        },
+        {
+          "label": "Nest nWISDOM current positions API",
+          "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/positions"
+        },
+        {
+          "label": "Nest nWISDOM last-price-update API",
+          "url": "https://api.nest.credit/v1/vaults/nest-wisdom-vault/last-price-update"
+        },
+        {
+          "label": "Nest binding terms and conditions",
+          "url": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        {
+          "label": "Nest flow-of-funds documentation",
+          "url": "https://docs.nest.credit/security-and-compliance/flow-of-funds/"
+        },
+        {
+          "label": "nWISDOM Ethereum token contract",
+          "url": "https://etherscan.io/address/0x29bf22381a5811dec89dc7b46a5ce57ad02c0240"
+        }
+      ],
+      "notes": "Historical 2026-08-08 observations remain: approximately $2.8405 million xCRDYX at $0.985391, $1,023.75 nTBILL, $21,507 stablecoin liquidity, NAV $2,844,992.89, price $0.963024 and supply 2,954,228.443117. Correction researched 2026-10-20: one cross-chain last-price-update snapshot and an hourly price-checking process do not measure how often underlying assets are repriced. valuationCadenceDays is therefore unavailable, not an inferred 1/24 day; the existing limited component and other historical component grades are not renewed. The prior weak legalEnforceability claim used general interface risk allocation and absence of a holder instrument, neither of which proves an impaired exact nWISDOM legal claim. Legal enforceability is unavailable; holder seniority and recovery remain unavailable without token-specific instruments. Source-scoped correction. The original review start, actual adverse issuance powers and all unrelated historical observations are preserved.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "Correction researched 2026-10-20: the cited hourly automated checks test whether underlying prices have changed; they do not establish an hourly underlying repricing interval. A single last-price-update observation does not measure recurring cadence. No complete exact-vault underlying valuation interval is established by the source set.",
+          "sourceUrl": "https://docs.nest.credit/about/vaults/"
+        },
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The dominant xCRDYX sleeve is a private and alternative-credit fund, so portfolio maturity applies, but the reviewed Nest available-vaults, vault, liquidity, and positions disclosures publish no numeric WAM, WAL, contractual-maturity distribution, or maturity ladder for xCRDYX or the aggregate nWISDOM vault.",
+          "sourceUrl": "https://docs.nest.credit/about/available-vaults/"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "Searched the nWISDOM product disclosure, Nest flow-of-funds page, and binding terms. They identify the underlying WisdomTree exposure but publish no offering memorandum, trust deed, tokenholder priority, capital-stack position, or direct holder claim on the xCRDYX fund assets.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The cited interface/protocol terms assign market/software/third-party risk to users but do not establish legal impairment or priority of the nWISDOM holder claim. Current Nest terms, flow of funds, vault directory and exact positions searched 2026-10-20 do not disclose a holder-specific enforceable instrument. Missing legal evidence remains unavailable rather than a measured weak right; the original review start is unchanged.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "Searched the nWISDOM product disclosure, liquidity documentation, flow-of-funds page, and binding terms. No nWISDOM loss waterfall, junior or first-loss tranche, default workout process, insurance, reserve fund, or enforceable recapitalization commitment is published.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        }
+      }
+    }
+  ]
+}

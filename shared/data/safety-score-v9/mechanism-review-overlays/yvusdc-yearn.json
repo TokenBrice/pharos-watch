@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 208,
+      "assetId": "yvusdc-yearn",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Yearn v3 yVaults docs: ERC-4626-compatible multi-strategy vaults with tokenized strategies (each strategy itself a 4626 vault)",
+          "url": "https://docs.yearn.fi/getting-started/products/yvaults/v3"
+        },
+        {
+          "label": "Yearn ydaemon API for vault 0xbe53A109B494E5c9f97b9cd39Fe969BE68BF6204 (yvUSDC-1, v3.0.2, USDC asset): three active strategies — Yearn USDC (0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3), USDC to sUSDS Lender (0x7130570BCEfCedBe9d15B5b11A33006156460f8f), stcUSD/USDC Pawn Broker Market (0xe63A2aBC24cD9538398d825a4bFe5778D25687dF)",
+          "url": "https://ydaemon.yearn.fi/1/vaults/0xbe53A109B494E5c9f97b9cd39Fe969BE68BF6204"
+        },
+        {
+          "label": "eth_call reads via this public Ethereum RPC endpoint at block 25572158 (method/address/value detail in notes)",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Own eth_call reads at Ethereum block 25572158 via https://ethereum-rpc.publicnode.com: yvUSDC-1 (0xbe53A109B494E5c9f97b9cd39Fe969BE68BF6204, 'USDC-1 yVault', 6 dec) asset() = USDC (0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48); totalAssets() = 25,229,311.972176 USDC; totalSupply() = 22,683,665.207312 shares; convertToAssets(1000000) = 1,112,223 (price per share ~1.112223 USDC); totalDebt() = totalAssets() (fully deployed into strategies, no idle). Segregation vehicle: NONE — on-chain ERC-4626 vault only, no legal wrapper; the share claim is enforced by the contract -> claimAndSegregation limited. custodyContinuity limited: the current strategy venues are named and verifiable — Yearn's official ydaemon API lists three active tokenized strategies (Yearn USDC; USDC to sUSDS Lender, which routes into Sky sUSDS; stcUSD/USDC Pawn Broker Market) — but allocation is allocator/governance-controlled and there is no custodian insulation; deployment into strategies is inherent rehypothecation of the USDC. assuranceAndReconciliation adequate: onchain-proof — pinned reads reconcile shares to USDC-denominated assets at ~1.1122 USDC/share with full deployment accounted in totalDebt. Inherits USDC (Circle) mechanism risk plus strategy-protocol risk (notably Sky via the sUSDS leg).",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

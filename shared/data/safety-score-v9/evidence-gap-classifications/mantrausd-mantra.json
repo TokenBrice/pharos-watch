@@ -1,0 +1,339 @@
+{
+  "entries": [
+    {
+      "_order": 486,
+      "id": "uw-mantrausd-mantra-00d5fd237c8cb14e",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "supervision",
+        "pillar": "control",
+        "requiredDatum": "supervision",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:53Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R49)",
+      "sourcesRefs": [
+        "source:da9d3d831b7b71d0ac39d558"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a47e1457583c25a4ee60836a",
+        "surface:ba91644550a0cb05aa75e9ac",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:bcf6b9ab1445c9ba3b7b222a",
+        "surface:7a428b53e218652edcaba829",
+        "surface:02e9faa967c81baee7ca7d46"
+      ],
+      "rationale": "Exact local mint prudential supervision is not disclosed. Whitepaper identifies MANTRA International Limited/BVI registration and M0 actors; VARA record covers Mantra Finance FZE exchange, broker-dealer and investment activities, not this token claim. Issuer docs and targeted BVI FSC search do not supply claim-bound prudential scope. No absence of all regulation is asserted."
+    },
+    {
+      "_order": 827,
+      "id": "uw-mantrausd-mantra-fc427cb83415370a",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:19:44Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R42)",
+      "sourcesRefs": [
+        "source:f9a0c859ee5611649325013f",
+        "source:a844150c21146fc1ef440118"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a8d244397618855020ea0f2a",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5",
+        "surface:babe4e143d93a0079ce7fcd2",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:41544777f581e0d5427db3ed",
+        "surface:bcf6b9ab1445c9ba3b7b222a"
+      ],
+      "rationale": "Missing is the full-position liquidityHorizon of the held M claim (live key m0-wrapper-underlying:m), not Treasury maturity or child-to-wM swap speed. The issuer permits suspension and liquidity-shortfall delays; T+2 applies to authorized participants. Issuer/parent docs and exact extension source disclose conversions, not an exhaustive realization horizon. No immediate/one-day/seven-day bound is inferred from T+2 or atomic swaps; unavailable API coverage is not the basis of this nondisclosure finding."
+    },
+    {
+      "_order": 872,
+      "id": "uw-mantrausd-mantra-ef7730570de29a59",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "componentKey": "control:mint-meta:mantrausd-mantra:86c146ab2189616d3e05",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:2b89f704da4ae6dcf086b1ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a47e1457583c25a4ee60836a",
+        "surface:ba91644550a0cb05aa75e9ac",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:bcf6b9ab1445c9ba3b7b222a"
+      ],
+      "rationale": "For both named local controls, independent human control, operational key custody and signing policy remain unpublished after issuer whitepaper, security/FAQ, verified implementation and address-directory review. Existing 3-of-5 technical threshold does not establish signer independence; no protective operational safeguards are inferred."
+    },
+    {
+      "_order": 873,
+      "id": "uw-mantrausd-mantra-f8052634edf82d36",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "componentKey": "control:mint-meta:mantrausd-mantra:88106c24748fb667ac5a",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:2b89f704da4ae6dcf086b1ff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a47e1457583c25a4ee60836a",
+        "surface:ba91644550a0cb05aa75e9ac",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5",
+        "surface:53e8f0399ee91be4b9975b5a",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:bcf6b9ab1445c9ba3b7b222a"
+      ],
+      "rationale": "For both named local controls, independent human control, operational key custody and signing policy remain unpublished after issuer whitepaper, security/FAQ, verified implementation and address-directory review. Existing 3-of-5 technical threshold does not establish signer independence; no protective operational safeguards are inferred."
+    },
+    {
+      "_order": 1479,
+      "id": "rs-018-mantrausd-mantra-exit-cost-20261029",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:mantrausd-mantra:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS018 research sprint 2026-10-29 (RS-018)",
+      "sourcesRefs": [
+        "source:cbe07b2d43b86386136df28b",
+        "source:79dc9340b35dfab958c9cb7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e069bb0901a0b45cdd7fb550",
+        "surface:a8d244397618855020ea0f2a",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5",
+        "surface:3d4d391e31d52ab3ff394ba7",
+        "surface:9bf511ba245d1ff15df18c34",
+        "surface:74c37050995307b1002d2b8b"
+      ],
+      "rationale": "The required cost datum is the all-in fee for the offchain institutional USDC redemption rail. The issuer's minting/burning documentation lists M0 protocol, bridge, gas and settlement components but publishes no amount, rate, formula or cap, and its only affirmative fee statement is that no protocol-level fee is assessed. Neither the MANTRA documentation, the whitepaper, the FAQ nor the M0 protocol documentation publishes an executable redemption fee schedule, so the complete route cost is not disclosed."
+    },
+    {
+      "_order": 2035,
+      "id": "xnd-20261106-mantrausd-mantra-capacity",
+      "assetId": "mantrausd-mantra",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:mantrausd-mantra:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:e9742e9709a7105386a928d1",
+        "source:7bc4709785847cd42bf453b1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a8d244397618855020ea0f2a",
+        "surface:017a7fdb2ca9ff1e208cf48a",
+        "surface:de31cea5da7531cf2589cfe5"
+      ],
+      "rationale": "The exact mantraUSD institutional route is documented with standard T+2 settlement, expressly subject to delay or suspension. Neither the reviewed operating guide nor whitepaper publishes an executable redemption amount/limit, funded facility size or committed completion SLA. Treasury backing is not payout capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 543,
+      "id": "source:da9d3d831b7b71d0ac39d558",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Risk Disclosure Important Notice, p.15",
+        "excerpt": "it is NOT a deposit, security, money-market instrument, or other regulated financial product unless explicitly determined by applicable law.",
+        "assertion": "Issuer risk statement does not bind a prudential supervisor or licence to the mantraUSD mint claim."
+      }
+    },
+    {
+      "_order": 923,
+      "id": "source:f9a0c859ee5611649325013f",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-10-05T00:19:04Z",
+        "datumAsOf": null,
+        "location": "Risk Disclosure 2.2-2.3, PDF p.16",
+        "excerpt": "Settlement may be delayed or suspended due to:",
+        "assertion": "Conditional T+2 settlement is not an exhaustive realization horizon for the entire held M parent-token position."
+      }
+    },
+    {
+      "_order": 924,
+      "id": "source:a844150c21146fc1ef440118",
+      "value": {
+        "url": "https://docs.m0.org/build/accessing-liquidity",
+        "observedAt": "2026-10-05T00:17:23Z",
+        "datumAsOf": null,
+        "location": "Supported Routes and Limit Order Protocol",
+        "excerpt": "Coverage is per liquidity source, not uniform across the network.",
+        "assertion": "Atomic extension swaps, solver partial fills and institutional issuer onboarding do not publish a full-position realization horizon."
+      }
+    },
+    {
+      "_order": 959,
+      "id": "source:2b89f704da4ae6dcf086b1ff",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-10-03T22:54:53Z",
+        "datumAsOf": null,
+        "location": "Risk Disclosure 1.4, p.16",
+        "excerpt": "The M0 Protocol depends on validator networks and offchain entities coordinating minting, redemption, and collateral operations.",
+        "assertion": "Describes ecosystem operational dependencies, not independent human ownership, key custody or signing policy of the local ProxyAdmin EOA and DEFAULT_ADMIN Safe."
+      }
+    },
+    {
+      "_order": 1818,
+      "id": "source:cbe07b2d43b86386136df28b",
+      "value": {
+        "url": "https://docs.mantrausd.com/how-it-works/minting-burning",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Fees and Costs",
+        "excerpt": "Fee structures are determined by M0 and bridge providers. Check current fee schedules before minting or burning.",
+        "assertion": "The minting/burning fee section names M0 protocol, bridge, gas and settlement cost components but publishes no amount, rate, formula or cap for any of them, deferring fee schedules to M0 and bridge providers."
+      }
+    },
+    {
+      "_order": 1819,
+      "id": "source:79dc9340b35dfab958c9cb7d",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-10-29T19:09:00Z",
+        "datumAsOf": null,
+        "location": "Whitepaper v1.0, token economics",
+        "excerpt": "No dilution or fees are assessed at the protocol level.",
+        "assertion": "The whitepaper's only fee statement is zero protocol-level fees; it publishes no all-in institutional USDC redemption fee, leaving the M0, bridge, gas and settlement components unbounded."
+      }
+    },
+    {
+      "_order": 2772,
+      "id": "source:e9742e9709a7105386a928d1",
+      "value": {
+        "url": "https://docs.mantrausd.com/how-it-works/minting-burning",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Redemption Access",
+        "excerpt": "Direct Redemptions: Available to authorized Minters meeting KYC/AML and compliance requirements",
+        "assertion": "Documents permissioned direct redemption and standard T+2 timing without an executable amount or facility commitment."
+      }
+    },
+    {
+      "_order": 2773,
+      "id": "source:7bc4709785847cd42bf453b1",
+      "value": {
+        "url": "https://assets.mantrausd.com/whitepaper.pdf",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Risk Disclosure Statement, section 2.2 (page 15)",
+        "excerpt": "Settlement may be delayed or suspended due to:",
+        "assertion": "The whitepaper qualifies standard T+2 settlement for liquidity shortfalls and other risks; it publishes no quantitative payout capacity or guaranteed completion maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1412,
+      "id": "surface:e069bb0901a0b45cdd7fb550",
+      "value": "https://mantrausd.com/"
+    },
+    {
+      "_order": 1413,
+      "id": "surface:a47e1457583c25a4ee60836a",
+      "value": "https://docs.mantrausd.com/llms.txt"
+    },
+    {
+      "_order": 1414,
+      "id": "surface:ba91644550a0cb05aa75e9ac",
+      "value": "https://docs.mantrausd.com/smart-contracts/security"
+    },
+    {
+      "_order": 1415,
+      "id": "surface:017a7fdb2ca9ff1e208cf48a",
+      "value": "https://docs.mantrausd.com/resources/faq"
+    },
+    {
+      "_order": 1416,
+      "id": "surface:de31cea5da7531cf2589cfe5",
+      "value": "https://assets.mantrausd.com/whitepaper.pdf"
+    },
+    {
+      "_order": 1417,
+      "id": "surface:bcf6b9ab1445c9ba3b7b222a",
+      "value": "https://blockscout.mantrascan.io/api/v2/smart-contracts/0x9d7a7b406568668e7943740f5b370c86e13dcca8"
+    },
+    {
+      "_order": 1418,
+      "id": "surface:7a428b53e218652edcaba829",
+      "value": "https://www.vara.ae/en/licenses-and-register/public-register/mantra-finance-fze/"
+    },
+    {
+      "_order": 2323,
+      "id": "surface:a8d244397618855020ea0f2a",
+      "value": "https://docs.mantrausd.com/how-it-works/minting-burning"
+    },
+    {
+      "_order": 2324,
+      "id": "surface:babe4e143d93a0079ce7fcd2",
+      "value": "https://dashboard.m0.org/stablecoins/mantrausd"
+    },
+    {
+      "_order": 2325,
+      "id": "surface:41544777f581e0d5427db3ed",
+      "value": "https://docs.m0.org/api-reference/orchestration/supported-assets"
+    }
+  ]
+}

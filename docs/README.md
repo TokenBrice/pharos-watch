@@ -103,14 +103,14 @@ Historical Markdown timeline files are intentionally not maintained.
 - **R3 — Give each contract one authority.** Route any live appendix contract through the ownership registry.
 - **R4 — Keep public docs self-contained.** Link only to public-manifest sources or absolute URLs.
 - **R5 — State status and acceptance once.** Link every other mention to that authority.
-- Enforce R1–R5 through review, not an additional lint or doc-sync gate.
-- Keep durable behavior and non-obvious invariants; omit restatements of component trees and implementation order that source makes obvious.
-- Do not hardcode volatile inventory counts or exhaustive file lists. Link to the owning registry or generate the view.
-- Give any doc at or above roughly 50 KB or 400 lines a top `Agent navigation` block (short heading list with grep hints) so agents section-read instead of loading it wholesale; the ~1,500-line rule for `docs/api-reference.md` stays the hard case. The public `/docs/<slug>/` HTML page hides that block; its Markdown copy keeps it.
+- `check:verified-doc-links` checks new version headings and “Since” notes outside changelogs and appendices (R1), new internal links and paths in raw public docs (R4), ADR metadata (R5) and inline path citations. Use `--audit-public` to list all R4 findings.
+- `check:doc-corpus-budget` caps total bytes, files ≥50 KiB, H2s over 20 KiB and per-file counts of lines over 1,200 characters. `check:route-context-budgets` blocks new class overruns and growth over 2,048 bytes per signature. Run both with `--update-baseline` after cuts.
+- Explain durable behavior and non-obvious invariants. Skip obvious component trees and implementation order. Link to or generate volatile inventories.
+- At 50 KiB or 400 lines, add a top `Agent navigation` block with headings and grep hints for section reads. Public HTML hides it and Markdown keeps it. Keep [API reference](./api-reference.md) near 1,500 lines.
 - Keep temporary audits, calibration captures, screenshots, and handoffs under ignored `/agents/` paths.
 - Put repeatable operating policy in `docs/process/` and incident remediation in `docs/runbooks/`.
-- Runbook navigation is generated from curated `runbook` labels and applicability (`symptom`, `procedure`, or `reference`) on existing `docs`/`background`, selector `reading.local`/`contract`/`required`, and mapping `required` references in [doc-ownership.json](./doc-ownership.json). Metadata-preserving enumeration deduplicates repeated identical entries and rejects conflicting labels. Label each new incident page there and regenerate with `node --import tsx scripts/maintenance/generate-runbook-index.ts`; the generator rejects missing or stale coverage.
-- Reading selectors, `--context` modes, the six-ref cap with required-ref bypass and the advisory byte-budget semantics are owned by [Route A Task](./process/agent-start-here.md#2-route-a-task); over-budget routes only warn and never drop required refs, and the full affected-file set stays in check planning.
+- Label each incident page in [doc-ownership.json](./doc-ownership.json) with `runbook` applicability (`symptom`, `procedure` or `reference`). Run `node --import tsx scripts/maintenance/generate-runbook-index.ts`. It deduplicates matching references across mappings and selectors and rejects conflicts or incomplete coverage.
+- [Route A Task](./process/agent-start-here.md#2-route-a-task) owns reading selectors, `--context` and the six-ref cap. Router warnings preserve required refs and the full check plan.
 - Add a new document only when no existing owner can hold the durable material cleanly.
 
 ## Validation
@@ -121,7 +121,5 @@ Use the checks relevant to the change:
 npm run check:verified-doc-links
 npm run check:doc-sync
 ```
-
-`check:verified-doc-links` validates both documentation links and cited source paths.
 
 Generated API and public artifacts have their own checks in `package.json` and `scripts/lib/automation-registry.mjs`.

@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 305,
+      "assetId": "reusd-re-protocol",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Re Protocol oracles documentation (reUSD NAV oracle updated daily at 00:00 UTC; Chainlink offchain-reserves feed attested daily by The Network Firm; reader contract 0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607)",
+          "url": "https://docs.re.xyz/transparency-and-data-show-me-the-receipts/oracles.md"
+        },
+        {
+          "label": "Re Protocol audits/attestations/custody documentation (daily Network Firm AUP; Fireblocks onchain custody; Regulation 114 trust accounts; Principal-at-Risk Note program terms; legal structure)",
+          "url": "https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure.md"
+        },
+        {
+          "label": "Re Protocol About reUSD documentation (daily 00:00 UTC NAV recalculation; senior-tranche loss waterfall; instant-redemption buffer rules and quarterly queue)",
+          "url": "https://docs.re.xyz/products/about-reusd.md"
+        },
+        {
+          "label": "The Network Firm LLP independent accountant's Agreed-Upon Procedures report as of 2025-10-31 5:00PM EDT",
+          "url": "https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf"
+        },
+        {
+          "label": "Re transparency dashboard (embedded snapshot asOf 2026-07-27T23:37:31Z; onchain capital $75.54M, offchain capital $179.15M, premium receivables $318.93M; fetched 2026-07-27)",
+          "url": "https://app.re.xyz/transparency"
+        },
+        {
+          "label": "Chainlink Re Reserves feed on Avalanche (offchain reserve and Regulation 114 trust balances, attested daily by The Network Firm; read at Avalanche block 91393580)",
+          "url": "https://data.chain.link/feeds/avalanche/mainnet/re-reserves"
+        },
+        {
+          "label": "Re Reserves feed reader contract on Avalanche (latestRoundData raw read 2026-07-27 via public RPC)",
+          "url": "https://snowtrace.io/address/0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
+        },
+        {
+          "label": "Re Protocol legal structure index (PPM and platform agreement PDFs)",
+          "url": "https://docs.re.xyz/glossary-and-reference/legal-structure.md"
+        },
+        {
+          "label": "Resilience / Re Protocol Private Placement Memorandum ppm_v2.pdf (Daily Accrual Price 00:00 UTC; reUSD senior vs reUSDe contractual subordination; limited recourse)",
+          "url": "https://storage.googleapis.com/re-files-production/docs/ppm_v2.pdf"
+        }
+      ],
+      "notes": "Measured 2026-07-27; journaled at agents/safety-score-v9/data-coverage-wave8-2026-07-27/mech2-drafts/journals/2026-07-27-reusd-chainlink-reserves-feed.json. valuationCadenceDays is 1: the protocol documents a daily 00:00 UTC NAV recalculation, the app's embedded reUSD price series carries one dated point per day (latest 2026-07-27T00:00:00Z = 1.0915035634083883), the Ethereum NAV oracle's latestRoundData updatedAt is 2026-07-26T23:47:47Z, and the Chainlink offchain-reserves feed attested daily by The Network Firm read 179,147,152.27 at Avalanche block 91393580 with updatedAt 2026-07-27T18:10:09Z, exactly matching the dashboard's offchain-capital figure for 2026-07-27. weightedAverageMaturityDays is unavailable: the dashboard, docs, and the 2025-10-31 AUP report publish no per-asset tenor or WAM table; the offchain book is deployed into Principal-at-Risk Notes under a $100M program with a disclosed five-year term (matures 2031-04-02, rollover by mutual agreement up to five more years), but drawn vintages and weights and the tenor of the $318.93M premium receivables are not published, so no portfolio WAM can be computed without fabrication. Component grades under the D3 standard: creditQuality is weak on documented facts — the offchain instrument is an unsecured, limited-recourse obligation of a single Cayman segregated portfolio (Cover Re SPC SP1), subordinated to cedent and policyholder claims, with no cross-portfolio recourse and no guarantees. seniority is limited: reUSD is the documented last-loss senior tranche (reinsurer equity of $77M as of June 2026 and reUSDe absorb losses first), but the waterfall is issuer-published without a pinned enforceable filing. legalEnforceability is weak on documented facts: token holders have no direct legal claim on Regulation 114 trust assets; economic exposure runs only through the Note held in the Resilience Inv SPC structure, and the token issuer is Resilience (BVI) Ltd., an unregulated BVI company. valuationCadence is adequate: dated independent attestation (The Network Firm AUP report as of 2025-10-31) plus an independently operated Chainlink feed updated daily, pinned on-chain today. maturityAndLiquidity is weak on documented structure: daily instant redemptions are capped (buffer above 1% of supply, 10% per-transaction and 20% daily caps, 0.06% fee) with a quarterly-queue fallback, while the principal offchain asset is a five-year note and uncollected premium receivables. custody is adequate: the named firm verifies custodial balances and ownership daily (published via Chainlink), onchain idle capital sweeps to named Fireblocks institutional vaults, and offchain capital sits in segregated Regulation 114 trust accounts. recovery is limited: a documented loss waterfall, CIMA-mandated coupon deferral gates, narrow emergency-pause criteria, and an onchain Surplus Note Registry exist, but there is no realized recovery evidence and no holder-direct claim on trust assets.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "Searched the Re transparency/metrics dashboards, the docs.re.xyz product and transparency pages, and the 2025-10-31 Network Firm AUP report: none publishes constituent maturities, vintage weights, or a portfolio WAM. The disclosed Principal-at-Risk Note program has a five-year term maturing 2031-04-02 with rollover options, but drawn amounts by vintage and premium-receivable tenors are undisclosed; the tenor table should live on the transparency dashboard alongside the itemized capital figures.",
+          "sourceUrl": "https://app.re.xyz/transparency"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "weak"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "weak"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "weak"
+        },
+        "custody": {
+          "quality": "adequate"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,1 +1,1 @@
-../../../.codex/skills/stablecoin-pulse-report/SKILL.md
+../../../.agents/skills/stablecoin-pulse-report/SKILL.md

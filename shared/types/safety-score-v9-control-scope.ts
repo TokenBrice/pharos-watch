@@ -275,7 +275,9 @@ const V1005EvidenceSchema = /* @__PURE__ */ (() => z.object({
     readType: z.enum(["evm-call", "storage", "code"]), target: z.enum(["row-deployment", "bundle-deployment"]),
     arguments: z.enum(["none", "row-deployment"]), returnKind: z.enum(["uint", "deployment", "bool", "hash", "code-hash"]),
   }).strict()).optional(),
-  sourceUrl: z.string().url(), sourceLocation: Text, statement: Text, artificial: z.boolean(),
+  sourceUrl: z.string().url(),
+  sourceLocation: Text.refine((location) => !/^\/?agents\//u.test(location), "Use a durable source location outside agents/"),
+  statement: Text, artificial: z.boolean(),
 }).strict().superRefine((row, ctx) => {
   const issue = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [field], message });
   if (row.kind !== "onchain-read") {

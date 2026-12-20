@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { matchesGlob, relative, resolve, sep } from "node:path";
 import { collectChangedFiles, collectGitPaths } from "../lib/changed-files.mts";
-import { createExecutionUnit, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
+import { createExecutionUnit, createNpmScriptCommand, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
+const MAX_TYPED_IMPORTERS = 100;
 const LINTABLE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
 const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
 
@@ -49,6 +50,40 @@ export function selectTypedLintFiles(
   return selectLintableFiles(changedFiles, { exists }).filter((file) => patterns.some((pattern) => matchesGlob(file, pattern)));
 }
 
+// The test graph erases type-only edges. Use the same resolver with TypeScript's
+// lightweight scanner so a changed interface also selects its direct consumers.
+// A broad fan-out falls back to the two separate nightly programs, never a
+// truncated set of importers.
+export async function selectTypedLintWithImporters(
+  changedFiles: readonly string[],
+  cwd = process.cwd(),
+  maxImporters = MAX_TYPED_IMPORTERS,
+): Promise<string[] | null> {
+  const patterns = readTypedLintPatterns();
+  const exists = (file: string) => existsSync(resolve(cwd, file));
+  const selected = new Set(selectTypedLintFiles(changedFiles, { exists, patterns }));
+  const sources = new Set(selectLintableFiles(changedFiles, { exists }));
+  if (!sources.size) return [...selected];
+  const [{ default: ts }, { resolveModuleSpecifier }, { TYPED_LINT_IGNORES }] = await Promise.all([
+    import("typescript"), import("../lib/pr-import-graph.mts"), import("../../eslint.typed.config.mjs"),
+  ]);
+  let added = 0;
+  for (const path of globSync(patterns, { cwd, exclude: TYPED_LINT_IGNORES })) {
+    const file = path.split(sep).join("/");
+    if (selected.has(file)) continue;
+    const text = readFileSync(resolve(cwd, file), "utf8");
+    const imports = ts.preProcessFile(text, true, true).importedFiles;
+    if (imports.some(({ fileName }) => {
+      const target = resolveModuleSpecifier(fileName, file, { cwd });
+      return target.kind === "file" && sources.has(target.file);
+    })) {
+      if (++added > maxImporters) return null;
+      selected.add(file);
+    }
+  }
+  return [...selected];
+}
+
 export async function runChangedEslint({
   argv = process.argv.slice(2),
   env = process.env,
@@ -66,7 +101,7 @@ export async function runChangedEslint({
     },
   });
   if (values.help) {
-    console.log("Usage: npm run lint:changed -- [--file <path> ... | --staged | --base <ref> [--head <ref>]] [-- <eslint options>]\nWithout selection flags or PR range environment, lint the working tree (including staged and untracked files).\nnpm run lint:typed:changed (--typed) keeps the same selection, narrows it to the lint:typed globs and applies eslint.typed.config.mjs.");
+    console.log("Usage: npm run lint:changed -- [--file <path> ... | --staged | --base <ref> [--head <ref>]] [-- <eslint options>]\nWithout selection flags or PR range environment, lint the working tree (including staged and untracked files).\nnpm run lint:typed:changed (--typed) keeps the same selection, includes direct importers, narrows to the lint:typed globs and applies eslint.typed.config.mjs.");
     return 0;
   }
   const typed = values.typed === true;
@@ -83,18 +118,24 @@ export async function runChangedEslint({
       : base || head
         ? collectChangedFiles({ base: base || "origin/main", head: head || "HEAD" })
         : collectGitPaths({ kind: "working", includeUntracked: true, noRenames: true });
-  const files = (typed ? selectTypedLintFiles : selectLintableFiles)([...new Set(selection)]);
+  const changed = [...new Set(selection)];
+  // A full npm script cannot forward arbitrary ESLint flags to both commands.
+  const files = typed
+    ? await selectTypedLintWithImporters(changed, process.cwd(), rest.length ? Infinity : MAX_TYPED_IMPORTERS)
+    : selectLintableFiles(changed);
   const scope = explicitFiles ? "explicit selection" : values.staged ? "staged files" : base || head ? `${base || "origin/main"}...${head || "HEAD"}` : "working tree and untracked files";
 
-  if (files.length === 0) {
+  if (files?.length === 0) {
     console.log(`[${label}] No ${typed ? "typed-lint" : "lintable"} files selected from ${scope}.`);
     return 0;
   }
 
-  console.log(`[${label}] Checking ${files.length} file(s) from ${scope}.`);
+  console.log(files
+    ? `[${label}] Checking ${files.length} file(s) from ${scope}.`
+    : `[${label}] Broad importer impact from ${scope}. Running lint:typed.`);
   // Normalized root-level names may start with "-"; keep ESLint from reading them as options.
-  const eslintPaths = files.map((file) => (file.startsWith("-") ? `./${file}` : file));
-  const command = createSpawnCommand(localBin("eslint"), [
+  const eslintPaths = (files ?? []).map((file) => (file.startsWith("-") ? `./${file}` : file));
+  const command = files === null ? createNpmScriptCommand("lint:typed") : createSpawnCommand(localBin("eslint"), [
       // Typed verdicts depend on other files' types, so the content cache would
       // be unsound; the typed lane runs uncached like `lint:typed`.
       ...(typed

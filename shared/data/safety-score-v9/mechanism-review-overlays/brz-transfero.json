@@ -1,0 +1,50 @@
+{
+  "overlays": [
+    {
+      "_order": 201,
+      "assetId": "brz-transfero",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-01",
+      "sources": [
+        {
+          "label": "Transfero current BRZ product and reserve disclosure",
+          "url": "https://transfero.com/brz-stablecoin"
+        },
+        {
+          "label": "Transfero March 2024 BRZ reserve report",
+          "url": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+        },
+        {
+          "label": "Transfero BRZ whitepaper",
+          "url": "https://framerusercontent.com/assets/GFtIQP1hPK7HoQ6lvk68orcX3o.pdf"
+        },
+        {
+          "label": "Transfero BaaSiC documentation archive recovered from April 17, 2026",
+          "url": "https://web.archive.org/web/20260417161808/https://docs.transfero.com/"
+        },
+        {
+          "label": "Transfero user terms (payment-account and merchant-wallet scope)",
+          "url": "https://transfero.app/help-center/terms"
+        },
+        {
+          "label": "CMT historical proof-of-funds memorandum, October 23, 2020",
+          "url": "https://panoramacrypto.com/wp-content/uploads/2020/11/report-pt.pdf"
+        }
+      ],
+      "notes": "Round-2 evidence re-opened 2026-10-01. Current product page still links the issuer March 31, 2024 reserve report. The report names no bank, account instrument, reserve-manager allocation or performed liability census. The whitepaper describes reserve managers and mint/burn workflows, not an executed holder trust. Recovered payment-account terms segregate merchant wallet balances, which does not establish BRZ-wide backing segregation. A 2025 BRX trade-finance document names Banco Genial/Stark Bank for a debenture/CR workflow, not the current whole BRZ reserve book. The recovered 2020 CMT memorandum explicitly excludes due diligence/audit and is historical. No qualifying current legal/custody-continuity evidence or independent reserve reconciliation was established; the two unavailable dispositions remain bounded, not measured weak. Assurance is omitted so the compiler retains the actual stale report fallback.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Reopened current issuer page, March 2024 report, whitepaper and payment-account terms on 2026-10-01. Reserve-manager and merchant-wallet segregation statements do not establish an operative BRZ-wide holder claim or reserve trust. No enforceable whole-token segregation instrument or qualifying current external anchor was established.",
+          "sourceUrl": "https://transfero.com/brz-stablecoin"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "Reopened issuer report/whitepaper and recovered BaaSiC documentation archive on 2026-10-01. The reserve institution remains unnamed in the current linked report. BRX trade-finance bank names concern a debenture/CR workflow, not current whole-token custody, and no replacement/continuity or anti-reuse terms were established.",
+          "sourceUrl": "https://framerusercontent.com/assets/C3GwAo6yZKzxjtKD1yDo43k0rAg.pdf"
+        }
+      }
+    }
+  ]
+}

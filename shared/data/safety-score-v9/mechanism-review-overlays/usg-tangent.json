@@ -1,0 +1,109 @@
+{
+  "overlays": [
+    {
+      "_order": 260,
+      "assetId": "usg-tangent",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Tangent USG overview (CDP markets, no redemptions, Peg Keepers, dynamic interest/rewards)",
+          "url": "https://docs.tangent.finance/docs/usg/overview_usg"
+        },
+        {
+          "label": "Tangent health and liquidations documentation (permissionless liquidation, Tangent-run fallback bot, bad-debt seizure and repayBadDebt)",
+          "url": "https://docs.tangent.finance/docs/usg/health"
+        },
+        {
+          "label": "Tangent peg stability documentation (no collateral redemption; incentive-based peg)",
+          "url": "https://docs.tangent.finance/docs/usg/peg-stability"
+        },
+        {
+          "label": "Tangent loan-to-value and liquidation threshold documentation (per-market max LTV and liquidation threshold)",
+          "url": "https://docs.tangent.finance/docs/usg/loan-to-value%26liquidation"
+        },
+        {
+          "label": "Tangent Peg Keepers documentation (permissionless crvUSD-fork peg keepers on USG/USDC and USG/frxUSD Curve pools)",
+          "url": "https://docs.tangent.finance/docs/usg/peg_keepers"
+        },
+        {
+          "label": "Tangent contracts registry (markets, oracles, Markets Viewer, peg keepers, fee treasury)",
+          "url": "https://docs.tangent.finance/docs/faq/contracts"
+        },
+        {
+          "label": "Verified Tangent MarketViewer source via Blockscout API (totalDebt = badDebt + debt shares at current index)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x05aFEe1B483DdA7273be250f93219b607EA2477D"
+        },
+        {
+          "label": "Verified Tangent StakeDaoVaultV2Market implementation source via Blockscout API (totalCollateral, collatOracle, maxLTV, liquidationThreshold, badDebt)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xBCE94d131b288590F1ef1f62622865bA1fa514e4"
+        },
+        {
+          "label": "Verified Tangent PegKeeperV2 source via Blockscout API (pool, debt accounting)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf89615f75c8161dc185c03020240905f6b66bad9"
+        },
+        {
+          "label": "USG token holder list via Blockscout API (20M USG idle in each of the two peg keeper contracts)",
+          "url": "https://eth.blockscout.com/api/v2/tokens/0xB1c2Db5d6cA03FCe73dBd304d320bF76C55Ae1B1/holders"
+        },
+        {
+          "label": "Ethereum dRPC public RPC used for the pinned eth_call reads at finalized block 25572002",
+          "url": "https://eth.drpc.org"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used to cross-check the identical pinned reads at finalized block 25572002",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20 by Kimi mechanism-review lane mech-2. Measured at finalized Ethereum block 25572002 via eth_call on eth.drpc.org, cross-checked with identical values on ethereum-rpc.publicnode.com. The docs registry (contracts page) enumerates 12 markets; the MarketCreator event set confirmed by prior Pharos control reviews adds the msETH/WETH market, giving the complete set of 13 isMinter markets. For each market I read totalCollateral(), collatDecimals(), collatOracle().latestAnswer(true), MarketViewer.totalDebt(market) (which the verified MarketViewer source defines as badDebt + totalDebtShares x current debt index), maxLTV(), liquidationThreshold() and badDebt(). Per-market maxLTV is 72-90% and liquidation thresholds 76-91.5%; every market reports badDebt() = 0. Collateral value sums to 4,514,306.16 USD at each market's own oracle price; total market debt is 3,438,780.85 USG, giving collateralizationRatio 1.312764 = collateral value over total market debt. Denominator note: USG totalSupply is 43,438,453.33, but the holder list shows exactly 20,000,000 USG sitting idle in each of the two peg keeper contracts (mintPegKeeper pre-minted inventory, PegKeeperV2 debt() = 0, i.e. none of it has been deployed into the pools); supply minus this inventory is 3,438,453.33, reconciling with market debt within 327.52 USG (0.01%), so market debt is the economically outstanding USG. The conservative total-supply denominator gives 0.103924 and is recorded in analogousMetrics. The msETH/WETH market moved from staged (zero debt cap, zero debt at block 25531905) to live with 463,482.69 USG debt, so all 13 markets now carry debt. The two peg pools hold 475,846.98 USDC and 550,087.44 frxUSD of counterparty assets (recorded in analogousMetrics, not counted as borrower collateral). Liquidation mechanics per the health docs: anyone may repay an underwater loan's USG debt and take the collateral at a profit (20% fee on positive liquidation profit minted to the fee treasury, per the verified market source), collateral can be sold through the zapping proxy, and Tangent runs its own liquidation bot so liquidations proceed even when externally unprofitable; no Stability Pool or other committed capital pool exists anywhere in the reviewed contracts, so backstop is weak. Bad debt per the health docs: the DAO seizes underwater collateral to the fee treasury, bad debt is registered market-locally, anyone can burn USG via repayBadDebt, and the affected market's interest and earnings are redirected to recovery until repaid; there is no unconditional recapitalization commitment and no documented global shutdown, so shutdownAndBadDebt is limited. Branch isolation is adequate: 13 isolated markets with per-market debt caps (maxMarketDebt), market-local bad debt and market-local earnings recovery, all read on-chain. Structural redemption is weak: the overview and peg-stability docs state explicitly that USG does not use redemptions and cannot be redeemed for its collateral; the peg rests on Peg Keepers (crvUSD-fork, permissionless deposit/withdraw against USG/USDC and USG/frxUSD pools) plus price-dependent interest and rewards deduction. NOT established: position-level collateral weights per market (only aggregate protocol-priced values), any committed liquidation or insurance capital (none found), any redemption or hard peg-floor path (docs explicitly disclaim it), and DAO multisig control parameters (out of scope for this component set; the owner Safe's pause and parameter powers were only verified in the separate Pharos control review, not re-derived here).",
+      "metrics": {
+        "collateralizationRatio": 1.312764,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Tangent liquidations are funded by external liquidators who repay an underwater position's USG debt in exchange for its collateral at a profit, optionally sold through the zapping proxy; the protocol documentation describes no Stability Pool or any USG-dedicated capital pool contractually committed to debt offset, and the Tangent-operated liquidation bot is an operational fallback rather than committed capital. The fee treasury receives liquidation fees and interest but is not contractually committed to debt offset; residual bad debt is handled by DAO seizure and permissionless repayBadDebt burns, evidenced under shutdownAndBadDebt.",
+          "sourceUrl": "https://docs.tangent.finance/docs/usg/health"
+        }
+      },
+      "analogousMetrics": {
+        "collateralizationOverTotalSupply": 0.103924,
+        "pegKeeperIdleInventoryUSG": 40000000,
+        "circulatingUSGExPegKeeperInventory": 3438453.33,
+        "pegPoolCounterpartyAssetsUSD": 1025934.42,
+        "totalMarketDebtUSG": 3438780.85,
+        "totalCollateralValueUSD": 4514306.16
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

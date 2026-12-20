@@ -1,1 +1,1 @@
-../../../.codex/skills/pharos-release-runner/SKILL.md
+../../../.agents/skills/pharos-release-runner/SKILL.md

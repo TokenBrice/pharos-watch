@@ -1,0 +1,109 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 688,
+      "reviewId": "ir-iss-m-usdfc-secured-finance-filecoin-borroweroperations-20261030",
+      "assetId": "usdfc-secured-finance",
+      "scope": {
+        "kind": "control",
+        "controlId": "USDFC BorrowerOperations"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (usdfc-secured-finance), 2026-10-30",
+      "windowStartSec": 1742529960,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ef95eff7118783e56aa6a29b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3351521da3222c0502cfcc7a",
+        "surface:0d25dd4e049605f9ffadeb09",
+        "surface:863ac9dc0f28ddb90e2a3b17"
+      ]
+    },
+    {
+      "_order": 689,
+      "reviewId": "ir-iss-m-usdfc-secured-finance-filecoin-owner-safe-20261030",
+      "assetId": "usdfc-secured-finance",
+      "scope": {
+        "kind": "control",
+        "controlId": "USDFC owner and ProxyAdmin-owner Safe"
+      },
+      "reviewedAt": "2026-10-30T11:30:00Z",
+      "reviewer": "IR-ISS-M exact-control mint review (usdfc-secured-finance), 2026-10-30",
+      "windowStartSec": 1742529960,
+      "windowEndSec": 1793357400,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:ef95eff7118783e56aa6a29b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:50345131d3b6f2f352a6f7cf",
+        "surface:0d25dd4e049605f9ffadeb09",
+        "surface:613dc28925b6e13fd153824c"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3789,
+      "id": "source:ef95eff7118783e56aa6a29b",
+      "value": {
+        "label": "Secured Finance USDFC overview and deployed-contracts documentation",
+        "url": "https://docs.secured.finance/usdfc-stablecoin/overview",
+        "observedAt": "2026-10-30T10:55:00Z",
+        "location": "Fetched 2026-10-30T10:55:00Z (HTTP 200, title \"Overview | Secured Finance Docs\"); FIL-only CDP overview and the deployed-contracts page (HTTP 200)",
+        "excerpt": "USDFC FIL-only collateralized-debt-position stablecoin; contract graph published at docs.secured.finance/usdfc-stablecoin/deployed-contracts. No incident, exploit, pause or emergency notice appears in the two issuer pages read; the documentation carries no incident log."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1885,
+      "id": "surface:3351521da3222c0502cfcc7a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.secured.finance/usdfc-stablecoin/overview",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200). The Secured Finance USDFC overview and deployed-contracts pages describe the FIL-only CDP design and the contract graph; neither page carries an incident, exploit, pause or emergency notice, and the issuer publishes no incident log or status page that this review could find. The rail is issuer-operated (no bridge route on this asset), so this issuer surface is the rail witness under OQ-2."
+      }
+    },
+    {
+      "_order": 1886,
+      "id": "surface:0d25dd4e049605f9ffadeb09",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200); the full table was searched case-insensitively across every field for Secured Finance and USDFC. No row names the asset, its issuer or a reviewed control; the feed publishes no control-domain incident on this mint path. Tracker silence is supplementary, not proof of perpetual absence."
+      }
+    },
+    {
+      "_order": 1887,
+      "id": "surface:863ac9dc0f28ddb90e2a3b17",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://filecoin.blockscout.com/address/0x80b98d3aa09ffff255c3ba4a241111ff1262f045",
+        "finding": "BorrowerOperations control 0x1De3c2E21dd5af7e5109d2502d0d570d57a1AbB0. Pinned eth_getCode at head 6,501,698 returned a non-empty proxy runtime (0x608060405236610013…), confirming a contract at the control address; owner() at the same pin returned 0x874aed75ab58ba84d5008cfcbf9b9c7b5eb17d57. USDFC token 0x80B98d3aa09ffff255c3ba4A241111Ff1262F045 on Filecoin EVM: creation transaction 0x33a9a6b95bbcaae7da70ec4a0161d98acaf0898f09fc548533156597c22cb81d at block 4,807,452 (2025-03-21T04:06:00Z, Blockscout status ok, contract-creation transaction) and Filfox createHeight 4,807,452 with 411,645 event logs. A 50,000-block eth_getLogs read at pinned head 6,501,698 (2026-10-30T10:49:00Z) failed with the provider's 'requested block is outside available upstream range', so no recent log absence is claimed; the failure is recorded, not converted to a clean result."
+      }
+    },
+    {
+      "_order": 1888,
+      "id": "surface:50345131d3b6f2f352a6f7cf",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.secured.finance/usdfc-stablecoin/overview",
+        "finding": "Fetched 2026-10-30T10:55:00Z (HTTP 200). The issuer documentation lists the Filecoin contract graph and describes the CDP design; no incident, exploit, pause or emergency notice appears. No issuer status page was located this run; that absence is recorded, never read as clean. Rail is issuer-operated (no bridge route), so the issuer surface is the rail witness under OQ-2."
+      }
+    },
+    {
+      "_order": 1889,
+      "id": "surface:613dc28925b6e13fd153824c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://filecoin.blockscout.com/address/0x80b98d3aa09ffff255c3ba4a241111ff1262f045",
+        "finding": "Owner/ProxyAdmin-owner Safe 0x874aed75ab58ba84d5008cfcbf9b9c7b5eb17d57. Pinned eth_call owner() on the USDFC token at head 6,501,698 returned exactly 0x874aed75ab58ba84d5008cfcbf9b9c7b5eb17d57, binding this Safe as the token owner at the pin; the eth_getCode read of the Safe itself failed with a transport error and is recorded as unavailable, not clean. USDFC token 0x80B98d3aa09ffff255c3ba4A241111Ff1262F045 on Filecoin EVM: creation transaction 0x33a9a6b95bbcaae7da70ec4a0161d98acaf0898f09fc548533156597c22cb81d at block 4,807,452 (2025-03-21T04:06:00Z, Blockscout status ok, contract-creation transaction) and Filfox createHeight 4,807,452 with 411,645 event logs. A 50,000-block eth_getLogs read at pinned head 6,501,698 (2026-10-30T10:49:00Z) failed with the provider's 'requested block is outside available upstream range', so no recent log absence is claimed; the failure is recorded, not converted to a clean result."
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "overlays": [
+    {
+      "_order": 67,
+      "assetId": "europ-schuman",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Schuman EUROP whitepaper (ACPR-authorized EMI, holder redemption, segregation, and insolvency protection)",
+          "url": "https://schuman.io/wp-content/uploads/EUROP-White-Paper.pdf"
+        },
+        {
+          "label": "Schuman EUROP product disclosure",
+          "url": "https://schuman.io/europ/"
+        },
+        {
+          "label": "Schuman EUROP reserve attestations index and Q1 2026 KPMG report",
+          "url": "https://schuman.io/reserve-attestations/"
+        },
+        {
+          "label": "SALVUS/KPMG Q1 2026 EUROP reserve attestation (segregated Societe Generale and Banking Circle balances)",
+          "url": "https://schuman.io/wp-content/uploads/2026/04/SALVUS_Attestation_relative_au_nombre_de_jetons_EUROP_31_03_2026.pdf"
+        }
+      ],
+      "notes": "Schuman Financial is an ACPR-authorized EMI whose EUROP whitepaper grants at-par redemption, describes reserves segregated for holders, and safeguards those assets against other creditors on issuer insolvency. The direct Q1 2026 KPMG report verifies unencumbered segregated reserve accounts at Societe Generale (EUR 5.204 million) and Banking Circle (EUR 2.182 million) held on behalf of token holders. This supervised EMT structure and current itemized independent evidence support strong claim and segregation and strong custody continuity. Provider failure and replacement terms were not established.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "strong"
+        },
+        "custodyContinuity": {
+          "quality": "strong"
+        }
+      }
+    }
+  ]
+}

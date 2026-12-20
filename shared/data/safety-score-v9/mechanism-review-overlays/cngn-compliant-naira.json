@@ -1,0 +1,60 @@
+{
+  "overlays": [
+    {
+      "_order": 202,
+      "assetId": "cngn-compliant-naira",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-10-05",
+      "sources": [
+        {
+          "label": "cNGN transparency and reserve page",
+          "url": "https://cngn.co/transparency"
+        },
+        {
+          "label": "cNGN proof-of-funds page checked for reports and bank detail",
+          "url": "https://cngn.co/proof-of-funds"
+        },
+        {
+          "label": "WrappedCBDC cNGN terms and conditions",
+          "url": "https://cngn.co/terms-and-condition"
+        },
+        {
+          "label": "Africa Stablecoin Consortium FAQ",
+          "url": "https://asc.africa/faqs"
+        },
+        {
+          "label": "SEC Nigeria registered fintech operator directory for Wrapped CBDC Ltd / cNGN",
+          "url": "https://home.sec.gov.ng/fintech-and-innovation-hub-finport/registered-fintech-operators/"
+        },
+        {
+          "label": "SEC Nigeria 2026 ARIP admission notice naming Wrapped CBDC Ltd and clarifying approval-in-principle status",
+          "url": "https://home.sec.gov.ng/for-investors/keep-track-of-circulars/sec-clears-seven-new-fintech-firms-for-admission-into-the-accelerated-regulatory-incubation-programme-arip/"
+        },
+        {
+          "label": "Public financial reserve attestation, December31 2025, discovered via hydrated2025 archive on2026-10-02",
+          "url": "https://drive.google.com/file/d/1iyrdoJPs0EyBK-yZRNdjJDWiOKSB_GtD/view?usp=drive_link"
+        },
+        {
+          "label": "August 31 2026 cNGN ISAE3000 examination, pp.3-9; undated signatures",
+          "url": "https://drive.google.com/file/d/1Hw3aKTD29QxEqawYQjpRmGtVuK1_lV92/view?usp=drive_link"
+        },
+        {
+          "label": "Current issuer audit section inspected 2026-10-09; contract-audit dates are not financial-report chronology",
+          "url": "https://www.cngn.co/transparency"
+        }
+      ],
+      "notes": "W3R39 2026-10-05 correction: the issuer-linked August 31, 2026 report is publicly reachable and covers eight named chain liabilities and a NGN3,550,845,048.39 reserve book against NGN3,329,961,223.91 circulating cNGN. Its practitioner signature and management stamp show no dated signing/publication event. The earlier assertion that no 2026 report is linked is retracted. No publication date is invented, and named-attestor composition/assurance admission remains blocked. The explicit unavailable assurance row is removed so ordinary report fallback stays bounded under its missing-publishedAt gate; the then-staged B attribution described public-but-unadmitted assurance. Existing limited claim/segregation grade is retained, not upgraded. Current bank names/allocations, insolvency safeguards and custody succession remain undisclosed. Campaign clarification at 2026-10-09T10:35:46Z by Sol curation campaign 2026-10-09 (Lane24Naira): the full August examination and signature panels were independently re-read. Missing required signing/publication chronology is C researched non-disclosure, replacing the prior B exclusion without denying that the report is public. Composition as-of and this overlay review date remain unchanged; no new quality claim, collateralization measurement, or custody-continuity claim is authored.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "August 31 report identifies CDS/FAAM fund holdings and segregated accounts on behalf of cNGN holders, but not current bank identities/allocation, enforceable insolvency priority, non-rehypothecation covenants or provider failure/succession mechanics. Generic third-party financial institutions are not continuity proof.",
+          "sourceUrl": "https://drive.google.com/file/d/1Hw3aKTD29QxEqawYQjpRmGtVuK1_lV92/view?usp=drive_link"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "overlays": [
+    {
+      "_order": 398,
+      "assetId": "usdfr-forest-road",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Forest Road USDfr and credit-book mechanism",
+          "url": "https://forestroadvault.com/docs/overview"
+        },
+        {
+          "label": "Canonical Ethereum deployment addresses",
+          "url": "https://forestroadvault.com/docs/addresses"
+        },
+        {
+          "label": "USDfr primary redemption and holder controls",
+          "url": "https://forestroadvault.com/docs/how-to"
+        },
+        {
+          "label": "Timelocked but Forest-Road-controlled governance",
+          "url": "https://forestroadvault.com/docs/roles-and-governance"
+        },
+        {
+          "label": "Definitive legal characterization and related-party facility",
+          "url": "https://forestroadvault.com/legal"
+        },
+        {
+          "label": "Disclosed open economic findings and security-review scope",
+          "url": "https://forestroadvault.com/docs/security"
+        },
+        {
+          "label": "Default and recovery pricing mechanics",
+          "url": "https://forestroadvault.com/docs/recovery"
+        },
+        {
+          "label": "Public onchain backing and loan-book disclosure",
+          "url": "https://forestroadvault.com/transparency"
+        },
+        {
+          "label": "ReserveManager accounting and full facility census at Ethereum block 26197399, 2026-10-15T10:44:59Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "USDfr physical/effective supply, current roles and implementation at Ethereum block 26197399, 2026-10-15T10:44:59Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        },
+        {
+          "label": "Pinned production DefaultManager direct-exit recovery order, public release de19a679",
+          "url": "https://raw.githubusercontent.com/Forest-Road-Company/forest-road-vault/de19a6799f32694e005085d286d90753c026ee55/contracts/src/DefaultManager.sol"
+        },
+        {
+          "label": "Exact-match DefaultManager implementation deployed September 23 2026; explorer observed October 7 2026 15:10:53 UTC",
+          "url": "https://etherscan.io/address/0x6e925e7dF08A797943885d276cE8FF9b69aD57B7"
+        },
+        {
+          "label": "Current DefaultManager proxy implementation mapping, explorer observed October 7 2026 15:11:09 UTC",
+          "url": "https://etherscan.io/address/0xD08Fa0Dc72232C9cf5C8c6A0C4ED9E0074037263"
+        },
+        {
+          "label": "Issuer operating status updated 14 October 2026, including newly funded sGROVE coverage and open economic findings",
+          "url": "https://forestroadvault.com/docs/status"
+        },
+        {
+          "label": "DefaultManager implementation and sGROVE coverage at Ethereum block 26197399, hash 0x2bff3ac61a5d73489280644fbef154289380ad03d8135a65efdd7a433c6a2c36, 2026-10-15T10:44:59Z",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ],
+      "notes": "Exact Ethereum USDfr, not sUSDfr. At block 26197399 (2026-10-15T10:44:59Z), physical token supply is 5536330484442284742571821 raw 18-decimal units; controller effective supply, including 5395737116251248835933 unissued accrued units, is 5541726221558535991407754. Recognized accounting backing is the same effective amount, comprising 5042851815052535991407754 net accrued private-credit units and 498874406506 raw six-decimal USDC units. Physical custody equals recorded idle USDC and principal impairment is zero. Credit-book weight is 90.997851814381%; idle USDC is 9.002148185619%. Eleven nonrenewable Active facilities remain: ten renewable-energy facilities share one borrower identifier and mature on 2029-05-29; one small related-party digital-assets facility matures on 2027-09-21. This is attester/operator accounting, not independently confirmed loan value. Credit quality and maturity/liquidity remain limited; borrower legal identities, independently verified collectability and whole-book realization timing remain unknown. The complete deployedTo(1..11) balance census sums exactly to 5042851815052535991407754, while accruedDebt(1..11) confirms every facility known and active at this same timestamp. weightedAverageMaturityDays=870.439618 uses sum(deployedTo(i) * max(maturity(i) - 1792061099, 0) / 86400) divided by recognizedBackingValue=5541726221558535991407754; idle USDC is a zero-day demand claim. Loan-only weighted remaining maturity is 956.549633 days. This current outstanding-claim-weighted final contractual maturity is not face-weighted tenor, weighted-average life, a cash-flow amortization forecast or a stressed realization deadline. Continuous accrual is not independent credit revaluation. The recovery-only October 7 review remains adverse: the pinned DefaultManager implementation is still 0x6e925e7df08a797943885d276ce8ff9b69ad57b7. Its drawForSeniorExit draws only curator capital and sGROVE coverage, returning partial coverage rather than drawing sUSDfr principal; an unstaked USDfr holder accepting sub-par pricing can retain a haircut before the vault loss layer is reached. This is a documented procedure deficiency, not proof of an actual holder loss. The September 25 zero-backstop observation is superseded: coverageReserve and coverageCapacity are each 10000e18 at the current pin, consistent with the issuer's October 14 funding disclosure. That finite reserve does not remove the recovery-order deficiency or establish holder insolvency rank. Issuer status/security retain open LMV-09, LMV-11, LMV-18 and other economic findings; no unverified remediation or clean-audit claim is used. Existing bounded legal, seniority, custody and numerical-metric gaps remain; no financial assurance or whole-book recovery guarantee is asserted.",
+      "metrics": {
+        "weightedAverageMaturityDays": 870.439618,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "measured"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "Continuous onchain interest accrual is disclosed, but no numerical cadence of independently verified offchain borrower/collateral mark updates for the whole credit book is published.",
+          "sourceUrl": "https://forestroadvault.com/docs/overview"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "The documented operational loss cascade orders curator, sGROVE and sUSDfr loss absorption, but precise USDfr holder insolvency rank and executed priority instruments are not public. The security page retains economic findings affecting junior loss allocation.",
+          "sourceUrl": "https://forestroadvault.com/legal"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "Issuer defers token characterization and eligibility to definitive onboarding agreements. Exact contracting legal entity, executed assignments/liens, segregation and holder enforcement terms were not recovered from the public legal surface.",
+          "sourceUrl": "https://forestroadvault.com/legal"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "custody": {
+          "applicability": "unavailable",
+          "rationale": "Pinned ReserveManager custody covers only idle USDC. Immediate custodians/account holders and enforceable safeguards for the material offchain credit book are undisclosed; onchain Loan NFTs/attester facts do not prove whole-book custody.",
+          "sourceUrl": "https://forestroadvault.com/docs/overview"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

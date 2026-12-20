@@ -1,0 +1,53 @@
+{
+  "overlays": [
+    {
+      "_order": 155,
+      "assetId": "pusd-plume",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Plume pUSD token documentation (1:1 USDC backing in a managed BoringVault, zero-fee 1:1 mint/redeem with up-to-12-hour redemptions, OFAC-gated Teller, no fiat custody in Plume)",
+          "url": "https://docs.plume.org/plume/tokens/plume-usd"
+        },
+        {
+          "label": "pUSD BoringVault token on Ethereum (Etherscan)",
+          "url": "https://etherscan.io/address/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+        },
+        {
+          "label": "pUSD BoringVault token on Plume Chain (Plume explorer)",
+          "url": "https://explorer.plume.org/address/0xdddd73f5df1f0dc31373357beac77545dc5a6f3f"
+        },
+        {
+          "label": "Circle USDC contract address registry (native USDC 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 on Ethereum and 0x222365EF19F7947e5484218551B56bb3965Aa7aF on Plume)",
+          "url": "https://developers.circle.com/stablecoins/usdc-contract-addresses"
+        },
+        {
+          "label": "Nucleus vault framework documentation (BoringVault architecture)",
+          "url": "https://docs.nucleusearn.io/nucleus-architecture/vault-framework"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the block-25576009 eth_call reads",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Plume RPC used for the block-82204375 eth_call reads",
+          "url": "https://rpc.plume.org"
+        }
+      ],
+      "notes": "Plume's token documentation states that pUSD is backed 1:1 by USDC held in a Plume-managed Nucleus BoringVault, is minted and redeemed at a 1:1 peg with no protocol fees on Ethereum and Plume Chain, and that redemptions settle through an OFAC-gated Teller within up to 12 hours, with no fiat conversion or custody occurring within Plume. Measured on-chain 2026-07-20: at Ethereum block 25576009 (06:03:23Z) the Ethereum vault 0xdddd73f5df1f0dc31373357beac77545dc5a6f3f held 1,006,428.701410 USDC against an Ethereum pUSD totalSupply of 39,653.984071, and owner() returned the documented 3-of-6 Plume Safe 0xa08a0dc480bd60d1d56c8eec6c722125eafea982; at Plume block 82204375 (06:11:01Z) the Plume vault held 3,565,256.566106 native USDC against a Plume pUSD totalSupply of 5,026,439.616627. Combined vault USDC of 4,571,685.267516 covers 90.24% of the combined 5,066,093.600698 pUSD supply; the residual is consistent with manager-deployed vault assets under the Nucleus BoringVault design or in-flight redemptions, but it was NOT reconciled to specific positions or addresses. The documented 1:1 redemption mechanism, the dedicated non-upgradeable vault (immutability and Safe ownership verified in the 2026-07-14 mint-authority review and re-observed today), and the observed vault balances support limited claim-and-segregation and limited custody-continuity: no governing holder terms or legal claim document was reviewed, and redemption and asset continuity depend on the single 3-of-6 Safe and its RolesAuthority/Teller path. No third-party attestation or examination of pUSD backing exists, so assurance and reconciliation is limited to the documented on-chain transparency plus the partial reconciliation above. NOT established: the composition and location of the roughly 10% of backing not sitting in the two vaults, any legal segregation or bankruptcy treatment of holder claims, any recurring independent assurance, and the vault's deployed-asset positions.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

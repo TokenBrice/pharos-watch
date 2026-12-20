@@ -1,0 +1,353 @@
+{
+  "entries": [
+    {
+      "_order": 158,
+      "id": "uw-gho-aave-820d8eda2f8c5b83",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6f80325dea24291234d4d371",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:1dd5e27acdc6da04f0bdc265",
+        "source:4dfc18ba82b544ddc8595b46"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:d779f53b7186550f35b6c16e",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:abfc0d6c4bda9e0ed8ea32e1",
+        "surface:817cd614aef98a0c8e27c5ce",
+        "surface:83e474da9468a6d5cc65e707"
+      ],
+      "rationale": "Core, Lido and Horizon GhoDirectMinter protocol-position liquidityHorizon has no disclosed whole-position realization deadline. Official withdrawal terms make access conditional on unborrowed pool liquidity and guardian choice; deployment/source and current governance debt disclosures publish caps and rates, not a full repayment or final-settlement bound. No instant liquidity is inferred from withdrawAndBurn execution."
+    },
+    {
+      "_order": 159,
+      "id": "uw-gho-aave-bba133ba999d98a5",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:7004506a74e37f7a231f8ee8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:1dd5e27acdc6da04f0bdc265",
+        "source:4dfc18ba82b544ddc8595b46"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:d779f53b7186550f35b6c16e",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:abfc0d6c4bda9e0ed8ea32e1",
+        "surface:817cd614aef98a0c8e27c5ce",
+        "surface:83e474da9468a6d5cc65e707"
+      ],
+      "rationale": "Core, Lido and Horizon GhoDirectMinter protocol-position liquidityHorizon has no disclosed whole-position realization deadline. Official withdrawal terms make access conditional on unborrowed pool liquidity and guardian choice; deployment/source and current governance debt disclosures publish caps and rates, not a full repayment or final-settlement bound. No instant liquidity is inferred from withdrawAndBurn execution."
+    },
+    {
+      "_order": 160,
+      "id": "uw-gho-aave-eab9993ea591de60",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:efb2175b873aeef65b374ee3",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:1dd5e27acdc6da04f0bdc265",
+        "source:4dfc18ba82b544ddc8595b46"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:d779f53b7186550f35b6c16e",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:abfc0d6c4bda9e0ed8ea32e1",
+        "surface:817cd614aef98a0c8e27c5ce",
+        "surface:83e474da9468a6d5cc65e707"
+      ],
+      "rationale": "Core, Lido and Horizon GhoDirectMinter protocol-position liquidityHorizon has no disclosed whole-position realization deadline. Official withdrawal terms make access conditional on unborrowed pool liquidity and guardian choice; deployment/source and current governance debt disclosures publish caps and rates, not a full repayment or final-settlement bound. No instant liquidity is inferred from withdrawAndBurn execution."
+    },
+    {
+      "_order": 161,
+      "id": "uw-gho-aave-846c25c45cb5cac0",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1666af5342b575e824b396cd",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:2c7b95e2b2ee4ac8dda1438d",
+        "source:90fbc6ea2a5343df3fc5e6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:25949165c4f6b3c02db5836d",
+        "surface:94765202ae42570f183ca66a",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:6cd85047ab8a4a895fbce6b6",
+        "surface:345da10f8de9aea0236bde2b",
+        "surface:9ea92f400e0898bde70520ef",
+        "surface:616ec5fc479275519f4a32b0"
+      ],
+      "rationale": "Mainnet, Arbitrum, Monad and Plasma facilitator protocol-position liquidityHorizon is undisclosed at the whole-slice scope. The three-layer reserve/GSM model, supplied aToken collateral, remote funding and entity caps are public; no guarantee or maximum time to repay/unwind the complete facilitator liability and realize its backing is published. Current caps, fees and inventory are not a whole-position liquidity deadline."
+    },
+    {
+      "_order": 162,
+      "id": "uw-gho-aave-8fc3f1d70664b115",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:35ff4e66401448c3aacfe8a7",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:2c7b95e2b2ee4ac8dda1438d",
+        "source:90fbc6ea2a5343df3fc5e6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:25949165c4f6b3c02db5836d",
+        "surface:94765202ae42570f183ca66a",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:6cd85047ab8a4a895fbce6b6",
+        "surface:345da10f8de9aea0236bde2b",
+        "surface:9ea92f400e0898bde70520ef",
+        "surface:616ec5fc479275519f4a32b0"
+      ],
+      "rationale": "Mainnet, Arbitrum, Monad and Plasma facilitator protocol-position liquidityHorizon is undisclosed at the whole-slice scope. The three-layer reserve/GSM model, supplied aToken collateral, remote funding and entity caps are public; no guarantee or maximum time to repay/unwind the complete facilitator liability and realize its backing is published. Current caps, fees and inventory are not a whole-position liquidity deadline."
+    },
+    {
+      "_order": 163,
+      "id": "uw-gho-aave-057bb807c0df6160",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cc369735a10af49b3afb3505",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:2c7b95e2b2ee4ac8dda1438d",
+        "source:90fbc6ea2a5343df3fc5e6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:25949165c4f6b3c02db5836d",
+        "surface:94765202ae42570f183ca66a",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:6cd85047ab8a4a895fbce6b6",
+        "surface:345da10f8de9aea0236bde2b",
+        "surface:9ea92f400e0898bde70520ef",
+        "surface:616ec5fc479275519f4a32b0"
+      ],
+      "rationale": "Mainnet, Arbitrum, Monad and Plasma facilitator protocol-position liquidityHorizon is undisclosed at the whole-slice scope. The three-layer reserve/GSM model, supplied aToken collateral, remote funding and entity caps are public; no guarantee or maximum time to repay/unwind the complete facilitator liability and realize its backing is published. Current caps, fees and inventory are not a whole-position liquidity deadline."
+    },
+    {
+      "_order": 164,
+      "id": "uw-gho-aave-02000c95b642b882",
+      "assetId": "gho-aave",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f6c79e6140b7ecd25dd63a1b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:54:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R15)",
+      "sourcesRefs": [
+        "source:2c7b95e2b2ee4ac8dda1438d",
+        "source:90fbc6ea2a5343df3fc5e6b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c52d4e448c17c8d7e89120f8",
+        "surface:5ec7f0f3bef1e11432d64097",
+        "surface:25949165c4f6b3c02db5836d",
+        "surface:94765202ae42570f183ca66a",
+        "surface:5935ce9f122b8e6f945850b7",
+        "surface:9e1cacf57cefca7fda976372",
+        "surface:6cd85047ab8a4a895fbce6b6",
+        "surface:345da10f8de9aea0236bde2b",
+        "surface:9ea92f400e0898bde70520ef",
+        "surface:616ec5fc479275519f4a32b0"
+      ],
+      "rationale": "Mainnet, Arbitrum, Monad and Plasma facilitator protocol-position liquidityHorizon is undisclosed at the whole-slice scope. The three-layer reserve/GSM model, supplied aToken collateral, remote funding and entity caps are public; no guarantee or maximum time to repay/unwind the complete facilitator liability and realize its backing is published. Current caps, fees and inventory are not a whole-position liquidity deadline."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 200,
+      "id": "source:1dd5e27acdc6da04f0bdc265",
+      "value": {
+        "url": "https://aave.com/help/supplying/withdraw-tokens",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2024-08-09",
+        "location": "Documentation body",
+        "excerpt": "This means suppliers can withdraw up to the amount available in the pool that is not currently borrowed.",
+        "assertion": "Underlying pool withdrawals depend on unborrowed liquidity, not a guaranteed whole-facilitator repayment time."
+      }
+    },
+    {
+      "_order": 201,
+      "id": "source:4dfc18ba82b544ddc8595b46",
+      "value": {
+        "url": "https://governance.aave.com/t/arfc-bgd-ghodirectminter/20040",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2024-12-03",
+        "location": "Documentation body",
+        "excerpt": "To be used by the guardian to choose when liquidity gets withdrawn and burnt, and how much.",
+        "assertion": "withdrawAndBurn is discretionary operational timing; it does not promise a whole-position deadline."
+      }
+    },
+    {
+      "_order": 202,
+      "id": "source:2c7b95e2b2ee4ac8dda1438d",
+      "value": {
+        "url": "https://governance.aave.com/t/remotegsm-upgrade-enabling-l2-gsms-for-gho/24240",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2026-03-05",
+        "location": "Documentation body",
+        "excerpt": "Underlying stablecoins are supplied to Aave V3 as stataTokens (ERC-4626 vault shares), with interest flowing to the DAO treasury.",
+        "assertion": "GSM allocation includes lending liquidity dependencies rather than immediately available whole-facilitator cash."
+      }
+    },
+    {
+      "_order": 203,
+      "id": "source:90fbc6ea2a5343df3fc5e6b4",
+      "value": {
+        "url": "https://governance.aave.com/t/arfc-launch-remotegsm-on-arbitrum/24986",
+        "observedAt": "2026-10-03T23:54:12Z",
+        "datumAsOf": "2026-05-28",
+        "location": "Documentation body",
+        "excerpt": "This allows the GHO to be held in isolation until being assigned to an intended use case, such as funding remoteGSM or depositing into the Aave Protocol.",
+        "assertion": "Reserve funded GHO is allocated among remote GSM and pool uses; caps are not liquidation deadlines."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 469,
+      "id": "surface:c52d4e448c17c8d7e89120f8",
+      "value": "https://aave.com/docs/ecosystem/gho"
+    },
+    {
+      "_order": 470,
+      "id": "surface:5ec7f0f3bef1e11432d64097",
+      "value": "https://aave.tokenlogic.xyz/gho"
+    },
+    {
+      "_order": 472,
+      "id": "surface:d779f53b7186550f35b6c16e",
+      "value": "https://governance.aave.com/t/arfc-bgd-ghodirectminter/20040"
+    },
+    {
+      "_order": 473,
+      "id": "surface:5935ce9f122b8e6f945850b7",
+      "value": "https://governance.aave.com/t/gho-stewards-september-2026-gho-parameter-update/25644"
+    },
+    {
+      "_order": 474,
+      "id": "surface:abfc0d6c4bda9e0ed8ea32e1",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x5513224daaeabca31af5280727878d52097afa05"
+    },
+    {
+      "_order": 475,
+      "id": "surface:817cd614aef98a0c8e27c5ce",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x2ce01c87fec1b71a9041c52caed46fc5f4807285"
+    },
+    {
+      "_order": 476,
+      "id": "surface:83e474da9468a6d5cc65e707",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe10c78a3ac7f016ed2de1a89c5479b1039eab9ea"
+    },
+    {
+      "_order": 477,
+      "id": "surface:25949165c4f6b3c02db5836d",
+      "value": "https://governance.aave.com/t/remotegsm-upgrade-enabling-l2-gsms-for-gho/24240"
+    },
+    {
+      "_order": 478,
+      "id": "surface:94765202ae42570f183ca66a",
+      "value": "https://governance.aave.com/t/arfc-launch-remotegsm-on-arbitrum/24986"
+    },
+    {
+      "_order": 479,
+      "id": "surface:6cd85047ab8a4a895fbce6b6",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x2bd010ab5393ab51b601b99c4b33ba148d9466e9"
+    },
+    {
+      "_order": 480,
+      "id": "surface:345da10f8de9aea0236bde2b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe9ac5231faecb633da0fe85fcb2785b8363427d2"
+    },
+    {
+      "_order": 481,
+      "id": "surface:9ea92f400e0898bde70520ef",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x436dccc028322afc355f608cf582b7d7f19fdfed"
+    },
+    {
+      "_order": 482,
+      "id": "surface:616ec5fc479275519f4a32b0",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x0cb7c2a2ab38aed3e6096631d7dba3dabf237134"
+    }
+  ]
+}

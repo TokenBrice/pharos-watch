@@ -1,0 +1,711 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 302,
+      "reviewId": "i02eurcb-rlusd-ripple-4b8cffc5e98a64c9cf82-20261011",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "kind": "control",
+        "routeId": "unichain:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "controlIds": [
+          "rlusd-unichain-ntt-owner",
+          "rlusd-unichain-ntt-validator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1765405696,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:d782faa16e9c3f8a241ee996",
+        "surface:6c84bab696dbc78580a1cfc4",
+        "surface:e6a4cfa7866682fd65895441",
+        "surface:5d0c775c0e816b1ead7a3fd6",
+        "surface:75a575fe36eab1fc24819cad",
+        "surface:aeca7fd797731291d65b9489"
+      ],
+      "sourcesRefs": [
+        "source:2d78b0f6f3887365f767167c",
+        "source:127933c1c1a6551db4cc993d",
+        "source:3e9e73892f7357faed74faa4",
+        "source:9df1388a3c12aeff5018a45b",
+        "source:a8317920981a93cef04f53ce",
+        "source:a2b486b517fa021410f8c441",
+        "source:8bbd7eee99c21ab624a05f2d",
+        "source:e693e9317016e0f3b0558d39",
+        "source:fb0d49224872988f50a3a77b"
+      ]
+    },
+    {
+      "_order": 303,
+      "reviewId": "i02eurcb-rlusd-ripple-610bb76ad2a4454cc48f-20261011",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "controlIds": [
+          "rlusd-ink-ntt-owner",
+          "rlusd-ink-ntt-validator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1765407190,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:230b000b5c6bcee889406840",
+        "surface:0bdec1808e79bf2ea7671ce0",
+        "surface:e6a4cfa7866682fd65895441",
+        "surface:5d0c775c0e816b1ead7a3fd6",
+        "surface:82f83e17a8ab8a193f70fc29",
+        "surface:0417ccedecb96774471c9b2b"
+      ],
+      "sourcesRefs": [
+        "source:cad0d76ed04d9e592120851d",
+        "source:e026515b81c81eb71632cf2d",
+        "source:c0bca41ad440bfc4b1d3c9dd",
+        "source:7c0c1af1a228a5b5d1f6434a",
+        "source:97dc6f140ce7e78315674566",
+        "source:3e9e73892f7357faed74faa4",
+        "source:9df1388a3c12aeff5018a45b",
+        "source:a8317920981a93cef04f53ce",
+        "source:fb0d49224872988f50a3a77b"
+      ]
+    },
+    {
+      "_order": 304,
+      "reviewId": "i02eurcb-rlusd-ripple-857f3466e28c9f1ae9d3-20261011",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "controlIds": [
+          "rlusd-base-ntt-owner",
+          "rlusd-base-ntt-validator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1765401965,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:428ce38aa69d0ccdb988efed",
+        "surface:f47e4b38212f680ae84c6e77",
+        "surface:e6a4cfa7866682fd65895441",
+        "surface:5d0c775c0e816b1ead7a3fd6",
+        "surface:44cdc5aed7b6f026bff07606",
+        "surface:b18b5bf1df23d03d2b85c502"
+      ],
+      "sourcesRefs": [
+        "source:deaa2e3e522e9ca130144d3c",
+        "source:e3821cb8802a156aa7d870e3",
+        "source:3931771225e9d15f2b9ae8a3",
+        "source:5afea9e896c65bdda0ae2291",
+        "source:2208a7d42e632af58e858dac",
+        "source:3e9e73892f7357faed74faa4",
+        "source:9df1388a3c12aeff5018a45b",
+        "source:a8317920981a93cef04f53ce",
+        "source:fb0d49224872988f50a3a77b"
+      ]
+    },
+    {
+      "_order": 305,
+      "reviewId": "i02eurcb-rlusd-ripple-e23d75b62b2c1fd441f6-20261011",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+        "controlIds": [
+          "rlusd-ethereum-ntt-owner",
+          "rlusd-ethereum-ntt-validator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1723218419,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:36d106c88e4f828678e83ed0",
+        "surface:dfbca35fc98f02d2a9abda5e",
+        "surface:e6a4cfa7866682fd65895441",
+        "surface:5d0c775c0e816b1ead7a3fd6",
+        "surface:beb7a0aed2f55738d9eda6d1",
+        "surface:82ada5175aa253bddf77392a"
+      ],
+      "sourcesRefs": [
+        "source:79385628d68a47cc63c83685",
+        "source:c73b57306f91a0cbed5e4ea7",
+        "source:91ae6ebc316057869a4cc843",
+        "source:c9697a55af56432db49237fa",
+        "source:b65144ff0cd71f28e43ed9bd",
+        "source:3e9e73892f7357faed74faa4",
+        "source:9df1388a3c12aeff5018a45b",
+        "source:a8317920981a93cef04f53ce",
+        "source:fb0d49224872988f50a3a77b"
+      ]
+    },
+    {
+      "_order": 306,
+      "reviewId": "i02eurcb-rlusd-ripple-eb150c1cbe94cc75f421-20261011",
+      "assetId": "rlusd-ripple",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x8d58c0c60b8d6b88fa98b291a646db34d0f98258",
+        "controlIds": [
+          "rlusd-optimism-ntt-owner",
+          "rlusd-optimism-ntt-validator"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:32:46Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I02EURCb)",
+      "windowStartSec": 1765401261,
+      "windowEndSec": 1791700366,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:fcea655b4b32ff097aa7fb3b",
+        "surface:de396e784d06d0dd08910544",
+        "surface:e6a4cfa7866682fd65895441",
+        "surface:5d0c775c0e816b1ead7a3fd6",
+        "surface:1c7a5ea047c31daeb14a1bf7",
+        "surface:40857eb33edf31521cffb4cd"
+      ],
+      "sourcesRefs": [
+        "source:da6c578369fcc6346f24afa1",
+        "source:d446b01bda75460509db1403",
+        "source:aa1fd87ae6a68eb42bbd625b",
+        "source:85ba366d76e684c089a2d1a5",
+        "source:e5fdfed62ef1ee70da8d533b",
+        "source:3e9e73892f7357faed74faa4",
+        "source:9df1388a3c12aeff5018a45b",
+        "source:a8317920981a93cef04f53ce",
+        "source:fb0d49224872988f50a3a77b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1478,
+      "id": "source:2d78b0f6f3887365f767167c",
+      "value": {
+        "label": "Pinned manager and transceiver emergency state",
+        "url": "https://api-unichain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:47.958Z",
+        "location": "eth_call isPaused(), block 60934930; research artifact I02EURCb-rlusd-unichain-paused.json",
+        "excerpt": "Manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938=false; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089=false. Block hash 0x2557fd7461a5eb5b4d2a5669f045c438a58d094e93e5a2b091474b97e8f399c8; timestamp 2026-10-11T01:48:09.000Z. Same-block outbound and five inbound rate-limit params in research/I02EURCb-rlusd-unichain-rates.json are positive encodings."
+      }
+    },
+    {
+      "_order": 1479,
+      "id": "source:127933c1c1a6551db4cc993d",
+      "value": {
+        "label": "DefiLlama hacks full-text review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON; retained research/I02EURCb-tracker-search.json",
+        "excerpt": "Searched Ripple, RLUSD, Wormhole, NTT and unichain; no matched exact RLUSD bridge control incident."
+      }
+    },
+    {
+      "_order": 1480,
+      "id": "source:3e9e73892f7357faed74faa4",
+      "value": {
+        "label": "Rekt scoped incident search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "Targeted asset/rail searches and predecessor wormhole-ntt--I02EURC.md",
+        "excerpt": "No exact RLUSD NTT bridge incident found; Portal 2022 is an earlier distinct integration."
+      }
+    },
+    {
+      "_order": 1481,
+      "id": "source:9df1388a3c12aeff5018a45b",
+      "value": {
+        "label": "Ripple L2 integration announcement",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "RLUSD L2 expansion announcement",
+        "excerpt": "Ripple announces initial RLUSD testing on Optimism, Base, Ink and Unichain using Wormhole NTT."
+      }
+    },
+    {
+      "_order": 1482,
+      "id": "source:a8317920981a93cef04f53ce",
+      "value": {
+        "label": "Issuer account freeze authority",
+        "url": "https://ripple.com/legal/stablecoin/",
+        "observedAt": "2026-10-11T06:32:46Z",
+        "location": "Terms 11.5, updated October 3, 2024",
+        "excerpt": "Ripple may blacklist particular digital addresses and burn/reissue under legal/compliance policies. AccountPaused/Unpaused is account-specific authority, not proof of a global NTT bridge failure."
+      }
+    },
+    {
+      "_order": 1483,
+      "id": "source:a2b486b517fa021410f8c441",
+      "value": {
+        "label": "Exact NTT manager displayed logs",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact unichain RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 60934930 (2026-10-11T01:48:09.000Z, hash 0x2557fd7461a5eb5b4d2a5669f045c438a58d094e93e5a2b091474b97e8f399c8), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1484,
+      "id": "source:8bbd7eee99c21ab624a05f2d",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact unichain RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 60934930 (2026-10-11T01:48:09.000Z, hash 0x2557fd7461a5eb5b4d2a5669f045c438a58d094e93e5a2b091474b97e8f399c8), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1485,
+      "id": "source:e693e9317016e0f3b0558d39",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://unichain.blockscout.com/api/v2/transactions/0x99dbd47ae554a777416e17be41aed1f225520215a4a7678276e3918f5a5954a3",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "timestamp and block_number",
+        "excerpt": "Exact unichain token first activity timestamp 2025-12-10T22:28:16Z; this conservative window starts at token creation, before subsequent NTT activity."
+      }
+    },
+    {
+      "_order": 1486,
+      "id": "source:fb0d49224872988f50a3a77b",
+      "value": {
+        "label": "Wormhole RLUSD production integration",
+        "url": "https://wormhole.com/blog/rlusd-is-now-multichain-connected-by-wormhole",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "June 4, 2026 RLUSD multichain announcement",
+        "excerpt": "RLUSD is connected through Native Token Transfers while issuer retains native asset control; searched disclosure contained no exact-control adverse event."
+      }
+    },
+    {
+      "_order": 1487,
+      "id": "source:cad0d76ed04d9e592120851d",
+      "value": {
+        "label": "Pinned manager and transceiver emergency state",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:48.077Z",
+        "location": "eth_call isPaused(), block 58184869; research artifact I02EURCb-rlusd-ink-paused.json",
+        "excerpt": "Manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938=false; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089=false. Block hash 0x1df63b3c6d93dd9a84b5ffc3995e78b6dcf9e84366b1d146c2e63b9aa611efbe; timestamp 2026-10-11T01:48:00.000Z. Same-block outbound and five inbound rate-limit params in research/I02EURCb-rlusd-ink-rates.json are positive encodings."
+      }
+    },
+    {
+      "_order": 1488,
+      "id": "source:e026515b81c81eb71632cf2d",
+      "value": {
+        "label": "DefiLlama hacks full-text review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON; retained research/I02EURCb-tracker-search.json",
+        "excerpt": "Searched Ripple, RLUSD, Wormhole, NTT and ink; no matched exact RLUSD bridge control incident."
+      }
+    },
+    {
+      "_order": 1489,
+      "id": "source:c0bca41ad440bfc4b1d3c9dd",
+      "value": {
+        "label": "Exact NTT manager displayed logs",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact ink RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 58184869 (2026-10-11T01:48:00.000Z, hash 0x1df63b3c6d93dd9a84b5ffc3995e78b6dcf9e84366b1d146c2e63b9aa611efbe), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1490,
+      "id": "source:7c0c1af1a228a5b5d1f6434a",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact ink RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 58184869 (2026-10-11T01:48:00.000Z, hash 0x1df63b3c6d93dd9a84b5ffc3995e78b6dcf9e84366b1d146c2e63b9aa611efbe), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1491,
+      "id": "source:97dc6f140ce7e78315674566",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0xf2ccc706c7ede4d5a3ba5e1ba35b858c348b2886ddaae7b18f1b49f2114cc9e3",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "timestamp and block_number",
+        "excerpt": "Exact ink token first activity timestamp 2025-12-10T22:53:10Z; this conservative window starts at token creation, before subsequent NTT activity."
+      }
+    },
+    {
+      "_order": 1492,
+      "id": "source:deaa2e3e522e9ca130144d3c",
+      "value": {
+        "label": "Pinned manager and transceiver emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:48.474Z",
+        "location": "eth_call isPaused(), block 52446970; research artifact I02EURCb-rlusd-base-paused.json",
+        "excerpt": "Manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938=false; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089=false. Block hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5; timestamp 2026-10-11T01:48:07.000Z. Same-block outbound and five inbound rate-limit params in research/I02EURCb-rlusd-base-rates.json are positive encodings."
+      }
+    },
+    {
+      "_order": 1493,
+      "id": "source:e3821cb8802a156aa7d870e3",
+      "value": {
+        "label": "DefiLlama hacks full-text review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON; retained research/I02EURCb-tracker-search.json",
+        "excerpt": "Searched Ripple, RLUSD, Wormhole, NTT and base; no matched exact RLUSD bridge control incident."
+      }
+    },
+    {
+      "_order": 1494,
+      "id": "source:3931771225e9d15f2b9ae8a3",
+      "value": {
+        "label": "Exact NTT manager displayed logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact base RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1495,
+      "id": "source:5afea9e896c65bdda0ae2291",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact base RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1496,
+      "id": "source:2208a7d42e632af58e858dac",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xb168b4c2092c0e3a9de49e80692fcdbd919390235ab5e8bebc85509bb9b2980b",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "timestamp and block_number",
+        "excerpt": "Exact base token first activity timestamp 2025-12-10T21:26:05Z; this conservative window starts at token creation, before subsequent NTT activity."
+      }
+    },
+    {
+      "_order": 1497,
+      "id": "source:79385628d68a47cc63c83685",
+      "value": {
+        "label": "Pinned manager and transceiver emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:48.332Z",
+        "location": "eth_call isPaused(), block 26166033; research artifact I02EURCb-rlusd-ethereum-paused.json",
+        "excerpt": "Manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938=false; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089=false. Block hash 0xc9c30177049a61a0fe825f7a42915d040f19bfff2821a2e89306db3f4f275eae; timestamp 2026-10-11T01:50:59.000Z. Same-block outbound and five inbound rate-limit params in research/I02EURCb-rlusd-ethereum-rates.json are positive encodings."
+      }
+    },
+    {
+      "_order": 1498,
+      "id": "source:c73b57306f91a0cbed5e4ea7",
+      "value": {
+        "label": "DefiLlama hacks full-text review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON; retained research/I02EURCb-tracker-search.json",
+        "excerpt": "Searched Ripple, RLUSD, Wormhole, NTT and ethereum; no matched exact RLUSD bridge control incident."
+      }
+    },
+    {
+      "_order": 1499,
+      "id": "source:91ae6ebc316057869a4cc843",
+      "value": {
+        "label": "Exact NTT manager displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact ethereum RLUSD token 0x8292bb45bf1ee4d140127049757c2e0ff06317ed and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 26166033 (2026-10-11T01:50:59.000Z, hash 0xc9c30177049a61a0fe825f7a42915d040f19bfff2821a2e89306db3f4f275eae), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1500,
+      "id": "source:c9697a55af56432db49237fa",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x8292bb45bf1ee4d140127049757c2e0ff06317ed/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact ethereum RLUSD token 0x8292bb45bf1ee4d140127049757c2e0ff06317ed and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 26166033 (2026-10-11T01:50:59.000Z, hash 0xc9c30177049a61a0fe825f7a42915d040f19bfff2821a2e89306db3f4f275eae), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1501,
+      "id": "source:b65144ff0cd71f28e43ed9bd",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x811c963004b19c2e3724850cda6bffd7cab7ff8f34d5670f86b51a9e1390327d",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "timestamp and block_number",
+        "excerpt": "Exact ethereum token first activity timestamp 2024-08-09T15:46:59Z; this conservative window starts at token creation, before subsequent NTT activity."
+      }
+    },
+    {
+      "_order": 1502,
+      "id": "source:da6c578369fcc6346f24afa1",
+      "value": {
+        "label": "Pinned manager and transceiver emergency state",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:56:48.212Z",
+        "location": "eth_call isPaused(), block 158042254; research artifact I02EURCb-rlusd-optimism-paused.json",
+        "excerpt": "Manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938=false; transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089=false. Block hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307; timestamp 2026-10-11T01:48:05.000Z. Same-block outbound and five inbound rate-limit params in research/I02EURCb-rlusd-optimism-rates.json are positive encodings."
+      }
+    },
+    {
+      "_order": 1503,
+      "id": "source:d446b01bda75460509db1403",
+      "value": {
+        "label": "DefiLlama hacks full-text review",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:55:51Z",
+        "location": "Complete 1299-row JSON; retained research/I02EURCb-tracker-search.json",
+        "excerpt": "Searched Ripple, RLUSD, Wormhole, NTT and optimism; no matched exact RLUSD bridge control incident."
+      }
+    },
+    {
+      "_order": 1504,
+      "id": "source:aa1fd87ae6a68eb42bbd625b",
+      "value": {
+        "label": "Exact NTT manager displayed logs",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact optimism RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1505,
+      "id": "source:85ba366d76e684c089a2d1a5",
+      "value": {
+        "label": "Exact token displayed logs",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "First 50 decoded logs; next_page_params remains",
+        "excerpt": "Exact optimism RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 1506,
+      "id": "source:e5fdfed62ef1ee70da8d533b",
+      "value": {
+        "label": "Exact token creation transaction",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x9b3135dbb1199acda1def1ca015f5aca5a654ea6d08b6623401ee718c7ecc1ad",
+        "observedAt": "2026-10-11T06:01:22Z",
+        "location": "timestamp and block_number",
+        "excerpt": "Exact optimism token first activity timestamp 2025-12-10T21:14:21Z; this conservative window starts at token creation, before subsequent NTT activity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 772,
+      "id": "surface:d782faa16e9c3f8a241ee996",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "finding": "Ripple's RLUSD-plus-unichain/L2 announcement was searched for bridge, pause and incident disclosures; no exact-control compromise, unbacked mint, theft or stuck/lost supply found. December 2025 testing announcement is identity evidence, not an incident-free certificate."
+      }
+    },
+    {
+      "_order": 773,
+      "id": "surface:6c84bab696dbc78580a1cfc4",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "The complete 1,299-row response was searched across all text fields for Ripple, RLUSD, Wormhole, NTT and unichain; no exact deployment/control incident found. Ripple-chain exchange incidents are not this NTT control; generic chain hits were not treated as asset incidents."
+      }
+    },
+    {
+      "_order": 774,
+      "id": "surface:e6a4cfa7866682fd65895441",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Targeted RLUSD/Ripple/Wormhole/NTT review and predecessor search found no exact RLUSD NTT disclosure. The 2022 Wormhole Portal exploit predates these deployments and is not the deployed NTT manager/transceiver channel."
+      }
+    },
+    {
+      "_order": 775,
+      "id": "surface:5d0c775c0e816b1ead7a3fd6",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://wormhole.com/blog/rlusd-is-now-multichain-connected-by-wormhole",
+        "finding": "Wormhole's June 4, 2026 primary RLUSD multichain announcement confirms the NTT integration and describes native issuer control; no adverse exact-control incident or active suspension was disclosed. This announcement and the bounded state evidence do not assert lifetime absence."
+      }
+    },
+    {
+      "_order": 776,
+      "id": "surface:75a575fe36eab1fc24819cad",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "finding": "Exact unichain RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 60934930 (2026-10-11T01:48:09.000Z, hash 0x2557fd7461a5eb5b4d2a5669f045c438a58d094e93e5a2b091474b97e8f399c8), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 777,
+      "id": "surface:aeca7fd797731291d65b9489",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://unichain.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "finding": "Exact unichain RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 60934930 (2026-10-11T01:48:09.000Z, hash 0x2557fd7461a5eb5b4d2a5669f045c438a58d094e93e5a2b091474b97e8f399c8), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 778,
+      "id": "surface:230b000b5c6bcee889406840",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "finding": "Ripple's RLUSD-plus-ink/L2 announcement was searched for bridge, pause and incident disclosures; no exact-control compromise, unbacked mint, theft or stuck/lost supply found. December 2025 testing announcement is identity evidence, not an incident-free certificate."
+      }
+    },
+    {
+      "_order": 779,
+      "id": "surface:0bdec1808e79bf2ea7671ce0",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "The complete 1,299-row response was searched across all text fields for Ripple, RLUSD, Wormhole, NTT and ink; no exact deployment/control incident found. Ripple-chain exchange incidents are not this NTT control; generic chain hits were not treated as asset incidents."
+      }
+    },
+    {
+      "_order": 780,
+      "id": "surface:82f83e17a8ab8a193f70fc29",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "finding": "Exact ink RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 58184869 (2026-10-11T01:48:00.000Z, hash 0x1df63b3c6d93dd9a84b5ffc3995e78b6dcf9e84366b1d146c2e63b9aa611efbe), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 781,
+      "id": "surface:0417ccedecb96774471c9b2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "finding": "Exact ink RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 58184869 (2026-10-11T01:48:00.000Z, hash 0x1df63b3c6d93dd9a84b5ffc3995e78b6dcf9e84366b1d146c2e63b9aa611efbe), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 782,
+      "id": "surface:428ce38aa69d0ccdb988efed",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "finding": "Ripple's RLUSD-plus-base/L2 announcement was searched for bridge, pause and incident disclosures; no exact-control compromise, unbacked mint, theft or stuck/lost supply found. December 2025 testing announcement is identity evidence, not an incident-free certificate."
+      }
+    },
+    {
+      "_order": 783,
+      "id": "surface:f47e4b38212f680ae84c6e77",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "The complete 1,299-row response was searched across all text fields for Ripple, RLUSD, Wormhole, NTT and base; no exact deployment/control incident found. Ripple-chain exchange incidents are not this NTT control; generic chain hits were not treated as asset incidents."
+      }
+    },
+    {
+      "_order": 784,
+      "id": "surface:44cdc5aed7b6f026bff07606",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "finding": "Exact base RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 785,
+      "id": "surface:b18b5bf1df23d03d2b85c502",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "finding": "Exact base RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 52446970 (2026-10-11T01:48:07.000Z, hash 0xb75f3eee87b02214f5bed4846c1552970bb0693ceb5fe586c82da7f05a3609c5), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 786,
+      "id": "surface:36d106c88e4f828678e83ed0",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "finding": "Ripple's RLUSD-plus-ethereum/L2 announcement was searched for bridge, pause and incident disclosures; no exact-control compromise, unbacked mint, theft or stuck/lost supply found. December 2025 testing announcement is identity evidence, not an incident-free certificate."
+      }
+    },
+    {
+      "_order": 787,
+      "id": "surface:dfbca35fc98f02d2a9abda5e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "The complete 1,299-row response was searched across all text fields for Ripple, RLUSD, Wormhole, NTT and ethereum; no exact deployment/control incident found. Ripple-chain exchange incidents are not this NTT control; generic chain hits were not treated as asset incidents."
+      }
+    },
+    {
+      "_order": 788,
+      "id": "surface:beb7a0aed2f55738d9eda6d1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x8292bb45bf1ee4d140127049757c2e0ff06317ed/logs",
+        "finding": "Exact ethereum RLUSD token 0x8292bb45bf1ee4d140127049757c2e0ff06317ed and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 26166033 (2026-10-11T01:50:59.000Z, hash 0xc9c30177049a61a0fe825f7a42915d040f19bfff2821a2e89306db3f4f275eae), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 789,
+      "id": "surface:82ada5175aa253bddf77392a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "finding": "Exact ethereum RLUSD token 0x8292bb45bf1ee4d140127049757c2e0ff06317ed and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain ordinary transfers/approvals. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 26166033 (2026-10-11T01:50:59.000Z, hash 0xc9c30177049a61a0fe825f7a42915d040f19bfff2821a2e89306db3f4f275eae), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 790,
+      "id": "surface:fcea655b4b32ff097aa7fb3b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ripple.com/insights/ripple-usd-rlusd-expands-to-l2s-with-wormhole-ntt-standard/",
+        "finding": "Ripple's RLUSD-plus-optimism/L2 announcement was searched for bridge, pause and incident disclosures; no exact-control compromise, unbacked mint, theft or stuck/lost supply found. December 2025 testing announcement is identity evidence, not an incident-free certificate."
+      }
+    },
+    {
+      "_order": 791,
+      "id": "surface:de396e784d06d0dd08910544",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "The complete 1,299-row response was searched across all text fields for Ripple, RLUSD, Wormhole, NTT and optimism; no exact deployment/control incident found. Ripple-chain exchange incidents are not this NTT control; generic chain hits were not treated as asset incidents."
+      }
+    },
+    {
+      "_order": 792,
+      "id": "surface:1c7a5ea047c31daeb14a1bf7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x8d58c0c60b8d6b88fa98b291a646db34d0f98258/logs",
+        "finding": "Exact optimism RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    },
+    {
+      "_order": 793,
+      "id": "surface:40857eb33edf31521cffb4cd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x2a71afb11f4633a2681eaa19a01c47990f67e938/logs",
+        "finding": "Exact optimism RLUSD token 0x8d58c0c60b8d6b88fa98b291a646db34d0f98258 and NTT manager 0x2a71afb11f4633a2681eaa19a01c47990f67e938: displayed first 50 logs of each address were reviewed; pagination remains, so this is not a creation-to-now census. Token logs contain account-specific AccountPaused/AccountUnpaused alongside transfers/approvals; these are not global NTT pause events or evidence of compromised mint authority. Manager logs show normal transfer attestations/redemptions and/or routine peer, limit and admin configuration, with no global emergency pause in the displayed page. At numbered block 158042254 (2026-10-11T01:48:05.000Z, hash 0x07c288e6f4dd743a23d1c043b175cba493fd2028f11bc10bd10d830b4c2a3307), isPaused()=false on both that manager and Wormhole transceiver 0x7b17afd3a51ca042cb70a8a334bc4f171fd74089. Outbound and all five configured peer inbound rate-limit encodings are positive at the same block; mutable limits are not historical absence proof."
+      }
+    }
+  ]
+}

@@ -1,1 +1,1 @@
-../../../.codex/skills/worker-cron-change/SKILL.md
+../../../.agents/skills/worker-cron-change/SKILL.md

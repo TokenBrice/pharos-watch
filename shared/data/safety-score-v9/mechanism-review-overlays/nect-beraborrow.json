@@ -1,0 +1,61 @@
+{
+  "overlays": [
+    {
+      "_order": 293,
+      "assetId": "nect-beraborrow",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Berachain public RPC used for journaled eth_call reads at block 24078093",
+          "url": "https://rpc.berachain.com"
+        },
+        {
+          "label": "Beraborrow contract address registry",
+          "url": "https://beraborrow.gitbook.io/docs/additional-resources/contract-addresses"
+        },
+        {
+          "label": "Beraborrow collateral ratio and liquidation documentation (LSP-first liquidation, redistribution fallback)",
+          "url": "https://beraborrow.gitbook.io/docs/borrowing/collateral-ratio-and-liquidation"
+        },
+        {
+          "label": "Beraborrow recovery mode documentation",
+          "url": "https://beraborrow.gitbook.io/docs/borrowing/recovery-mode"
+        },
+        {
+          "label": "DefiLlama NECT supply (339,238, matching on-chain supply)",
+          "url": "https://stablecoins.llama.fi/stablecoin/329"
+        },
+        {
+          "label": "CoinGecko BERA price cross-check ($0.1746, within 0.2% of the on-chain feed)",
+          "url": "https://api.coingecko.com/api/v3/simple/price?ids=berachain-bera&vs_currencies=usd"
+        }
+      ],
+      "notes": "Measured 2026-07-27 at Berachain block 24078093 via DenManagerGetters.getAllCollateralsAndDenManagers across 54 registry DenManagers (reads at 2026-07-27T16:48:25Z; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/nect-beraborrow/2026-07-27-block-24078093.json): Den collateral $320,087 at protocol prices against Den debt 84,876 NECT, plus a USDC.e PSM reserve of $923,506 (the USDe PSM is empty), against NECT supply 339,235.37. Raw backing/supply is 3.667 at protocol prices, but the OHM branch feed returns a frozen $100.00 versus a $18.61 market price (CoinGecko), overstating collateral by $111.3k; the published collateralizationRatio 3.338 uses the market-adjusted OHM value. liquidationCapacityRatio 0.276 is Liquid Stability Pool deposits of 23,391.42 NECT over the Den debt of 84,876.11 the LSP actually backstops (0.069 against full supply). Per-branch MCRs of 110-150% and debt ceilings measured on-chain grade collateralizationParameters adequate; the documented LSP-first liquidation with redistribution fallback and recovery mode grades liquidationMechanics adequate; the measured 27.6% shared LSP coverage grades backstop adequate. A single LSP shared by all branches, with three branches reading a zero-price oracle against live debt, grades branchIsolation limited; redistribution-only bad-debt handling with no recapitalization facility and six branches sunsetting (maxSystemDebt 0) grades shutdownAndBadDebt limited; the documented permissionless NECT redemption for collateral at $1 face value grades structuralRedemption adequate.",
+      "metrics": {
+        "collateralizationRatio": 3.338,
+        "liquidationCapacityRatio": 0.276
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "quality": "adequate"
+        },
+        "backstop": {
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

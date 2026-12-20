@@ -1,0 +1,177 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 569,
+      "reviewId": "h07usn-usdcx-movement-883deff7f66be9b38cb9-20261011",
+      "assetId": "usdcx-movement",
+      "scope": {
+        "kind": "control",
+        "routeId": "movement:0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e",
+        "controlIds": [
+          "circle-remote-domain-depositor-attestation",
+          "circle-xreserve-owner-route-authority",
+          "movement-usdcx-admin-attester-package-owner",
+          "movement-usdcx-xreserve-attester"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:53:34Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H07USN)",
+      "windowStartSec": 1774396800,
+      "windowEndSec": 1791716014,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:986f9f8f31dbb0f51be1dc71",
+        "surface:2eee097323d341b1b2a58f91",
+        "surface:08a292bc7c10d144f1c29b3c",
+        "surface:f63ebe52d9beafa1d542b9e1",
+        "surface:9cfd2b583764c06cbb437a5b",
+        "surface:11a66808482cd101d929359b"
+      ],
+      "sourcesRefs": [
+        "source:28a2abf16414a6220e8627b4",
+        "source:7d1da58f97fca04fe645a28c",
+        "source:f5d67d1e8c8af4f81b70dc8b",
+        "source:1c63c6f2da2a783640e260a5",
+        "source:50682280262d37c41d40320d",
+        "source:652cd24a76513b11029b86e6",
+        "source:b4cd802a7834deaf12924156"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3105,
+      "id": "source:28a2abf16414a6220e8627b4",
+      "value": {
+        "label": "Full DefiLlama incident tracker",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:46:06.125585Z",
+        "location": "All1299 rows, all-field substring search",
+        "excerpt": "USDCx,xReserve,Movement no matches. Circle matches only CrowdRingCircle, BSC, not the exact control."
+      }
+    },
+    {
+      "_order": 3106,
+      "id": "source:7d1da58f97fca04fe645a28c",
+      "value": {
+        "label": "Exact Movement FA transfer history",
+        "url": "https://indexer.mainnet.movementnetwork.xyz/v1/graphql",
+        "observedAt": "2026-10-11T10:44:16.688813Z",
+        "location": "POST fungible_asset_activities where asset_type exact0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e,limit50,transaction_version desc",
+        "excerpt": "50 exact native FA Deposit/Withdraw rows, transaction versions225353373–225769223; bounded JSON history, not administrative or lifetime absence."
+      }
+    },
+    {
+      "_order": 3107,
+      "id": "source:f5d67d1e8c8af4f81b70dc8b",
+      "value": {
+        "label": "Pinned Movement native state and deployed ABI",
+        "url": "https://mainnet.movementnetwork.xyz/v1",
+        "observedAt": "2026-10-11T10:45:47.621Z",
+        "location": "Public helper resource/module; ledger225802703,block100082145/hash0xfabe173b3bf6f33a02d153e3e55a6b37ddbaca0f4562a02ba2b22d6b21e247ed,time2026-10-11T10:44:38Z",
+        "excerpt": "Exact native State.paused=false observed10:45:25.311Z; same-pin deployed usdcx module ABI observed10:45:47.621Z binds is_paused/pause/unpause. Raw H07USN-movement-current-state.json and -current-module.json."
+      }
+    },
+    {
+      "_order": 3108,
+      "id": "source:1c63c6f2da2a783640e260a5",
+      "value": {
+        "label": "Bounded Rekt lead disposition",
+        "url": "https://rekt.news/all-the-wrong-moves",
+        "observedAt": "2026-10-11T10:46:22.960578Z",
+        "location": "May6,2025 article and bounded indexed search",
+        "excerpt": "MOVE-token insider/market-maker controversy; no exact USDCx/xReserve mint or supply failure in this retrieved lead."
+      }
+    },
+    {
+      "_order": 3109,
+      "id": "source:50682280262d37c41d40320d",
+      "value": {
+        "label": "Circle Movement operational component",
+        "url": "https://status.circle.com/api/v2/components/f2bfq2nllc5r.json",
+        "observedAt": "2026-10-11T10:46:05.809562Z",
+        "location": "component.status",
+        "excerpt": "Circle xReserve - Movement - Mainnet operational."
+      }
+    },
+    {
+      "_order": 3110,
+      "id": "source:652cd24a76513b11029b86e6",
+      "value": {
+        "label": "Circle exact Movement resolved service incident",
+        "url": "https://status.circle.com/api/v2/incidents/t8k7qf54340t.json",
+        "observedAt": "2026-10-11T10:46:05.535810Z",
+        "location": "incident.status, resolved_at and incident_updates",
+        "excerpt": "Resolved2026-06-05T17:21:31.875Z: Service for xReserve on Movement restored to normal; deposit and withdrawal functionality resumed."
+      }
+    },
+    {
+      "_order": 3111,
+      "id": "source:b4cd802a7834deaf12924156",
+      "value": {
+        "label": "Circle exact Movement issuer launch",
+        "url": "https://www.circle.com/blog/usdcx-on-movement-now-available-via-circle-xreserve",
+        "observedAt": "2026-10-11T10:46:05.444014Z",
+        "location": "March25,2026 launch and Mainnet address",
+        "excerpt": "USDCx now available via xReserve; exact mainnet0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1510,
+      "id": "surface:986f9f8f31dbb0f51be1dc71",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.circle.com/blog/usdcx-on-movement-now-available-via-circle-xreserve",
+        "finding": "Exact token address and March25,2026 issuer launch reviewed; launch-day boundary is the permitted fallback, not a claimed creation receipt."
+      }
+    },
+    {
+      "_order": 1511,
+      "id": "surface:2eee097323d341b1b2a58f91",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.circle.com/api/v2/incidents/t8k7qf54340t.json",
+        "finding": "Exact Movement xReserve June3–5 network-delay incident resolvedJune5 17:21:31.875Z: deposits/withdrawals resumed; current component operational. No sourced mint/supply-integrity failure; resolved operational interruption disclosed, not erased."
+      }
+    },
+    {
+      "_order": 1512,
+      "id": "surface:08a292bc7c10d144f1c29b3c",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-record response searched all fields for USDCx,xReserve,Movement,Circle. No first-three matches; Circle matches only unrelated CrowdRingCircle/BSC share-accounting event."
+      }
+    },
+    {
+      "_order": 1513,
+      "id": "surface:f63ebe52d9beafa1d542b9e1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/all-the-wrong-moves",
+        "finding": "Bounded indexed Rekt USDCx/xReserve/Movement search found no exact USDCx/xReserve report. Retrieved May6,2025 MOVE-token insider/market-maker report is not this March25,2026 USDCx control or xReserve failure; not an exhaustive archive."
+      }
+    },
+    {
+      "_order": 1514,
+      "id": "surface:9cfd2b583764c06cbb437a5b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://indexer.mainnet.movementnetwork.xyz/v1/graphql",
+        "finding": "Official explorer/indexer POST exact fungible_asset_activities asset_type yielded50 bounded Deposit/Withdraw rows, versions225353373–225769223, latest2026-10-11T09:13:28. Not lifetime/admin-event absence. Separate package-events query timed out and is not counted as empty; this exact FA JSON transfer surface independently satisfies substitute2."
+      }
+    },
+    {
+      "_order": 1515,
+      "id": "surface:11a66808482cd101d929359b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://mainnet.movementnetwork.xyz/v1",
+        "finding": "Approved public helper pins exact native metadata resource and deployed usdcx module at ledger225802703, block100082145/hash0xfabe173b3bf6f33a02d153e3e55a6b37ddbaca0f4562a02ba2b22d6b21e247ed,time2026-10-11T10:44:38Z. Exact package0x4989d2b05833820092401455cb689460b861e7f34b761f58b07a4910bd847f83::usdcx State.paused=false; same-pin module ABI exposes is_paused,pause,unpause,Pause. No failed read counted as false."
+      }
+    }
+  ]
+}

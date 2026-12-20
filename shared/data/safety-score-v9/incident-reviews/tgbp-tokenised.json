@@ -1,0 +1,1318 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 282,
+      "reviewId": "i20usdatb-tgbp-tokenised-025a38a6e23406e1f137-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1782920279,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:52c7eb07c9733739e6a7a0dd"
+      ],
+      "sourcesRefs": [
+        "source:c6a4580adf85c927c5a46256",
+        "source:2716f756895fb270b7b203ff",
+        "source:396340404511b6a7079ec094",
+        "source:d786874818d4e91391a9a46c",
+        "source:fda018d6b1d5b81e76a03788",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:38f3a11471a3743209fb39a0",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 283,
+      "reviewId": "i20usdatb-tgbp-tokenised-2078de234c9d721a08de-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1754053352,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:0289997b31cc6249724ef5cd"
+      ],
+      "sourcesRefs": [
+        "source:2716f756895fb270b7b203ff",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:a3597c268e9d3ece12647a42",
+        "source:89157c15a57ec616402452f4",
+        "source:dfcf7b35c2195c5da630822d",
+        "source:47e8b3f1b96f87a3618f3fed",
+        "source:38f3a11471a3743209fb39a0",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 284,
+      "reviewId": "i20usdatb-tgbp-tokenised-37b3b72a3be100cbc988-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1754053223,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:cf84d7b6ddbe3cb33d84028b"
+      ],
+      "sourcesRefs": [
+        "source:4d96337fb36b68d9464f058c",
+        "source:2716f756895fb270b7b203ff",
+        "source:61987e4617392b0ece46e541",
+        "source:b5d300f4a60b26bcc0518461",
+        "source:ccf3d3723f712a2e7c6800a3",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:38f3a11471a3743209fb39a0",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 285,
+      "reviewId": "i20usdatb-tgbp-tokenised-43c8756876a9d4f91799-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1759485481,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:93c19055ab95bc9426f817e5"
+      ],
+      "sourcesRefs": [
+        "source:e8717ff0ed2eed5732745128",
+        "source:2716f756895fb270b7b203ff",
+        "source:fb1684aba851a5afc27bd81e",
+        "source:ba89414da403183c292bb529",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:38f3a11471a3743209fb39a0",
+        "source:60c2f90fdd8ff095fdbd5ffa",
+        "source:edfc226b41481b636a3848ec",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 286,
+      "reviewId": "i20usdatb-tgbp-tokenised-8564a2ec799484aab123-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1756897377,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:b0db1b668f0565245f29ecfb"
+      ],
+      "sourcesRefs": [
+        "source:d364369c0d182dcbc1be81fa",
+        "source:2716f756895fb270b7b203ff",
+        "source:67e4a5cfe0121c9c0b1cd5b7",
+        "source:930a5029d8001eeb4e445ff1",
+        "source:99f7a29402c7acc02a27f575",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:38f3a11471a3743209fb39a0",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 287,
+      "reviewId": "i20usdatb-tgbp-tokenised-d7c50a5815502a1d155c-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x1f34490f8e8e776ffc547b39b864364035eaf44f",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T06:31:00Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I20USDatb)",
+      "windowStartSec": 1778704230,
+      "windowEndSec": 1791700260,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:13f98028f2cf7a23b857cc2e",
+        "surface:e46629948a3afbe2ce21c560",
+        "surface:eb92d83525dce6360996c647",
+        "surface:ad4f7f7b03d5d61bd73a07f1"
+      ],
+      "sourcesRefs": [
+        "source:ede9d13d482ef227bdabac02",
+        "source:2716f756895fb270b7b203ff",
+        "source:3e7c2ac5a2d64f63cb92e1c7",
+        "source:23ae756c0156b51d67683dea",
+        "source:644bedc57277752e207b87da",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:38f3a11471a3743209fb39a0",
+        "source:53758999fa9ad7b002f6a276",
+        "source:e32d399ff3c432703b4197fa",
+        "source:cec3409e49d29b73482afa31"
+      ]
+    },
+    {
+      "_order": 592,
+      "reviewId": "h18idrt-tgbp-tokenised-dde4214308f685554881-20261011",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlId": "tgbp-evm-layerzero-oft-owner"
+      },
+      "reviewedAt": "2026-10-11T10:39:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H18IDRT)",
+      "windowStartSec": 1759489065,
+      "windowEndSec": 1791715164,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:9b288aa0fc75fdc9ea731291",
+        "surface:e2a4ec4c4d8b1ec693b946eb",
+        "surface:ed770f12aa27624b2b8cc820",
+        "surface:927c401724016cf3d8525c4a",
+        "surface:6d74c1ce26bbe17c800635de"
+      ],
+      "sourcesRefs": [
+        "source:40c163625a648230a8e45f13",
+        "source:1cec7f50d262e49a201d49c2",
+        "source:e47d3d2c3a90dcd08edcd49d",
+        "source:83a104915a3820bd5b399318",
+        "source:a0c24f1156e4532144d16d19",
+        "source:57ba8920fc66d94850aca4a5",
+        "source:822795f66a54944f066c1531",
+        "source:f5a43f6699b45f3bdfcf2bd5",
+        "source:ba939f6855eb189d6f0106fe"
+      ]
+    },
+    {
+      "_order": 803,
+      "reviewId": "tgbp-arbitrum-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1782920279,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:bcdd071d40cf174e2f44bf85"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:e401d694dcdcb7bc35805a85",
+        "source:396340404511b6a7079ec094",
+        "source:d786874818d4e91391a9a46c"
+      ]
+    },
+    {
+      "_order": 804,
+      "reviewId": "tgbp-arc-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1790183285,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:378e57681e2a89c4e847af3e"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:1fc57f00794bdcdad0935769"
+      ]
+    },
+    {
+      "_order": 805,
+      "reviewId": "tgbp-base-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1756897377,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:2481b57574d8a1381a2ccd78"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:cb56d05b417a179476ecbdc1",
+        "source:67e4a5cfe0121c9c0b1cd5b7",
+        "source:99f7a29402c7acc02a27f575"
+      ]
+    },
+    {
+      "_order": 806,
+      "reviewId": "tgbp-bsc-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1759489065,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:b127bc729b6f17dd38e7dccc"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:295b5968df1395b53819afa3",
+        "source:40c163625a648230a8e45f13"
+      ]
+    },
+    {
+      "_order": 807,
+      "reviewId": "tgbp-ethereum-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1754053223,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:b7c496e74cf7d4943e50590d"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:f7444a932564080878c78650",
+        "source:61987e4617392b0ece46e541",
+        "source:ccf3d3723f712a2e7c6800a3"
+      ]
+    },
+    {
+      "_order": 808,
+      "reviewId": "tgbp-gnosis-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x1f34490f8e8e776ffc547b39b864364035eaf44f",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1778704230,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:2587c063f345305eba7bd8d6"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:5ca592ad138c13aacc0d23f6",
+        "source:3e7c2ac5a2d64f63cb92e1c7",
+        "source:644bedc57277752e207b87da"
+      ]
+    },
+    {
+      "_order": 809,
+      "reviewId": "tgbp-polygon-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1754053352,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:791aa21f1b9a8b68cb9482a5"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:87671df0fc21dd9dd5f64f18",
+        "source:89157c15a57ec616402452f4",
+        "source:47e8b3f1b96f87a3618f3fed"
+      ]
+    },
+    {
+      "_order": 810,
+      "reviewId": "tgbp-solana-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW",
+        "controlIds": [
+          "tgbp-solana-oft-mint-multisig",
+          "tgbp-solana-oft-program-upgrade-authority",
+          "tgbp-solana-oft-store"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1759682096,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:3b40c1e09ac6ea0b29272d63"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:12ef3479675e5fd512c3bb6e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1347,
+      "id": "source:c6a4580adf85c927c5a46256",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:33.647Z",
+        "location": "research/I20USDatb-tgbp-arbitrum-paused.json; separate banned artifact where applicable and research/I20USDatb-tgbp-arbitrum-banned.json (same numbered pin)",
+        "excerpt": "Exact token arbitrum:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block513579224/hash0x2d9408ed50091f3867151f30bc645f46bfefe0659f34af5bc4005fd3f5c89607/timestamp2026-10-10T17:33:50.000Z, keyless https://api-arbitrum-mainnet-archive.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1348,
+      "id": "source:2716f756895fb270b7b203ff",
+      "value": {
+        "label": "Full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:54:09.270Z",
+        "location": "All1299 returned records, all fields; named issuer/asset/rail and packet chain terms in research/I20USDatb-tracker-search.json",
+        "excerpt": "No Tokenised/Tokenized/tGBP/LayerZero-name matches. Chain-only matches are not exact tGBP incidents; KelpDAO incident separately dispositioned by provider primary report. Supplementary all-field Kelp search retains two rows (Gain2024/Kelp2026) in I20USDatb-kelp-tracker-matches.json; neither row itself binds tGBP. The2026 rail event is expressly excluded by the provider primary report."
+      }
+    },
+    {
+      "_order": 1349,
+      "id": "source:396340404511b6a7079ec094",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://arbiscan.io/tx/0xe414e257880c8fbc327dd6ff4098f8e30fbfd316bf16ac7f1236a034ef8651f6",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact arbitrum tGBP deployment created at 2026-07-01T15:37:59Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 1350,
+      "id": "source:d786874818d4e91391a9a46c",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact explorer API first page displayed50 decoded emitted logs. Transfer/Approval/PeerSet/EnforcedOptionSet/OFTSent/OFTReceived labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains."
+      }
+    },
+    {
+      "_order": 1351,
+      "id": "source:fda018d6b1d5b81e76a03788",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xc608f7750b91f2e655ce7702bce3d30b8504abf2",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1352,
+      "id": "source:24ac45d20bfd5e9218d3d769",
+      "value": {
+        "label": "LayerZero primary scoped incident exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Executive Summary, published May20,2026",
+        "excerpt": "April18 KelpDAO rsETH single-verifier incident: No other OApps, channels or transactions were compromised. This event-specific exclusion does not certify lifetime absence."
+      }
+    },
+    {
+      "_order": 1353,
+      "id": "source:38f3a11471a3743209fb39a0",
+      "value": {
+        "label": "Rekt consulted incident surface",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Current displayed feed plus retained predecessor targeted tGBP/issuer/rail search and KelpDAO article",
+        "excerpt": "No exact tGBP deployment incident located in consulted Rekt material. Indexed search and displayed feed are bounded, not a complete Rekt archive census."
+      }
+    },
+    {
+      "_order": 1354,
+      "id": "source:53758999fa9ad7b002f6a276",
+      "value": {
+        "label": "Remediated audit finding, not a confirmed incident",
+        "url": "https://www.openzeppelin.com/news/tgbp-audit",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained predecessor audit record; banned-address cross-chain bypass finding / resolution",
+        "excerpt": "The October30,2025 audit identified a banned-address cross-chain bypass, resolved in PR1/commit99b3618. No actual tGBP mint/supply theft or unbacked-mint incident established by this audit finding."
+      }
+    },
+    {
+      "_order": 1355,
+      "id": "source:e32d399ff3c432703b4197fa",
+      "value": {
+        "label": "Issuer announcement surface",
+        "url": "https://www.tokenisedgbp.com/blog",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Displayed issuer Learn/news index; asset bridge/chain incident search retained from predecessor",
+        "excerpt": "Posts displayed through March11,2026; no known exact tGBP bridge incident announcement located in retrieved index and targeted issuer searches. Sparse archive not lifetime proof."
+      }
+    },
+    {
+      "_order": 1356,
+      "id": "source:cec3409e49d29b73482afa31",
+      "value": {
+        "label": "Issuer deployment and current supply page",
+        "url": "https://www.tokenisedgbp.com/transparency",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Verify tGBP by network",
+        "excerpt": "Official eight-network list binds this exact deployment; October10 supply observation is not an incident census."
+      }
+    },
+    {
+      "_order": 1357,
+      "id": "source:a3597c268e9d3ece12647a42",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:58:41.769Z",
+        "location": "research/I20USDatb-tgbp-polygon-emergency.json; separate banned artifact where applicable",
+        "excerpt": "Exact token polygon:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block95296373/hash0x0d22940ecac07d1a831964c1781ac774eeb14e754c28bd983f431e2a651bf7e7/timestamp2026-10-10T16:30:09.000Z, keyless https://polygon-mainnet.g.alchemy.com/v2/. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1358,
+      "id": "source:89157c15a57ec616402452f4",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact explorer API first page displayed50 decoded emitted logs. Only Transfer labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains."
+      }
+    },
+    {
+      "_order": 1359,
+      "id": "source:dfcf7b35c2195c5da630822d",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://polygonscan.com/address/0xE6Ef973354f65cEFd3c3aB499712441A78e1eB9f#code",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1360,
+      "id": "source:47e8b3f1b96f87a3618f3fed",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://polygonscan.com/tx/0x4228dc662771bc6485455ddc11db7a7603e2694c70dd6170ad537fc5b010c1a0",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact polygon tGBP deployment created at 2025-08-01T13:02:32Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 1361,
+      "id": "source:4d96337fb36b68d9464f058c",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:33.924Z",
+        "location": "research/I20USDatb-tgbp-ethereum-paused.json; separate banned artifact where applicable and research/I20USDatb-tgbp-ethereum-banned.json (same numbered pin)",
+        "excerpt": "Exact token ethereum:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block26167173/hash0x42504926f7038d70741a226d4331c1293946c2e11a0566c634bf4bd83c294be8/timestamp2026-10-11T05:39:35.000Z, keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1362,
+      "id": "source:61987e4617392b0ece46e541",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact explorer API first page displayed50 decoded emitted logs. Only Transfer labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains."
+      }
+    },
+    {
+      "_order": 1363,
+      "id": "source:b5d300f4a60b26bcc0518461",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x94321D80d3C5cdaC63B75F723AE64Ca7F94bE547",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1364,
+      "id": "source:ccf3d3723f712a2e7c6800a3",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://etherscan.io/tx/0xd505e1985a3f6869639640957345cf92ad619d79d2ae7c8bd433af72ac6b0598",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact ethereum tGBP deployment created at 2025-08-01T13:00:23Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 1365,
+      "id": "source:e8717ff0ed2eed5732745128",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc",
+        "observedAt": "2026-10-11T05:58:42.057Z",
+        "location": "research/I20USDatb-tgbp-avalanche-emergency.json; separate banned artifact where applicable",
+        "excerpt": "Exact token avalanche:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block97241363/hash0x8c9349d095a5e7f123fad6a3915379e3277b1841d636de4258cc2790a041c436/timestamp2026-10-11T00:50:03.000Z, keyless https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1366,
+      "id": "source:fb1684aba851a5afc27bd81e",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xc608f7750b91f2e655ce7702bce3d30b8504abf2",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1367,
+      "id": "source:ba89414da403183c292bb529",
+      "value": {
+        "label": "Bounded exact explorer indexed logs",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=logs&action=getLogs&fromBlock=97240864&toBlock=97241363&address=0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Exact500-block indexed query",
+        "excerpt": "Successful empty array for97240864–97241363; not interpreted as lifetime event absence."
+      }
+    },
+    {
+      "_order": 1368,
+      "id": "source:60c2f90fdd8ff095fdbd5ffa",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://snowtrace.io/address/0x27f6c8289550fce67f6b50bed1f519966afe5287?chainid=43114",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact Snowtrace address page displays76 transactions, bounded recent peer/approval/send operations, not a decoded full events tab. Exact Routescan indexed logs97240864–97241363 returned empty; an empty500-block sample is not absence evidence."
+      }
+    },
+    {
+      "_order": 1369,
+      "id": "source:edfc226b41481b636a3848ec",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://snowtrace.io/tx/0xe0c591876bd0cdce2b8486d14e9f4abf1abe924c2476f82b6f338ea63024439e?chainid=43114",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact avalanche tGBP deployment created at 2025-10-03T09:58:01Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 1370,
+      "id": "source:d364369c0d182dcbc1be81fa",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:34.062Z",
+        "location": "research/I20USDatb-tgbp-base-paused.json; separate banned artifact where applicable and research/I20USDatb-tgbp-base-banned.json (same numbered pin)",
+        "excerpt": "Exact token base:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block52453037/hash0x19bd9cc1527621cc174b71c97409f481f73ba32855461d1fc189222df2aa0ca6/timestamp2026-10-11T05:10:21.000Z, keyless https://api-base-mainnet-archive.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1371,
+      "id": "source:67e4a5cfe0121c9c0b1cd5b7",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact explorer API first page displayed50 decoded emitted logs. Transfer and Approval labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains."
+      }
+    },
+    {
+      "_order": 1372,
+      "id": "source:930a5029d8001eeb4e445ff1",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc608f7750b91f2e655ce7702bce3d30b8504abf2",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1373,
+      "id": "source:99f7a29402c7acc02a27f575",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://basescan.org/tx/0x3c96f0bb75f85b7499e98da1686296549bf8202ae8fd84f7f5706a39b93a5b39",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact base tGBP deployment created at 2025-09-03T11:02:57Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 1374,
+      "id": "source:ede9d13d482ef227bdabac02",
+      "value": {
+        "label": "Recent pinned emergency state",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:57:33.825Z",
+        "location": "research/I20USDatb-tgbp-gnosis-paused.json; separate banned artifact where applicable and research/I20USDatb-tgbp-gnosis-banned.json (same numbered pin)",
+        "excerpt": "Exact token gnosis:0x1f34490f8e8e776ffc547b39b864364035eaf44f paused()=false and listBanned()=[] at recent numbered block48695619/hash0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98/timestamp2026-10-11T04:14:25.000Z, keyless https://api-gnosis-mainnet.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1375,
+      "id": "source:3e7c2ac5a2d64f63cb92e1c7",
+      "value": {
+        "label": "Exact deployment explorer surface",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x1f34490f8e8e776ffc547b39b864364035eaf44f/logs",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retrieved exact page/API; bounded displayed events/transactions",
+        "excerpt": "Exact Gnosis explorer log page displayed36 decoded events (Transfer/OFTSent/OFTReceived, peer/options/ownership/admin/initialization/upgrade), next_page_params null. No Paused/Unpaused/Banned/UnBanned labels in this displayed page; index synchronization to review clock not certified."
+      }
+    },
+    {
+      "_order": 1376,
+      "id": "source:23ae756c0156b51d67683dea",
+      "value": {
+        "label": "Exact deployed implementation emergency interface",
+        "url": "https://gnosisscan.io/api/v2/smart-contracts/0x394B60848b51672260F4644d007AAf7e01a481a6",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Explorer-linked exact verified StableTokenV1OFT source/ABI",
+        "excerpt": "ERC20PausableUpgradeable pause/unpause/paused and Bannable/listBanned state surface; these powers are capabilities, not incident evidence. No inherited ABI from an unrelated chain used."
+      }
+    },
+    {
+      "_order": 1377,
+      "id": "source:644bedc57277752e207b87da",
+      "value": {
+        "label": "Retained exact deployment first activity",
+        "url": "https://gnosisscan.io/tx/0xcd5d7428504ed26f5c511de5840ca60137491e2c43246999f0bf7b15dd4f5b6d",
+        "observedAt": "2026-10-11T06:31:00Z",
+        "location": "Retained retrieved evidence re-observed at review UTC; original response/cache provenance retained (not represented as a new network fetch). Retained primary explorer creation record in results/I20USDat.md:96-103, reread in this pass; original primary retrieval provenance retained by predecessor, not re-fetched or redated",
+        "excerpt": "Exact gnosis tGBP deployment created at 2026-05-13T20:30:30Z; this is the retained exact transaction record, not issuer launch extrapolation."
+      }
+    },
+    {
+      "_order": 3287,
+      "id": "source:40c163625a648230a8e45f13",
+      "value": {
+        "label": "Pinned successful exact BSC creation receipt",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:31:22.234Z",
+        "location": "research/H18IDRT-tgbp-bsc-creation-receipt.json; eth_getTransactionReceipt transaction 0x621fc0d1642dc532db9a084d756c1c9604a945476b1744858d7d5290f68c9b34",
+        "excerpt": "BSC63319718/hash0x445cc3945139f15d6b18c43b5654d7b2fd6062224eef91d5311d3884ff3c09f3/2025-10-03T10:57:45Z. status=0x1; contractAddress=0x27f6c8289550fce67f6b50bed1f519966afe5287. Recent exact-address verified-ABI admin-topic scan126950001–127000000 (50000 inclusive blocks;100 successful500-block chunks) returns no matching logs, observed2026-10-11T10:39:04.474Z; empty-result-not-proof-of-absence remains explicit. End block127000000/hash0x90e07dc2f148eb500cd806c4b95674ab250363d4f9c1a50b3350d98b2dba19fc/2026-10-11T10:00:27Z."
+      }
+    },
+    {
+      "_order": 3288,
+      "id": "source:1cec7f50d262e49a201d49c2",
+      "value": {
+        "label": "Full DefiLlama hacks search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T10:37:45.612144Z",
+        "location": "research/H18IDRT-tracker-search.json; all serialized fields of1299 returned rows",
+        "excerpt": "Zero tGBP/Tokenised/Tokenized matches. Kelp two leads are not tGBP incidents; BSC/BNB chain-only hits are not control attribution. Rail primary exclusion is considered separately."
+      }
+    },
+    {
+      "_order": 3289,
+      "id": "source:e47d3d2c3a90dcd08edcd49d",
+      "value": {
+        "label": "Pinned exact local emergency and implementation state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:38:42.301Z",
+        "location": "research/H18IDRT-tgbp-bsc-recent-emergency-alchemy.json; paused(), listBanned(), EIP1967 implementation slot at BSC127000000",
+        "excerpt": "paused=false; listBanned=[]; implementation=0xc608f7750b91f2e655ce7702bce3d30b8504abf2. Block127000000/hash0x90e07dc2f148eb500cd806c4b95674ab250363d4f9c1a50b3350d98b2dba19fc/2026-10-11T10:00:27Z. Dwellir historical-state errors and an earlier Alchemy transport error are retained, not treated as zero or success."
+      }
+    },
+    {
+      "_order": 3290,
+      "id": "source:83a104915a3820bd5b399318",
+      "value": {
+        "label": "LayerZero event-specific exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T10:39:24Z",
+        "location": "Executive Summary; May20,2026 report retrieved during this review",
+        "excerpt": "April18 KelpDAO rsETH116500loss: No other OApps, channels or transactions were compromised. This dispositions that specific rail event only; not lifetime provider safety."
+      }
+    },
+    {
+      "_order": 3291,
+      "id": "source:a0c24f1156e4532144d16d19",
+      "value": {
+        "label": "Bounded Rekt feed and exact-name search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:39:24Z",
+        "location": "Current displayed feed and indexed tGBP/BSC/bridge incident search retrieved during this review",
+        "excerpt": "No exact tGBP-control incident found in consulted feed/search; current feed includes unrelated NEAR Intents/BNB vault and other protocol events. This is bounded consulted coverage, not a full archive census."
+      }
+    },
+    {
+      "_order": 3292,
+      "id": "source:57ba8920fc66d94850aca4a5",
+      "value": {
+        "label": "Exact BSC verified implementation ABI",
+        "url": "https://sourcify.dev/server/v2/contract/56/0xc608f7750b91f2e655ce7702bce3d30b8504abf2?fields=abi,compilation,metadata",
+        "observedAt": "2026-10-11T10:32:00.130515Z",
+        "location": "research/H18IDRT-tgbp-bsc-verified-abi.json; source match independently retained in H18IDRT-tgbp-bsc-source-match.json",
+        "excerpt": "StableTokenV1OFT; exact_match creation/runtime confirmed for chain56 implementation. Verified events: Banned(address),UnBanned(address),Paused(address),Unpaused(address),OwnershipTransferred(address,address),Upgraded(address),PeerSet(uint32,bytes32),MsgInspectorSet(address),PreCrimeSet(address),TokenRescued(address,address,uint256),EnforcedOptionSet((uint32,uint16,bytes)[]). These exact topics replace predecessor guessed Ban/Banned filters. No named rate-limit/emergency getter beyond paused and ban-list state."
+      }
+    },
+    {
+      "_order": 3293,
+      "id": "source:822795f66a54944f066c1531",
+      "value": {
+        "label": "Resolved source audit finding, not production incident",
+        "url": "https://www.openzeppelin.com/news/tgbp-audit",
+        "observedAt": "2026-10-11T10:39:24Z",
+        "location": "October30,2025 audit Critical Severity (Resolved)",
+        "excerpt": "Banned-address cross-chain bypass resolved in PR1/commit99b3618; audited source finding is not a confirmed deployed compromise/unbacked mint/theft. Acknowledged informational ownership/burn-event notes are not concealed."
+      }
+    },
+    {
+      "_order": 3294,
+      "id": "source:f5a43f6699b45f3bdfcf2bd5",
+      "value": {
+        "label": "Issuer current announcement index",
+        "url": "https://www.tokenisedgbp.com/blog",
+        "observedAt": "2026-10-11T10:39:24Z",
+        "location": "Displayed Learn index retrieved during this review; bounded exact tGBP/BSC/bridge incident search",
+        "excerpt": "Posts displayed through March11,2026; no known exact tGBP bridge incident identified on this consulted issuer index. Sparse retrieved index is not lifetime completeness."
+      }
+    },
+    {
+      "_order": 3295,
+      "id": "source:ba939f6855eb189d6f0106fe",
+      "value": {
+        "label": "Issuer exact network binding",
+        "url": "https://www.tokenisedgbp.com/transparency",
+        "observedAt": "2026-10-11T10:39:24Z",
+        "location": "Verify tGBP by network, BNB Chain explorer link",
+        "excerpt": "Issuer binds BNB Chain token0x27f6c8289550fce67f6b50bed1f519966afe5287. October11 supply snapshot is not incident evidence."
+      }
+    },
+    {
+      "_order": 4361,
+      "id": "source:bf581746de2cef6e2a71d5ac",
+      "value": {
+        "label": "DefiLlama hacks feed, exact asset and deployment search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-28T23:59:02.641Z",
+        "location": "All 1,380 records and their fields, including the asset name, issuer name and exact deployment addresses",
+        "excerpt": "Zero matches for tGBP, Tokenised GBP, Tokenized GBP, BCP Markets or the tGBP deployment addresses. Unrelated LayerZero incidents were reviewed separately."
+      }
+    },
+    {
+      "_order": 4362,
+      "id": "source:44b8a5a227b03507f1b7ecb7",
+      "value": {
+        "label": "Rekt incident leaderboard, exact asset and issuer search",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-11-28T23:59:02.938Z",
+        "location": "Published leaderboard and indexed tGBP, Tokenised GBP and BCP Markets searches",
+        "excerpt": "No matching tGBP incident in the consulted entries. The leaderboard is a bounded public source."
+      }
+    },
+    {
+      "_order": 4363,
+      "id": "source:e401d694dcdcb7bc35805a85",
+      "value": {
+        "label": "arbitrum tGBP proxy and emergency-state pin",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.887Z",
+        "location": "arbitrum block 528403978 (0x2170dbe8b5f3de3ac6469aa01d70010cdf10e05650746e40ff6506cecc599e67, 2026-11-28T23:44:25.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 528353979–528403978. The interval is bounded."
+      }
+    },
+    {
+      "_order": 4364,
+      "id": "source:1fc57f00794bdcdad0935769",
+      "value": {
+        "label": "Arc tGBP proxy and emergency-state pins",
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-11-28T23:59:25.353Z",
+        "location": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots and ProxyAdmin owner(). First deployment activity verified at arc block 22380407 (0xfb27ba064dcf948845aad2b21eaa1da05655d439617787e450feca30efce709b, 2026-09-23T17:08:05Z; eth_getCode transitions from empty at 22380406 to deployed proxy bytecode at 22380407). Retained Nov 27 block 33493732 (0x5128fa3347d977620c6bb19e77ecb1387533ff0aef3238710b0e609059ffb334, 2026-11-27T23:27:46Z) provides the prior deployment-state pin.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search across five contiguous 10,000-block chunks (blocks 33616278–33666277, 50,000 blocks) returned zero logs for both contracts, including zero upgrade, admin/owner change, pause, ban and OFT peer/options events. The interval is bounded."
+      }
+    },
+    {
+      "_order": 4365,
+      "id": "source:cb56d05b417a179476ecbdc1",
+      "value": {
+        "label": "base tGBP proxy and emergency-state pin",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.909Z",
+        "location": "base block 63595523 (0x5ea7892002facc51386a6ac379b4b3edf0c27acb8103e63c0a0ff80ce1882a1a, 2026-11-28T23:44:40.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 63545524–63595523. The interval is bounded."
+      }
+    },
+    {
+      "_order": 4366,
+      "id": "source:295b5968df1395b53819afa3",
+      "value": {
+        "label": "bsc tGBP proxy and emergency-state pin",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-28T23:59:25.361Z",
+        "location": "bsc block 136320675 (0x6ca390f7a7f1454dd84be2d9ef0fb8bcd022da49aebb9d11c2676a943531ffa4, 2026-11-28T23:44:39.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "_order": 4367,
+      "id": "source:f7444a932564080878c78650",
+      "value": {
+        "label": "ethereum tGBP proxy and emergency-state pin",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:31.406Z",
+        "location": "ethereum block 26517105 (0x013863b3e8d4430fd0a3b8425ed1893e105cf45750a3a3b206ba5c3001ba839f, 2026-11-28T23:44:35.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x94321d80d3c5cdac63b75f723ae64ca7f94be547 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 26467106–26517105. The interval is bounded."
+      }
+    },
+    {
+      "_order": 4368,
+      "id": "source:5ca592ad138c13aacc0d23f6",
+      "value": {
+        "label": "gnosis tGBP proxy and emergency-state pin",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:26.111Z",
+        "location": "gnosis block 49520749 (0x0530ddd476f9a8d39659391c91302fede396d6fb058285cfa057971a22ca6203, 2026-11-28T23:44:30.000Z). Exact token 0x1f34490f8e8e776ffc547b39b864364035eaf44f, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x394b60848b51672260f4644d007aaf7e01a481a6 and ProxyAdmin 0xe7dc79cd19c604ed5846cbae6ed4401ed92a23d4 match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 49470750–49520749. The interval is bounded."
+      }
+    },
+    {
+      "_order": 4369,
+      "id": "source:87671df0fc21dd9dd5f64f18",
+      "value": {
+        "label": "polygon tGBP proxy and emergency-state pin",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.736Z",
+        "location": "polygon block 98136009 (0x618a16ddca0c8e6cf1ee7494beb6c7c0e3de8b6ff97cc7e741610f31068da29a, 2026-11-28T23:44:53.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xe6ef973354f65cefd3c3ab499712441a78e1eb9f and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "_order": 4370,
+      "id": "source:12ef3479675e5fd512c3bb6e",
+      "value": {
+        "label": "Finalized Solana tGBP bridge-account histories and retained state pins",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-11-28T23:59:03.417Z",
+        "location": "getSignaturesForAddress for mint 2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW, OFT Store 9hbekmg6j6YFpuYcDoJJovndnNkBaVayzKZuAWaX6dLb, multisig 3NsEdxXZX6QXNtZT2prWQF2c8VFznc9zK1A2BjzAMyjs and ProgramData 7fQxz4rpgF4CHKynjBstoLevN2UhZqozyRrr4tydjGsP",
+        "excerpt": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 714,
+      "id": "surface:13f98028f2cf7a23b857cc2e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.tokenisedgbp.com/blog",
+        "finding": "Named issuer announcements/transparency and retained targeted tGBP+bridge/chain search found no known exact-control incident. Sparse retrieved index is disclosed, not a required complete lifetime archive. The retained OpenZeppelin audit finding was remediated (PR1/99b3618), not a confirmed historical incident."
+      }
+    },
+    {
+      "_order": 715,
+      "id": "surface:e46629948a3afbe2ce21c560",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full1299-record all-field search for asset/issuer/LayerZero and exact packet chain terms; no exact tGBP adverse match. Rekt feed/retained targeted search consulted. LayerZero primary Kelp report explicitly excludes other OApps/channels/transactions; no fanout of rsETH incident."
+      }
+    },
+    {
+      "_order": 716,
+      "id": "surface:eb92d83525dce6360996c647",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "Known rail event expressly excludes this other tGBP OApp; no other-application lifetime guarantee."
+      }
+    },
+    {
+      "_order": 717,
+      "id": "surface:52c7eb07c9733739e6a7a0dd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "finding": "Exact explorer API first page displayed50 decoded emitted logs. Transfer/Approval/PeerSet/EnforcedOptionSet/OFTSent/OFTReceived labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains. Exact token arbitrum:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block513579224/hash0x2d9408ed50091f3867151f30bc645f46bfefe0659f34af5bc4005fd3f5c89607/timestamp2026-10-10T17:33:50.000Z, keyless https://api-arbitrum-mainnet-archive.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 718,
+      "id": "surface:0289997b31cc6249724ef5cd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "finding": "Exact explorer API first page displayed50 decoded emitted logs. Only Transfer labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains. Exact token polygon:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block95296373/hash0x0d22940ecac07d1a831964c1781ac774eeb14e754c28bd983f431e2a651bf7e7/timestamp2026-10-10T16:30:09.000Z, keyless https://polygon-mainnet.g.alchemy.com/v2/. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 719,
+      "id": "surface:cf84d7b6ddbe3cb33d84028b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "finding": "Exact explorer API first page displayed50 decoded emitted logs. Only Transfer labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains. Exact token ethereum:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block26167173/hash0x42504926f7038d70741a226d4331c1293946c2e11a0566c634bf4bd83c294be8/timestamp2026-10-11T05:39:35.000Z, keyless https://api-ethereum-mainnet-erigon.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 720,
+      "id": "surface:93c19055ab95bc9426f817e5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowtrace.io/address/0x27f6c8289550fce67f6b50bed1f519966afe5287?chainid=43114",
+        "finding": "Exact Snowtrace address page displays76 transactions, bounded recent peer/approval/send operations, not a decoded full events tab. Exact Routescan indexed logs97240864–97241363 returned empty; an empty500-block sample is not absence evidence. Exact token avalanche:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block97241363/hash0x8c9349d095a5e7f123fad6a3915379e3277b1841d636de4258cc2790a041c436/timestamp2026-10-11T00:50:03.000Z, keyless https://api-avalanche-mainnet-archive.n.dwellir.com/ext/bc/C/rpc. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 721,
+      "id": "surface:b0db1b668f0565245f29ecfb",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x27f6c8289550fce67f6b50bed1f519966afe5287/logs",
+        "finding": "Exact explorer API first page displayed50 decoded emitted logs. Transfer and Approval labels in retrieved page. No decoded Paused/Unpaused/Banned/UnBanned label in that bounded displayed page; pagination remains. Exact token base:0x27f6c8289550fce67f6b50bed1f519966afe5287 paused()=false and listBanned()=[] at recent numbered block52453037/hash0x19bd9cc1527621cc174b71c97409f481f73ba32855461d1fc189222df2aa0ca6/timestamp2026-10-11T05:10:21.000Z, keyless https://api-base-mainnet-archive.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 722,
+      "id": "surface:ad4f7f7b03d5d61bd73a07f1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0x1f34490f8e8e776ffc547b39b864364035eaf44f/logs",
+        "finding": "Exact Gnosis explorer log page displayed36 decoded events (Transfer/OFTSent/OFTReceived, peer/options/ownership/admin/initialization/upgrade), next_page_params null. No Paused/Unpaused/Banned/UnBanned labels in this displayed page; index synchronization to review clock not certified. Exact token gnosis:0x1f34490f8e8e776ffc547b39b864364035eaf44f paused()=false and listBanned()=[] at recent numbered block48695619/hash0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98/timestamp2026-10-11T04:14:25.000Z, keyless https://api-gnosis-mainnet.n.dwellir.com. These snapshots do not establish all-history absence or certify whole-channel configuration/liveness."
+      }
+    },
+    {
+      "_order": 1597,
+      "id": "surface:9b288aa0fc75fdc9ea731291",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.tokenisedgbp.com/blog",
+        "finding": "Posts displayed through March11,2026; no known exact tGBP bridge incident identified on this consulted issuer index. Sparse retrieved index is not lifetime completeness."
+      }
+    },
+    {
+      "_order": 1598,
+      "id": "surface:e2a4ec4c4d8b1ec693b946eb",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Zero tGBP/Tokenised/Tokenized matches. Kelp two leads are not tGBP incidents; BSC/BNB chain-only hits are not control attribution. Rail primary exclusion is considered separately. Rekt current feed and bounded exact-name search consulted; no exact tGBP control incident found."
+      }
+    },
+    {
+      "_order": 1599,
+      "id": "surface:ed770f12aa27624b2b8cc820",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "April18 KelpDAO rsETH116500loss: No other OApps, channels or transactions were compromised. This dispositions that specific rail event only; not lifetime provider safety."
+      }
+    },
+    {
+      "_order": 1600,
+      "id": "surface:927c401724016cf3d8525c4a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "finding": "BSC63319718/hash0x445cc3945139f15d6b18c43b5654d7b2fd6062224eef91d5311d3884ff3c09f3/2025-10-03T10:57:45Z. status=0x1; contractAddress=0x27f6c8289550fce67f6b50bed1f519966afe5287. Recent exact-address verified-ABI admin-topic scan126950001–127000000 (50000 inclusive blocks;100 successful500-block chunks) returns no matching logs, observed2026-10-11T10:39:04.474Z; empty-result-not-proof-of-absence remains explicit. End block127000000/hash0x90e07dc2f148eb500cd806c4b95674ab250363d4f9c1a50b3350d98b2dba19fc/2026-10-11T10:00:27Z. Verified pause/ban/upgrade/owner/peer/inspector/precrime/rescue/options topic inventory; practical WaveF3+H6 substitute, not a lifetime absence census."
+      }
+    },
+    {
+      "_order": 1601,
+      "id": "surface:6d74c1ce26bbe17c800635de",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "paused=false; listBanned=[]; implementation=0xc608f7750b91f2e655ce7702bce3d30b8504abf2. Block127000000/hash0x90e07dc2f148eb500cd806c4b95674ab250363d4f9c1a50b3350d98b2dba19fc/2026-10-11T10:00:27Z. Dwellir historical-state errors and an earlier Alchemy transport error are retained, not treated as zero or success."
+      }
+    },
+    {
+      "_order": 2339,
+      "id": "surface:8367927f94959e1ea759df10",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.tokenisedgbp.com/news",
+        "finding": "The issuer news index and targeted searches for tGBP, BCP Markets, its deployments and the LayerZero bridge surfaced no tGBP control compromise, unauthorized upgrade, unbacked mint or active suspension."
+      }
+    },
+    {
+      "_order": 2340,
+      "id": "surface:0b5560d73d3b71b18b647288",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.tokenisedgbp.com/security",
+        "finding": "BCP Markets publishes a vulnerability disclosure policy. The linked asset repository advisory index (https://github.com/bcp-markets/tGBPv2/security/advisories) displayed no published advisories. These public surfaces do not report private submissions."
+      }
+    },
+    {
+      "_order": 2341,
+      "id": "surface:a0591c48c56a93bd274d6bf1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Search of all 1,380 records for the asset, issuer and exact deployment addresses returned zero matches."
+      }
+    },
+    {
+      "_order": 2342,
+      "id": "surface:78e25206e8b2010ba5cd4692",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard and targeted indexed searches yielded no exact tGBP incident."
+      }
+    },
+    {
+      "_order": 2343,
+      "id": "surface:22adaaf702dc08c91ff498e8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The primary April 2026 incident report limits the compromised application to KelpDAO rsETH. The review concerns the named tGBP controls and makes no historical DVN exemption."
+      }
+    },
+    {
+      "_order": 2344,
+      "id": "surface:bcdd071d40cf174e2f44bf85",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "arbitrum block 528403978 (0x2170dbe8b5f3de3ac6469aa01d70010cdf10e05650746e40ff6506cecc599e67, 2026-11-28T23:44:25.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 528353979–528403978. The interval is bounded."
+      }
+    },
+    {
+      "_order": 2345,
+      "id": "surface:378e57681e2a89c4e847af3e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.mainnet.arc.io",
+        "finding": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Deployment first-activity start verified at arc block 22380407 (0xfb27ba064dcf948845aad2b21eaa1da05655d439617787e450feca30efce709b, 2026-09-23T17:08:05Z; empty code at 22380406, proxy bytecode deployed at 22380407). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search across five contiguous 10,000-block chunks (blocks 33616278–33666277, 50,000 blocks) returned zero logs for both contracts, including zero upgrade, admin/owner change, pause, ban and OFT peer/options events. The interval is bounded."
+      }
+    },
+    {
+      "_order": 2346,
+      "id": "surface:2481b57574d8a1381a2ccd78",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "base block 63595523 (0x5ea7892002facc51386a6ac379b4b3edf0c27acb8103e63c0a0ff80ce1882a1a, 2026-11-28T23:44:40.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 63545524–63595523. The interval is bounded."
+      }
+    },
+    {
+      "_order": 2347,
+      "id": "surface:b127bc729b6f17dd38e7dccc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "bsc block 136320675 (0x6ca390f7a7f1454dd84be2d9ef0fb8bcd022da49aebb9d11c2676a943531ffa4, 2026-11-28T23:44:39.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "_order": 2348,
+      "id": "surface:b7c496e74cf7d4943e50590d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "ethereum block 26517105 (0x013863b3e8d4430fd0a3b8425ed1893e105cf45750a3a3b206ba5c3001ba839f, 2026-11-28T23:44:35.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x94321d80d3c5cdac63b75f723ae64ca7f94be547 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 26467106–26517105. The interval is bounded."
+      }
+    },
+    {
+      "_order": 2349,
+      "id": "surface:2587c063f345305eba7bd8d6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "finding": "gnosis block 49520749 (0x0530ddd476f9a8d39659391c91302fede396d6fb058285cfa057971a22ca6203, 2026-11-28T23:44:30.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x394b60848b51672260f4644d007aaf7e01a481a6 and ProxyAdmin 0xe7dc79cd19c604ed5846cbae6ed4401ed92a23d4 match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 49470750–49520749. The interval is bounded."
+      }
+    },
+    {
+      "_order": 2350,
+      "id": "surface:791aa21f1b9a8b68cb9482a5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "finding": "polygon block 98136009 (0x618a16ddca0c8e6cf1ee7494beb6c7c0e3de8b6ff97cc7e741610f31068da29a, 2026-11-28T23:44:53.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xe6ef973354f65cefd3c3ab499712441a78e1eb9f and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "_order": 2351,
+      "id": "surface:3b40c1e09ac6ea0b29272d63",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.mainnet-beta.solana.com",
+        "finding": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
+      }
+    }
+  ]
+}

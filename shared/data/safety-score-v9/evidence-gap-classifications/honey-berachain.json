@@ -1,0 +1,281 @@
+{
+  "entries": [
+    {
+      "_order": 203,
+      "id": "uw-honey-berachain-a22e95431963923c",
+      "assetId": "honey-berachain",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:3f465e83e9281db09ed54264",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:7ce0316e074757f73d2bbe1a",
+        "source:c5b14ce7104a7f841a220c89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02b5b455b00521cf21f4edbf",
+        "surface:9a3f403838bd2919da1c3b82",
+        "surface:b3305324418c9c31472809ce",
+        "surface:d7f691cbe7d3b65665028bed",
+        "surface:432e17baee0e2807b95dc7c5",
+        "surface:a13cb71b9706a966db52b84e",
+        "surface:1945d758a4627cbb02bf2bd2",
+        "surface:4c665fbc01c778f39a2980e9"
+      ],
+      "rationale": "No scoped, guaranteed whole-position liquidityHorizon for Berachain-held BYUSD or USDt0 is disclosed. Collateral-vault withdrawal, basket redemption and bridge burn/unlock mechanics do not bound complete USD realization of these bridged positions; no parent-token SLA is copied to the bridge claim."
+    },
+    {
+      "_order": 204,
+      "id": "uw-honey-berachain-a0ae8e5d19f5f47b",
+      "assetId": "honey-berachain",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:892021ff82db5cf513acf3f1",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:16:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R78)",
+      "sourcesRefs": [
+        "source:7ce0316e074757f73d2bbe1a",
+        "source:c5b14ce7104a7f841a220c89"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02b5b455b00521cf21f4edbf",
+        "surface:9a3f403838bd2919da1c3b82",
+        "surface:b3305324418c9c31472809ce",
+        "surface:d7f691cbe7d3b65665028bed",
+        "surface:432e17baee0e2807b95dc7c5",
+        "surface:a13cb71b9706a966db52b84e",
+        "surface:1945d758a4627cbb02bf2bd2",
+        "surface:4c665fbc01c778f39a2980e9"
+      ],
+      "rationale": "No scoped, guaranteed whole-position liquidityHorizon for Berachain-held BYUSD or USDt0 is disclosed. Collateral-vault withdrawal, basket redemption and bridge burn/unlock mechanics do not bound complete USD realization of these bridged positions; no parent-token SLA is copied to the bridge claim."
+    },
+    {
+      "_order": 2092,
+      "id": "nd2-20261106-honey-berachain-mechanism-review-assuranceAndReconciliation-1",
+      "assetId": "honey-berachain",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T21:06:16Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-nd2",
+      "sourcesRefs": [
+        "source:67de02add0fa9ffda3f245f3",
+        "source:bb7f1857b703d6a6ea7e2ef9",
+        "source:305050d6f89a24f8d72c0074"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3e0612f489658b8838766702",
+        "surface:c6d7174c528f141ee270e4ee",
+        "surface:fc6f535a519acd5a389a82a6"
+      ],
+      "rationale": "HONEY is the same contract now named BUSD. Public token documentation and the complete official documentation/audit indexes publish mechanical backing and security reviews but no dated financial reserve-to-liability assurance engagement naming its scope, attestor and cadence. Technical accounting is producer-derivable, but financial assurance is independently issuer-disclosable. This bounded finding does not claim that private reconciliation is absent."
+    },
+    {
+      "_order": 2152,
+      "id": "night-20261124-honey-berachain-usdce-liquidity",
+      "assetId": "honey-berachain",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:6e705399d14f3cbcc2d1a88a",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night RESV curation pass 2026-11-24 (resv-2)",
+      "sourcesRefs": [
+        "source:a3822bdcaabb18374348c044",
+        "source:7c2498d9806c411b4c20355a",
+        "source:91b89ede4221378f4c321d7d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:bcf86526dc1ef6fbd5869d34",
+        "surface:d7f691cbe7d3b65665028bed",
+        "surface:3e0612f489658b8838766702",
+        "surface:02b5b455b00521cf21f4edbf",
+        "surface:52bf7fb0bb34e1aec5c4eb71"
+      ],
+      "rationale": "Companion to uw-honey-berachain-a22e95431963923c (BYUSD) and uw-honey-berachain-a0ae8e5d19f5f47b (USDt0) for the Berachain USDC.e (bridged Circle) collateral slice reserve:6e705399d14f3cbcc2d1a88a (evm-branch-balances:berachain:0x549943e04f40284185054145c6e4e9568c1d3241). Pinned Berachain block 29231855 (2026-11-24T00:00:26Z) confirms the USDC.e CollateralVault (0x90bc07408f5b5eac4de38af76ea6069e1fcee363) has custodyInfo.isCustodyVault=true pointing to external custody address 0x83e672c9949af428687ecc9b6a3ba74db7bb0ed0 with 0 USDC.e idle in the vault. CollateralVault.sol requires pulling assets from that external custody address on withdrawal and permits factory pausing, while Berachain docs disclose governance-configurable redemption rates and basket mode; no guaranteed whole-position final USD realization horizon is disclosed for this bridged external-custody holding."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 232,
+      "id": "source:7ce0316e074757f73d2bbe1a",
+      "value": {
+        "url": "https://docs.berachain.com/general/tokens/busd.md",
+        "observedAt": "2026-10-03T23:06:34Z",
+        "datumAsOf": null,
+        "location": "Using and minting BUSD",
+        "excerpt": "Minting and redemption rates are configurable per collateral asset by governance.",
+        "assertion": "Protocol discloses variable collateral redemption mechanics, not an unconditional position-wide liquidity horizon for held bridged BYUSD or USDt0."
+      }
+    },
+    {
+      "_order": 233,
+      "id": "source:c5b14ce7104a7f841a220c89",
+      "value": {
+        "url": "https://raw.githubusercontent.com/berachain/contracts/main/src/honey/CollateralVault.sol",
+        "observedAt": "2026-10-03T23:14:00Z",
+        "datumAsOf": null,
+        "location": "CustodyInfo struct",
+        "excerpt": "bool isCustodyVault;",
+        "assertion": "Vaults support external custody and pausing; contract mechanics do not promise a final USD realization maximum for the entire bridged positions."
+      }
+    },
+    {
+      "_order": 2959,
+      "id": "source:67de02add0fa9ffda3f245f3",
+      "value": {
+        "url": "https://docs.berachain.com/general/tokens/busd.md",
+        "observedAt": "2026-11-06T21:00:37Z",
+        "datumAsOf": null,
+        "location": "Rename notice; BUSD Architecture; collateral and fee sections",
+        "excerpt": "The contract address is unchanged",
+        "assertion": "Confirms HONEY was renamed BUSD on August 19, 2026 without contract migration; publishes collateral mechanics, not a dated financial assurance engagement, attestor scope or reporting cadence."
+      }
+    },
+    {
+      "_order": 2960,
+      "id": "source:bb7f1857b703d6a6ea7e2ef9",
+      "value": {
+        "url": "https://docs.berachain.com/llms.txt",
+        "observedAt": "2026-11-06T21:01:52Z",
+        "datumAsOf": null,
+        "location": "Complete indexed documentation surface",
+        "excerpt": "[BUSD Token](https://docs.berachain.com/general/tokens/busd.md)",
+        "assertion": "The official documentation index exposes token, technical and governance documentation but no financial reserve-to-liability assurance report or engagement cadence."
+      }
+    },
+    {
+      "_order": 2961,
+      "id": "source:305050d6f89a24f8d72c0074",
+      "value": {
+        "url": "https://github.com/berachain/security-audits",
+        "observedAt": "2026-11-06T21:01:52Z",
+        "datumAsOf": null,
+        "location": "Published audit filenames and README",
+        "excerpt": "20260715-Honey-Spearbit.pdf",
+        "assertion": "Publishes smart-contract security audit artifacts; the index contains no financial reserve-to-liability attestation. A security audit does not establish financial assurance."
+      }
+    },
+    {
+      "_order": 3072,
+      "id": "source:a3822bdcaabb18374348c044",
+      "value": {
+        "url": "https://rpc.berachain.com",
+        "observedAt": "2026-11-24T00:00:29Z",
+        "datumAsOf": "2026-11-24T00:00:26Z",
+        "location": "Berachain block 29231855 (hash 0x83c6d91aa27990ed7741d212c07d0ded0ad4e0a1306548a3d3f1c4adeaeb994d): USDC.e CollateralVault 0x90bc07408f5b5eac4de38af76ea6069e1fcee363",
+        "excerpt": "custodyInfo()=(isCustodyVault: true, custodyAddress: 0x83e672c9949af428687ecc9b6a3ba74db7bb0ed0), paused()=false, USDC.e.balanceOf(vault)=0, USDC.e.balanceOf(custodyAddress)=92801 (0.092801 USDC.e), totalAssets()=3279 (0.003279 USDC.e).",
+        "assertion": "The Berachain USDC.e collateral vault operates in external custody mode (isCustodyVault=true) with zero idle USDC.e in the vault contract and all deposited balance swept to external custody address 0x83e672c9949af428687ecc9b6a3ba74db7bb0ed0 whose operator and realization SLA are undisclosed."
+      }
+    },
+    {
+      "_order": 3073,
+      "id": "source:7c2498d9806c411b4c20355a",
+      "value": {
+        "url": "https://raw.githubusercontent.com/berachain/contracts/main/src/honey/CollateralVault.sol",
+        "observedAt": "2026-11-23T23:58:41Z",
+        "datumAsOf": null,
+        "location": "CollateralVault.sol custodyInfo, pause, _afterDeposit, and _beforeWithdraw",
+        "excerpt": "if (custodyInfo.isCustodyVault) { SafeTransferLib.safeTransferFrom(asset(), custodyInfo.custodyAddress, address(this), assets); } ... function pause() external onlyFactory { _pause(); }",
+        "assertion": "Vault withdrawal depends on pulling assets back from an external custody address and is subject to factory pause controls; contract mechanics do not guarantee a final USD realization horizon for the bridged USDC.e holding."
+      }
+    },
+    {
+      "_order": 3074,
+      "id": "source:91b89ede4221378f4c321d7d",
+      "value": {
+        "url": "https://docs.berachain.com/general/tokens/busd.md",
+        "observedAt": "2026-11-24T00:02:35Z",
+        "datumAsOf": null,
+        "location": "BUSD (formerly HONEY) collateral and redemption documentation",
+        "excerpt": "Minting and redemption rates are configurable per collateral asset by governance.",
+        "assertion": "Berachain documentation discloses governance-configurable collateral redemption rates and basket mode without publishing a guaranteed whole-position liquidity horizon for bridged USDC.e."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 575,
+      "id": "surface:02b5b455b00521cf21f4edbf",
+      "value": "https://busd.berachain.com/"
+    },
+    {
+      "_order": 576,
+      "id": "surface:9a3f403838bd2919da1c3b82",
+      "value": "https://docs.berachain.com/general/tokens/busd"
+    },
+    {
+      "_order": 577,
+      "id": "surface:b3305324418c9c31472809ce",
+      "value": "https://docs.berachain.com/build/getting-started/deployed-contracts.md"
+    },
+    {
+      "_order": 578,
+      "id": "surface:d7f691cbe7d3b65665028bed",
+      "value": "https://raw.githubusercontent.com/berachain/contracts/main/src/honey/CollateralVault.sol"
+    },
+    {
+      "_order": 579,
+      "id": "surface:432e17baee0e2807b95dc7c5",
+      "value": "https://raw.githubusercontent.com/berachain/contracts/main/src/honey/HoneyFactory.sol"
+    },
+    {
+      "_order": 580,
+      "id": "surface:a13cb71b9706a966db52b84e",
+      "value": "https://raw.githubusercontent.com/berachain/contracts/main/src/honey/VaultAdmin.sol"
+    },
+    {
+      "_order": 581,
+      "id": "surface:1945d758a4627cbb02bf2bd2",
+      "value": "https://docs.usdt0.to/"
+    },
+    {
+      "_order": 582,
+      "id": "surface:4c665fbc01c778f39a2980e9",
+      "value": "https://www.paypal.com/us/legalhub/paypal/cryptocurrencies-tnc"
+    },
+    {
+      "_order": 3625,
+      "id": "surface:3e0612f489658b8838766702",
+      "value": "https://docs.berachain.com/general/tokens/busd.md"
+    },
+    {
+      "_order": 3626,
+      "id": "surface:c6d7174c528f141ee270e4ee",
+      "value": "https://docs.berachain.com/llms.txt"
+    },
+    {
+      "_order": 3627,
+      "id": "surface:fc6f535a519acd5a389a82a6",
+      "value": "https://github.com/berachain/security-audits"
+    }
+  ]
+}

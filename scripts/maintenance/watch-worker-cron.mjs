@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 import { createD1Client, sqlString } from "../lib/remote-d1.ts";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { selectD1, D1_QUERIES } from "./ops-d1.ts";
 import { collectWorkerHttpProbes } from "../lib/worker-http-probes.mts";
 import { summarizeWorkerEvidence, renderWorkerEvidenceTable } from "./worker-evidence-report.mjs";
-import { parseStrictCliArgs, parseCliInteger } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, parseCliInteger, runDirectCli } from "../lib/cli-args.mjs";
 
 export const WORKER_WATCH_DEFAULTS = Object.freeze({
   database: "stablecoin-db",
@@ -25,13 +25,13 @@ export const WORKER_WATCH_OPTION_SCHEMA = Object.freeze([
   ["--cf-access-client-id", "cfAccessClientId", "value"],
   ["--cf-access-client-secret", "cfAccessClientSecret", "value"],
   ["--max-buffer-mb", "maxBufferMb", "integer"], ["--json", "json", "boolean"],
-  ["--skip-health", "skipHealth", "boolean"],
+  ["--execute", "execute", "boolean"], ["--skip-health", "skipHealth", "boolean"],
   ["--local", "remote", "false"],
 ]);
 
 function usage() {
   return [
-    "Usage: node scripts/maintenance/watch-worker-cron.mjs [options]",
+    "Usage: node --import tsx scripts/maintenance/watch-worker-cron.mjs [options]",
     "",
     "Read-only Worker cron watcher for recent cron_runs, fenced slots, leases, progress rows, and public health.",
     "",
@@ -49,6 +49,7 @@ function usage() {
     "  --cf-access-client-secret <v> Cloudflare Access service token secret (or CF_ACCESS_CLIENT_SECRET)",
     "  --max-buffer-mb <n>      Max stdout buffer for wrangler D1 queries (default: 32)",
     "  --local                  Use local D1 instead of --remote",
+    "  --execute                Perform remote reads (default is a dry run)",
     "  --skip-health            Do not fetch /api/health",
     "  --json                   Print JSON only",
     "  --help                   Show this help",
@@ -100,6 +101,10 @@ export function parseWorkerWatchArgs(argv) {
 }
 
 function d1Select(args, sql) {
+  if (args.remote && args.database === WORKER_WATCH_DEFAULTS.database &&
+      process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_D1_DATABASE_ID && process.env.CLOUDFLARE_API_TOKEN) {
+    return selectD1(sql);
+  }
   return createD1Client(args.database, {
     maxBuffer: Math.floor(args.maxBufferMb * 1024 * 1024),
     target: args.remote ? "remote" : "local",
@@ -143,11 +148,11 @@ export function classifyArtifactFailure(descriptor, message) {
   };
 }
 
-function loadExistingTables(args, tables, select = d1Select) {
+async function loadExistingTables(args, tables, select = d1Select) {
   if (tables.length === 0) return { tables: new Set(), error: null };
   const tableList = tables.map((table) => sqlString(table)).join(", ");
   try {
-    const rows = select(
+    const rows = await select(
       args,
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${tableList})`,
     );
@@ -160,7 +165,7 @@ function loadExistingTables(args, tables, select = d1Select) {
   }
 }
 
-function optionalD1Select(args, descriptor, existingTables = null, select = d1Select) {
+async function optionalD1Select(args, descriptor, existingTables = null, select = d1Select) {
   if (descriptor.optionalMissing && descriptor.table && existingTables?.tables) {
     if (!existingTables.tables.has(descriptor.table)) {
       return { rows: [], error: null, gap: missingOptionalArtifactGap(descriptor) };
@@ -172,7 +177,7 @@ function optionalD1Select(args, descriptor, existingTables = null, select = d1Se
   }
 
   try {
-    return { rows: select(args, descriptor.sql), error: null, gap: null };
+    return { rows: await select(args, descriptor.sql), error: null, gap: null };
   } catch (error) {
     const message = errorMessage(error);
     const gap = classifyArtifactFailure(descriptor, message);
@@ -185,7 +190,7 @@ function optionalD1Select(args, descriptor, existingTables = null, select = d1Se
 }
 
 async function fetchProbes(args) {
-  return collectWorkerHttpProbes(args, {
+  return collectWorkerHttpProbes({ ...args, timeoutMs: 30_000 }, {
     includeHealth: !args.skipHealth,
     includeStatus: args.includeStatus,
     includeStatusHistory: args.includeStatusHistory,
@@ -218,6 +223,9 @@ function printHuman(report) {
   if (report.probes.statusHistory) {
     console.log(`Status history: ${report.probes.statusHistory.status}`);
   }
+  if (report.truncated.length) console.warn("Truncated (counts cover shown rows only):", report.truncated.join(", "));
+  for (const error of report.probeErrors) console.error(error);
+  console.log("Unfinished Queue executions:", report.queueBacklog ?? "unavailable");
   console.log(`Recent runs: ${report.recentRuns.length} rows, status counts ${JSON.stringify(report.runStatusCounts)}`);
   console.log(renderWorkerEvidenceTable(report.runEvidence ?? summarizeWorkerEvidence(report.recentRuns, report.publicationGenerations)));
 
@@ -285,8 +293,17 @@ export async function collectWorkerCronSnapshot(args, {
   const limit = Math.floor(args.limit);
   const metadataBytes = Math.floor(args.metadataBytes);
 
+  const truncated = [];
+  function bounded(name, rows, cap) {
+    if (rows.length > cap) truncated.push(name);
+    return rows.slice(0, cap);
+  }
+  async function requiredRows(table, sql) {
+    try { return await select(args, sql); }
+    catch { throw new Error(`D1 read unavailable for ${table}`); }
+  }
   // SAFETY: sinceSec/limit/metadataBytes are positive integers derived from validated CLI numeric options.
-  const recentRuns = select(args, `
+  const recentRuns = bounded("recentRuns", await requiredRows("cron_runs", `
     SELECT job, started_at, duration_ms, status, error, degraded_reason, item_count, slot_started_at,
            schedule_key, invocation_id, worker_version, productive, publication_count,
            CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.reason') ELSE NULL END AS synthetic_reason,
@@ -298,21 +315,21 @@ export async function collectWorkerCronSnapshot(args, {
      WHERE slot_started_at >= unixepoch() - ${sinceSec}
         OR (slot_started_at IS NULL AND started_at >= unixepoch() - ${sinceSec})
      ORDER BY COALESCE(slot_started_at, started_at) DESC, started_at DESC
-     LIMIT ${limit}
-  `);
-  const slots = select(args, `
+     LIMIT ${limit + 1}
+  `), limit);
+  const slots = bounded("slots", await requiredRows("cron_slot_executions", `
     SELECT slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at, ${metadataSelect(args, "metadata")}
       FROM cron_slot_executions
      WHERE slot_started_at >= unixepoch() - ${Math.max(sinceSec, 24 * 3600)}
      ORDER BY slot_started_at DESC
-     LIMIT 80
-  `);
-  const leases = select(args, `
+     LIMIT 81
+  `), 80);
+  const leases = await requiredRows("cron_leases", `
     SELECT job, lease_owner, lease_until, heartbeat_at, updated_at
       FROM cron_leases
      ORDER BY lease_until ASC
   `);
-  const progress = select(args, `
+  const progress = await requiredRows("cron_run_progress", `
     SELECT job, started_at, updated_at, stage, items_done, items_total, message, lease_owner, slot_started_at, ${metadataSelect(args, "metadata")}
       FROM cron_run_progress
      ORDER BY updated_at DESC
@@ -322,8 +339,8 @@ export async function collectWorkerCronSnapshot(args, {
     "worker_canary_runs",
     "surface_publication_generations",
   ];
-  const existingOptionalTables = loadExistingTables(args, optionalArtifactTables, select);
-  const repairTasks = optionalD1Select(args, {
+  const existingOptionalTables = await loadExistingTables(args, optionalArtifactTables, select);
+  const repairTasks = await optionalD1Select(args, {
     artifact: "repairTasks",
     table: "worker_repair_tasks",
     optionalMissing: true,
@@ -333,10 +350,10 @@ export async function collectWorkerCronSnapshot(args, {
            ${metadataSelect(args, "payload_json")}
       FROM worker_repair_tasks
      ORDER BY updated_at DESC
-     LIMIT 80
+     LIMIT 81
   `,
   }, existingOptionalTables, select);
-  const canaryRuns = optionalD1Select(args, {
+  const canaryRuns = await optionalD1Select(args, {
     artifact: "canaryRuns",
     table: "worker_canary_runs",
     optionalMissing: true,
@@ -344,10 +361,10 @@ export async function collectWorkerCronSnapshot(args, {
     SELECT check_id, status, severity, observed_at, duration_ms, error, ${metadataSelect(args, "metadata_json")}
       FROM worker_canary_runs
      ORDER BY observed_at DESC
-     LIMIT 80
+     LIMIT 81
   `,
   }, existingOptionalTables, select);
-  const dexPublicationGenerations = optionalD1Select(args, {
+  const dexPublicationGenerations = await optionalD1Select(args, {
     artifact: "dexPublicationGenerations",
     table: "dex_liquidity_publication_generations",
     optionalMissing: false,
@@ -356,10 +373,10 @@ export async function collectWorkerCronSnapshot(args, {
            published_at, failed_at, failure_reason, ${metadataSelect(args, "metadata_json")}
       FROM dex_liquidity_publication_generations
      ORDER BY started_at DESC
-     LIMIT 20
+     LIMIT 21
   `,
   }, null, select);
-  const yieldPublicationGenerations = optionalD1Select(args, {
+  const yieldPublicationGenerations = await optionalD1Select(args, {
     artifact: "yieldPublicationGenerations",
     table: "yield_publication_generations",
     optionalMissing: false,
@@ -368,10 +385,10 @@ export async function collectWorkerCronSnapshot(args, {
            best_row_count, decision_count, published_at, failed_at, failure_reason, ${metadataSelect(args, "metadata_json")}
       FROM yield_publication_generations
      ORDER BY started_at DESC
-     LIMIT 20
+     LIMIT 21
   `,
   }, null, select);
-  const surfacePublicationGenerations = optionalD1Select(args, {
+  const surfacePublicationGenerations = await optionalD1Select(args, {
     artifact: "surfacePublicationGenerations",
     table: "surface_publication_generations",
     optionalMissing: true,
@@ -384,11 +401,17 @@ export async function collectWorkerCronSnapshot(args, {
            length(validation_summary_json) AS validation_summary_bytes
       FROM surface_publication_generations
      ORDER BY started_at DESC
-     LIMIT 40
+     LIMIT 41
   `,
   }, existingOptionalTables, select);
+  const queueBacklog = await optionalD1Select(args, {
+    artifact: "queueBacklog", sql: D1_QUERIES["queue-backlog"],
+  }, null, select);
   const probes = await probeCollector(args);
+  const probeErrors = Object.entries(probes).filter(([, probe]) => !probe.ok || !probe.payload || typeof probe.payload !== "object")
+    .map(([name, probe]) => `${name}: HTTP ${probe.status} unavailable or invalid response`);
   const optionalResults = {
+    queueBacklog,
     repairTasks,
     canaryRuns,
     dexPublicationGenerations,
@@ -411,37 +434,52 @@ export async function collectWorkerCronSnapshot(args, {
     sinceMinutes: args.sinceMinutes,
     metadataBytes: args.includeFullMetadata ? null : metadataBytes,
     probes,
+    probeErrors,
+    queueBacklog: queueBacklog.error ? null : queueBacklog.rows,
+    truncated,
+    readsSucceeded: !probeErrors.length && !Object.keys(artifactErrors).length,
     runStatusCounts: summarizeRuns(recentRuns),
     recentRuns,
     slots,
     leases,
     progress,
-    repairTasks: repairTasks.rows,
-    canaryRuns: canaryRuns.rows,
+    repairTasks: bounded("repairTasks", repairTasks.rows, 80),
+    canaryRuns: bounded("canaryRuns", canaryRuns.rows, 80),
     publicationGenerations: {
-      dexLiquidity: dexPublicationGenerations.rows,
-      yieldRankings: yieldPublicationGenerations.rows,
-      surface: surfacePublicationGenerations.rows,
+      dexLiquidity: bounded("dexPublicationGenerations", dexPublicationGenerations.rows, 20),
+      yieldRankings: bounded("yieldPublicationGenerations", yieldPublicationGenerations.rows, 20),
+      surface: bounded("surfacePublicationGenerations", surfacePublicationGenerations.rows, 40),
     },
     artifactGaps,
     artifactErrors,
   };
 
+  report.complete = report.readsSucceeded && truncated.length === 0;
   report.runEvidence = summarizeWorkerEvidence(recentRuns, report.publicationGenerations);
   return report;
 }
 
 export async function runCli(argv = process.argv.slice(2)) {
   const args = parseWorkerWatchArgs(argv);
+  if (!args.execute && args.remote) {
+    console.log(args.json ? '{"dryRun":true}' : "Remote reads require --execute.");
+    return 0;
+  }
+  if (!args.execute) {
+    args.skipHealth = true;
+    args.includeStatus = args.includeStatusHistory = false;
+  }
   const report = await collectWorkerCronSnapshot(args);
   if (args.json) console.log(JSON.stringify(report, null, 2));
   else printHuman(report);
-  return 0;
+  return report.readsSucceeded ? 0 : 1;
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  runCli().then((code) => { process.exitCode = code; }).catch((error) => {
-    console.error(error?.exitCode === 2 ? "Invalid Worker evidence options; use --help." : "Worker evidence collection failed; inspect retained completeness labels.");
-    process.exitCode = error?.exitCode === 2 ? 2 : 1;
-  });
-}
+runDirectCli(import.meta.url, async () => {
+  try {
+    process.exitCode = await runCli();
+  } catch (error) {
+    if (error?.exitCode === 2) throw error;
+    throw new Error("Worker evidence collection failed: " + (error?.message?.startsWith("D1 ") ? error.message : "required D1 or API read unavailable"));
+  }
+});

@@ -1,0 +1,172 @@
+{
+  "incidents": [
+    {
+      "_order": 17,
+      "incidentId": "fxusd-2025-router-flash-loan-disclosure",
+      "assetId": "fxusd-f-x-protocol",
+      "domain": "security-history",
+      "kind": "disclosed-remediated-vulnerability",
+      "dateBasis": "public-disclosure",
+      "resolutionDateBasis": "primary-confirmation",
+      "occurredAt": "2025-06-17",
+      "resolvedAt": "2025-06-17",
+      "status": "resolved",
+      "realization": "no-reported-exploit",
+      "scope": {
+        "kind": "integration-only",
+        "integrationKey": "ethereum:0x33636d49fbefbe798e15e7f356e8dbef543cc708:balancer-v2-flash-loan"
+      },
+      "posture": {
+        "treatment": "informational-only"
+      },
+      "reviewedAt": "2026-10-01",
+      "reviewer": "Safety Score V9 owner ruling D27",
+      "primarySources": [
+        {
+          "label": "ChainSecurity responsible disclosure: f(x) router double flash loan",
+          "url": "https://www.chainsecurity.com/blog/f-x-protocol-circumventing-access-control-with-a-double-flash-loan-attack/",
+          "publishedAt": "2025-06-17"
+        }
+      ],
+      "finding": "ChainSecurity disclosed a peripheral f(x) router access-control vulnerability discovered on April 20, 2025. Nested Morpho and Balancer flash loans could bypass the expected callback flow and steal collateral from approved CDP positions. The disclosure reports responsible remediation, not a realized exploit or loss; this is not evidence of a canonical fxUSD mint compromise or current deployment continuity. The history date is publication, not inferred onset.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2025-06-17",
+        "summary": "ChainSecurity confirms that the team removed the Balancer V2 flash-loan integration to eliminate this attack vector. The resolution date is the public confirmation date; an exact remediation transaction date is not asserted.",
+        "sources": [
+          {
+            "label": "ChainSecurity confirmation of Balancer V2 integration removal",
+            "url": "https://www.chainsecurity.com/blog/f-x-protocol-circumventing-access-control-with-a-double-flash-loan-attack/",
+            "publishedAt": "2025-06-17"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 326,
+      "reviewId": "i25utyb-fxusd-f-x-protocol-44b4a6548035d0e56384-20261011",
+      "assetId": "fxusd-f-x-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x55380fe7a1910dff29a47b622057ab4139da42c5",
+        "controlIds": [
+          "fxusd-base-oft-layerzero-endpoint",
+          "fxusd-base-oft-owner-safe"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:39:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I25UTYb)",
+      "windowStartSec": 1769444013,
+      "windowEndSec": 1791700781,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0fce3925226927066a188afd",
+        "surface:e1ae19f78077bedff6a88b2e",
+        "surface:c74040c5192bad06823d36a0",
+        "surface:f6ba3d9926e96b81e5a7af4c",
+        "surface:681f2a5b99922212df67726c"
+      ],
+      "sourcesRefs": [
+        "source:647762c50a81764e1a10066a",
+        "source:31d74d2560ccf5c65caf9de3",
+        "source:fb7ec715767b574e2a1246f9",
+        "source:c64d5496c2bf66d071b2377f",
+        "source:632012f54e95307459f345eb",
+        "source:3d4cb90a9f0e3a72c03d1e19",
+        "source:7d1f3664d06b8cd01c785ed6",
+        "source:04854b327aa9d39277836f2a",
+        "source:7a8161e2c70ade5da724b47e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1636,
+      "id": "source:31d74d2560ccf5c65caf9de3",
+      "value": {
+        "label": "Pinned exact emergency state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:28:22.994Z",
+        "location": "I25UTYb-fxusd-paused.json; block 52453554; hash 0xb761e6ccf30c01ca2dda2273f4e489d916dc01d83b20533a3ac19c95a8f62994; timestamp 2026-10-11T05:27:35.000Z; method eth_call",
+        "excerpt": "Exact fxUSD Base paused()=false."
+      }
+    },
+    {
+      "_order": 1637,
+      "id": "source:fb7ec715767b574e2a1246f9",
+      "value": {
+        "label": "Exact Base fxUSD recent displayed events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x55380fe7a1910dff29a47b622057ab4139da42c5/logs",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Recent Transfer rows; bounded page",
+        "excerpt": "Exact Base explorer page/logs tab were shell; actual logs API returned Transfer rows at block52447405 (2026-10-11T02:02:37Z); bounded page, not lifetime absence. Exact fxUSD Base paused() false at Base block52453554 (2026-10-11T05:27:35Z). Apr19 issuer precautionary Ethereum-side OFT pause disclosed, not mislabelled exploit; issuer says no rsETH/Aave exposure. May29 official bridge-to-Base offer and successful Oct3 Ethereum adapter Sends evidence resumption. No exact-control mint/supply-integrity failure known; primary LayerZero report excludes other OApps. No explicit resumption timestamp fabricated."
+      }
+    },
+    {
+      "_order": 1638,
+      "id": "source:c64d5496c2bf66d071b2377f",
+      "value": {
+        "label": "Exact Base fxUSD first activity",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xa0e3b395831f0c1c4703c64c63752779b2aa2f9c2afcf123bc21a5b933b681d2",
+        "observedAt": "2026-10-11T01:46:20Z",
+        "location": "Creation exact address; block41327333",
+        "excerpt": "2026-01-26T16:13:33Z"
+      }
+    },
+    {
+      "_order": 1639,
+      "id": "source:632012f54e95307459f345eb",
+      "value": {
+        "label": "Exact route post-pause execution",
+        "url": "https://etherscan.io/address/0xa07d8cc424421cc2bce0544a65481376f010a438",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Verified Ethereum FxUSDOFTAdaptor; latest190 transaction list; successful Oct3 Send rows",
+        "excerpt": "0x1f77d1327dff3d1369b74ef6bfd32c229848e8593ee52451e6c83241a207e509 at13:32:59UTC and0x3996088e41a20e100802676c3c89820717831a33ab708c96370fa592611be19a at15:29:11UTC successful Send to LZ EndpointV2 on2026-10-03."
+      }
+    },
+    {
+      "_order": 1640,
+      "id": "source:04854b327aa9d39277836f2a",
+      "value": {
+        "label": "Official f(x) precautionary pause disclosure",
+        "url": "https://x.com/protocol_fx/status/2045722544854970527",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "Apr19 2026 04:33:57UTC official post; f(x) issuer+fxUSD+LayerZero+Base searched",
+        "excerpt": "Issuer says no exposure to rsETH/Aave V3 incident and “as a precaution” paused OFT bridge from Ethereum mainnet; do not hide this pause. Later official May29 bridge-to-Base offer plus successful Oct3 Ethereum adapter Sends establish resumed precautionary route activity without identified mint/supply integrity failure."
+      }
+    },
+    {
+      "_order": 1641,
+      "id": "source:7a8161e2c70ade5da724b47e",
+      "value": {
+        "label": "Official subsequent bridge offer",
+        "url": "https://x.com/protocol_fx/status/2060394757000712537",
+        "observedAt": "2026-10-11T06:27:03Z",
+        "location": "May29 2026 16:16:05UTC official post",
+        "excerpt": "Bridge fxUSD to base; later activity is evidence of resumed precautionary route, not proof all pause histories empty."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 850,
+      "id": "surface:0fce3925226927066a188afd",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/protocol_fx/status/2045722544854970527",
+        "finding": "Issuer says no exposure to rsETH/Aave V3 incident and “as a precaution” paused OFT bridge from Ethereum mainnet; do not hide this pause. Later official May29 bridge-to-Base offer plus successful Oct3 Ethereum adapter Sends establish resumed precautionary route activity without identified mint/supply integrity failure."
+      }
+    },
+    {
+      "_order": 851,
+      "id": "surface:681f2a5b99922212df67726c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x55380fe7a1910dff29a47b622057ab4139da42c5/logs",
+        "finding": "Exact Base explorer page/logs tab were shell; actual logs API returned Transfer rows at block52447405 (2026-10-11T02:02:37Z); bounded page, not lifetime absence. Exact fxUSD Base paused() false at Base block52453554 (2026-10-11T05:27:35Z). Apr19 issuer precautionary Ethereum-side OFT pause disclosed, not mislabelled exploit; issuer says no rsETH/Aave exposure. May29 official bridge-to-Base offer and successful Oct3 Ethereum adapter Sends evidence resumption. No exact-control mint/supply-integrity failure known; primary LayerZero report excludes other OApps. No explicit resumption timestamp fabricated."
+      }
+    }
+  ]
+}

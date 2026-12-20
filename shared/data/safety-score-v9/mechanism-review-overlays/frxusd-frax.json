@@ -1,0 +1,48 @@
+{
+  "overlays": [
+    {
+      "_order": 52,
+      "assetId": "frxusd-frax",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-29",
+      "sources": [
+        {
+          "label": "Frax frxUSD documentation (enshrined-custodian wrapper and redemption mechanics)",
+          "url": "https://docs.frax.com/protocol/assets/frxusd/frxusd"
+        },
+        {
+          "label": "Frax frxUSD mint and redeem routes",
+          "url": "https://docs.frax.com/frxusd/mint-and-redeem-routes"
+        },
+        {
+          "label": "Frax frxUSD balance-sheet API (mixed reserve-token portfolio)",
+          "url": "https://api.frax.finance/v2/frxusd/balance-sheet/latest"
+        },
+        {
+          "label": "Chaos Labs frxUSD proof-of-reserves feed",
+          "url": "https://oracles.chaoslabs.xyz/por-feeds/frxusd_por"
+        },
+        {
+          "label": "Frax project update announcing independent Chaos Labs monitoring across deployments",
+          "url": "https://news.frax.com/p/frax-finance-biweekly-project-update-8b0"
+        }
+      ],
+      "notes": "frxUSD is a wrapper stablecoin backed by enshrined-custodian tokens rather than a direct fund share. Frax self-reports that users can redeem through inventory-bearing custodian contracts but guarantees neither a particular reserve asset nor continuous custodian availability, so fund claim and seniority remains limited; the live Chaos Labs proof-of-reserves feed is independent on-chain monitoring and real-time reserve verification across all deployments, so lossRecoveryDesign (the assurance-and-reconciliation control for this archetype) remains adequate without asserting a legal loss waterfall. New on 2026-07-20: the issuer balance-sheet API (asOfTimestamp 2026-07-20T05:43:47Z, Ethereum block 25571911) reported totalAssets $112,025,177.98 against totalLiabilities $109,083,998.99, with the whole portfolio in short-duration tokenized government funds (WTGXX, USTB, BUIDL) plus USDC and USDB stablecoins, including about $15.73M BUIDL held in the BUIDL redemption custodian contract; combined with the documented custodian mint-and-redeem routes this supports limited duration and liquidity, because the composition is issuer-self-reported, no wrapper-level WAM or duration figures are published, and custodian redemption availability is not guaranteed. NAV valuation remains uncurated: frxUSD is a 1:1 wrapper without a fund NAV, and no independent composite NAV administrator or valuation method was established; holder bankruptcy and pass-through terms also remain unestablished. 2026-07-29 preparation-only candidate: navValuation=known/limited. Every candidate conclusion remains non-score-bearing pending independent review and later authorization; no existing non-target component or source is removed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        },
+        "navValuation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

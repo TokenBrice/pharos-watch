@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 268,
+      "assetId": "acred-apollo-securitize",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Securitize ACRED launch disclosure: feeder structure, daily-NAV native redemptions, and Securitize fund administration",
+          "url": "https://investors.securitize.io/news/news-details/2025/Apollo-and-Securitize-Announce-Partnership-and-Launch-Tokenized-Access-to-Credit-Fund-on-Aptos-Avalanche-Ethereum-Ink-Polygon-and-Solana-Networks-01-30-2025/default.aspx"
+        },
+        {
+          "label": "SEC Form D for Securitize Tokenized Apollo Diversified Credit Fund, Ltd.",
+          "url": "https://www.sec.gov/Archives/edgar/data/2056038/000205603825000001/xslFormDX01/primary_doc.xml"
+        },
+        {
+          "label": "Apollo Diversified Credit Fund N-PORT-P as of 2026-03-31, used for the position-weighted stated-maturity calculation",
+          "url": "https://www.sec.gov/Archives/edgar/data/1676197/000104916926001344/primary_doc.xml"
+        },
+        {
+          "label": "Apollo Diversified Credit Fund 2025 annual report: daily NAV, portfolio quality, liquidity terms, administrator, custodian, and audit",
+          "url": "https://www.sec.gov/Archives/edgar/data/1676197/000139834426004660/fp0097839-1_ncsr.htm"
+        }
+      ],
+      "notes": "ACRED is a pooled-investment-fund interest issued by Securitize Tokenized Apollo Diversified Credit Fund, Ltd., a BVI business company whose SEC Form D states that it is not registered under the Investment Company Act. Securitize states that the vehicle invests substantially all assets in Apollo Diversified Credit Fund (ADCF), provides native redemption at daily NAV, and uses Securitize as digital transfer agent and fund administrator. The underlying ADCF is an SEC-registered closed-end interval fund. Its 2025 annual report reports 246 portfolio companies, 96.9% senior-secured exposure, 81.1% floating-rate exposure, 30.4% leverage, daily NAV, ALPS Fund Services as administrator/accounting agent, Bank of New York Mellon Trust Company, N.A. as custodian, Deloitte as auditor, and quarterly repurchase offers for no less than 5% of shares. creditQuality is adequate, following the accepted acrdx-anemoy-apollo precedent for the same ADCF portfolio: binding SEC portfolio reporting establishes a diversified, predominantly senior-secured loan book, but leverage and the performing, dislocated, structured-credit, and asset-backed mandate prevent a strong tier. valuationCadence is adequate because the underlying registered fund has daily NAV administered by ALPS and Securitize expressly offers ACRED native redemptions at daily NAV; the ACRED on-chain oracle update process was not independently measured. seniority, legalEnforceability, maturityAndLiquidity, custody, and recovery are limited: the public evidence establishes a feeder interest, the underlying interval-fund liquidity constraint, and the underlying custodian, but not ACRED's private offering terms, feeder-level asset custody, gates, claim priority, or wind-down waterfall. weightedAverageMaturityDays is 1840, the same underlying-fund measurement accepted for acrdx-anemoy-apollo: value-weighted days to stated maturity from the ADCF N-PORT-P as of 2026-03-31, renormalized over the 97.4% of positive long exposure carrying maturity dates (raw 1,839.6 days). valuationCadenceDays is 1 from the documented daily NAV. What was NOT established: ACRED's private offering memorandum and token-class rights; feeder-level custody, segregation, leverage, redemption gates, and insolvency waterfall; independent financial statements for the BVI feeder; current on-chain NAV update cadence; and stated maturities for the N-PORT positions excluded from the WAM denominator.",
+      "metrics": {
+        "weightedAverageMaturityDays": 1840,
+        "valuationCadenceDays": 1
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

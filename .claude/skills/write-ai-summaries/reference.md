@@ -1,1 +1,0 @@
-../../../.codex/skills/write-ai-summaries/reference.md

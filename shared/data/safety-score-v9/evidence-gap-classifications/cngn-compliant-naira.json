@@ -1,0 +1,311 @@
+{
+  "entries": [
+    {
+      "_order": 618,
+      "id": "uw-cngn-compliant-naira-b60ac9ca151ca5d1",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e8efbd394714f5057ec0095b",
+        "source:b4e364bea28f40738aa0d8fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d2c325ec6d1d2feeee7779f",
+        "surface:65030695bae36f6b5a96e342",
+        "surface:c5501d27eade6584ac0311fd"
+      ],
+      "rationale": "The September 30, 2026 ISAE 3000 examination publishes the measured whole-book composition (48% MMFs, 28% Treasury/OMO bills, 13% bank deposits, 11% fixed-term placements) and per-chain circulating liabilities, but its practitioner and management signature blocks are undated and the issuer's monthly archive exposes only bare month labels. No signed, executed, or published date exists for the financial report, so named-report chronology admission is not established. The composition remains authored as measured report context in reserves[]; this classification records the unresolved publication-chronology datum, not absence of reporting or a refreshed composition. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
+    },
+    {
+      "_order": 835,
+      "id": "uw-cngn-compliant-naira-b06c845d2394a17c",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e8efbd394714f5057ec0095b",
+        "source:b4e364bea28f40738aa0d8fd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d2c325ec6d1d2feeee7779f",
+        "surface:65030695bae36f6b5a96e342",
+        "surface:c5501d27eade6584ac0311fd"
+      ],
+      "rationale": "The September 30, 2026 ISAE 3000 examination compares NGN4,209,411,443.67 of reserve assets with NGN3,953,275,819.97 of circulating cNGN and reports an unqualified conclusion, but neither the engagement-partner block (p.5) nor the management assertion block (p.7) carries a date or execution stamp, and the issuer archive publishes no report-release date. Publication/signing chronology is therefore required-but-undisclosed for the assurance-and-reconciliation component; the measured report itself is not a missing disclosure and no absence or adverse grade is inferred. Refreshed with the September report observed 2026-10-29, replacing the August-report search of 2026-10-09."
+    },
+    {
+      "_order": 1188,
+      "id": "campaign-lane24-cngn-mint-upgrade-20261009",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "upgrade",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "upgrade"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:35:46Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane24Naira)",
+      "sourcesRefs": [
+        "source:baefec989fa7300884e28779",
+        "source:9cf4d8b77fbcc0bb9faa21a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:b954837237c3229bba421d2a",
+        "surface:616cc364c303c3e65f396468",
+        "surface:c67f72b735da9924dba7696b",
+        "surface:3332ce334722d07f09404bc7",
+        "surface:65030695bae36f6b5a96e342"
+      ],
+      "rationale": "Reviewed issuer address table, complete API documentation index, bridge API, terms and transparency do not disclose the aggregate native issuance replacement/migration model needed for the upgrade datum. The existing external-only-representation exception and Bantu-native authority review are retained. Destination proxy upgrades belong to bridge controls, not proof of the native mint upgrade answer. Failed Bantu case-study recovery is not used as nondisclosure evidence; an unpinned live account response is not promoted as a state witness."
+    },
+    {
+      "_order": 1465,
+      "id": "rs-002-cngn-custody-continuity-20261029",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:e8efbd394714f5057ec0095b",
+        "source:0976bbfac741fe006351ad3c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7d2c325ec6d1d2feeee7779f",
+        "surface:65030695bae36f6b5a96e342",
+        "surface:c5501d27eade6584ac0311fd"
+      ],
+      "rationale": "The September 30 report states reserves are held in segregated accounts with regulated financial institutions on behalf of cNGN holders and that MMF units are redeemable through the fund manager, but it does not name the banks or fund administrators, disclose account allocation, establish enforceable insolvency priority or bankruptcy remoteness, state non-rehypothecation covenants, or document provider failure/replacement/succession mechanics. Generic regulated institutions and a segregation assertion are not continuity proof. Reviewed 2026-10-29 against the September report and issuer terms; the earlier August-report review reached the same conclusion."
+    },
+    {
+      "_order": 1466,
+      "id": "rs-002-cngn-exit-capacity-20261029",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:cngn-compliant-naira:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:0976bbfac741fe006351ad3c",
+        "source:d0b78335066de64ff0100698"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5501d27eade6584ac0311fd",
+        "surface:0d27acfb52e1233b416b6bd4",
+        "surface:65030695bae36f6b5a96e342"
+      ],
+      "rationale": "The official redemption API and issuer terms publish no maximum amount, daily limit, queue depth, or committed same-notional capacity; only a 1 cNGN minimum is stated. Executable redemption capacity is therefore not disclosed."
+    },
+    {
+      "_order": 1467,
+      "id": "rs-002-cngn-exit-cost-20261029",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:cngn-compliant-naira:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:0976bbfac741fe006351ad3c",
+        "source:d0b78335066de64ff0100698"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5501d27eade6584ac0311fd",
+        "surface:0d27acfb52e1233b416b6bd4",
+        "surface:65030695bae36f6b5a96e342"
+      ],
+      "rationale": "The issuer terms make redemption subject to 'network and processing fees, if any' while publishing no fee amount, formula, tier, or waiver rule, and the redemption API has no fee field. Same-notional redemption cost is not disclosed."
+    },
+    {
+      "_order": 1468,
+      "id": "rs-002-cngn-exit-settlement-20261029",
+      "assetId": "cngn-compliant-naira",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:cngn-compliant-naira:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T18:45:57Z",
+      "reviewer": "SprintRS002 research sprint 2026-10-29 (RS-002)",
+      "sourcesRefs": [
+        "source:0976bbfac741fe006351ad3c",
+        "source:d0b78335066de64ff0100698"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c5501d27eade6584ac0311fd",
+        "surface:0d27acfb52e1233b416b6bd4",
+        "surface:65030695bae36f6b5a96e342"
+      ],
+      "rationale": "Neither the issuer terms nor the redemption API states a settlement deadline, processing window, banking cut-off, or completion SLA; the only timing statement disclaims control over network fees. Same-notional settlement timing is not disclosed."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1268,
+      "id": "source:baefec989fa7300884e28779",
+      "value": {
+        "url": "https://docs.cngn.co/guides/contract-addresses",
+        "observedAt": "2026-10-09T10:35:46Z",
+        "datumAsOf": null,
+        "location": "Mainnet deployment table; Bantu issuer identity",
+        "excerpt": "Bantu | Stellar-based | GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX",
+        "assertion": "The issuer names the Bantu credit-asset account separately from EVM and Solana deployments; the table does not disclose a native mint-logic replacement or migration authority model."
+      }
+    },
+    {
+      "_order": 1269,
+      "id": "source:9cf4d8b77fbcc0bb9faa21a2",
+      "value": {
+        "url": "https://www.cngn.co/terms-and-condition",
+        "observedAt": "2026-10-09T10:35:46Z",
+        "datumAsOf": null,
+        "location": "Sections 1, 2 and 4; platform/protocol support and minting",
+        "excerpt": "Neither African Stablecoin Consortium nor WrappedCBDC is obligated to support any particular blockchain or protocol.",
+        "assertion": "Contractual discretion over supported chains and Naira-funded minting does not establish whether or how native Bantu issuance logic can be replaced; no no-upgrade fact is inferred."
+      }
+    },
+    {
+      "_order": 1744,
+      "id": "source:e8efbd394714f5057ec0095b",
+      "value": {
+        "url": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link",
+        "observedAt": "2026-10-29T18:28:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Cover p.1; Independent Auditor's Report pp.3-5; Management Assertions p.6; cNGN Tokens in Circulation p.7; Notes pp.8-9",
+        "excerpt": "The reporting date is limited to a point in time as of 30th September 2026. We did not perform any procedure or provide assurance at any other date or time in this report.",
+        "assertion": "Full text and both signature blocks were inspected: p.5 names engagement partner Suleiman Garba without any date, p.7 names Managing Director Charles Okaformbah without any date, and p.1 carries only the measurement date. The document is labelled 'Final Report' but establishes no signed or published date; PDF file metadata is not a signed publication event and is not used as one."
+      }
+    },
+    {
+      "_order": 1745,
+      "id": "source:b4e364bea28f40738aa0d8fd",
+      "value": {
+        "url": "https://www.cngn.co/transparency",
+        "observedAt": "2026-10-29T18:35:00Z",
+        "datumAsOf": null,
+        "location": "Attestation Report section, 2026 tab expanded in the rendered page",
+        "excerpt": "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT",
+        "assertion": "The 2026 archive exposes Google Drive links for January through September only; each is a bare month label with no report date, publication date, or signing event, and the OCT slot has no link. The page separately lists only dated smart-contract audits. No dated financial-report publication event is disclosed."
+      }
+    },
+    {
+      "_order": 1754,
+      "id": "source:0976bbfac741fe006351ad3c",
+      "value": {
+        "url": "https://cngn.co/terms-and-condition",
+        "observedAt": "2026-10-29T18:40:00Z",
+        "datumAsOf": null,
+        "location": "§2 Burning of cNGN (Redemption Process) and §4 Issuance and Redeeming of Tokens",
+        "excerpt": "Only verified users with KYC-compliant accounts may initiate the redemption (burn) process, and such redemption shall be subject to applicable network and processing fees, if any.",
+        "assertion": "The terms document KYC-gated burn-and-payout redemption to a designated bank account and discretionary network/processing fees, but state no fee amount or formula, no settlement deadline, and no redemption capacity or limit."
+      }
+    },
+    {
+      "_order": 1755,
+      "id": "source:d0b78335066de64ff0100698",
+      "value": {
+        "url": "https://docs.cngn.co/api-reference/redeem-asset.md",
+        "observedAt": "2026-10-29T18:44:00Z",
+        "datumAsOf": null,
+        "location": "Redeem Asset: body parameters, response and error contract",
+        "excerpt": "Amount of cNGN to redeem. Minimum 1.",
+        "assertion": "The official redemption API publishes a minimum of 1 cNGN and Naira payout to a Nigerian bank account, with no maximum amount, daily limit, queue, settlement SLA, or fee field."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1769,
+      "id": "surface:65030695bae36f6b5a96e342",
+      "value": "https://www.cngn.co/transparency"
+    },
+    {
+      "_order": 1770,
+      "id": "surface:3332ce334722d07f09404bc7",
+      "value": "https://www.cngn.co/terms-and-condition"
+    },
+    {
+      "_order": 2692,
+      "id": "surface:b954837237c3229bba421d2a",
+      "value": "https://docs.cngn.co/llms.txt"
+    },
+    {
+      "_order": 2693,
+      "id": "surface:616cc364c303c3e65f396468",
+      "value": "https://docs.cngn.co/guides/contract-addresses"
+    },
+    {
+      "_order": 2694,
+      "id": "surface:c67f72b735da9924dba7696b",
+      "value": "https://docs.cngn.co/api-reference/bridge.md"
+    },
+    {
+      "_order": 2936,
+      "id": "surface:7d2c325ec6d1d2feeee7779f",
+      "value": "https://drive.google.com/file/d/1Qj8ZQco2BaT-6a0dOqx7FZOuyuPms_U9/view?usp=drive_link"
+    },
+    {
+      "_order": 2937,
+      "id": "surface:c5501d27eade6584ac0311fd",
+      "value": "https://cngn.co/terms-and-condition"
+    },
+    {
+      "_order": 2942,
+      "id": "surface:0d27acfb52e1233b416b6bd4",
+      "value": "https://docs.cngn.co/api-reference/redeem-asset.md"
+    }
+  ]
+}

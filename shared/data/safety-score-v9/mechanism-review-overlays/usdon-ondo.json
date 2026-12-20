@@ -1,0 +1,41 @@
+{
+  "overlays": [
+    {
+      "_order": 190,
+      "assetId": "usdon-ondo",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Ondo Stocks available-assets disclosure for USDon",
+          "url": "https://docs.ondo.finance/ondo-stocks/available-assets"
+        },
+        {
+          "label": "Ondo Stocks USDon mint and redemption disclosure",
+          "url": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming"
+        },
+        {
+          "label": "Ondo Stocks trust, collateral-agent, reporting, and custody disclosure",
+          "url": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency"
+        },
+        {
+          "label": "Ondo Global Markets daily reports archive linked from the Ondo application; inspected Ankura report dated 2026-08-05",
+          "url": "https://www.dropbox.com/scl/fo/jzkrw308mrhsasauqrjqq/AJxJak0F90kcwkADSN3DCD4?rlkey=nik1v5slekrzx5fbi0zan5sk3&st=t5vbvab8&dl=0"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. Ondo says each USDon is backed 1:1 by cash or equivalents in an Ondo Stocks brokerage account and documents a dedicated SPV, segregated books/accounts, and an Ankura first-priority security interest. Those protections are framed around Ondo Stocks collateral rather than a USDon-specific holder claim, so claimAndSegregation remains limited. The 2026-08-05 Ankura daily report identifies and values fiat, trading, clearing, stablecoin, and custody accounts at BitGo, Silicon Valley Bank, Alpaca, Circle, and the PSM, and says Ankura independently accessed or reviewed the collateral-account data. It reports 20,258,637.69 USDon outstanding across Ethereum, BNB Chain, and Solana within total liabilities of $1,038,201,699.39 versus $1,127,601,189.13 of total assets. The dated daily independent reconciliation supports adequate assuranceAndReconciliation; the named, allocated account set plus Ankura's security-agent authority supports adequate custodyContinuity, though provider-replacement procedures remain undisclosed.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "adequate"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

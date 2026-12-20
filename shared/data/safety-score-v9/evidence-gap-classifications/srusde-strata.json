@@ -1,0 +1,123 @@
+{
+  "entries": [
+    {
+      "_order": 2219,
+      "id": "srusde-strata-queue-redeem-exit-settlement-20261124",
+      "assetId": "srusde-strata",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:5e3a4a54-e796-4177-8d29-6b34f58bce58:redemption:srusde-strata:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:56:00Z",
+      "reviewer": "Pharos 2026-11-24 night run (EXIT lane, exit-2)",
+      "sourcesRefs": [
+        "source:1857f319fcf70eac4ca66ec0",
+        "source:5865f9ace0ef5158ce8957b4",
+        "source:12ef710c3439f9956e690a16"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:433dac9b3a58040563f0ab65",
+        "surface:ce7fb090c277b8d2db585e4c",
+        "surface:d367ead060782bdad2b20979",
+        "surface:377ce3b87cf787333350ba3d",
+        "surface:48615575fff6c0ac5110e123",
+        "surface:06bd65a3b474dafe0e539c1f",
+        "surface:5c26e81a7ba30991dd756fca",
+        "surface:0b217fa671c272dbe804fee3",
+        "surface:382c2205a9c7c86663036749"
+      ],
+      "rationale": "No single unconditional request-to-final-claim settlement maximum is publicly established for the Strata srUSDe queue-redeem route. While FAQs describe current-stage instant sUSDe redemptions and a 7-day USDe cooldown, Protocol Overview states that Coverage-Aware Redemption Flow can apply SharesLock/AssetsLock delays as coverage falls, and verified Ethereum sUSDeStrategy (0x2B9796606c8480312a572742C00F606ef4ADB107, behind TransparentUpgradeableProxy 0xdbf4FB6C310C1C85D0b41B5DbCA06096F2E7099F) confirms UPDATER_STRAT_CONFIG_ROLE can adjust sUSDeCooldownSrt up to 7 days while USDe redemptions delegate via UnstakeCooldown (0xd2843c620D188796B031d805Fd869B597f6f3451) to Ethena's mutable sUSDe unstaking cooldown and require a separate finalize() claim transaction."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3153,
+      "id": "source:1857f319fcf70eac4ca66ec0",
+      "value": {
+        "url": "https://docs.strata.markets/resources/faqs.md",
+        "observedAt": "2026-11-24T01:48:00Z",
+        "datumAsOf": null,
+        "location": "FAQs — 'How does srUSDe and jrUSDe redemptions work?' and 'Where can I claim my assets after cooldown?'",
+        "excerpt": "At the current stage of protocol implementation: srUSDe can be redeemed for USDe and sUSDe through the Strata UI. ... sUSDe redemptions are processed instantly, while USDe redemptions follow a 7 day cooldown period, consistent with Ethena's sUSDe unbonding period. USDe can be claimed after 7 days in the portfolio section. ... You must manually claim USDe/sUSDe",
+        "assertion": "FAQ describes current-stage instant sUSDe and 7-day Ethena-linked USDe cooldown requiring manual claim, without establishing an unconditional request-to-final-claim maximum across coverage regimes or Ethena cooldown changes."
+      }
+    },
+    {
+      "_order": 3154,
+      "id": "source:5865f9ace0ef5158ce8957b4",
+      "value": {
+        "url": "https://docs.strata.markets/technical-documentation/protocol-overview.md",
+        "observedAt": "2026-11-24T01:50:00Z",
+        "datumAsOf": null,
+        "location": "Protocol Overview — Strategy & Coverage-Aware Redemption Flow",
+        "excerpt": "Unstaking Cooldown: Protocol-specific cooldown period for base assets. e.g. for USDe, the Strategy requests withdrawal from Ethena's sUSDe, which itself has a cooldown period. ... The protocol can split Senior Coverage into up to three ranges. For each range, the protocol can apply any combination of: 1. SharesLock 2. AssetsLock 3. Fee. ... When coverage is low, exits become slower or more expensive",
+        "assertion": "Protocol Overview documents coverage-dependent SharesLock/AssetsLock cooldowns and delegates USDe unstaking duration to Ethena's sUSDe cooldown contract, with no published all-regime maximum completion SLA."
+      }
+    },
+    {
+      "_order": 3155,
+      "id": "source:12ef710c3439f9956e690a16",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2B9796606c8480312a572742C00F606ef4ADB107",
+        "observedAt": "2026-11-24T01:53:00Z",
+        "datumAsOf": null,
+        "location": "Ethereum verified sUSDeStrategy implementation (behind TransparentUpgradeableProxy 0xdbf4FB6C310C1C85D0b41B5DbCA06096F2E7099F) — withdraw() and setCooldowns()",
+        "excerpt": "function setCooldowns (uint256 sUSDeCooldownJrt_, uint256 sUSDeCooldownSrt_) external onlyRole(UPDATER_STRAT_CONFIG_ROLE) { if (sUSDeCooldownJrt_ > WEEK || sUSDeCooldownSrt_ > WEEK) revert InvalidConfigCooldown(); ... } // USDe cooldown is already defined by Ethena's unstaking period ... unstakeCooldown.transfer(sUSDe, sender, receiver, shares);",
+        "assertion": "Verified sUSDeStrategy code confirms sUSDe cooldown is mutable up to 7 days by UPDATER_STRAT_CONFIG_ROLE (behind a TransparentUpgradeableProxy), while USDe withdrawal duration is inherited from Ethena's mutable sUSDe unstaking cooldown and requires separate finalize() claim."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3764,
+      "id": "surface:433dac9b3a58040563f0ab65",
+      "value": "https://docs.strata.markets/markets/ethena-usde/srusde.md"
+    },
+    {
+      "_order": 3765,
+      "id": "surface:ce7fb090c277b8d2db585e4c",
+      "value": "https://docs.strata.markets/markets/ethena-usde.md"
+    },
+    {
+      "_order": 3766,
+      "id": "surface:d367ead060782bdad2b20979",
+      "value": "https://docs.strata.markets/resources/faqs.md"
+    },
+    {
+      "_order": 3767,
+      "id": "surface:377ce3b87cf787333350ba3d",
+      "value": "https://docs.strata.markets/technical-documentation/protocol-overview.md"
+    },
+    {
+      "_order": 3768,
+      "id": "surface:48615575fff6c0ac5110e123",
+      "value": "https://docs.strata.markets/technical-documentation/contracts-details.md"
+    },
+    {
+      "_order": 3769,
+      "id": "surface:06bd65a3b474dafe0e539c1f",
+      "value": "https://docs.strata.markets/protocol-mechanism/risks-and-mitigations.md"
+    },
+    {
+      "_order": 3770,
+      "id": "surface:5c26e81a7ba30991dd756fca",
+      "value": "https://docs.strata.markets/resources/terms-of-service.md"
+    },
+    {
+      "_order": 3771,
+      "id": "surface:0b217fa671c272dbe804fee3",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x2B9796606c8480312a572742C00F606ef4ADB107"
+    },
+    {
+      "_order": 3772,
+      "id": "surface:382c2205a9c7c86663036749",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd2843c620D188796B031d805Fd869B597f6f3451"
+    }
+  ]
+}

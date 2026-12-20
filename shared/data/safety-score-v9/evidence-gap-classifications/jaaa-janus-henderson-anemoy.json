@@ -1,0 +1,267 @@
+{
+  "entries": [
+    {
+      "_order": 71,
+      "id": "uw-jaaa-janus-henderson-anemoy-5eb9ebd6fb0d3a03",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:jaaa-janus-henderson-anemoy:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:8433e17189a54fa90efce7f6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45f2ba647ab3a050f23205aa",
+        "surface:81a0f5063b70e1c36b44dd9f",
+        "surface:57639fd3abd76e8af5e5c042",
+        "surface:9d425356cdcaeaa251e21498",
+        "surface:0b94dd924de30c0b9fe7eb91",
+        "surface:c7b72177d4d36a7739f18ce8",
+        "surface:0affa98522d4a23ca7014e67"
+      ],
+      "rationale": "Exact JAAA same-notional redemption cost is not published on accessible fund, factsheet, investor and legal/regulatory surfaces. Entry fee $0 is not an exit-fee guarantee, and annual 50bp management or provider expenses cannot substitute for a per-redemption fee. No public exact exit tariff was found."
+    },
+    {
+      "_order": 72,
+      "id": "uw-jaaa-janus-henderson-anemoy-57a8e97cc5a413f3",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:55:17Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R23)",
+      "sourcesRefs": [
+        "source:19ee80cf947e776af5590658"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:45f2ba647ab3a050f23205aa",
+        "surface:81a0f5063b70e1c36b44dd9f",
+        "surface:57639fd3abd76e8af5e5c042",
+        "surface:9d425356cdcaeaa251e21498",
+        "surface:0b94dd924de30c0b9fe7eb91",
+        "surface:c7b72177d4d36a7739f18ce8",
+        "surface:0affa98522d4a23ca7014e67"
+      ],
+      "rationale": "Exact whole-supply mint/backing reconciliation process and cadence are not public for JAAA. Fund page, June factsheet, NAV feed, protocol accounting and FSC register disclose NAV, custody, administrator and investments, but no dated cross-chain share-liability/mint-burn/register-to-assets procedure on a common clock."
+    },
+    {
+      "_order": 1142,
+      "id": "campaign-20261009-lane12-jaaa-capacity",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:jaaa-janus-henderson-anemoy:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:45Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane12Anemoy)",
+      "sourcesRefs": [
+        "source:11b9a8095125eedd2d7f6134",
+        "source:6bd05392caf864b1f2d8dec7",
+        "source:66a9df6ea26ee0e2f7b35af4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81a0f5063b70e1c36b44dd9f",
+        "surface:9d425356cdcaeaa251e21498",
+        "surface:57639fd3abd76e8af5e5c042"
+      ],
+      "rationale": "The exact JAAA issuer rail is permissioned and request-based. Current issuer materials publish daily access and stablecoin subscriptions/redemptions but no committed executable amount at the scored notional or current redeemable queue/limit. AUM, a historical seed allocation and generic platform capabilities cannot certify same-notional capacity. The documentary capacity proposition is researched non-disclosure C; measured production route observations remain the producer prerequisite."
+    },
+    {
+      "_order": 1143,
+      "id": "campaign-20261009-lane12-jaaa-settlement",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:jaaa-janus-henderson-anemoy:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:32:45Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane12Anemoy)",
+      "sourcesRefs": [
+        "source:11b9a8095125eedd2d7f6134",
+        "source:6bd05392caf864b1f2d8dec7",
+        "source:66a9df6ea26ee0e2f7b35af4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:81a0f5063b70e1c36b44dd9f",
+        "surface:9d425356cdcaeaa251e21498",
+        "surface:57639fd3abd76e8af5e5c042"
+      ],
+      "rationale": "Daily access/settlement is not a guaranteed completion SLA. Current Centrifuge investor instructions require a manager-processed redemption request followed by a separate holder claim, at the product cadence. No JAAA-specific governing maximum through final stablecoin receipt was found on the searched issuer/route surfaces. Do not promote the synthesized same-day 86400-second route setting to an evidenced guarantee."
+    },
+    {
+      "_order": 2283,
+      "id": "w4a-ctrl-all-jaaa-stellar-capauthority-20261207",
+      "assetId": "jaaa-janus-henderson-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:jaaa-janus-henderson-anemoy:2504217d04a4b8e51edf",
+        "factorKey": "capAuthority",
+        "routeKey": null,
+        "exposureId": "stellar:CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO",
+        "requiredDatum": "capAuthority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-07T02:18:00Z",
+      "reviewer": "W4A-CTRL-ALL R2 2026-12-07",
+      "sourcesRefs": [
+        "source:11bd7f6a5d89f6da22eef594",
+        "source:7e5ca2d08c2e3631a396e832"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d8706dde698282b7db621662",
+        "surface:1de0ba6a0b345a868983e4cd",
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:81a0f5063b70e1c36b44dd9f"
+      ],
+      "rationale": "Re-evaluated after Soroban RPC getLedgerEntries at ledger 65864572 (lastModifiedLedgerSeq 64147142) resolved the Stellar contract administrator to single-signer Ed25519 account GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U (recorded as structured control jaaa-stellar-soroban-admin). The deployed 89,735-byte Soroban WASM (hash 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959, lastModifiedLedgerSeq 63919101) exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, and get_existing_roles with no exported supply-cap method, and neither Centrifuge nor Anemoy publishes verified Soroban source code or supply-cap/cap-authority documentation. Because the deployed interface alone does not establish a cap and verified source is unpublished, capAuthority remains researched nondisclosure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 100,
+      "id": "source:8433e17189a54fa90efce7f6",
+      "value": {
+        "url": "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": "2026-06-30",
+        "location": "June 2026 factsheet, description and Key Facts",
+        "excerpt": "Investments and redemptions are processed in stablecoins.",
+        "assertion": "Disclosure publishes entry fee and annual management/provider fees, not a fixed redemption fee."
+      }
+    },
+    {
+      "_order": 101,
+      "id": "source:19ee80cf947e776af5590658",
+      "value": {
+        "url": "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le",
+        "observedAt": "2026-10-03T22:55:17Z",
+        "datumAsOf": "2026-06-30",
+        "location": "June 2026 factsheet, fund description",
+        "excerpt": "CLOs are held directly by the Fund and Asset Under Management (AUM) can be checked onchain.",
+        "assertion": "NAV/AUM, provider identities and issuance mechanics are not matched liability/backing cadence."
+      }
+    },
+    {
+      "_order": 1174,
+      "id": "source:11b9a8095125eedd2d7f6134",
+      "value": {
+        "url": "https://www.anemoy.io/funds/jaaa",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": null,
+        "location": "Features / Fixed Income, Re-engineered Onchain",
+        "excerpt": "Subscriptions & redemptions in stablecoins; Daily access and settlement",
+        "assertion": "No committed same-notional executable amount, queue/daily limit or guaranteed maximum final receipt is published."
+      }
+    },
+    {
+      "_order": 1175,
+      "id": "source:6bd05392caf864b1f2d8dec7",
+      "value": {
+        "url": "https://docs.centrifuge.io/user/investor/",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": null,
+        "location": "Redeeming",
+        "excerpt": "the manager processes the request at the product's cadence. The investor then claims the funds in the product's stablecoin, back in their wallet.",
+        "assertion": "Request processing and the later claim are distinct; the general guide supplies neither JAAA capacity nor a guaranteed maximum elapsed time."
+      }
+    },
+    {
+      "_order": 1176,
+      "id": "source:66a9df6ea26ee0e2f7b35af4",
+      "value": {
+        "url": "https://www.anemoy.io/news/janus-henderson-anemoy-aaa-clo-onchain",
+        "observedAt": "2026-10-09T10:32:45Z",
+        "datumAsOf": "2025-06-05",
+        "location": "Launch announcement, June 5, 2025",
+        "excerpt": "Grove ... is seeding the fund with a massive $1 billion allocation.",
+        "assertion": "Historical fund seed allocation is neither executable redemption capacity nor a settlement commitment."
+      }
+    },
+    {
+      "_order": 3279,
+      "id": "source:11bd7f6a5d89f6da22eef594",
+      "value": {
+        "url": "https://mainnet.sorobanrpc.com",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Soroban RPC getLedgerEntries ContractInstance and ContractCode for CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO at ledger 65864572 (lastModifiedLedgerSeq 64147142 / 63919101)",
+        "excerpt": "Admin=GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U; TotalSupply=4860312028809000000000000; WASM 6c19d2b024c9a5f9bdfd00126160c280056e345e8856477a997eb6b6bcd46959 exports mint, burn, force_burn, pause, unpause, upgrade, allow_user, disallow_user, get_admin, grant_role, revoke_role, get_role_member, get_existing_roles; no exported supply-cap method.",
+        "assertion": "The deployed Soroban contract exposes its single-signer administrator and mint/upgrade/role interface via getLedgerEntries, but exposes no supply-cap getter or setter; the deployed ABI alone does not establish whether an internal cap or cap-raising authority exists."
+      }
+    },
+    {
+      "_order": 3280,
+      "id": "source:7e5ca2d08c2e3631a396e832",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-12-07T02:18:00Z",
+        "datumAsOf": "2026-12-07",
+        "location": "Centrifuge protocol deployment registry — JAAA Stellar entry",
+        "excerpt": "Lists Stellar contract ID CDV6U7OEVY6KUEJ4WNS63AYB6RFU3BAE7AZJOQ7LPH447C6NWUXEZZSO without verified Soroban source code or supply-cap specification.",
+        "assertion": "Centrifuge and Anemoy publish the Stellar contract address but do not publish verified Soroban contract source, supply-cap rules, or cap-raising authority documentation."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 221,
+      "id": "surface:45f2ba647ab3a050f23205aa",
+      "value": "https://ipfs.centrifuge.io/ipfs/bafybeid4o4lmkh3hg6cxuzomjkkbyepl2sylmy3o2ojxcmoidhvkofo3le"
+    },
+    {
+      "_order": 222,
+      "id": "surface:81a0f5063b70e1c36b44dd9f",
+      "value": "https://www.anemoy.io/funds/jaaa"
+    },
+    {
+      "_order": 223,
+      "id": "surface:57639fd3abd76e8af5e5c042",
+      "value": "https://www.anemoy.io/news/janus-henderson-anemoy-aaa-clo-onchain"
+    },
+    {
+      "_order": 225,
+      "id": "surface:0affa98522d4a23ca7014e67",
+      "value": "https://data.chain.link/feeds/ethereum/mainnet/jaaa-nav-v2"
+    },
+    {
+      "_order": 3895,
+      "id": "surface:d8706dde698282b7db621662",
+      "value": "https://mainnet.sorobanrpc.com"
+    },
+    {
+      "_order": 3896,
+      "id": "surface:1de0ba6a0b345a868983e4cd",
+      "value": "https://horizon.stellar.org/accounts/GABYBMYEJIQWRINN27MLGXW3LQP3IH22VECAZ33YHO5SNYKCWIP5NI4U"
+    }
+  ]
+}

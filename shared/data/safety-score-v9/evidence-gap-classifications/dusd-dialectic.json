@@ -1,0 +1,153 @@
+{
+  "entries": [
+    {
+      "_order": 1409,
+      "id": "campaign-l49-dusd-dialectic-queue-settlement",
+      "assetId": "dusd-dialectic",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:e74745be-e79f-4554-be63-656cb935cf40:redemption:dusd-dialectic:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:32:57Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L49ZARP)",
+      "sourcesRefs": [
+        "source:d8e2bbb00b5368f2f777f47b",
+        "source:d1bc6da1c42ee1c605e81523"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:215bd7140d7cb8e03d0ca387",
+        "surface:e2c5ca17d14d6d7ea7cbed2a"
+      ],
+      "rationale": "The exact DUSD queue-redeem route is already identified in its admitted config, with USDC output and operator-dependent finalization. Its published binding terms explicitly disclaim any funding timeframe and predictable cadence. The minimum queue delay cannot become a maximum. Retain unknown finite settlement and bounded scoring; this source-backed classification changes research responsibility only and claims neither a measured delay nor a redemption failure."
+    },
+    {
+      "_order": 2221,
+      "id": "night-20261124-dusd-dialectic-makina-machine-liquidity",
+      "assetId": "dusd-dialectic",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:f359afe35f0b5aa479d0b7b9",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T01:58:00Z",
+      "reviewer": "Night run 2026-11-24 (RESV resv-4)",
+      "sourcesRefs": [
+        "source:d46e7f36457dbfe31571edde",
+        "source:0f5b0dffac49e4e2943aec93"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:e2c5ca17d14d6d7ea7cbed2a",
+        "surface:05a13bd728c5cb094a0c4c9e",
+        "surface:f1b623a437a402d6dcf88b7e",
+        "surface:a21336c6dfa15d70306dce62",
+        "surface:f47c27e84b8b64e10dba53fb",
+        "surface:9301520dbe1026d1c0ff88c7",
+        "surface:90e1c5c5feea95ef6ffc8199"
+      ],
+      "rationale": "The required datum is a published maximum realization horizon (liquidityHorizon) for DUSD's Makina Machine exposure slice (makina:protocol:makina, 61.15% of gross assets as of 2026-11-24T01:45:39Z: $1,276,495.52 in Dialectic Carry Machine DCM on Ethereum pinned at block 26481203 as 1,257,648.212904 DCM and $198,573.00 in Dialectic Looped CUSHY on Base pinned at block 61433290 as 198,573.0 loopCUSHY). Makina's official Machine Redemptions documentation expressly states that strategies cannot promise instant, atomic withdrawals and that AsyncRedeemer queues depend on the Operator unwinding positions and finalizing requests after only a minimum finalization delay, with no guaranteed maximum realization deadline."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1623,
+      "id": "source:d8e2bbb00b5368f2f777f47b",
+      "value": {
+        "url": "https://makina.finance/MeccanicoToS.pdf",
+        "observedAt": "2026-10-10T23:32:57Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Dialectic Meccanico Machine Terms v1.2, sections 2.c, 2.d.i and 2.i, pages 4-6",
+        "excerpt": "We have no obligation to fund any Buyback request at any time, in any volume, or within any timeframe. We do not commit to filling Buyback requests on any predictable cadence, against any threshold, or within any window.",
+        "assertion": "The binding Dialectic terms publish no finite maximum settlement or funding commitment for the queued buyback route; a request may remain unfulfilled indefinitely. This does not establish an observed failed redemption or a numeric settlement bound."
+      }
+    },
+    {
+      "_order": 1624,
+      "id": "source:d1bc6da1c42ee1c605e81523",
+      "value": {
+        "url": "https://docs.makina.finance/concepts/architecture/machine/redemptions",
+        "observedAt": "2026-10-10T23:32:57Z",
+        "datumAsOf": "2026-09-10",
+        "location": "Why redemptions are asynchronous; Async Redeemer, Finalize step",
+        "excerpt": "After a minimum finalization delay, the Operator settles requests in order, up to a chosen point in the queue.",
+        "assertion": "The documented finalization delay is a minimum. Finalization depends on the operator freeing accounting-token liquidity and supplies no upper completion bound."
+      }
+    },
+    {
+      "_order": 3159,
+      "id": "source:d46e7f36457dbfe31571edde",
+      "value": {
+        "url": "https://docs.makina.finance/concepts/architecture/machine/redemptions",
+        "observedAt": "2026-11-24T01:47:48Z",
+        "datumAsOf": null,
+        "location": "Why redemptions are asynchronous / Async Redeemer",
+        "excerpt": "A strategy therefore cannot promise instant, atomic withdrawals. Redeemers are instead queues : the Operator must free up liquidity (closing positions and bridging funds back to the Hub) before redemption requests can be settled.",
+        "assertion": "Makina documents operator-finalized asynchronous redemption queues with only a minimum finalization delay and no guaranteed maximum realization horizon for Makina Machine share positions."
+      }
+    },
+    {
+      "_order": 3160,
+      "id": "source:0f5b0dffac49e4e2943aec93",
+      "value": {
+        "url": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations",
+        "observedAt": "2026-11-24T01:45:39Z",
+        "datumAsOf": "2026-11-24T01:45:39Z",
+        "location": "data.positions (protocol=makina: Makina DCM & Makina loopCUSHY Machine)",
+        "excerpt": "\"protocol\":\"makina\",\"strategy\":\"Makina loopCUSHY Machine\",\"liquidity_profile\":null",
+        "assertion": "Live Makina DUSD allocations report liquidity_profile: null for Makina Machine positions (Makina DCM $1,276,495.52 and Makina loopCUSHY Machine $198,573.00) and publish no maximum realization bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2847,
+      "id": "surface:215bd7140d7cb8e03d0ca387",
+      "value": "https://makina.finance/MeccanicoToS.pdf"
+    },
+    {
+      "_order": 2848,
+      "id": "surface:e2c5ca17d14d6d7ea7cbed2a",
+      "value": "https://docs.makina.finance/concepts/architecture/machine/redemptions"
+    },
+    {
+      "_order": 3775,
+      "id": "surface:05a13bd728c5cb094a0c4c9e",
+      "value": "https://docs.makina.finance/concepts/architecture/machine/overview"
+    },
+    {
+      "_order": 3776,
+      "id": "surface:f1b623a437a402d6dcf88b7e",
+      "value": "https://docs.makina.finance/concepts/architecture/caliber/positions"
+    },
+    {
+      "_order": 3777,
+      "id": "surface:a21336c6dfa15d70306dce62",
+      "value": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721"
+    },
+    {
+      "_order": 3778,
+      "id": "surface:f47c27e84b8b64e10dba53fb",
+      "value": "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations"
+    },
+    {
+      "_order": 3779,
+      "id": "surface:9301520dbe1026d1c0ff88c7",
+      "value": "https://api.makina.finance/v1/strategies/dcm"
+    },
+    {
+      "_order": 3780,
+      "id": "surface:90e1c5c5feea95ef6ffc8199",
+      "value": "https://api.makina.finance/v1/strategies/loopcushy"
+    }
+  ]
+}

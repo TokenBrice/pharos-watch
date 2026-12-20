@@ -1,0 +1,39 @@
+{
+  "overlays": [
+    {
+      "_order": 77,
+      "assetId": "bib01-backed",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Backed bIB01 product disclosure",
+          "url": "https://assets.backed.fi/products/bib01"
+        },
+        {
+          "label": "Backed legal-documentation index",
+          "url": "https://assets.backed.fi/legal-documentation"
+        },
+        {
+          "label": "Backed Assets July 2026 base prospectus",
+          "url": "https://cdn.prod.website-files.com/655f3efc4be468487052e35a/6a748b81c9b1aca19a11c102_Backed_Assets_Base%20Prospectus_20260727.pdf"
+        }
+      ],
+      "notes": "Reviewed again 2026-08-08 against the current product page and July 2026 prospectus. bIB01 remains a tracker certificate over the iShares $ Treasury Bond 0-1yr UCITS ETF rather than a direct ETF share. The current product page says new issuance has ended but redemption remains fully supported. The prospectus establishes product collateral accounts pledged through a Security Agent acting for investors and gives each investor a sole claim to collateral allocated to the product; this supports adequate fund claim/seniority while acknowledging that realized collateral can be insufficient and there is no residual issuer claim after realization. Duration/liquidity remains limited because the underlying index's zero-to-one-year mandate and redemption support are documented, but no current bIB01 holdings-level WAM or liquidity table is published. NAV valuation remains unavailable because the reviewed product/legal pages do not publish a bIB01-specific independently administered NAV method and cadence or current dated reserve-to-liability reconciliation. lossRecoveryDesign is intentionally omitted: the base coin has proofOfReserves.latestReport (onchain-proof, assets-only), so the compiler's report-auto-known shortcut supplies that component at adequate quality.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed bIB01 product page and current prospectus do not publish a bIB01-specific independently administered NAV method and cadence or a current dated reserve-to-liability reconciliation.",
+          "sourceUrl": "https://assets.backed.fi/products/bib01"
+        }
+      }
+    }
+  ]
+}

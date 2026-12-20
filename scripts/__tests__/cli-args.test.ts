@@ -13,14 +13,11 @@ import {CLI_ARGV_POLICY} from "../lib/cli-argv-policy.mjs"
 
 describe("strict operator CLI arguments", () => {
   it.each([
-    { argv: ["--unknown"], message: "Unknown option" },
-    { argv: ["--name"], message: "argument missing" },
-    { argv: ["--name", "one", "--name", "two"], message: "may only be specified once" },
-    { argv: ["unexpected"], message: "Unexpected argument" },
-  ])("rejects unsafe input: $message", ({ argv, message }) => {
-    expect(() =>
-      parseStrictCliArgs(argv, { options: { name: { type: "string" } } }),
-    ).toThrow(message);
+    [["--unknown"], "Unknown option"], [["unexpected"], "Unexpected argument"],
+    [["--name"], "argument missing"], [["--name="], "--name requires a non-empty value"],
+    [["--name", "one", "--name", "two"], "may only be specified once"],
+  ] as const)("rejects unsafe input %j", (argv, message) => {
+    expect(() => parseStrictCliArgs(argv, { options: { name: { type: "string" } } })).toThrow(message);
   });
 
   it("rejects declared option conflicts", () => {
@@ -35,12 +32,6 @@ describe("strict operator CLI arguments", () => {
     ).toThrow("--check and --dry-run cannot be used together");
   });
 
-  it("rejects empty inline string values", () => {
-    expect(() =>
-      parseStrictCliArgs(["--name="], { options: { name: { type: "string" } } }),
-    ).toThrow("--name requires a non-empty value");
-  });
-
   it("parses bounded integers without accepting numeric prefixes", () => {
     expect(parseCliInteger("12", { name: "--attempts", min: 1, max: 20 })).toBe(12);
     expect(() => parseCliInteger("12oops", { name: "--attempts", min: 1 })).toThrow(
@@ -52,13 +43,9 @@ describe("strict operator CLI arguments", () => {
   });
 
   it.each([
-    { label: "imported invocation", importMetaUrl: "file:///not-the-entrypoint.mjs", direct: false },
-    {
-      label: "direct invocation",
-      importMetaUrl: pathToFileURL(processArgv[1]!).href,
-      direct: true,
-    },
-  ])("only runs a $label", async ({ importMetaUrl, direct }) => {
+    ["file:///not-the-entrypoint.mjs", false],
+    [pathToFileURL(processArgv[1]!).href, true],
+  ] as const)("runs %s only if invoked directly", async (importMetaUrl, direct) => {
     const action = vi.fn();
     const previousExitCode = process.exitCode;
     try {
@@ -88,18 +75,28 @@ describe("strict operator CLI arguments", () => {
 });
 
 const path="scripts/operator.mjs",parserPath="scripts/parser.ts",entry={path,parserPath:path}
-const parser='import { parseStrictCliArgs } from "./lib/cli-args.mjs"; parseStrictCliArgs(process.argv);'
+const unguarded='import { parseStrictCliArgs } from "./lib/cli-args.mjs"; const { values } = parseStrictCliArgs(process.argv);'
+const parser=unguarded+'if (values.help) { console.log("Usage"); process.exit(0); }'
+const missingHelp=`Strict parser ${path} must handle --help before running the action and exit successfully.`
 const reason="Reports repository state without persistent mutation."
 const bad=`Strict parser ${path} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`
-it.each(["land","worktree"])("strict agent %s",name=>{
+it.each(["doctor","scripts","worktree"])("strict agent %s",name=>{
 const path=`scripts/maintenance/agent-${name}.ts`
 e(CLI_ARGV_POLICY.strict.filter(entry=>entry.path===path)).toEqual([{path,parserPath:path}])
 })
 it.each([
 ['"process.argv"; // process.argv',false],['process.argv',true],
+['globalThis.process.argv',true],['const {argv:a}=require("node:process")',true],['const {argv}=require("process")',true],
 ['process["argv"]',true],['\\u0070rocess.argv',true],['processArgs',false],
+['import {argv} from "node:process"',true],['import {argv as args} from "process"',true],
+['import * as proc from "node:process"; proc.argv',true],['import p from "process"; p["argv"]',true],
+['import * as p from "process"; const {argv: args} = p',true],
+['import {default as p} from "node:process"; p.argv',true],['import {type argv} from "process"',false],
+['import {env as argv} from "process"',false],['import * as p from "process"; p.env',false],
 ])("argv discovery: %s → %s",(source,want)=>e(uses(source)).toBe(want))
 it.each([
+...["", "// if (values.help) return;", "if (values.help) log();", "if (values.help) process.exit(1);", "if (values.help) return write();"]
+.map(tail=>[[entry],[],unguarded+tail,[missingHelp]] as const),
 [[],[],parser,[`Unclassified process.argv entrypoint: ${path}`]],
 ...["process.argv",`/* ${parser} */ process.argv;`,`const help = \`${parser}\`; process.argv;`]
 .map(source=>[[entry],[],source,[bad]] as const),
@@ -126,3 +123,20 @@ e(check({discoveredPaths:[...paths,...exempt],policy:{
 strict:paths.map(path=>({path,parserPath:path})),exemptions:exempt.map(path=>({path,category:"read-only",reason})),
 },readSource:()=>parser})).toEqual({errors:[],counts:{discovered:4,strict:2,exempt:2}})
 })
+
+it("requires opt-in before registration and rejects contradictory plans", async () => {
+  const { parseTelegramRegistrationArgs: parse } = await import("../maintenance/register-telegram");
+  for (const args of [[], ["--dry-run"], ["--check"]]) expect(parse(args, {}).dryRun).toBe(true);
+  expect(parse(["--execute"], {}).dryRun).toBe(false);
+  expect(() => parse(["--execute", "--check"], {})).toThrow(CliUsageError);
+});
+
+it("rejects missing and orphan scripts and exemption growth", async () => {
+  const { scriptCatalogErrors } = await import("../lib/script-catalog-manifest.mjs");
+  expect(scriptCatalogErrors({ added: "" }, { removed: {} })).toEqual([
+    "Missing script catalog entry: added", "Orphan script catalog entry: removed",
+  ]);
+  const exemptions = Array.from({ length: 81 }, (_, i) => ({ path: String(i), category: "test", reason }));
+  expect(check({ discoveredPaths: exemptions.map(x => x.path), policy: { strict: [], exemptions }, readSource: () => "" }).errors)
+    .toEqual([expect.stringContaining("ceiling")]);
+});

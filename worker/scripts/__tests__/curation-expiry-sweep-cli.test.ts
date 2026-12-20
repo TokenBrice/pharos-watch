@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -101,17 +101,41 @@ describe("curation sweep executable workflow contract", () => {
   it("retains every report and command log even when a generator fails", () => {
     const upload = steps.find((step) => step.id === "snapshots")!;
     expect(upload.with).toMatchObject({
-      name: "safety-score-v9-curation-sweep-${{ github.run_id }}-${{ github.run_attempt }}",
-      path: "agents/sweep/",
+      name: "curation-queues",
+      path: "agents/curation-queues/",
       "if-no-files-found": "error",
       "retention-days": 30,
     });
-    expect(upload.if).toBe("always()");
+    const raw = steps.find((step) => step.id === "raw")!;
+    expect(raw.with).toMatchObject({
+      name: "curation-replay-raw", path: "agents/curation-replay-raw.tar.gz", "compression-level": 0, "retention-days": 7,
+    });
+    for (const step of [upload, raw]) expect(step.if).toContain("always()");
     const issue = steps.find((step) => step.run?.includes("gh issue edit"))!;
     expect(steps.indexOf(upload)).toBeLessThan(steps.indexOf(issue));
     expect(issue.if).toBe("always() && steps.generate.outcome == 'success'");
     expect(issue.env?.SNAPSHOT_URL).toBe("${{ steps.snapshots.outputs.artifact-url }}");
     expect(issue.env?.SNAPSHOT_STATUS).toBe("${{ steps.snapshots.outcome }}");
+    expect(issue.env?.RAW_URL).toBe("${{ steps.raw.outputs.artifact-url }}");
+    const cwd = mkdtempSync(join(tmpdir(), "curation-archives-"));
+    try {
+      const source = join(cwd, "agents/sweep"), queues = join(cwd, "agents/curation-queues");
+      mkdirSync(source, { recursive: true });
+      writeFileSync(join(source, "worklist.md"), "🪙".repeat(510_000));
+      writeFileSync(join(source, "replay.json"), "{}");
+      writeFileSync(join(source, "queue-command.log"), "diagnostic");
+      for (const step of ["compact", "archive"]) {
+        const result = spawnSync("bash", ["-c", stepRun(step)], { cwd, encoding: "utf8" });
+        expect(result.status, result.stderr).toBe(0);
+      }
+      expect(readdirSync(queues)).toEqual(["worklist.md"]);
+      expect(statSync(join(queues, "worklist.md")).size).toBeLessThan(2_000_000);
+      expect(readFileSync(join(queues, "worklist.md"), "utf8")).toContain("Excerpt only");
+      const files = spawnSync("tar", ["-tzf", raw.with!.path as string], { cwd, encoding: "utf8" }).stdout;
+      for (const file of readdirSync(source)) expect(files).toContain(file);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   function publishIssue(report: string, failedStatus?: string): { status: number | null; body: string } {
@@ -121,11 +145,19 @@ describe("curation sweep executable workflow contract", () => {
       for (const file of ["live-withheld.md", "expiry-queue.md", "worklist.md"]) {
         writeFileSync(join(dir, "agents/sweep", file), report);
       }
-      writeFileSync(join(dir, "agents/sweep/missing-data-registry.json"), JSON.stringify({ summary: {
-        openItemCount: 42, claimGroupCount: 8, compiledFactItemCount: 35,
-        supplementalScoreItemCount: 7, affectedStablecoinCount: 6,
-      } }));
-      writeFileSync(join(dir, "agents/sweep/renewals-next-14-days.md"), "| Week (Mon) | Family | Asset |\n|---|---|---|\n| 2026-11-23 | execution-review | susdc-spark |\n");
+      writeFileSync(join(dir, "agents/sweep/missing-data-registry.json"), JSON.stringify({
+        snapshot: {}, stablecoins: [{ assetId: "susdc-spark", missingItems: [{ ownerDomain: "exit" }, { ownerDomain: "exit" }] }],
+        summary: {
+          openItemCount: 42, claimGroupCount: 8, compiledFactItemCount: 35,
+          supplementalScoreItemCount: 7, affectedStablecoinCount: 6,
+        },
+      }));
+      writeFileSync(join(dir, "agents/sweep/renewals-next-14-days.md"), [
+        "| Week (Mon) | Boundary (UTC date) | Renew by | Lead-time class | Family | Asset | Scope | Supply (USD) | Disposition |",
+        "|---|---|---|---|---|---|---|---|---|",
+        "| 2026-11-23 | 2026-11-24 | 2026-11-10 | execution | execution-review | susdc-spark | a | 100 | admitted |",
+        "| 2026-11-23 | 2026-11-25 | 2026-11-11 | execution | execution-review | susdc-spark | b | 100 | admitted |",
+      ].join("\n"));
       writeFileSync(join(dir, "agents/sweep/sentinel-resolutions.json"), JSON.stringify({
         summary: {
           verdictCounts: { closed: 3, "still-open": 5, "replaced-adversely": 1, unverifiable: 7 },
@@ -141,6 +173,8 @@ describe("curation sweep executable workflow contract", () => {
       ]) {
         writeFileSync(join(dir, `agents/sweep/${name}-command.log`), `${name} diagnostic`);
       }
+      const compact = spawnSync("bash", ["-c", stepRun("compact")], { cwd: dir, encoding: "utf8" });
+      expect(compact.status, compact.stderr).toBe(0);
       const ghPath = join(dir, "gh");
       writeFileSync(ghPath, '#!/bin/bash\nif [ "$2" = list ]; then echo 945; else cp "$5" "$PUBLISHED_BODY"; fi\n');
       chmodSync(ghPath, 0o755);
@@ -150,6 +184,7 @@ describe("curation sweep executable workflow contract", () => {
           GITHUB_SHA: "test-sha", GITHUB_RUN_ID: "1", GITHUB_RUN_ATTEMPT: "1",
           GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "example/pharos",
           SNAPSHOT_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/2", SNAPSHOT_STATUS: "success",
+          RAW_URL: "https://github.com/example/pharos/actions/runs/1/artifacts/3", RAW_STATUS: "success",
           REPLAY_STATUS: "0", WORKLIST_STATUS: "0", QUEUE_STATUS: "0", LIVE_WITHHELD_STATUS: "0", REGISTRY_STATUS: "0",
           RENEWALS_STATUS: "0", CALENDAR_STATUS: "0", SENTINELS_STATUS: "0",
           ...(failedStatus ? { [failedStatus]: "7" } : {}),
@@ -172,7 +207,9 @@ describe("curation sweep executable workflow contract", () => {
     expect(body).toContain("Command status: replay=0, worklist=0, expiry queue=0, live-withheld=0, missing-data registry=0.");
     expect(body).toContain("Process status: renewals (next 14 days)=0, renewal calendar=0, ledger sentinels=0.");
     expect(body).toContain("## Renewals due next 14 days (by UTC week)");
-    expect(body).toContain("| 2026-11-23 | execution-review | susdc-spark |");
+    expect(body).toContain("susdc-spark — exit ×2");
+    expect(body).toContain("| 2026-11-23 | susdc-spark | execution-review | 2026-11-24 | 2026-11-10 | 2 |");
+    expect(body).toContain("/artifacts/3");
     expect(body).toContain("## Ledger sentinel check");
     expect(body).toContain("Closure-bookable claim groups: **3**");
     expect(body).toContain("Missing-data registry fingerprint: abc123");

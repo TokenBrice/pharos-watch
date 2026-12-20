@@ -1,0 +1,49 @@
+{
+  "overlays": [
+    {
+      "_order": 424,
+      "assetId": "cetes-etherfuse",
+      "archetype": "tbill",
+      "reviewedAt": "2026-12-07T01:36:25Z",
+      "sources": [
+        {
+          "label": "Etherfuse Customer Agreement (Agreement for the Provision of Services and Commercialization of Tokens with Etherfuse Liquid MX, S.A.P.I. de C.V.; bilingual document embedded from api.etherfuse.com/legal/customer-agreement; clauses 2.3-2.7, 4.4-4.5, 9.3, 11.2)",
+          "url": "https://etherfuse.com/legal/customer-agreement"
+        },
+        {
+          "label": "Etherfuse Asset Security legal overview (assets held in administration, Ley de Concursos Mercantiles articles 70-72 separation action, individual credit rights, Swiss DLT registration, regulated Mexican custody, wind-down)",
+          "url": "https://etherfuse.com/legal/asset-security"
+        },
+        {
+          "label": "Etherfuse Mexico market disclosure (weekly CETES maturity roll, CETE 28d reference, BBVA custody, no lock-up, instant redemption within the liquidity float and T+1 beyond during market hours, CNBV guidance)",
+          "url": "https://etherfuse.com/markets/mexico"
+        },
+        {
+          "label": "BHR Mexico independent assurance report with reasonable assurance on the examination of compliance with specific provisions, November 25, 2026 (CETES section: 66,588,691.43 tokens, MXN 79,465,425.40 token value, MXN 82,960,132 backing at BBVA, Casa de Bolsa BASE and Actinver, 104.40%)",
+          "url": "https://api.etherfuse.com/statement/attestation/9fa9cef5-3077-435d-9bcf-9f3990256ab3.pdf"
+        },
+        {
+          "label": "Etherfuse CETES Stablebond disclosure (INDEVAL custody through participating brokerages; BBB- sovereign rating; Swiss asset registration)",
+          "url": "https://app.etherfuse.com/bonds/CETES7CKqqKQizuSN6iWQwmTeFRjbJR6Vw2XRKfEDR8f"
+        },
+        {
+          "label": "Etherfuse attestation index API (monthly BHR Mexico reasonable-assurance series; newest entry November 25, 2026 02:48 UTC)",
+          "url": "https://api.etherfuse.com/statement/attestation"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:36:25Z against the Etherfuse Customer Agreement embedded at etherfuse.com/legal/customer-agreement, the Asset Security legal overview, the Mexico market disclosure, the Stablebond product page, the official attestation index API, and the BHR Mexico reasonable-assurance examination dated November 25, 2026; no new on-chain read was taken. fundClaimAndSeniority is limited: Customer Agreement clause 4.5 grants the Customer an individual credit right against Etherfuse Liquid to receive the amounts payable under clause 2.6, with the acquired securities identifiable in token metadata as backing and source of payment, clause 4.4 restricts the received assets to acquiring or maintaining the Token's parity with the corresponding financial assets and forbids loans or other uses, and clause 2.4 lets a secondary-market transferee exercise those rights only while maintaining a contractual relationship with the Issuer. The issuer's legal overview states that customer assets are received in administration rather than as Etherfuse's property, separable from the bankruptcy estate under articles 70-72 of the Ley de Concursos Mercantiles, registered as ledger-based securities under article 973d of the Swiss Code of Obligations and held at regulated Mexican institutions. BHR's examination records that Stablebond issuance transactions occurred in segregated accounts and reconciles CETES token value in circulation to custody balances at BBVA, Casa de Bolsa BASE and Actinver. Not established: any trust or fund share (the issuer states there is no fund, trust or fideicomiso), a tested insolvency separation, a holder priority waterfall, or consistency between the overview's 'no transfer of ownership' statement and Customer Agreement clause 2.3, which makes title transfer to Etherfuse Liquid subject to a suspensive condition; clause 11.2 states that the Tokens are not backed by the Mexican Federal Government or the Mexican Central Bank, and the Customer Agreement records that Etherfuse Liquid is not subject to CNBV supervision while the market page cites CNBV guidance and BHR examined Etherfuse MX, S.A. de C.V. net of flows to Etherfuse Liquid. navValuation is adequate: BHR Mexico, a named independent public accounting firm, performed an examination under IMCP assurance standards and opined that Etherfuse MX properly recorded the assets and commitments from token issuance and that those commitments were backed by funds in bank accounts and financial instruments as of November 25, 2026; for CETES it reports 66,588,691.43 tokens at MXN 1.193377 (MXN 79,465,425.40 in circulation) against MXN 82,960,132 of backing at named custodians (104.40%), after verifying bank-statement-to-record reconciliation and the accuracy and backing of the asserted tokens through substantive testing. The attestation index lists this as the newest of a monthly series. The examination covers the per-token value and its backing at the reporting date; it does not independently publish the NAV methodology between reporting dates, and the report is addressed solely to management. durationAndLiquidity is limited: the market disclosure describes short-dated Mexican federal treasury certificates that mature on a weekly cycle with proceeds rolled into newly issued paper, a CETE 28d Banxico auction reference rate, no lock-up, redemption instant within the liquidity float and T+1 beyond during market hours, and no minimum ticket; Customer Agreement clause 2.6 obliges payment within three Business Days after the final Epoch. The issuer publishes no holdings-level maturity ladder, weighted-average maturity or hard maximum residual maturity, and BHR does not itemize security identifiers or maturities, so the grade cannot rise above limited. lossRecoveryDesign is intentionally not curated: the coin's verified proofOfReserves.latestReport (BHR Mexico examination, assets-and-liabilities, period end and publication 2026-11-25) already auto-resolves that component through the compiler, and a curated row would shadow it. No reserve report date, NAV observation or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

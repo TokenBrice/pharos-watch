@@ -7,6 +7,8 @@
 //
 // The two tsconfigs are referenced explicitly because the worker is excluded
 // from the root tsconfig (D1 type conflicts) and has its own.
+import { matchesGlob, relative, resolve } from "node:path";
+import ts from "typescript";
 import tseslint from "typescript-eslint";
 import security from "eslint-plugin-security";
 
@@ -23,7 +25,7 @@ const UNSAFE_BOUNDARY_RULES = {
   "@typescript-eslint/no-unsafe-return": "error",
 };
 
-const IGNORES = [
+export const TYPED_LINT_IGNORES = [
   "**/__tests__/**",
   "**/__mocks__/**",
   "**/test-helpers/**",
@@ -33,73 +35,79 @@ const IGNORES = [
   "**/*.generated.ts",
 ];
 
+// Build a single production program per target on first use. Start from lint
+// roots and ambient declarations; TypeScript still follows their entire import
+// graph. In particular, Worker tests remain in tsc but need no ESLint program.
+function typedProject(project, files, rules) {
+  let programs;
+  const parser = {
+    ...tseslint.parser,
+    parseForESLint(source, options) {
+      // Preserve watch-mode and lintText overrides (including the ratchet probe).
+      if (options.disallowAutomaticSingleRunInference || options.project !== project) {
+        return tseslint.parser.parseForESLint(source, options);
+      }
+      if (!programs) {
+        const config = ts.getParsedCommandLineOfConfigFile(resolve(import.meta.dirname, project), {}, {
+          ...ts.sys,
+          onUnRecoverableConfigFileDiagnostic(error) { throw new Error(String(error.messageText)); },
+        });
+        if (config.errors.length) {
+          throw new Error(ts.formatDiagnostics(config.errors, {
+            getCanonicalFileName: (path) => path,
+            getCurrentDirectory: () => import.meta.dirname,
+            getNewLine: () => "\n",
+          }));
+        }
+        const roots = config.fileNames.filter((name) => {
+          const path = relative(import.meta.dirname, name).replaceAll("\\", "/");
+          return /\.d\.[cm]?ts$/.test(name) || (files.some((glob) => matchesGlob(path, glob))
+            && !TYPED_LINT_IGNORES.some((glob) => matchesGlob(path, glob)));
+        });
+        const host = ts.createCompilerHost(config.options, true);
+        host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeInfo;
+        programs = [ts.createProgram(roots, config.options, host)];
+      }
+      // Editor buffers and autofix passes may differ from the disk snapshot.
+      if (programs[0].getSourceFile(options.filePath)?.text !== source) {
+        return tseslint.parser.parseForESLint(source, { ...options, disallowAutomaticSingleRunInference: true });
+      }
+      return tseslint.parser.parseForESLint(source, { ...options, project: false, programs });
+    },
+  };
+  return {
+    files,
+    ignores: TYPED_LINT_IGNORES,
+    languageOptions: { parser, parserOptions: { project, tsconfigRootDir: import.meta.dirname } },
+    plugins: { "@typescript-eslint": tseslint.plugin, security },
+    rules,
+  };
+}
+
 export default tseslint.config(
-  {
-    // Source files carry inline disables for the main config's `security/*`
-    // rules; register the plugin (rules off) so those directives resolve, and
-    // don't report them as unused — they're live in the fast lane.
-    linterOptions: { reportUnusedDisableDirectives: "off" },
-  },
-  {
-    files: ["worker/src/**/*.ts", "worker/src/**/*.tsx"],
-    ignores: IGNORES,
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: { project: "./worker/tsconfig.json", tsconfigRootDir: import.meta.dirname },
-    },
-    plugins: { "@typescript-eslint": tseslint.plugin, security },
-    rules: TYPED_RULES,
-  },
+  // Security directives belong to fast lint. Resolve them without counting them as unused.
+  { linterOptions: { reportUnusedDisableDirectives: "off" } },
+  typedProject("./worker/tsconfig.json", ["worker/src/**/*.{ts,tsx}"], TYPED_RULES),
   {
     files: [
-      "worker/src/lib/**/*.ts",
-      "worker/src/lib/**/*.tsx",
-      "worker/src/api/**/*.ts",
-      "worker/src/api/**/*.tsx",
-      "worker/src/cron/**/*.ts",
-      "worker/src/cron/**/*.tsx",
-      "worker/src/telegram/**/*.ts",
-      "worker/src/telegram/**/*.tsx",
-      "worker/src/handlers/**/*.ts",
-      "worker/src/handlers/**/*.tsx",
-      "worker/src/routes/**/*.ts",
-      "worker/src/routes/**/*.tsx",
+      "worker/src/{lib,api,cron,telegram,handlers,routes}/**/*.{ts,tsx}",
+      "worker/src/{index,index.heavy,router}.ts",
     ],
-    ignores: IGNORES,
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: { project: "./worker/tsconfig.json", tsconfigRootDir: import.meta.dirname },
-    },
-    plugins: { "@typescript-eslint": tseslint.plugin, security },
+    ignores: TYPED_LINT_IGNORES,
     rules: UNSAFE_BOUNDARY_RULES,
   },
+  typedProject("./tsconfig.typecheck.json", [
+    "shared/lib/**/*.ts",
+    "shared/contracts/**/*.ts",
+    "functions/**/*.{ts,tsx}",
+    "src/{lib,hooks}/**/*.{ts,tsx}",
+  ], { ...TYPED_RULES, ...UNSAFE_BOUNDARY_RULES }),
   {
-    files: ["shared/lib/**/*.ts", "shared/contracts/**/*.ts", "functions/**/*.ts", "functions/**/*.tsx"],
-    ignores: IGNORES,
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: { project: "./tsconfig.typecheck.json", tsconfigRootDir: import.meta.dirname },
+    // Older browsers can return void from the fullscreen APIs. Allow only
+    // this compatibility hook to guard the returned promises before .catch.
+    files: ["src/hooks/use-browser-fullscreen.ts"],
+    rules: {
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: false, checksConditionals: false }],
     },
-    plugins: { "@typescript-eslint": tseslint.plugin, security },
-    rules: TYPED_RULES,
-  },
-  {
-    files: [
-      "shared/lib/**/*.ts",
-      "shared/contracts/**/*.ts",
-      "functions/**/*.ts",
-      "functions/**/*.tsx",
-      "src/lib/**/*.ts",
-      "src/lib/**/*.tsx",
-      "src/hooks/**/*.ts",
-      "src/hooks/**/*.tsx",
-    ],
-    ignores: IGNORES,
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: { project: "./tsconfig.typecheck.json", tsconfigRootDir: import.meta.dirname },
-    },
-    plugins: { "@typescript-eslint": tseslint.plugin, security },
-    rules: UNSAFE_BOUNDARY_RULES,
   },
 );

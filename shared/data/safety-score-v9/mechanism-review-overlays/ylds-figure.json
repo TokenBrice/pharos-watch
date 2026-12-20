@@ -1,0 +1,63 @@
+{
+  "overlays": [
+    {
+      "_order": 38,
+      "assetId": "ylds-figure",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Figure Certificate Company YLDS prospectus (unsecured certificate and valuation terms)",
+          "url": "https://cdn.figure.com/docs/markets/fcc-prospectus.pdf"
+        },
+        {
+          "label": "Figure Certificate Company Form 10-Q for March 31, 2026 (Schedule I itemized maturities and Schedule V qualified assets on deposit)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000008/fcc-20260331.htm"
+        },
+        {
+          "label": "Figure Certificate Company 2025 Form 10-K with KPMG independent audit report",
+          "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000006/fcc-20251231.htm"
+        },
+        {
+          "label": "Figure Certificate Company Q2 2026 Form 10-Q filed August 14, 2026 (unaudited; not a replacement assurance report)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630.htm"
+        },
+        {
+          "label": "FCC June 30, 2026 Exhibit 99.1 parent financial support commitment through September 30, 2027 (retrieved 2026-10-20; not independent assurance or measured funding)",
+          "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630xex991commitme.htm"
+        }
+      ],
+      "notes": "Prior findings stand: the FCC prospectus defines YLDS certificates as unsecured obligations backed only generally by Figure Certificate Company assets and not secured by particular reserve assets, so fund claim and seniority is weak; certificates accrue simple interest at face value while investments use amortized cost and an affiliated administrator rather than an independently struck fund NAV, so NAV valuation is weak; and KPMG's March 19, 2026 PCAOB audit opinion on the December 31, 2025 balance sheet, investment schedules, certificate-reserve liabilities, and custodian confirmations supports strong loss-recovery design under the implemented T-bill assurance semantics without asserting that newer unaudited compositions were audited. New on 2026-07-20: duration and liquidity is curated adequate from the March 31, 2026 Form 10-Q, whose Regulation S-X Schedule I itemizes the qualified portfolio — overnight UMB Bank N.A. repo maturing 2026-04-01 ($389.556M, about 64.8% of investments, collateralized by U.S. Treasury securities), eight U.S. Treasury bills maturing 2026-04-07 through 2026-05-19 (latest 49 days after quarter end, $210M principal), and the Goldman Sachs Financial Square government money market fund ($2.362M) — and whose Schedule V names the depositaries holding the $601.524M of Section 28 qualified assets (UMB Bank N.A. $600.824M in securities; Flagstar Bank N.A. $0.7M cash), with cash equivalents defined as original maturities of three months or less. The March 31 schedule is unaudited (the KPMG opinion covers December 31, 2025), the roughly 65% one-day repo concentration at UMB can reprice or shift between filings, and the master repurchase agreement with Hidden Road Partners CIV US LLC had no executed transactions as of quarter end; intra-quarter composition is not measured.\n\n2026-09-23 assurance expiry review: the SEC submissions index lists the 2026-06-30 Form 10-Q filed 2026-08-14, whose statements and Schedule V are explicitly unaudited and include no independent accountant report. It is not relabelled as a new KPMG audit or review. The latest independently audited report remains period-end 2025-12-31, filed 2026-03-20, outside the 100-day assurance window. The prior strong lossRecoveryDesign override was withdrawn; latestReport remains historical evidence and other component claims retain their original evidence date.\n\n2026-10-20 component-specific recovery-document review: the full June 30, 2026 Exhibit 99.1 is broader than the interim Note 1 invoice-support summary. Figure Technology Solutions, Inc. or its subsidiaries commits to satisfy FCC obligations and debt-service requirements when due, including liabilities FCC cannot satisfy, through at least September 30, 2027; it represents intent and ability to support FCC and defers intercompany repayment through that date. The quarterly regulatory filing and its signed obligation-support exhibit document a current recovery commitment and support adequate lossRecoveryDesign under the existing regulatory-filing evidence alternative, as confirmed by METHOD-AUDIT. This is documentary recovery-design credit, not independent financial assurance, measured funded recovery capacity, or a demonstrated direct certificate-holder guarantee. Only that component carries the new exact review instant; the original whole-overlay review start, sibling qualities, stale KPMG assurance and historical reserve composition/report dates are unchanged.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "weak"
+        },
+        "navValuation": {
+          "quality": "weak"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-20T22:23:27Z",
+            "reviewer": "NR6 bottom-up refinement 2026-10-21",
+            "rationale": "Quarterly FCC SEC reporting and the signed June 30, 2026 Exhibit 99.1 document parent support for FCC obligations and debt service when due, including liabilities FCC cannot satisfy, through at least September 30, 2027, with intercompany repayment deferred through that date. This component-specific regulatory-filing evidence meets the adequate documentary recovery-design class, not the strong independent monthly-reconciliation class. It establishes neither current funded capacity nor direct holder enforcement and does not refresh the December 31, 2025 KPMG audit or the stale reserve composition. The current commitment term is distinct from its June filing checkpoint; siblings retain their original review clocks.",
+            "sources": [
+              {
+                "label": "FCC June 30, 2026 quarterly SEC filing (filed August 14; unaudited)",
+                "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630.htm"
+              },
+              {
+                "label": "FCC June 30, 2026 Exhibit 99.1 parent obligation and debt-service support through September 30, 2027",
+                "url": "https://www.sec.gov/Archives/edgar/data/1974395/000197439526000011/fcc-20260630xex991commitme.htm"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

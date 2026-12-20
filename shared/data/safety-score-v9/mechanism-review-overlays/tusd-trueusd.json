@@ -1,0 +1,34 @@
+{
+  "overlays": [
+    {
+      "_order": 39,
+      "assetId": "tusd-trueusd",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Moore TUSD attestation endpoint (holder funds, trust accounts, liens, and provider concentration)",
+          "url": "https://widget.verinumus.io/api/v1/tusd/report?tokens=%5BTrueUSD%5D"
+        },
+        {
+          "label": "TUSD transparency disclosure",
+          "url": "https://tusd.io/transparency"
+        },
+        {
+          "label": "TUSD terms of use",
+          "url": "https://app.tusd.io/terms-of-use"
+        }
+      ],
+      "notes": "Moore's current report describes deposits held for TUSD holders and fund assets held in trust accounts, generally outside issuer or agent property and free of liens. Together with the governing redemption terms, this supports adequate claim and segregation rather than a regulator-supervised strong tier. The report also places approximately $501.85 million, about 99.98% of reported reserves, at First Digital Trust at cost. That documented single-provider concentration and the absence of an alternate-provider recovery arrangement make custody continuity weak. No court-order, freezing-injunction, or collateral-access assertion is made because those facts were not established by the cited primary packet; fair value and provider-failure continuity also remain unresolved.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

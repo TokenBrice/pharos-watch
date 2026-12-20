@@ -1,0 +1,232 @@
+{
+  "entries": [
+    {
+      "_order": 340,
+      "id": "rs-061-syrupusdc-exit-settlement-20261029",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:syrupusdc-maple:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS061 research sprint 2026-10-29 (RS-061)",
+      "sourcesRefs": [
+        "source:3c6d4555b52b45c10899fd3d",
+        "source:e2751c0f77f7e91b18e9af2e",
+        "source:7ef272ac15d3859b849734fa"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:edaf041ed34e052db1c3d267",
+        "surface:9b18940cd38bb415d56f3558",
+        "surface:0d9e5fa97398e6e3a5e606ba"
+      ],
+      "rationale": "The exact queue-redeem maximum settlement interval is not published. The queue contract specification defines discretionary processRedemptions calls that run at any time, revert on insufficient liquidity (WM:PR:LOW_LIQUIDITY) and leave unreached requests queued, with no maximum holding period or processing deadline; the consolidated product risk disclosure states there is no guaranteed maximum withdrawal period and that withdrawal parameters are governance-mutable. The shared FAQ's 30-day figure is not a binding term because the exact-product disclosure disclaims any guaranteed maximum, and the sub-24h average is not an SLA. Cause C is retained rather than treating marketing copy as a published settlement term."
+    },
+    {
+      "_order": 342,
+      "id": "uw-syrupusdc-maple-c8eb3bd0273c42e9",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:3e3c886848b67556afa1ebab"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:6c912bd317cf585c0e92c2b1"
+      ],
+      "rationale": "Whole-wrapper custodyEscrow coverage remains undisclosed: legal SP separation does not certify the complete current custodian/escrow census or withdrawal/sweep rights. USDT CME memo names Ripple Prime and segregated CME margin for one sleeve, not all loan collateral and supporting strategies. The details dashboard and collateral assurance do not establish that missing coverage."
+    },
+    {
+      "_order": 345,
+      "id": "uw-syrupusdc-maple-60cd6cfe99cfd94f",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:56:46Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R13)",
+      "sourcesRefs": [
+        "source:6b68933abcb4a92cf0af84b8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f9c7acb564b1f0ddd23c1319",
+        "surface:50d2bf12b53087b1ff03edad",
+        "surface:fe35ed6334dca3b4d1fd6f67",
+        "surface:d37be52a14ad9f33310ae4cd",
+        "surface:b0ef4326afe99375552a29d6",
+        "surface:588561d33c758c5c6aea1447",
+        "surface:2717a47f3b158c27ac7d61df",
+        "surface:a8033e5e35b6cc6a17c8b4eb",
+        "surface:b50b01ff8bdc0496479a9c48"
+      ],
+      "rationale": "Exact whole-wrapper leverage/encumbrance coverage remains undisclosed. USDT CME memo discloses a leveraged futures sleeve (roughly 2.8x-4.5x) and prime-broker financing, so no unlevered inference is made; sleeve terms do not establish current complete lending/DeFi coverage for any of the three pools. Native share accounting and generic strategy code cannot close that denominator."
+    },
+    {
+      "_order": 1631,
+      "id": "rs004-v9g-syrupusdc-solana-control",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (Maple syrupUSDC Solana control)",
+      "sourcesRefs": [
+        "source:53e69cb252cf1084e74d3410",
+        "source:ec8620029a61625e7aa2f2de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:97b89d3e8bd2a54719d5db65",
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:27105ae947550af3a39dd850"
+      ],
+      "rationale": "The Solana syrupUSDC representation has two identified authorities: the SPL mint AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj with a single externally owned mint authority at the last pinned read, and the CCIP token pool account HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm that Maple now publishes next to the token in its official crosschain integration page. The control identity stays unresolved because Maple publishes no pool-program upgrade authority, no pool config admin or rate-limit admin, no remote-peer or RMN state, no mint-authority key-custody scheme, signing policy or human approval boundary, and no statement that the mint authority is controlled only by the CCIP pool path. Verified SPL metadata and published addresses are address facts, not a control-identity or key-custody disclosure. This records issuer non-disclosure only and leaves the compiled control gap open."
+    },
+    {
+      "_order": 1632,
+      "id": "rs004-v9g-syrupusdc-solana-incident",
+      "assetId": "syrupusdc-maple",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:syrupusdc-maple:3130158f9271486e8274",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:26Z",
+      "reviewer": "RS2-004 research sprint 2026-10-30 (Maple syrupUSDC Solana control)",
+      "sourcesRefs": [
+        "source:53e69cb252cf1084e74d3410",
+        "source:ec8620029a61625e7aa2f2de"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:249e8c4d294558b70941f447",
+        "surface:97b89d3e8bd2a54719d5db65",
+        "surface:5e36fb307e73780989fb12b9",
+        "surface:27105ae947550af3a39dd850"
+      ],
+      "rationale": "The unresolved datum for the Solana syrupUSDC CCIP representation is its deployment-scoped incident state. Maple's crosschain integration page and its Solana launch note publish addresses, pricing method and transport protocol but no incident register, no per-deployment incident disposition and no post-event report that covers this representation or its token pool. No negative incident review was retrieved for this exact deployment, and absence of disclosure is not evidence of absence. This records issuer non-disclosure only and leaves the compiled incidentState datum open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2011,
+      "id": "source:3c6d4555b52b45c10899fd3d",
+      "value": {
+        "url": "https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks.md",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "§2.3 Liquidity and Withdrawal Risk; §5.1 Admin Controls and Upgradeability",
+        "excerpt": "While withdrawals are currently processed on average in less than 24 hours, this is not guaranteed. In periods of high withdrawal demand or low pool liquidity … withdrawal processing times may be significantly longer. There is no guaranteed maximum withdrawal period. […] The Maple DAO can modify certain protocol parameters, such as withdrawal cooldown periods.",
+        "assertion": "The consolidated product risk disclosure expressly disclaims any guaranteed maximum withdrawal period, offers only a non-binding average under 24 hours, and states that withdrawal parameters are governance-mutable."
+      }
+    },
+    {
+      "_order": 2012,
+      "id": "source:e2751c0f77f7e91b18e9af2e",
+      "value": {
+        "url": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md",
+        "observedAt": "2026-10-29T19:11:00Z",
+        "datumAsOf": null,
+        "location": "Withdrawal Manager — Withdrawal Queue (FIFO) and Request Processing",
+        "excerpt": "The Pool Delegate, the Operational Admin or a registered redeemer can at any time process any amount of shares that are pending redemption. […] If the Pool does not hold enough liquidity to redeem every share the call is asked to process, the call reverts with WM:PR:LOW_LIQUIDITY and processes nothing. Requests the call does not reach stay in the queue to be processed later.",
+        "assertion": "The queue specification defines discretionary, liquidity-conditional processing with no maximum holding period, processing deadline or completion guarantee for a request."
+      }
+    },
+    {
+      "_order": 2013,
+      "id": "source:7ef272ac15d3859b849734fa",
+      "value": {
+        "url": "https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/faq.md",
+        "observedAt": "2026-10-29T19:12:00Z",
+        "datumAsOf": null,
+        "location": "FAQ — \"How long do withdrawals take?\"",
+        "excerpt": "syrupUSDC, syrupUSDT, and syrupUSDG normally have instant liquidity, but in rare cases withdrawals can take around 24h with the maximum possible time being 30 days.",
+        "assertion": "The shared product FAQ states a 30-day expectation; it is contradicted by the exact-product consolidated risk disclosure that disclaims any guaranteed maximum, so the figure is not a binding settlement term for this route."
+      }
+    },
+    {
+      "_order": 2330,
+      "id": "source:53e69cb252cf1084e74d3410",
+      "value": {
+        "url": "https://docs.maple.finance/integrate/crosschain/syrupusd-crosschain.md",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "Asset Integration: Crosschain > syrupUSDC > Solana tab; Pricing syrupUSD assets",
+        "excerpt": "Solana: Token AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj, Pool HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm, Receiver (Mint/Redeem) 0x02B6A75c5D1F430F0614dc5AC8aD5F9D35fbA2c4, Price Feed (syrupUSDC/USDC) CpNyiFt84q66665Kx64bobxZuMgZ2EecrhAJs1HikS2T ... All Chainlink Price Feeds and Price Streams for syrupUSD assets, on every chain, use the same pricing method: they relay the convertToExitAssets() value of the corresponding Maple Pool on Ethereum mainnet",
+        "assertion": "Now publishes the exact Solana token pool account HrTBpF3LqSxXnjnYdR4htnBLyMHNZ6eNaDZGPundvHbm alongside the token mint, the Ethereum MapleCCIPReceiver and the price feed. Publishes no CCIP SVM pool-program upgrade authority, no config admin, no rate limit, no remote-peer set, no mint-authority key custody or approval policy, and no incident register for the Solana representation."
+      }
+    },
+    {
+      "_order": 2331,
+      "id": "source:ec8620029a61625e7aa2f2de",
+      "value": {
+        "url": "https://maple.finance/insights/syrupusdc-expands-to-solana",
+        "observedAt": "2026-10-30T11:02:26Z",
+        "datumAsOf": null,
+        "location": "syrupUSDC Expands to Solana (5 Jun 2025) > The launch comes with $30M in Liquidity and $500K in Incentives",
+        "excerpt": "syrupUSDC is now natively available on Solana, powered by Chainlink's Cross-Chain Interoperability Protocol (CCIP). Users can swap into syrupUSDC directly on Solana or bridge it from Ethereum.",
+        "assertion": "Announces the Solana deployment and names CCIP as the transport only. Discloses no administrative or upgrade authority, no key-custody or approval boundary and no incident history for the Solana CCIP representation or its token pool."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3114,
+      "id": "surface:edaf041ed34e052db1c3d267",
+      "value": "https://docs.maple.finance/technical-resources/pools/withdrawal-manager.md"
+    },
+    {
+      "_order": 3275,
+      "id": "surface:97b89d3e8bd2a54719d5db65",
+      "value": "https://maple.finance/insights/syrupusdc-expands-to-solana"
+    },
+    {
+      "_order": 3276,
+      "id": "surface:27105ae947550af3a39dd850",
+      "value": "https://maple.finance/"
+    }
+  ]
+}

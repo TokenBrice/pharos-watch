@@ -1,0 +1,62 @@
+{
+  "overlays": [
+    {
+      "_order": 85,
+      "assetId": "eutbl-spiko",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Spiko SICAV UCITS prospectus dated 4 May 2026 (EUTBL fund share, binding WAM/WAL/liquidity limits, daily NAV/dealing, and redemption-cap terms)",
+          "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+        },
+        {
+          "label": "Spiko smart-contract and NAV publication disclosure",
+          "url": "https://tech.spiko.io/posts/spiko-smart-contracts/"
+        },
+        {
+          "label": "Spiko EU T-Bills product page (CACEIS depositary handling fund accounting; PwC statutory auditor conducting four audits annually)",
+          "url": "https://www.spiko.io/spiko-treasury-bills-euro"
+        }
+      ],
+      "notes": "EUTBL is a share of Spiko's AMF-authorized UCITS SICAV. The current prospectus names CACEIS as depositary and administrator and PwC as auditor, and CACEIS calculates the official daily NAV. These issuer and prospectus disclosures support limited fund claim and seniority and limited NAV valuation, but no current itemized independent fund-reserve attestation was established. 2026-07-20 follow-up: Added lossRecoveryDesign at adequate. Spiko's current EUTBL product page states that PwC, acting as statutory auditor, conducts four audits annually of the fund's accounts to ensure their accuracy and compliance, and that CACEIS (a Credit Agricole subsidiary) acts as depositary bank handling the fund's accounting with the portfolio marked to market every business day. The audit reports themselves were not reviewed, so the issuer-stated quarterly audit cadence is credited at the attestation-with-assets-and-liabilities-scope tier rather than the audit tier. Re-reviewed under D3 on 2026-07-27: the dated 4 May 2026 formal UCITS prospectus (section 3.2.2, pp. 27 and 35–37) sets WAM at no more than 60 days, WAL at no more than 120 days, daily liquidity at least 7.5% of net assets, weekly liquidity at least 15%, and residual life at no more than six months; it also specifies daily NAV/dealing and a 10%-of-NAV redemption-cap mechanism limited to 20 NAVs in three months and one month maximum. This primary, current prospectus covers the exact duration-and-liquidity component and meets D3 adequate evidence. The figures are binding fund limits, not current measured WAM/WAL values, so no numeric metric is invented. Strong is not claimed because no current independent monthly reserve/NAV reconciliation is pinned.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "Re-read the 1 September 2026 SICAV prospectus, sections 2 and 3.1.1: EUTBL is a tokenized UCITS share with proportional ownership of its sub-fund assets, not a separate unsecured issuer IOU. The same filed share-register and ownership terms support UKTBL's adequate claim grade. Distinct sovereign holdings and dealing calendars are not homogenized. The original 2026-07-27 review and other component clocks are retained.",
+            "sources": [
+              {
+                "label": "Spiko SICAV prospectus published 1 September 2026, shared tokenized share-register and ownership terms",
+                "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+              }
+            ]
+          }
+        },
+        "navValuation": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "The 1 September 2026 filed prospectus names CACEIS Fund Administration as accounting administrator and requires daily EUTBL NAV calculation, except French market holidays/closures, under its valuation rules. This independently administered daily NAV supports the same adequate valuation grade as UKTBL; it is not a current itemized reserve reconciliation or strong assurance claim.",
+            "sources": [
+              {
+                "label": "Spiko SICAV prospectus published 1 September 2026, CACEIS administration and EUTBL daily NAV",
+                "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+              }
+            ]
+          }
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        },
+        "lossRecoveryDesign": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

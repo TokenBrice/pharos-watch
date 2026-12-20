@@ -1,0 +1,266 @@
+{
+  "entries": [
+    {
+      "_order": 176,
+      "id": "uw-apyusd-apyx-673b3de63c804c18",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:5278efb791053b6349ff5211"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:90b65a1857cc458cfad69a6e",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:2bef838d54089966e76a59b4"
+      ],
+      "rationale": "apyUSD-specific financial reserve-to-liability reconciliation is not published. Wolf's monthly examinations cover specified Foundation securities assets, not wrapper liabilities. Accountable explicitly describes apxUSD supply. Pinned local vault accounting proves the apxUSD balance and vested-yield identity but does not establish independently verified financial reconciliation or bridge-wide wrapper liabilities."
+    },
+    {
+      "_order": 180,
+      "id": "uw-apyusd-apyx-6578c437c845b04a",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:6f760342e01912d491204d4d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:493a4813198bc360d7559580"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:90b65a1857cc458cfad69a6e",
+        "surface:ed7f4d38a0ac10ce54391de0",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:2bef838d54089966e76a59b4"
+      ],
+      "rationale": "The liquidityHorizon of each full local apxUSD holding is not disclosed as a maximum economic realization time. Direct wallet transfer and pulling already-vested apxUSD are immediate bookkeeping operations, but neither guarantees realization of the full stablecoin claim into USDC; primary apxUSD redemption is whitelisted, cash-buffer-dependent and may sell preferred shares, without a published maximum. The apyUSD receipt cooldown is a different wrapper-holder exit."
+    },
+    {
+      "_order": 181,
+      "id": "uw-apyusd-apyx-e986be5a11992da1",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:db02e6a2c4c00833650a1a6c",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:07Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:493a4813198bc360d7559580"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:90b65a1857cc458cfad69a6e",
+        "surface:ed7f4d38a0ac10ce54391de0",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:2bef838d54089966e76a59b4"
+      ],
+      "rationale": "The liquidityHorizon of each full local apxUSD holding is not disclosed as a maximum economic realization time. Direct wallet transfer and pulling already-vested apxUSD are immediate bookkeeping operations, but neither guarantees realization of the full stablecoin claim into USDC; primary apxUSD redemption is whitelisted, cash-buffer-dependent and may sell preferred shares, without a published maximum. The apyUSD receipt cooldown is a different wrapper-holder exit."
+    },
+    {
+      "_order": 829,
+      "id": "uw-apyusd-apyx-5a8f6a8fabf4cacf",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:0db6a449-6523-4957-9f32-394212aff251:redemption:apyusd-apyx:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:13:40Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R21)",
+      "sourcesRefs": [
+        "source:2fc44bdc929075b25715ff5b",
+        "source:65ee8bc2cf4532d0ad829acd"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:dbe5fc94631abc2591c04dc3",
+        "surface:39d9280d6a81cd76e632c416",
+        "surface:90b65a1857cc458cfad69a6e",
+        "surface:ed7f4d38a0ac10ce54391de0",
+        "surface:ff3d739bccf531447067789f",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:735bd2ff0704e0a10f2b7719",
+        "surface:922c667b3e1d7ae49942a14b"
+      ],
+      "rationale": "The retained apyUSD queue route has no published final settlement maximum. Primary corpus, FAQ, legal terms and exact UnlockToken source disclose claim-after-cooldown mechanics, not a completion SLA. At Ethereum 26122339 the official legacy UnlockToken reports unlockingDelay=1728000 seconds and paused=false; these are current timing/state, not guaranteed future completion. New NFT text advertises claimability after three days while legacy resettable-cooldown text remains. Neither promise is an end-to-end maximum; no scalar SLA or zero-delay completion is inferred."
+    },
+    {
+      "_order": 1762,
+      "id": "rs2-013-apyusd-solana-route-incident-20261030",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:apyusd-apyx:2d016c5b40cc76fcce48",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:Ex8hKasfFCfj3yGuN5TyYRUjHePgVs3uYUJRT8geT7rv",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:06Z",
+      "reviewer": "RS2-013 research sprint 2026-10-30 (RS2 shard 13)",
+      "sourcesRefs": [
+        "source:5eb07fdcb6ae2943c6139802",
+        "source:662cbd522a0d359096647052",
+        "source:487004c0754ee61b4529f0f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:06462597a99b378919c46d69",
+        "surface:9bfcaee7fd5a33d0a5f5cb5b",
+        "surface:c25c3f8bd697cae5bab19581"
+      ],
+      "rationale": "Researched non-disclosure for the deployment-scoped incident datum of the exact Solana apyUSD CCIP burn/mint control (deploymentKey solana:Ex8hKasfFCfj3yGuN5TyYRUjHePgVs3uYUJRT8geT7rv). The issuer documentation index, contract-address page and transparency page were retrieved: they publish the Solana token address, reserve dashboards and monthly custodian attestations, and no incident, status, pause or post-mortem page scoped to that deployment. The 2026-06-08 post-mortem describes a protocol-level STRC drawdown, a dashboard NAV-feed bug and the older self-managed Morpho oracle that lagged NAV; it reports apyUSD's redemption rate held and records no Solana CCIP route incident, pause or remediation status. Those are protocol and lending-market events, not this route's incident state, and this C neither asserts the route is incident-free nor claims any remediation."
+    },
+    {
+      "_order": 1763,
+      "id": "rs2-013-apyusd-solana-route-control-20261030",
+      "assetId": "apyusd-apyx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:apyusd-apyx:2d016c5b40cc76fcce48",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:apyusd-apyx:2d016c5b40cc76fcce48"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:06Z",
+      "reviewer": "RS2-013 research sprint 2026-10-30 (RS2 shard 13)",
+      "sourcesRefs": [
+        "source:5eb07fdcb6ae2943c6139802",
+        "source:662cbd522a0d359096647052",
+        "source:487004c0754ee61b4529f0f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:06462597a99b378919c46d69",
+        "surface:9bfcaee7fd5a33d0a5f5cb5b",
+        "surface:c25c3f8bd697cae5bab19581"
+      ],
+      "rationale": "Same researched surfaces, scoped to the issuer-publication dimension of the Solana apyUSD deployment-control review. The issuer publishes the Solana token address and reserve/attestation transparency, but publishes no deployment-control specification for that route: no controller or authority identity, threshold, cap semantics, mint/pause/upgrade role inventory, execution scope or deployment-scoped incident disposition; the Solana deployment is identified publicly only through the issuer address table and the Chainlink CCIP directory. This entry records that published omission only; it does not reclassify the on-chain wrapper, pool or cap facts retained elsewhere and does not certify an incident history."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 217,
+      "id": "source:5278efb791053b6349ff5211",
+      "value": {
+        "url": "https://docs.apyx.fi/collateral-and-custody/accountable-dashboard.md",
+        "observedAt": "2026-10-03T22:51:01Z",
+        "datumAsOf": null,
+        "location": "Dashboard introduction",
+        "excerpt": "The dashboard also provides a breakdown of the total supply of apxUSD.",
+        "assertion": "The issuer distinguishes parent apxUSD supply visibility, not independently examined apyUSD liability reconciliation."
+      }
+    },
+    {
+      "_order": 220,
+      "id": "source:493a4813198bc360d7559580",
+      "value": {
+        "url": "https://docs.apyx.fi/product-overview/apxusd-overview.md",
+        "observedAt": "2026-10-03T22:51:01Z",
+        "datumAsOf": null,
+        "location": "Minting and Redeeming",
+        "excerpt": "Mint and redemption requests are processed quickly.",
+        "assertion": "An exact whole-amount realization duration for the immediate apxUSD reserve asset is not disclosed."
+      }
+    },
+    {
+      "_order": 927,
+      "id": "source:2fc44bdc929075b25715ff5b",
+      "value": {
+        "url": "https://docs.apyx.fi/technical-overview/unlocking.md",
+        "observedAt": "2026-10-05T00:08:33Z",
+        "datumAsOf": null,
+        "location": "Flexible Unlocks for apyUSD, included in llms-full.txt",
+        "excerpt": "Unlocks become claimable after 3 days, with an early unlock fee that declines linearly over time from 3.5% down to just 0.1%.",
+        "assertion": "Claimability after a minimum wait is disclosed, not a final completion maximum for the retained queue rail. The same page still describes cooldown-resetting legacy UnlockToken claims."
+      }
+    },
+    {
+      "_order": 928,
+      "id": "source:65ee8bc2cf4532d0ad829acd",
+      "value": {
+        "url": "https://docs.apyx.fi/resources/terms-of-service.md",
+        "observedAt": "2026-10-05T00:08:33Z",
+        "datumAsOf": null,
+        "location": "Section 1.5, included in llms-full.txt",
+        "excerpt": "WE MAKE NO WARRANTY THAT THE SITE OR PROTOCOL WILL MEET YOUR REQUIREMENTS OR BE AVAILABLE ON AN UNINTERRUPTED, SECURE, OR ERROR-FREE BASIS.",
+        "assertion": "Governing terms do not promise end-to-end delivered-asset settlement by a maximum deadline; operational access and interruption are expressly not warranted."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 537,
+      "id": "surface:90b65a1857cc458cfad69a6e",
+      "value": "https://docs.apyx.fi/product-overview/apyusd-overview.md"
+    },
+    {
+      "_order": 538,
+      "id": "surface:2bef838d54089966e76a59b4",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xfd616567ecc1607f61073951a1e822f7315bb112"
+    },
+    {
+      "_order": 2328,
+      "id": "surface:dbe5fc94631abc2591c04dc3",
+      "value": "https://apyx.fi/"
+    },
+    {
+      "_order": 2329,
+      "id": "surface:39d9280d6a81cd76e632c416",
+      "value": "https://docs.apyx.fi/llms-full.txt"
+    },
+    {
+      "_order": 2331,
+      "id": "surface:735bd2ff0704e0a10f2b7719",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x93775e2dfa4e716c361a1f53f212c7ae031bf4e6"
+    },
+    {
+      "_order": 2332,
+      "id": "surface:922c667b3e1d7ae49942a14b",
+      "value": "https://docs.apyx.fi/resources/smart-contract-addresses.md"
+    }
+  ]
+}

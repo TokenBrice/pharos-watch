@@ -1,0 +1,129 @@
+{
+  "overlays": [
+    {
+      "_order": 15,
+      "assetId": "chfm-mento",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Mento BiPoolManager and FPMM conversion state on Celo",
+          "url": "https://celoscan.io/address/0x22d9db95e6ae61c104a7b6f6c78d7993b94ec901"
+        },
+        {
+          "label": "Mento V3 reserve conversion documentation",
+          "url": "https://docs.mento.org/mento-v3"
+        },
+        {
+          "label": "Mento V3 Reserve documentation (USDm backing behind the conversion counter-asset)",
+          "url": "https://docs.mento.org/mento-v3/dive-deeper/the-reserve"
+        },
+        {
+          "label": "Mento V3 FPMM documentation (per-pool oracle, invariant, trading limits)",
+          "url": "https://docs.mento.org/mento-v3/dive-deeper/fpmm"
+        },
+        {
+          "label": "Mento V3 oracle and circuit-breaker documentation (halt behavior)",
+          "url": "https://docs.mento.org/mento-v3/dive-deeper/fpmm/oracles-and-circuit-breakers"
+        },
+        {
+          "label": "Mento CDP mechanism, applicability correction retrieved 2026-10-20",
+          "url": "https://docs.mento.org/mento-v3/dive-deeper/cdp"
+        },
+        {
+          "label": "Celo block 80633000, 2026-10-20T22:02:38Z",
+          "url": "https://celo.blockscout.com/block/80633000"
+        },
+        {
+          "label": "Exact CHFm CollateralRegistry, runtime matched at block 80633000",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x8530ee22a4adc37b02d1cd37fc120508663fedf8"
+        },
+        {
+          "label": "Exact CHFm TroveManager and final-Trove guard, runtime matched at block 80633000",
+          "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x4e105fef015db26320c077427bd605acead9262e"
+        },
+        {
+          "label": "Independent Mento Liquity V2 audit, completed 2026-02-17",
+          "url": "https://www.chainsecurity.com/security-audit/mento-liquity-v2"
+        }
+      ],
+      "notes": "The original 2026-07-20 review start and historical FPMM measurement at Celo block 72202985 are retained as provenance, not renewed or relabeled as CDP collateral or liquidation capital. Correction retrieved 2026-10-20: CHFm is a USDm-collateralized CDP, not merely a reserve/conversion token. At Celo block 80633000 (hash 0x6254260b5e4040172e1f1dde1e5f4d8eb9b2b9115e3f69fd2d314df5d04d613f; 2026-10-20T22:02:38Z), its CollateralRegistry 0x8530ee22a4adc37b02d1cd37fc120508663fedf8 returned one USDm collateral, CHFm as debt token and TroveManager 0x4e105fef015db26320c077427bd605acead9262e. SystemParams returned MCR 110%, CCR 135%, SCR 110%. The manager returned one Trove and shutdownTime zero; its runtime-matched source prohibits liquidation of the final Trove even after shutdown. The two falsely not-applicable metrics are withdrawn to unavailable, not replaced with the old FPMM inventory. The current branch's accrued debt differs from token totalSupply and no whole-liability reconciliation or stress-executable offset coverage is asserted. Existing limited structural redemption, backstop, branch isolation and shutdown qualities remain: the CDP has collateral redemptions, a dedicated Stability Pool, per-currency instances and emergency last-price urgent redemption, but shares USDm risk and lacks unconditional recapitalization. The separate new parameter and liquidation component reviews use their actual evidence instant; no sibling review clock is renewed. Source-scoped correction.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "The original FPMM counter-asset balance did not measure this USDm-collateralized CDP's collateralization. The CDP ratio is applicable; a complete reconciled whole-liability measurement is not supplied by that historical evidence. No ratio is inferred from FPMM inventory or an issuer reserve-owned trove subset.",
+          "sourceUrl": "https://docs.mento.org/mento-v3/dive-deeper/cdp"
+        },
+        "liquidationCapacityRatio": {
+          "state": "unavailable",
+          "rationale": "CHFm has CDP liquidations and a dedicated Stability Pool, so a conversion-pool balance does not establish structural inapplicability. No complete stress-executable liquidation coverage measurement is supplied by the historical FPMM evidence; a positive deposit balance cannot bypass the deployed final-Trove liquidation guard.",
+          "sourceUrl": "https://celo.blockscout.com/api/v2/smart-contracts/0x4e105fef015db26320c077427bd605acead9262e"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited",
+          "review": {
+            "reviewedAt": "2026-10-20T22:18:18Z",
+            "reviewer": "FD32 bottom-up refinement 2026-10-21",
+            "rationale": "The exact CHFm registry identifies one USDm CDP branch and SystemParams 0xe604507642469be4699febdf4a701d9a104dd173 at Celo block 80633000. MCR, CCR and SCR returned 110%, 135% and 110%. Current issuer CDP documentation and the independently published ChainSecurity audit establish governed collateral thresholds, not immutable bounds or a measured stress margin; limited quality retains those constraints.",
+            "sources": [
+              {
+                "label": "Pinned Celo block",
+                "url": "https://celo.blockscout.com/block/80633000"
+              },
+              {
+                "label": "Exact CHFm CollateralRegistry",
+                "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x8530ee22a4adc37b02d1cd37fc120508663fedf8"
+              },
+              {
+                "label": "Mento CDP mechanism",
+                "url": "https://docs.mento.org/mento-v3/dive-deeper/cdp"
+              }
+            ]
+          }
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "weak",
+          "review": {
+            "reviewedAt": "2026-10-20T22:18:18Z",
+            "reviewer": "FD32 bottom-up refinement 2026-10-21",
+            "rationale": "Measured adverse callability at Celo block 80633000: the sole registry branch's TroveManager returned getTroveIdsCount() = 1 and shutdownTime() = 0. The pinned deployed runtime exactly matches verified source; _closeTrove requires more than one Trove whenever closedStatus is closedByLiquidation, including after shutdown, and reverts OnlyOneTroveLeft otherwise. Liquidation of the sole current Trove is therefore blocked independently of Stability Pool balances. This is a proved guard plus census, not missing evidence. Re-review immediately if the Trove census or implementation changes.",
+            "sources": [
+              {
+                "label": "Pinned Celo block",
+                "url": "https://celo.blockscout.com/block/80633000"
+              },
+              {
+                "label": "Exact runtime-matched CHFm TroveManager",
+                "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x4e105fef015db26320c077427bd605acead9262e"
+              }
+            ]
+          }
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

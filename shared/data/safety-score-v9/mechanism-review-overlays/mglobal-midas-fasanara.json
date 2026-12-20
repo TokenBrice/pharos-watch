@@ -1,0 +1,56 @@
+{
+  "overlays": [
+    {
+      "_order": 149,
+      "assetId": "mglobal-midas-fasanara",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Midas mGLOBAL Aave Horizon launch post (bankruptcy-remote Luxembourg securitisation compartment, monthly independent valuation by JTC Luxembourg, strategy envelope, four-layer liquidity design)",
+          "url": "https://blog.midas.app/mglobal-is-now-live-on-the-aave-horizon-rwa-market/"
+        },
+        {
+          "label": "Qiro Finance mGLOBAL/GDADF credit report 2026-07-15 (60-90-day average portfolio duration, 90/10 GDADF-sleeve split, seniority and compartment subordination, redemption waterfall capacities, KPMG FY24 audit reference)",
+          "url": "https://www.qiro.fi/blogs/inside-mglobal-tokenized-exposure-to-fasanaras-gdaf"
+        },
+        {
+          "label": "ARC Ratings GDADF fund rating report (measured 89-day average invoice maturity as at March 2022; ESMA-registered rating agency)",
+          "url": "https://arcratings.com/wp-content/uploads/2022/07/20220601_ARC-Ratings-Fasanara-Investments-SA-GDADF_Report_1-Jun-2022-2.pdf"
+        },
+        {
+          "label": "Midas transparency page (attestation engine, NAV and proof-of-reserves checkpoints)",
+          "url": "https://midas.app/transparency"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. mGLOBAL is a tokenised note issued by Aureum Securitisation Fund (Compartment mGLOBAL) under Luxembourg securitisation law, allocating approximately 90% to shares of Fasanara's GDADF receivables fund and up to 10% to a stablecoin instant-liquidity sleeve. weightedAverageMaturityDays is recorded as 90, the documented upper bound of GDADF's 60-90-day average portfolio duration (Qiro's 2026-07-15 credit report citing Fasanara materials, with SME trade receivables at 83% of the portfolio; corroborated by ARC Ratings' measured 89-day average invoice maturity as at March 2022). This is a documented range bound from rating/credit-curator reports, not a current observed measurement. valuationCadenceDays is 30: JTC Luxembourg independently values the underlying monthly (AIFM valuation-committee approval, KPMG annual audit with an unqualified FY24 opinion per Qiro), and the on-chain NAV tracks the monthly JTC NAV with a 93/7 holdback true-up once the official print lands. creditQuality is adequate: the fund buys senior SPV notes at a 17.1% average attachment point with 5-30% originator first-loss provisions, roughly 75% credit-enhancement coverage, advance rates below 90%, 700,000+ positions across 141 originators, and FY25 crystallized losses of 0.40%. seniority is limited and legalEnforceability is limited: token holders have recourse only to the compartment, four layers removed from the receivables, and Qiro flags T&C Conditions 3 and 8.2 subordinating the Notes to compartment Unitholders in the priority of payments; the ring-fencing is credible under Luxembourg law but untested for tokenised notes in a cross-border insolvency. custody is limited: the compartment is ring-fenced and JTC administrates, but the custodians of the underlying receivables and compartment cash are unnamed, reuse terms are undisclosed, and Fordefi's on-chain MPC role comes from Midas transparency listings rather than an mGLOBAL-specific custody document. maturityAndLiquidity is adequate on the documented four-route redemption waterfall (10% of TVL instant sleeve, USD 20M Midas Staked Liquidity facility, USD 130M OTC network, and a 35-day standard monthly route) plus the self-liquidating 60-90-day book, with a 12.5% quarterly NAV gate at fund level. recovery is limited by the token-level subordination despite the documented fund-level credit enhancement. Not established: the current loan tape and obligor weights, the actual current WAM (the 60-90-day figure is a documented range bound), compartment-level custodian identities, and any prudential supervision - the compartment is an exempt Luxembourg securitisation undertaking, not a supervised fund.",
+      "metrics": {
+        "weightedAverageMaturityDays": 90,
+        "valuationCadenceDays": 30
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "adequate"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

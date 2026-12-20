@@ -1,0 +1,245 @@
+{
+  "entries": [
+    {
+      "_order": 47,
+      "id": "uw-euri-banking-circle-e9b07a06df4a8b89",
+      "assetId": "euri-banking-circle",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:54:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R35)",
+      "sourcesRefs": [
+        "source:94e9c6dc8bb10e6e5bc07be3",
+        "source:3bbbbe5f837bf6fe1e1fba94"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2056b7c702df4fc47d94775",
+        "surface:7601e1fd85c04cda27f2de39",
+        "surface:5492c197f55320aec11a7fe1",
+        "surface:9ba25623d4f7205b75003ffc",
+        "surface:42336338fc11f2a93dfe8c05",
+        "surface:90afe11ad022a43c19c36c73"
+      ],
+      "rationale": "Current EURI-specific reserve holdings/weights and as-of denominator are not published on the issuer transparency/audit index, whitepaper or bank annual-accounts surfaces. Legal cash/cash-equivalent eligibility and 1:1 EY-attestation claims do not supply a current measured mix; the linked smart-contract audit and consolidated bank balance sheet are not EURI reserve attestations. The old static 100% mixed class is not date-bumped."
+    },
+    {
+      "_order": 1495,
+      "id": "rs-032-euri-banking-circle-mint-reconciliation-20261029",
+      "assetId": "euri-banking-circle",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:41Z",
+      "reviewer": "SprintRS032 research sprint 2026-10-29 (RS-032)",
+      "sourcesRefs": [
+        "source:0e1f0bca3850d89dfa5e69f8",
+        "source:db21d46b6b25faf3ae951160",
+        "source:0975e7c2bec111eade7d86df",
+        "source:6f29932fc598752f5a528d7c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a2056b7c702df4fc47d94775",
+        "surface:7601e1fd85c04cda27f2de39",
+        "surface:5492c197f55320aec11a7fe1",
+        "surface:df406d5b5f98201c378f3e75",
+        "surface:4a872442da0d569a01574a9f"
+      ],
+      "rationale": "The aggregate mint review's only missing input is the issuer's whole-supply reconciliation regime: issuer-direct minting through Banking Circle's Fireblocks MPC key path, prudential CSSF supervision, cap semantics and the transparent-proxy upgrade control are separately curated and verified, while reconciliation stays unknown. The issuer corpus observed this run publishes the reserve eligibility envelope, an unattested 'top tier auditor' claim and blockchain-level transparency of tokens in circulation, but no dated attestation report, no reconciliation cadence, no statement of outstanding EURI against safeguarded funds, and no reserve-reporting obligation in the fiduciary terms; the issuer's own audit-report index carries only the PeckShield smart-contract audit. This C is limited to that reconciliation datum and claims no issuer-wide silence; it does not substitute demand-deposit availability, bank prudential supervision or the 1:1 marketing claim for a published reconciliation."
+    },
+    {
+      "_order": 2011,
+      "id": "xnd-20261106-euri-banking-circle-capacity",
+      "assetId": "euri-banking-circle",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:euri-banking-circle:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:56:12Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:c98855fa2cee499c1169b4b5",
+        "source:862651846ae0d37661559a00",
+        "source:2e6bb0c7a8902e3fc0ea31e7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:df406d5b5f98201c378f3e75",
+        "surface:5492c197f55320aec11a7fe1",
+        "surface:a2056b7c702df4fc47d94775"
+      ],
+      "rationale": "The legal five-Luxembourg-Business-Day payment commitment is already curated, with completed KYC and burn-wallet delivery as prerequisites. No issuer-wide executable amount/funded facility was found. The 20m purchaser subscription maximum is not redemption capacity. Do not claim no payout SLA; distinguish conditional initial request from the eligible post-prerequisite commitment."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 72,
+      "id": "source:94e9c6dc8bb10e6e5bc07be3",
+      "value": {
+        "url": "https://www.eurite.com/about-us/",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": null,
+        "location": "Safeguarded and secure reserves",
+        "excerpt": "Ernst & Young conducts periodic attestation on Banking Circle S.A. to ensure that Eurite (EURI) is always backed by reserves on a 1:1 basis.",
+        "assertion": "Issuer describes reserve attestation, but linked audit is a 2024 smart-contract audit and bank financial statements do not publish current EURI holdings/weights."
+      }
+    },
+    {
+      "_order": 73,
+      "id": "source:3bbbbe5f837bf6fe1e1fba94",
+      "value": {
+        "url": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html",
+        "observedAt": "2026-10-03T22:54:28Z",
+        "datumAsOf": "2024-07-16",
+        "location": "Part D.9 fiduciary estate",
+        "excerpt": "Within the fiduciary structure, all EURI holder funds received in exchange of EURI will be segregated and held in cash and/or low risk cash equivalents in a bankruptcy remote structure.",
+        "assertion": "Standing legal reserve mandate is disclosed, not a current dated holding split or complete EURI-specific portfolio."
+      }
+    },
+    {
+      "_order": 1887,
+      "id": "source:0e1f0bca3850d89dfa5e69f8",
+      "value": {
+        "url": "https://www.eurite.com/about-us/",
+        "observedAt": "2026-10-29T19:13:41Z",
+        "datumAsOf": null,
+        "location": "Safeguarded and secure reserves; Financial Statements for Banking Circle / 2024 Audit Reports index",
+        "excerpt": "Ernst & Young conducts periodic attestation on Banking Circle S.A. to ensure that Eurite (EURI) is always backed by reserves on a 1:1 basis.",
+        "assertion": "The issuer's own reserve/attestation section publishes no dated attestation report: the 2024 Audit Reports month index links only the PeckShield smart-contract audit, and the reserve figures remain placeholders (\"€33.3B XXXXXXX As of XX July, 2024\"). No tokens-in-circulation-to-safeguarded-funds reconciliation or attestation document is retrievable."
+      }
+    },
+    {
+      "_order": 1888,
+      "id": "source:db21d46b6b25faf3ae951160",
+      "value": {
+        "url": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html",
+        "observedAt": "2026-10-29T19:13:41Z",
+        "datumAsOf": "2024-07-16",
+        "location": "Part B.3 (User Protection and Safeguarding of Assets) and item 1 Transparency and Reporting",
+        "excerpt": "Within the fiduciary structure, all EURI holder fiat funds received in exchange of EURI will be segregated and held in cash and/or low risk cash equivalents in a bankruptcy remote structure.",
+        "assertion": "The white paper states the reserve eligibility envelope and treats transparency as public blockchain records of tokens in circulation; it publishes no periodic reserve attestation, no reconciliation cadence and no report of outstanding EURI against safeguarded funds."
+      }
+    },
+    {
+      "_order": 1889,
+      "id": "source:0975e7c2bec111eade7d86df",
+      "value": {
+        "url": "https://www.eurite.com/wp-content/uploads/2024/07/EUR-TCs-Final-clean.pdf",
+        "observedAt": "2026-10-29T19:13:41Z",
+        "datumAsOf": null,
+        "location": "Condition 5 (Fiduciary Contract) and Conditions 7-9 (redemption, payments)",
+        "excerpt": "The Fiduciary is not obliged to report back to the Tokenholders in respect of any fees or expenses paid in respect of its appointment as Fiduciary, nor for any interest earned by it on amounts held by it from time to time on behalf of the Tokenholders, unless otherwise provided in these Conditions.",
+        "assertion": "The fiduciary terms establish segregation, the tokenholder-first Priority of Payments and the 5-Business-Day redemption, but impose no reserve-reporting, attestation-publication or whole-supply reconciliation obligation on the issuer."
+      }
+    },
+    {
+      "_order": 1890,
+      "id": "source:6f29932fc598752f5a528d7c",
+      "value": {
+        "url": "https://www.eurite.com/",
+        "observedAt": "2026-10-29T19:13:41Z",
+        "datumAsOf": null,
+        "location": "Home: Trusted Attestation and audited smart contract",
+        "excerpt": "Banking Circle and EURI is attested by a top tier auditor to ensure tokens in circulation are backed 1:1.",
+        "assertion": "The marketing claim names an auditor without publishing a report, report date, cadence, scope or any dated reconciliation of token supply to safeguarded funds; the only linked document is the PeckShield smart-contract audit."
+      }
+    },
+    {
+      "_order": 2926,
+      "id": "source:c98855fa2cee499c1169b4b5",
+      "value": {
+        "url": "https://www.eurite.com/wp-content/uploads/2024/07/EUR-TCs-Final-clean.pdf",
+        "observedAt": "2026-11-06T20:56:12Z",
+        "datumAsOf": null,
+        "location": "Conditions7.1(a)-(b)",
+        "excerpt": "5 Business Days following receipt of a Redemption Request and subject to the completion of the Tokenholder KYC and the transfer of the EURI into the Banking Circle Burn Wallet",
+        "assertion": "Governing terms promise payment of par Redemption Amount after required KYC/burn delivery; incomplete KYC permits suspension/termination and has no initial-request completion bound."
+      }
+    },
+    {
+      "_order": 2927,
+      "id": "source:862651846ae0d37661559a00",
+      "value": {
+        "url": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html",
+        "observedAt": "2026-11-06T20:56:12Z",
+        "datumAsOf": "2024-07-16",
+        "location": "Cover; D rights",
+        "excerpt": "Eurite Euro Token (EURI) Euro Stablecoin White Paper E-Money Token 16 July 2024",
+        "assertion": "The official EURI white paper establishes exact product identity and directs redemption to Banking Circle; subscription maximum is not redemption capacity."
+      }
+    },
+    {
+      "_order": 2928,
+      "id": "source:2e6bb0c7a8902e3fc0ea31e7",
+      "value": {
+        "url": "https://www.eurite.com/",
+        "observedAt": "2026-11-06T20:56:12Z",
+        "datumAsOf": null,
+        "location": "Product redemption statement",
+        "excerpt": "Fully redeemable at no fee",
+        "assertion": "Issuer marketing confirms EURI redeemability but publishes no aggregate executable redemption amount/facility."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 114,
+      "id": "surface:a2056b7c702df4fc47d94775",
+      "value": "https://www.eurite.com/"
+    },
+    {
+      "_order": 115,
+      "id": "surface:7601e1fd85c04cda27f2de39",
+      "value": "https://www.eurite.com/about-us/"
+    },
+    {
+      "_order": 116,
+      "id": "surface:5492c197f55320aec11a7fe1",
+      "value": "https://www.eurite.com/wp-content/uploads/2024/08/EURI-white-paper.html"
+    },
+    {
+      "_order": 117,
+      "id": "surface:9ba25623d4f7205b75003ffc",
+      "value": "https://www.eurite.com/wp-content/uploads/2025/07/Banking-Circle-S.A_Annual-Accounts_31.12.2024_Final_Signed-by-all-1.pdf"
+    },
+    {
+      "_order": 118,
+      "id": "surface:42336338fc11f2a93dfe8c05",
+      "value": "https://www.bankingcircle.com/insights/euro-stablecoin-whitepaper/"
+    },
+    {
+      "_order": 119,
+      "id": "surface:90afe11ad022a43c19c36c73",
+      "value": "https://www.bankingcircle.com/banking-circle-launches-the-first-bank-backed-mica-compliant-stablecoin-euri/"
+    },
+    {
+      "_order": 3022,
+      "id": "surface:df406d5b5f98201c378f3e75",
+      "value": "https://www.eurite.com/wp-content/uploads/2024/07/EUR-TCs-Final-clean.pdf"
+    },
+    {
+      "_order": 3023,
+      "id": "surface:4a872442da0d569a01574a9f",
+      "value": "https://www.bankingcircle.com/eurite-learn-more/"
+    }
+  ]
+}

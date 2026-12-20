@@ -1,0 +1,133 @@
+{
+  "overlays": [
+    {
+      "_order": 359,
+      "assetId": "gldon-ondo",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-10-03",
+      "sources": [
+        {
+          "label": "GLDon binding Final Terms dated March 26, 2026",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+        },
+        {
+          "label": "Ondo current Base Prospectus dated November 11, 2025",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+        },
+        {
+          "label": "Ondo daily reporting and secured claim structure",
+          "url": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency.md"
+        },
+        {
+          "label": "GLDon exact primary metadata",
+          "url": "https://app.ondo.finance/api/v2/assets/gldon/info"
+        },
+        {
+          "label": "Ondo investor redemption rails",
+          "url": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming.md"
+        },
+        {
+          "label": "GLDon KID; ISIN VGG7001ABQ63",
+          "url": "https://cdn.sanity.io/files/8k2tqa6n/production/8008c418f50a3ecaf509fe80578eb9df5cca59e0.pdf"
+        }
+      ],
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The GLD underlying and GLDon token have no fixed maturity, but the Final Terms permit substitutable Other Collateral and pooled Additional Collateral. No current GLDon-specific allocation or constituent maturity census establishes whole-book WAM; an open-ended subholding cannot establish whole-mechanism inapplicability. Source-scope correction 2026-10-20 retains the original overlay evidence start and every sibling component.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "The disclosed ETF/cash envelope is not a measured credit book. Final Terms also permit Other and Additional Collateral; no current GLDon-specific mix or obligor allocation is published.",
+          "sourceUrl": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+        },
+        "seniority": {
+          "quality": "adequate"
+        },
+        "legalEnforceability": {
+          "quality": "adequate"
+        },
+        "valuationCadence": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "The common FMA-approved Base Prospectus sections 5.9.9 and 5.10.7 impose business-day collateral reporting and independent Ankura verification. GLDon's Final Terms appoint the same Verification Agent as IAUon/SLVon. This supports adequate platform valuation cadence, not a current GLDon-specific reserve reconciliation. The original 2026-10-03 metric pin and unrelated components are unchanged.",
+            "sources": [
+              {
+                "label": "Ondo Base Prospectus dated 11 November 2025, reporting and verification covenants",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+              },
+              {
+                "label": "GLDon Final Terms dated 26 March 2026, Ankura Verification Agent",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+              }
+            ]
+          }
+        },
+        "maturityAndLiquidity": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "GLDon's filed Final Terms provide the same open-ended investor put and issuer redemption framework as IAUon/SLVon under the common Base Prospectus. The sourced contractual liquidity design supports the same adequate component grade, not guaranteed instant all-holder execution, a zero-day whole-book WAM or measured stressed capacity.",
+            "sources": [
+              {
+                "label": "GLDon Final Terms dated 26 March 2026, open-ended investor put and redemption calculation",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+              },
+              {
+                "label": "Ondo Base Prospectus dated 11 November 2025, section 4.4.4 redemption process",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+              }
+            ]
+          }
+        },
+        "custody": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "GLDon's Final Terms name Alpaca Securities and BitGo Trust as custodians, matching IAUon/SLVon. The common filed Base Prospectus sections 4.2.2-4.2.3 and 5.10 document custody and Security Agent account-control agreements. Adequate grades this common legal custody design, not current collateral balances, token-specific reconciliation or custody of physical gold for token holders.",
+            "sources": [
+              {
+                "label": "GLDon Final Terms dated 26 March 2026, named custodians",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+              },
+              {
+                "label": "Ondo Base Prospectus dated 11 November 2025, custody and account-control agreements",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+              }
+            ]
+          }
+        },
+        "recovery": {
+          "quality": "adequate",
+          "review": {
+            "reviewedAt": "2026-10-22",
+            "reviewer": "R3 sourced sibling parity review",
+            "rationale": "GLDon's Final Terms appoint Ankura Trust as Security Agent, with the same common Base Prospectus collateral realization, account control, limited recourse and pro-rata Additional Collateral terms as IAUon/SLVon. These filed recovery mechanics support adequate design, not guaranteed full repayment, an independent current liability reconciliation or direct gold delivery.",
+            "sources": [
+              {
+                "label": "GLDon Final Terms dated 26 March 2026, Ankura Security Agent and collateral terms",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/a598be5156bcda440276f01eea9258f82f851bd0.pdf"
+              },
+              {
+                "label": "Ondo Base Prospectus dated 11 November 2025, sections 4.4.5 and 5.10 secured recovery",
+                "url": "https://cdn.sanity.io/files/8k2tqa6n/production/ae1f1ca8ce2c2197a45b563e3e9add041924a249.pdf"
+              }
+            ]
+          }
+        }
+      },
+      "notes": "Mirrors the IAUon/SLVon rwa-credit-fund investment family with exact GLDon identity-bound Final Terms. Terms identify an open-ended debt security, limited-recourse issuer claim, investor put right, Alpaca and BitGo custody, and Ankura security agent; the prospectus and issuer disclosure provide the contractual claim and reporting structure. Daily reporting establishes a 1-day valuation cadence, not exact GLDon-specific net reserve reconciliation. Current share/cash/Other Collateral weights and aggregate-report liability attribution remain unavailable. Public $1 operational minimum and USDC swapper dependency differ from the Final Terms 0.01-USDC subscription minimum; no all-holder cash or physical-gold delivery route is assumed. Reopened program disclosures confirm additional collateral above full backing and the Ondo Foundation/Flux guarantee. These commitments and named regulated custody do not establish a GLDon-specific measured reserve mix or independent financial reconciliation."
+    }
+  ]
+}

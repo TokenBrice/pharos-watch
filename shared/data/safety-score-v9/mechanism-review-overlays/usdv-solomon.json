@@ -1,0 +1,114 @@
+{
+  "overlays": [
+    {
+      "_order": 235,
+      "assetId": "usdv-solomon",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Solomon protocol-data API snapshot created 2026-08-08T00:13:08Z, data valid for 2026-08-07",
+          "url": "https://data.solomonlabs.io/api/solomon-protocol/protocol-data"
+        },
+        {
+          "label": "Solana mainnet RPC getTokenSupply for USDv at finalized slot 438042091",
+          "url": "https://api.mainnet-beta.solana.com"
+        },
+        {
+          "label": "Solomon USDv minting documentation",
+          "url": "https://docs.solomonlabs.org/usdv/usdv-and-susdv/minting-usdv"
+        },
+        {
+          "label": "Solomon peg arbitrage mechanism",
+          "url": "https://docs.solomonlabs.org/usdv/usdv-and-susdv/peg-arbitrage-mechanism"
+        },
+        {
+          "label": "Solomon acquiring and redeeming documentation",
+          "url": "https://docs.solomonlabs.org/usdv/acquiring-and-redeeming"
+        },
+        {
+          "label": "Solomon current reserves and peg-stability narrative",
+          "url": "https://docs.solomonlabs.org/usdv/peg-stability-and-reserves"
+        },
+        {
+          "label": "Solomon transparency and risk disclosure",
+          "url": "https://docs.solomonlabs.org/usdv/transparency-and-risk"
+        },
+        {
+          "label": "Solomon documentation index searched for funding, margin, and liquidation disclosures",
+          "url": "https://docs.solomonlabs.org/llms.txt"
+        },
+        {
+          "label": "Solomon Terms of Use dated 2026-07-15",
+          "url": "https://solomonlabs.org/terms-of-use"
+        },
+        {
+          "label": "Ceffu asset attestation for Solomon as of 2026-04-01",
+          "url": "https://raw.githubusercontent.com/SolomonLabs/attestations/main/ceffu/2026/2026-04-01.pdf"
+        },
+        {
+          "label": "Solomon March 2026 custody-attestation scope: excluded exchange balances, derivatives P&L, funding, settlement and onchain balances",
+          "url": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing"
+        }
+      ],
+      "notes": "Historical evidence pin retained at 2026-08-08: API created 2026-08-08T00:13:08Z, valid 2026-08-07, and finalized Solana supply slot 438042091 (1,512,045.795999588 USDv). The source itemized Ceffu custody USD 396,193.21, Binance inverse-perpetual shorts USD 561,679.99, onchain vaults USD 98,802.68, yield distributor USD 701.37 and reserveFundUsd 0. Those disclosed assets totaled USD 495,697.26, only 32.7832% of supply. Source-scoped correction: partial custody divided by hedge notional does not measure the complete spot/hedge ratio; partial disclosed assets minus all supply is not an exchange maintenance-margin buffer; a zero API reserve-fund field does not establish the complete first-loss capital or contractual loss waterfall. The former 0.705372 hedge ratio, zero margin/loss ratios and 79.9264% Ceffu concentration therefore cannot be scored as measured whole-book adversity. Historical arithmetic remains diagnostic in analogousMetrics, not loss evidence; venueShares is empty because the full venue denominator is unreconciled, not because exposure is zero. The issuer's March 24 scope disclosure expressly excludes exchange balances, derivatives P&L, funding accruals, unsettled activity and certain onchain balances from custody attestations. Main-website terms expressly exclude separate redemption arrangements and cannot prove a legacy holder loss waterfall. Venue/custody and unwind limited grades and original review start are unchanged; no replacement-token balances, favorable financial assurance or mint-process credit is granted.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The historical source itemizes only part of the legacy reserve book. Ceffu custody divided by reported hedge notional omits exchange balances and other spot/P&L exposures; the issuer expressly describes custody attestations as incomplete. No complete matched spot/hedge denominator is established.",
+          "sourceUrl": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "The source publishes partial reserve itemization, not venue equity, maintenance-margin requirements or a matched margin buffer. Flooring the difference between disclosed assets and whole-token supply to zero manufactured a margin measurement from incomplete coverage.",
+          "sourceUrl": "https://data.solomonlabs.io/api/solomon-protocol/protocol-data"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The historical API reserveFundUsd field is zero, but no complete legally committed first-loss capital stack or matched loss-absorption denominator is disclosed. A zero named field is retained as diagnostic context without assuming every other loss-bearing resource is zero.",
+          "sourceUrl": "https://data.solomonlabs.io/api/solomon-protocol/protocol-data"
+        }
+      },
+      "analogousMetrics": {
+        "hedgeToSpotNotionalRatio": 1.417692,
+        "disclosedCollateralShareOfSupply": 0.327832,
+        "rawDisclosedMarginPct": -67.216783,
+        "reserveFundUsd": 0
+      },
+      "venueShares": [],
+      "components": {
+        "venueAndCustody": {
+          "quality": "limited"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The 0.705372 historical custody-to-hedge arithmetic used incomplete disclosed spot custody, not the complete economically matched hedge book. The cited issuer scope disclosure expressly permits excluded exchange balances, derivatives P&L, funding and unsettled activity. A measured hedge shortfall is not established.",
+          "sourceUrl": "https://blog.solomonlabs.org/p/custodian-attestation-of-assets-backing"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "The full current documentation index, transparency/risk page, terms, and protocol API publish no funding-rate history, funding P&L, or funding/basis stress scenario for the disclosed perpetual hedge book.",
+          "sourceUrl": "https://docs.solomonlabs.org/llms.txt"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The issuer API reports hedge notional and custody assets but no venue margin balance, maintenance-margin requirement, liquidation price, or distance-to-liquidation measure; the searched documentation and terms add none.",
+          "sourceUrl": "https://data.solomonlabs.io/api/solomon-protocol/protocol-data"
+        },
+        "unwindCapacity": {
+          "quality": "limited"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "Neither the partial API reserveFundUsd field nor interface-only terms establish the full legacy loss waterfall or a measured absence of committed first-loss support. Preserve researched nondisclosure rather than assigning weak quality from missing whole-book evidence.",
+          "sourceUrl": "https://solomonlabs.org/terms-of-use"
+        }
+      }
+    }
+  ]
+}

@@ -50,23 +50,28 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/methodology-changelogs/safety-score",
   "shared/data/methodology-changelogs/stability-index",
   "shared/data/methodology-changelogs/yield-methodology",
+  "shared/data/owner-rulings.json",
   "shared/data/safety-score-v9/AGENTS.md",
   "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json",
   "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",
+  "shared/data/safety-score-v9/evidence-gap-classifications",
   "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
   "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
   "shared/data/safety-score-v9/golden-scenarios-v1.ts",
   "shared/data/safety-score-v9/incident-review-key-migration-v1.generated.json",
+  "shared/data/safety-score-v9/incident-reviews",
   "shared/data/safety-score-v9/incident-reviews-v1.json",
   "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
   "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
   "shared/data/safety-score-v9/lane-screening-emitter-inventory-v1.json",
   "shared/data/safety-score-v9/lender-collateral-classes-v1.json",
   "shared/data/safety-score-v9/mechanism-measurements",
+  "shared/data/safety-score-v9/mechanism-review-overlays",
   "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
   "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
   "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
   "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
+  "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
   "shared/data/safety-score-v9/shock-coverage-targets.json",
   "shared/data/safety-score-v9/supply-attribution-reviews-v1.json",
   "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
@@ -77,6 +82,7 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/stablecoins/coins.worker-full.generated.json",
   "shared/data/stablecoins/coins.worker-runtime.generated.json",
   "shared/data/stablecoins/listing-decisions.json",
+  "shared/data/yield",
 ] as const;
 
 /**
@@ -97,9 +103,9 @@ export const BUILD_ID_EXCLUDED_PATHS: readonly string[] = [
  * `NEXT_PUBLIC_*` variable is hashed by prefix, so a new flag needs no edit here.
  */
 const BUILD_ID_ENV_KEYS = ["NODE_ENV", "PHAROS_PAGES_REPLAY"] as const;
-/** Never bundled, so excluded instead of rotating the ID: tests and nested installs. */
+/** Never bundled, so excluded instead of rotating the ID: tests, agent instructions and nested installs. */
 const BUILD_ID_IGNORED_DIRECTORIES = new Set(["__tests__", "node_modules"]);
-const BUILD_ID_IGNORED_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
+const BUILD_ID_IGNORED_FILE = /^AGENTS\.md$|\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 const BUILD_ID_LENGTH = 21; // Next's default nanoid length.
 
 function isBuildIdExcluded(path: string): boolean {
@@ -145,6 +151,7 @@ export function nextBuildId(cwd: string = process.cwd(), env: Record<string, str
 }
 
 const baseConfig: NextConfig = {
+  agentRules: false,
   output: "export",
   trailingSlash: true,
   generateBuildId: () => nextBuildId(),
@@ -162,6 +169,7 @@ const baseConfig: NextConfig = {
     ],
   },
   experimental: {
+    agentUpgrade: false,
     serverMinification: false,
     optimizePackageImports: [
       "recharts",

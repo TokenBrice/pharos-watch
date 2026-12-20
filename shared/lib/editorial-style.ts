@@ -1,7 +1,7 @@
 /**
  * Runtime-neutral access to the Pharos editorial style policy.
  *
- * `docs/editorial-style.md` is the authored authority; its fenced policy block
+ * `shared/data/editorial-policy.json` owns the machine-readable policy and
  * is compiled into `./editorial-style.generated.ts`. This facade is the only
  * hand-written half: it turns that data into prompt text and scan findings so a
  * banned phrase and the prompt line that forbids it can never disagree.
@@ -98,7 +98,7 @@ function patternsFor(rule: EditorialRuleSpec): RegExp[] {
 
 export function editorialRegister(id: string): EditorialRegisterSpec {
   const register = REGISTERS[id];
-  if (!register) {
+  if (!Object.hasOwn(REGISTERS, id)) {
     throw new Error(`[editorial-style] Unknown register "${id}". Registers: ${Object.keys(REGISTERS).join(", ")}.`);
   }
   return register;

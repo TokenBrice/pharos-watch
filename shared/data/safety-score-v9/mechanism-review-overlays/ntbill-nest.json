@@ -1,0 +1,70 @@
+{
+  "overlays": [
+    {
+      "_order": 132,
+      "assetId": "ntbill-nest",
+      "archetype": "tbill",
+      "reviewedAt": "2026-08-11",
+      "sources": [
+        {
+          "label": "Nest available vaults documentation (nTBILL and redemption estimate)",
+          "url": "https://docs.nest.credit/about/available-vaults/"
+        },
+        {
+          "label": "Nest vault documentation (hourly NAV process)",
+          "url": "https://docs.nest.credit/about/vaults/"
+        },
+        {
+          "label": "Nest liquidity and redemptions documentation",
+          "url": "https://docs.nest.credit/about/liquidity-and-redemptions/"
+        },
+        {
+          "label": "Nest nTBILL current positions API",
+          "url": "https://api.nest.credit/v1/vaults/nest-treasury-vault/positions"
+        },
+        {
+          "label": "Nest nTBILL current price and NAV API",
+          "url": "https://api.nest.credit/v1/vaults/nest-treasury-vault/price"
+        },
+        {
+          "label": "Nest nTBILL last-price-update API",
+          "url": "https://api.nest.credit/v1/vaults/nest-treasury-vault/last-price-update"
+        },
+        {
+          "label": "Anemoy JTRSY fund disclosure (daily redemption, six-month maximum, and near-real-time holdings)",
+          "url": "https://www.anemoy.io/funds/jtrsy"
+        },
+        {
+          "label": "Superstate USTB fund page (short-duration Treasury Bills, market-day liquidity, and dated holdings)",
+          "url": "https://superstate.com/assets/ustb"
+        },
+        {
+          "label": "Nest binding terms and conditions",
+          "url": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        },
+        {
+          "label": "nTBILL Ethereum token contract",
+          "url": "https://etherscan.io/address/0xe72fe64840f4ef80e3ec73a1c749491b5c938cb9"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-12 against Nest's live Available Vaults page, which reports server data loaded 2026-08-11 and lists nTBILL's T+1 redemption estimate and current constituent categories (liquid assets, Janus Henderson Fund, and Superstate USTB); live weights are intentionally not pinned because they drift. Look-through is admitted at limited quality only: Anemoy's JTRSY disclosure documents daily redemptions, a maximum six-month Treasury-bill maturity, and near-real-time holdings, while Superstate's USTB page documents short-duration Treasury Bills, market-day liquidity, and dated holdings as of 2026-07-24. Nest publishes no vault-level WAM, duration, or maturity aggregate, so no synthesized WAM/duration is recorded. The existing limited fund-claim and NAV observations remain issuer/vault-level and do not imply a direct senior claim on the underlying funds; loss recovery remains unavailable because no holder loss waterfall or recapitalization is published.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "limited"
+        },
+        "navValuation": {
+          "quality": "limited"
+        },
+        "durationAndLiquidity": {
+          "quality": "limited"
+        },
+        "lossRecoveryDesign": {
+          "applicability": "unavailable",
+          "rationale": "Searched the nTBILL product/vault/liquidity documentation and Nest's binding terms. They publish no junior or first-loss tranche, reserve fund, holder loss waterfall, default workout process, insurance, issuer top-up, or enforceable recapitalization commitment for nTBILL.",
+          "sourceUrl": "https://docs.nest.credit/security-and-compliance/terms-and-conditions/"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "overlays": [
+    {
+      "_order": 240,
+      "assetId": "gtusdc-gauntlet",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-21",
+      "sources": [
+        {
+          "label": "Exact Gauntlet USDC Prime V1 deployment",
+          "url": "https://app.morpho.org/ethereum/vault/0xdd0f28e19c1780eb6396170735d45153d261490d"
+        },
+        {
+          "label": "Exact immutable MetaMorpho source; existing review as of 2026-10-01 at block 26098754",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdd0f28e19c1780eb6396170735d45153d261490d"
+        },
+        {
+          "label": "Exact indexed state as of 2026-10-20, block 26236794; not a direct on-chain whole-book certificate",
+          "url": "https://api.morpho.org/v0/vaults-v1/1:0xdd0f28e19c1780eb6396170735d45153d261490d/state"
+        },
+        {
+          "label": "Morpho lender-position liquidity limits",
+          "url": "https://docs.morpho.org/curate/concepts/liquidity.md"
+        },
+        {
+          "label": "MetaMorpho (Morpho Vault V1) repository README — non-custodial ERC-4626 vault design, immutable instances, roles, timelock and guardian revocation",
+          "url": "https://github.com/morpho-org/metamorpho"
+        },
+        {
+          "label": "Morpho vault curation documentation — curator responsibilities and non-custodial, immutable vault operations",
+          "url": "https://docs.morpho.org/curate/"
+        },
+        {
+          "label": "Gauntlet documentation — curation methodology (Prime tier market selection and exposure controls)",
+          "url": "https://docs.gauntlet.xyz/guides/concepts/curation.md"
+        },
+        {
+          "label": "Ethereum PublicNode RPC — fixed-block eth_call reads of the gtUSDC vault at block 25572050",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Curator terms/disclaimer; retrieved in C04/C13 on 2026-10-20; not an independent financial attestation",
+          "url": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        }
+      ],
+      "notes": "Content as of 2026-10-20: C04 rechecked exact Ethereum MetaMorpho V1 0xdd0f28e19c1780eb6396170735d45153d261490d, indexed block 26236794 (totalAssets 23798175929309, withdrawableAssets 21839336279050 raw USDC). This is indexed diagnostic evidence, not a new direct pinned whole-book certificate. Retained direct inventory at Ethereum block 26098754 on 2026-10-01 enumerates all eight withdrawal-queue markets, seven funded against cbBTC/WBTC/wstETH/WETH at 86% LLTV and zero local borrowing/posting. Historical share-accounting evidence at block 25572050 gives totalAssets 29571316.25 USDC and totalSupply 26316739 shares; these historical figures are not current holdings. The exact immutable ERC-4626 source establishes proportional deposit-backed share accounting and liquidity-dependent withdrawal of lender assets. Limited holderClaim, liabilityConservation and positionCustody describe that operational claim/accounting and identified immediate contracts, not legal title to Circle reserves, independent vault financial assurance or ultimate Bitcoin-custodian protection. Limited defaultRecovery describes proportional borrower-loss exposure and contract realization, not funded recovery or guaranteed cash. Enforceable whole-holder allocation/competing-creditor/insolvency rights remain unestablished. The prior fiat-cash components and oracle exemption are removed; no whole-book stressed deadline, safe oracle tier or independent-custody credit is inferred.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "The exact contract claim and curator disclosures do not establish enforceable whole-holder allocation, all competing-creditor claims, legal encumbrance or insolvency priority. Intentional strategy lending is not legal repledging permission.",
+          "sourceUrl": "https://storage.googleapis.com/gauntlet-public-web-assets/gauntlet-branded-vault-disclaimer-dec-2025.pdf"
+        },
+        "defaultRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

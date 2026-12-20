@@ -1,0 +1,43 @@
+{
+  "overlays": [
+    {
+      "_order": 226,
+      "assetId": "sbc-brale",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "MCCPA (Michael Coglianese, CPA, P.C.) SBC Reserve Attestation Report as of 31 May 2026 (AICPA direct-examination opinion, segregated unencumbered accounts criterion, itemized reserves vs circulation; published 9 June 2026)",
+          "url": "https://brale.xyz/assets/reports/SBC-Stable-Coin-Reserve-Attestation-Report-05-2026.pdf"
+        },
+        {
+          "label": "Brale End User Agreement, updated 27 May 2026 (platform purchase/redemption access, discretionary halt rights, no FDIC/SIPC protection, holder retains token ownership)",
+          "url": "https://brale.xyz/legal/end-user-agreement"
+        },
+        {
+          "label": "Brale Terms of Service, updated 27 May 2026 (contracting entity Brale Inc., NMLS ID #2376957)",
+          "url": "https://brale.xyz/legal/terms"
+        },
+        {
+          "label": "Brale SBC product page (issuer statement that SBC is issued by Brale in partnership with Stable Coin Inc.)",
+          "url": "https://brale.xyz/stablecoins/SBC"
+        }
+      ],
+      "notes": "MCCPA's examination report as of 31 May 2026 (published 9 June 2026) opines under AICPA direct-examination attestation standards that the fair market value of SBC reserve assets ($8,796,760: $6,241,593 cash and cash equivalents plus $2,555,167 US government backed debt) equals or exceeds 8,796,760 SBC in circulation across 25 named supported blockchains, applying management's criterion that reserve assets are 'U.S. denominated assets held by Brale in unencumbered accounts that are segregated from other accounts of Brale'. That independently examined segregation supports part of the claim-and-segregation picture, but Brale's binding End User Agreement grants qualifying accounts only a platform-mediated purchase/redemption service that Brale may delay, halt, or terminate at its sole discretion, and contains no trust, beneficial-ownership, bankruptcy-remoteness, or reserve-asset claim language; holders are expressly told assets are not FDIC/SIPC protected. The structure is therefore a verified segregated issuer account with a discretionary contractual redemption right rather than a documented holder claim on the reserve: limited claim and segregation, taking the lower tier over adequate because no binding document gives holders a claim on the segregated assets and the examiner states it 'was not retained to, and has not attempted to, independently confirm the authenticity and accuracy' of company-provided records. Assurance and reconciliation is adequate: a named independent CPA firm performs monthly AICPA-standard examinations that fully reconcile itemized reserves to multi-chain circulation, with the May 2026 report current at review (the scope limitation noted above caps this below strong). Custody continuity is NOT curated: neither the attestation nor Brale's legal pages name the banks or custodians holding the cash and Treasury positions, per-custodian shares, custodian-failure replacement arrangements, or rehypothecation terms, so that component stays bounded-unknown. The money-transmission licensing footprint (FinCEN MSB; state licenses per brale.xyz/legal/disclosures) evidences regulatory registration but does not establish prudential reserve supervision, trust status, or holder priority. NOT established: named reserve custodians and their shares, custodian-failure replacement arrangements, rehypothecation terms, or a holder trust, beneficial-ownership, bankruptcy-remoteness, or reserve-asset claim.\n\n2026-07-29 preparation-only evidence delta under docs/process/mechanism-overlay-evidence-standard.md. custodyContinuity = unavailable: The reviewed Brale SBC disclosure surface at https://brale.xyz/legal/terms does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence. Every unavailable conclusion is sourced nondisclosure that retains the bounded gap; it is not a weak or failed grade. This full replacement candidate preserves all existing non-target components, metrics, and sources. It is non-score-bearing pending independent review and later curation authorization.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed Brale SBC disclosure surface at https://brale.xyz/legal/terms does not publish the active reserve custodian or venue set, provider allocations, anti-rehypothecation controls, and failure, replacement, or successor-custody mechanics. The missing evidence is recorded as issuer-undisclosed; no weak or failed grade is inferred from its absence.",
+          "sourceUrl": "https://brale.xyz/legal/terms"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,524 @@
+{
+  "entries": [
+    {
+      "_order": 414,
+      "id": "uw-gusd-gate-7c52e9253eeffdb8",
+      "assetId": "gusd-gate",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R34)",
+      "sourcesRefs": [
+        "source:e983878d4de375c91f51e457",
+        "source:940042945b41f022fb55b716",
+        "source:7a4a64c0b94f90bfeaa75355"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:abd049e6c7f8f48fb2cc056f",
+        "surface:dc822732283ca2d874cf9056",
+        "surface:89cc41b899a13da7ef5253aa",
+        "surface:03a53f9c185fb52ff4ccb68c",
+        "surface:f8e0a60cc386837c5831e708",
+        "surface:16ac2b018c725f2300e50d9d",
+        "surface:c648c95dfe575f95bb3a10de"
+      ],
+      "rationale": "No dated recurring procedure or report reconciling all issued native and represented GUSD liabilities and mint/burn movements to GUSD-specific backing at a common clock is disclosed. Product minting claims, $257m funds and exchange customer-token custody PoR are distinct lookalikes, not GUSD treasury reconciliation."
+    },
+    {
+      "_order": 415,
+      "id": "uw-gusd-gate-5fdecad8aca8e38c",
+      "assetId": "gusd-gate",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:49:08Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R34)",
+      "sourcesRefs": [
+        "source:e983878d4de375c91f51e457",
+        "source:940042945b41f022fb55b716",
+        "source:7a4a64c0b94f90bfeaa75355"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:abd049e6c7f8f48fb2cc056f",
+        "surface:dc822732283ca2d874cf9056",
+        "surface:89cc41b899a13da7ef5253aa",
+        "surface:03a53f9c185fb52ff4ccb68c",
+        "surface:f8e0a60cc386837c5831e708",
+        "surface:16ac2b018c725f2300e50d9d",
+        "surface:c648c95dfe575f95bb3a10de"
+      ],
+      "rationale": "No current GUSD-specific whole-book reserve holdings schedule, allocation weights or complete backing denominator is disclosed. Product/help/hub pages name Treasury RWAs and stablecoin-backed yield categories; the transparency report reports product funds and exchange-wide ratios rather than constituent backing amounts."
+    },
+    {
+      "_order": 1514,
+      "id": "rs049-gusd-gate-duration-and-liquidity-20261029",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:durationAndLiquidity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:durationAndLiquidity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:db5e756ee205f79198a59edd",
+        "source:c20069259079354529832f10",
+        "source:e06382abba9516e5ec1c5d31",
+        "source:cf5a34f58a72831ae28943f4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9",
+        "surface:e5aa57331595fb918753b0ee",
+        "surface:b49769b86b65407e5875cec7",
+        "surface:e2a0d0d092af8b9666614a60",
+        "surface:9361dff889da024ddf9ccf3b",
+        "surface:30737124a021d220b8895d4f",
+        "surface:3b8b63df3d141e0a27a1ecfe",
+        "surface:3adefb52820d1d03e7886e5b",
+        "surface:04331fcf933eed5bb3e5ced6"
+      ],
+      "rationale": "Re-read the GUSD hub, the GUSD Flexible US Treasury product page and the 2025-08-29 GUSD minting/RWA help article on 2026-10-29. Every disclosure stays category-level: the hub says GUSD's returns come from 'Gate ecosystem revenue, treasury RWAs, and high-quality stablecoin-backed yield assets'; the product page states it is 'backed by tokenized treasury bills and stablecoins' and shows only Total Subscription 191.56M with Est. APR 3.30%; the help article says only that 'GUSD's yield is pegged to U.S. Treasury rates'. None of the reviewed issuer surfaces publishes a dated holdings-level maturity table, a measured weighted-average maturity, instrument or allocation weights, a liquidity buffer, a stress analysis, or an enforceable redemption-capacity commitment (the blog's 'no-loss exit quota' is unsized). The required durationAndLiquidity datum is therefore still unpublished, not zero and not a measured short duration; the existing bounded-unknown disposition stands and this entry re-bases it on 2026-10-29 primary observation."
+    },
+    {
+      "_order": 1515,
+      "id": "rs049-gusd-gate-fund-claim-and-seniority-20261029",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:fundClaimAndSeniority",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:fundClaimAndSeniority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:db5e756ee205f79198a59edd",
+        "source:c20069259079354529832f10",
+        "source:e06382abba9516e5ec1c5d31",
+        "source:cf1f4b8d2b873cb73cc943ce",
+        "source:cf5a34f58a72831ae28943f4",
+        "source:e856e179ef2f259d44f0c173"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9",
+        "surface:e5aa57331595fb918753b0ee",
+        "surface:b49769b86b65407e5875cec7",
+        "surface:e2a0d0d092af8b9666614a60",
+        "surface:9361dff889da024ddf9ccf3b",
+        "surface:30737124a021d220b8895d4f",
+        "surface:3b8b63df3d141e0a27a1ecfe",
+        "surface:3adefb52820d1d03e7886e5b",
+        "surface:04331fcf933eed5bb3e5ced6"
+      ],
+      "rationale": "Re-read the GUSD hub, product page, help article and exchange proof-of-reserves page on 2026-10-29. Gate promises principal protection and a '1:1 loss-free exit with zero redemption fees' for the original asset, and the help article states 'We commit to providing clear reserve audit reports and proof of funds from our partner custodial banks on the product page.' No such report is linked from the product page or hub, and no reviewed surface publishes the issuing vehicle, product terms, a segregation instrument, a security interest, insolvency treatment, holder seniority or the size of the per-token no-loss exit quota. The commitment itself is not an enforceable term. The fundClaimAndSeniority datum is unpublished on the issuer corpus (product, help, blog, proof of reserves, Gate Chain docs); absence is recorded, not inferred seniority."
+    },
+    {
+      "_order": 1516,
+      "id": "rs049-gusd-gate-loss-recovery-design-20261029",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:lossRecoveryDesign",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:lossRecoveryDesign"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:cf1f4b8d2b873cb73cc943ce",
+        "source:cade854f95a9a058bde76c38",
+        "source:e06382abba9516e5ec1c5d31",
+        "source:c20069259079354529832f10"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9",
+        "surface:e5aa57331595fb918753b0ee",
+        "surface:b49769b86b65407e5875cec7",
+        "surface:e2a0d0d092af8b9666614a60",
+        "surface:9361dff889da024ddf9ccf3b",
+        "surface:30737124a021d220b8895d4f",
+        "surface:3b8b63df3d141e0a27a1ecfe",
+        "surface:3adefb52820d1d03e7886e5b",
+        "surface:04331fcf933eed5bb3e5ced6"
+      ],
+      "rationale": "Re-read the proof-of-reserves page and the July 2026 transparency coverage on 2026-10-29. The only dated independent engagement is 'Audit Firm HACKEN … Audit Time January 3, 2024' on the exchange-wide Merkle/zk-SNARK implementation; the July 2026 transparency report aggregates GUSD into 'Stablecoin reserves (USDT, USDC, USD1, GUSD) … 1.59 billion against 1.336 billion in customer balances'. Both cover exchange customer liabilities, not a GUSD-specific reserve-to-liability reconciliation. No reviewed surface publishes a dated product-level independent report, a loss waterfall, a recapitalization commitment, a first-loss layer or any recovery mechanism, so the lossRecoveryDesign datum remains unpublished and the component stays bounded-unknown."
+    },
+    {
+      "_order": 1517,
+      "id": "rs049-gusd-gate-nav-valuation-20261029",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:navValuation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:navValuation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:00Z",
+      "reviewer": "Research sprint RS-049 (2026-10-29)",
+      "sourcesRefs": [
+        "source:db5e756ee205f79198a59edd",
+        "source:c20069259079354529832f10",
+        "source:e06382abba9516e5ec1c5d31"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9",
+        "surface:e5aa57331595fb918753b0ee",
+        "surface:b49769b86b65407e5875cec7",
+        "surface:e2a0d0d092af8b9666614a60",
+        "surface:9361dff889da024ddf9ccf3b",
+        "surface:30737124a021d220b8895d4f",
+        "surface:3b8b63df3d141e0a27a1ecfe",
+        "surface:3adefb52820d1d03e7886e5b",
+        "surface:04331fcf933eed5bb3e5ced6"
+      ],
+      "rationale": "Re-read the GUSD hub, product page and help article on 2026-10-29. GUSD is quoted as a Gate-set fixed conversion ('1 GUSD = 1 USDT / 1 USDC / 1 USD1', value 'always pegged to 1 USDT/USDC') with daily reward distribution, not an accruing NAV. The reviewed surfaces publish no independently administered reserve NAV methodology, no valuation inputs or marks for the mixed Treasury/stablecoin basket, no publication cadence and no dated reserve-to-liability NAV reconciliation. The product page adds only Total Subscription and Est. APR. The navValuation datum is therefore unpublished rather than zero or fixed by an evidenced policy; the bounded-unknown disposition is re-based on 2026-10-29 primary observation."
+    },
+    {
+      "_order": 1799,
+      "id": "rs015-gusd-gate-deployment-controls-20261030",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:10:00Z",
+      "reviewer": "Research sprint RS2-015 (2026-10-30)",
+      "sourcesRefs": [
+        "source:a7216a1b9fd4c35acfcb259b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9"
+      ],
+      "rationale": "Gate's GUSD surfaces publish category-level backing and 1:1 redemption promises only. The reviewed GateLayer OFT representation still carries unresolved incident state and material-share semantics, and no Gate or GateChain surface publishes a GUSD control inventory, incident register, cap or economic-loss disposition for that route. The complete deployment-control datum is therefore not disclosed by the issuer; the remaining material-share factor is producer-derived and is not asserted here."
+    },
+    {
+      "_order": 2027,
+      "id": "xnd-20261106-gusd-gate-capacity",
+      "assetId": "gusd-gate",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:gusd-gate:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:03Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:d3a58b94f9de9eaf98558123",
+        "source:0c2727c9957250fa98990b7f",
+        "source:784e38c3f3a0fa443ce0b0a3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:a17f704c7e0297963e73fcc9",
+        "surface:b49769b86b65407e5875cec7",
+        "surface:c8ea06933918bdc6472b0125",
+        "surface:cd3e7a32910ba0be46515fd8"
+      ],
+      "rationale": "The Gate GUSD rail documents account-based par conversion. Public timing statements are informational and differ by product presentation; no quantitative fast-channel capacity, funded redemption facility or binding amount-backed completion SLA is supplied. Minting caps, account fee allowances and reserve marketing are not redemption capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 469,
+      "id": "source:e983878d4de375c91f51e457",
+      "value": {
+        "url": "https://miniapp.gate.com/gusd",
+        "observedAt": "2026-10-03T22:49:08Z",
+        "datumAsOf": null,
+        "location": "What is GUSD?",
+        "excerpt": "GUSD is a principal-protected flexible earn product, with returns generated from Gate ecosystem revenue, treasury RWAs, and high-quality stablecoin-backed yield assets.",
+        "assertion": "Discloses categories and product mechanics, not dated GUSD-specific holdings or recurring whole-supply/backing reconciliation."
+      }
+    },
+    {
+      "_order": 470,
+      "id": "source:940042945b41f022fb55b716",
+      "value": {
+        "url": "https://miniapp.gate.com/proof-of-reserves",
+        "observedAt": "2026-10-03T22:49:08Z",
+        "datumAsOf": null,
+        "location": "How do we maintain 100% reserves?",
+        "excerpt": "If the total number of tokens managed by the exchange on the blockchain meets or exceeds the aggregate balance of all user accounts, as captured in a snapshot, the platform maintains 100% reserves for those tokens.",
+        "assertion": "Exchange-custody customer-account snapshots do not establish the backing composition of issued GUSD or its treasury asset/liability reconciliation."
+      }
+    },
+    {
+      "_order": 471,
+      "id": "source:7a4a64c0b94f90bfeaa75355",
+      "value": {
+        "url": "https://miniapp.gate.com/help/annlist/others/101701",
+        "observedAt": "2026-10-03T22:49:08Z",
+        "datumAsOf": "2026-08-15",
+        "location": "GUSD Reaches an All-Time High",
+        "excerpt": "Gate GUSD funds reached a record high of $257 million on August 15, marking the highest level since the product’s launch.",
+        "assertion": "GUSD subscription/funds total is disclosed separately from aggregate exchange reserve coverage; no product-specific backing schedule is supplied."
+      }
+    },
+    {
+      "_order": 1951,
+      "id": "source:c20069259079354529832f10",
+      "value": {
+        "url": "https://www.gate.com/earn/staking/GUSD",
+        "observedAt": "2026-10-29T19:01:00Z",
+        "datumAsOf": null,
+        "location": "Header metrics / What Is GUSD?",
+        "excerpt": "1 GUSD = 1 USDT / 1 USDC / 1 USD1 … GUSD is a principal-protected flexible-term investment product with returns generated from Gate's ecosystem revenue, Treasury RWAs, and high-quality yield-bearing assets backed by stablecoins.",
+        "assertion": "The product page's only quantitative figures are Total Subscription 191.56M and Est. APR 3.30%; it names backing categories, no instrument, weight, maturity, custodian or linked reserve report."
+      }
+    },
+    {
+      "_order": 1952,
+      "id": "source:cade854f95a9a058bde76c38",
+      "value": {
+        "url": "https://www.gate.com/news/detail/gate-releases-july-2026-transparency-report-with-117-reserve-ratio-276b-23423325",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": "2026-08-13",
+        "location": "Article body",
+        "excerpt": "Stablecoin reserves (USDT, USDC, USD1, GUSD) reached 1.59 billion against 1.336 billion in customer balances, yielding a 118.97% reserve ratio.",
+        "assertion": "The July 2026 transparency report published 2026-08-13 aggregates GUSD into one exchange stablecoin-reserve line and a 117% exchange-wide reserve ratio; it publishes no GUSD product-level constituents or weights."
+      }
+    },
+    {
+      "_order": 1953,
+      "id": "source:cf1f4b8d2b873cb73cc943ce",
+      "value": {
+        "url": "https://www.gate.com/proof-of-reserves",
+        "observedAt": "2026-10-29T19:03:00Z",
+        "datumAsOf": "2024-01-03",
+        "location": "How do we maintain 100% reserves? / Gate PoR Implementation",
+        "excerpt": "Gate implemented the Merkle Tree to address this issue, by storing the hash value of each user's account assets in the leaf nodes. … Audit Firm HACKEN … Audit Time January 3, 2024",
+        "assertion": "The only dated independent engagement on the proof-of-reserves page is a January 3, 2024 implementation audit of the exchange-wide Merkle/zk-SNARK process; it covers exchange customer assets, not GUSD-specific reserves, valuation, loss waterfall or recovery commitments."
+      }
+    },
+    {
+      "_order": 1954,
+      "id": "source:cf5a34f58a72831ae28943f4",
+      "value": {
+        "url": "https://www.gate.com/blog/gusd-subscription-worth-it-yield-liquidity-rwa-asset-backing",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": "2026-09-02",
+        "location": "Principal Protection and Stable Redemption",
+        "excerpt": "can redeem 1:1 with real-time settlement within the corresponding no-loss exit quota for that token, and they do not pay a redemption fee.",
+        "assertion": "The September 2, 2026 issuer blog introduces an unsized per-token 'no-loss exit quota' and repeats category-level backing without any holding, maturity, custody or insolvency disclosure."
+      }
+    },
+    {
+      "_order": 1955,
+      "id": "source:db5e756ee205f79198a59edd",
+      "value": {
+        "url": "https://www.gate.com/gusd",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "What is GUSD?",
+        "excerpt": "GUSD is a principal-protected flexible earn product, with returns generated from Gate ecosystem revenue, treasury RWAs, and high-quality stablecoin-backed yield assets.",
+        "assertion": "The current GUSD hub page identifies only category-level backing and a Gate-set 1:1 exit; it publishes no holding-level schedule, maturity table, allocation weights, liquidity buffer, stress analysis or binding product terms."
+      }
+    },
+    {
+      "_order": 1956,
+      "id": "source:e06382abba9516e5ec1c5d31",
+      "value": {
+        "url": "https://www.gate.com/help/lend/staking/46831",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": "2025-08-29",
+        "location": "Q2, Q4, Q5, Q6 and Q8",
+        "excerpt": "We commit to providing clear reserve audit reports and proof of funds from our partner custodial banks on the product page. … GUSD's yield is pegged to U.S. Treasury rates.",
+        "assertion": "The 2025-08-29 product help article promises product-page reserve audit reports and partner-custodial-bank proof of funds but links none, describes yield only as Treasury-rate pegged, and states the conversion value is 'always pegged to 1 USDT/USDC'."
+      }
+    },
+    {
+      "_order": 1957,
+      "id": "source:e856e179ef2f259d44f0c173",
+      "value": {
+        "url": "https://www.gate.com/legal/user-agreement",
+        "observedAt": "2026-10-29T19:14:00Z",
+        "datumAsOf": null,
+        "location": "Clause 1.1 General",
+        "excerpt": "when using certain features of the Services, you will be subject to specific additional terms and conditions applicable to those features such as the relevant Product Agreement.",
+        "assertion": "The exchange User Agreement defers product-specific terms to a separate 'Product Agreement'; the GUSD product, hub and help pages link no such agreement, and the agreement itself states no GUSD reserve vehicle, segregation or holder-seniority term."
+      }
+    },
+    {
+      "_order": 2466,
+      "id": "source:a7216a1b9fd4c35acfcb259b",
+      "value": {
+        "url": "https://www.gate.com/gusd",
+        "observedAt": "2026-10-30T11:10:00Z",
+        "datumAsOf": null,
+        "location": "GUSD product hub - backing, redemption and yield sections",
+        "excerpt": "GUSD is a principal-protected flexible earn product, with returns generated from Gate ecosystem revenue, treasury RWAs, and high-quality stablecoin-backed yield assets. ... Redeeming in your original minting currency guarantees a 1:1 loss-free exit with zero redemption fees.",
+        "assertion": "Gate's GUSD hub publishes category-level backing and 1:1 redemption promises only; it publishes no control inventory, incident register, cap semantics, economic-loss scope or materiality treatment for the GUSD token or its GateLayer representation."
+      }
+    },
+    {
+      "_order": 2759,
+      "id": "source:d3a58b94f9de9eaf98558123",
+      "value": {
+        "url": "https://www.gate.com/gusd",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "Easy Redemption",
+        "excerpt": "All GUSD holdings can be converted 1:1 for USDC, USDT, or USD1.",
+        "assertion": "The page establishes Gate GUSD account conversion and original-currency fee treatment without a quantitative processing or liquidity commitment."
+      }
+    },
+    {
+      "_order": 2760,
+      "id": "source:0c2727c9957250fa98990b7f",
+      "value": {
+        "url": "https://www.gate.com/help/lend/staking/46831",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "Q6, Q8 and Disclaimer",
+        "excerpt": "Gate makes no express or implied representations or warranties regarding the accuracy, completeness, or timeliness",
+        "assertion": "Q6 advertises typical fast processing and D+3 standard crediting, but the guide disclaims warranties and refers to live platform rules. Its 30-million figure is a minting cap, not redemption capacity."
+      }
+    },
+    {
+      "_order": 2761,
+      "id": "source:784e38c3f3a0fa443ce0b0a3",
+      "value": {
+        "url": "https://www.gate.com/announcements/article/100840",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": "2026-07-27",
+        "location": "July 27, 2026; Flexible Redemption",
+        "excerpt": "redemptions within the fee-free exit limit",
+        "assertion": "The announcement describes instant crediting and an account-dependent fee-free original-currency allowance without quantifying funded payout capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1186,
+      "id": "surface:abd049e6c7f8f48fb2cc056f",
+      "value": "https://miniapp.gate.com/gusd"
+    },
+    {
+      "_order": 1187,
+      "id": "surface:dc822732283ca2d874cf9056",
+      "value": "https://miniapp.gate.com/earn/staking/GUSD"
+    },
+    {
+      "_order": 1188,
+      "id": "surface:89cc41b899a13da7ef5253aa",
+      "value": "https://miniapp.gate.com/help/lend/staking/46831"
+    },
+    {
+      "_order": 1189,
+      "id": "surface:03a53f9c185fb52ff4ccb68c",
+      "value": "https://miniapp.gate.com/proof-of-reserves"
+    },
+    {
+      "_order": 1190,
+      "id": "surface:f8e0a60cc386837c5831e708",
+      "value": "https://miniapp.gate.com/legal/user-agreement"
+    },
+    {
+      "_order": 1191,
+      "id": "surface:16ac2b018c725f2300e50d9d",
+      "value": "https://miniapp.gate.com/help/annlist/others/101701"
+    },
+    {
+      "_order": 1192,
+      "id": "surface:c648c95dfe575f95bb3a10de",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xaf6186b3521b60e27396b5d23b48abc34bf585c5"
+    },
+    {
+      "_order": 3062,
+      "id": "surface:04331fcf933eed5bb3e5ced6",
+      "value": "https://www.gate.com/legal/user-agreement"
+    },
+    {
+      "_order": 3063,
+      "id": "surface:30737124a021d220b8895d4f",
+      "value": "https://www.gate.com/news/detail/gate-releases-july-2026-transparency-report-with-117-reserve-ratio-276b-23423325"
+    },
+    {
+      "_order": 3064,
+      "id": "surface:3adefb52820d1d03e7886e5b",
+      "value": "https://gatechain.io/docs/home"
+    },
+    {
+      "_order": 3065,
+      "id": "surface:3b8b63df3d141e0a27a1ecfe",
+      "value": "https://www.gate.com/transparency"
+    },
+    {
+      "_order": 3066,
+      "id": "surface:9361dff889da024ddf9ccf3b",
+      "value": "https://www.gate.com/blog/gusd-subscription-worth-it-yield-liquidity-rwa-asset-backing"
+    },
+    {
+      "_order": 3067,
+      "id": "surface:a17f704c7e0297963e73fcc9",
+      "value": "https://www.gate.com/gusd"
+    },
+    {
+      "_order": 3068,
+      "id": "surface:b49769b86b65407e5875cec7",
+      "value": "https://www.gate.com/help/lend/staking/46831"
+    },
+    {
+      "_order": 3069,
+      "id": "surface:e2a0d0d092af8b9666614a60",
+      "value": "https://www.gate.com/proof-of-reserves"
+    },
+    {
+      "_order": 3070,
+      "id": "surface:e5aa57331595fb918753b0ee",
+      "value": "https://www.gate.com/earn/staking/GUSD"
+    },
+    {
+      "_order": 3517,
+      "id": "surface:c8ea06933918bdc6472b0125",
+      "value": "https://www.gate.com/announcements/article/100840"
+    },
+    {
+      "_order": 3518,
+      "id": "surface:cd3e7a32910ba0be46515fd8",
+      "value": "https://www.gate.com/earn/staking/USDT?isDebtType=1&pid=33"
+    }
+  ]
+}

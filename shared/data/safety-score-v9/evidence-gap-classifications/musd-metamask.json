@@ -1,0 +1,194 @@
+{
+  "entries": [
+    {
+      "_order": 698,
+      "id": "uw-musd-metamask-807a7bda02f166cc",
+      "assetId": "musd-metamask",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:musd-metamask:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:b410624fcf7e3bee4057bf19"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34ecd3a31c2cb73d1d2332e7",
+        "surface:17cb3381a2fc1a3635e7f131",
+        "surface:29881a0b524bb7ff134fad1d",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:9500953a61c958b193be4571"
+      ],
+      "rationale": "No mUSD-specific complete redemption fee schedule, whole-position liquidity horizon, or guaranteed end-to-end wrapper withdrawal bound is published. Bridge terms condition processing on compliance determination; partner charges, gas and conversion charges remain variable. A reversible swap facility alone establishes no realizable whole-allocation time bound."
+    },
+    {
+      "_order": 699,
+      "id": "uw-musd-metamask-3bca800702eb2049",
+      "assetId": "musd-metamask",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:cd90caea07dec56c93f5e7e6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:b410624fcf7e3bee4057bf19"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34ecd3a31c2cb73d1d2332e7",
+        "surface:17cb3381a2fc1a3635e7f131",
+        "surface:29881a0b524bb7ff134fad1d",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:9500953a61c958b193be4571"
+      ],
+      "rationale": "No mUSD-specific complete redemption fee schedule, whole-position liquidity horizon, or guaranteed end-to-end wrapper withdrawal bound is published. Bridge terms condition processing on compliance determination; partner charges, gas and conversion charges remain variable. A reversible swap facility alone establishes no realizable whole-allocation time bound."
+    },
+    {
+      "_order": 700,
+      "id": "uw-musd-metamask-5e6536c813fabef7",
+      "assetId": "musd-metamask",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "withdrawalTerms",
+        "pillar": "backing",
+        "requiredDatum": "withdrawalTerms",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:15:40Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R80)",
+      "sourcesRefs": [
+        "source:b410624fcf7e3bee4057bf19"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:34ecd3a31c2cb73d1d2332e7",
+        "surface:17cb3381a2fc1a3635e7f131",
+        "surface:29881a0b524bb7ff134fad1d",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:9500953a61c958b193be4571"
+      ],
+      "rationale": "No mUSD-specific complete redemption fee schedule, whole-position liquidity horizon, or guaranteed end-to-end wrapper withdrawal bound is published. Bridge terms condition processing on compliance determination; partner charges, gas and conversion charges remain variable. A reversible swap facility alone establishes no realizable whole-allocation time bound."
+    },
+    {
+      "_order": 2038,
+      "id": "xnd-20261106-musd-metamask-capacity",
+      "assetId": "musd-metamask",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:musd-metamask:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:12:25Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:7d0f6cf6815c7b403b35ef20",
+        "source:de608f3b27f366d19986dabb",
+        "source:6d461f1c9f63beb1a8927715"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:46eb3455ae79728e840776bb",
+        "surface:3b3cb555b268d99f1cf76415",
+        "surface:baec80af71243b9042157315",
+        "surface:a40a1fba44c6878ef010654d"
+      ],
+      "rationale": "Bridge documents redemption of its stablecoins, with processing after compliance determination and external-delay exceptions. No reviewed source supplies an mUSD executable amount/limit, funded facility size or committed end-to-end completion bound. The conditional two-business-day processing term and Treasury reserve backing are not executable capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 743,
+      "id": "source:b410624fcf7e3bee4057bf19",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/faq.md",
+        "observedAt": "2026-10-03T23:09:35Z",
+        "datumAsOf": null,
+        "location": "Issuer public documentation",
+        "excerpt": "USDC/T or USD",
+        "assertion": "Bridge discloses redemption output choices, not a token-specific complete fee or liquidity bound."
+      }
+    },
+    {
+      "_order": 2779,
+      "id": "source:7d0f6cf6815c7b403b35ef20",
+      "value": {
+        "url": "https://support.metamask.io/manage-crypto/tokens/musd/",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "User guide: mUSD",
+        "excerpt": "mUSD is created in partnership with Bridge and powered by the M0 protocol.",
+        "assertion": "Confirms the exact MetaMask mUSD product and Bridge/M0 relationship."
+      }
+    },
+    {
+      "_order": 2780,
+      "id": "source:de608f3b27f366d19986dabb",
+      "value": {
+        "url": "https://withbridge.com/legal/bridge-stablecoin-terms/bridge-building-inc",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": null,
+        "location": "Section 3, Bridge Stablecoin Redemption Rights",
+        "excerpt": "within two (2) Business Days following our determination that your Order complies with the applicable User Terms",
+        "assertion": "Bridge documents conditional processing after its compliance determination, allows external delays, and publishes no executable mUSD capacity or end-to-end completion commitment."
+      }
+    },
+    {
+      "_order": 2781,
+      "id": "source:6d461f1c9f63beb1a8927715",
+      "value": {
+        "url": "https://withbridge.com/legal/us-terms/bridge-building-inc",
+        "observedAt": "2026-11-06T19:12:25Z",
+        "datumAsOf": "2026-05-05",
+        "location": "Section 6.2, Order Limits",
+        "excerpt": "We may limit the amount and frequency of your Orders (in USD terms) in a given time period.",
+        "assertion": "Current terms reserve variable customer-specific limits but supply no numerical mUSD redemption limit or funded payout facility size."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1965,
+      "id": "surface:34ecd3a31c2cb73d1d2332e7",
+      "value": "https://metamask.io/news/introducing-metamask-usd-your-dollar-your-wallet"
+    },
+    {
+      "_order": 1966,
+      "id": "surface:17cb3381a2fc1a3635e7f131",
+      "value": "https://diligence.security/audits/2025/08/metamask-usd-token/"
+    },
+    {
+      "_order": 3528,
+      "id": "surface:46eb3455ae79728e840776bb",
+      "value": "https://support.metamask.io/manage-crypto/tokens/musd/"
+    },
+    {
+      "_order": 3529,
+      "id": "surface:3b3cb555b268d99f1cf76415",
+      "value": "https://metamask.com/en-GB/news/introducing-metamask-usd-your-dollar-your-wallet"
+    },
+    {
+      "_order": 3530,
+      "id": "surface:a40a1fba44c6878ef010654d",
+      "value": "https://withbridge.com/legal/us-terms/bridge-building-inc"
+    }
+  ]
+}

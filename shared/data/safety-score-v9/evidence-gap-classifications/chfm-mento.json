@@ -1,0 +1,57 @@
+{
+  "entries": [
+    {
+      "_order": 741,
+      "id": "uw-chfm-mento-e34812d6b85f1204",
+      "assetId": "chfm-mento",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:62bebb1f722411e2a7b9baf6",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:47:14Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R19)",
+      "sourcesRefs": [
+        "source:ab10cf307f9298ad9f2f3eca",
+        "source:8115f50ce524b84a45b66380",
+        "source:4bffe738560b5c7ad09218a6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0a264b3eeb067ae666e826bf",
+        "surface:8171e9320b9f19676b444dd7",
+        "surface:613a72c573133c29f2f28155",
+        "surface:61b3b74de0ef05c02904a4d1",
+        "surface:09a17200a9a500e7a82546cd",
+        "surface:858e383c41a117b37765fded",
+        "surface:d20ca712ba7d4dd314ed1a2d",
+        "surface:590e158964237421c8e2b257",
+        "surface:2ae7349a649d69f1eee43d95",
+        "surface:da10d3d3c0024521b89beaf2",
+        "surface:170cdcd26a46d8ae35389ca6",
+        "surface:6a9b2a55e764d06ba853c405",
+        "surface:3d57cffb2ca24deb1d06224a"
+      ],
+      "rationale": "The exact missing datum is liquidityHorizon for the entire USDm CDP-collateral slice backing CHFm. Issuer site/legal navigation, full docs index, reserve dashboard/API, collateral withdrawal/redemption terms and fork mechanics disclose USDm collateral, debt repayment, collateral-ratio constraints, conditional amounts and weekend/holiday gates, but no whole-position maximum realization horizon. Stability Pool withdraw-anytime language concerns debt-token deposits, not the locked USDm collateral slice. No maximum is invented from transaction atomicity or ordinary market reopening."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 797,
+      "id": "source:4bffe738560b5c7ad09218a6",
+      "value": {
+        "url": "https://docs.mento.org/mento-v3/build/smart-contracts/cdps.md",
+        "observedAt": "2026-10-03T23:47:14Z",
+        "datumAsOf": null,
+        "location": "FX Market Hours; Blocked While FX Markets Are Closed",
+        "excerpt": "When the FX market is closed, price-dependent CDP operations revert instead of using a stale weekend price.",
+        "assertion": "Withdrawal and close-trove access are gated; the page gives no whole-USDm-collateral realization maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": []
+}

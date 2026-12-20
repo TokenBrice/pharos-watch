@@ -1,0 +1,67 @@
+{
+  "overlays": [
+    {
+      "_order": 8,
+      "assetId": "gbpm-mento",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Mento GBPm CollateralRegistry, TroveManager, ActivePool, and StabilityPool state on Celo",
+          "url": "https://celoscan.io/address/0x1bEDD4334335522B0a0e8e610d326B16B0a605Fb"
+        },
+        {
+          "label": "Mento V3 CDP documentation",
+          "url": "https://docs.mento.org/mento-v3/dive-deeper/cdp"
+        },
+        {
+          "label": "Pinned Mento StabilityPool implementation",
+          "url": "https://github.com/mento-protocol/bold/blob/164914333258515a2b58603f931513dc421b62ba/contracts/src/StabilityPool.sol"
+        },
+        {
+          "label": "Pinned Mento TroveManager implementation",
+          "url": "https://github.com/mento-protocol/bold/blob/164914333258515a2b58603f931513dc421b62ba/contracts/src/TroveManager.sol"
+        }
+      ],
+      "notes": "Measured at finalized Celo block 72202985; journaled evidence: shared/data/safety-score-v9/mechanism-measurements/gbpm-mento/2026-07-15-block-72202985.json. The registry enumerated its single configured branch, the ActivePool debt matched the controller, and debt matched supply exactly. Protocol-priced USDm collateral over debt gives 2.142757; Stability Pool deposits over supply give 0.094585. The branch was live and redeemable at the pinned block. The live manager and dedicated Stability Pool support adequate offset capacity and normal structural redemption. Pinned shutdown and urgent-redemption code plus residual redistribution provide a defined bad-debt path, but not unconditional recapitalization, so shutdown and bad-debt handling remains limited.",
+      "metrics": {
+        "collateralizationRatio": 2.142757,
+        "liquidationCapacityRatio": 0.094585
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

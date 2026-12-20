@@ -1,0 +1,401 @@
+{
+  "entries": [
+    {
+      "_order": 521,
+      "id": "uw-ousd-open-standard-b32e265680f477b6",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1c4dd3588a3d275a0d87b130",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:0a88969bc89191a39a3d2c6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:38524f7551a1f4d826b4aed2",
+        "surface:2fe628d28ae532c00a9aa117",
+        "surface:094022115d58fb6f0364db83",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:341fd3e5dcf23f893633aaac"
+      ],
+      "rationale": "Exact maximum maturity of OUSD's combined Treasury reserve slice is undisclosed. The dashboard includes unspecified MMFs and reports sub-three-month duration; legal terms restrict direct bills to three months but also allow MMFs, repos and tokenized versions. No exhaustive fund/holding identities or maximum for the entire combined claim are provided. Duration and direct-bill policy are not a valid 90/93-day whole-slice maximum."
+    },
+    {
+      "_order": 522,
+      "id": "uw-ousd-open-standard-a3fb7c853c982c07",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:ousd-open-standard:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:04:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R21)",
+      "sourcesRefs": [
+        "source:fd983fecb81998a46e04e8f1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:dc15daaf1bf73356a3b9abb3",
+        "surface:341fd3e5dcf23f893633aaac",
+        "surface:27193b47bb4e08c5d2951ebd",
+        "surface:094022115d58fb6f0364db83"
+      ],
+      "rationale": "No single whole-route maximum settlement time to final spendable USD is published. Legal terms promise processing within two business days only after compliance determination and except outside-control delay. API documentation distinguishes reserve release, rail sending, eligible ACH/FedNow windows and independent recipient-bank processing. None bounds the complete offchain-issuer redemption path for all supported users; no typical or calendar-converted SLA is inferred."
+    },
+    {
+      "_order": 1867,
+      "id": "rs2-025-ousd-admin-delegation-20261030",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:ousd-open-standard:f4e1eedf52716a284c5c",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:ousd-open-standard:f4e1eedf52716a284c5c"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:12:00Z",
+      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "sourcesRefs": [
+        "source:7ddd86d16c48a73b63ffc7a8",
+        "source:5d3c91d0aa085ae62d6ddf3f",
+        "source:777263357484703a25795ddb",
+        "source:5bb94085a770e408d49ff8d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:094022115d58fb6f0364db83",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:2535da47bc560d0cdb791e2b",
+        "surface:5029a243c9b82b5f6b003218"
+      ],
+      "rationale": "Control identity is established: EOA 0x79c6631fa15cda38777fb9dd7a6348baee794a4e holds DEFAULT_ADMIN_ROLE and owner authority on the Tempo, Ethereum and Base deployments with no contract delay, and still delegates through an EIP-7702 designator whose Tempo runtime differs from the Ethereum verified UniversalGaslessDelegate source. The open datum is that delegation's execution scope: the entrypoints the delegated code exposes on the administrator's behalf, who may invoke them, and what approval or cap policy bounds them. No issuer surface publishes an administrator roster, delegation mandate or approval policy, and the Tempo contract-verification path returns HTTP 404 while the explorer address page is a client-side shell. Researched nondisclosure; the observed unbounded administrator reach is retained and not softened."
+    },
+    {
+      "_order": 1868,
+      "id": "rs2-025-ousd-deployment-controls-20261030",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:12:00Z",
+      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "sourcesRefs": [
+        "source:777263357484703a25795ddb",
+        "source:5bb94085a770e408d49ff8d8",
+        "source:799a1aea954bff154e24afbf"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:094022115d58fb6f0364db83",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:7779afbb89027f8c9e9110f6",
+        "surface:2535da47bc560d0cdb791e2b"
+      ],
+      "rationale": "Every unresolved OUSD control is a fresh reviewer-scoped question, so the aggregate deployment-control inventory cannot price controller approval policy, cap semantics, economic-loss scope or materiality. The residual determinations are the Solana native Bridge mint program's authorization checks and the EIP-7702 delegation scope of the shared issuance administrator; Open Standard and Bridge publish token addresses, integration paths, reserve allocation and API-driven mint/burn, and publish neither determination. The aggregate is issuer-undisclosed on the same primary sources rather than merely unreviewed. No control-free, cap-free or incident-free conclusion is drawn."
+    },
+    {
+      "_order": 1869,
+      "id": "rs2-025-ousd-solana-native-mint-20261030",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:ousd-open-standard:4c5cdca7dc8521fc3a8f",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:ousd-open-standard:4c5cdca7dc8521fc3a8f"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:12:00Z",
+      "reviewer": "SprintRS025 research sprint 2026-10-30 (RS2-025)",
+      "sourcesRefs": [
+        "source:799a1aea954bff154e24afbf",
+        "source:777263357484703a25795ddb",
+        "source:5bb94085a770e408d49ff8d8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:094022115d58fb6f0364db83",
+        "surface:30ff6258109f9d283cf4795b",
+        "surface:7779afbb89027f8c9e9110f6"
+      ],
+      "rationale": "The reviewed surfaces establish the deployment but not the mint-authorization policy. Open Standard's launch post lists the four canonical token addresses and integration paths at a 1:1 mint/burn rate; Bridge's Open Issuance documentation asserts built-in compliance controls only generically; Solana Explorer serves no verified source for the Bridge program 8j1GB7MJ1xkbNnaHTboTGynzqQQbYfaRqKFh3NN67Q87 that derives the OUSD mint authority EBArgZpd8iv7QRgUFhCasaHxck5oujhHNCkonoa1kEKA. No issuer surface publishes the allowance, recipient-role and per-transaction-limit checks that govern this native mint, so the scoped question's required datum stays researched-nondisclosure. This grants no finding that the checks are absent, and no control-free or incident-free conclusion."
+    },
+    {
+      "_order": 2043,
+      "id": "xnd-20261106-ousd-open-standard-capacity",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:ousd-open-standard:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:492ee05eb3fdab69e87cc070",
+        "source:f44ddbb429d892d4742de57b",
+        "source:da7f381699914115a8935bab",
+        "source:f4423dd2144456822fe0821f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:849c02c306c644fe65b8ee0a",
+        "surface:8e8bdba18101426c3600c906",
+        "surface:7bc75a9864421b4627938a4a",
+        "surface:6ef83cb1ab41496be4b651c6"
+      ],
+      "rationale": "Open USD is currently issued by Bridge Building Inc. Public materials establish business redemption rights and conditional order processing, while customer limits are risk-based and unquantified. The reviewed surfaces publish no executable amount, funded redemption facility or committed end-to-end completion bound. Reserve backing and no-artificial-limits marketing are not capacity."
+    },
+    {
+      "_order": 2108,
+      "id": "n16-20261115-ousd-open-standard-reserveClassification",
+      "assetId": "ousd-open-standard",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-residual",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": "reserve:6ab01299e2eee79e1066a25f",
+        "requiredDatum": "reserveClassification"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-15T14:40:04Z",
+      "reviewer": "OUSD residual cause review 2026-11-15 (owner ruling)",
+      "sourcesRefs": [
+        "source:465ea5643f55ec14d89f0e48",
+        "source:5fe6a89d0f5f173510112fd1",
+        "source:b24ad8e42241c04d1f664b73"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2fe628d28ae532c00a9aa117",
+        "surface:38524f7551a1f4d826b4aed2",
+        "surface:31ed585a6f263f967f807a4e",
+        "surface:0eac7142b371c5b2c3416b12",
+        "surface:09ac747381a8bdc2cccc04d8",
+        "surface:7bc75a9864421b4627938a4a"
+      ],
+      "rationale": "The bridge-transparency:unclassified-residual sourceKey maps to the exact captured residual exposure: the published reserve total less the itemized cash and treasury lines. The issuer API itemizes only those two lines and the dashboard calls the excess overcollateralization, but neither names an instrument, custodian or obligor for it; the transparency documentation, FAQ, reserve-management page and stablecoin terms add no allocation. The remainder is issuer-undisclosed, not unresearched."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 578,
+      "id": "source:0a88969bc89191a39a3d2c6b",
+      "value": {
+        "url": "https://reserves.bridge.xyz/ousd",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": "2026-10-03",
+        "location": "Reserve Assets and Investment Allocation footnote",
+        "excerpt": "Treasuries include money-market funds comprised of T-bill ladders with less than 3-month duration.",
+        "assertion": "The combined Treasury/MMF bucket supplies duration, not a maximum maturity for all holdings or the held fund-share claim."
+      }
+    },
+    {
+      "_order": 579,
+      "id": "source:fd983fecb81998a46e04e8f1",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs.md",
+        "observedAt": "2026-10-03T23:04:33Z",
+        "datumAsOf": null,
+        "location": "USD Wire settlement notes",
+        "excerpt": "Please note that receiving banks may process wires at their own speed.",
+        "assertion": "Rail processing windows do not establish an exhaustive receipt-to-spendable-fiat maximum for the primary redemption route."
+      }
+    },
+    {
+      "_order": 2544,
+      "id": "source:7ddd86d16c48a73b63ffc7a8",
+      "value": {
+        "url": "https://contracts.tempo.xyz/v2/contract/4217/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": null,
+        "location": "Tempo contract-verification endpoint",
+        "excerpt": "HTTP 404",
+        "assertion": "No contract-verification page is served at this path for the designator target, so no issuer- or explorer-published source establishes the delegated code's entrypoints, callers or bounds."
+      }
+    },
+    {
+      "_order": 2545,
+      "id": "source:5d3c91d0aa085ae62d6ddf3f",
+      "value": {
+        "url": "https://explore.tempo.xyz/address/0x0000Fb7702036ff9f76044a501ac1aA74cbab16b",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": null,
+        "location": "Tempo Explorer address page",
+        "excerpt": "No transfers found. 0 transfers. No assets found.",
+        "assertion": "The Tempo explorer renders the EIP-7702 delegate target as a client-side page with no verified-source panel and no authority or policy disclosure, so the delegation's authorization surface is not published there."
+      }
+    },
+    {
+      "_order": 2546,
+      "id": "source:777263357484703a25795ddb",
+      "value": {
+        "url": "https://joinopenstandard.com/blog/ousd-is-live",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "OUSD is live (launch post)",
+        "excerpt": "OUSD is issued by Bridge, a Stripe company, with reserves held at BlackRock, Lead Bank and other large financial institutions. Reserve attestations will be published monthly at reserves.bridge.xyz/ousd. All paths support mint and burn functionality at a 1:1 USD conversion rate, at no cost.",
+        "assertion": "The launch post publishes the four canonical deployments, the integration paths and a monthly reserve-attestation commitment. It publishes no mint-authorization rules, administrator roster, delegation mandate, cap or approval policy."
+      }
+    },
+    {
+      "_order": 2547,
+      "id": "source:799a1aea954bff154e24afbf",
+      "value": {
+        "url": "https://explorer.solana.com/address/8j1GB7MJ1xkbNnaHTboTGynzqQQbYfaRqKFh3NN67Q87",
+        "observedAt": "2026-10-30T11:12:00Z",
+        "datumAsOf": null,
+        "location": "Solana Explorer program page",
+        "excerpt": "Transaction History | 8j1GB7MJ1xkbNnaHTboTGynzqQQbYfaRqKFh3NN67Q87 - Loading",
+        "assertion": "The page is a client-rendered shell in this read: it serves no server-rendered verified source, upgrade-authority panel or policy inventory for the Bridge program that derives the OUSD Solana mint authority."
+      }
+    },
+    {
+      "_order": 2791,
+      "id": "source:492ee05eb3fdab69e87cc070",
+      "value": {
+        "url": "https://joinopenstandard.com/blog/introducing-open-usd",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Build for scale",
+        "excerpt": "Businesses can mint and redeem Open USD at no cost and with no artificial limits on volume.",
+        "assertion": "Documents business minting and redemption, without a numerical executable payout amount or completion commitment."
+      }
+    },
+    {
+      "_order": 2792,
+      "id": "source:f44ddbb429d892d4742de57b",
+      "value": {
+        "url": "https://bridge.xyz/blog/ousd-is-live-issued-by-bridge",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Issuer footnote",
+        "excerpt": "OUSD is currently issued by Bridge Building Inc.",
+        "assertion": "Identifies the current OUSD issuer, separate from the proposed Bridge National Trust Bank; the product text publishes no quantified redemption capacity."
+      }
+    },
+    {
+      "_order": 2990,
+      "id": "source:465ea5643f55ec14d89f0e48",
+      "value": {
+        "url": "https://transparency.bridge.xyz/v0/stablecoins/ousd",
+        "observedAt": "2026-11-15T14:39:23Z",
+        "datumAsOf": "2026-11-15T14:30:38Z",
+        "location": "total_reserve_amount and reserves",
+        "excerpt": "\"total_reserve_amount\":\"963668020.54\",\"reserves\":[{\"type\":\"cash\",\"amount\":\"103775809.77\"},{\"type\":\"treasury\",\"amount\":\"857892095.78\"}]",
+        "assertion": "The issuer API itemizes only cash ($103,775,809.77) and treasury ($857,892,095.78), which total $961,667,905.55, $2,000,114.99 (0.2076%) below its $963,668,020.54 reserve total; no reserves entry names, categorizes or places that remainder."
+      }
+    },
+    {
+      "_order": 2991,
+      "id": "source:5fe6a89d0f5f173510112fd1",
+      "value": {
+        "url": "https://reserves.bridge.xyz/ousd",
+        "observedAt": "2026-11-15T14:39:31Z",
+        "datumAsOf": "2026-11-15T14:20:00Z",
+        "location": "Reserve Assets summary and Reserve Assets and Investment Allocation (page last updated Nov 15, 2026, 2:20 PM UTC)",
+        "excerpt": "$2,000,117 overcollateralized",
+        "assertion": "The issuer dashboard presents the reserve-asset excess over circulating supply as overcollateralization, while its allocation lists only Cash ($103,784,590, 10.8%) and Treasury ($857,892,096, 89.2%); it names no instrument, custodian or obligor for the overcollateralized amount."
+      }
+    },
+    {
+      "_order": 2992,
+      "id": "source:b24ad8e42241c04d1f664b73",
+      "value": {
+        "url": "https://apidocs.bridge.xyz/platform/issuance/reporting-and-transparency",
+        "observedAt": "2026-11-15T14:39:31Z",
+        "datumAsOf": null,
+        "location": "Realtime transparency",
+        "excerpt": "Underlying reserve assets (cash and treasuries) that back the stablecoin",
+        "assertion": "Bridge's transparency documentation defines the published reserve categories as cash and treasuries and provides no category or disclosure for reserve assets held outside those lines."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1525,
+      "id": "surface:38524f7551a1f4d826b4aed2",
+      "value": "https://reserves.bridge.xyz/ousd"
+    },
+    {
+      "_order": 1526,
+      "id": "surface:2fe628d28ae532c00a9aa117",
+      "value": "https://transparency.bridge.xyz/v0/stablecoins/ousd"
+    },
+    {
+      "_order": 1527,
+      "id": "surface:094022115d58fb6f0364db83",
+      "value": "https://joinopenstandard.com/blog/ousd-is-live"
+    },
+    {
+      "_order": 1528,
+      "id": "surface:341fd3e5dcf23f893633aaac",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/reserve-management.md"
+    },
+    {
+      "_order": 1529,
+      "id": "surface:dc15daaf1bf73356a3b9abb3",
+      "value": "https://apidocs.bridge.xyz/platform/issuance/minting-and-burning.md"
+    },
+    {
+      "_order": 1530,
+      "id": "surface:27193b47bb4e08c5d2951ebd",
+      "value": "https://apidocs.bridge.xyz/platform/orchestration/more/cutoffs.md"
+    },
+    {
+      "_order": 3404,
+      "id": "surface:2535da47bc560d0cdb791e2b",
+      "value": "https://explore.tempo.xyz/address/0x0000Fb7702036ff9f76044a501ac1aA74cbab16b"
+    },
+    {
+      "_order": 3405,
+      "id": "surface:5029a243c9b82b5f6b003218",
+      "value": "https://contracts.tempo.xyz/v2/contract/4217/0x0000fb7702036ff9f76044a501ac1aa74cbab16b?fields=all"
+    },
+    {
+      "_order": 3406,
+      "id": "surface:7779afbb89027f8c9e9110f6",
+      "value": "https://explorer.solana.com/address/8j1GB7MJ1xkbNnaHTboTGynzqQQbYfaRqKFh3NN67Q87"
+    },
+    {
+      "_order": 3533,
+      "id": "surface:849c02c306c644fe65b8ee0a",
+      "value": "https://joinopenstandard.com/blog/introducing-open-usd"
+    },
+    {
+      "_order": 3534,
+      "id": "surface:8e8bdba18101426c3600c906",
+      "value": "https://bridge.xyz/blog/ousd-is-live-issued-by-bridge"
+    }
+  ]
+}

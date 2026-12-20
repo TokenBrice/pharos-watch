@@ -1,0 +1,51 @@
+{
+  "entries": [
+    {
+      "_order": 1827,
+      "id": "rs2-018-susde-ethena-deployment-controls-20261030",
+      "assetId": "susde-ethena",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:04:00Z",
+      "reviewer": "RS2-018 research sprint 2026-10-30 (RS2-018)",
+      "sourcesRefs": [
+        "source:16fe0daa448a5a609e4631a9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:060e0cf6cea84633143342ff",
+        "surface:6c9a15167520d7d07c7ebc62",
+        "surface:7d31724e47ff7ab53952fdae"
+      ],
+      "rationale": "sUSDe is a wrapper whose durable issuance is inherited from USDe, so the unresolved part of this component is its cross-chain representation control inventory: the compiled overlay carries 26 sUSDe routes and no authored bridge-route control binding for them. Ethena's key-address page publishes the Ethereum core contracts (staking contract and sUSDe 0x9d39a5de30e57443bff2a8307a4256c8797a3497), the per-chain token-address convention, and the operator multisigs per chain (for example the Arbitrum, Base, Optimism, BNB, Linea and XLayer Safes), but publishes no OFT adapter or pool owner, no per-route peer/DVN configuration, and no execution-scope or claim-impairment binding for those representations. The documentation set therefore does not bind this component; the published multisig list identifies supervisors, not the authority that can mint or reconfigure sUSDe representations on each route. Existing pinned findings in the registry (the Ethereum sUSDe OFT adapter set, the Plasma and X Layer endpoint/owner reads) are retained unchanged and are not extended by this entry."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2496,
+      "id": "source:16fe0daa448a5a609e4631a9",
+      "value": {
+        "url": "https://docs.ethena.fi/technical-design/key-addresses",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Key Addresses - 'Token Contracts on Other Chains' and 'Multisig Wallets'",
+        "excerpt": "Beyond Ethereum mainnet, Ethena tokens are available on the following chains ... With the exceptions of Solana, ZKSync, and Zircuit, token addresses on all chains are identical ... Multisig Wallets - Dev 0x3b0aaf6e6fcd4a7ceef8c92c32dfea9e64dc1862 - 5/11 signers. Owner of Ethena's deployed mainnet smart contracts & able to modify contract parameters.",
+        "assertion": "Issuer publishes per-chain token addresses and operator multisigs but no OFT adapter or pool owner, peer/DVN configuration, or execution-scope binding for the sUSDe representations."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3376,
+      "id": "surface:060e0cf6cea84633143342ff",
+      "value": "https://docs.ethena.fi/technical-design/key-addresses"
+    }
+  ]
+}

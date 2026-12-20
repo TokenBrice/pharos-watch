@@ -1,0 +1,292 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 136,
+      "reviewId": "i30usdob-usdm-mega-acf9f71f4a69b0c5e649-20261011",
+      "assetId": "usdm-mega",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xec2af1c8b110a61fd9c3fa6a554a031ca9943926",
+        "controlId": "usdm-layerzero-common-safe"
+      },
+      "reviewedAt": "2026-10-11T05:56:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I30USDOb)",
+      "windowStartSec": 1765215215,
+      "windowEndSec": 1791698202,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:294afb8ec8a1d887b1c99d18",
+        "surface:5daf394445149ae417dd167d",
+        "surface:b150625f215f1603d2435a5e",
+        "surface:f248f1bc6d97e365f3b09a18",
+        "surface:dfeec548dd4ad17422393163",
+        "surface:ca101e2dbbd8805b62cefebc",
+        "surface:43eec19d9bf21b2486c931f6"
+      ],
+      "sourcesRefs": [
+        "source:d4a05011d7b7d4f0aadf1082",
+        "source:54c70302a23ad3a41325a3ca",
+        "source:289a1eefe071cb146d5aee79",
+        "source:d28a38a8024d20634141ecd9",
+        "source:81cf106b3bdb634c37614994",
+        "source:73d0f0f7a9f0d7e871e275fb",
+        "source:9ea8e3eaa2181d890aa9e5f5",
+        "source:b43cca06fc6af5abfe68436f",
+        "source:50041e68da87152812633f0e"
+      ]
+    },
+    {
+      "_order": 137,
+      "reviewId": "i30usdob-usdm-mega-af383aa3f11f958104c7-20261011",
+      "assetId": "usdm-mega",
+      "scope": {
+        "kind": "control",
+        "routeId": "megaeth:0xfafddbb3fc7688494971a79cc65dca3ef82079e7",
+        "controlId": "usdm-layerzero-common-safe"
+      },
+      "reviewedAt": "2026-10-11T05:56:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I30USDOb)",
+      "windowStartSec": 1767518517,
+      "windowEndSec": 1791698202,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:294afb8ec8a1d887b1c99d18",
+        "surface:5daf394445149ae417dd167d",
+        "surface:b150625f215f1603d2435a5e",
+        "surface:f248f1bc6d97e365f3b09a18",
+        "surface:dfeec548dd4ad17422393163",
+        "surface:bc72ac92555280afa915b9c2",
+        "surface:b8ca143152830ed0e4d104b7"
+      ],
+      "sourcesRefs": [
+        "source:61c840af7a228112273ed293",
+        "source:54c70302a23ad3a41325a3ca",
+        "source:289a1eefe071cb146d5aee79",
+        "source:73d0f0f7a9f0d7e871e275fb",
+        "source:751ce1c259330d9445f298c7",
+        "source:e7f3f4d0e2e2676214bbee97",
+        "source:9ea8e3eaa2181d890aa9e5f5",
+        "source:b43cca06fc6af5abfe68436f",
+        "source:50041e68da87152812633f0e"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 527,
+      "id": "source:d4a05011d7b7d4f0aadf1082",
+      "value": {
+        "label": "Pinned exact deployment creation and current emergency observations",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:00.696Z",
+        "location": "Creation/start block 23969600 timestamp 2025-12-08T17:33:35.000Z; emergency block 26166091; retained I30USDO/I30USDOb RPC JSONs",
+        "excerpt": "Exact ethereum 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 current implementation slot binds 0x61e6eb7f9e36d27db1da7df55b898122b9145de2. Verified inherited ABI has no global pause/frozen getter; it exposes address blacklist and per-destination rate limiting. getAmountCanBeSent(30398) returned currentAmountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units at block 26166091, hash 0x129de9848eb4ea5ca641a01a7df3fa51784b3211e910444734957826dc78284e, timestamp 2026-10-11T02:02:35.000Z. isBlacklisted() was false for zero address, this token, common owner Safe, LayerZero endpoint and opposite-chain peer at the same numbered pin. This is bounded emergency-state evidence, not an all-holder blacklist census, live execution guarantee, DVN/configuration certification or lifetime absence."
+      }
+    },
+    {
+      "_order": 528,
+      "id": "source:54c70302a23ad3a41325a3ca",
+      "value": {
+        "label": "Full DefiLlama incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:31:37.108Z",
+        "location": "Full1299 returned records; retained I30USDOb-tracker-search.json",
+        "excerpt": "Full 1299-row DefiLlama hacks response searched in retained I30USDOb-tracker-search.json for MegaUSD/USDM/MegaETH/LayerZero and Ethereum plus all packet-chain aliases. Purrlend matched a chain label only, not these token controls. Rekt targeted MegaETH/USDm search and Megaoops article identify the earlier predeposit operational incident, not these later OFT deployments. Tracker non-discovery is not proof of absence."
+      }
+    },
+    {
+      "_order": 529,
+      "id": "source:289a1eefe071cb146d5aee79",
+      "value": {
+        "label": "Current issuer bridge guide",
+        "url": "https://docs.megaeth.com/user-guide/bridge.md",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "Other Bridges",
+        "excerpt": "Stargate bridges USDm to MegaETH, powered by LayerZero. This is published route availability, not an execution test."
+      }
+    },
+    {
+      "_order": 530,
+      "id": "source:d28a38a8024d20634141ecd9",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926/logs",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "Default descending first event page;50rows, pagination present",
+        "excerpt": "Retrieved displayed explorer API first page: 50 emitted events with pagination. Ethereum decoded labels include Transfer, Approval, Minted, Burned, OFTSent and OFTReceived, plus an undecoded row; no decoded pause/emergency-stop label in the retrieved page."
+      }
+    },
+    {
+      "_order": 531,
+      "id": "source:81cf106b3bdb634c37614994",
+      "value": {
+        "label": "Exact current verified implementation ABI",
+        "url": "https://etherscan.io/address/0x61e6eb7f9e36d27db1da7df55b898122b9145de2#code",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "xUSDOFTUpgradeable ABI and RateLimiterUpgradeable source",
+        "excerpt": "Exposes isBlacklisted(address), getAmountCanBeSent(uint32), setRateLimits and blacklist management, but no global pause/unpause/paused/frozen getter."
+      }
+    },
+    {
+      "_order": 532,
+      "id": "source:73d0f0f7a9f0d7e871e275fb",
+      "value": {
+        "label": "LayerZero final KelpDAO incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "Executive Summary; May20,2026",
+        "excerpt": "The impact was made possible by the affected OApp single-verifier configuration. No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 533,
+      "id": "source:9ea8e3eaa2181d890aa9e5f5",
+      "value": {
+        "label": "Rekt Megaoops scoped discovery review",
+        "url": "https://rekt.news/megaoops",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "November26,2025 predeposit/Sonar/cap incident article",
+        "excerpt": "Article concerns the November25 predeposit campaign; primary issuer retrospective supplies control/impact disposition, not a later USDm OFT exploit."
+      }
+    },
+    {
+      "_order": 534,
+      "id": "source:b43cca06fc6af5abfe68436f",
+      "value": {
+        "label": "MegaETH USDm issuer announcement",
+        "url": "https://www.megaeth.com/blog-news/megaeth-introduces-usdm",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "Published September8,2025; USDm introduction",
+        "excerpt": "USDm native stablecoin issued through Ethena stablecoin stack; current issuer/bridge incident search reviewed, no exact OFT adverse disclosure found."
+      }
+    },
+    {
+      "_order": 535,
+      "id": "source:50041e68da87152812633f0e",
+      "value": {
+        "label": "Issuer predeposit operational retrospective",
+        "url": "https://x.com/megaeth/status/1993395774164488361",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "November25,2025 The Setup / Issues",
+        "excerpt": "Pre-Deposit Contract operated via 4/6 Safe; SaleUUID mismatch and23-minute Sonar repair; At no point were assets at risk. Predates both exact OFT deployment starts."
+      }
+    },
+    {
+      "_order": 536,
+      "id": "source:61c840af7a228112273ed293",
+      "value": {
+        "label": "Pinned exact deployment creation and current emergency observations",
+        "url": "https://api-megaeth-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:04.110Z",
+        "location": "Creation/start block 4721506 timestamp 2026-01-04T09:21:57.000Z; emergency block 28899473; retained I30USDO/I30USDOb RPC JSONs",
+        "excerpt": "Exact megaeth 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 current implementation slot binds 0xac37677261885fdb372a37ac8d5d47044196073c. Verified inherited ABI has no global pause/frozen getter; it exposes address blacklist and per-destination rate limiting. getAmountCanBeSent(30101) returned currentAmountInFlight=0 and amountCanBeSent=200000000000000000000000000 raw units at block 28899473, hash 0xec90e66601d3aa9bac585991a82dab233d4895703e80a9e384ad7e5821438bed, timestamp 2026-10-11T05:28:04.000Z. isBlacklisted() was false for zero address, this token, common owner Safe, LayerZero endpoint and opposite-chain peer at the same numbered pin. This is bounded emergency-state evidence, not an all-holder blacklist census, live execution guarantee, DVN/configuration certification or lifetime absence."
+      }
+    },
+    {
+      "_order": 537,
+      "id": "source:751ce1c259330d9445f298c7",
+      "value": {
+        "label": "Exact displayed deployment events",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xfafddbb3fc7688494971a79cc65dca3ef82079e7/logs",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "Default descending first event page;50rows, pagination present",
+        "excerpt": "Retrieved displayed explorer API first page: 50 decoded Transfer events with pagination; no pause/emergency-stop label in that page. HTML events tab is an application shell; the JSON event surface, not that shell, was actually inspected."
+      }
+    },
+    {
+      "_order": 538,
+      "id": "source:e7f3f4d0e2e2676214bbee97",
+      "value": {
+        "label": "Exact current verified implementation ABI",
+        "url": "https://megaeth.blockscout.com/api?module=contract&action=getabi&address=0xac37677261885fdb372a37ac8d5d47044196073c",
+        "observedAt": "2026-10-11T05:56:42Z",
+        "location": "xUSDOFTUpgradeable ABI and RateLimiterUpgradeable source",
+        "excerpt": "Exposes isBlacklisted(address), getAmountCanBeSent(uint32), setRateLimits and blacklist management, but no global pause/unpause/paused/frozen getter."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 278,
+      "id": "surface:294afb8ec8a1d887b1c99d18",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.megaeth.com/blog-news/megaeth-introduces-usdm",
+        "finding": "Issuer announcement, current bridge guide and indexed official MegaETH USDm/bridge/LayerZero incident/exploit/pause searches reviewed for Ethereum and MegaETH. The November25,2025 retro describes a separate 4-of-6 predeposit contract, Sonar downtime, SaleUUID error and cap changes before these OFT deployments; issuer explicitly says no funds were at risk. It is not an incident on the later paired OFT token controls. No known exact-control adverse disclosure found in the bounded searched surfaces; no archive-completeness claim."
+      }
+    },
+    {
+      "_order": 279,
+      "id": "surface:5daf394445149ae417dd167d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://x.com/megaeth/status/1993395774164488361",
+        "finding": "Issuer announcement, current bridge guide and indexed official MegaETH USDm/bridge/LayerZero incident/exploit/pause searches reviewed for Ethereum and MegaETH. The November25,2025 retro describes a separate 4-of-6 predeposit contract, Sonar downtime, SaleUUID error and cap changes before these OFT deployments; issuer explicitly says no funds were at risk. It is not an incident on the later paired OFT token controls. No known exact-control adverse disclosure found in the bounded searched surfaces; no archive-completeness claim."
+      }
+    },
+    {
+      "_order": 280,
+      "id": "surface:b150625f215f1603d2435a5e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full 1299-row DefiLlama hacks response searched in retained I30USDOb-tracker-search.json for MegaUSD/USDM/MegaETH/LayerZero and Ethereum plus all packet-chain aliases. Purrlend matched a chain label only, not these token controls. Rekt targeted MegaETH/USDm search and Megaoops article identify the earlier predeposit operational incident, not these later OFT deployments. Tracker non-discovery is not proof of absence."
+      }
+    },
+    {
+      "_order": 281,
+      "id": "surface:f248f1bc6d97e365f3b09a18",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/megaoops",
+        "finding": "Full 1299-row DefiLlama hacks response searched in retained I30USDOb-tracker-search.json for MegaUSD/USDM/MegaETH/LayerZero and Ethereum plus all packet-chain aliases. Purrlend matched a chain label only, not these token controls. Rekt targeted MegaETH/USDm search and Megaoops article identify the earlier predeposit operational incident, not these later OFT deployments. Tracker non-discovery is not proof of absence."
+      }
+    },
+    {
+      "_order": 282,
+      "id": "surface:dfeec548dd4ad17422393163",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero May20,2026 final KelpDAO report describes the April18 rsETH attack and states: No other OApps, channels or transactions were compromised. This provider-specific scope exclusion dispositions the known rail incident without transferring it to USDm; no general lifetime incident-free certificate or independently observed USDm DVN quorum asserted."
+      }
+    },
+    {
+      "_order": 283,
+      "id": "surface:ca101e2dbbd8805b62cefebc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xec2af1c8b110a61fd9c3fa6a554a031ca9943926/logs",
+        "finding": "Retrieved displayed explorer API first page: 50 emitted events with pagination. Ethereum decoded labels include Transfer, Approval, Minted, Burned, OFTSent and OFTReceived, plus an undecoded row; no decoded pause/emergency-stop label in the retrieved page."
+      }
+    },
+    {
+      "_order": 284,
+      "id": "surface:43eec19d9bf21b2486c931f6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "finding": "Exact ethereum 0xec2af1c8b110a61fd9c3fa6a554a031ca9943926 current implementation slot binds 0x61e6eb7f9e36d27db1da7df55b898122b9145de2. Verified inherited ABI has no global pause/frozen getter; it exposes address blacklist and per-destination rate limiting. getAmountCanBeSent(30398) returned currentAmountInFlight=0 and amountCanBeSent=50000000000000000000000000 raw units at block 26166091, hash 0x129de9848eb4ea5ca641a01a7df3fa51784b3211e910444734957826dc78284e, timestamp 2026-10-11T02:02:35.000Z. isBlacklisted() was false for zero address, this token, common owner Safe, LayerZero endpoint and opposite-chain peer at the same numbered pin. This is bounded emergency-state evidence, not an all-holder blacklist census, live execution guarantee, DVN/configuration certification or lifetime absence."
+      }
+    },
+    {
+      "_order": 285,
+      "id": "surface:bc72ac92555280afa915b9c2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://megaeth.blockscout.com/api/v2/addresses/0xfafddbb3fc7688494971a79cc65dca3ef82079e7/logs",
+        "finding": "Retrieved displayed explorer API first page: 50 decoded Transfer events with pagination; no pause/emergency-stop label in that page. HTML events tab is an application shell; the JSON event surface, not that shell, was actually inspected."
+      }
+    },
+    {
+      "_order": 286,
+      "id": "surface:b8ca143152830ed0e4d104b7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-megaeth-mainnet.n.dwellir.com",
+        "finding": "Exact megaeth 0xfafddbb3fc7688494971a79cc65dca3ef82079e7 current implementation slot binds 0xac37677261885fdb372a37ac8d5d47044196073c. Verified inherited ABI has no global pause/frozen getter; it exposes address blacklist and per-destination rate limiting. getAmountCanBeSent(30101) returned currentAmountInFlight=0 and amountCanBeSent=200000000000000000000000000 raw units at block 28899473, hash 0xec90e66601d3aa9bac585991a82dab233d4895703e80a9e384ad7e5821438bed, timestamp 2026-10-11T05:28:04.000Z. isBlacklisted() was false for zero address, this token, common owner Safe, LayerZero endpoint and opposite-chain peer at the same numbered pin. This is bounded emergency-state evidence, not an all-holder blacklist census, live execution guarantee, DVN/configuration certification or lifetime absence."
+      }
+    }
+  ]
+}

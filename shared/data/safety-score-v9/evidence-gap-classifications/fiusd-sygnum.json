@@ -1,0 +1,516 @@
+{
+  "entries": [
+    {
+      "_order": 255,
+      "id": "uw-fiusd-sygnum-9f0eef162e280502",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:52:52Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R22)",
+      "sourcesRefs": [
+        "source:35390b0acc2e6489c3a3661b",
+        "source:1610664a250ecb7d9bf07a69",
+        "source:915f2d0800143ba572e03a35"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6f1b3285763571c20b56dfe9",
+        "surface:5c883575a8ded7e0eacaab22",
+        "surface:ef26cfda9523000316df1f98",
+        "surface:db9db7c6e1175fe837420bfa",
+        "surface:4caab94b5e623afa33fdf06e",
+        "surface:0d537c52c310df40d0d2d6d2",
+        "surface:2f1d534f3f16db5fa23f693f",
+        "surface:d9b77ae2f64248903c9ea484",
+        "surface:8cedcc1adf14a119dc048314"
+      ],
+      "rationale": "Exact missing datum is current FIUSD-specific reserve composition with a usable whole-token fiduciary-unit denominator. Reused wave-1 native/provider discrepancy and searched issuer reporting, legal/application, NAV, token and fund-holdings surfaces. Sygnum directs asset balances to client e-banking; public September holdings cover the whole underlying fund, not FIUSD. No public FIUSD unit schedule or common-clock token/unit reconciliation found. Prospectus fetch returned 403, but that underlying-fund document is not the missing Sygnum client unit register. Do not normalize whole-fund holdings into FIUSD."
+    },
+    {
+      "_order": 878,
+      "id": "uw-fiusd-sygnum-ca1f7bc706d12b71",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "componentKey": "control:mint-meta:fiusd-sygnum:199dcf2d2ac7c4452660",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:caa6c5ef445f64a6f3585ea0",
+        "source:efac577d933aa94952c089c1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:5224765d4a7bdd303fba313b",
+        "surface:11dae2c8f92d262fd866f623",
+        "surface:e27e98f4a54999933696c3f8",
+        "surface:6a98ce20ce2d50ef805e42ae",
+        "surface:c2a4f9806f6a89b5a547853d",
+        "surface:ab9af6b3155cdef755bdf9fa",
+        "surface:38883ff5a34fcb08792566fc"
+      ],
+      "rationale": "Exact privileged-control key custody, beneficial human independence and signing/recovery policy remain undisclosed for both named operator registries, the Arbitrum proxy-admin EOA and zkSync 3-of-6 Safe. Public onchain rosters prove addresses/quorum only; general custody HSM/MPC, ISAE, client-wallet and AWS safeguards do not prove these specific issuer/admin keys are independently held. No favorable key-hardening inference is made."
+    },
+    {
+      "_order": 879,
+      "id": "uw-fiusd-sygnum-17134e6a1ed32bc7",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "componentKey": "control:mint-meta:fiusd-sygnum:494929369feac8fc23ef",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:caa6c5ef445f64a6f3585ea0",
+        "source:efac577d933aa94952c089c1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:5224765d4a7bdd303fba313b",
+        "surface:11dae2c8f92d262fd866f623",
+        "surface:e27e98f4a54999933696c3f8",
+        "surface:6a98ce20ce2d50ef805e42ae",
+        "surface:c2a4f9806f6a89b5a547853d",
+        "surface:ab9af6b3155cdef755bdf9fa",
+        "surface:38883ff5a34fcb08792566fc"
+      ],
+      "rationale": "Exact privileged-control key custody, beneficial human independence and signing/recovery policy remain undisclosed for both named operator registries, the Arbitrum proxy-admin EOA and zkSync 3-of-6 Safe. Public onchain rosters prove addresses/quorum only; general custody HSM/MPC, ISAE, client-wallet and AWS safeguards do not prove these specific issuer/admin keys are independently held. No favorable key-hardening inference is made."
+    },
+    {
+      "_order": 880,
+      "id": "uw-fiusd-sygnum-8102e1701137499d",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "componentKey": "control:mint-meta:fiusd-sygnum:505e5a6b88cfec593817",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:caa6c5ef445f64a6f3585ea0",
+        "source:efac577d933aa94952c089c1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:5224765d4a7bdd303fba313b",
+        "surface:11dae2c8f92d262fd866f623",
+        "surface:e27e98f4a54999933696c3f8",
+        "surface:6a98ce20ce2d50ef805e42ae",
+        "surface:c2a4f9806f6a89b5a547853d",
+        "surface:ab9af6b3155cdef755bdf9fa",
+        "surface:38883ff5a34fcb08792566fc"
+      ],
+      "rationale": "Exact privileged-control key custody, beneficial human independence and signing/recovery policy remain undisclosed for both named operator registries, the Arbitrum proxy-admin EOA and zkSync 3-of-6 Safe. Public onchain rosters prove addresses/quorum only; general custody HSM/MPC, ISAE, client-wallet and AWS safeguards do not prove these specific issuer/admin keys are independently held. No favorable key-hardening inference is made."
+    },
+    {
+      "_order": 881,
+      "id": "uw-fiusd-sygnum-ab5f1b8c4d9af038",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "componentKey": "control:mint-meta:fiusd-sygnum:524d35c52371ad977ac2",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T10:07:26Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (B12SubjectsA)",
+      "sourcesRefs": [
+        "source:caa6c5ef445f64a6f3585ea0",
+        "source:efac577d933aa94952c089c1"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:5224765d4a7bdd303fba313b",
+        "surface:11dae2c8f92d262fd866f623",
+        "surface:e27e98f4a54999933696c3f8",
+        "surface:6a98ce20ce2d50ef805e42ae",
+        "surface:c2a4f9806f6a89b5a547853d",
+        "surface:ab9af6b3155cdef755bdf9fa",
+        "surface:38883ff5a34fcb08792566fc"
+      ],
+      "rationale": "Exact privileged-control key custody, beneficial human independence and signing/recovery policy remain undisclosed for both named operator registries, the Arbitrum proxy-admin EOA and zkSync 3-of-6 Safe. Public onchain rosters prove addresses/quorum only; general custody HSM/MPC, ISAE, client-wallet and AWS safeguards do not prove these specific issuer/admin keys are independently held. No favorable key-hardening inference is made."
+    },
+    {
+      "_order": 1172,
+      "id": "campaign-Lane19Sygnum-v9g-189596162016d972",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:84ecb166db3ded6d55375a73",
+        "source:acd72539735dded9a1c564c6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:25f6aa29514250ad709a38ea",
+        "surface:ef26cfda9523000316df1f98"
+      ],
+      "rationale": "The existing unresolved aggregate mint review is deliberate, not absent research. Direct current exact-proxy lookup still supplies deployed bytes without verified wrapper source, while issuer terms do not certify the wrapper execution/bypass graph. Record this specific disclosure blocker as C; preserve existing unbounded authority facts, Safe proof questions, prudential/internal-ledger evidence and all dates. This does not certify complete execution or resolve technical proof work."
+    },
+    {
+      "_order": 1173,
+      "id": "campaign-Lane19Sygnum-v9g-d20b82356fbda011",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:38:56Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane19Sygnum)",
+      "sourcesRefs": [
+        "source:39fee23375bd910668751d01",
+        "source:6e918ba1d9958ec045aa79e5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:28fecc264bde03603435572b"
+      ],
+      "rationale": "Current primary issuer disclosure and the verified configured-target source still do not establish an Arbitrum disabled-price-path exemption or a separate operative NAV authority. Retain unresolved branch applicability and unknown pricing authority; the classification covers researched non-disclosure, not a positive no-oracle determination or adverse runtime claim."
+    },
+    {
+      "_order": 1469,
+      "id": "rs-009-fiusd-sygnum-exit-settlement-20261029",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:fiusd-sygnum:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS009 research sprint 2026-10-29 (RS-009)",
+      "sourcesRefs": [
+        "source:036d03594f4354e356ba9261",
+        "source:3a4ce94c34f09c5c9662a93c",
+        "source:d75f09d3cf06873ceb25ff45"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:6f1b3285763571c20b56dfe9",
+        "surface:5c883575a8ded7e0eacaab22",
+        "surface:c3ab80a98e4c619cc1265d73",
+        "surface:4caab94b5e623afa33fdf06e"
+      ],
+      "rationale": "The offchain-issuer redemption route needs an issuer-published maximum interval from a redemption request to proceeds credited. The issuer's own answer to the settlement-time question is \"The money market fund is a same day settlement fund and offers multiple cut-off times throughout the day.\", and its redemption flow ends with \"Once the sale is executed, the proceeds from the sale, either in ARB, other cryptocurrency/stablecoins or fiat, are credited to Arbitrum's account at Sygnum.\" with no deadline, window or SLA. Sygnum's tokenization, help-centre and FIUSD announcement pages publish no FIUSD redemption settlement window. Fidelity ILF's same-day fund dealing is fund-level settlement and does not bound Sygnum's crediting step, so the route's same-notional settlement interval is not disclosed."
+    },
+    {
+      "_order": 1470,
+      "id": "rs-009-fiusd-sygnum-reserve-liquidity-20261029",
+      "assetId": "fiusd-sygnum",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:dca437fa2fca5c5111597151",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS009 research sprint 2026-10-29 (RS-009)",
+      "sourcesRefs": [
+        "source:036d03594f4354e356ba9261",
+        "source:3a4ce94c34f09c5c9662a93c",
+        "source:d75f09d3cf06873ceb25ff45"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ef26cfda9523000316df1f98",
+        "surface:6f1b3285763571c20b56dfe9",
+        "surface:5c883575a8ded7e0eacaab22",
+        "surface:c3ab80a98e4c619cc1265d73",
+        "surface:4caab94b5e623afa33fdf06e"
+      ],
+      "rationale": "The whole fund-unit exposure is realized only through Sygnum's fiduciary redemption, and the issuer publishes no maximum cash-realization interval for it. The Fidelity ILF page states \"The funds of the ILF are same day settlement funds and offer multiple cut-off times throughout the day.\", which bounds fund-level dealing, while the issuer's redemption flow ends at \"Once the sale is executed, the proceeds from the sale, either in ARB, other cryptocurrency/stablecoins or fiat, are credited to Arbitrum's account at Sygnum.\" with no deadline, and its answer to the settlement-time question supplies only the fund cut-off description. Same-day fund dealing is therefore not evidence of a token-level realization maximum; liquidityHorizon stays undisclosed rather than inferred from fund dealing, WAM or WAL."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 302,
+      "id": "source:35390b0acc2e6489c3a3661b",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-03T23:52:52Z",
+        "datumAsOf": "2025-03-20",
+        "location": "F.2, client reporting versus underlying fund holdings",
+        "excerpt": "Sygnum provides monthly asset statements, along with real-time asset overviews available through e-banking.",
+        "assertion": "Client asset statements are disclosed as e-banking reports, not a public current whole-FIUSD fiduciary-unit reserve denominator reconciled to both token deployments."
+      }
+    },
+    {
+      "_order": 303,
+      "id": "source:1610664a250ecb7d9bf07a69",
+      "value": {
+        "url": "https://s3-eu-west-1.amazonaws.com/euissmultisiteprod-live-8dd1b69cadf7409099ee6471b87c49a-7653963/Ireland/PDF/Liquidity+Funds/ilf-fund-holdings.pdf",
+        "observedAt": "2026-10-03T23:52:52Z",
+        "datumAsOf": "2026-09-18",
+        "location": "Page 3, USD underlying fund holdings",
+        "excerpt": "FIDELITY INSTITUTIONAL LIQUIDITY US DOLLAR FUND-LVNAV SHORT TERM MONEY MARKET FUND",
+        "assertion": "Current full underlying-fund holdings are public; their denominator is the whole Fidelity USD fund, not the FIUSD-specific fiduciary units and multichain token liabilities."
+      }
+    },
+    {
+      "_order": 304,
+      "id": "source:915f2d0800143ba572e03a35",
+      "value": {
+        "url": "https://www.sygnum.com/tokenization/",
+        "observedAt": "2026-10-03T23:52:52Z",
+        "datumAsOf": null,
+        "location": "FIUSD tokenization project",
+        "excerpt": "The FIUSD token represents a unit of Fidelity International’s Institutional Liquidity Fund (ILF)",
+        "assertion": "Publishes the legal instrument identity, not current FIUSD unit balances or a usable liability-reconciled reserve schedule."
+      }
+    },
+    {
+      "_order": 961,
+      "id": "source:caa6c5ef445f64a6f3585ea0",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-03T23:17:28Z",
+        "datumAsOf": "2025-03-20",
+        "location": "H.5 tokenization application/AWS access safeguards",
+        "excerpt": "Sygnum assigns different access levels to internal users such as administrators, operators, etc.",
+        "assertion": "MFA, VPN, personal whitelisted wallets and AWS four-eye access review are disclosed, but do not map independent key custody/beneficial signer identities to the exact two registries, admin EOA or Safe."
+      }
+    },
+    {
+      "_order": 962,
+      "id": "source:efac577d933aa94952c089c1",
+      "value": {
+        "url": "https://www.sygnum.com/help/tokenization/where-will-my-tokens-be-secured/",
+        "observedAt": "2026-10-03T23:18:22Z",
+        "datumAsOf": "2026-06-15",
+        "location": "Custody FAQ, updated June 2026",
+        "excerpt": "critical key material stored in Switzerland",
+        "assertion": "General custody architecture and an annual ISAE audit are disclosed, not a per-FIUSD privileged-control signing policy or independently held signer keys."
+      }
+    },
+    {
+      "_order": 1233,
+      "id": "source:84ecb166db3ded6d55375a73",
+      "value": {
+        "url": "https://zksync.blockscout.com/api/v2/smart-contracts/0x2ab105a3ead22731082b790ca9a00d9a3a7627f9",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Exact administered FIUSD EraVM proxy smart-contract response",
+        "excerpt": "\"proxy_type\": \"eip1967\"; deployed_bytecode and creation_bytecode are present; source_code is absent",
+        "assertion": "The reviewed exact proxy exposes runtime bytes but no verified proxy-wrapper source. Generic EVM repository code is not proof of the administered EraVM wrapper."
+      }
+    },
+    {
+      "_order": 1234,
+      "id": "source:acd72539735dded9a1c564c6",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2025-03-20",
+        "location": "E.1 Plan Design: token-to-unit representation",
+        "excerpt": "Each FISUD token represents one fund unit of the Fidelity Institutional Liquidity Fund (ILF).",
+        "assertion": "The issuer one-unit economic description does not disclose exact deployed proxy-wrapper correspondence or certify its complete reachable execution paths."
+      }
+    },
+    {
+      "_order": 1235,
+      "id": "source:39fee23375bd910668751d01",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": "2025-03-20",
+        "location": "On-chain Integration; E.1 NAV price integration",
+        "excerpt": "The FIUSD token, integrates Fidelity International’s Institutional Liquidity Fund (ILF) Net Asset Value (NAV) on-chain through Chainlink",
+        "assertion": "Issuer terms describe NAV generally, not the Arbitrum configured TokenFactory disabled-path exemption or alternative operative authority."
+      }
+    },
+    {
+      "_order": 1236,
+      "id": "source:6e918ba1d9958ec045aa79e5",
+      "value": {
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x1953c28d04a0107725309908a3719e8cb46c92d6",
+        "observedAt": "2026-10-09T10:38:56Z",
+        "datumAsOf": null,
+        "location": "Verified configured target source",
+        "excerpt": "contract TokenFactory is Initializable, Operatorable",
+        "assertion": "Verified TokenFactory source is a deployment factory, not an AggregatorV3 feed. Complete pricing applicability/exemption for the Arbitrum holder deployment is not disclosed."
+      }
+    },
+    {
+      "_order": 1760,
+      "id": "source:036d03594f4354e356ba9261",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2025-03-20",
+        "location": "E.11 anticipated settlement times from the sale of the underlying to repayment",
+        "excerpt": "The money market fund is a same day settlement fund and offers multiple cut-off times throughout the day. Further details on dealing cut-off times for the fund can be obtained in the prospectus and in the cut-off times grid.",
+        "assertion": "Asked directly for token-level settlement times from the underlying sale to repayment, the issuer answers only with the underlying fund's same-day dealing cut-offs and points to the fund prospectus; no maximum interval from a redemption request to proceeds credited at Sygnum is published."
+      }
+    },
+    {
+      "_order": 1761,
+      "id": "source:3a4ce94c34f09c5c9662a93c",
+      "value": {
+        "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779",
+        "observedAt": "2026-10-29T19:07:00Z",
+        "datumAsOf": "2025-03-20",
+        "location": "Issuer application, Redemption flow (1.-4.)",
+        "excerpt": "Once the sale is executed, the proceeds from the sale, either in ARB, other cryptocurrency/stablecoins or fiat, are credited to Arbitrum's account at Sygnum.",
+        "assertion": "The published redemption flow ends at an unspecified crediting step with no deadline, processing window, business-day count, or completion SLA."
+      }
+    },
+    {
+      "_order": 1762,
+      "id": "source:d75f09d3cf06873ceb25ff45",
+      "value": {
+        "url": "https://www.fidelity.ie/liquidity-funds/",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Fidelity Institutional Liquidity Fund plc - dealing and settlement",
+        "excerpt": "The funds of the ILF are same day settlement funds and offer multiple cut-off times throughout the day. Further details on dealing cut-off times for the ILF can be obtained in the prospectus and in the cut-off times grid.",
+        "assertion": "The underlying fund publishes same-day dealing settlement at fund level; this bounds the fund's dealing, not the token holder's realization through Sygnum's redemption and account-crediting step."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 740,
+      "id": "surface:6f1b3285763571c20b56dfe9",
+      "value": "https://www.sygnum.com/tokenization/"
+    },
+    {
+      "_order": 741,
+      "id": "surface:5c883575a8ded7e0eacaab22",
+      "value": "https://www.sygnum.com/help/tokenization/"
+    },
+    {
+      "_order": 743,
+      "id": "surface:db9db7c6e1175fe837420bfa",
+      "value": "https://www.sygnum.com/news/sygnum-and-fidelity-international-partner-with-chainlink-to-provide-fund-nav-data-onchain/"
+    },
+    {
+      "_order": 744,
+      "id": "surface:4caab94b5e623afa33fdf06e",
+      "value": "https://www.fidelity.ie/liquidity-funds/"
+    },
+    {
+      "_order": 745,
+      "id": "surface:0d537c52c310df40d0d2d6d2",
+      "value": "https://s3-eu-west-1.amazonaws.com/euissmultisiteprod-live-8dd1b69cadf7409099ee6471b87c49a-7653963/Ireland/PDF/Liquidity+Funds/ilf-fund-holdings.pdf"
+    },
+    {
+      "_order": 746,
+      "id": "surface:2f1d534f3f16db5fa23f693f",
+      "value": "https://www.fidelityinternational.com/legal/documents/FILF/en/pr.filf.en.xx.pdf"
+    },
+    {
+      "_order": 747,
+      "id": "surface:d9b77ae2f64248903c9ea484",
+      "value": "https://arbiscan.io/token/0xcded6b899edba762d793f44ed295248049440e1e"
+    },
+    {
+      "_order": 748,
+      "id": "surface:8cedcc1adf14a119dc048314",
+      "value": "https://era.zksync.network/token/0x2AB105A3eAd22731082B790CA9A00D9A3A7627F9"
+    },
+    {
+      "_order": 2404,
+      "id": "surface:5224765d4a7bdd303fba313b",
+      "value": "https://www.sygnum.com/help/tokenization/where-will-my-tokens-be-secured/"
+    },
+    {
+      "_order": 2405,
+      "id": "surface:11dae2c8f92d262fd866f623",
+      "value": "https://www.sygnum.com/help/custody/how-are-wallets-secured-at-sygnum/"
+    },
+    {
+      "_order": 2406,
+      "id": "surface:e27e98f4a54999933696c3f8",
+      "value": "https://github.com/sygnumbank/solidity-equity-token-contracts"
+    },
+    {
+      "_order": 2407,
+      "id": "surface:6a98ce20ce2d50ef805e42ae",
+      "value": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xbf9060880363a61e7462039aa8a4aa98fe486067"
+    },
+    {
+      "_order": 2408,
+      "id": "surface:c2a4f9806f6a89b5a547853d",
+      "value": "https://zksync2-mainnet-explorer.zksync.io/contract_verification/info/0x159d8a100d5a869edda532626fde7737056c06c5"
+    },
+    {
+      "_order": 2409,
+      "id": "surface:ab9af6b3155cdef755bdf9fa",
+      "value": "https://mainnet.era.zksync.io"
+    },
+    {
+      "_order": 2410,
+      "id": "surface:38883ff5a34fcb08792566fc",
+      "value": "https://arb1.arbitrum.io/rpc"
+    },
+    {
+      "_order": 2682,
+      "id": "surface:25f6aa29514250ad709a38ea",
+      "value": "https://zksync.blockscout.com/api/v2/smart-contracts/0x2ab105a3ead22731082b790ca9a00d9a3a7627f9"
+    },
+    {
+      "_order": 2683,
+      "id": "surface:28fecc264bde03603435572b",
+      "value": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x1953c28d04a0107725309908a3719e8cb46c92d6"
+    },
+    {
+      "_order": 2945,
+      "id": "surface:c3ab80a98e4c619cc1265d73",
+      "value": "https://www.sygnum.com/news/sygnum-matterlabs_treasury-fidelity/"
+    }
+  ]
+}

@@ -1,10 +1,8 @@
 // Nightly tier: PR coverage retained by scripts/maintenance/run-pr-static-checks.ts
 // (`check:generated-artifacts --only=compact-logos` runs the registered `--check` on affected PRs).
 import sharp from "sharp";
-import path from "node:path";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
-import {
+import { fetchLogos } from "../maintenance/fetch-logos";
+import fs, {
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -216,42 +214,32 @@ describe("checkCompactLogos", () => {
   });
 });
 
+vi.mock("@shared/data/stablecoins/coins.generated.json", () => ({ default: [
+  { id: "fixture", geckoId: "fixture-gecko" },
+  { id: "xaut-tether", geckoId: "canonical-xaut" },
+  { id: "paxg-paxos", geckoId: "canonical-paxg" },
+  { id: "unlisted", geckoId: "unlisted-gecko" },
+] }));
+
 it("refreshes logos only from an existing valid seed or an absent file", async () => {
-  const source = readFileSync(new URL("../maintenance/fetch-logos.ts", import.meta.url), "utf8")
-    .replace("import.meta.url", JSON.stringify("file:///fixture/scripts/maintenance/fetch-logos.ts"));
-  const script = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  using write = vi.spyOn(fs, "writeFileSync").mockImplementation(() => {});
+  using read = vi.spyOn(fs, "readFileSync");
+  using mkdir = vi.spyOn(fs, "mkdirSync").mockReturnValue(undefined);
+  using request = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected request"));
+  await fetchLogos(["--help"]);
+  await expect(fetchLogos(["--bad"])).rejects.toMatchObject({ exitCode: 2 });
+  for (const spy of [request, mkdir, write]) expect(spy).not.toHaveBeenCalled();
   const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
   const unreadable = Object.assign(new Error("unreadable"), { code: "EACCES" });
   for (const seed of [JSON.stringify({ manual: "/logos/manual.svg" }), missing, "{broken", unreadable]) {
-    const write = vi.fn();
-    const io = {
-      mkdirSync: vi.fn(), writeFileSync: write,
-      readFileSync: () => { if (seed instanceof Error) throw seed; return seed; },
-    };
-    const request = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ peggedAssets: [{ gecko_id: "fixture-gecko" }, { gecko_id: "canonical-paxg" }] }) })
-      .mockResolvedValueOnce({ ok: true, json: async () => [
-        { id: "fixture-gecko", image: "https://example.test/large/coin.png" },
-        { id: "canonical-paxg", image: "https://example.test/large/paxg.png" },
-        { id: "canonical-xaut", image: "https://example.test/large/xaut.png" },
-      ] });
-    const result = runInNewContext(script, {
-      exports: {}, console: { log: () => {}, error: () => {} }, fetch: request,
-      require: (name: string) => {
-        if (name === "node:fs") return io;
-        if (name === "node:path") return path;
-        if (name === "node:url") return { fileURLToPath: () => "/fixture/scripts/maintenance/fetch-logos.ts" };
-        if (name === "@shared/data/stablecoins/coins.generated.json") return [
-          { id: "fixture", geckoId: "fixture-gecko" },
-          { id: "xaut-tether", geckoId: "canonical-xaut" },
-          { id: "paxg-paxos", geckoId: "canonical-paxg" },
-          { id: "unlisted", geckoId: "unlisted-gecko" },
-        ];
-        throw new Error(`Unexpected import ${name}`);
-      },
-    }) as Promise<void>;
+    write.mockClear();
+    read.mockImplementation(() => { if (seed instanceof Error) throw seed; return seed; });
+    request.mockClear()
+      .mockResolvedValueOnce(Response.json({ peggedAssets: [{ gecko_id: "fixture-gecko" }, { gecko_id: "canonical-paxg" }] }))
+      .mockResolvedValueOnce(Response.json(["fixture-gecko", "canonical-paxg", "canonical-xaut"].map((id, i) => ({
+        id, image: `https://example.test/large/${["coin", "paxg", "xaut"][i]}.png`,
+      }))));
+    const result = fetchLogos([]);
     if (seed === unreadable || seed === "{broken") {
       await expect(result).rejects.toThrow(seed === unreadable ? "unreadable" : /JSON/);
       expect(write).not.toHaveBeenCalled();
@@ -263,7 +251,7 @@ it("refreshes logos only from an existing valid seed or an absent file", async (
         "xaut-tether": "https://example.test/small/xaut.png",
         ...(seed === missing ? {} : { manual: "/logos/manual.svg" }),
       };
-      expect(write).toHaveBeenCalledWith("/fixture/data/logos.json", JSON.stringify(expected, null, 2));
+      expect(write).toHaveBeenCalledWith(join(process.cwd(), "data/logos.json"), JSON.stringify(expected, null, 2));
     }
     // The listed cohort keeps registry order; independent coverage uses the
     // canonical CoinGecko identity and never reorders an already-listed asset.

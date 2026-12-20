@@ -1,0 +1,96 @@
+{
+  "overlays": [
+    {
+      "_order": 302,
+      "assetId": "rwausdi-multipli",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "AFI proof endpoint for rwaUSDi (fresh aggregate reserve and liability proof; does not publish constituent maturity or valuation cadence)",
+          "url": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/proofs"
+        },
+        {
+          "label": "AFI periodic-report endpoint for rwaUSDi (weekly solvency confirmations without itemized current portfolio facts)",
+          "url": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/periodic-report?pageNo=1&offset=20"
+        },
+        {
+          "label": "Multipli rwaUSDi liquidity-class documentation (periodic pricing and scheduled redemptions; no current WAM or valuation-cadence dataset)",
+          "url": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets"
+        },
+        {
+          "label": "Multipli Chainlink data-feed documentation (raw Markdown)",
+          "url": "https://docs.multipli.fi/rwausd/chainlink-data-feed.md"
+        },
+        {
+          "label": "Chainlink Monad mainnet feed registry",
+          "url": "https://reference-data-directory.vercel.app/feeds-monad-mainnet.json"
+        },
+        {
+          "label": "Fixed-block Monad replay of the rwaUSDi NAVLink proxy and twenty composite rounds",
+          "url": "https://rpc.monad.xyz"
+        },
+        {
+          "label": "Multipli rwaUSDi institutional-credit product documentation (raw Markdown)",
+          "url": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets.md"
+        },
+        {
+          "label": "Multipli liquidity-class segmentation documentation (raw Markdown)",
+          "url": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design.md"
+        },
+        {
+          "label": "Multipli protocol terms reviewed for product-specific holder rights and recovery terms",
+          "url": "https://docs.multipli.fi/legal/protocol-terms-of-use.md"
+        }
+      ],
+      "notes": "Re-reviewed 2026-08-08. AFI's current proof endpoint supplies a cryptographically committed aggregate reserve/liability result and its weekly history now runs through August 2, 2026, but neither endpoint discloses the constituent credit instruments, obligors, ratings, seniority, legal documents, named custodians, maturity dates and weights, or recovery waterfall. Multipli's product documentation affirmatively describes private-credit, structured-finance, project-finance, and market-neutral exposures with periodic pricing, scheduled redemptions, defined horizons, and class-level isolation. That supports limited maturity and liquidity quality while leaving weighted-average maturity unavailable. A fixed Monad replay of the product-specific NAVLink establishes a daily publication cadence, supporting limited valuation cadence; invariant par answers do not prove daily constituent re-appraisal. Credit quality, seniority, legal enforceability, custody, and recovery are explicitly unavailable rather than inferred from aggregate overcollateralization.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The fresh aggregate proof and weekly reports contain no constituent maturity dates, weights, or issuer-published weighted-average maturity.",
+          "sourceUrl": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/proofs"
+        },
+        "valuationCadenceDays": {
+          "state": "measured"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed rwaUSDi product docs and AFI proof disclose eligible private-credit categories and an aggregate reserve total but no current borrowers, position-level constituent weights, ratings, underwriting standards, LTVs, delinquency data, or loss performance from which portfolio credit quality can be graded.",
+          "sourceUrl": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets.md"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed rwaUSDi disclosure describes private pools and explicit counterparties but publishes no product-specific tranche priority, security interest, capital stack, holder seniority, or loss-allocation waterfall.",
+          "sourceUrl": "https://docs.multipli.fi/rwausd/liquidity-classes-why-segmentation-by-design/rwausdi-the-institutional-credit-layer-for-tokenized-private-markets.md"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed general protocol terms do not identify a rwaUSDi-specific issuing vehicle, governing-law instrument, perfected security interest, bankruptcy-remoteness structure, or enforceable holder claim against the disclosed private-credit pool.",
+          "sourceUrl": "https://docs.multipli.fi/legal/protocol-terms-of-use.md"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "custody": {
+          "applicability": "unavailable",
+          "rationale": "The AFI proof cryptographically commits to aggregate reserve data but its public output does not identify the custodians, fund administrators, prime brokers, custody shares, segregation terms, or control arrangements for the underlying rwaUSDi credit and fund positions.",
+          "sourceUrl": "https://api.afiprotocol.xyz/por/multipli/rwaUSDi/proofs"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed product docs and general protocol terms disclose scheduled redemptions and broad risk allocation but no rwaUSDi-specific default, workout, enforcement, reserve draw, insurance payout, recapitalization, or holder loss-recovery waterfall.",
+          "sourceUrl": "https://docs.multipli.fi/legal/protocol-terms-of-use.md"
+        }
+      }
+    }
+  ]
+}

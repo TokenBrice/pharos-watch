@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import { inspectAgentHooks, runAgentHookSetup } from "./setup-agent-hooks.ts";
 
 type PrepareWorkspaceEnv = Record<string, string | undefined>;
 type PrepareWorkspaceCommand = [string, string[]];
@@ -79,7 +80,19 @@ export function runPrepareWorkspace({ env = process.env, runCommand = spawnSync 
   return { status: 0 };
 }
 
-if (isDirectRun(import.meta.url, process.argv[1])) {
-  const result = runPrepareWorkspace();
-  process.exitCode = result.status;
-}
+runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: npm run prepare")) return;
+  const { status } = runPrepareWorkspace();
+  process.exitCode = status;
+  if (status !== 0 || isCiEnvironment()) return;
+
+  // Local executable hooks remain per-checkout opt-in. Never rewrite tracked settings during install.
+  if (process.env.PHAROS_INSTALL_CODEX_HOOKS === "1") {
+    process.exitCode = runAgentHookSetup({ install: true });
+  } else {
+    const { claude, codex } = inspectAgentHooks();
+    if (claude !== "current") console.warn(`[prepare] Claude hooks ${claude}. Run npm run agent:setup -- --check.`);
+    if (codex !== "current") console.log(`[prepare] Codex hooks ${codex}. Review npm run agent:setup -- --help to opt in.`);
+  }
+}, { label: "prepare" });

@@ -1,0 +1,222 @@
+{
+  "entries": [
+    {
+      "_order": 838,
+      "id": "uw-pht-pht-a41f87e0d287e2a6",
+      "assetId": "pht-pht",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T00:22:25Z",
+      "reviewer": "Unknown-resolver wave 3 2026-10-05 (W3R35)",
+      "sourcesRefs": [
+        "source:c1455e6b5b7b446a34386d22",
+        "source:f50eaa33ddf036aa6a7100b4"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:64eedbe1320c1f528aeb1886",
+        "surface:f61c4445e388ad5c3089e7b5",
+        "surface:89827764be274fbb602daceb",
+        "surface:12637fc5b0fa0087824ae1ae",
+        "surface:d2a763004c11a47ddd1134a8",
+        "surface:ee3486586561f61d982f5d03",
+        "surface:369c9d97dd54ca7757ba1885",
+        "surface:727900e5b92860da8bc3a89e",
+        "surface:aa59c98e4d6aae87e7baa79f"
+      ],
+      "rationale": "Prior legal-access blocker resolved: browser recovered 15 complete terms pages, byte-identical to prior screenshots; page 16 is signup. Terms, reserve transparency, mint/bridge guide, Vat source/accounting and Maker-fork security-audit disclosures do not publish the exact whole-supply canonical/bridged PHT-to-custodial backing reconciliation procedure, common observation clock and recurring cadence. On-chain Vat debt and Satoshi tests are narrower facts, not financial reconciliation; no reconciliation:none is authored."
+    },
+    {
+      "_order": 1204,
+      "id": "campaign-lane28-pht-reserve-composition-20261009",
+      "assetId": "pht-pht",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:09Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane28Rupiah)",
+      "sourcesRefs": [
+        "source:013641939b4c99ab5e8ea23a",
+        "source:bd936778d12dcdb537b9f29f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f61c4445e388ad5c3089e7b5",
+        "surface:89827764be274fbb602daceb"
+      ],
+      "rationale": "The accessible issuer transparency and minting disclosures identify custodial collateral and a wallet, but do not publish a dated complete branch-level collateral allocation or reserve-to-PHT reconciliation. Existing July technical observations remain historical and unresolved, not current holdings. No reserve percentages, custody safeguards or financial assurance are inferred."
+    },
+    {
+      "_order": 1354,
+      "id": "campaign-l11-pht-tron-tier-20261010",
+      "assetId": "pht-pht",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:bridge",
+        "factorKey": "tier",
+        "routeKey": "bridge-meta:pht-pht:d9e03ce9bbe273d22cc7",
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:39:07Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L11AxCNH)",
+      "sourcesRefs": [
+        "source:444630636b7a6737a5ed8eff",
+        "source:d3e434c86663cb7bd7bce867"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:aa59c98e4d6aae87e7baa79f",
+        "surface:89827764be274fbb602daceb",
+        "surface:68a9b90408f6c0f47943833a",
+        "surface:3d3210fa1c29384386253f67"
+      ],
+      "rationale": "Successful issuer-doc and exact explorer review establishes researched nondisclosure of Tron executable bridge/control guarantees: the runtime is unverified and the issuer guide gives only generic OFT identification. Selector lists and historical owner observations are not complete execution proof. Pin-incapable Tron RPC is a separate capability blocker and is not the basis of this C classification; no favorable route tier is inferred."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 942,
+      "id": "source:c1455e6b5b7b446a34386d22",
+      "value": {
+        "url": "https://docsend.com/view/6bz4qr67n2kaqq7b",
+        "observedAt": "2026-10-05T00:19:36Z",
+        "datumAsOf": "2025-03-04",
+        "location": "Recovered Terms of Use, all 15 document pages; p.6 section 1.5",
+        "excerpt": "The Informational Resources provided are not exhaustive and may not cover all aspects of or potential developments concerning the Apacx Protocol.",
+        "assertion": "Complete legal document recovered and inspected: interface/third-party disclaimers, not a dated whole-supply versus off-chain custodial backing reconciliation procedure or cadence. Viewer page 16 is signup, not omitted terms."
+      }
+    },
+    {
+      "_order": 943,
+      "id": "source:f50eaa33ddf036aa6a7100b4",
+      "value": {
+        "url": "https://docs.apacx.io/transparency.md",
+        "observedAt": "2026-10-05T00:17:58Z",
+        "datumAsOf": null,
+        "location": "Custodial collateral wallet table and Satoshi test disclosure",
+        "excerpt": "We provide the option of a Satoshi test for collateral verification.",
+        "assertion": "A reserve wallet and optional authenticity test are disclosed; neither reconciles canonical plus bridged PHT and apcx collateral liabilities/backing on a common clock at a stated cadence."
+      }
+    },
+    {
+      "_order": 1291,
+      "id": "source:013641939b4c99ab5e8ea23a",
+      "value": {
+        "url": "https://docs.apacx.io/transparency.md",
+        "observedAt": "2026-10-09T10:40:09Z",
+        "datumAsOf": null,
+        "location": "Custodial collateral table",
+        "excerpt": "apcxUSDT | TCRjE31cgksHetFLQd6JENAfBfXhHjMEFU; apcxUSDC | to be announced soon",
+        "assertion": "Identifies one reserve wallet but no dated balances, collateral weights or complete reserve-to-PHT reconciliation."
+      }
+    },
+    {
+      "_order": 1292,
+      "id": "source:bd936778d12dcdb537b9f29f",
+      "value": {
+        "url": "https://docs.apacx.io/user-guides/mint-redeem-and-bridge-pht.md",
+        "observedAt": "2026-10-09T10:40:09Z",
+        "datumAsOf": null,
+        "location": "Minting PHT beta-testing note",
+        "excerpt": "All existing PHT are minted using apcxUSDT as collateral, which is backed 1:1 by the USDT balance in the reserve address.",
+        "assertion": "Standing issuer collateral statement does not provide a dated complete collateral composition or branch-level reconciliation."
+      }
+    },
+    {
+      "_order": 1545,
+      "id": "source:444630636b7a6737a5ed8eff",
+      "value": {
+        "url": "https://apilist.tronscanapi.com/api/contract?contract=TXdN5fvFjCdqjWJRvWmBzSRLBN7JLYmmrs",
+        "observedAt": "2026-10-10T23:39:07Z",
+        "datumAsOf": null,
+        "location": "data[0].address, name, verify_status, auditReportUrl",
+        "excerpt": "name=PhtOFT; address=TXdN5fvFjCdqjWJRvWmBzSRLBN7JLYmmrs; verify_status=0; auditReportUrl=\"\"",
+        "assertion": "The exact Tron PHT deployment is retrievable but has no publicly verified runtime/source or attached audit report establishing its bridge execution guarantees."
+      }
+    },
+    {
+      "_order": 1546,
+      "id": "source:d3e434c86663cb7bd7bce867",
+      "value": {
+        "url": "https://docs.apacx.io/user-guides/mint-redeem-and-bridge-pht.md",
+        "observedAt": "2026-10-10T23:39:07Z",
+        "datumAsOf": null,
+        "location": "Bridging PHT, final information hint",
+        "excerpt": "We are using LayerZero’s Omnichain Fungible Token (OFT) as our bridge solution.",
+        "assertion": "The issuer names OFT but does not disclose an exact Tron bytecode-matched control/peer/DVN/bypass or supply-conservation certificate."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2361,
+      "id": "surface:64eedbe1320c1f528aeb1886",
+      "value": "https://www.apacx.io/PHT"
+    },
+    {
+      "_order": 2362,
+      "id": "surface:f61c4445e388ad5c3089e7b5",
+      "value": "https://docs.apacx.io/transparency.md"
+    },
+    {
+      "_order": 2363,
+      "id": "surface:89827764be274fbb602daceb",
+      "value": "https://docs.apacx.io/user-guides/mint-redeem-and-bridge-pht.md"
+    },
+    {
+      "_order": 2364,
+      "id": "surface:12637fc5b0fa0087824ae1ae",
+      "value": "https://docs.apacx.io/technical-references/system-architecture.md"
+    },
+    {
+      "_order": 2365,
+      "id": "surface:d2a763004c11a47ddd1134a8",
+      "value": "https://docs.apacx.io/technical-references/smart-contract-audits.md"
+    },
+    {
+      "_order": 2366,
+      "id": "surface:ee3486586561f61d982f5d03",
+      "value": "https://docs.apacx.io/technical-references/contract-addresses.md"
+    },
+    {
+      "_order": 2367,
+      "id": "surface:369c9d97dd54ca7757ba1885",
+      "value": "https://docsend.com/view/6bz4qr67n2kaqq7b"
+    },
+    {
+      "_order": 2368,
+      "id": "surface:727900e5b92860da8bc3a89e",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xee0cde42bb6841736d809d2bb63ebf59db6e336c"
+    },
+    {
+      "_order": 2369,
+      "id": "surface:aa59c98e4d6aae87e7baa79f",
+      "value": "https://apilist.tronscanapi.com/api/contract?contract=TXdN5fvFjCdqjWJRvWmBzSRLBN7JLYmmrs"
+    },
+    {
+      "_order": 2812,
+      "id": "surface:68a9b90408f6c0f47943833a",
+      "value": "https://sourcify.dev/server/v2/contract/137/0x98210a4b34eafd668838108c99ad13a2b4340618?fields=sources,abi"
+    },
+    {
+      "_order": 2813,
+      "id": "surface:3d3210fa1c29384386253f67",
+      "value": "https://sourcify.dev/server/v2/contract/137/0x1a44076050125825900e736c501f859c50fe728c?fields=sources,abi"
+    }
+  ]
+}

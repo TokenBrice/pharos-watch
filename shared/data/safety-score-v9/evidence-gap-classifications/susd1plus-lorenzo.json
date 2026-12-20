@@ -1,0 +1,473 @@
+{
+  "entries": [
+    {
+      "_order": 62,
+      "id": "uw-susd1plus-lorenzo-d7524076cfb192a3",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:48:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R26)",
+      "sourcesRefs": [
+        "source:e63f5cba280e56e0d9700d0b",
+        "source:7c9bec04052cc0d19cb8a60d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fc09a248078c13030583ff0e",
+        "surface:24cc466e209ededa11bbce4c",
+        "surface:ab83d61d7f2fbd2cebbeb0ed",
+        "surface:08396f4a0cda281e148fd040",
+        "surface:601c04fdd7cf545018c3f1d5",
+        "surface:09cbca258278b45475740097"
+      ],
+      "rationale": "Exact whole-sUSD1+ liability/backing reconciliation procedure and cadence are not disclosed. Wave-1 incomplete exchange balances are not evidence of no reconciliation. New review of canonical operational and PoR API specifications finds NAV finalization and hypothetical certificate methods, not a token-specific recurring procedure or published financial assurance. Preserve reconciliation unknown."
+    },
+    {
+      "_order": 154,
+      "id": "uw-susd1plus-lorenzo-ae842856b3898e01",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R06)",
+      "sourcesRefs": [
+        "source:18561976202c4c02f399fc4e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:601c04fdd7cf545018c3f1d5",
+        "surface:ab83d61d7f2fbd2cebbeb0ed",
+        "surface:08396f4a0cda281e148fd040",
+        "surface:55a365af7ca973dd5a2a8e15",
+        "surface:e43750d4c7390fb5f8375e6d",
+        "surface:09cbca258278b45475740097",
+        "surface:a931209bd6208c379e9da99d"
+      ],
+      "rationale": "The exact custodyEscrow protections are not publicly disclosed: no sUSD1+-specific legal segregation/bankruptcy-remoteness instrument or complete provider-share attribution is supplied. Security docs, rendered prospectus/risk terms, launch disclosures and pinned implementation instead describe custody/CEX transfers and operational multisignature controls. Those do not establish legal escrow protections."
+    },
+    {
+      "_order": 155,
+      "id": "uw-susd1plus-lorenzo-8bb7d658fcf3c58d",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R06)",
+      "sourcesRefs": [
+        "source:96569a16f76cd23df23aae70"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:601c04fdd7cf545018c3f1d5",
+        "surface:ab83d61d7f2fbd2cebbeb0ed",
+        "surface:08396f4a0cda281e148fd040",
+        "surface:55a365af7ca973dd5a2a8e15",
+        "surface:e43750d4c7390fb5f8375e6d",
+        "surface:09cbca258278b45475740097",
+        "surface:a931209bd6208c379e9da99d"
+      ],
+      "rationale": "No enforceable maximum leverage or measured full-book gross/net borrowing ratio is disclosed for sUSD1+. Spot-long/perpetual-short and RWA collateral are described, but market-neutral does not mean unleveraged. Pinned BSC block 125567495 confirms one custody destination with 1e18 weight and the verified implementation; that routing weight does not measure off-chain leverage."
+    },
+    {
+      "_order": 156,
+      "id": "uw-susd1plus-lorenzo-1f7520761a7ce62e",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:susd1plus-lorenzo:queue-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:03:37Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R06)",
+      "sourcesRefs": [
+        "source:5465039de5fb54487a09ea6c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:601c04fdd7cf545018c3f1d5",
+        "surface:ab83d61d7f2fbd2cebbeb0ed",
+        "surface:08396f4a0cda281e148fd040",
+        "surface:55a365af7ca973dd5a2a8e15",
+        "surface:e43750d4c7390fb5f8375e6d",
+        "surface:09cbca258278b45475740097",
+        "surface:a931209bd6208c379e9da99d"
+      ],
+      "rationale": "No hard maximum settlement SLA is published for the exact queued sUSD1+ redemption route. The updated guide describes 3-6 days but expressly permits extensions; the rendered interface says 4-7 days and the launch targets biweekly cycles with variable actual timing. None binds all off-chain unwind, processing, claim and final USD1 receipt to a maximum. Do not hand off either estimate as a guaranteed six- or seven-day SLA."
+    },
+    {
+      "_order": 1195,
+      "id": "campaign-l26-lorenzo-reserve-composition-20261009",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-composition",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reserve-composition"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:02Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane26Unitas)",
+      "sourcesRefs": [
+        "source:beedbf4b2aa082e173f30a9d",
+        "source:98e9cddce1997195f2283078",
+        "source:2ad7e40efe1755966a3b3952"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:7f6c2c49c575eea4e0f6834c",
+        "surface:55a365af7ca973dd5a2a8e15",
+        "surface:ab83d61d7f2fbd2cebbeb0ed"
+      ],
+      "rationale": "Successful exact-token API and issuer-document review exposes only mixed strategy labels and a partial account-equity snapshot with an omitted Bybit account, not a complete current portfolio holdings/weights census and reconciled liability denominator. No percentages are fabricated or normalized from partial account totals; USD1 settlement and branding do not establish 100% USD1 backing. Existing July reserve observations and Aug mechanism review dates are not refreshed."
+    },
+    {
+      "_order": 1481,
+      "id": "rs-021-susd1plus-lorenzo-exit-cost-20261029",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:susd1plus-lorenzo:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:16:00Z",
+      "reviewer": "SprintRS021 research sprint 2026-10-29 (RS-021)",
+      "sourcesRefs": [
+        "source:908263c82d969cab00fcf033",
+        "source:2958c1ef4af57f955f0b73f1",
+        "source:977a863e804fa422c21b75aa",
+        "source:30e3ed26b3b074ed8d106e86",
+        "source:9ad8fb7c5dbeed1dab2fa117",
+        "source:04d12f54748ec940c17ea007"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08396f4a0cda281e148fd040",
+        "surface:fc09a248078c13030583ff0e",
+        "surface:b397185b0fb99b76368b0def",
+        "surface:601c04fdd7cf545018c3f1d5",
+        "surface:2d86ae789da278f169b91fda",
+        "surface:f327c645e69e8f7d1d073ab4"
+      ],
+      "rationale": "The sUSD1+ OTF redemption guide and the FAL withdrawal workflow define redemption value by the settlement-cycle Unit NAV and publish no redemption fee, spread, deduction rate, minimum fee or waiver schedule. The only fee the issuer publishes is a fund-level 'Management and performance fees are currently 35%' statement referred to the Prospectus; a 35% management/performance charge is not a same-notional redemption cost and cannot be encoded as route cost in basis points. The linked Prospectus summary page publishes risk text only, the official vault API exposes a minimum withdrawal amount but no fee field, and the verified vault implementation ABI contains no withdrawal-fee, fee-rate, fee-recipient or charge function. Same-notional redemption cost therefore remains undisclosed, not zero."
+    },
+    {
+      "_order": 2056,
+      "id": "xnd-20261106-susd1plus-lorenzo-capacity",
+      "assetId": "susd1plus-lorenzo",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:susd1plus-lorenzo:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:44Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:307c56a98ea6e72a282e0df8",
+        "source:53e0b4e2f969bea96129d6e0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:08396f4a0cda281e148fd040",
+        "surface:ab83d61d7f2fbd2cebbeb0ed"
+      ],
+      "rationale": "Lorenzo identifies sUSD1+ fund-share redemption into USD1 and NAV-cycle processing. The guide and launch disclaimer expressly permit timing extensions, while the reviewed pages publish no executable amount, funded facility or committed completion SLA. Share balances, NAV examples and target cycles are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 86,
+      "id": "source:e63f5cba280e56e0d9700d0b",
+      "value": {
+        "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/integration-workflows/operational-details.md",
+        "observedAt": "2026-10-03T23:48:41Z",
+        "datumAsOf": null,
+        "location": "Settle Withdrawal",
+        "excerpt": "Once all withdrawal requests are confirmed, the final",
+        "assertion": "Describes settlement-cycle NAV finalization, not independent or recurring whole-supply/backing reconciliation."
+      }
+    },
+    {
+      "_order": 87,
+      "id": "source:7c9bec04052cc0d19cb8a60d",
+      "value": {
+        "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/api-documentation.md",
+        "observedAt": "2026-10-03T23:48:41Z",
+        "datumAsOf": null,
+        "location": "/partner/v1/vault/por",
+        "excerpt": "This interface obtains the proof of reserve information corresponding to the vault address.",
+        "assertion": "Publishes a generic partner API specification; no completed sUSD1+ certificate, procedure or financial-assurance cadence is supplied."
+      }
+    },
+    {
+      "_order": 196,
+      "id": "source:18561976202c4c02f399fc4e",
+      "value": {
+        "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/security.md",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": null,
+        "location": "Security, Custody and multi-signature control",
+        "excerpt": "The underlying assets allocated towards in the vault will be directly transferred to the custodial wallet / exchange prime wallet during the deposit transactions, depending on the CEX setup.",
+        "assertion": "Discloses off-chain custody routing and operational control, not legal segregation or bankruptcy-remoteness for sUSD1+ holders."
+      }
+    },
+    {
+      "_order": 197,
+      "id": "source:96569a16f76cd23df23aae70",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/usd1-mainnet-launch/",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-01-08",
+        "location": "Yield Strategy Overview and Strategy Security",
+        "excerpt": "All trading activity takes place off-chain under institutional-grade custody and rigorous operational controls.",
+        "assertion": "Off-chain spot/perpetual strategy is disclosed, but no complete-book gross/net borrowing or leverage limit is published."
+      }
+    },
+    {
+      "_order": 198,
+      "id": "source:5465039de5fb54487a09ea6c",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/",
+        "observedAt": "2026-10-03T23:03:37Z",
+        "datumAsOf": "2026-04-01",
+        "location": "Potential Risks / Step 5",
+        "excerpt": "Large withdrawals or network congestion could extend processing time.",
+        "assertion": "The 3-6-day guide is expressly extendable; the live interface says 4-7 days but gives no unconditional end-to-end maximum."
+      }
+    },
+    {
+      "_order": 1277,
+      "id": "source:beedbf4b2aa082e173f30a9d",
+      "value": {
+        "url": "https://lorenzo-api.lorenzo-protocol.xyz/v1/graphql/otf?query=%7BdetailedTVL%28tokenName%3A%22sUSD1%2B%22%29%7Btimestamp%20valueBase%20grandTotal%20funds%7BfundName%20exchanges%7Bexchange%20totalEquity%20spot%20futures%20portfolio%20error%7D%7D%7D%7D",
+        "observedAt": "2026-10-09T10:42:02Z",
+        "datumAsOf": "2026-10-09T10:41:49Z",
+        "location": "data.detailedTVL, exact tokenName sUSD1+",
+        "excerpt": "timestamp 2026-10-09T10:41:49.421Z; valueBase usd; grandTotal 9701020.169411998; BinQuant/bybit totalEquity null and error API key is invalid.",
+        "assertion": "This is a timestamped partial exchange-account snapshot. It omits one account and discloses neither a complete asset/position census nor full reserve-to-liability reconciliation. Account equity fields cannot establish disjoint portfolio weights."
+      }
+    },
+    {
+      "_order": 1278,
+      "id": "source:98e9cddce1997195f2283078",
+      "value": {
+        "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/security.md",
+        "observedAt": "2026-10-09T10:42:02Z",
+        "datumAsOf": null,
+        "location": "Security items 1 and 2",
+        "excerpt": "The underlying assets allocated towards in the vault will be directly transferred to the custodial wallet / exchange prime wallet during the deposit transactions, depending on the CEX setup. Assets in the custodial wallet are managed by a multi-signature mechanism involving Lorenzo, DeFi Partners, and security curators.",
+        "assertion": "The operating custody mechanism is described, but the document supplies no exact-token complete current custody inventory, positions or weights."
+      }
+    },
+    {
+      "_order": 1279,
+      "id": "source:2ad7e40efe1755966a3b3952",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/usd1-mainnet-launch/",
+        "observedAt": "2026-10-09T10:42:02Z",
+        "datumAsOf": "2025-07-21",
+        "location": "USD1+ OTF launch and strategy description",
+        "excerpt": "sUSD1+ non-rebasing fund shares; RWA, CeFi quantitative and DeFi strategies; accepted USD1, USDT and USDC deposits.",
+        "assertion": "Accepted input assets and strategy categories identify the mixed fund claim, not current reserve allocations or an evidenced 100% USD1 reserve."
+      }
+    },
+    {
+      "_order": 1833,
+      "id": "source:908263c82d969cab00fcf033",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": "2026-04-01",
+        "location": "Step 3 - Review Terms; Step 5 - Wait For Settlement",
+        "excerpt": "Confirm the estimated USD1 output (based on the current Unit NAV).",
+        "assertion": "Redemption output is defined by the settlement-cycle Unit NAV; no redemption fee, spread or deduction is stated in the withdrawal steps."
+      }
+    },
+    {
+      "_order": 1834,
+      "id": "source:2958c1ef4af57f955f0b73f1",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": "2026-04-01",
+        "location": "FAQs - Is there a management/performance fee?",
+        "excerpt": "Management and performance fees are currently 35%, as shown in the Prospectus available on our site.",
+        "assertion": "The only published fee is a fund-level management/performance charge referred to the Prospectus; no redemption fee amount, formula, tier or waiver is published."
+      }
+    },
+    {
+      "_order": 1835,
+      "id": "source:977a863e804fa422c21b75aa",
+      "value": {
+        "url": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/integration-workflows/operational-details.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Request Withdrawal steps 2-4; Settle Withdrawal",
+        "excerpt": "The DeFi partner waits for the current settlement cycle to end and the vault's NAV to be finalized.",
+        "assertion": "The native withdrawal flow is requestWithdraw, settlement cycle, then withdraw at periodUnitNav; no redemption fee, spread or deduction step is described."
+      }
+    },
+    {
+      "_order": 1836,
+      "id": "source:30e3ed26b3b074ed8d106e86",
+      "value": {
+        "url": "https://app.lorenzo-protocol.xyz/launchPad/otf/sUSD1Plus-BNB",
+        "observedAt": "2026-10-29T19:06:00Z",
+        "datumAsOf": null,
+        "location": "Prospectus summary and risk disclosure",
+        "excerpt": "Prospective investors are encouraged to review this Prospectus carefully.",
+        "assertion": "The linked Prospectus summary publishes risk language only, with no fee schedule, redemption charge or deduction formula."
+      }
+    },
+    {
+      "_order": 1837,
+      "id": "source:9ad8fb7c5dbeed1dab2fa117",
+      "value": {
+        "url": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b",
+        "observedAt": "2026-10-29T19:04:00Z",
+        "datumAsOf": null,
+        "location": "vault detail response, data.min_withdraw_amount",
+        "excerpt": "\"min_withdraw_amount\": \"1000000000000000\"",
+        "assertion": "The official vault API publishes a 0.001 sUSD1+ minimum withdrawal amount and no fee, spread or cost field."
+      }
+    },
+    {
+      "_order": 1838,
+      "id": "source:04d12f54748ec940c17ea007",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0x972c27ee69b19d7648cef365700c22713a9a31fd?fields=abi",
+        "observedAt": "2026-10-29T19:15:00Z",
+        "datumAsOf": null,
+        "location": "Verified vault implementation 0x972c27ee69b19d7648cef365700c22713a9a31fd (BSC) - ABI function inventory",
+        "excerpt": "minWithdrawAmount, periodUnitNav, requestWithdraw, withdraw",
+        "assertion": "The verified implementation exposes a minimum withdraw amount, requestWithdraw, withdraw and periodUnitNav and no withdrawal-fee, fee-rate, fee-recipient or charge function."
+      }
+    },
+    {
+      "_order": 2813,
+      "id": "source:307c56a98ea6e72a282e0df8",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Potential Risks",
+        "excerpt": "Large withdrawals or network congestion could extend processing time.",
+        "assertion": "Documents sUSD1+ withdrawal requests and USD1 receipt after a normally 3–6-day NAV cycle, with explicit extensions and no capacity limit/facility."
+      }
+    },
+    {
+      "_order": 2814,
+      "id": "source:53e0b4e2f969bea96129d6e0",
+      "value": {
+        "url": "https://lorenzo-protocol.ghost.io/usd1-mainnet-launch/",
+        "observedAt": "2026-11-06T19:14:44Z",
+        "datumAsOf": null,
+        "location": "Disclaimer",
+        "excerpt": "Actual timing may vary depending on operational or market conditions.",
+        "assertion": "The USD1+ launch page identifies fund shares and USD1 settlement; target biweekly timing is qualified, not a committed completion bound."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 174,
+      "id": "surface:fc09a248078c13030583ff0e",
+      "value": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/integration-workflows/operational-details.md"
+    },
+    {
+      "_order": 175,
+      "id": "surface:24cc466e209ededa11bbce4c",
+      "value": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/api-documentation.md"
+    },
+    {
+      "_order": 176,
+      "id": "surface:ab83d61d7f2fbd2cebbeb0ed",
+      "value": "https://lorenzo-protocol.ghost.io/usd1-mainnet-launch/"
+    },
+    {
+      "_order": 177,
+      "id": "surface:08396f4a0cda281e148fd040",
+      "value": "https://lorenzo-protocol.ghost.io/susd1-otf-redemption-guide/"
+    },
+    {
+      "_order": 178,
+      "id": "surface:601c04fdd7cf545018c3f1d5",
+      "value": "https://app.lorenzo-protocol.xyz/launchPad/otf/sUSD1Plus-BNB"
+    },
+    {
+      "_order": 179,
+      "id": "surface:09cbca258278b45475740097",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x972c27ee69b19d7648cef365700c22713a9a31fd?fields=sources,abi"
+    },
+    {
+      "_order": 459,
+      "id": "surface:55a365af7ca973dd5a2a8e15",
+      "value": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/technical-design/security.md"
+    },
+    {
+      "_order": 460,
+      "id": "surface:e43750d4c7390fb5f8375e6d",
+      "value": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer/integration-workflows/operational-details.md"
+    },
+    {
+      "_order": 461,
+      "id": "surface:a931209bd6208c379e9da99d",
+      "value": "https://lorenzo-api.lorenzo-protocol.xyz/v1/graphql/otf"
+    },
+    {
+      "_order": 2697,
+      "id": "surface:7f6c2c49c575eea4e0f6834c",
+      "value": "https://lorenzo-api.lorenzo-protocol.xyz/v1/graphql/otf?query=%7BdetailedTVL%28tokenName%3A%22sUSD1%2B%22%29%7Btimestamp%20valueBase%20grandTotal%20funds%7BfundName%20exchanges%7Bexchange%20totalEquity%20spot%20futures%20portfolio%20error%7D%7D%7D%7D"
+    },
+    {
+      "_order": 2983,
+      "id": "surface:b397185b0fb99b76368b0def",
+      "value": "https://lorenzo-protocol.gitbook.io/docs/financial-abstraction-layer.md"
+    },
+    {
+      "_order": 2984,
+      "id": "surface:2d86ae789da278f169b91fda",
+      "value": "https://otf.lorenzo-protocol.xyz/lorenzo/v1/vault/detail/56/0x4F2760B32720F013E900DC92F65480137391199b"
+    },
+    {
+      "_order": 2985,
+      "id": "surface:f327c645e69e8f7d1d073ab4",
+      "value": "https://sourcify.dev/server/v2/contract/56/0x972c27ee69b19d7648cef365700c22713a9a31fd?fields=abi"
+    }
+  ]
+}

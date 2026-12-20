@@ -1,0 +1,45 @@
+{
+  "overlays": [
+    {
+      "_order": 430,
+      "assetId": "stt-silvertimes",
+      "archetype": "commodity-claim",
+      "reviewedAt": "2026-12-07T01:27:10Z",
+      "sources": [
+        {
+          "label": "SilverTimes Token Whitepaper v9.2 (July 2026; Core Token Design, Minting & Redemption, Tokenomics, Collateral & Reserves Management)",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Token_whitepaper_v9.2.pdf"
+        },
+        {
+          "label": "SilverTimes Transparency and Reserves Report STT-TR-2026-OCT (as of October 31, 2026; dated November 18, 2026; Appendix I reproduces the Brink's Hong Kong May 15, 2026 holding certificate and July 15, 2026 confirmation letter naming STT Assets Limited)",
+          "url": "https://www.silvertimes.io/docs/SilverTimes_Transparency_Report_STT-TR-2026-OCT.pdf"
+        },
+        {
+          "label": "Brink's Hong Kong Holding Certificate AG42840 dated May 15, 2026 (standalone PDF: body names Best Power Development Limited while the Account Holder field names STT Assets Limited)",
+          "url": "https://www.silvertimes.io/docs/Brinks_SilverTimes_Holding_Certificate_STT_Assets_Limited_1019.pdf"
+        },
+        {
+          "label": "SilverTimes website FAQ and comparison table rendered 2026-12-07 (redemption for physical LBMA Good Delivery bars from designated vaults, 0.35% fee, typically 3-5 business days; 1-ton mint minimum)",
+          "url": "https://www.silvertimes.io/"
+        },
+        {
+          "label": "SilverTimes website Terms and Conditions for Silver Times Global Inc. (last updated January 28, 2026; website-use terms that disclaim prospectus status and confer no third-party enforcement rights)",
+          "url": "https://www.silvertimes.io/terms"
+        }
+      ],
+      "notes": "Reviewed 2026-12-07T01:27:10Z against SilverTimes White Paper v9.2 (July 2026), the STT-TR-2026-OCT Transparency and Reserves Report dated November 18, 2026 with its appended Brink's Hong Kong letters, the standalone May 15, 2026 Brink's holding certificate, the issuer website FAQ rendered on 2026-12-07 and the website Terms and Conditions; no new on-chain read was taken. titleAndAllocation is limited: the White Paper and the October report state that each STT is backed 1:1 by one troy ounce of LBMA Good Delivery silver, that the silver has been placed in an Orphan Trust under a subsidiary of a TCSP-licensed Hong Kong trust and that beneficiary ownership belongs to STT holders; the report itemizes 1,019.32330 kg at Brink's Hong Kong under consignment AG42840 against 32,771.957 STT at a stated 100% parity under a Deposit-Before-Mint framework, and its appended Brink's letters of May 15 and July 15, 2026 confirm the same 1,019.3233 kg held for the account of STT Assets Limited. Not established: the trust deed, the trustee's identity, the executed custody agreement and any binding token terms. The /terms page is a website-use agreement for Silver Times Global Inc. that disclaims being a prospectus and, by clause 15.4, gives third parties no right to enforce any term; the Brink's letters name STT Assets Limited, not the trust or holders, as account holder; and the standalone May 15 certificate names Best Power Development Limited in its body while the version re-issued in the October report names STT Assets Limited, an inconsistency the issuer has not explained. custodyContinuity is limited: Brink's Hong Kong Limited is the named custodian for the metal with dated custodian confirmations, the October report states the silver is held for the exclusive account of STT Assets Limited, and the White Paper describes the Orphan Trust as a structure that prevents commingling. Not established: rehypothecation terms, insurance, insolvency treatment, successor-custody mechanics, the vault agreement and the trustee-custodian chain; the October report appends the same May and July letters as the September report rather than a newer custodian confirmation. physicalRedemption is limited: the White Paper states that holders may redeem eligible holdings for physical silver through designated redemption channels subject to minimum amounts, procedures and fees with a 0.35% redemption fee, and the website FAQ states that holders can redeem STT for physical LBMA Good Delivery bars from designated vaults at 0.35% with typical 3-5 business-day processing. No binding Redemption Policy, minimum redemption quantity, delivery terms or completion record is published, and the parallel 1-ton mint minimum shows that primary-market terms are set outside the public token documentation. assuranceAndReconciliation is intentionally not curated: the coin's verified proofOfReserves.latestReport (STT Assets Limited self-verification, assets-and-liabilities, period end 2026-10-31, published 2026-11-18) already auto-resolves that component through the compiler, and a curated row would shadow it; the monthly management affirmation with custodian letters is not independent accounting-firm assurance. No reserve report date, on-chain supply fact or mint-authority finding is renewed.",
+      "metrics": {},
+      "components": {
+        "titleAndAllocation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "physicalRedemption": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

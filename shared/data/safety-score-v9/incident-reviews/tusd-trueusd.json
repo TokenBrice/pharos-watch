@@ -1,0 +1,548 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 474,
+      "reviewId": "j17iusd-tusd-trueusd-f59469dac5001fb040ce-20261011",
+      "assetId": "tusd-trueusd",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x2e1ad108ff1d8c782fcbbb89aad783ac49586756",
+        "controlId": "*"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (J17IUSD)",
+      "windowStartSec": 1620793831,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1bdab1bf26581ec868d6a2db",
+        "surface:d284909906d593d1dc480aef",
+        "surface:48cc5b429cc2199403f9a235",
+        "surface:fd9d057358fea6b6f2b8d0a7",
+        "surface:46f489489b071acf5d6196d1"
+      ],
+      "sourcesRefs": [
+        "source:f612e72f7442c165fe7ed171",
+        "source:f530b380378fae40dfa09e8c",
+        "source:e050bf8f02f68b89ab41d4e2",
+        "source:2886f2ad8b9529e6c498ba87",
+        "source:1aeae72fdbf85fcfc11c561f",
+        "source:afc5439469799d6b3af6f409",
+        "source:e8946d6bc49f47181037d3bc",
+        "source:e6c20c253d4c5fe5bb2f3d24",
+        "source:b65557a6218e84ac20de1e5f",
+        "source:6ff71aa4860eb3fef6a0eab4",
+        "source:84d0727083edd66974fe2924",
+        "source:ee4ddd7db9579d5e498f801e"
+      ],
+      "reviewedAt": "2026-10-11T07:39:21Z",
+      "windowEndSec": 1791704361
+    },
+    {
+      "_order": 590,
+      "reviewId": "h17usd1-tusd-trueusd-347b956aa76747ddf51a-20261011",
+      "assetId": "tusd-trueusd",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xcb59a0a753fdb7491d5f3d794316f1ade197b21e",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1657526301,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2886662b7f3469f591404f56",
+        "surface:74d92322cbaac4cf49b32e90",
+        "surface:b586be433f4bfdf193c25f2f",
+        "surface:bfa149324180c662ae974898",
+        "surface:457504a95831ad019f0a0cad"
+      ],
+      "sourcesRefs": [
+        "source:4f7c32ee7e8dc48d2a531663",
+        "source:4948f9e47f01df14195fa7c3",
+        "source:b3a427fa226a3896cd62e142",
+        "source:37c456edb3c126df02464813",
+        "source:046dbfa35dd30019b96254d7",
+        "source:06c6cf0260089a8376765b56",
+        "source:07f545ec306b02eba86ec764",
+        "source:e99d5d8df3847b33b2caca95",
+        "source:53761f8d296bcd9dbea953a8",
+        "source:85f6695b1e92751092bef0a5",
+        "source:6f563f800a757576e19eb359",
+        "source:e2adca0f71e9879844a608a3",
+        "source:b9566ab5fb6bbe9a3502fd0b",
+        "source:98342fdd8046461929fad2ea"
+      ]
+    },
+    {
+      "_order": 591,
+      "reviewId": "h17usd1-tusd-trueusd-a2aa74612e3d0446c180-20261011",
+      "assetId": "tusd-trueusd",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x4d15a3a2286d883af0aa1b3f21367843fac63e07",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:59:47.893Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H17USD1)",
+      "windowStartSec": 1633990456,
+      "windowEndSec": 1791716387,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:dfe337b9fc10bcdd4073c83e",
+        "surface:5304f009f40f4a117a992483",
+        "surface:b586be433f4bfdf193c25f2f",
+        "surface:2e8624e0f2f378f846bb4b0a",
+        "surface:53505ef0a6b39a4fb466c7b3"
+      ],
+      "sourcesRefs": [
+        "source:e00fb4eac7ea3cda7740adc5",
+        "source:4948f9e47f01df14195fa7c3",
+        "source:8af7951168cc713ef6371785",
+        "source:89164dc55627edda987f326f",
+        "source:9a7f8d14a3769a0e264fb3ae",
+        "source:ca9887a680e6e1b97469ab7a",
+        "source:07f545ec306b02eba86ec764",
+        "source:e99d5d8df3847b33b2caca95",
+        "source:53761f8d296bcd9dbea953a8",
+        "source:8af0b40d81b91d95ab40c6af",
+        "source:6f563f800a757576e19eb359",
+        "source:e2adca0f71e9879844a608a3",
+        "source:b9566ab5fb6bbe9a3502fd0b",
+        "source:98342fdd8046461929fad2ea"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2498,
+      "id": "source:f612e72f7442c165fe7ed171",
+      "value": {
+        "label": "Full incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:26:19.289Z",
+        "location": "All 1299 rows and all fields",
+        "excerpt": "Full 1299-row https://api.llama.fi/hacks response searched across every field for issuer, asset, rail and packet-chain terms. No Synapse/nUSD/TrueUSD/TUSD/USD1/World Liberty/CCIP exact label match; FinNexus/Nexus Mutual and initial... substring hits are different identities. Multichain, Polygon/native MATIC, HECO, Saddle and unrelated chain cases are retained leads, not automatically attributed to this deployment."
+      }
+    },
+    {
+      "_order": 2499,
+      "id": "source:2886f2ad8b9529e6c498ba87",
+      "value": {
+        "label": "Exact Polygon TUSD explorer logs",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x2e1ad108ff1d8c782fcbbb89aad783ac49586756/logs",
+        "observedAt": "2026-10-11T07:15:55.255Z",
+        "location": "items[].decoded; paginated50",
+        "excerpt": "Exact Polygon token explorer JSON page supplies 50 decoded Transfer/Approval logs; controller page supplies 50 TokenMapped/RoleGranted/RoleRevoked/ProxyOwnerUpdate logs. Ordinary mapping/administration entries are not themselves realized supply-integrity failures. No pause/emergency label identified in these bounded pages, not a lifetime census. Exact current UChildERC20 implementation0x6f8928711d190c7ab7491e8e0ec64ce4dea4ce29 and ChildChainManager implementation0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5 verified ABIs expose no global pause/freeze/rate-limit getter; no nonexistent paused() value inferred. Creator receipt binds exact TUSD proxy0x2e1ad108ff1d8c782fcbbb89aad783ac49586756 at2021-05-12T04:30:31Z. Restored2022 bridge state-sync outage is disclosed operational history; 2021 native MATIC MRC20 defect is different code/token, not fanned into this exact control."
+      }
+    },
+    {
+      "_order": 2500,
+      "id": "source:1aeae72fdbf85fcfc11c561f",
+      "value": {
+        "label": "Exact ChildChainManager explorer logs",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xa6fa4fb5f76172d178d61b04b0ecd319c5d1c0aa/logs",
+        "observedAt": "2026-10-11T07:28:06.095Z",
+        "location": "items[].decoded; paginated50",
+        "excerpt": "Exact Polygon token explorer JSON page supplies 50 decoded Transfer/Approval logs; controller page supplies 50 TokenMapped/RoleGranted/RoleRevoked/ProxyOwnerUpdate logs. Ordinary mapping/administration entries are not themselves realized supply-integrity failures. No pause/emergency label identified in these bounded pages, not a lifetime census. Exact current UChildERC20 implementation0x6f8928711d190c7ab7491e8e0ec64ce4dea4ce29 and ChildChainManager implementation0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5 verified ABIs expose no global pause/freeze/rate-limit getter; no nonexistent paused() value inferred. Creator receipt binds exact TUSD proxy0x2e1ad108ff1d8c782fcbbb89aad783ac49586756 at2021-05-12T04:30:31Z. Restored2022 bridge state-sync outage is disclosed operational history; 2021 native MATIC MRC20 defect is different code/token, not fanned into this exact control."
+      }
+    },
+    {
+      "_order": 2501,
+      "id": "source:afc5439469799d6b3af6f409",
+      "value": {
+        "label": "Verified exact UChildERC20 token ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x6F8928711d190c7Ab7491E8E0eC64CE4DEa4cE29",
+        "observedAt": "2026-10-11T07:18:29.382Z",
+        "location": "abi function entries",
+        "excerpt": "No global pause/freeze/rate-limit getter is exposed."
+      }
+    },
+    {
+      "_order": 2502,
+      "id": "source:e8946d6bc49f47181037d3bc",
+      "value": {
+        "label": "Verified exact current ChildChainManager ABI",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xa40Fc0782bEE28dd2CF8cB4AC2ECdB05C537f1B5",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "abi function entries",
+        "excerpt": "No global pause/freeze/rate-limit getter is exposed; source corresponds to explorer implementation metadata."
+      }
+    },
+    {
+      "_order": 2503,
+      "id": "source:e6c20c253d4c5fe5bb2f3d24",
+      "value": {
+        "label": "Exact Polygon TUSD creation receipt",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0x1b719639aad53f7603a2f583577424bf53be221c0e9aa061c5e7439de0f5060f",
+        "observedAt": "2026-10-11T07:17:55.085Z",
+        "location": "created_contract.hash and timestamp",
+        "excerpt": "Exact TUSD proxy created2021-05-12T04:30:31Z; successful receipt."
+      }
+    },
+    {
+      "_order": 2504,
+      "id": "source:b65557a6218e84ac20de1e5f",
+      "value": {
+        "label": "Issuer official announcements index via keyless mirror",
+        "url": "https://r.jina.ai/http://trueusd.medium.com/",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Visible official publication entries, bounded index search",
+        "excerpt": "Issuer homepage/address list, accessible official Medium announcements index (bounded visible posts, through2024) and published issuer history searched for TUSD plus Polygon/Arbitrum/Optimism bridge/incident/pause/security labels; no known exact Polygon bridged-token control incident identified. Direct linked Medium403 was overcome with a keyless text mirror, not treated as clean content. Search-engine X query refused benign research and is excluded. Issuer/peg/reserve disputes and HECO/Multichain allegations are not erased or credited as exact PoS-token incidents."
+      }
+    },
+    {
+      "_order": 2505,
+      "id": "source:6ff71aa4860eb3fef6a0eab4",
+      "value": {
+        "label": "Rekt index and primary tracker leads",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Current index and targeted tracker searches",
+        "excerpt": "Rekt index and targeted Synapse/nUSD/TrueUSD/TUSD bridge/chain searches inspected. Retrieved Saddle REKT2 discusses the 2021 Synapse near-miss in shared AMM code; HECO/HTX article concerns a different bridge and token escrow, not these exact controls. No exact-control incident identified by this bounded search; not a complete archive claim."
+      }
+    },
+    {
+      "_order": 2506,
+      "id": "source:84d0727083edd66974fe2924",
+      "value": {
+        "label": "Rekt distinct HECO incident lead",
+        "url": "https://rekt.news/heco-htx-rekt",
+        "observedAt": "2026-10-11T07:27:27.360Z",
+        "location": "HECO Bridge HTX report",
+        "excerpt": "HECO theft names TUSD among assets on a distinct rail; no exact Polygon token/control affected binding."
+      }
+    },
+    {
+      "_order": 2507,
+      "id": "source:ee4ddd7db9579d5e498f801e",
+      "value": {
+        "label": "Issuer exact bridged token listing",
+        "url": "https://tusd.io/",
+        "observedAt": "2026-10-11T07:22:44.808Z",
+        "location": "Bridged token address list; official social/blog links",
+        "excerpt": "Issuer homepage/address list, accessible official Medium announcements index (bounded visible posts, through2024) and published issuer history searched for TUSD plus Polygon/Arbitrum/Optimism bridge/incident/pause/security labels; no known exact Polygon bridged-token control incident identified. Direct linked Medium403 was overcome with a keyless text mirror, not treated as clean content. Search-engine X query refused benign research and is excluded. Issuer/peg/reserve disputes and HECO/Multichain allegations are not erased or credited as exact PoS-token incidents."
+      }
+    },
+    {
+      "_order": 3268,
+      "id": "source:4f7c32ee7e8dc48d2a531663",
+      "value": {
+        "label": "Pinned TUSD optimism current correspondence",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:57:02.779Z",
+        "location": "H17USD1-tusd-optimism-state.json",
+        "excerpt": "Recent numeric pin158058603/hash0x55197d7c366144f19574df16bedc685b4aa0f024a235e4eb6afe3106f8cc9cf4/time2026-10-11T10:53:03.000Z, endpointhttps://api-optimism-mainnet-archive.n.dwellir.com. l1Token()=canonicalEthereumTUSD0x0000000000085d4780b73119b644ae5ecd22b376; l2Bridge()=0x4200000000000000000000000000000000000010; EIP-1967bridgeimplementation=0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1; controllerpaused()=false. Directexplorereth_call400/methods-read404 were failures, neverboolstate; realapprovedhelperrecovery is cited. Verified L2StandardERC20 has no token pause/freeze/rate-limit getter; exact L2StandardBridge implementation0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 exposespaused(). ActualstatebatchobservedAt2026-10-11T10:57:02.779Z"
+      }
+    },
+    {
+      "_order": 3269,
+      "id": "source:b3a427fa226a3896cd62e142",
+      "value": {
+        "label": "TUSD optimism bounded token events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xcb59a0a753fdb7491d5f3d794316f1ade197b21e/logs?items_count=50",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact token andcontroller50-logpages",
+        "excerpt": "Exact token50-log page shows Approval/Transfer, newest displayed157607123/2026-10-01T00:03:43Z. Exact bridge50-log page through158057860/2026-10-11T10:28:17Z includes other-token traffic, explicitly notTUSD-specific. No emergency-name matches found in these bounded pages, not a lifetimecensus."
+      }
+    },
+    {
+      "_order": 3270,
+      "id": "source:37c456edb3c126df02464813",
+      "value": {
+        "label": "TUSD optimism verified token ABI",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xcb59a0a753fdb7491d5f3d794316f1ade197b21e",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact current tokenmetadata andverifiedsource/ABI",
+        "excerpt": "Verified L2StandardERC20 has no token pause/freeze/rate-limit getter; exact L2StandardBridge implementation0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 exposespaused()."
+      }
+    },
+    {
+      "_order": 3271,
+      "id": "source:046dbfa35dd30019b96254d7",
+      "value": {
+        "label": "TUSD optimism first activity",
+        "url": "https://explorer.optimism.io/api?module=account&action=tokentx&contractaddress=0xcb59a0a753fdb7491d5f3d794316f1ade197b21e&sort=asc&page=1&offset=1",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact-address oldestreturnedtransfer API",
+        "excerpt": "Oldest returned exact mint2e18 TUSD fromzero at14252775/hash0xf1bbd7e8831ae8432b2879d5f854eee67097d5aa176b8398d948d59dced142ab/tx0x76bb16ff43fd703555dfc0aeacbbf1dec6063c7688f555ebf9a3eaa76921853c/time2022-07-11T07:58:21Z; first-activity witness, not creation."
+      }
+    },
+    {
+      "_order": 3272,
+      "id": "source:06c6cf0260089a8376765b56",
+      "value": {
+        "label": "TUSD optimism verified controller ABI",
+        "url": "https://explorer.optimism.io/api?module=contract&action=getabi&address=0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact bridge/gateway implementationverifiedsource/ABI",
+        "excerpt": "Verified L2StandardERC20 has no token pause/freeze/rate-limit getter; exact L2StandardBridge implementation0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 exposespaused(). Currentcontrollercorrespondence is separatelypinned."
+      }
+    },
+    {
+      "_order": 3273,
+      "id": "source:07f545ec306b02eba86ec764",
+      "value": {
+        "label": "Rekt retrieved incident index",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "TargetedTrueUSD/TUSD/canonicalL2 searches and retrievedindex",
+        "excerpt": "No exactcanonicalTUSDcontrol incident identified in bounded retrievedindex/searches; not a completepublicationhistory. Search-only suggestedTUSD-USDD announcement excluded because exactannouncementpages404; issuerMedium verification shell excluded as absenceevidence."
+      }
+    },
+    {
+      "_order": 3274,
+      "id": "source:e99d5d8df3847b33b2caca95",
+      "value": {
+        "label": "Rekt canonical-chain name collision disposition",
+        "url": "https://rekt.news/dforce-network-rekt/",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "February13,2023 dForce report",
+        "excerpt": "Retrieved report concerns wstETH/ETHCurve LP virtual-price manipulation in dForce vaults onOptimism/Arbitrum, not the exactTUSDcanonicaltoken/gateway. Does not erase economic risks or claim generic chain safety."
+      }
+    },
+    {
+      "_order": 3275,
+      "id": "source:53761f8d296bcd9dbea953a8",
+      "value": {
+        "label": "Rekt recent NEAR rail scope disposition",
+        "url": "https://rekt.news/near-intents-rekt",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "October8,2026 USDT/HOTBridge report",
+        "excerpt": "Reported drainedBSC USDT HOTBridge vault0x233c5370ccfb3cd7409d9a3fb98ab94de94cb4cd is not an exactTUSDcanonicalOptimism/Arbitrum gateway. No broadNEAR/Rainbow unaffected assertion; NEARpacketcontrol remainsU."
+      }
+    },
+    {
+      "_order": 3276,
+      "id": "source:85f6695b1e92751092bef0a5",
+      "value": {
+        "label": "TUSD optimism providerstatus",
+        "url": "https://status.optimism.io/",
+        "observedAt": "2026-10-11T10:59:47.892Z",
+        "location": "Freshretrieved statuspage,mainnetoperational andpast7daysnotices",
+        "excerpt": "All systemsoperational andno noticesreportedpast7days. Pageincludesnavigation/JS elements but explicitstatusbody retrieved; boundedcurrentstatus, not fulllifetimearchive."
+      }
+    },
+    {
+      "_order": 3277,
+      "id": "source:6f563f800a757576e19eb359",
+      "value": {
+        "label": "TUSD issuer exact canonical bridged identities",
+        "url": "https://tusd.io/",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Bridged networks and exact token addresses",
+        "excerpt": "Issuer identifies Optimism0xcb59a0a753fdb7491d5f3d794316f1ade197b21e andArbitrum0x4d15a3a2286d883af0aa1b3f21367843fac63e07. Homepage is bounded current product disclosure, not a complete announcement archive. NEAR is absent; no issuer identity inferred for that deployment."
+      }
+    },
+    {
+      "_order": 3278,
+      "id": "source:e2adca0f71e9879844a608a3",
+      "value": {
+        "label": "TUSD issuer exact Optimism launch announcement",
+        "url": "https://x.com/tusdio/status/1549239858107138050",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "July19,2022 issuer post",
+        "excerpt": "Issuer says TUSD successfully bridged toOptimism and names exact0xcb59 token. Launch announcement is later than July11 first mint and is not substituted as earlier first activity."
+      }
+    },
+    {
+      "_order": 3279,
+      "id": "source:b9566ab5fb6bbe9a3502fd0b",
+      "value": {
+        "label": "TUSD issuer Arbitrum bridge aggregator announcement",
+        "url": "https://x.com/tusdio/status/1732324000766755136",
+        "observedAt": "2026-10-11T10:47:28.878Z",
+        "location": "December6,2023 Rango integration",
+        "excerpt": "Issuer lists TUSD cross-chain Rango coverage includingArbitrum. Bounded issuer post, not proof of no past bridge incidents."
+      }
+    },
+    {
+      "_order": 3280,
+      "id": "source:98342fdd8046461929fad2ea",
+      "value": {
+        "label": "TUSD issuer reserve misappropriation adverse disclosure",
+        "url": "https://x.com/tusdio/status/1990755749388231144",
+        "observedAt": "2026-10-11T10:59:47.892Z",
+        "location": "November18,2025 issuer statement",
+        "excerpt": "Issuer states DIFC continued a worldwide freezing order/proprietary injunction concerning alleged$456mTUSD reserve misappropriation byAria/FirstDigitalTrust. No court judgment independently retrieved. This material reserve-level adverse statement is preserved, not cleared by exactcanonicalL2 bridge-only negatives; no exactOP/Arbitrum gateway failure is established by this post."
+      }
+    },
+    {
+      "_order": 3281,
+      "id": "source:e00fb4eac7ea3cda7740adc5",
+      "value": {
+        "label": "Pinned TUSD arbitrum current correspondence",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T10:57:32.299Z",
+        "location": "H17USD1-tusd-arbitrum-state.json;H17USD1-tusd-arbitrum-beacon-implementation.json",
+        "excerpt": "Recent numeric pin513792225/hash0x89cccf13ffb045384fdbc750409c23f9a298db187d0db01cb0017afe0836f7ad/time2026-10-11T10:36:44.000Z, endpointhttps://api-arbitrum-mainnet-archive.n.dwellir.com. l1Address()=canonicalEthereumTUSD0x0000000000085d4780b73119b644ae5ecd22b376; l2Gateway()=0x09e9222e96e7b4ae2a407b98d48e330053351eee; gatewayEIP-1967implementation=0x1dcf7d03574fbc7c205f41f2e116ee094a652e93; tokenEIP-1967beacon=0xe72ba9418b5f2ce0a6a40501fe77c6839aa37333; same-pinbeaconimplementation()=0x3f770ac673856f105b586bb393d122721265ad46. July20pointermapping is refreshed, not grandfathered. Current verifiedStandardArbERC20implementation0x3f770ac673856f105b586bb393d122721265ad46 andL2ERC20Gatewayimplementation0x1dcf7d03574fbc7c205f41f2e116ee094a652e93 expose no pause/freeze/rate-limit getter. This is absenceofsuchABIgetter, NOT aninferredunpausedvalue. ActualstatebatchobservedAt2026-10-11T10:57:03.534Z;beaconreadobservedAt2026-10-11T10:57:32.299Z"
+      }
+    },
+    {
+      "_order": 3282,
+      "id": "source:8af7951168cc713ef6371785",
+      "value": {
+        "label": "TUSD arbitrum bounded token events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4d15a3a2286d883af0aa1b3f21367843fac63e07/logs?items_count=50",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact token andcontroller50-logpages",
+        "excerpt": "Exact token50-log page has standardTransfer, latest512033159/2026-10-05T20:35:32Z; gateway-wide50-log page includesother-assetdeposits through513791068/2026-10-11T10:31:15Z, explicitlynotTUSD-specific. No emergency-name matches in these boundedpages; no lifetimecensus."
+      }
+    },
+    {
+      "_order": 3283,
+      "id": "source:89164dc55627edda987f326f",
+      "value": {
+        "label": "TUSD arbitrum verified controller ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x1dcf7d03574fbc7c205f41f2e116ee094a652e93",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact bridge/gateway implementationverifiedsource/ABI",
+        "excerpt": "Current verifiedStandardArbERC20implementation0x3f770ac673856f105b586bb393d122721265ad46 andL2ERC20Gatewayimplementation0x1dcf7d03574fbc7c205f41f2e116ee094a652e93 expose no pause/freeze/rate-limit getter. This is absenceofsuchABIgetter, NOT aninferredunpausedvalue. Currentcontrollercorrespondence is separatelypinned."
+      }
+    },
+    {
+      "_order": 3284,
+      "id": "source:9a7f8d14a3769a0e264fb3ae",
+      "value": {
+        "label": "TUSD arbitrum verified token ABI",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x4d15a3a2286d883af0aa1b3f21367843fac63e07",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact current tokenmetadata andverifiedsource/ABI",
+        "excerpt": "Current verifiedStandardArbERC20implementation0x3f770ac673856f105b586bb393d122721265ad46 andL2ERC20Gatewayimplementation0x1dcf7d03574fbc7c205f41f2e116ee094a652e93 expose no pause/freeze/rate-limit getter. This is absenceofsuchABIgetter, NOT aninferredunpausedvalue."
+      }
+    },
+    {
+      "_order": 3285,
+      "id": "source:ca9887a680e6e1b97469ab7a",
+      "value": {
+        "label": "TUSD arbitrum first activity",
+        "url": "https://arbitrum.blockscout.com/api?module=account&action=tokentx&contractaddress=0x4d15a3a2286d883af0aa1b3f21367843fac63e07&sort=asc&page=1&offset=1",
+        "observedAt": "2026-10-11T10:42:30.563979Z",
+        "location": "Exact-address oldestreturnedtransfer API",
+        "excerpt": "Oldest returned exact mint42000000000000000 TUSD fromzero at2132061/hash0x5eb08169ad8845ccd67da5b6710949e49c8771ef52dc6993406e7da2dd6d12a6/tx0x002b94dce1d9cfc0941942dff963848c5c1ec1d8bd9f4c0e15f4189133b5ee31/time2021-10-11T22:14:16Z; first-activity witness, NOT creation."
+      }
+    },
+    {
+      "_order": 3286,
+      "id": "source:8af0b40d81b91d95ab40c6af",
+      "value": {
+        "label": "TUSD arbitrum providerstatus",
+        "url": "https://status.arbitrum.io/",
+        "observedAt": "2026-10-11T10:59:47.892Z",
+        "location": "Freshretrieved statuspage,mainnetoperational andpast7daysnotices",
+        "excerpt": "All systemsoperational andno noticesreportedpast7days. Pageincludesnavigation/JS elements but explicitstatusbody retrieved; boundedcurrentstatus, not fulllifetimearchive."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1249,
+      "id": "surface:1bdab1bf26581ec868d6a2db",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://trueusd.medium.com/",
+        "finding": "Issuer homepage/address list, accessible official Medium announcements index (bounded visible posts, through2024) and published issuer history searched for TUSD plus Polygon/Arbitrum/Optimism bridge/incident/pause/security labels; no known exact Polygon bridged-token control incident identified. Direct linked Medium403 was overcome with a keyless text mirror, not treated as clean content. Search-engine X query refused benign research and is excluded. Issuer/peg/reserve disputes and HECO/Multichain allegations are not erased or credited as exact PoS-token incidents."
+      }
+    },
+    {
+      "_order": 1250,
+      "id": "surface:fd9d057358fea6b6f2b8d0a7",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://forum.polygon.technology/t/postmortem-polygon-pos-outage-learnings/2745",
+        "finding": "Provider postmortem confirms restored2022 state-sync/bridge operation. Firsthand2021 security report concerns native MATIC MRC20 code; no identified TUSD UChildERC20/manager supply-integrity failure."
+      }
+    },
+    {
+      "_order": 1251,
+      "id": "surface:46f489489b071acf5d6196d1",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x2e1ad108ff1d8c782fcbbb89aad783ac49586756/logs",
+        "finding": "Exact Polygon token explorer JSON page supplies 50 decoded Transfer/Approval logs; controller page supplies 50 TokenMapped/RoleGranted/RoleRevoked/ProxyOwnerUpdate logs. Ordinary mapping/administration entries are not themselves realized supply-integrity failures. No pause/emergency label identified in these bounded pages, not a lifetime census. Exact current UChildERC20 implementation0x6f8928711d190c7ab7491e8e0ec64ce4dea4ce29 and ChildChainManager implementation0xa40fc0782bee28dd2cf8cb4ac2ecdb05c537f1b5 verified ABIs expose no global pause/freeze/rate-limit getter; no nonexistent paused() value inferred. Creator receipt binds exact TUSD proxy0x2e1ad108ff1d8c782fcbbb89aad783ac49586756 at2021-05-12T04:30:31Z. Restored2022 bridge state-sync outage is disclosed operational history; 2021 native MATIC MRC20 defect is different code/token, not fanned into this exact control."
+      }
+    },
+    {
+      "_order": 1588,
+      "id": "surface:2886662b7f3469f591404f56",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tusd.io/",
+        "finding": "Issuer exactnetwork/tokenlinks, boundedofficialXposts andtargetedTUSD/TrueUSD/optimism bridgeincident/pause searches identify no exactcanonicalcontrolincident. November2025reserve-misappropriation disclosure remainsadverse atrootreserve scope; thisbridge-onlynegative doesNOT clearit. Mediumverification shell andannouncement404 failures arenotsilence."
+      }
+    },
+    {
+      "_order": 1589,
+      "id": "surface:74d92322cbaac4cf49b32e90",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retainedcomplete1299-rowevery-fieldTUSD/TrueUSD,rail andoptimism termsearch originally2026-10-11T07:26:19.289Z. No exactTUSD/TrueUSDlabelmatch; samechainotherprotocolsarenotfanout. No lifetimeabsenceclaim."
+      }
+    },
+    {
+      "_order": 1590,
+      "id": "surface:b586be433f4bfdf193c25f2f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retrievedindex/targetedTUSDcanonicalrailsearches anddForce report. dForceLP-vault reentrancy concernsdifferentcontrol, not thisTUSDtoken/gateway. RecentNEARIntentsUSDT/HOTBridgevault isaseparaterail. Search-onlyclaimsnotadmitted."
+      }
+    },
+    {
+      "_order": 1591,
+      "id": "surface:bfa149324180c662ae974898",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.optimism.io/",
+        "finding": "Freshproviderstatuspage explicitly displaysall systemsoperational andno noticesforpast7days. Boundedoperationalstatus, not ahistoricalTUSDincident guarantee. OlderindexedOP2023UIincident route404 remainsunavailable; no content/emptyhistoryinference."
+      }
+    },
+    {
+      "_order": 1592,
+      "id": "surface:457504a95831ad019f0a0cad",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xcb59a0a753fdb7491d5f3d794316f1ade197b21e/logs?items_count=50",
+        "finding": "Exact token50-log page shows Approval/Transfer, newest displayed157607123/2026-10-01T00:03:43Z. Exact bridge50-log page through158057860/2026-10-11T10:28:17Z includes other-token traffic, explicitly notTUSD-specific. No emergency-name matches found in these bounded pages, not a lifetimecensus. Oldest returned exact mint2e18 TUSD fromzero at14252775/hash0xf1bbd7e8831ae8432b2879d5f854eee67097d5aa176b8398d948d59dced142ab/tx0x76bb16ff43fd703555dfc0aeacbbf1dec6063c7688f555ebf9a3eaa76921853c/time2022-07-11T07:58:21Z; first-activity witness, not creation. Recent numeric pin158058603/hash0x55197d7c366144f19574df16bedc685b4aa0f024a235e4eb6afe3106f8cc9cf4/time2026-10-11T10:53:03.000Z, endpointhttps://api-optimism-mainnet-archive.n.dwellir.com. l1Token()=canonicalEthereumTUSD0x0000000000085d4780b73119b644ae5ecd22b376; l2Bridge()=0x4200000000000000000000000000000000000010; EIP-1967bridgeimplementation=0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1; controllerpaused()=false. Directexplorereth_call400/methods-read404 were failures, neverboolstate; realapprovedhelperrecovery is cited. Verified L2StandardERC20 has no token pause/freeze/rate-limit getter; exact L2StandardBridge implementation0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1 exposespaused()."
+      }
+    },
+    {
+      "_order": 1593,
+      "id": "surface:dfe337b9fc10bcdd4073c83e",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://tusd.io/",
+        "finding": "Issuer exactnetwork/tokenlinks, boundedofficialXposts andtargetedTUSD/TrueUSD/arbitrum bridgeincident/pause searches identify no exactcanonicalcontrolincident. November2025reserve-misappropriation disclosure remainsadverse atrootreserve scope; thisbridge-onlynegative doesNOT clearit. Mediumverification shell andannouncement404 failures arenotsilence."
+      }
+    },
+    {
+      "_order": 1594,
+      "id": "surface:5304f009f40f4a117a992483",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Retainedcomplete1299-rowevery-fieldTUSD/TrueUSD,rail andarbitrum termsearch originally2026-10-11T07:26:19.289Z. No exactTUSD/TrueUSDlabelmatch; samechainotherprotocolsarenotfanout. No lifetimeabsenceclaim."
+      }
+    },
+    {
+      "_order": 1595,
+      "id": "surface:2e8624e0f2f378f846bb4b0a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.arbitrum.io/",
+        "finding": "Freshproviderstatuspage explicitly displaysall systemsoperational andno noticesforpast7days. Boundedoperationalstatus, not ahistoricalTUSDincident guarantee. OlderindexedOP2023UIincident route404 remainsunavailable; no content/emptyhistoryinference."
+      }
+    },
+    {
+      "_order": 1596,
+      "id": "surface:53505ef0a6b39a4fb466c7b3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4d15a3a2286d883af0aa1b3f21367843fac63e07/logs?items_count=50",
+        "finding": "Exact token50-log page has standardTransfer, latest512033159/2026-10-05T20:35:32Z; gateway-wide50-log page includesother-assetdeposits through513791068/2026-10-11T10:31:15Z, explicitlynotTUSD-specific. No emergency-name matches in these boundedpages; no lifetimecensus. Oldest returned exact mint42000000000000000 TUSD fromzero at2132061/hash0x5eb08169ad8845ccd67da5b6710949e49c8771ef52dc6993406e7da2dd6d12a6/tx0x002b94dce1d9cfc0941942dff963848c5c1ec1d8bd9f4c0e15f4189133b5ee31/time2021-10-11T22:14:16Z; first-activity witness, NOT creation. Recent numeric pin513792225/hash0x89cccf13ffb045384fdbc750409c23f9a298db187d0db01cb0017afe0836f7ad/time2026-10-11T10:36:44.000Z, endpointhttps://api-arbitrum-mainnet-archive.n.dwellir.com. l1Address()=canonicalEthereumTUSD0x0000000000085d4780b73119b644ae5ecd22b376; l2Gateway()=0x09e9222e96e7b4ae2a407b98d48e330053351eee; gatewayEIP-1967implementation=0x1dcf7d03574fbc7c205f41f2e116ee094a652e93; tokenEIP-1967beacon=0xe72ba9418b5f2ce0a6a40501fe77c6839aa37333; same-pinbeaconimplementation()=0x3f770ac673856f105b586bb393d122721265ad46. July20pointermapping is refreshed, not grandfathered. Current verifiedStandardArbERC20implementation0x3f770ac673856f105b586bb393d122721265ad46 andL2ERC20Gatewayimplementation0x1dcf7d03574fbc7c205f41f2e116ee094a652e93 expose no pause/freeze/rate-limit getter. This is absenceofsuchABIgetter, NOT aninferredunpausedvalue."
+      }
+    }
+  ]
+}

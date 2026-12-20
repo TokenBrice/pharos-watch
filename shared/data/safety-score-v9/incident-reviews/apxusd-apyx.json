@@ -1,0 +1,153 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 269,
+      "reviewId": "i43apxusdb-apxusd-apyx-885a89c4bcce551b62f4-20261011",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x98a878b1cd98131b271883b390f68d2c90674665",
+        "controlId": "apxusd-ethereum-ccip-lock-release-owner"
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1771394255,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88defa22405ae87f40951afb",
+        "surface:81bc89bae5be57f22a2ecff0",
+        "surface:82c28325a746763eac9ff183",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:4c1828f320928d81f6ef68e8",
+        "surface:915f5a20650d42141b4d9e83",
+        "surface:de3dd2c3c2b18e15bd6d5c6f"
+      ],
+      "sourcesRefs": [
+        "source:b739df6e540eb1406cd04bd3",
+        "source:71a6e575100b5ad4ce256596",
+        "source:603935798bfb0551a59890e1",
+        "source:15f5d1e1dd94f51026384cb9",
+        "source:dd03aaf1e63fb9560c0a97eb",
+        "source:0e4250d072d5140b7959b762",
+        "source:79b5934b3daca1b877305b92",
+        "source:b0b210670b5b2770fb15dab5"
+      ]
+    },
+    {
+      "_order": 270,
+      "reviewId": "i43apxusdb-apxusd-apyx-70ac5e0c31ec30d50e72-20261011",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xd993935e13851dd7517af10687ec7e5022127228",
+        "controlIds": [
+          "apxusd-base-ccip-burn-mint-owner",
+          "apxusd-base-representation-access-manager"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:20:16Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I43ApxUSDb)",
+      "windowStartSec": 1774921291,
+      "windowEndSec": 1791699616,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:88defa22405ae87f40951afb",
+        "surface:81bc89bae5be57f22a2ecff0",
+        "surface:da19b90e4ed04c3f64cefc28",
+        "surface:dc417ebccc1eb43c5ccf5263",
+        "surface:4c1828f320928d81f6ef68e8",
+        "surface:915f5a20650d42141b4d9e83",
+        "surface:de3dd2c3c2b18e15bd6d5c6f"
+      ],
+      "sourcesRefs": [
+        "source:71a6e575100b5ad4ce256596",
+        "source:139efc4ad41b71823a7522ac",
+        "source:d8758ba3b1a43ae32c4bfb28",
+        "source:41aa96f61a0fdf761e90fe43",
+        "source:603935798bfb0551a59890e1",
+        "source:15f5d1e1dd94f51026384cb9",
+        "source:dd03aaf1e63fb9560c0a97eb",
+        "source:b0b210670b5b2770fb15dab5"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1298,
+      "id": "source:b739df6e540eb1406cd04bd3",
+      "value": {
+        "label": "Pinned exact pool/token emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T06:14:55.455Z",
+        "location": "I43ApxUSDb-ethereum-apx-inventory.json and -ccip-emergency/-ccip-subject-curse.json",
+        "excerpt": "At numbered ethereum block26166985, hash0x33f37da3a047fb78193321f668ed5f0a6c9f1fa4e7f784b2043ea54ea5ab9aa9, timestamp2026-10-11T05:01:59.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    },
+    {
+      "_order": 1303,
+      "id": "source:0e4250d072d5140b7959b762",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0e9ca42bc60be25f9a67f52173067cc0bb405bb5/logs",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "First50 returned explorer event labels plus pagination",
+        "excerpt": "At numbered ethereum block26166985, hash0x33f37da3a047fb78193321f668ed5f0a6c9f1fa4e7f784b2043ea54ea5ab9aa9, timestamp2026-10-11T05:01:59.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    },
+    {
+      "_order": 1304,
+      "id": "source:79b5934b3daca1b877305b92",
+      "value": {
+        "label": "Exact token first deployment",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xfb528661b410cce683a1ee40b49a5249dbd677e8304a102927bc6639486f450b",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "Successful created_contract receipt",
+        "excerpt": "Exact token creation2026-02-18T05:57:35Z; conservative window begins at token first deployment, before the associated pool deployment."
+      }
+    },
+    {
+      "_order": 1307,
+      "id": "source:d8758ba3b1a43ae32c4bfb28",
+      "value": {
+        "label": "Exact displayed pool events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x49b577e70fd22b482aaa94c3799f41f3443c24b2/logs",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "First50 returned explorer event labels plus pagination",
+        "excerpt": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    },
+    {
+      "_order": 1308,
+      "id": "source:41aa96f61a0fdf761e90fe43",
+      "value": {
+        "label": "Exact token first deployment",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xa29d113a0558107e8958fbdbf7e10f6bde50ab9f50c75da5da6432f66326369c",
+        "observedAt": "2026-10-11T06:16:20Z",
+        "location": "Successful created_contract receipt",
+        "excerpt": "Exact token creation2026-03-31T01:41:31Z; conservative window begins at token first deployment, before the associated pool deployment."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 689,
+      "id": "surface:82c28325a746763eac9ff183",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x0e9ca42bc60be25f9a67f52173067cc0bb405bb5/logs",
+        "finding": "At numbered ethereum block26166985, hash0x33f37da3a047fb78193321f668ed5f0a6c9f1fa4e7f784b2043ea54ea5ab9aa9, timestamp2026-10-11T05:01:59.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    },
+    {
+      "_order": 694,
+      "id": "surface:da19b90e4ed04c3f64cefc28",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x49b577e70fd22b482aaa94c3799f41f3443c24b2/logs",
+        "finding": "At numbered base block52436841, hash0xee1378c7ce0453beda427de2e5bab1ec66c56fe2823b7bf60af4ddb6f86375ab, timestamp2026-10-10T20:10:29.000Z, exact token paused=false in retained inventory; exact pool current inbound/outbound TokenBuckets all configured with positive capacity/refill and positive remaining tokens for every returned supported remote selector. Global RMN isCursed()=false and each subject-specific isCursed(bytes16(remoteSelector))=false. Latest displayed50-entry exact-pool explorer page contains only LockedOrBurned/ReleasedOrMinted and rate-limit consumption labels, pagination present; no emergency/pause event in that displayed page. This is a bounded no-known-incident review, not complete historical or universal live-route certification."
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "overlays": [
+    {
+      "_order": 62,
+      "assetId": "usdx-hex-trust",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "HT Digital Assets USDX disclosure (segregated reserve accounts and Hex Trust custody)",
+          "url": "https://www.htdigitalassets.com/"
+        },
+        {
+          "label": "HT Digital Assets USDX disclaimer (HTMI Limited issuer and reserve-disclosure disclaimer)",
+          "url": "https://www.htdigitalassets.com/disclaimer"
+        }
+      ],
+      "notes": "HT Digital Assets self-reports that USDX is backed one-to-one by Treasury and cash assets held in segregated accounts and redeemable by approved parties. This supports limited claim and segregation only: the reviewed source does not provide binding holder terms, an independent current reserve examination, legal title, or insolvency priority. Although it refers generally to Hex Trust custody, it does not establish provider allocation, subcustody, non-rehypothecation, or failure and recovery terms, so custody continuity remains uncurated. 2026-07-20 follow-up: the HT Digital Assets site names Hex Trust as the licensed, regulated custodian safeguarding all reserve assets in segregated accounts, an official self-reported custody disclosure supporting limited custody continuity. The site disclaimer identifies HTMI Limited as the issuer and disclaims any guarantee of reserve-disclosure accuracy; no independent reserve attestation, provider allocation, subcustody, non-rehypothecation, or failure-recovery terms were established, and the marketed attestation reports remain unlinked (the Halborn and Hacken reports are smart-contract audits), so assurance and reconciliation remains uncurated.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The reviewed USDX disclosure and disclaimer do not link a dated independent reserve attestation or reserve-to-liability reconciliation.",
+          "sourceUrl": "https://www.htdigitalassets.com/"
+        }
+      }
+    }
+  ]
+}

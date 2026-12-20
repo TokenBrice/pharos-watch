@@ -1,0 +1,1239 @@
+{
+  "incidents": [
+    {
+      "_order": 2,
+      "incidentId": "crvusd-curve-gnosis-bridge-validator-compromise-2026-04",
+      "assetId": "crvusd-curve",
+      "domain": "control",
+      "kind": "mint-control-failure",
+      "occurredAt": "2026-04-10",
+      "resolvedAt": "2026-06-25",
+      "status": "resolved",
+      "scope": {
+        "kind": "control",
+        "controlKey": "bridge-meta:crvusd-curve:773bdc3ab6394b307d44"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 11, C-5)",
+      "primarySources": [
+        {
+          "label": "Gnosis Chain bridge governance decisions (living change log): 'One of CoW's developer's laptop is compromised and it has access to bridge validator instance' with the validator replacement implemented 2026-04-10; 'Due to the compromised github bot, attacker was able to access the private key of Hopr's bridge validator' with the replacement implemented 2026-06-25; further batch validator rotation implemented 2026-09-08",
+          "url": "https://docs.gnosischain.com/bridges/management/decisions",
+          "publishedAt": "2026-06-25"
+        }
+      ],
+      "finding": "Compromise of keys on this lane's own verification path. Gnosis Chain's public bridge change log records two disclosed compromises of bridge-validator key material: one CoW developer's laptop with access to CoW's bridge-validator instance was compromised, and the CoW validator address was replaced on the AMB and xDAI bridge contracts (implemented 2026-04-10); and a compromised GitHub bot gave an attacker the private key of Hopr's bridge validator, whose address was replaced on the same contracts (implemented 2026-06-25). Both were remediated by rotation, and a further batch rotation of CoW/Kleros validator addresses was implemented 2026-09-08. Date basis: the log's dated implementation entries. The log publishes no separate compromise timestamp and no loss, so occurredAt is the first dated record of the compromised validator being replaced and resolvedAt is the later rotation; no loss and no exposure share is asserted. Under the settled C-5 convention a disclosed compromise of a signer on the lane's own verification path is control-domain and prices through the resolved-incident history even when the threshold was never reached and the key was rotated. Exact subject: bridge-meta:crvusd-curve:773bdc3ab6394b307d44, the compiled control of the Gnosis OmniBridge route gnosis:0xabef652195f98a91e490f047a5006b71c85f058d; the rotation targets the AMB/xDAI validator contracts of the Gnosis bridge governance system that the OmniBridge route depends on.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-06-25",
+        "summary": "The governance change log records the replacement of the CoW bridge validator (2026-04-10) and the Hopr bridge validator (2026-06-25) on the AMB and xDAI bridge contracts, plus a further batch rotation (2026-09-08). It records no loss or drain from these compromises. Rotation is the dated remediation; it is not a claim that the whole bridge was re-audited.",
+        "sources": [
+          {
+            "label": "Gnosis Chain bridge governance decisions (validator rotations implemented 2026-04-10 and 2026-06-25)",
+            "url": "https://docs.gnosischain.com/bridges/management/decisions",
+            "publishedAt": "2026-06-25"
+          }
+        ]
+      }
+    },
+    {
+      "_order": 3,
+      "incidentId": "crvusd-taiko-2026-canonical-vault-proof-forgery",
+      "assetId": "crvusd-curve",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-06-21",
+      "resolvedAt": "2026-07-02",
+      "status": "resolved",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "taiko:0xc8f4518ed4bab9a972808a493107926ce8237068",
+        "exposureShare": 0.0025097053561691477
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "bridge"
+        ],
+        "incidentState": "resolved"
+      },
+      "reviewedAt": "2026-10-11",
+      "reviewer": "Sol curation campaign 2026-10-11 (I28CrvUSD)",
+      "primarySources": [
+        {
+          "label": "Exact crvUSD ERC20Vault fraudulent payout transaction",
+          "url": "https://etherscan.io/tx/0x4986e4a4c8c541bc623bff9a6f1caa1795d92d0fcff8efef4d79d7ac4834ee61",
+          "publishedAt": "2026-06-21"
+        },
+        {
+          "label": "Taiko Labs incident postmortem and verified recovery",
+          "url": "https://paragraph.com/@taiko-labs/taiko-security-incident-a-postmortem-and-next-steps",
+          "publishedAt": "2026-07-23"
+        }
+      ],
+      "finding": "Forged Taiko finality proofs caused an unauthorized Ethereum ERC20Vault payout of 156832.011092154729015188 crvUSD on June 21, 2026, compromising collateral for the exact Taiko representation 0xc8f4518ed4bab9a972808a493107926ce8237068 and bridge-meta:crvusd-curve:7ce5ebdc7ae091ec3913. Ethereum block 25368853 transaction 0x4986e4a4c8c541bc623bff9a6f1caa1795d92d0fcff8efef4d79d7ac4834ee61 transferred the entire pre-block crvUSD balance from ERC20Vault 0x996282ca11e5deb6b5d122cc3b9a1fcaad4415ab to the attacker. ExposureShare is that vault balance divided by StablecoinLens.circulating_supply() at pre-theft block 25368852, hash 0x49c657870ac828efb8ee830d1839b29f448226a8166c8166083d8bcc2a4002a9: 156832011092154729015188 / 62490208544458581632110058 = 0.0025097053561691475. Retained pinned research journals under agents/curation-campaign/research/I28CrvUSD-taiko-incident-*.json; inflated token totalSupply is not the denominator. This is deployment-specific bridge supply-integrity history, not a failure of Curve native issuance or every crvUSD bridge.",
+      "remediation": {
+        "state": "verified",
+        "lastVerifiedAt": "2026-07-23",
+        "summary": "Taiko Labs documents invalidating fraudulent checkpoints and closing the attack path through Proposal 34 on June 29; Bridge and ERC20Vault were recollateralized 1:1 in kind on June 30, and unpaused on July 2 through Proposal 35. All users were made whole. No claim is made that the subsequently scheduled August Unzen upgrade was actually executed.",
+        "sources": [
+          {
+            "label": "Taiko Labs incident postmortem and verified recovery",
+            "url": "https://paragraph.com/@taiko-labs/taiko-security-incident-a-postmortem-and-next-steps",
+            "publishedAt": "2026-07-23"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 133,
+      "reviewId": "i28crvusdb-crvusd-curve-b7edc54b86cf8d8db0d2-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I28CrvUSDb)",
+      "windowStartSec": 1690494287,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:477308407e757184b29d537d",
+        "surface:3b1162b39a80e1e145f267af",
+        "surface:f6436bde9a7abe4e12bc3f98",
+        "surface:45662108ca1f5d7e31fe379e",
+        "surface:936ec332ef9d3e8967305183"
+      ],
+      "sourcesRefs": [
+        "source:9dd7fb4e0d16afffef33629b",
+        "source:06b7c42f4d6babc5530be540",
+        "source:5800a5bd34e8f414ea21ec5e",
+        "source:d47796a2bffd088ec189239f",
+        "source:2b04f2ae6ee92084def7767e",
+        "source:2e4a95b6db505a3fce8fb958",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:5b9658080394cf5493b8c9b7",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:87604ca6f5bb67e351b38364",
+        "source:eb63e284d3266b884e037bb8",
+        "source:0caa2ba0c0e712a3c5fc50ab",
+        "source:039ce739dc4fae64aa3da470",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 134,
+      "reviewId": "i28crvusdb-crvusd-curve-e4c1839d98996d3b88a4-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x417ac0e078398c154edfadd9ef675d30be60af93",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T05:58:30Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I28CrvUSDb)",
+      "windowStartSec": 1692333409,
+      "windowEndSec": 1791698310,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:4eb7eb4f99ecd2839aa93875",
+        "surface:3b1162b39a80e1e145f267af",
+        "surface:f6436bde9a7abe4e12bc3f98",
+        "surface:26fc7f706268edcdc15b2d96",
+        "surface:766ed9a9ee74e8572b200acd"
+      ],
+      "sourcesRefs": [
+        "source:0d556e4490912bf4d3d102cb",
+        "source:06b7c42f4d6babc5530be540",
+        "source:c4752c5cce2d3f902055d5aa",
+        "source:bbb3ab44ba170539f85371bb",
+        "source:bbe57242c3f161aafb517c2f",
+        "source:6f7f3dc2fa7272909e9ba6cd",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:5b9658080394cf5493b8c9b7",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:87604ca6f5bb67e351b38364",
+        "source:eb63e284d3266b884e037bb8",
+        "source:cf3abb5915ea41efc1dc14c2",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 536,
+      "reviewId": "j22uty-crvusd-curve-1a6aab7cfb14706ea87a-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x498bf2b1e120fed3ad3d42ea2165e9b73f99c1e5",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1688747633,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:eee5c7838d103cf80c5f4c4b",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:13efe721151113c7c7033789",
+        "surface:6ac226002ebef9e4bc040f33"
+      ],
+      "sourcesRefs": [
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:7597fd1b8d70d2a35dea808d",
+        "source:8e5ebca1c639d45f627cab07",
+        "source:96d61a33541e0623e75bbf84",
+        "source:923c376393a16561e9cd38cf",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b890f6575950debcf6376a09",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 537,
+      "reviewId": "j22uty-crvusd-curve-260de36e82e4d37774c4-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xc4ce1d6f5d98d65ee25cf85e9f2e9dcfee6cb5d6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1706594459,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:0bebba86076f7d59e13b5743",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:e611a30fa40e42420acef019",
+        "surface:2ebfaffc0d6430981c1b7b6f"
+      ],
+      "sourcesRefs": [
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b4802dc0b2e59713b3dda01c",
+        "source:85119d84954216d1aafde139",
+        "source:39177cf958cd375730741e9a",
+        "source:40cee0d2dfff540f74cfe1b7",
+        "source:b890f6575950debcf6376a09",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 538,
+      "reviewId": "j22uty-crvusd-curve-2624373a8ef0bffebfe7-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "fraxtal:0xb102f7efa0d5de071a8d37b3548e1c7cb148caf3",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1709674143,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:bf1ee49c53dee06a28a9d9d7",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:ef8f5beb5ba511ea5fe82c2b",
+        "surface:73a938cb6fb0a060ab1b6291",
+        "surface:c60f71315f790d439095f81e"
+      ],
+      "sourcesRefs": [
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:fc91128df5449be3d1742bd1",
+        "source:786c89076279fd970f690fbb",
+        "source:9c7119531a541faacaee7ba7",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b890f6575950debcf6376a09",
+        "source:5bf18bc66bcf6816dfaa9c07",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 539,
+      "reviewId": "j22uty-crvusd-curve-3ba43ff91059d21eeefb-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "sonic:0x7fff4c4a827c84e32c5e175052834111b2ccd270",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1739384371,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:54434fdb5a10b60bd890aa05",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:5302fee3ea79c785b2ea09f3",
+        "surface:0412a6f97c4927490b38741d",
+        "surface:528cba37cce61ee448826b11"
+      ],
+      "sourcesRefs": [
+        "source:84b4f65e99d629403b42dbf8",
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:a100b29a6a9dd1bf7ef0444a",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b890f6575950debcf6376a09",
+        "source:a586ef626968b98a70544065",
+        "source:006ec1119b7a2ffeebcc21cb",
+        "source:8d3719e5d2fe6bbd952d49d9",
+        "source:2736f9bb2d0550c9e142dfdd",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 540,
+      "reviewId": "j22uty-crvusd-curve-773bdc3ab6394b307d44-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0xabef652195f98a91e490f047a5006b71c85f058d",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1695784875,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:b3be0770aa390d14f3870e1f",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:e8d7b7b036e88a15252a82a6",
+        "surface:df7bec01b3319ca9b9136914",
+        "surface:8937f3a01c194037cf8142f5"
+      ],
+      "sourcesRefs": [
+        "source:3c4a01683104d1c89b39c10c",
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:424061f748cc79a4b605f0ca",
+        "source:a2a67d82049873559d627d2a",
+        "source:bdb5a13fe377a2b236e21bc1",
+        "source:e471cdc7e04f5b2d41cc4bad",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b890f6575950debcf6376a09",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 541,
+      "reviewId": "j22uty-crvusd-curve-bc3aa6f951cacaffbacf-20261011",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "zksync:0x43cd37cc4b9ec54833c8ac362dd55e58bfd62b86",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:46:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J22UTY)",
+      "windowStartSec": 1687464240,
+      "windowEndSec": 1791704801,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:54066f678a151767e61d8a61",
+        "surface:1854db44fefcce2616f5e6ef",
+        "surface:687cfc0a6a77f90260664ef9",
+        "surface:9fdd822dc620f2c618da5dd8",
+        "surface:d39a4b8d293df92fd76d1d80",
+        "surface:9844d5847ecf7edcaa153be5"
+      ],
+      "sourcesRefs": [
+        "source:ef887ca003953c19949cbe09",
+        "source:07b11ce1ba84cb43bcdb6a0c",
+        "source:aea20e0091667ba920794396",
+        "source:cf8f4be4c7c3e1aa0fa277a7",
+        "source:1a288651687465f06fea776a",
+        "source:d4be5529aabc1bfb4db8b588",
+        "source:48fe3017917fd7a0379b6ac7",
+        "source:d39e31656de5b8cf82eeceea",
+        "source:f7c7913d731799dc6513e60e",
+        "source:c3f427b1d2f1e515b349073f",
+        "source:b890f6575950debcf6376a09",
+        "source:e90d6372ddfec972b5ca4849",
+        "source:d23934dcd6ea43c72430a2a4"
+      ]
+    },
+    {
+      "_order": 880,
+      "reviewId": "bridge-crvusd-curve-bsc-20261212",
+      "assetId": "crvusd-curve",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xe2fb3f127f5450dee44afe054385d74c392bdef4",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-12-12T11:56:10Z",
+      "reviewer": "Pharos incident review (Codex, 2026-12-12)",
+      "windowStartSec": 1708331572,
+      "windowEndSec": 1797075907,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:85e668857269a839cbc13614",
+        "surface:47470bcd77293a64c38acd2d",
+        "surface:b0e9161f80a9dc9093990a08",
+        "surface:267712e98e171ec09572dbf1",
+        "surface:5d2b55cd8e630c418c5f8277",
+        "surface:1e4c5796fe06ac6a46f71191",
+        "surface:e23f8940544db20d961c0977",
+        "surface:c726515d278663ba621bc948",
+        "surface:6be144a082b1e7747113a3ee"
+      ],
+      "sourcesRefs": [
+        "source:9973f0ee2d53d4ed6f5c5aaa",
+        "source:08a57af18bc47752876cc6ce",
+        "source:e25659c0f3ba4bb1b7956441",
+        "source:597f3107551daea04a1f1635",
+        "source:31aaab4b5a7c0c4f52f165e4",
+        "source:14068b407e7f3f4469fd19bf",
+        "source:12ff48ea5231dfca8796e351",
+        "source:e3e0eaa5ebabe5ea737c93a6",
+        "source:f7811d4c5d37e5f00ef9aed5",
+        "source:80babdf3e9aeac6268b29c4b",
+        "source:b71e6fc1ca15bb037a30cc62",
+        "source:37323cf5d6d360937e7f39e7",
+        "source:b90f818bc499a5fef50650bc",
+        "source:38265ed3a7d655861f821d07",
+        "source:b73e8c245294b0197fe8cf14"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 506,
+      "id": "source:d47796a2bffd088ec189239f",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Bounded latest-50 entries",
+        "excerpt": "Exact optimism:0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6 explorer event page displayed the latest 50 entries (Approval/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter."
+      }
+    },
+    {
+      "_order": 507,
+      "id": "source:2b04f2ae6ee92084def7767e",
+      "value": {
+        "label": "Exact token verified source/interface",
+        "url": "https://explorer.optimism.io/api/v2/smart-contracts/0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Exposed functions/events",
+        "excerpt": "Bridge-restricted mint/burn token; exposed token interface inspected for pause/freeze/emergency names and none found."
+      }
+    },
+    {
+      "_order": 508,
+      "id": "source:2e4a95b6db505a3fce8fb958",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x60fbdbc05ad2bc8c4592496f7d96229f82636d9cc123a370e2b2511655a7f65f",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Creation block 107447755",
+        "excerpt": "Successful creation transaction for 0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6, timestamp 2023-07-27T21:44:47Z; used as windowStartSec."
+      }
+    },
+    {
+      "_order": 518,
+      "id": "source:0d556e4490912bf4d3d102cb",
+      "value": {
+        "label": "Pinned controller emergency/implementation witness",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:35:43.992Z",
+        "location": "Helper journal block provenance",
+        "excerpt": "At Base block 52452514/hash 0x39ffc5b908385da054fd44bd3fa828145516ab2511c2a781a3d9297442c50da4, timestamp 2026-10-11T04:52:55Z, controller paused() reverted (not false). Successful implementation-slot read identifies 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010; retrieved verified interface exposes no pause/freeze/emergency getter or event, so no emergency-state absence is inferred from the revert."
+      }
+    },
+    {
+      "_order": 519,
+      "id": "source:c4752c5cce2d3f902055d5aa",
+      "value": {
+        "label": "Exact deployment displayed explorer events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x417ac0e078398c154edfadd9ef675d30be60af93/logs",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Bounded latest-50 entries",
+        "excerpt": "Exact base:0x417ac0e078398c154edfadd9ef675d30be60af93 explorer event page displayed the latest 50 entries (Approval/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter."
+      }
+    },
+    {
+      "_order": 520,
+      "id": "source:bbb3ab44ba170539f85371bb",
+      "value": {
+        "label": "Exact token verified source/interface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0x417ac0e078398c154edfadd9ef675d30be60af93",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Exposed functions/events",
+        "excerpt": "Bridge-restricted mint/burn token; exposed token interface inspected for pause/freeze/emergency names and none found."
+      }
+    },
+    {
+      "_order": 521,
+      "id": "source:bbe57242c3f161aafb517c2f",
+      "value": {
+        "label": "Base pinned implementation verified interface",
+        "url": "https://base.blockscout.com/api/v2/smart-contracts/0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Complete exposed ABI emergency-name inspection",
+        "excerpt": "No pause/freeze/emergency getter or event is exposed in this exact L2StandardBridge implementation."
+      }
+    },
+    {
+      "_order": 522,
+      "id": "source:6f7f3dc2fa7272909e9ba6cd",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://base.blockscout.com/api/v2/transactions/0xb67f75cdd7605d846d5df2f0cc80957d571f51c17169fbeb34e865076359ea7c",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Creation block 2772031",
+        "excerpt": "Successful creation transaction for 0x417ac0e078398c154edfadd9ef675d30be60af93, timestamp 2023-08-18T04:36:49Z; used as windowStartSec."
+      }
+    },
+    {
+      "_order": 523,
+      "id": "source:cf3abb5915ea41efc1dc14c2",
+      "value": {
+        "label": "Base resolved proposal-stall report",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "observedAt": "2026-10-11T05:57:00Z",
+        "location": "Resolved September 9 at 19:15 UTC",
+        "excerpt": "Proposals resumed after a temporary stall that slowed in-flight withdrawals; resolved and no exact crvUSD supply-integrity failure identified."
+      }
+    },
+    {
+      "_order": 2885,
+      "id": "source:07b11ce1ba84cb43bcdb6a0c",
+      "value": {
+        "label": "Full all-fields incident tracker search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T07:16:56.696624+00:00",
+        "location": "research/J22UTY-tracker-search.json",
+        "excerpt": "Case-insensitive substring search over all fields of all 1299 complete JSON rows: Curve 5 leads, crvUSD 0, with chain/rail terms searched and unrelated applications distinguished. This is not proof of absence."
+      }
+    },
+    {
+      "_order": 2886,
+      "id": "source:7597fd1b8d70d2a35dea808d",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x1DCf7D03574fbC7C205F41f2e116eE094a652e93",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified L2ERC20Gateway implementation ABI; no paused/frozen/emergency getter."
+      }
+    },
+    {
+      "_order": 2887,
+      "id": "source:8e5ebca1c639d45f627cab07",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x3f770Ac673856F105b586bb393d122721265aD46",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified StandardArbERC20 token implementation ABI; no token pause/freeze/emergency getter or event."
+      }
+    },
+    {
+      "_order": 2888,
+      "id": "source:96d61a33541e0623e75bbf84",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://arbitrum.blockscout.com/api/v2/tokens/0x498bf2b1e120fed3ad3d42ea2165e9b73f99c1e5/transfers",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact token first-page transfers: block513752178 at2026-10-11T07:23:48Z. Creation/first issuance succeeds at108831279 with exact-token zero-address mint; address metadata binds internal clone creation. StandardArbERC20 and L2ERC20Gateway verified ABIs expose no pause/frozen/emergency getter or corresponding token emergency event. No absence inferred from another chain or from a reverted call."
+      }
+    },
+    {
+      "_order": 2889,
+      "id": "source:923c376393a16561e9cd38cf",
+      "value": {
+        "label": "Exact deployment creation/first issuance",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x37095d910647a2a991f77a119dc19abbdc3eb7847cfc737f04bb5f2679f44c9b",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful exact-deployment creation/first issuance at 2023-07-07T16:33:53Z; creation window anchor, not issuer marketing age."
+      }
+    },
+    {
+      "_order": 2890,
+      "id": "source:b890f6575950debcf6376a09",
+      "value": {
+        "label": "Rekt targeted incident research",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "research/incident-rails/*--I28CrvUSD.md and current targeted web searches",
+        "excerpt": "Retained exact-rail research plus current crvUSD/Curve bridge searches: Conic, Resupply, Zunami, UwU and other lending/pool incidents do not identify these exact canonical controllers; genuine Taiko incident remains untouched."
+      }
+    },
+    {
+      "_order": 2891,
+      "id": "source:b4802dc0b2e59713b3dda01c",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0x75C7a45829c6EDA587b8790666d7B2506f1706fF",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified UChildERC20 implementation ABI lacks paused/frozen/emergency getter."
+      }
+    },
+    {
+      "_order": 2892,
+      "id": "source:85119d84954216d1aafde139",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xa40Fc0782bEE28dd2CF8cB4AC2ECdB05C537f1B5",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified ChildChainManager implementation ABI exposes role/mapping/state-sync functions, not paused/frozen/emergency state."
+      }
+    },
+    {
+      "_order": 2893,
+      "id": "source:39177cf958cd375730741e9a",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://polygon.blockscout.com/api/v2/tokens/0xc4ce1d6f5d98d65ee25cf85e9f2e9dcfee6cb5d6/transfers",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact token first-page transfer at95234018,2026-10-09T14:30:46Z; successful token creation52913266. Verified UChildERC20 and ChildChainManager interfaces expose no paused/frozen/emergency getter; inherited Pausable-related comments alone do not prove live pause state. This is bounded displayed activity, not uninterrupted operation or lifetime absence."
+      }
+    },
+    {
+      "_order": 2894,
+      "id": "source:40cee0d2dfff540f74cfe1b7",
+      "value": {
+        "label": "Exact deployment creation/first issuance",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xcad0eb7b68a52b9fb6b7d3d04850840ee079951da13dfc5ddb0c77fd2dc20299",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful exact-deployment creation/first issuance at 2024-01-30T06:00:59Z; creation window anchor, not issuer marketing age."
+      }
+    },
+    {
+      "_order": 2895,
+      "id": "source:fc91128df5449be3d1742bd1",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://fraxscan.com/address/0xb102f7efa0d5de071a8d37b3548e1c7cb148caf3#code",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact page displays latest25/7470 transactions (Approve, not a bridge transfer). Successful factory creation1431716, with StandardL2TokenCreated/OptimismMintableERC20Created exact-token receipt events. Verified OptimismMintablePermitERC20 lacks token pause/freeze; verified current L2StandardBridgeCGT paused getter pinned false."
+      }
+    },
+    {
+      "_order": 2896,
+      "id": "source:786c89076279fd970f690fbb",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://fraxscan.com/address/0xf2c542d2f6bb8203bf0f1dc52b09f66a7a1a749c#code",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified current L2StandardBridgeCGT ABI exposes paused()."
+      }
+    },
+    {
+      "_order": 2897,
+      "id": "source:9c7119531a541faacaee7ba7",
+      "value": {
+        "label": "Exact deployment creation/first issuance",
+        "url": "https://fraxscan.com/tx/0xd507dc3f11badf66e24ade5ddc93648ca39376dc4ab59f822280e943c6ae4958",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful exact-deployment creation/first issuance at 2024-03-05T21:29:03Z; creation window anchor, not issuer marketing age."
+      }
+    },
+    {
+      "_order": 2898,
+      "id": "source:5bf18bc66bcf6816dfaa9c07",
+      "value": {
+        "label": "Pinned exact-control emergency state",
+        "url": "https://rpc.frax.com",
+        "observedAt": "2026-10-11T07:23:47.553Z",
+        "location": "Helper journal numbered block/hash/time and exact params/results",
+        "excerpt": "Pinned exact-control state: {\"number\": \"42446320\", \"hash\": \"0x7f7a6ce91d3d1a56bcd2cd6eae9bc0be687d7d5e9a74b17b5c4d38fafa035138\", \"timestamp\": \"2026-10-11T07:22:31.000Z\"}. Exact page displays latest25/7470 transactions (Approve, not a bridge transfer). Successful factory creation1431716, with StandardL2TokenCreated/OptimismMintableERC20Created exact-token receipt events. Verified OptimismMintablePermitERC20 lacks token pause/freeze; verified current L2StandardBridgeCGT paused getter pinned false. Artifact research/J22UTY-fraxtal-paused.json."
+      }
+    },
+    {
+      "_order": 2899,
+      "id": "source:84b4f65e99d629403b42dbf8",
+      "value": {
+        "label": "Pinned exact-control emergency state",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T07:41:59.886Z",
+        "location": "Helper journal numbered block/hash/time and exact params/results",
+        "excerpt": "Pinned exact-control state: {\"number\": \"80737352\", \"hash\": \"0x2d4fa3d2cef20b9cec47811b5156c7531d22d973af81bb05c98846328ee129d8\", \"timestamp\": \"2026-10-11T07:41:39.000Z\"}. Exact page displays latest25/561 transactions (Approve, not bridge transfer). Creation7570279 binds exact representation and gateway. Token verified ABI has no pause/freeze; Bridge implementation uses StateOracle freshness and TokenPairs registration rather than paused(). Fresh pinned oracle lastUpdateTime1791703923 is576 seconds before pinned block time1791704499; both originalToMinted and originalToMintedTerminable map root crvUSD to exact7fff representation. No stale-oracle or terminated-route evidence at the pin. Artifact research/J22UTY-sonic-emergency.json."
+      }
+    },
+    {
+      "_order": 2900,
+      "id": "source:a100b29a6a9dd1bf7ef0444a",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://docs.soniclabs.com/sonic/sonic-gateway",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Official gateway heartbeat/relay availability and14-day fail-safe description; recent token activity alone is not current gateway-state proof."
+      }
+    },
+    {
+      "_order": 2901,
+      "id": "source:a586ef626968b98a70544065",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://sonicscan.org/address/0x0c34438efe0e13ad2a64e9ced14bf6bb58b4322d#code",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Verified Bridge ABI/source: oracle freshness and TokenPairs checks. Deployed bytecode freshness subtraction constant0x15180=86400 seconds; oracle age576 seconds is inside it."
+      }
+    },
+    {
+      "_order": 2902,
+      "id": "source:006ec1119b7a2ffeebcc21cb",
+      "value": {
+        "label": "Exact token implementation",
+        "url": "https://sonicscan.org/address/0x6c7d5e60b2c49e72e745b2e7e6a253dbd5f354f9#code",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Verified OptimismMintablePermitERC20 token implementation has no pause/frozen emergency ABI."
+      }
+    },
+    {
+      "_order": 2903,
+      "id": "source:8d3719e5d2fe6bbd952d49d9",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://sonicscan.org/address/0x7fff4c4a827c84e32c5e175052834111b2ccd270",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact page displays latest25/561 transactions (Approve, not bridge transfer). Creation7570279 binds exact representation and gateway. Token verified ABI has no pause/freeze; Bridge implementation uses StateOracle freshness and TokenPairs registration rather than paused(). Fresh pinned oracle lastUpdateTime1791703923 is576 seconds before pinned block time1791704499; both originalToMinted and originalToMintedTerminable map root crvUSD to exact7fff representation. No stale-oracle or terminated-route evidence at the pin."
+      }
+    },
+    {
+      "_order": 2904,
+      "id": "source:2736f9bb2d0550c9e142dfdd",
+      "value": {
+        "label": "Exact deployment creation/first issuance",
+        "url": "https://sonicscan.org/tx/0xfc4f511c29e011f1a3082517d5e28a155a7ece28354aa959d9a4ade91537c5f5",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful exact-deployment creation/first issuance at 2025-02-12T18:19:31Z; creation window anchor, not issuer marketing age."
+      }
+    },
+    {
+      "_order": 2905,
+      "id": "source:3c4a01683104d1c89b39c10c",
+      "value": {
+        "label": "Pinned exact-control emergency state",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:41:43.167Z",
+        "location": "Helper journal numbered block/hash/time and exact params/results",
+        "excerpt": "Pinned exact-control state: {\"number\": \"48697641\", \"hash\": \"0xfaafd82a8b30b08dffbffc565ef4edd6a20ce930dd314d43bab3dba3ef74fde0\", \"timestamp\": \"2026-10-11T07:06:00.000Z\"}. Exact transfer at48697641,2026-10-11T07:06:00Z. Creation/first mint30173760 has8 complete decoded receipt logs: registration, daily/execution limits10^36+1, mint/transfer/bridge completion; no MintFinished or zero-limit suspension. Current mintingFinished=false; both daily limits10^36+1, both max-per-tx10^36, min1 raw. No zero-limit route suspension. Explorer implementation source is partially verified; exact ABI and successful route-keyed reads are retained, not represented as full bytecode verification. Artifact research/J22UTY-gnosis-emergency.json."
+      }
+    },
+    {
+      "_order": 2906,
+      "id": "source:424061f748cc79a4b605f0ca",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://gnosisscan.io/api/v2/smart-contracts/0x2dbdCC6CAd1a5a11FD6337244407bC06162aAf92",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "Exact HomeOmnibridge implementation ABI exposes DailyLimitChanged/ExecutionDailyLimitChanged and token-keyed route limit getters; source marked partially verified."
+      }
+    },
+    {
+      "_order": 2907,
+      "id": "source:a2a67d82049873559d627d2a",
+      "value": {
+        "label": "Exact deployment displayed activity",
+        "url": "https://gnosisscan.io/api/v2/tokens/0xabef652195f98a91e490f047a5006b71c85f058d/transfers",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact transfer at48697641,2026-10-11T07:06:00Z. Creation/first mint30173760 has8 complete decoded receipt logs: registration, daily/execution limits10^36+1, mint/transfer/bridge completion; no MintFinished or zero-limit suspension. Current mintingFinished=false; both daily limits10^36+1, both max-per-tx10^36, min1 raw. No zero-limit route suspension. Explorer implementation source is partially verified; exact ABI and successful route-keyed reads are retained, not represented as full bytecode verification."
+      }
+    },
+    {
+      "_order": 2908,
+      "id": "source:bdb5a13fe377a2b236e21bc1",
+      "value": {
+        "label": "Exact deployment creation/first issuance",
+        "url": "https://gnosisscan.io/api/v2/transactions/0x1378a83a27f5604eebd64e8476755facfbf1e882e2857d77785b3220124f576e",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful exact-deployment creation/first issuance at 2023-09-27T03:21:15Z; creation window anchor, not issuer marketing age."
+      }
+    },
+    {
+      "_order": 2909,
+      "id": "source:e471cdc7e04f5b2d41cc4bad",
+      "value": {
+        "label": "Exact controller/token interface",
+        "url": "https://gnosisscan.io/api/v2/transactions/0x1378a83a27f5604eebd64e8476755facfbf1e882e2857d77785b3220124f576e/logs",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exposed verified/current implementation ABI and source; J22UTY-curve-research.md",
+        "excerpt": "All8 decoded creation receipt logs, next_page_params=null. DailyLimitChanged/ExecutionDailyLimitChanged both10^36+1; no MintFinished or zero-limit emergency suspension."
+      }
+    },
+    {
+      "_order": 2910,
+      "id": "source:ef887ca003953c19949cbe09",
+      "value": {
+        "label": "Pinned current implementation and beacon",
+        "url": "https://api-zksync-era-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T07:42:26.526Z",
+        "location": "Numbered helper journals",
+        "excerpt": "Number/hash/time {\"number\": \"72428888\", \"hash\": \"0x8f0587d96ae90fb60d8f865777392422093a70522ea8bed5c50556588701978d\", \"timestamp\": \"2026-10-11T07:41:33.000Z\"}. Exact proxy ERC1967 impl and token beacon slots as in research/J22UTY-zksync-implementations.json; beacon implementation() returned0x00000000000000000000000005b00ef3489e21e57b3e93a72bc9f59c57bb199b at same pin in J22UTY-zksync-token-implementation.json."
+      }
+    },
+    {
+      "_order": 2911,
+      "id": "source:aea20e0091667ba920794396",
+      "value": {
+        "label": "Verified current BridgedStandardERC20",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x05b00ef3489e21e57b3e93a72bc9f59c57bb199b",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "research/J22UTY-curve-addendum.md; exact current implementation source/ABI",
+        "excerpt": "Correct source API status1/OK, nonempty source and ABI for BridgedStandardERC20. Inspected exposed ABI contains no paused/frozen/emergency getter. /contract_verification/info404 was a wrong route, not lack of source."
+      }
+    },
+    {
+      "_order": 2912,
+      "id": "source:cf8f4be4c7c3e1aa0fa277a7",
+      "value": {
+        "label": "Verified current UpgradeableBeacon",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0x1eb710030273e529a6ad7e1e14d4e601765ba3c6",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "research/J22UTY-curve-addendum.md; exact current implementation source/ABI",
+        "excerpt": "Correct source API status1/OK, nonempty source and ABI for UpgradeableBeacon. Inspected exposed ABI contains no paused/frozen/emergency getter. /contract_verification/info404 was a wrong route, not lack of source."
+      }
+    },
+    {
+      "_order": 2913,
+      "id": "source:1a288651687465f06fea776a",
+      "value": {
+        "label": "Verified current L2SharedBridgeLegacy",
+        "url": "https://block-explorer-api.mainnet.zksync.io/api?module=contract&action=getsourcecode&address=0xcc87d9e8525bc40afc11e79f637e1570d7e5ba46",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "research/J22UTY-curve-addendum.md; exact current implementation source/ABI",
+        "excerpt": "Correct source API status1/OK, nonempty source and ABI for L2SharedBridgeLegacy. Inspected exposed ABI contains no paused/frozen/emergency getter. /contract_verification/info404 was a wrong route, not lack of source."
+      }
+    },
+    {
+      "_order": 2914,
+      "id": "source:d4be5529aabc1bfb4db8b588",
+      "value": {
+        "label": "Exact token first-page activity",
+        "url": "https://block-explorer-api.mainnet.zksync.io/tokens/0x43cd37cc4b9ec54833c8ac362dd55e58bfd62b86/transfers",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Exact token first-page transfers (10 items/10000 total) include72276650 at2026-09-30T11:36:05.719Z. Successful creation/first issuance6738445 at2023-06-22T20:04:00.862Z binds exact token. Current numbered pin resolves SharedBridge implementationcc87d9e8525bc40afc11e79f637e1570d7e5ba46, token beacon1eb710030273e529a6ad7e1e14d4e601765ba3c6, token implementation05b00ef3489e21e57b3e93a72bc9f59c57bb199b. Correct Etherscan-compatible source API verifies L2SharedBridgeLegacy and BridgedStandardERC20; neither exposes paused/frozen/emergency getter. Standard upgrade operations are not themselves an active suspension. Review concerns exact mapped control, not an assertion that all upstream system contracts are unpausable."
+      }
+    },
+    {
+      "_order": 2915,
+      "id": "source:48fe3017917fd7a0379b6ac7",
+      "value": {
+        "label": "Exact token creation/first issuance",
+        "url": "https://block-explorer-api.mainnet.zksync.io/transactions/0x068225bd8dc365fd19c47ac09c1da2429f8bf85bd15756c7828777285f959a03",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Exact deployment/interface observation retained in research/J22UTY-curve-research.md",
+        "excerpt": "Successful verified L1-originated exact-token creation/first issuance at6738445,2023-06-22T20:04:00.862Z."
+      }
+    },
+    {
+      "_order": 2916,
+      "id": "source:e90d6372ddfec972b5ca4849",
+      "value": {
+        "label": "Primary ZK airdrop incident scope",
+        "url": "https://www.zksync.io/blog/incident-report-compromised-admin-key",
+        "observedAt": "2026-10-11T07:46:41Z",
+        "location": "Incident affected-contract scope",
+        "excerpt": "Compromised ZK airdrop-admin incident concerns three ZK distributor contracts, not this exact crvUSD representation or SharedBridge."
+      }
+    },
+    {
+      "_order": 4842,
+      "id": "source:08a57af18bc47752876cc6ce",
+      "value": {
+        "label": "crvUSD BSC on bsc-dataseed.binance.org",
+        "url": "https://bsc-dataseed.binance.org",
+        "observedAt": "2026-12-12T11:50:58.312Z",
+        "location": "Successful eth_getTransactionReceipt reads (observed 2026-12-12T11:45:44.998Z, 2026-12-12T11:50:57.902Z, 2026-12-12T11:50:58.312Z) / eth_getCode and eth_call at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:45:44.573Z)",
+        "excerpt": "Token 0xe2fb3f127f5450dee44afe054385d74c392bdef4 deployment receipt 0xd71f76591ee42c153f537611c5ee962267218eb90f0b31543243cbacf1da4652 at 36267248 (0x550b40ad52640b7706f2080bc08b0c0d62893d8dbd4c07c9e7c201314d78c83a, 2024-02-19T08:32:52Z). MinterProxy 0xc417e91098402dd4f677782a2ec204c429ce513a created at 36267249 (0xf6cf8908ee0811628c56330926066a7be48701de9d82da559f2467e743705870, 2024-02-19T08:32:55Z) in 0xeb6086f4605b35f513847847b9b57153f4067c7b8dca6013ae6b698b7be2c7db. Bridge 0x0a92fd5271db1c41564bd01ef6b1a75fc1db4d4f created at 36267252 (0x6643a4aaf55ef86bd4e86606fdddc004fd750bc361bdb71373ad1804210d7b40, 2024-02-19T08:33:04Z) in 0xcf50778c73ad90c4910f8247b53824883a2501d1e593436f9fbe1c6da7fd0c7b with SetDelay, SetLimit and TransferOwnership. Token.minter and bridge MINTER agree, CRVUSD points to the token, is_minter(bridge) is true, totalSupply raw 604228083426750202797. is_killed=false, limit=125000 tokens and delay=86400 seconds."
+      }
+    },
+    {
+      "_order": 4843,
+      "id": "source:e25659c0f3ba4bb1b7956441",
+      "value": {
+        "label": "crvUSD BSC on bsc-rpc.publicnode.com",
+        "url": "https://bsc-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:50:09.199Z",
+        "location": "eth_getLogs 138858349–138908348 ending at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:48:34.695Z) / LayerZero channel at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z) (observed 2026-12-12T11:50:08.903Z, 2026-12-12T11:50:09.199Z)",
+        "excerpt": "Checked all topics at 0xe2fb3f127f5450dee44afe054385d74c392bdef4, 0xc417e91098402dd4f677782a2ec204c429ce513a and 0x0a92fd5271db1c41564bd01ef6b1a75fc1db4d4f. No logs returned, including SetMinter, TransferOwnership, SetKilled, SetDelay, SetLimit, Delayed, Issued and Bridged. No separate freeze or upgrade event in these ABIs. issued(day)=0. Endpoint 0x3c2269811836af69497e5f486a85d7316753cf62 hasStoredPayload(101, bridge || bridge)=false, receive/send versions 5/4 below BLOCK_VERSION 65535. Library 0xff3da3a1cd39bbaeb8d7cb2deb83efc065cbb38f getUlnConfig(bridge,101) requires 4 DVNs, 15 confirmations and no optional DVNs."
+      }
+    },
+    {
+      "_order": 4845,
+      "id": "source:31aaab4b5a7c0c4f52f165e4",
+      "value": {
+        "label": "Gnosis bridge validator changes",
+        "url": "https://docs.gnosis.io/bridges/management/decisions",
+        "observedAt": "2026-12-12T11:52:33Z",
+        "location": "2026 validator replacement decisions",
+        "excerpt": "Gnosis documents compromised bridge validators, including Hopr. That finding remains on the Gnosis control and does not describe BSC LayerZero."
+      }
+    },
+    {
+      "_order": 4846,
+      "id": "source:14068b407e7f3f4469fd19bf",
+      "value": {
+        "label": "crvUSD BSC on ethereum-rpc.publicnode.com",
+        "url": "https://ethereum-rpc.publicnode.com",
+        "observedAt": "2026-12-12T11:51:01.442Z",
+        "location": "Ethereum eth_call at 26613927 (0x37d3f815cbaa36dd260e75b01eefdb242a026f8113e144ad9b683fd0ebbca52d, 2026-12-12T11:42:59Z) (observed 2026-12-12T11:46:21.281Z, 2026-12-12T11:51:00.627Z, 2026-12-12T11:51:01.442Z)",
+        "excerpt": "Mirrored bridge 0x0a92fd5271db1c41564bd01ef6b1a75fc1db4d4f is_killed=false, delay=86400, limit=125000 tokens, issued(day)=0. Endpoint receive/send versions 5/4, no stored payload for 102 and the doubled bridge path. getUlnConfig requires 4 DVNs, 20 confirmations, none optional. Historical verifier configurations and aggregate pending claims remain outside this check."
+      }
+    },
+    {
+      "_order": 4849,
+      "id": "source:f7811d4c5d37e5f00ef9aed5",
+      "value": {
+        "label": "Taiko Labs incident postmortem",
+        "url": "https://paragraph.com/@taiko-labs/taiko-security-incident-a-postmortem-and-next-steps",
+        "observedAt": "2026-12-12T11:52:34Z",
+        "location": "Forged proofs and ERC20 vault",
+        "excerpt": "The Ethereum payout breach involved the Taiko canonical bridge and vault. The separate Taiko crvUSD incident remains in scope there."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 268,
+      "id": "surface:477308407e757184b29d537d",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Searched issuer archive and announcements for crvUSD + bridge + optimism. No exact native OP Stack control incident identified. DNS/pool/lending disclosures are separately scoped; April 19 LayerZero suspension explicitly leaves slow L2 bridging working."
+      }
+    },
+    {
+      "_order": 271,
+      "id": "surface:45662108ca1f5d7e31fe379e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6/logs",
+        "finding": "Exact optimism:0xc52d7f23a2e460248db6ee192cb23dd12bddcbf6 explorer event page displayed the latest 50 entries (Approval/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter. Pinned bridge controller 0x4200000000000000000000000000000000000010 paused()=false at Optimism block 158049040/hash 0x0a50b504d986c89e6d79880c6253afe67fd44869b6d6c76eb8458cb5e3c90e2d, block timestamp 2026-10-11T05:34:17Z. Successful pinned implementation slot identifies 0xae9ed42f43a3ee45c3a9def8ae6b48cbb58ed1a1."
+      }
+    },
+    {
+      "_order": 273,
+      "id": "surface:4eb7eb4f99ecd2839aa93875",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Searched issuer archive and announcements for crvUSD + bridge + base. No exact native OP Stack control incident identified. DNS/pool/lending disclosures are separately scoped; April 19 LayerZero suspension explicitly leaves slow L2 bridging working."
+      }
+    },
+    {
+      "_order": 274,
+      "id": "surface:26fc7f706268edcdc15b2d96",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x417ac0e078398c154edfadd9ef675d30be60af93/logs",
+        "finding": "Exact base:0x417ac0e078398c154edfadd9ef675d30be60af93 explorer event page displayed the latest 50 entries (Approval/Transfer); no Pause/Freeze/EmergencyStop appeared in that bounded page. This is not a lifetime log census. Verified token interface exposes no pause/freeze getter. At Base block 52452514/hash 0x39ffc5b908385da054fd44bd3fa828145516ab2511c2a781a3d9297442c50da4, timestamp 2026-10-11T04:52:55Z, controller paused() reverted (not false). Successful implementation-slot read identifies 0xc0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d3c0d30010; retrieved verified interface exposes no pause/freeze/emergency getter or event, so no emergency-state absence is inferred from the revert."
+      }
+    },
+    {
+      "_order": 275,
+      "id": "surface:766ed9a9ee74e8572b200acd",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://status.base.org/incidents/3sryt3zgjxxk",
+        "finding": "Primary September 9 proposal-stall report is resolved, with proposals resumed at 19:15 UTC. No known theft/unbacked mint/lost supply on this exact crvUSD control identified. This does not clear the separate scrvUSD unfinalized-withdrawal condition."
+      }
+    },
+    {
+      "_order": 1413,
+      "id": "surface:eee5c7838d103cf80c5f4c4b",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reviewed retained Curve issuer archive and fresh chain/rail-targeted disclosures. No exact arbitrum canonical-control incident identified; April LayerZero fast-bridge suspension, DNS compromise, and lending/pool reports are scoped separately."
+      }
+    },
+    {
+      "_order": 1414,
+      "id": "surface:1854db44fefcce2616f5e6ef",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Case-insensitive substring search over all fields of all 1299 complete JSON rows: Curve 5 leads, crvUSD 0, with chain/rail terms searched and unrelated applications distinguished. This is not proof of absence."
+      }
+    },
+    {
+      "_order": 1415,
+      "id": "surface:687cfc0a6a77f90260664ef9",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Retained exact-rail research plus current crvUSD/Curve bridge searches: Conic, Resupply, Zunami, UwU and other lending/pool incidents do not identify these exact canonical controllers; genuine Taiko incident remains untouched."
+      }
+    },
+    {
+      "_order": 1416,
+      "id": "surface:13efe721151113c7c7033789",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/tokens/0x498bf2b1e120fed3ad3d42ea2165e9b73f99c1e5/transfers",
+        "finding": "Exact token first-page transfers: block513752178 at2026-10-11T07:23:48Z. Creation/first issuance succeeds at108831279 with exact-token zero-address mint; address metadata binds internal clone creation. StandardArbERC20 and L2ERC20Gateway verified ABIs expose no pause/frozen/emergency getter or corresponding token emergency event. No absence inferred from another chain or from a reverted call."
+      }
+    },
+    {
+      "_order": 1417,
+      "id": "surface:6ac226002ebef9e4bc040f33",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x37095d910647a2a991f77a119dc19abbdc3eb7847cfc737f04bb5f2679f44c9b",
+        "finding": "Exact successful creation/first-issuance receipt at 2023-07-07T16:33:53Z; filtered against exact-token verified ABI emergency events as described. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1418,
+      "id": "surface:0bebba86076f7d59e13b5743",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reviewed retained Curve issuer archive and fresh chain/rail-targeted disclosures. No exact polygon canonical-control incident identified; April LayerZero fast-bridge suspension, DNS compromise, and lending/pool reports are scoped separately."
+      }
+    },
+    {
+      "_order": 1419,
+      "id": "surface:e611a30fa40e42420acef019",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/tokens/0xc4ce1d6f5d98d65ee25cf85e9f2e9dcfee6cb5d6/transfers",
+        "finding": "Exact token first-page transfer at95234018,2026-10-09T14:30:46Z; successful token creation52913266. Verified UChildERC20 and ChildChainManager interfaces expose no paused/frozen/emergency getter; inherited Pausable-related comments alone do not prove live pause state. This is bounded displayed activity, not uninterrupted operation or lifetime absence."
+      }
+    },
+    {
+      "_order": 1420,
+      "id": "surface:2ebfaffc0d6430981c1b7b6f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xcad0eb7b68a52b9fb6b7d3d04850840ee079951da13dfc5ddb0c77fd2dc20299",
+        "finding": "Exact successful creation/first-issuance receipt at 2024-01-30T06:00:59Z; filtered against exact-token verified ABI emergency events as described. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1421,
+      "id": "surface:bf1ee49c53dee06a28a9d9d7",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reviewed retained Curve issuer archive and fresh chain/rail-targeted disclosures. No exact fraxtal canonical-control incident identified; April LayerZero fast-bridge suspension, DNS compromise, and lending/pool reports are scoped separately."
+      }
+    },
+    {
+      "_order": 1422,
+      "id": "surface:ef8f5beb5ba511ea5fe82c2b",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/address/0xb102f7efa0d5de071a8d37b3548e1c7cb148caf3#code",
+        "finding": "Exact page displays latest25/7470 transactions (Approve, not a bridge transfer). Successful factory creation1431716, with StandardL2TokenCreated/OptimismMintableERC20Created exact-token receipt events. Verified OptimismMintablePermitERC20 lacks token pause/freeze; verified current L2StandardBridgeCGT paused getter pinned false."
+      }
+    },
+    {
+      "_order": 1423,
+      "id": "surface:73a938cb6fb0a060ab1b6291",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://fraxscan.com/tx/0xd507dc3f11badf66e24ade5ddc93648ca39376dc4ab59f822280e943c6ae4958",
+        "finding": "Exact successful creation/first-issuance receipt at 2024-03-05T21:29:03Z; filtered against exact-token verified ABI emergency events as described. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1424,
+      "id": "surface:c60f71315f790d439095f81e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.frax.com",
+        "finding": "Pinned exact-control state: {\"number\": \"42446320\", \"hash\": \"0x7f7a6ce91d3d1a56bcd2cd6eae9bc0be687d7d5e9a74b17b5c4d38fafa035138\", \"timestamp\": \"2026-10-11T07:22:31.000Z\"}. Exact page displays latest25/7470 transactions (Approve, not a bridge transfer). Successful factory creation1431716, with StandardL2TokenCreated/OptimismMintableERC20Created exact-token receipt events. Verified OptimismMintablePermitERC20 lacks token pause/freeze; verified current L2StandardBridgeCGT paused getter pinned false. Artifact research/J22UTY-fraxtal-paused.json."
+      }
+    },
+    {
+      "_order": 1425,
+      "id": "surface:54434fdb5a10b60bd890aa05",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reviewed retained Curve issuer archive and fresh chain/rail-targeted disclosures. No exact sonic canonical-control incident identified; April LayerZero fast-bridge suspension, DNS compromise, and lending/pool reports are scoped separately."
+      }
+    },
+    {
+      "_order": 1426,
+      "id": "surface:5302fee3ea79c785b2ea09f3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/address/0x7fff4c4a827c84e32c5e175052834111b2ccd270",
+        "finding": "Exact page displays latest25/561 transactions (Approve, not bridge transfer). Creation7570279 binds exact representation and gateway. Token verified ABI has no pause/freeze; Bridge implementation uses StateOracle freshness and TokenPairs registration rather than paused(). Fresh pinned oracle lastUpdateTime1791703923 is576 seconds before pinned block time1791704499; both originalToMinted and originalToMintedTerminable map root crvUSD to exact7fff representation. No stale-oracle or terminated-route evidence at the pin."
+      }
+    },
+    {
+      "_order": 1427,
+      "id": "surface:0412a6f97c4927490b38741d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://sonicscan.org/tx/0xfc4f511c29e011f1a3082517d5e28a155a7ece28354aa959d9a4ade91537c5f5",
+        "finding": "Exact successful creation/first-issuance receipt at 2025-02-12T18:19:31Z; filtered against exact-token verified ABI emergency events as described. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1428,
+      "id": "surface:528cba37cce61ee448826b11",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-sonic-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned exact-control state: {\"number\": \"80737352\", \"hash\": \"0x2d4fa3d2cef20b9cec47811b5156c7531d22d973af81bb05c98846328ee129d8\", \"timestamp\": \"2026-10-11T07:41:39.000Z\"}. Exact page displays latest25/561 transactions (Approve, not bridge transfer). Creation7570279 binds exact representation and gateway. Token verified ABI has no pause/freeze; Bridge implementation uses StateOracle freshness and TokenPairs registration rather than paused(). Fresh pinned oracle lastUpdateTime1791703923 is576 seconds before pinned block time1791704499; both originalToMinted and originalToMintedTerminable map root crvUSD to exact7fff representation. No stale-oracle or terminated-route evidence at the pin. Artifact research/J22UTY-sonic-emergency.json."
+      }
+    },
+    {
+      "_order": 1429,
+      "id": "surface:b3be0770aa390d14f3870e1f",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Reviewed retained Curve issuer archive and fresh chain/rail-targeted disclosures. No exact gnosis canonical-control incident identified; April LayerZero fast-bridge suspension, DNS compromise, and lending/pool reports are scoped separately."
+      }
+    },
+    {
+      "_order": 1430,
+      "id": "surface:e8d7b7b036e88a15252a82a6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/tokens/0xabef652195f98a91e490f047a5006b71c85f058d/transfers",
+        "finding": "Exact transfer at48697641,2026-10-11T07:06:00Z. Creation/first mint30173760 has8 complete decoded receipt logs: registration, daily/execution limits10^36+1, mint/transfer/bridge completion; no MintFinished or zero-limit suspension. Current mintingFinished=false; both daily limits10^36+1, both max-per-tx10^36, min1 raw. No zero-limit route suspension. Explorer implementation source is partially verified; exact ABI and successful route-keyed reads are retained, not represented as full bytecode verification."
+      }
+    },
+    {
+      "_order": 1431,
+      "id": "surface:df7bec01b3319ca9b9136914",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/transactions/0x1378a83a27f5604eebd64e8476755facfbf1e882e2857d77785b3220124f576e",
+        "finding": "Exact successful creation/first-issuance receipt at 2023-09-27T03:21:15Z; filtered against exact-token verified ABI emergency events as described. No lifetime census claimed."
+      }
+    },
+    {
+      "_order": 1432,
+      "id": "surface:8937f3a01c194037cf8142f5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "finding": "Pinned exact-control state: {\"number\": \"48697641\", \"hash\": \"0xfaafd82a8b30b08dffbffc565ef4edd6a20ce930dd314d43bab3dba3ef74fde0\", \"timestamp\": \"2026-10-11T07:06:00.000Z\"}. Exact transfer at48697641,2026-10-11T07:06:00Z. Creation/first mint30173760 has8 complete decoded receipt logs: registration, daily/execution limits10^36+1, mint/transfer/bridge completion; no MintFinished or zero-limit suspension. Current mintingFinished=false; both daily limits10^36+1, both max-per-tx10^36, min1 raw. No zero-limit route suspension. Explorer implementation source is partially verified; exact ABI and successful route-keyed reads are retained, not represented as full bytecode verification. Artifact research/J22UTY-gnosis-emergency.json."
+      }
+    },
+    {
+      "_order": 1433,
+      "id": "surface:54066f678a151767e61d8a61",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://news.curve.finance/llms-full.txt",
+        "finding": "Curve archive, current chain-targeted issuer/provider and tracker searches identify no exact-control ZKsync crvUSD incident. Known airdrop-admin, Taiko, LayerZero and application incidents are separately scoped."
+      }
+    },
+    {
+      "_order": 1434,
+      "id": "surface:9fdd822dc620f2c618da5dd8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://block-explorer-api.mainnet.zksync.io/tokens/0x43cd37cc4b9ec54833c8ac362dd55e58bfd62b86/transfers",
+        "finding": "Exact token first-page transfers (10 items/10000 total) include72276650 at2026-09-30T11:36:05.719Z. Successful creation/first issuance6738445 at2023-06-22T20:04:00.862Z binds exact token. Current numbered pin resolves SharedBridge implementationcc87d9e8525bc40afc11e79f637e1570d7e5ba46, token beacon1eb710030273e529a6ad7e1e14d4e601765ba3c6, token implementation05b00ef3489e21e57b3e93a72bc9f59c57bb199b. Correct Etherscan-compatible source API verifies L2SharedBridgeLegacy and BridgedStandardERC20; neither exposes paused/frozen/emergency getter. Standard upgrade operations are not themselves an active suspension. Review concerns exact mapped control, not an assertion that all upstream system contracts are unpausable."
+      }
+    },
+    {
+      "_order": 1435,
+      "id": "surface:d39a4b8d293df92fd76d1d80",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://block-explorer-api.mainnet.zksync.io/transactions/0x068225bd8dc365fd19c47ac09c1da2429f8bf85bd15756c7828777285f959a03",
+        "finding": "Exact creation/first-issuance receipt anchored; exact inspected token ABI has no pause/frozen/emergency event to filter. Bridge mint/burn/initialization are ordinary events, not adverse facts."
+      }
+    },
+    {
+      "_order": 1436,
+      "id": "surface:9844d5847ecf7edcaa153be5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-zksync-era-mainnet-full.n.dwellir.com",
+        "finding": "Current proxy/beacon identities bound at numbered72428888/hash0x8f0587d96ae90fb60d8f865777392422093a70522ea8bed5c50556588701978d; no guessed paused() call or cross-chain ABI substitution."
+      }
+    },
+    {
+      "_order": 2612,
+      "id": "surface:267712e98e171ec09572dbf1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.gnosis.io/bridges/management/decisions",
+        "finding": "Gnosis documents compromised bridge validators, including Hopr. That finding remains on the Gnosis control and does not describe BSC LayerZero."
+      }
+    },
+    {
+      "_order": 2613,
+      "id": "surface:5d2b55cd8e630c418c5f8277",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://paragraph.com/@taiko-labs/taiko-security-incident-a-postmortem-and-next-steps",
+        "finding": "The Ethereum payout breach involved the Taiko canonical bridge and vault. The separate Taiko crvUSD incident remains in scope there."
+      }
+    },
+    {
+      "_order": 2616,
+      "id": "surface:c726515d278663ba621bc948",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-dataseed.binance.org",
+        "finding": "The crvUSD BSC token, proxy and bridge references agree at 138908348 (0xeb081857d638e9faf767c6067ce5a4be945126296d26f56b222df652a4d991a0, 2026-12-12T11:45:07Z). The kill switch is off. Owner-controlled grants remain mutable and can change without an event."
+      }
+    },
+    {
+      "_order": 2617,
+      "id": "surface:6be144a082b1e7747113a3ee",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bsc-rpc.publicnode.com",
+        "finding": "crvUSD BSC token, MinterProxy and bridge logs 138858349–138908348 returned no events. The bounded screen cannot show earlier events or enumerate silent grants."
+      }
+    }
+  ]
+}

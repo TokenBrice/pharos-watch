@@ -1,0 +1,328 @@
+{
+  "entries": [
+    {
+      "_order": 7,
+      "id": "curation-2026-10-03-jtrsy-reconciliation",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "reconciliation",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "reconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T00:25:05Z",
+      "reviewer": "CurationResearchA / Safety Score v10.01 Phase 2",
+      "sourcesRefs": [
+        "source:cb434185b5769aba21e63e1f",
+        "source:e23ffff0327b9a1c495cab3b",
+        "source:62b7f37c7a4cd6d0b098e959",
+        "source:af208792596df0a08faa0db0"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025e47b589d3e1832bb0736",
+        "surface:ddbdf4c945d2ce56d1444b23",
+        "surface:ab595968c1bb2166b0292809",
+        "surface:0b94dd924de30c0b9fe7eb91",
+        "surface:066a0a3a317d12ee6786b95c",
+        "surface:fab1d3660f225738c6ca2ef6",
+        "surface:ea2f19e21a148e2320d310ed",
+        "surface:c7b72177d4d36a7739f18ce8"
+      ],
+      "rationale": "Current public search across issuer fund disclosure, published factsheet/report and protocol vault architecture gives AUM/NAV, holding records and ordinary mint/redemption mechanics, but no current whole-supply reconciliation tying every on/offchain fund share liability, mint/burn movement and reserve/fund register to a common observation clock and verified cadence. Owner R9 explicitly forbids NAV/AUM equivalence. Historical corroborating source: shared/data/stablecoins/domains/mint-authority/jtrsy-anemoy.json, mintAuthority.review (reviewedAt 2026-08-15), states: \"the NAV feed does not establish whole-supply reconciliation\"; mintAuthority.reconciliation remains \"unknown\". This fresh exact-scope C uses the current dossier search without date-bumping or overriding that typed review. Inaccessible Chainlink/rating/register surfaces are not the basis of nondisclosure."
+    },
+    {
+      "_order": 421,
+      "id": "uw-jtrsy-anemoy-ba23f905792b8d47",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "componentKey": "economic-control:bridge",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "economic-control:bridge",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:57:24Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R48)",
+      "sourcesRefs": [
+        "source:fd7a1e80a481813f6927adb3",
+        "source:49a4fe1950f7b8fa72105c10"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025e47b589d3e1832bb0736",
+        "surface:ddbdf4c945d2ce56d1444b23",
+        "surface:0844a2d2943bf4e8c9dd0310",
+        "surface:1b6b08faadfa6c5f660fe5c1",
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d",
+        "surface:6aae6a8be368959dc4a17c1a",
+        "surface:f3170e2f83c054c841c192e9",
+        "surface:c1221d08a547f6a0b1407c43",
+        "surface:b24d82fc911099dd7c3286cc",
+        "surface:ebf9bb2adf205ed5e1f987c9"
+      ],
+      "rationale": "The exact economic-control:bridge datum remains undisclosed for JTRSY Solana: issuer materials list the mint and fund ownership, but do not publish its origin-liability/conservation mechanism, validator/message path or whether it is native issuance. The bridge guide excludes Solana; the launch article concerns distinct deJTRSY. Finalized mint and Squads account reads identify latent authorities, not bridge semantics. Neither zero supply nor general Wormhole marketing establishes this missing issuer architecture."
+    },
+    {
+      "_order": 1831,
+      "id": "rs2-020-jtrsy-deployment-controls-20261030",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:11Z",
+      "reviewer": "RS2-020 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:4c79e06b450ef24e14024b74",
+        "source:d3cc93ecb439e3e793b52b5a",
+        "source:7034c5e45d24d630247687f2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025e47b589d3e1832bb0736",
+        "surface:40811e8b8159f73a13534019",
+        "surface:42f3168bcbd08de415d5e36d"
+      ],
+      "rationale": "The aggregate JTRSY deployment-control inventory remains bounded because the issuer publishes no controller roster for its deployments: the Anemoy fund page names only the chains that may hold fund shares (Ethereum, Base, Arbitrum, and more), and Centrifuge publishes protocol contract addresses (Hub, Spoke 0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB, Root, Protocol Guardian, Ops Guardian, adapters) plus the Root/ProtocolGuardian/OpsGuardian administrative contract set without any fund-specific ward roster, signer set, approval threshold, timelock, remote-admin binding, cap semantics, claim-impairment scope or deployment-scoped incident disposition. Centrifuge's share-bridge guide additionally excludes Solana (centrifugeId 7) as a target network, so the catalogued Solana JTRSY deployment's issuance and transfer architecture is undocumented. Existing pinned ward observations (Root, BalanceSheet and Spoke wards = 1; Centrifuge 4-of-9 Safe via Root's ProtocolGuardian) are retained unchanged. This records documentary omission only: it asserts no safe-authority, zero-incident or complete-execution-reach conclusion, and it does not assert anything about the deployment-scoped materialSupplyShare datums, which remain a producer/attribution matter."
+    },
+    {
+      "_order": 2033,
+      "id": "xnd-20261106-jtrsy-anemoy-capacity",
+      "assetId": "jtrsy-anemoy",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:jtrsy-anemoy:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:03Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:468e0e0a84508c884cafc7da",
+        "source:63f4a9aefc0a58a2412045ba"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0025e47b589d3e1832bb0736",
+        "surface:9e0605afadd01e66d0596f60"
+      ],
+      "rationale": "JTRSY's issuer vault is asynchronous manager-batch redemption for USDC, with no guaranteed timing or published executable amount/funded capacity. Daily liquidity and AUM are not capacity; the separate Basin instant facility's 50M per-swap cap cannot be transplanted to this issuer rail."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 11,
+      "id": "source:cb434185b5769aba21e63e1f",
+      "value": {
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "observedAt": "2026-10-03T00:11:37Z",
+        "datumAsOf": null,
+        "location": "Investment Transparency",
+        "excerpt": "Investors will have the ability to view their holdings and returns, and overall fund composition via Centrifuge in near real-time, which can be further verified onchain.",
+        "assertion": "Transparency not whole-supply mint/reserve reconciliation; R9 rejects equivalence. Corroborates the existing 2026-08-15 mintAuthority.review in shared/data/stablecoins/domains/mint-authority/jtrsy-anemoy.json: \"the NAV feed does not establish whole-supply reconciliation\". That historical source is cited, not re-dated."
+      }
+    },
+    {
+      "_order": 12,
+      "id": "source:e23ffff0327b9a1c495cab3b",
+      "value": {
+        "url": "https://centrifuge-files.mypinata.cloud/ipfs/bafybeicdzle2bgqekmvnfqcxjhimnzlfrg7mkfvngxtmfvjzldmtoubneq",
+        "observedAt": "2026-10-03T00:11:11Z",
+        "datumAsOf": "2026-06-30",
+        "location": "June 2026 fact sheet, Overview",
+        "excerpt": "Asset Under Management (AUM) can be checked onchain.",
+        "assertion": "AUM/NAV not dated whole on/off-chain supply reconciliation."
+      }
+    },
+    {
+      "_order": 13,
+      "id": "source:62b7f37c7a4cd6d0b098e959",
+      "value": {
+        "url": "https://centrifuge.mypinata.cloud/ipfs/QmQ9P1BuH6mBkN9Gs1aBZo34zX6NYigRZ84nu13Wi52CKC",
+        "observedAt": "2026-10-03T00:11:13Z",
+        "datumAsOf": "2025-03-11",
+        "location": "S&P report page 4, service providers",
+        "excerpt": "Fund administrator Trident Trust (Cayman), which will maintain investor registries for both on-chain tokenized and off-chain nontokenized units, as well as overseeing the calculation of the fund's net asset value. S&P Global Ratings' FCQRs And FVRs An F",
+        "assertion": "Historic register maintenance/NAV process, not current whole-supply reconciliation."
+      }
+    },
+    {
+      "_order": 14,
+      "id": "source:af208792596df0a08faa0db0",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/architecture/vaults/",
+        "observedAt": "2026-10-03T00:12:06Z",
+        "datumAsOf": null,
+        "location": "Vault implementations, AsyncVault",
+        "excerpt": "Useful for real-world asset (RWA) use cases requiring delayed fulfillment of deposits/redemptions.",
+        "assertion": "Current generic request architecture does not publish JTRSY reconciliation or loss recovery certificate."
+      }
+    },
+    {
+      "_order": 474,
+      "id": "source:fd7a1e80a481813f6927adb3",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/",
+        "observedAt": "2026-10-03T23:55:55Z",
+        "datumAsOf": null,
+        "location": "Bridging: target-network warning",
+        "excerpt": "Share tokens can only be bridged between EVM networks.",
+        "assertion": "The published share bridge explicitly excludes Solana; it does not disclose the exact JTRSY Solana issuance/conservation or message-validation mechanism."
+      }
+    },
+    {
+      "_order": 475,
+      "id": "source:49a4fe1950f7b8fa72105c10",
+      "value": {
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "observedAt": "2026-10-03T23:55:30Z",
+        "datumAsOf": null,
+        "location": "Direct Ownership",
+        "excerpt": "The token represents an ownership share in the Fund.",
+        "assertion": "The holder claim is disclosed, but the fund page does not specify how its Solana mint is reconciled with EVM claims."
+      }
+    },
+    {
+      "_order": 2503,
+      "id": "source:4c79e06b450ef24e14024b74",
+      "value": {
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "observedAt": "2026-10-30T11:03:11Z",
+        "datumAsOf": null,
+        "location": "DeFi Native",
+        "excerpt": "Fund shares held as tokens on investor's chain of choice (Ethereum, Base, Arbitrum, and more)",
+        "assertion": "The issuer's JTRSY page names only the chains that may hold fund shares and publishes no controller identity, signer set, approval threshold, timelock, cap semantics, claim-impairment scope or deployment-scoped incident disposition."
+      }
+    },
+    {
+      "_order": 2504,
+      "id": "source:d3cc93ecb439e3e793b52b5a",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/deployments/",
+        "observedAt": "2026-10-30T11:03:11Z",
+        "datumAsOf": null,
+        "location": "Smart contracts / Mainnet",
+        "excerpt": "The protocol is currently deployed on Ethereum, Base, Arbitrum, Avalanche, Plume, Binance Smart Chain, Optimism, HyperEVM, Monad, Pharos and X Layer.",
+        "assertion": "Centrifuge publishes protocol contract addresses per network (Hub, Spoke, Root, Protocol Guardian, Ops Guardian, adapters) but no fund-specific ward roster, signer set, threshold or remote administrator binding for a pool's deployments."
+      }
+    },
+    {
+      "_order": 2505,
+      "id": "source:7034c5e45d24d630247687f2",
+      "value": {
+        "url": "https://docs.centrifuge.io/developer/protocol/guides/bridge-share-tokens/",
+        "observedAt": "2026-10-30T11:03:11Z",
+        "datumAsOf": null,
+        "location": "Bridging (warning note)",
+        "excerpt": "Share tokens can only be bridged between EVM networks. Solana (centrifugeId 7) and Stellar (centrifugeId 8) cannot be used as a target network.",
+        "assertion": "Centrifuge's share-bridge guide explicitly excludes Solana as a target network, so the catalogued JTRSY Solana deployment's issuance and transfer architecture is not covered by the documented bridge."
+      }
+    },
+    {
+      "_order": 2768,
+      "id": "source:468e0e0a84508c884cafc7da",
+      "value": {
+        "url": "https://www.anemoy.io/funds/jtrsy",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "Daily Liquidity",
+        "excerpt": "Investments and redemptions in USDC",
+        "assertion": "The issuer identifies JTRSY fund shares and daily redemption in USDC without a committed executable amount or completion bound."
+      }
+    },
+    {
+      "_order": 2769,
+      "id": "source:63f4a9aefc0a58a2412045ba",
+      "value": {
+        "url": "https://bd.docs.centrifuge.io/JTRSY-integration-guide.html",
+        "observedAt": "2026-11-06T19:14:03Z",
+        "datumAsOf": null,
+        "location": "July 2026; Redemption via the ERC-7540 vault, Protocol notes",
+        "excerpt": "Redemption requests wait for the manager's batch processing, so exit timing is not guaranteed.",
+        "assertion": "The exact JTRSY share and issuer vault require manager fulfillment. Basin is a separate instant exit with its own cap and liquidity; its capacity cannot be attributed to the issuer vault."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 30,
+      "id": "surface:0025e47b589d3e1832bb0736",
+      "value": "https://www.anemoy.io/funds/jtrsy"
+    },
+    {
+      "_order": 31,
+      "id": "surface:ddbdf4c945d2ce56d1444b23",
+      "value": "https://centrifuge-files.mypinata.cloud/ipfs/bafybeicdzle2bgqekmvnfqcxjhimnzlfrg7mkfvngxtmfvjzldmtoubneq"
+    },
+    {
+      "_order": 32,
+      "id": "surface:ab595968c1bb2166b0292809",
+      "value": "https://centrifuge.mypinata.cloud/ipfs/QmQ9P1BuH6mBkN9Gs1aBZo34zX6NYigRZ84nu13Wi52CKC"
+    },
+    {
+      "_order": 34,
+      "id": "surface:066a0a3a317d12ee6786b95c",
+      "value": "https://app.centrifuge.io/pool/281474976710662"
+    },
+    {
+      "_order": 35,
+      "id": "surface:fab1d3660f225738c6ca2ef6",
+      "value": "https://data.chain.link/feeds/ethereum/mainnet/jtrsy-nav-v2"
+    },
+    {
+      "_order": 36,
+      "id": "surface:ea2f19e21a148e2320d310ed",
+      "value": "https://www.spglobal.com/ratings/en/regulatory/article/-/view/type/HTML/id/3534006"
+    },
+    {
+      "_order": 1208,
+      "id": "surface:0844a2d2943bf4e8c9dd0310",
+      "value": "https://www.anemoy.io/business-continuity"
+    },
+    {
+      "_order": 1209,
+      "id": "surface:1b6b08faadfa6c5f660fe5c1",
+      "value": "https://centrifuge.io/terms"
+    },
+    {
+      "_order": 1212,
+      "id": "surface:6aae6a8be368959dc4a17c1a",
+      "value": "https://docs.centrifuge.io/developer/security/audits"
+    },
+    {
+      "_order": 1213,
+      "id": "surface:f3170e2f83c054c841c192e9",
+      "value": "https://github.com/centrifuge/protocol"
+    },
+    {
+      "_order": 1214,
+      "id": "surface:c1221d08a547f6a0b1407c43",
+      "value": "https://centrifuge.io/blog/centrifuge-solana-derwa-launch"
+    },
+    {
+      "_order": 1216,
+      "id": "surface:ebf9bb2adf205ed5e1f987c9",
+      "value": "https://solscan.io/token/JTRu97Z4oduVwfVBWdf1fSAz8h7CBBPqEo4Jco9fZPj"
+    },
+    {
+      "_order": 3522,
+      "id": "surface:9e0605afadd01e66d0596f60",
+      "value": "https://bd.docs.centrifuge.io/JTRSY-integration-guide.html"
+    }
+  ]
+}

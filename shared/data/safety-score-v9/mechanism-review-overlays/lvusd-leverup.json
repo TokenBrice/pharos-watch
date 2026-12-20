@@ -1,0 +1,71 @@
+{
+  "overlays": [
+    {
+      "_order": 241,
+      "assetId": "lvusd-leverup",
+      "archetype": "algorithmic",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "LeverUp lvUSD stablecoin documentation (VMMV auto-mint against USDC, TWAP depeg bands, LV auction, quota redemptions, fee redirection)",
+          "url": "https://leverup.gitbook.io/docs/liquidity-layer/lvusd-stablecoin"
+        },
+        {
+          "label": "LeverUp Terms of Use (risk disclosures; no custody, no regulation, as-is disclaimers)",
+          "url": "https://leverup.gitbook.io/docs/misc/terms-of-use.md"
+        },
+        {
+          "label": "LeverUp official contract addresses (LV, LVUSD, LVMON)",
+          "url": "https://leverup.gitbook.io/docs/misc/audits/ca.md"
+        },
+        {
+          "label": "Monad public RPC eth_call reads at block 88937390 (lvUSD totalSupply, engine transparency(), getAllVaults(), vault reserveToken(), vault USDC balanceOf)",
+          "url": "https://rpc.monad.xyz"
+        },
+        {
+          "label": "DefiLlama LeverUp adapter source (documents the issuer transparency() -> getAllVaults() -> reserveToken() vault-discovery path verified on-chain here)",
+          "url": "https://raw.githubusercontent.com/DefiLlama/DefiLlama-Adapters/main/projects/leverup/index.js"
+        },
+        {
+          "label": "LeverUp stats API (protocol TVL and fee context; consistent with on-chain vault total once LVMON/MON legs are excluded)",
+          "url": "https://leverup-api-production.up.railway.app/api/stats"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20 (Kimi mechanism-review lane). MECHANISM (docs): LeverUp's lvUSD page establishes that lvUSD is auto-minted by the VMMV trading engine when a trader opens a position with USDC collateral, and burned/settled on close; trader PnL moves the USDC vault above or below circulating lvUSD. Contraction is documented as three levers: (1) official USDC/lvUSD redemption activated during depeg, quota-limited daily, at the prevailing vault circulation rate (TWAP < 0.99 protocol-level and < 0.9 secondary-market bands); (2) 48-hour LV auctions that mint new LV to buy back and burn excess lvUSD, with LV stakers absorbing losses first; (3) redirection of epoch protocol fees away from xLV/yLV distribution to rebalance lvUSD in depeg. Terms of Use establish the protocol is unregulated, disclaims custody of user funds, and lists oracle/smart-contract risk. METRICS (on-chain, Monad block 88937390 via https://rpc.monad.xyz; vault path per the DefiLlama adapter, independently re-executed with cast): lvUSD totalSupply() = 1,383,919.753795 (token 0xfd44b35139ae53fff7d8f2a9869c503d987f00d1); engine 0x135951057cfccca7e8ef87ee41318d670f723f68 transparency() = 0x0Ef8Fd8F36cAE470aFF8b9d9bBd2E5f44Fb23d51; getAllVaults() = single vault 0xc69d584B3118e94B3443cc6c67076281242fA704; vault reserveToken() = USDC 0x754704Bc059F8C67012fEd69BC8A327a5aafb603 (symbol/decimals verified on-chain); USDC balanceOf(vault) = 883,918.753795. exogenousBackingShare = 883,918.75 / 1,383,919.75 = 0.6387 (verified USDC redemption reserve). The residual 500,001.00 lvUSD (0.3613) has no exogenous asset behind it today; the docs' stated cover for exactly this shortfall state is mint-and-auction of the protocol's own LV token, so reflexiveBackingShare = 0.3613 (sum = 1.0). contractionCapacityRatio = 0.6387 = verified exogenous redemption liquidity / circulating supply; the LV-auction leg is excluded because LV market depth/liquidity is unverified (LV token exists at 0x1001fF13bf368Aa4fa85F21043648079F00E1001 per the official CA page, supply ~90M, no verified price source). QUALITY TIERS: contractionCapacity = limited: the contraction design is documented in detail and its USDC reserve is independently verified on-chain, but redemption is quota-throttled and admin-activated ('will be activated concurrently'), and the reflexive LV-auction leg that must absorb the uncovered 36% is untested and unmeasured. confidenceAndIncentives = limited: TWAP bands, arbitrage band, LV-staker first-loss, and fee redirection are documented, and lvUSD traded near peg (~0.996 on CoinGecko at review time, market observation only), but incentive strength rests on LV value, which has no verified market evidence. oracleAndControlAssumptions = adequate: the peg anchor is a protocol-internal TWAP (no external peg oracle dependency) as documented, and the control chain is verified on-chain this session: engine owner() = 0xf9bd99a8e5be72adf687b304ed0e0234e0ebccba, a Gnosis Safe with getThreshold() = 3 and 5 owners (block 88937390); mint is only-issuer via the collateral-bounded engine; the lvUSD token itself is a minimal proxy with zeroed EIP-1967 admin (non-upgradeable). Tier held at adequate (not strong) because the internal TWAP implementation is not independently audited here. emergencyRecovery = limited: documented emergency levers are redemption activation and fee redirection; the engine proxy is upgradeable by the 3/5 Safe (an intervention path, verified); no pause or shutdown procedure is documented. lossRecovery = limited: the socialized-loss design (LV mint auctions, LV stakers first-loss, fee redirection) is documented but entirely reflexive and untested. NOT ESTABLISHED: contents of the two audit PDFs linked on the LeverUp audits page (GitBook file downloads returned SPA/404 responses, so no audit claim is made); LV auction contract existence/parameters on-chain; redemption quota sizes and whether redemption has ever been activated; any legal segregation or holder-claim structure (Terms disclaim custody and regulation); segregation of vault USDC from protocol operational funds beyond the single vault contract observed.",
+      "metrics": {
+        "exogenousBackingShare": 0.638707,
+        "reflexiveBackingShare": 0.361293,
+        "contractionCapacityRatio": 0.638707
+      },
+      "analogousMetrics": {
+        "lvusdCirculating": 1383919.753795,
+        "vaultUsdcBalanceUsd": 883918.753795,
+        "uncoveredSupplyUsd": 500001,
+        "measurementBlock": 88937390
+      },
+      "collateralizationMeasurement": {
+        "measurementId": "lvusd-leverup:monad:88937390",
+        "ratio": 0.638707,
+        "rationale": "The complete designated-vault census at Monad block 88937390 measured 883918.753795 USD of USDC reserves against 1383919.753795 circulating LVUSD, leaving 500001 USD uncovered; USDC-only composition does not establish full collateralization.",
+        "sourceUrl": "https://rpc.monad.xyz"
+      },
+      "components": {
+        "contractionCapacity": {
+          "quality": "limited"
+        },
+        "confidenceAndIncentives": {
+          "quality": "limited"
+        },
+        "oracleAndControlAssumptions": {
+          "quality": "adequate"
+        },
+        "emergencyRecovery": {
+          "quality": "limited"
+        },
+        "lossRecovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

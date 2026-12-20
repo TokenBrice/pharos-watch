@@ -1,0 +1,176 @@
+{
+  "entries": [
+    {
+      "_order": 6,
+      "id": "erc4626-deployed-liquidity-steakcusdc-steakhouse",
+      "assetId": "steakcusdc-steakhouse",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:fab6d24aa5ee36e3c3a9f4fd",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T12:56:15Z",
+      "reviewer": "IntEvidenceGaps, retained primary-evidence deployed-liquidity review",
+      "sourcesRefs": [
+        "source:dda71e95c984dfeb5e60826b",
+        "source:986b3c8d7d1a696407dba706",
+        "source:aa18c778cc46aa4b42271d59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:02104660b92fdb0837bc2da7",
+        "surface:b8ac8922178b7aa1e43307bc",
+        "surface:d6c3d51e6880b527a6634575",
+        "surface:afbac42c7e1e9557f73d8959",
+        "surface:fd8652539e5cc3357881f24b",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:b1e87746c2a42f2d2ebf60cf",
+        "surface:c9128c7785379ca0ec429b76",
+        "surface:48ea747d61bac32271848c6c"
+      ],
+      "rationale": "The required liquidityHorizon is a maximum cash-realization interval for the entire deployed Morpho lender-claim slice of Steakhouse Confidential Prime USDC. The retained exact-asset reserve review and numbered-block market census identify that slice but publish no full-position repayment deadline. Morpho terms make lender withdrawal conditional on market liquidity, and the reviewed vault-unwind instructions require incremental removal as liquidity returns without a fixed completion maximum. This classification binds only to the final deployed sourceKey erc4626-single-asset:ethereum:0xbeef00a59b577423653a1526c7009bde103f542b:deployed; separately identified idle underlying is outside its scope. Current market balances, executable withdrawal capacity and transaction speed do not establish a whole-slice timing guarantee or measured exhaustion. The review uses retained primary evidence and preserves every source's original observation clock; it does not claim a new on-chain read."
+    },
+    {
+      "_order": 991,
+      "id": "uw-steakcusdc-steakhouse-b502801cf697e411",
+      "assetId": "steakcusdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:steakcusdc-steakhouse:98e77caf134d4c3e4a97",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:50:35Z",
+      "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
+      "sourcesRefs": [
+        "source:916ac1c8202d710f55a55698",
+        "source:3a66e1494f58cfe8bedf93fa",
+        "source:222acb00465cee9ecc514ea7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6335ae092866d4c672a3ca93",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:5275dbacd2b7366d40b87c39",
+        "surface:be20793c9ac4ca6bd67fecda",
+        "surface:93da486dfd129fb2f5f3de36",
+        "surface:bb9b93b3a2bb3a4aef78950a",
+        "surface:f1a5993514e15d7bf79c86e7",
+        "surface:d6c3d51e6880b527a6634575"
+      ],
+      "rationale": "Exact key storage/provider and signer independence for 3-of-9 curator Safe 0x827e860… and 5-of-10 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current threshold and changed curator roster independently re-pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
+    },
+    {
+      "_order": 992,
+      "id": "uw-steakcusdc-steakhouse-f82f870006709d65",
+      "assetId": "steakcusdc-steakhouse",
+      "scope": {
+        "componentKey": "control:mint-meta:steakcusdc-steakhouse:2b6e1a4cd82e42c5c19d",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:50:35Z",
+      "reviewer": "Pharos batch-64 primary-evidence review (Rev_SteakcusdcSteakhouse)",
+      "sourcesRefs": [
+        "source:916ac1c8202d710f55a55698",
+        "source:3a66e1494f58cfe8bedf93fa",
+        "source:222acb00465cee9ecc514ea7"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6335ae092866d4c672a3ca93",
+        "surface:8a124298bcc31b071e1ebbc1",
+        "surface:5275dbacd2b7366d40b87c39",
+        "surface:be20793c9ac4ca6bd67fecda",
+        "surface:93da486dfd129fb2f5f3de36",
+        "surface:bb9b93b3a2bb3a4aef78950a",
+        "surface:f1a5993514e15d7bf79c86e7",
+        "surface:d6c3d51e6880b527a6634575"
+      ],
+      "rationale": "Exact key storage/provider and signer independence for 3-of-9 curator Safe 0x827e860… and 5-of-10 Supervisor owner Safe 0x0a0e559… are undisclosed. Generic five-person owner coordination and code audits do not attest these exact key arrangements. Noncustodial deposits describe user assets, not controller private keys. Keep typed questions; do not infer independence from Safe topology. Current threshold and changed curator roster independently re-pinned at Ethereum block 26196563 (2026-10-15T07:57:11Z); the historical nondisclosure sources retain their original access dates. This does not attest independent humans or key custody."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 10,
+      "id": "source:aa18c778cc46aa4b42271d59",
+      "value": {
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-15T10:46:29Z",
+        "datumAsOf": "2026-10-15T07:57:11Z",
+        "location": "ethereum block 26196563, hash 0xa4d9465ae9769e038b6bc2afd7750401a68080edff6ca5e2a106838c97c80f1b; retained exact-vault market observation agents/2026-10-15-batch64-review/evidence/steakcusdc-steakhouse/markets-safe-oracles.json",
+        "excerpt": "{\"requestedBlock\":\"26196563\",\"block\":{\"number\":\"26196563\",\"hash\":\"0xa4d9465ae9769e038b6bc2afd7750401a68080edff6ca5e2a106838c97c80f1b\",\"timestamp\":\"2026-10-15T07:57:11.000Z\"}}",
+        "assertion": "The retained exact-deployment market census identifies the deployed Morpho lender claims at this pin. Current position accounting does not establish a contractual whole-slice repayment or cash-realization maximum; this source is not a new on-chain observation."
+      }
+    },
+    {
+      "_order": 1043,
+      "id": "source:916ac1c8202d710f55a55698",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/risk-management/monitoring/vault-setup-and-controls.md",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": null,
+        "location": "Owner policy",
+        "excerpt": "Steakhouse’s “owner” employs a Safe multisig with a quorum of five keys, meaning that five persons must coordinate to introduce any owner-level operations.",
+        "assertion": "Generic five-person operational policy does not identify exact Safe key storage or independent custodians."
+      }
+    },
+    {
+      "_order": 1044,
+      "id": "source:3a66e1494f58cfe8bedf93fa",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Steakhouse-Financial/vault-v2-supervisor/main/audits/2026-02-23-cantina.pdf",
+        "observedAt": "2026-10-05T12:32:50Z",
+        "datumAsOf": "2026-02-23",
+        "location": "Security Review Summary",
+        "excerpt": "From Feb 10th to Feb 11th the security researchers conducted a review of vault-v2-supervisor on commit hash 34b2ec29.",
+        "assertion": "The review concerns Supervisor code, not a custody attestation for its owner or curator Safe."
+      }
+    },
+    {
+      "_order": 1045,
+      "id": "source:222acb00465cee9ecc514ea7",
+      "value": {
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-15T10:46:29Z",
+        "datumAsOf": "2026-10-15",
+        "location": "Ethereum block 26196563, hash 0xa4d9465ae9769e038b6bc2afd7750401a68080edff6ca5e2a106838c97c80f1b, block timestamp 2026-10-15T07:57:11Z. Pinned eth_call getOwners(), getThreshold(), getModulesPaginated(0x1,100) for curator 0x827e86072b06674a077f592a531dce4590adecdb and Supervisor owner 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd; eth_getStorageAt for guard/module-guard/fallback-handler slots. Retained response: agents/2026-10-15-batch64-review/evidence/steakcusdc-steakhouse/markets-safe-oracles.json.",
+        "excerpt": "Curator Safe 0x827e86072b06674a077f592a531dce4590adecdb has nine enumerated owners and threshold three; Supervisor-owner Safe 0x0a0e559bc3b0950a7e448f0d4894db195b9cf8dd has ten enumerated owners and threshold five. Both module lists are empty through sentinel 0x1; transaction and module guards are zero, and fallback handler is 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99.",
+        "assertion": "The pinned source establishes current exact-controller topology, not independent human signers, private-key storage providers or operational custody procedures. Historical nondisclosure sources retain their original observation dates."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 26,
+      "id": "surface:d6c3d51e6880b527a6634575",
+      "value": "https://eth-mainnet.g.alchemy.com/v2/"
+    },
+    {
+      "_order": 27,
+      "id": "surface:afbac42c7e1e9557f73d8959",
+      "value": "https://app.morpho.org/ethereum/vault/0xbeef00a59b577423653a1526c7009bde103f542b"
+    },
+    {
+      "_order": 28,
+      "id": "surface:fd8652539e5cc3357881f24b",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef00a59b577423653a1526c7009bde103f542b"
+    },
+    {
+      "_order": 29,
+      "id": "surface:48ea747d61bac32271848c6c",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0x17bc9aa135cef1a5c3a91925e0f865d526318718"
+    }
+  ]
+}

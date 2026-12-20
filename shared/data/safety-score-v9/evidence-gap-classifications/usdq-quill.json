@@ -1,0 +1,198 @@
+{
+  "entries": [
+    {
+      "_order": 371,
+      "id": "rs-076-usdq-quill-scr-liquidity-20261029",
+      "assetId": "usdq-quill",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:47dcfb5b865be0ae3099be07",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "RS-076 research sprint 2026-10-29 (SprintRS076)",
+      "sourcesRefs": [
+        "source:e6888bdc80e71675ed977efc",
+        "source:baec382dc18aad2426c2a992",
+        "source:dcb89e2ffe8b8645341e148e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b7e820c699b84b14d7fef1b",
+        "surface:04fba0319eaec8686aa6e085",
+        "surface:0812f3d7a96c4a32ed8141ed",
+        "surface:952dc68b91bab08f181fa9cf",
+        "surface:ee5a909154ddf4ff36ec6733",
+        "surface:53123914634aff30e1a5f850"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the SCR slice (0.01% of the 2026-10-27 four-branch census). The issuer's documentation corpus still publishes USDQ redemption into collateral \"at any time without restrictions\" plus a redemption fee that scales with redemption size and frequency, and names liquidity risk only as a general DeFi hazard; it publishes no maximum interval, market-depth figure or stressed-realisation bound for converting the SCR held by the Quill branches into USD, so liquidityHorizon stays unknown and compositionAsOf/scope are unchanged. The per-page markdown routes of the docs site currently answer with the space's \"Page Not Found\" body, so this replacement anchors the same researched-nondisclosure finding on the issuer's full corpus export instead of the unreachable page URL. Replaces uw-usdq-quill-24c7e74e7b76b73c (2026-10-03), which reached the same conclusion without per-slice sourcing."
+    },
+    {
+      "_order": 372,
+      "id": "rs-076-usdq-quill-wsteth-liquidity-20261029",
+      "assetId": "usdq-quill",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:68594bcc0742a1c26a1c9ca5",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "RS-076 research sprint 2026-10-29 (SprintRS076)",
+      "sourcesRefs": [
+        "source:e6888bdc80e71675ed977efc",
+        "source:baec382dc18aad2426c2a992",
+        "source:dcb89e2ffe8b8645341e148e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b7e820c699b84b14d7fef1b",
+        "surface:04fba0319eaec8686aa6e085",
+        "surface:0812f3d7a96c4a32ed8141ed",
+        "surface:952dc68b91bab08f181fa9cf",
+        "surface:ee5a909154ddf4ff36ec6733",
+        "surface:53123914634aff30e1a5f850"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the wstETH (Lido) slice (97.26% of the 2026-10-27 four-branch census). The issuer's documentation corpus still publishes USDQ redemption into collateral \"at any time without restrictions\" plus a redemption fee that scales with redemption size and frequency, and names liquidity risk only as a general DeFi hazard; it publishes no maximum interval, market-depth figure or stressed-realisation bound for converting the wstETH (Lido) held by the Quill branches into USD, so liquidityHorizon stays unknown and compositionAsOf/scope are unchanged. The per-page markdown routes of the docs site currently answer with the space's \"Page Not Found\" body, so this replacement anchors the same researched-nondisclosure finding on the issuer's full corpus export instead of the unreachable page URL. Replaces uw-usdq-quill-0641a52c94f73cd3 (2026-10-03), which reached the same conclusion without per-slice sourcing."
+    },
+    {
+      "_order": 373,
+      "id": "rs-076-usdq-quill-weeth-liquidity-20261029",
+      "assetId": "usdq-quill",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a301b79207c96314b21d329d",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "RS-076 research sprint 2026-10-29 (SprintRS076)",
+      "sourcesRefs": [
+        "source:e6888bdc80e71675ed977efc",
+        "source:baec382dc18aad2426c2a992",
+        "source:dcb89e2ffe8b8645341e148e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b7e820c699b84b14d7fef1b",
+        "surface:04fba0319eaec8686aa6e085",
+        "surface:0812f3d7a96c4a32ed8141ed",
+        "surface:952dc68b91bab08f181fa9cf",
+        "surface:ee5a909154ddf4ff36ec6733",
+        "surface:53123914634aff30e1a5f850"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the weETH (Ether.fi) slice (1.20% of the 2026-10-27 four-branch census). The issuer's documentation corpus still publishes USDQ redemption into collateral \"at any time without restrictions\" plus a redemption fee that scales with redemption size and frequency, and names liquidity risk only as a general DeFi hazard; it publishes no maximum interval, market-depth figure or stressed-realisation bound for converting the weETH (Ether.fi) held by the Quill branches into USD, so liquidityHorizon stays unknown and compositionAsOf/scope are unchanged. The per-page markdown routes of the docs site currently answer with the space's \"Page Not Found\" body, so this replacement anchors the same researched-nondisclosure finding on the issuer's full corpus export instead of the unreachable page URL. Replaces uw-usdq-quill-e6890233f7778b44 (2026-10-03), which reached the same conclusion without per-slice sourcing."
+    },
+    {
+      "_order": 374,
+      "id": "rs-076-usdq-quill-weth-liquidity-20261029",
+      "assetId": "usdq-quill",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:cc80f6ed653591ecc51ccde0",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:24:00Z",
+      "reviewer": "RS-076 research sprint 2026-10-29 (SprintRS076)",
+      "sourcesRefs": [
+        "source:e6888bdc80e71675ed977efc",
+        "source:baec382dc18aad2426c2a992",
+        "source:dcb89e2ffe8b8645341e148e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b7e820c699b84b14d7fef1b",
+        "surface:04fba0319eaec8686aa6e085",
+        "surface:0812f3d7a96c4a32ed8141ed",
+        "surface:952dc68b91bab08f181fa9cf",
+        "surface:ee5a909154ddf4ff36ec6733",
+        "surface:53123914634aff30e1a5f850"
+      ],
+      "rationale": "Re-opened 2026-10-29 for the WETH slice (1.53% of the 2026-10-27 four-branch census). The issuer's documentation corpus still publishes USDQ redemption into collateral \"at any time without restrictions\" plus a redemption fee that scales with redemption size and frequency, and names liquidity risk only as a general DeFi hazard; it publishes no maximum interval, market-depth figure or stressed-realisation bound for converting the WETH held by the Quill branches into USD, so liquidityHorizon stays unknown and compositionAsOf/scope are unchanged. The per-page markdown routes of the docs site currently answer with the space's \"Page Not Found\" body, so this replacement anchors the same researched-nondisclosure finding on the issuer's full corpus export instead of the unreachable page URL. Replaces uw-usdq-quill-17ede80556fd01cc (2026-10-03), which reached the same conclusion without per-slice sourcing."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2067,
+      "id": "source:e6888bdc80e71675ed977efc",
+      "value": {
+        "url": "https://docs.quill.finance/llms-full.txt",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Liquidations, Oracle and Redemptions — What are redemptions?",
+        "excerpt": "In the **Quill** protocol, a redemption is the process of exchanging $**USDQ** for **ETH** at face value, meaning that 1 **$USDQ** is treated as equivalent to $1. This allows users to redeem their **$USDQ** for ETH (or any other collateral) at any time without restrictions, receiving the dollar value in ETH in return.",
+        "assertion": "The issuer publishes unrestricted USDQ-to-collateral redemption, but publishes no maximum interval, market-depth commitment or stressed-realisation bound for converting the delivered WETH/wstETH/weETH/SCR collateral into USD."
+      }
+    },
+    {
+      "_order": 2068,
+      "id": "source:baec382dc18aad2426c2a992",
+      "value": {
+        "url": "https://docs.quill.finance/llms-full.txt",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Liquidations, Oracle and Redemptions — What are Redemption Fees and how do they work?",
+        "excerpt": "* **Fee Calculation**: When you redeem **$USDQ** for ETH, a percentage fee is charged on the amount being redeemed. This fee scales with the size of the redemption and the frequency of redemptions within the system.",
+        "assertion": "Redemption cost scales with the size and frequency of redemptions and rises as redemption activity increases, so the published fee schedule bounds no all-position realisation interval."
+      }
+    },
+    {
+      "_order": 2069,
+      "id": "source:dcb89e2ffe8b8645341e148e",
+      "value": {
+        "url": "https://docs.quill.finance/llms-full.txt",
+        "observedAt": "2026-10-29T19:05:00Z",
+        "datumAsOf": null,
+        "location": "Risks and Disclosures — liquidity risk",
+        "excerpt": "In DeFi, risks include **smart contract risk** (vulnerabilities in the code), **protocol risk** (potential for governance or operational issues), **market risk** (fluctuations in asset prices) and **liquidity risk** (availability of assets during high demand).",
+        "assertion": "The issuer names liquidity risk only as a general DeFi hazard and publishes no liquidation horizon, market-depth figure or stressed-realisation bound for its collateral base."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3166,
+      "id": "surface:2b7e820c699b84b14d7fef1b",
+      "value": "https://docs.quill.finance/llms-full.txt"
+    },
+    {
+      "_order": 3167,
+      "id": "surface:04fba0319eaec8686aa6e085",
+      "value": "https://docs.quill.finance/sitemap.md"
+    },
+    {
+      "_order": 3168,
+      "id": "surface:0812f3d7a96c4a32ed8141ed",
+      "value": "https://docs.quill.finance/readme.md"
+    },
+    {
+      "_order": 3169,
+      "id": "surface:952dc68b91bab08f181fa9cf",
+      "value": "https://quill.finance/"
+    },
+    {
+      "_order": 3170,
+      "id": "surface:ee5a909154ddf4ff36ec6733",
+      "value": "https://docs.quill.finance/faq/liquidations-oracle-and-redemptions"
+    },
+    {
+      "_order": 3171,
+      "id": "surface:53123914634aff30e1a5f850",
+      "value": "https://docs.quill.finance/faq/risks-and-disclosures"
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "entries": [
+    {
+      "_order": 235,
+      "id": "uw-stbt-matrixdock-df198d8379510285",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:35Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R64)",
+      "sourcesRefs": [
+        "source:b8171c982f167f9fab59c5d7",
+        "source:8190ff148bdd39b4e403d82f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f72f589e6a6425304d417dcb",
+        "surface:f6da0105e7927fc7c41dd35d",
+        "surface:8fce02d781559a1cd8da4a86",
+        "surface:a3a7a81ab385c669d97457b5",
+        "surface:94037ebdccd827f4d1fbec7e",
+        "surface:78afd6b6ca25841d9a8a6d0c",
+        "surface:5e6b21eb4a1b5dfae3f50809"
+      ],
+      "rationale": "Current whole-supply STBT liability-to-affiliate-backing reconciliation procedure and cadence are not published in the reviewed surfaces. The 2023 PoR integration announcement is historical; daily reserve NAV, asset statements, mutable reserve-feed mint ceilings and on-chain issuance records do not supply a dated current common-clock whole-liability reconciliation. Bullion audit does not cover STBT."
+    },
+    {
+      "_order": 1052,
+      "id": "uw-stbt-matrixdock-325981e9fb27ab5e",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:stbt-matrixdock:a9f3138216978d847b44",
+        "factorKey": "keyCustody",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "keyCustody"
+      },
+      "reviewedAt": "2026-10-09T10:44:31Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane38Matrixdock)",
+      "sourcesRefs": [
+        "source:d4a2d341cdd50edb188fd4d7",
+        "source:56bc6d1f9508bfa452b0d7f3",
+        "source:749c5b6ab0b96e12be8e81c5"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:b250a84039a9196ecc0c04ed",
+        "surface:f72f589e6a6425304d417dcb",
+        "surface:c76fc32e35d8f4dbf9ddbb1f"
+      ],
+      "rationale": "Reject the historical whitepaper as an admissible current controller-bound MPC/HSM attestation: it names custody at role level only and explicitly leaves one/two hardware-wallet cancel keys. Current issuer token-features and binding terms do not publish the required exact-controller attestation. Replace the incorrect public-but-uncurated B classification with scoped researched non-disclosure C; do not upgrade unknown custody, invent a signer count or treat a constructor/source read as current role membership."
+    },
+    {
+      "_order": 1244,
+      "id": "campaign-lane38-stbt-matrixdock-mint-supervision",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "supervision",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "supervision"
+      },
+      "reviewedAt": "2026-10-09T10:44:31Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane38Matrixdock)",
+      "sourcesRefs": [
+        "source:0489d8e0624b5d39048936c6",
+        "source:d35768f59a2a37a4f4fae531"
+      ],
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "searchedSurfacesRefs": [
+        "surface:c76fc32e35d8f4dbf9ddbb1f",
+        "surface:b250a84039a9196ecc0c04ed",
+        "surface:f72f589e6a6425304d417dcb"
+      ],
+      "rationale": "The reviewed binding offering terms explicitly disclaim Singapore financial-supervisory regulation and Hong Kong SFC authorization. Neither those terms nor issuer features and security whitepaper name a prudential or independent attestation mandate governing STBT native issuance. Classify the exact required positive supervision datum as researched non-disclosure, not a global assertion of no regulation. Keep supervision unknown; keep the separate October 3 reconciliation C and its evidence date untouched."
+    },
+    {
+      "_order": 2055,
+      "id": "xnd-20261106-stbt-matrixdock-capacity",
+      "assetId": "stbt-matrixdock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:stbt-matrixdock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:38:42Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd2 (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:f2395455d349948ceaa62a49",
+        "source:0ed3abf82cddbc6e6ec57120",
+        "source:3758eaea50203c4d16bdc03b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:8fce02d781559a1cd8da4a86",
+        "surface:253362bf88aad34eedc91055",
+        "surface:f6da0105e7927fc7c41dd35d",
+        "surface:695eccd99de35b52e72aa2ae",
+        "surface:d976d15826d2ae568c188efd"
+      ],
+      "rationale": "STBT holder terms establish restricted redemption, and Matrixdock publishes \"T+0 days redemption available for daily global limit of $1M\" alongside ordinary T+2 processing. This global service ceiling is not an available funded buffer, guaranteed remaining daily allowance or issuer-wide executable lower bound."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 276,
+      "id": "source:b8171c982f167f9fab59c5d7",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/token-features.md",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": null,
+        "location": "Official documentation",
+        "excerpt": "we may also upload certain Underlying Assets reporting documents for review on the Matrixdock Platform which can be viewed through its hash.",
+        "assertion": "Optional underlying asset reports and visible mint/burn records are disclosed, not a current whole-supply common-clock reconciliation cadence."
+      }
+    },
+    {
+      "_order": 277,
+      "id": "source:8190ff148bdd39b4e403d82f",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32",
+        "observedAt": "2026-10-03T22:53:35Z",
+        "datumAsOf": "2025-01-20",
+        "location": "Terms section 8.2",
+        "excerpt": "The net asset value of the STBT Token Reserves Account is expected to be published on a daily basis on U.S. Treasury market trading days.",
+        "assertion": "Daily NAV publication is not reconciliation of all STBT liabilities, mint/burn/register movements and affiliated reserve accounts."
+      }
+    },
+    {
+      "_order": 1102,
+      "id": "source:d4a2d341cdd50edb188fd4d7",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Matrixdock-STBT/STBT-contracts/main/whitepaper/STBT%20White%20Paper.pdf",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": "2023-03-18",
+        "location": "Section 3.3.1 Security, page 9",
+        "excerpt": "Proposer/executor/canceller are three different EOA addresses, among which proposer and executor are Cactus custody addresses.",
+        "assertion": "This March 2023 role-level custody description does not bind a current MPC/HSM attestation to the exact authored issuance controller or certify current beneficial-human independence."
+      }
+    },
+    {
+      "_order": 1103,
+      "id": "source:56bc6d1f9508bfa452b0d7f3",
+      "value": {
+        "url": "https://raw.githubusercontent.com/Matrixdock-STBT/STBT-contracts/main/whitepaper/STBT%20White%20Paper.pdf",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": "2023-03-18",
+        "location": "Section 3.3.1 Security, page 9",
+        "excerpt": "Canceler is one (or two) self-hosted hardware wallets, which can call the timelock controller to cancel operation that has been scheduled during the timelock period.",
+        "assertion": "Historical cancel-key hardware-wallet wording is not the required current proposer/executor key-custody attestation."
+      }
+    },
+    {
+      "_order": 1104,
+      "id": "source:749c5b6ab0b96e12be8e81c5",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/token-features.md",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": null,
+        "location": "On-chain STBT issuance and controls overview",
+        "excerpt": "In addition, we may also upload certain Underlying Assets reporting documents for review on the Matrixdock Platform which can be viewed through its hash.",
+        "assertion": "Public issuance events and historical security roles do not disclose current MPC/HSM attestation or controller-bound beneficial-human key independence."
+      }
+    },
+    {
+      "_order": 1358,
+      "id": "source:0489d8e0624b5d39048936c6",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": "2025-01-20",
+        "location": "Sections 1.3.2 and 1.4.2, pages 3–4",
+        "excerpt": "the offering of the STBT Token is not regulated by any financial supervisory authority in Singapore",
+        "assertion": "The binding STBT terms disclaim Singapore product supervision and Hong Kong SFC authorization; they do not identify an applicable prudential issuer mandate or independent issuance supervisor."
+      }
+    },
+    {
+      "_order": 1359,
+      "id": "source:d35768f59a2a37a4f4fae531",
+      "value": {
+        "url": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/token-features.md",
+        "observedAt": "2026-10-09T10:44:31Z",
+        "datumAsOf": null,
+        "location": "Underlying asset reports and on-chain activity",
+        "excerpt": "In addition, we may also upload certain Underlying Assets reporting documents for review on the Matrixdock Platform which can be viewed through its hash.",
+        "assertion": "Optional reporting documents and transaction history do not establish prudential or independent issuance supervision."
+      }
+    },
+    {
+      "_order": 2908,
+      "id": "source:f2395455d349948ceaa62a49",
+      "value": {
+        "url": "https://www.matrixdock.com/stbt",
+        "observedAt": "2026-11-06T19:27:50Z",
+        "datumAsOf": null,
+        "location": "Mint, redeem and yield flows",
+        "excerpt": "STBT redemptions are processed in T+2 days (T+0 days redemption available for daily global limit of $1M).",
+        "assertion": "Matrixdock publishes a global T+0 service ceiling and ordinary T+2 processing; the ceiling does not establish funded available inventory or remaining allowance."
+      }
+    },
+    {
+      "_order": 2909,
+      "id": "source:0ed3abf82cddbc6e6ec57120",
+      "value": {
+        "url": "https://docs.matrixdock.com/english/treasury-bill-token-stbt/minting-and-redeeming.md",
+        "observedAt": "2026-11-06T19:28:34Z",
+        "datumAsOf": null,
+        "location": "Minting and redeeming / issuer website",
+        "excerpt": "settlement time will be within T+2 days (T+0 for limited quota).",
+        "assertion": "The issuer instructions require accredited-investor verification and a whitelisted wallet for STBT redemption, retaining limited T+0 quota."
+      }
+    },
+    {
+      "_order": 2910,
+      "id": "source:3758eaea50203c4d16bdc03b",
+      "value": {
+        "url": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32",
+        "observedAt": "2026-11-06T19:31:16Z",
+        "datumAsOf": "2025-01-20",
+        "location": "STBT terms / section 5.1",
+        "excerpt": "Prometheus will, at the option of the holder of any STBT Token, redeem such STBT Tokens at any time, subject to the restrictions set forth herein.",
+        "assertion": "The terms revised 20 January 2025 establish restricted holder redemption for tokens in the issuer account; the right does not quantify funded available capacity."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 685,
+      "id": "surface:f72f589e6a6425304d417dcb",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/treasury-bill-token-stbt/token-features.md"
+    },
+    {
+      "_order": 686,
+      "id": "surface:f6da0105e7927fc7c41dd35d",
+      "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media&token=79d5fd49-deae-41b4-a809-9e1afaa02f32"
+    },
+    {
+      "_order": 687,
+      "id": "surface:8fce02d781559a1cd8da4a86",
+      "value": "https://www.matrixdock.com/stbt"
+    },
+    {
+      "_order": 688,
+      "id": "surface:a3a7a81ab385c669d97457b5",
+      "value": "https://stbt.matrixdock.com/transparency?tabState=assets"
+    },
+    {
+      "_order": 689,
+      "id": "surface:94037ebdccd827f4d1fbec7e",
+      "value": "https://www.matrixdock.com/blog/announcements/matrixdock-integrates-chainlink-proof-of-reserve"
+    },
+    {
+      "_order": 690,
+      "id": "surface:78afd6b6ca25841d9a8a6d0c",
+      "value": "https://matrixdock.gitbook.io/matrixdock-docs/english/announcements/other-announcements/notice-regarding-stbt-daily-asset-statement.md"
+    },
+    {
+      "_order": 691,
+      "id": "surface:5e6b21eb4a1b5dfae3f50809",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xe7efc5060b6ad57b68f5911eca6c5cd1952da152"
+    },
+    {
+      "_order": 2641,
+      "id": "surface:b250a84039a9196ecc0c04ed",
+      "value": "https://raw.githubusercontent.com/Matrixdock-STBT/STBT-contracts/main/whitepaper/STBT%20White%20Paper.pdf"
+    },
+    {
+      "_order": 2642,
+      "id": "surface:c76fc32e35d8f4dbf9ddbb1f",
+      "value": "https://2505056629-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2FZx9GNWaNV9JB3JZlW74D%2Fuploads%2FzHip8cJaP5aud3KfdVud%2FSTBT%20Token%C2%A0Terms%20and%20Conditions.pdf?alt=media"
+    },
+    {
+      "_order": 3601,
+      "id": "surface:253362bf88aad34eedc91055",
+      "value": "https://docs.matrixdock.com/english/treasury-bill-token-stbt/minting-and-redeeming.md"
+    },
+    {
+      "_order": 3602,
+      "id": "surface:695eccd99de35b52e72aa2ae",
+      "value": "https://docs.matrixdock.com/docs/stbt"
+    },
+    {
+      "_order": 3603,
+      "id": "surface:d976d15826d2ae568c188efd",
+      "value": "https://docs.matrixdock.com/english/legal/token-terms-and-conditions/stbt-terms-and-conditions.md"
+    }
+  ]
+}

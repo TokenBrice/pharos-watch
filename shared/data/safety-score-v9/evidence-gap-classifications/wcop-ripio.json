@@ -1,0 +1,530 @@
+{
+  "entries": [
+    {
+      "_order": 275,
+      "id": "uw-wcop-ripio-08688d04a82f3b7b",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:07:56Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R94)",
+      "sourcesRefs": [
+        "source:7c7333ca565dacf834ac8ae5",
+        "source:3de1892a49885a7b10471943",
+        "source:f6ac949c781aeecde74d0b8e",
+        "source:6a6684ac066bbcac91fc3407"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:3cc9829183470996319d6870",
+        "surface:28976faea1b84c21cf51b751",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:11998514971e53b496773dfb",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:63482a8055889d0213e4caac",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:fb7803bdad7629a7d031c6ff",
+        "surface:496361bc00055b37b328ac24",
+        "surface:a67a62250a2ff141438c04ef"
+      ],
+      "rationale": "For each named wFIAT asset, no documented recurring whole-supply liability-to-fiat-backing reconciliation cadence, common clock, process operator and complete scope was found. The whitepaper claims strict internal processes and optional attestations; March/June report endpoints are historical snapshots, not evidence of every intervening period or a defined recurring regime. June certificates for wBRL/wMXN/wCOP/wCLP were read individually; wCLP has contradictory currency/date text. Exchange custody PoR, bridge counters and ERC20 supply are not this datum. Explicit unknown scalars are preserved."
+    },
+    {
+      "_order": 713,
+      "id": "uw-wcop-ripio-4be291ceacb20ff2",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:46:41Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R07)",
+      "sourcesRefs": [
+        "source:34c4832af6155fe8d9610ec0",
+        "source:35479983091f8b4e2bb7db3b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:6d62a1860df77844b7a49696",
+        "surface:b523c4ed7d715445f566e653",
+        "surface:11998514971e53b496773dfb",
+        "surface:bccec181dac8979c230228f1",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:169aeb66757feffed0693a2a"
+      ],
+      "rationale": "No current whole-asset reserve composition/denominator is publicly disclosed for these four assets. Wave 2 re-fetched the issuer archive/product/Celo announcement and searched for newer reports; the latest archive remains June 30. Wave-1 individually read June certificates and legal/whitepaper surfaces are reused. Those AUP snapshots are outside the 38-day admission window and cannot enter named-attestor admission. Token supply/bridge logs disclose liabilities, not today's offchain reserve book; no date bump, normalization or assurance relabel is warranted."
+    },
+    {
+      "_order": 1139,
+      "id": "rs-014-wcop-ripio-mint-authority-20261029",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS014 research sprint 2026-10-29 (RS-014)",
+      "sourcesRefs": [
+        "source:ae456093395342759bf537e5",
+        "source:19171b49ca384d68f6c993d0",
+        "source:5480ed9f3824c944aa3b1386",
+        "source:98415cff190a88208cb9a79e",
+        "source:2eddea80a1ab45f03254013c",
+        "source:d580f299b70ec8a50cdbe3a8",
+        "source:20e173491a61415bbe838c1c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:4600b1e4167eebea5a0b204d",
+        "surface:dd48bf626b7b54b4d1d227db",
+        "surface:ab0dd479bddc852a18fe9d20",
+        "surface:2970a88f65356834da04d0b4",
+        "surface:3cc9829183470996319d6870",
+        "surface:00565bd3663fafb0b66221e0",
+        "surface:74abeba53bd6f0bfc8005151"
+      ],
+      "rationale": "The issuer's documentation now publishes the Arc (chain 5042) deployment identity — wCOP at the same CREATE2 address used on every EVM chain, plus the shared BridgeDeposit contract — narrowing this gap to the undisclosed control and liability facts. The contract pages publish addresses, decimals and networks only; bridge minting is described as operator-driven with a per-token daily cap exposed solely through on-chain getters, and no Arc role holders, controller entities, cap values or upgrade authority are published. Tempo's TIP-20 addresses are the only documented native-versus-representation variant, and no Arc reserve or liability census is disclosed, so the aggregate mint review remains bounded-unknown."
+    },
+    {
+      "_order": 1440,
+      "id": "rs-014-wcop-ripio-assurance-nondisclosure-20261029",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS014 research sprint 2026-10-29 (RS-014)",
+      "sourcesRefs": [
+        "source:0df4950eb7a21370d8142d9c",
+        "source:de1e296f7feadf016c3de9a3",
+        "source:dbbd12c52da7caadeaae6a73",
+        "source:047d243d5602a00b8ebce31e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:cfb102b35d7b819874e0740d",
+        "surface:3cc9829183470996319d6870",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:96c3dab6751eca0d640256f5"
+      ],
+      "rationale": "No current independent reconciliation is disclosed. On 2026-10-29 the issuer's attestation index still lists only the wCOP June 30, 2026 certification, so the newest checkpoint is 121 days old and outside the acceptance budget for current assurance. That report is an agreed-upon-procedures certification signed 07/28/2026 which states it is not an audit or review and expresses no professional opinion, and it is prepared exclusively for the company's management. The whitepaper commits only that the issuer 'may publish independent third-party attestations periodically', so cadence is discretionary and no reserve-to-liability reconciliation report is published."
+    },
+    {
+      "_order": 1476,
+      "id": "rs-014-wcop-ripio-exit-cost-20261029",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:wcop-ripio:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS014 research sprint 2026-10-29 (RS-014)",
+      "sourcesRefs": [
+        "source:9d258d38e82c1992443f9a80",
+        "source:51c3ef64074b6a197f80cbc3",
+        "source:90a3f8ebb0bc0211c6200680",
+        "source:f4e61d8590e5673539d2ee6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:f3642be35a15503b4fa6d129",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:74abeba53bd6f0bfc8005151",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:3cc9829183470996319d6870",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:4600b1e4167eebea5a0b204d",
+        "surface:dd48bf626b7b54b4d1d227db",
+        "surface:a4d728163247d587060b8a9c"
+      ],
+      "rationale": "The required cost datum for the offchain-issuer route (a sale/redemption fee amount, formula, tier or minimum) is not published. The Colombia On/Off Ramp terms make the commission a percentage of each operation whose percentages are shown only inside the platform at order time and may change unilaterally, and the wallet T&C place digital-asset commissions on the same footing. The public product surfaces carry only a zero-platform-fee statement scoped to on-chain send and receive with unspecified network costs, plus a qualitative 'no hidden fees' redemption claim. The whitepaper denies holders any redemption right, so the rail is a platform sale priced per order rather than a published fee schedule; no same-notional cost can be established from issuer sources."
+    },
+    {
+      "_order": 1477,
+      "id": "rs-014-wcop-ripio-claim-segregation-20261029",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:claimAndSegregation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:claimAndSegregation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS014 research sprint 2026-10-29 (RS-014)",
+      "sourcesRefs": [
+        "source:bcd935b8d4d26d47e3210741",
+        "source:f4e61d8590e5673539d2ee6b",
+        "source:3798246abd33fb8a4239c61c",
+        "source:4d28efe3a2177ed5e10953f2",
+        "source:dbbd12c52da7caadeaae6a73",
+        "source:b0b39b369c63eadc1717b7b3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:cfb102b35d7b819874e0740d",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:96c3dab6751eca0d640256f5",
+        "surface:dd48bf626b7b54b4d1d227db"
+      ],
+      "rationale": "Holder claim and reserve segregation remain bounded-unknown. The whitepaper asserts reserves are held 'in segregated accounts of issuer’s affiliated entities' but names no trust, escrow, account, holder beneficiary, priority or insolvency-remoteness term, and expressly denies any holder claim against the issuer. The Colombia T&C hold balances in accounts titled to the company at banks in Colombia or abroad, and disclaim bank-deposit status and deposit-guarantee protection. The latest wCOP certification reconciles an aggregate COP bank balance and is prepared exclusively for the company's management. No enforceable holder segregation, bankruptcy remoteness or beneficial-ownership term is published."
+    },
+    {
+      "_order": 1478,
+      "id": "rs-014-wcop-ripio-custody-continuity-20261029",
+      "assetId": "wcop-ripio",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:custodyContinuity",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:custodyContinuity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:13:00Z",
+      "reviewer": "SprintRS014 research sprint 2026-10-29 (RS-014)",
+      "sourcesRefs": [
+        "source:4dd025bbae770f251efed0ed",
+        "source:b0b39b369c63eadc1717b7b3",
+        "source:49669d34666e8aeddf8edaf7",
+        "source:bcd935b8d4d26d47e3210741",
+        "source:3798246abd33fb8a4239c61c"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:cfb102b35d7b819874e0740d",
+        "surface:3cc9829183470996319d6870",
+        "surface:d2fb7678d25f7e27b0bb905d",
+        "surface:9e315432a1f526fe89fde0e6",
+        "surface:d956f40c5e19ac2a670d9300",
+        "surface:96c3dab6751eca0d640256f5"
+      ],
+      "rationale": "Custody continuity remains bounded-unknown. The June 30, 2026 certification, still the latest published checkpoint, reconciles COP 212,085,195.86 in 'a Colombian bank account' without naming the institution, account type, provider shares or withdrawal terms. The whitepaper commits only to reserves held within regulated institutions in 'segregated accounts of issuer’s affiliated entities', publishing no custodian identity, anti-rehypothecation limit, or failure and successor-custody arrangement. The Colombia T&C allow funds to sit in company-titled accounts at banks in Colombia or abroad, so the custodial jurisdiction is not fixed either."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1797,
+      "id": "source:9d258d38e82c1992443f9a80",
+      "value": {
+        "url": "https://terms.ripio.com/co/on-off-ramp",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": "2026-02-04",
+        "location": "§9.3.4 Comisiones",
+        "excerpt": "Las comisiones aplicables a los Servicios prestados por RIPIO serán aquellas que se encuentren indicadas en la Plataforma al momento de la emisión de la correspondiente Orden de Gestión.",
+        "assertion": "Sale/off-ramp commissions are a percentage of each operation whose percentages appear only inside the platform at order time, may vary by operation and may change unilaterally without prior notice; the terms publish no fee amount, tier, minimum or formula."
+      }
+    },
+    {
+      "_order": 1798,
+      "id": "source:51c3ef64074b6a197f80cbc3",
+      "value": {
+        "url": "https://www.ripio.com/en/cryptos/local-stablecoins",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": null,
+        "location": "Why integrate them in your everyday operations? item 03 No platform fees",
+        "excerpt": "Send and receive without additional fees. Network costs may apply.",
+        "assertion": "The public product page advertises no platform fee only for sending and receiving tokens and leaves network costs unspecified; it states no sale, redemption or fiat-payout fee."
+      }
+    },
+    {
+      "_order": 1799,
+      "id": "source:90a3f8ebb0bc0211c6200680",
+      "value": {
+        "url": "https://www.ripio.com/en/wfiat",
+        "observedAt": "2026-10-29T18:57:00Z",
+        "datumAsOf": null,
+        "location": "How it works, step 4 'Redeem whenever you want'",
+        "excerpt": "Burn the token and receive local currency in your bank account. No delays, no hidden fees.",
+        "assertion": "The only redemption-cost and timing statement on the issuer's public product page is this qualitative claim; no fee amount, formula, tier, settlement window or completion deadline is given."
+      }
+    },
+    {
+      "_order": 1800,
+      "id": "source:f4e61d8590e5673539d2ee6b",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Version 1.0, October 2025; Technical architecture, 'No e-money or deposits'",
+        "excerpt": "a token holder cannot claim any funds or any obligations from the issuer (a token holder could only sell the token in the market –there is no “redemption” right).",
+        "assertion": "The issuer denies holders any redemption right, so the offchain-issuer exit is a platform sale/off-ramp priced per order rather than a published redemption-fee schedule or redemption deadline."
+      }
+    },
+    {
+      "_order": 1801,
+      "id": "source:bcd935b8d4d26d47e3210741",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Economic model & collateralization",
+        "excerpt": "All issued tokens remain fully collateralized, with the corresponding reserves held in segregated accounts of issuer’s affiliated entities.",
+        "assertion": "The whitepaper asserts segregation only in accounts of the issuer's affiliated entities; it names no trust, escrow, account, holder beneficiary, priority or insolvency-remoteness term."
+      }
+    },
+    {
+      "_order": 1802,
+      "id": "source:3798246abd33fb8a4239c61c",
+      "value": {
+        "url": "https://terms.ripio.com/co/wallet",
+        "observedAt": "2026-10-29T18:54:00Z",
+        "datumAsOf": "2026-09-28",
+        "location": "§9.3.4 Reserva en los Abonos o Monetización de las Cuentas",
+        "excerpt": "en una o más cuentas de titularidad de la Empresa, en bancos o instituciones financieras autorizadas con sede en la República de Colombia o en el exterior (los “Bancos”)",
+        "assertion": "Customer and redemption balances are held in accounts titled to the company, at banks in Colombia or abroad, with no trust, escrow, segregated-beneficiary or fixed-jurisdiction custody term published."
+      }
+    },
+    {
+      "_order": 1803,
+      "id": "source:4d28efe3a2177ed5e10953f2",
+      "value": {
+        "url": "https://terms.ripio.com/co/wallet",
+        "observedAt": "2026-10-29T18:54:00Z",
+        "datumAsOf": "2026-09-28",
+        "location": "§13 No prestación de servicios bancarios o intermediación financiera alguna",
+        "excerpt": "Los saldos depositados en su Cuenta no constituyen depósitos en una entidad financiera, ni cuentan con ninguna de las garantías que tales depósitos puedan gozar de acuerdo con las normas aplicables en materia de depósitos en entidades financieras.",
+        "assertion": "The T&C disclaim bank-deposit status and any deposit-guarantee protection for balances, leaving no holder claim against a named financial institution."
+      }
+    },
+    {
+      "_order": 1804,
+      "id": "source:dbbd12c52da7caadeaae6a73",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCOP%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Page 2, Other Clarifications",
+        "excerpt": "This certification has been prepared exclusively for the use of the Company’s Management and for submission to whom it may concern.",
+        "assertion": "The report is a management-use agreed-upon-procedures certification; it designates no holder beneficiary, trust or claim priority."
+      }
+    },
+    {
+      "_order": 1805,
+      "id": "source:b0b39b369c63eadc1717b7b3",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCOP%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Page 2, Professional Statement",
+        "excerpt": "I hereby certify that the number of wCOP tokens outstanding as of 06.30.2026 is fully backed by collateral in Colombian pesos deposited with a financial institution in the Republic of Colombia.",
+        "assertion": "The certification attests an aggregate balance at an unnamed financial institution; it establishes no segregation, trust, priority or custody-continuity term."
+      }
+    },
+    {
+      "_order": 1806,
+      "id": "source:4dd025bbae770f251efed0ed",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCOP%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Page 1, Professional Work Performed",
+        "excerpt": "the collateral backing of the wCOP tokens as of 06.30.2026 is deposited in a Colombian bank account in the total amount of COP 212,085,195.86",
+        "assertion": "The latest certification names no institution, account type, provider shares or withdrawal terms; it reconciles one aggregate bank balance."
+      }
+    },
+    {
+      "_order": 1807,
+      "id": "source:49669d34666e8aeddf8edaf7",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Economic model & collateralization",
+        "excerpt": "Each wFIAT stablecoin is pegged 1:1 to the local fiat currency and fully backed by reserves held within regulated institutions.",
+        "assertion": "The issuer commits only to reserves held within unnamed regulated institutions; no custodian identity, anti-rehypothecation limit, withdrawal term or failure and successor-custody arrangement is published."
+      }
+    },
+    {
+      "_order": 1808,
+      "id": "source:0df4950eb7a21370d8142d9c",
+      "value": {
+        "url": "https://action.ripio.com/en/wfiat-attestations",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": null,
+        "location": "wCOP attestation listing",
+        "excerpt": "wCOP Attestation: June 2026",
+        "assertion": "On 2026-10-29 the issuer's attestation index still lists only the June 30, 2026 wCOP certification as the latest checkpoint, 121 days old."
+      }
+    },
+    {
+      "_order": 1809,
+      "id": "source:de1e296f7feadf016c3de9a3",
+      "value": {
+        "url": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCOP%2006.30.2026%20Certification%20vf.pdf?hsLang=en",
+        "observedAt": "2026-10-29T18:52:00Z",
+        "datumAsOf": "2026-06-30",
+        "location": "Page 1, engagement scope; Page 2, signature",
+        "excerpt": "This professional engagement does not constitute an audit or a review and, therefore, the statements made by the public accountant do not represent the issuance of a professional opinion regarding the information subject to this certification.",
+        "assertion": "The latest report is an agreed-upon-procedures certification without an audit opinion, signed 07/28/2026 for a 06.30.2026 balance date."
+      }
+    },
+    {
+      "_order": 1810,
+      "id": "source:047d243d5602a00b8ebce31e",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Economic model & collateralization",
+        "excerpt": "Strict reconciliation processes are kept, and issuer may publish independent third-party attestations periodically to ensure transparency and proof of backing.",
+        "assertion": "Attestation cadence is discretionary ('may', 'periodically'); no committed reconciliation schedule and no reserve-to-liability reconciliation report is published."
+      }
+    },
+    {
+      "_order": 1811,
+      "id": "source:ae456093395342759bf537e5",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/contracts.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Token addresses and Supported networks (Arc chain ID 5042 listed for wCOP)",
+        "excerpt": "Each wFiat token uses the same contract address on every EVM chain where it's deployed.",
+        "assertion": "The issuer now publishes the Arc deployment identity: wCOP at 0x8a1D45e102e886510e891d2Ec656a708991e2D76 on chain 5042 (same CREATE2 address on every EVM chain); the page publishes addresses, decimals and networks only."
+      }
+    },
+    {
+      "_order": 1812,
+      "id": "source:19171b49ca384d68f6c993d0",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/contracts.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Bridge contract",
+        "excerpt": "use the BridgeDeposit contract, deployed at 0x465e642387d3d73a57CDc1368fFA53A800bA5D47 on every supported chain",
+        "assertion": "The shared BridgeDeposit address is published for all supported chains including Arc, but no bridge operator, role holder or cap value is published."
+      }
+    },
+    {
+      "_order": 1813,
+      "id": "source:5480ed9f3824c944aa3b1386",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/contracts.md",
+        "observedAt": "2026-10-29T19:08:00Z",
+        "datumAsOf": null,
+        "location": "Tempo",
+        "excerpt": "On Tempo the tokens use Tempo's native TIP-20 standard instead of ERC-20.",
+        "assertion": "Tempo is the only native non-ERC-20 issuance venue documented, with its own wCOP address and 6 decimals; no controller identity or liability census accompanies it."
+      }
+    },
+    {
+      "_order": 1814,
+      "id": "source:98415cff190a88208cb9a79e",
+      "value": {
+        "url": "https://docs.ripio.com/wfiat/bridge.md",
+        "observedAt": "2026-10-29T19:10:00Z",
+        "datumAsOf": null,
+        "location": "4. Check mint capacity before large transfers",
+        "excerpt": "Minting is subject to a daily cap per token, per chain.",
+        "assertion": "Bridge minting is capped per token and chain, but the daily maximums, the operator key holders and the upgrade authority are exposed only as on-chain getters and are not published."
+      }
+    },
+    {
+      "_order": 1815,
+      "id": "source:2eddea80a1ab45f03254013c",
+      "value": {
+        "url": "https://github.com/ripio/latam-stables",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": null,
+        "location": "README, Bridge Contracts / Architecture",
+        "excerpt": "LimitedMinterBridge: Rate-limited minting contract that enforces daily mint caps per token.",
+        "assertion": "The public repository publishes contract code and role names (DEFAULT_ADMIN, PAUSER, MINTER, UPGRADER; LimitedMinterBridge, BridgeDeposit) but no per-chain deployment roster beyond scripts and no role-holder identities."
+      }
+    },
+    {
+      "_order": 1816,
+      "id": "source:d580f299b70ec8a50cdbe3a8",
+      "value": {
+        "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf",
+        "observedAt": "2026-10-29T19:00:00Z",
+        "datumAsOf": null,
+        "location": "Technical architecture, Mint/Burn Controls, and section 4 Roles",
+        "excerpt": "Only addresses with the MINTER_ROLE can mint tokens.",
+        "assertion": "The whitepaper names the privileged roles (DEFAULT_ADMIN, PAUSER, MINTER, UPGRADER) without publishing the controlling addresses or entities, and covers only Ethereum, Worldchain and Base."
+      }
+    },
+    {
+      "_order": 1817,
+      "id": "source:20e173491a61415bbe838c1c",
+      "value": {
+        "url": "https://launchpad.ripio.com/blog/ripios-wfiat-stablecoins-go-live-on-arc-public-mainnet-from-day-one",
+        "observedAt": "2026-10-29T19:02:00Z",
+        "datumAsOf": "2026-09-16",
+        "location": "Launch Details / Tokens live",
+        "excerpt": "wARS, wBRL, wCLP, wCOP, wMXN, and wPEN are all live simultaneously — not a phased rollout.",
+        "assertion": "The 2026-09-16 Arc launch announcement names tokens, not contracts, roles, controllers or the liability census."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2663,
+      "id": "surface:00565bd3663fafb0b66221e0",
+      "value": "https://launchpad.ripio.com/blog/ripios-wfiat-stablecoins-go-live-on-arc-public-mainnet-from-day-one"
+    },
+    {
+      "_order": 2886,
+      "id": "surface:cfb102b35d7b819874e0740d",
+      "value": "https://action.ripio.com/hubfs/2026/wFIAT/ATTESTATION/Aug%202026/Token%20wCOP%2006.30.2026%20Certification%20vf.pdf?hsLang=en"
+    },
+    {
+      "_order": 2969,
+      "id": "surface:f3642be35a15503b4fa6d129",
+      "value": "https://terms.ripio.com/co/on-off-ramp"
+    },
+    {
+      "_order": 2970,
+      "id": "surface:4600b1e4167eebea5a0b204d",
+      "value": "https://docs.ripio.com/wfiat/contracts.md"
+    },
+    {
+      "_order": 2973,
+      "id": "surface:ab0dd479bddc852a18fe9d20",
+      "value": "https://docs.ripio.com/wfiat/bridge.md"
+    }
+  ]
+}

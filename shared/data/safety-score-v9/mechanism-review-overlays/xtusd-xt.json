@@ -1,0 +1,80 @@
+{
+  "overlays": [
+    {
+      "_order": 261,
+      "assetId": "xtusd-xt",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "XT.COM announcement on TAI contract upgrade and renaming as XTUSD (XTDao MakerDAO-based vault system, auction mechanism, XT-A/B/C minimum collateral ratios 150/170/200% and fees)",
+          "url": "https://xtsupport.zendesk.com/hc/en-us/articles/8232048512921-XT-COM-Announcement-on-Supporting-TAI-Contract-Upgrade-and-Renaming-as-XTUSD"
+        },
+        {
+          "label": "XSC public RPC used for the pinned eth_call and full-history eth_getLogs reads at block 47623618",
+          "url": "https://datarpc1.xsc.pub"
+        },
+        {
+          "label": "Openchain function-signature database used to identify the DSProxy execute(address,bytes) and DssProxyActions openLockETHAndDraw/draw selectors",
+          "url": "https://api.openchain.xyz/signature-database/v1/lookup"
+        },
+        {
+          "label": "CoinGecko simple price API for the XT market price cross-check (3.61 USD)",
+          "url": "https://api.coingecko.com/api/v3/simple/price?ids=xtcom-token&vs_currencies=usd"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20 by Kimi mechanism-review lane mech-2. The XTUSD mechanism was reconstructed on-chain on XSC (chainId 520) at pinned block 47623618 via datarpc1.xsc.pub, because the only issuer documentation is the 2022 XT.COM launch announcement (re-fetched and read this session via curl with a browser user-agent after a 403 on the plain fetch) and the xtusd.pro site referenced in it is unreachable. Contract graph, all verified by eth_call: a full-history eth_getLogs scan of the XTUSD token 0x1a6131eaf7edd96afa10fc75b0d79dd814d19ed0 in 5M-block chunks found exactly 26 mint and 19 burn Transfer events, reconciling totalSupply 2,291,132.61 XTUSD within 10,050 XTUSD (0.44%). Every mint/burn routes through a per-user DSProxy-style proxy (12 distinct proxies, one identical 4,587-byte bytecode exposing DSAuth owner/authority/canCall and execute(address,bytes)) delegate-calling the single XTDao engine 0x602587be28285399834f2369cc4667e499e2a768; inner calldata identifies genuine MakerDAO MCD DssProxyActions calls openLockETHAndDraw and draw (selector identification via the Openchain signature database), with CDP Manager 0x5611e8f241a6fd545b642dff90c6ad8c68f89b99, Jug 0x8276a38e484771ee1b14c60aaa85ab2147e5eb0b, WXT collateral join 0xdec7d8fe3955ccbeb009e366c583fba2a9b63d2e (gem() = Wrapped XT 0x4b681a704664CE482c45ec16ac9ecc9b121fb037), XTUSD DaiJoin 0xa57cde0585010aa1bcfadb3bf6f3445349bb98ab, Vat 0xF9d4810f1b140D869d2F92cA8Da1755eA55e786b, and Vow 0x73C190D6Be81BBE3CBE96bB83D8aB66F1c645160. Measured state: ilk XT-A has Art 4,325,685.43 at rate 1.109768838 (ray), exactly reproducing vat.debt() = 4,800,510.89 XTUSD (supply is smaller because 2,509,378.29 XTUSD of accrued fees sit unminted in the Vow); XT-B and XT-C have zero debt. All 1,519,027.961 WXT collateral sits in the single evidenced WXT join. The announcement's documented minimum collateral ratios (XT-A 150%, XT-B 170%, XT-C 200%) are corroborated on-chain: spot x mat yields an internally consistent oracle price across all three ilks (5.2171/5.2171/5.2143 USD), so the live XT-A oracle price pip = 3.4780667 x 1.5 = 5.2171 USD. collateralizationRatio 1.650849 = 7,924,920.78 USD protocol-priced collateral value over vat.debt 4,800,510.89. Two material caveats drag collateralizationParameters to limited despite the on-chain corroboration: no reviewed source identifies the oracle feed or its operator, and the protocol pip 5.2171 USD is about 44% above the CoinGecko XT market price of 3.61 USD fetched this session (market-price ratio 1.142314, in analogousMetrics). liquidationMechanics is limited: the announcement establishes a MakerDAO-style auction mechanism for risky vaults and the MCD architecture is verified deployed, but liquidation penalty, auction parameters, Cat/Flip wiring and keeper activity are not evidenced, and the system is near-dormant (last mint at block 32,443,257, roughly 15M blocks before the pinned block; XT-B/C never used). backstop is limited: the Vow holds a verified surplus buffer of 2,509,378.29 XTUSD (52.27% of total debt, sin and Sin both zero, sump 50,000 / bump 10,000 configured), which is substantial, but the issuer documents neither the buffer nor the flop recapitalization path and any governance-token debt-auction liquidity is unevidenced. branchIsolation is not-applicable: the announcement names XT as the sole accepted collateral and the only live ilk uses one WXT join, so there are no distinct collateral branches to isolate. shutdownAndBadDebt is limited: the MCD bad-debt path (vow sin covered by surplus, then flop) is deployed and empty today, but no emergency-shutdown module or shutdown facility is evidenced. structuralRedemption is weak: no permissionless redemption of XTUSD for collateral at protocol price exists in this MakerDAO-style design, and the announcement's 'issued and redeemed on a 1:1 basis against the U.S. dollar' sentence is an unsupported marketing claim with no documented redemption window - the same announcement states XTUSD deposits and withdrawals were not open at launch. liquidationCapacityRatio is null with a not-applicable rationale: liquidation auctions are funded by external bidder capital, and the Vow surplus evidenced under backstop is bad-debt absorption capital, not committed auction bid capacity. NOT established: oracle feed identity and update path, Cat/Flip auction parameters and keeper health, any emergency-shutdown facility, flop/governance-token liquidity, per-ilk joins for the empty XT-B/C ilks, the XTUSD token's mint-authority surface (owner/role probes revert, consistent with the prior Pharos control review), and any issuer terms, risk documentation, or audits beyond the 2022 launch announcement.",
+      "metrics": {
+        "collateralizationRatio": 1.650849,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "XTUSD liquidations run through the XTDao protocol's MakerDAO-style auction mechanism for risky vaults, which is funded by external bidder capital rather than by an XTUSD-dedicated pool contractually committed to debt offset; the deployed system contains no committed liquidation pool. The measured Vow surplus (2,509,378.29 XTUSD, 52.27% of vat debt at XSC block 47623618) is loss-absorption capital for bad debt evidenced in the backstop component, not committed auction bid capacity.",
+          "sourceUrl": "https://xtsupport.zendesk.com/hc/en-us/articles/8232048512921-XT-COM-Announcement-on-Supporting-TAI-Contract-Upgrade-and-Renaming-as-XTUSD"
+        }
+      },
+      "analogousMetrics": {
+        "collateralizationAtMarketPrice": 1.142314,
+        "collateralizationAtSpotPrice": 1.100566,
+        "collateralizationOverCirculatingSupply": 3.458953,
+        "vowSurplusShareOfDebt": 0.522732,
+        "systemDebtXTUSD": 4800510.89,
+        "circulatingSupplyXTUSD": 2291132.61,
+        "vowSurplusXTUSD": 2509378.29,
+        "lockedCollateralWXT": 1519027.961,
+        "protocolOraclePriceUSD": 5.2171,
+        "marketPriceUSD": 3.61
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "XTUSD is a single-collateral system: the issuer announcement names XT as the sole accepted collateral asset, and the only live debt ilk (XT-A) uses one Wrapped XT gem join holding all 1,519,027.961 WXT of collateral at XSC block 47623618, so there are no distinct collateral branches between which losses could be isolated.",
+          "sourceUrl": "https://xtsupport.zendesk.com/hc/en-us/articles/8232048512921-XT-COM-Announcement-on-Supporting-TAI-Contract-Upgrade-and-Renaming-as-XTUSD"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "weak"
+        }
+      }
+    }
+  ]
+}

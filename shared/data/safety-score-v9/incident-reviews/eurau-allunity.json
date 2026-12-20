@@ -1,0 +1,714 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 359,
+      "assetId": "eurau-allunity",
+      "reviewId": "i08xautb-eurau-allunity-28600b84973299d3265f-20261011",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1751554187,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a9f2f1d9e021fdd1bcdcaa8a",
+        "surface:d079891f40fbaf76e2231e25",
+        "surface:3d34c6bc5f71781ce1d2f3e9"
+      ],
+      "sourcesRefs": [
+        "source:255b161ab44e6552031ca055",
+        "source:820deca2cd3b2dee8300147a",
+        "source:565f3a3c8a5afc7871206178",
+        "source:1d8a560ee5e65cdaa1a5fcaa",
+        "source:dbd8a1bdd2d1c68723e0d327",
+        "source:28ddea91e5293eaad615cf5c",
+        "source:4ef8a4f0036dde713c6efd93",
+        "source:624709644614f6491fd76394"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112
+    },
+    {
+      "_order": 360,
+      "assetId": "eurau-allunity",
+      "reviewId": "i08xautb-eurau-allunity-3cd474f1c18d79fc560c-20261011",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1758535225,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a9f2f1d9e021fdd1bcdcaa8a",
+        "surface:d079891f40fbaf76e2231e25",
+        "surface:3539226c5f6b6468eca45961"
+      ],
+      "sourcesRefs": [
+        "source:255b161ab44e6552031ca055",
+        "source:820deca2cd3b2dee8300147a",
+        "source:e0cee69a6c1f7d26f4f8e0bd",
+        "source:1d8a560ee5e65cdaa1a5fcaa",
+        "source:28ddea91e5293eaad615cf5c",
+        "source:a48819bdb5e0682c07539708",
+        "source:7f9cf551a730ba5c79186be8",
+        "source:624709644614f6491fd76394"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112
+    },
+    {
+      "_order": 361,
+      "assetId": "eurau-allunity",
+      "reviewId": "i08xautb-eurau-allunity-424131cc6147753f99df-20261011",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1757315286,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a9f2f1d9e021fdd1bcdcaa8a",
+        "surface:d079891f40fbaf76e2231e25",
+        "surface:3021ee672cd96e123d29e829"
+      ],
+      "sourcesRefs": [
+        "source:255b161ab44e6552031ca055",
+        "source:820deca2cd3b2dee8300147a",
+        "source:c0e7880bb7e1dd2d9f291a22",
+        "source:1d8a560ee5e65cdaa1a5fcaa",
+        "source:21e34b45bd9db3ddafd85c60",
+        "source:158a0e06758bf8ec4b2ec760",
+        "source:28ddea91e5293eaad615cf5c",
+        "source:624709644614f6491fd76394"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112
+    },
+    {
+      "_order": 362,
+      "assetId": "eurau-allunity",
+      "reviewId": "i08xautb-eurau-allunity-4bae4338284c6d92e7ba-20261011",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I08XAUTb)",
+      "windowStartSec": 1756118977,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:a9f2f1d9e021fdd1bcdcaa8a",
+        "surface:d079891f40fbaf76e2231e25",
+        "surface:fb4e68adcd28d4c2c3c6119f"
+      ],
+      "sourcesRefs": [
+        "source:255b161ab44e6552031ca055",
+        "source:820deca2cd3b2dee8300147a",
+        "source:1d8a560ee5e65cdaa1a5fcaa",
+        "source:28ddea91e5293eaad615cf5c",
+        "source:855d8582bec331d3d99b748d",
+        "source:178d35f9dcc4f76a76b6510d",
+        "source:af574ada2a410d86b2af87ff",
+        "source:624709644614f6491fd76394"
+      ],
+      "reviewedAt": "2026-10-11T06:45:12Z",
+      "windowEndSec": 1791701112
+    },
+    {
+      "_order": 573,
+      "reviewId": "h10eurau-eurau-allunity-c163c502988156399692-20261011",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:9pCWprxbZMW2rYSMhPTeoyLMV2sN2WJqshdT7DQVt6hS",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewedAt": "2026-10-11T10:41:41Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H10EURAU)",
+      "windowStartSec": 1772444631,
+      "windowEndSec": 1791715301,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:de5ee4028c2bf28b300f7260",
+        "surface:cd53497418568c29d0f20228",
+        "surface:4f95ca11ff339ce45aeb03d3",
+        "surface:44bae9e176fd4c3d1a8bedc2",
+        "surface:a6f3dd6dca8fe24513bc04d3"
+      ],
+      "sourcesRefs": [
+        "source:1fc25baf71b873148cd0a3cd",
+        "source:fd789975e6c48dc68a8490b8",
+        "source:8ef680e3868f50743a354647",
+        "source:0e7921537577684ee76f3534",
+        "source:a1a7636ae431c4cd64a5d2c5",
+        "source:81a240097c169f032dd453da",
+        "source:1a13acb9ea713e9c835d1b6f"
+      ]
+    },
+    {
+      "_order": 766,
+      "reviewId": "night-inc1-eurau-allunity-bsc-20261123",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x4933a85b5b5466fbaf179f72d3de273c287ec2c2",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1775555711,
+      "windowEndSec": 1795475938,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e36cf59afaf3c49dfe168695",
+        "surface:4df881eefe99781ebf9c313e",
+        "surface:710b0579e315283520326a63",
+        "surface:f55472a14faeeef39e1345dd"
+      ],
+      "sourcesRefs": [
+        "source:179d68ba80e48d33b35d7ae9",
+        "source:8641d4f02dd13aa2db11384d",
+        "source:c29880171c4c27e77e1532f5",
+        "source:0ccdbadf2cb76792569a4ffb",
+        "source:7aa1994b36d2917e8e246571",
+        "source:a5dbcf4dc39ad3fb8fcc6c08"
+      ]
+    },
+    {
+      "_order": 767,
+      "reviewId": "night-inc1-eurau-allunity-tempo-20261123",
+      "assetId": "eurau-allunity",
+      "scope": {
+        "kind": "control",
+        "routeId": "tempo:0x20c0000000000000000000009a4a4b17e0dc6651",
+        "controlId": "eurau-allunity-issuer-mapping-bridge"
+      },
+      "reviewedAt": "2026-11-23T23:35:00Z",
+      "reviewer": "Pharos night INC research pass 2026-11-23 (inc-1)",
+      "windowStartSec": 1775056260,
+      "windowEndSec": 1795476031,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:e36cf59afaf3c49dfe168695",
+        "surface:4df881eefe99781ebf9c313e",
+        "surface:710b0579e315283520326a63",
+        "surface:b9b835d1476239e6a5d9b709"
+      ],
+      "sourcesRefs": [
+        "source:179d68ba80e48d33b35d7ae9",
+        "source:8641d4f02dd13aa2db11384d",
+        "source:c29880171c4c27e77e1532f5",
+        "source:a8ff7424f40ab1755dc1cd24",
+        "source:a5dbcf4dc39ad3fb8fcc6c08",
+        "source:f9dbe7a782a12f933877a98b"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1784,
+      "id": "source:255b161ab44e6552031ca055",
+      "value": {
+        "label": "EURAU issuer current announcements",
+        "url": "https://allunity.com/news-and-insights",
+        "observedAt": "2026-10-11T05:56:24Z",
+        "location": "Displayed press/blog index and indexed issuer asset/bridge incident search",
+        "excerpt": "Retrieved issuer announcements and targeted AllUnity/EURAU bridge incident/hack/pause searches; no exact incident disclosure found. Front page/pagination bounded; notifications Coming soon is not an empty archive."
+      }
+    },
+    {
+      "_order": 1785,
+      "id": "source:820deca2cd3b2dee8300147a",
+      "value": {
+        "label": "AllUnity issuer-operated bridge mapping",
+        "url": "https://allunity.com/product-docs/bridge-mapping",
+        "observedAt": "2026-10-11T05:56:24Z",
+        "location": "Mapping approval/burn/mint instructions",
+        "excerpt": "Dedicated burn wallet and same-amount destination mint, dual approval; native issuer backend mapping, not proven CCIP pool."
+      }
+    },
+    {
+      "_order": 1786,
+      "id": "source:565f3a3c8a5afc7871206178",
+      "value": {
+        "label": "Recent exact EURAU pause observation",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:11.954Z",
+        "location": "Block26166091 hash0x129de9848eb4ea5ca641a01a7df3fa51784b3211e910444734957826dc78284e;timestamp2026-10-11T02:02:35.000Z; research/I08XAUTb-eurau-ethereum-paused.json",
+        "excerpt": "Successful exact token paused() returns32-byte zero; false at this pin only, never lifetime absence."
+      }
+    },
+    {
+      "_order": 1787,
+      "id": "source:1d8a560ee5e65cdaa1a5fcaa",
+      "value": {
+        "label": "DefiLlama full incident search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:52:43.457Z",
+        "location": "1299-row complete response; every field, issuer/asset/rail/chain terms",
+        "excerpt": "No AllUnity/EURAU name match; generic chain matches not attributed; research/I08XAUTb-tracker-search.json retained."
+      }
+    },
+    {
+      "_order": 1788,
+      "id": "source:dbd8a1bdd2d1c68723e0d327",
+      "value": {
+        "label": "Exact EURAU displayed decoded events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "observedAt": "2026-10-11T06:11:01Z",
+        "location": "Entire returned first event API page",
+        "excerpt": "Exact displayed event API page has50 decoded Transfer/Approval rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2026-10-09T20:22:59Z; paginationpresent, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block26166091,hash0x129de9848eb4ea5ca641a01a7df3fa51784b3211e910444734957826dc78284e,timestamp2026-10-11T02:02:35.000Z,keylesshttps://api-ethereum-mainnet-erigon.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 1789,
+      "id": "source:28ddea91e5293eaad615cf5c",
+      "value": {
+        "label": "AllUnity verified implementation emergency ABI",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x56c19aea2192ff0ac5f6b252776480db601a1482",
+        "observedAt": "2026-10-11T06:11:01Z",
+        "location": "Verified AllUnity.sol and inherited ABI; retrieved by read-only EURAU source scout",
+        "excerpt": "ERC20PausableUpgradeable paused(),role-controlled pause/unpause; external blacklist.hasRole(BLACKLISTED_ROLE,from/to). Exact explorer proxy implementations identify this same code; no membership census claimed."
+      }
+    },
+    {
+      "_order": 1790,
+      "id": "source:4ef8a4f0036dde713c6efd93",
+      "value": {
+        "label": "Exact EURAU creation receipt",
+        "url": "https://etherscan.io/tx/0x06f89f4b480a90d95d4e9026736917bbb75db1c24db72b6ccada1cf6c2b11723",
+        "observedAt": "2026-10-11T02:05:47Z",
+        "location": "Predecessor retrieved successful deployment receipt",
+        "excerpt": "Exact ethereum contract creation2025-07-03T14:49:47Z; boundary reused not date-bumped."
+      }
+    },
+    {
+      "_order": 1791,
+      "id": "source:624709644614f6491fd76394",
+      "value": {
+        "label": "Rekt targeted tracker search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T05:56:24Z",
+        "location": "Indexed site search for AllUnity/EURAU and retained predecessor current index",
+        "excerpt": "No exact EURAU/AllUnity incident postmortem retrieved; bounded search, not archive-completeness proof."
+      }
+    },
+    {
+      "_order": 1792,
+      "id": "source:e0cee69a6c1f7d26f4f8e0bd",
+      "value": {
+        "label": "Recent exact EURAU pause observation",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:13.487Z",
+        "location": "Block158042046 hash0xa33e284a1f2136462f434ea21a3ee6ace0d9772fbb85200b8e8cbd053cada820;timestamp2026-10-11T01:41:09.000Z; research/I08XAUTb-eurau-optimism-paused.json",
+        "excerpt": "Successful exact token paused() returns32-byte zero; false at this pin only, never lifetime absence."
+      }
+    },
+    {
+      "_order": 1793,
+      "id": "source:a48819bdb5e0682c07539708",
+      "value": {
+        "label": "Exact EURAU displayed decoded events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "observedAt": "2026-10-11T06:11:01Z",
+        "location": "Entire returned first event API page",
+        "excerpt": "Exact displayed event API page has13 decoded Approval/Transfer/Initialized/RoleGranted/Upgraded rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2025-11-12T20:09:01Z; paginationnull, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block158042046,hash0xa33e284a1f2136462f434ea21a3ee6ace0d9772fbb85200b8e8cbd053cada820,timestamp2026-10-11T01:41:09.000Z,keylesshttps://api-optimism-mainnet-archive.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 1794,
+      "id": "source:7f9cf551a730ba5c79186be8",
+      "value": {
+        "label": "Exact EURAU creation receipt",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0xee965576f86af0cbc306cd384e005f50c142e990c0e91aedbb46356f60b38039",
+        "observedAt": "2026-10-11T02:05:47Z",
+        "location": "Predecessor retrieved successful deployment receipt",
+        "excerpt": "Exact optimism contract creation2025-09-22T10:00:25Z; boundary reused not date-bumped."
+      }
+    },
+    {
+      "_order": 1795,
+      "id": "source:c0e7880bb7e1dd2d9f291a22",
+      "value": {
+        "label": "Recent exact EURAU pause observation",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T05:29:12.957Z",
+        "location": "Block513687118 hash0x4533070648f183c7e818e18c50efa68220193129aa2d9166981f3ed6a8195939;timestamp2026-10-11T02:03:08.000Z; research/I08XAUTb-eurau-arbitrum-paused.json",
+        "excerpt": "Successful exact token paused() returns32-byte zero; false at this pin only, never lifetime absence."
+      }
+    },
+    {
+      "_order": 1796,
+      "id": "source:21e34b45bd9db3ddafd85c60",
+      "value": {
+        "label": "Exact EURAU displayed decoded events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "observedAt": "2026-10-11T06:11:01Z",
+        "location": "Entire returned first event API page",
+        "excerpt": "Exact displayed event API page has50 decoded Transfer/Approval rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2026-07-28T12:46:09Z; paginationpresent, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block513687118,hash0x4533070648f183c7e818e18c50efa68220193129aa2d9166981f3ed6a8195939,timestamp2026-10-11T02:03:08.000Z,keylesshttps://api-arbitrum-mainnet-archive.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 1797,
+      "id": "source:158a0e06758bf8ec4b2ec760",
+      "value": {
+        "label": "Exact EURAU creation receipt",
+        "url": "https://arbitrum.blockscout.com/api/v2/transactions/0x35e082955276cdffd4ccd381d73fc6ef421d7c14fe28c1244803014e789c4b23",
+        "observedAt": "2026-10-11T02:05:47Z",
+        "location": "Predecessor retrieved successful deployment receipt",
+        "excerpt": "Exact arbitrum contract creation2025-09-08T07:08:06Z; boundary reused not date-bumped."
+      }
+    },
+    {
+      "_order": 1798,
+      "id": "source:855d8582bec331d3d99b748d",
+      "value": {
+        "label": "Recent exact EURAU pause observation",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:29:36.935Z",
+        "location": "Block95318395 hash0xc094f8d13d419b70520db9059cc09eca8a8469962556941a15306039821479c1;timestamp2026-10-11T01:40:44.000Z; research/I08XAUTb-eurau-polygon-paused-alchemy.json",
+        "excerpt": "Successful exact token paused() returns32-byte zero; false at this pin only, never lifetime absence."
+      }
+    },
+    {
+      "_order": 1799,
+      "id": "source:178d35f9dcc4f76a76b6510d",
+      "value": {
+        "label": "Exact EURAU displayed decoded events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "observedAt": "2026-10-11T06:11:01Z",
+        "location": "Entire returned first event API page",
+        "excerpt": "Exact displayed event API page has14 decoded Approval/Transfer/Initialized/RoleGranted/Upgraded rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2025-11-12T20:09:01Z; paginationnull, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block95318395,hash0xc094f8d13d419b70520db9059cc09eca8a8469962556941a15306039821479c1,timestamp2026-10-11T01:40:44.000Z,keylesshttps://polygon-mainnet.g.alchemy.com/v2/. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 1800,
+      "id": "source:af574ada2a410d86b2af87ff",
+      "value": {
+        "label": "Exact EURAU creation receipt",
+        "url": "https://polygonscan.com/tx/0x111dddcce25703f86cf56c68f2e835b81dfde234817e9ca446dada1b7c249160",
+        "observedAt": "2026-10-11T02:05:47Z",
+        "location": "Predecessor retrieved successful deployment receipt",
+        "excerpt": "Exact polygon contract creation2025-08-25T10:49:37Z; boundary reused not date-bumped."
+      }
+    },
+    {
+      "_order": 3142,
+      "id": "source:1fc25baf71b873148cd0a3cd",
+      "value": {
+        "label": "AllUnity issuer newsroom",
+        "url": "https://allunity.com/news-and-insights",
+        "observedAt": "2026-10-11T10:41:41Z",
+        "location": "News and insights / bounded published entries",
+        "excerpt": "Retrieved issuer newsroom entries and retained exact EURAU/Solana announcement search; no named exact-control incident located. Not a historical completeness claim."
+      }
+    },
+    {
+      "_order": 3143,
+      "id": "source:fd789975e6c48dc68a8490b8",
+      "value": {
+        "label": "AllUnity issuer-operated mapping rail",
+        "url": "https://allunity.com/product-docs/bridge-mapping",
+        "observedAt": "2026-10-11T10:41:41Z",
+        "location": "Create a bridge mapping",
+        "excerpt": "Two users approve the mapping; approved wallet sends to dedicated burn wallet; source tokens burn and same amount mints to registered destination. No separate LayerZero/CCIP rail inferred."
+      }
+    },
+    {
+      "_order": 3144,
+      "id": "source:8ef680e3868f50743a354647",
+      "value": {
+        "label": "Retained DefiLlama all-field search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-10-11T05:52:43.457Z",
+        "location": "I08XAUTb-tracker-search.json /1299 rows / AllUnity and EURAU terms",
+        "excerpt": "Original complete response searched over all serialized fields; AllUnity and EURAU match arrays empty. Reused original observation time, not freshly fetched."
+      }
+    },
+    {
+      "_order": 3145,
+      "id": "source:0e7921537577684ee76f3534",
+      "value": {
+        "label": "Rekt current bounded feed and named search",
+        "url": "https://rekt.news/",
+        "observedAt": "2026-10-11T10:41:41Z",
+        "location": "Current home feed / retained named issuer-asset-rail search",
+        "excerpt": "October8 NEAR Intents and October6 Duelbits through August31 MANTRA feed entries do not name EURAU/AllUnity; indexed named issuer/asset searches likewise yielded no exact-control lead. Bounded search, not absence proof."
+      }
+    },
+    {
+      "_order": 3146,
+      "id": "source:a1a7636ae431c4cd64a5d2c5",
+      "value": {
+        "label": "Pinned exact Token2022 mint account",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T05:31:39.684Z",
+        "location": "getAccountInfo exact mint; finalized454858260; hashHjv9jAhg5cVj42G2seueWvFCwHZsWGS11zYjxCZWv1dB; time2026-10-09T11:52:15.000Z",
+        "excerpt": "Retained I08XAUTb-eurau-solana-account.json:931-byte account owned by TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb; decoded Pausable extension26 flag0=false; freeze/mint/pausable/permanent-delegate authority APJqyTzEng2jeLoyvRSZYgTpaZDBdxMetkvUSmvRMbTP. Sampled exact account-state only."
+      }
+    },
+    {
+      "_order": 3147,
+      "id": "source:81a240097c169f032dd453da",
+      "value": {
+        "label": "Rendered exact EURAU Solana transaction surface",
+        "url": "https://solscan.io/token/9pCWprxbZMW2rYSMhPTeoyLMV2sN2WJqshdT7DQVt6hS",
+        "observedAt": "2026-10-11T10:40:04.290Z",
+        "location": "Browser exact token Transactions first10 and Transfers first10/page1of97",
+        "excerpt": "Transactions show Transfer, burnChecked, liquidity removal and swap labels; latest row signature4omVyTZwc5vLUGvHqshn7t5q4C2K2REqZb2aKh3ZtKjQjLrvvvp39zaWHLGkRAGVb7MdEnCkAcioFww5LGpFUsFQ labelled Transfer7h59m ago. No Pause/Freeze label displayed in bounded rows, not lifetime absence. Prior API errors were replaced by rendered rows, not treated as empty findings."
+      }
+    },
+    {
+      "_order": 3148,
+      "id": "source:1a13acb9ea713e9c835d1b6f",
+      "value": {
+        "label": "Exact EURAU mint initialization witness",
+        "url": "https://solscan.io/tx/5GvkRWdCoYihBAEESWwpDmc7qyP6rP9HYWrAvSfBSniv5TwKh8pzvUPqYuxCTxD9qQMdUyNJu7wXCysYqhqXpj4t",
+        "observedAt": "2026-10-11T10:40:39.261Z",
+        "location": "Transaction403695044 /2026-03-02T09:43:51UTC /SUCCESS /Finalized",
+        "excerpt": "Exact signature5GvkRWdCoYihBAEESWwpDmc7qyP6rP9HYWrAvSfBSniv5TwKh8pzvUPqYuxCTxD9qQMdUyNJu7wXCysYqhqXpj4t shows Token2022 InitializeMint, InitializeTokenMetadata, UpdateTokenMetadataAuthority and SetAuthority to APJqy... on exact EURAU mint. Window starts this exact activity, not later issuer launch."
+      }
+    },
+    {
+      "_order": 3897,
+      "id": "source:179d68ba80e48d33b35d7ae9",
+      "value": {
+        "label": "AllUnity news and insights index",
+        "url": "https://allunity.com/news-and-insights",
+        "observedAt": "2026-11-23T23:30:15Z",
+        "location": "News & insights front index (latest post 2026-11-24)",
+        "excerpt": "Corporate and ecosystem announcements only; zero security incidents, exploits, or bridge pauses disclosed for EURAU."
+      }
+    },
+    {
+      "_order": 3898,
+      "id": "source:8641d4f02dd13aa2db11384d",
+      "value": {
+        "label": "AllUnity issuer-operated mapping bridge documentation",
+        "url": "https://allunity.com/product-docs/issue-redeem-bridge",
+        "observedAt": "2026-11-23T23:30:15Z",
+        "location": "Issue, redeem, and cross-chain bridging documentation",
+        "excerpt": "Issuer-operated same-currency mapping bridge burning on source chain and minting on target chain; no external third-party bridge rail."
+      }
+    },
+    {
+      "_order": 3899,
+      "id": "source:c29880171c4c27e77e1532f5",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON search for allunity, eurau",
+        "excerpt": "0 matches across 1,375 records."
+      }
+    },
+    {
+      "_order": 3902,
+      "id": "source:a5dbcf4dc39ad3fb8fcc6c08",
+      "value": {
+        "label": "rekt.news leaderboard search (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index",
+        "excerpt": "0 matches across 333 entries."
+      }
+    },
+    {
+      "_order": 4232,
+      "id": "source:0ccdbadf2cb76792569a4ffb",
+      "value": {
+        "label": "Pinned bsc EURAU emergency state and 50k admin logs",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:28:33Z",
+        "location": "bsc block 135357688 (hash 0x3b83a7c986d4f3da78c5ae8b5d307f72400d4e6d2fd541c60c84d3ac2ee816cf, 2026-11-23T23:18:58Z); eth_getLogs [135307689..135357688] (50,000 blocks)",
+        "excerpt": "paused()=false, totalSupply=0 EURAU; 0 admin logs over 50,000 blocks."
+      }
+    },
+    {
+      "_order": 4233,
+      "id": "source:7aa1994b36d2917e8e246571",
+      "value": {
+        "label": "EURAU bsc contract creation block",
+        "url": "https://bscscan.com/block/91124051",
+        "observedAt": "2026-11-23T23:22:08Z",
+        "location": "bsc block 91124051 (hash 0x6337a14b23d240f50384ca90c0f9cfa0a14fe1dc6ebcb0a9ac0c731e78dcd9f1)",
+        "excerpt": "First contract code observed at 2026-04-07T09:55:11.000Z (windowStartSec 1775555711)."
+      }
+    },
+    {
+      "_order": 4234,
+      "id": "source:a8ff7424f40ab1755dc1cd24",
+      "value": {
+        "label": "EURAU tempo contract creation block",
+        "url": "https://explorer.tempo.xyz/block/12474871",
+        "observedAt": "2026-11-23T23:22:08Z",
+        "location": "tempo block 12474871 (hash 0x7b5043f4e343f0bf2fc78b3aae4bfa66ae3b242af7be849cb7f165876163a1c5)",
+        "excerpt": "First contract code observed at 2026-04-01T15:11:00.000Z (windowStartSec 1775056260)."
+      }
+    },
+    {
+      "_order": 4235,
+      "id": "source:f9dbe7a782a12f933877a98b",
+      "value": {
+        "label": "Pinned tempo EURAU emergency state and 50k admin logs",
+        "url": "https://rpc.tempo.xyz",
+        "observedAt": "2026-11-23T23:28:33Z",
+        "location": "tempo block 50501707 (hash 0xe1da36bda327f9ff0b67b67ee4f1d2c1a6b28495478b4d8ebca7d99fbeb74f10, 2026-11-23T23:20:31Z); eth_getLogs [50451708..50501707] (50,000 blocks)",
+        "excerpt": "paused()=false, totalSupply=42.000000 EURAU; 0 admin logs over 50,000 blocks."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 921,
+      "id": "surface:a9f2f1d9e021fdd1bcdcaa8a",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://allunity.com/news-and-insights",
+        "finding": "Issuer own press/blog index and asset/bridge/incident/exploit/pause search retrieved; no exact-control adverse disclosure found. Notifications Coming soon is a limitation, not a requirement for a complete issuer history."
+      }
+    },
+    {
+      "_order": 922,
+      "id": "surface:d079891f40fbaf76e2231e25",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Full-text hacks dataset searched AllUnity/EURAU/issuer mapping and chain names; no exact asset/issuer match. Rekt target search no exact postmortem; generic chain or Allbridge names not attributed. No CCIP absence substituted for issuer-backend mapping."
+      }
+    },
+    {
+      "_order": 923,
+      "id": "surface:3d34c6bc5f71781ce1d2f3e9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "finding": "Exact displayed event API page has50 decoded Transfer/Approval rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2026-10-09T20:22:59Z; paginationpresent, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block26166091,hash0x129de9848eb4ea5ca641a01a7df3fa51784b3211e910444734957826dc78284e,timestamp2026-10-11T02:02:35.000Z,keylesshttps://api-ethereum-mainnet-erigon.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 924,
+      "id": "surface:3539226c5f6b6468eca45961",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "finding": "Exact displayed event API page has13 decoded Approval/Transfer/Initialized/RoleGranted/Upgraded rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2025-11-12T20:09:01Z; paginationnull, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block158042046,hash0xa33e284a1f2136462f434ea21a3ee6ace0d9772fbb85200b8e8cbd053cada820,timestamp2026-10-11T01:41:09.000Z,keylesshttps://api-optimism-mainnet-archive.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 925,
+      "id": "surface:3021ee672cd96e123d29e829",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "finding": "Exact displayed event API page has50 decoded Transfer/Approval rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2026-07-28T12:46:09Z; paginationpresent, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block513687118,hash0x4533070648f183c7e818e18c50efa68220193129aa2d9166981f3ed6a8195939,timestamp2026-10-11T02:03:08.000Z,keylesshttps://api-arbitrum-mainnet-archive.n.dwellir.com. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 926,
+      "id": "surface:fb4e68adcd28d4c2c3c6119f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0x4933a85b5b5466fbaf179f72d3de273c287ec2c2/logs",
+        "finding": "Exact displayed event API page has14 decoded Approval/Transfer/Initialized/RoleGranted/Upgraded rows; no Paused/Unpaused/EmergencyStop label in this retrieved page. Latest indexed activity2025-11-12T20:09:01Z; paginationnull, index synchronization not certified. Explorer identifies exact proxy implementation0x56c19aea2192ff0ac5f6b252776480db601a1482. paused()=false at block95318395,hash0xc094f8d13d419b70520db9059cc09eca8a8469962556941a15306039821479c1,timestamp2026-10-11T01:40:44.000Z,keylesshttps://polygon-mainnet.g.alchemy.com/v2/. Source also exposes external role-based blacklist(address membership), not a global frozen flag: no exhaustive holder blacklist census or all-holder transfer/liveness certificate asserted. Shared off-chain mapping backend history not independently certified."
+      }
+    },
+    {
+      "_order": 1529,
+      "id": "surface:de5ee4028c2bf28b300f7260",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://allunity.com/news-and-insights",
+        "finding": "Bounded current AllUnity issuer newsroom and retained EURAU/Solana announcement review found no named exact-mint bridge integrity incident. Current news is not a complete incident archive."
+      }
+    },
+    {
+      "_order": 1530,
+      "id": "surface:cd53497418568c29d0f20228",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://allunity.com/product-docs/bridge-mapping",
+        "finding": "Issuer own rail documentation describes dual-approved source burn/destination same-amount mint mapping; these native controls are issuer-backend mapping, not a LayerZero/CCIP deployment inferred from partnership wording. No exact unresolved incident named in retrieved documentation."
+      }
+    },
+    {
+      "_order": 1531,
+      "id": "surface:4f95ca11ff339ce45aeb03d3",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Reused original1299-row full-JSON all-field tracker search observed2026-10-11T05:52:43.457Z for EURAU/AllUnity, rail and chain terms; no EURAU/AllUnity match. Not a new fetch, complete archive guarantee or lifetime absence."
+      }
+    },
+    {
+      "_order": 1532,
+      "id": "surface:44bae9e176fd4c3d1a8bedc2",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/",
+        "finding": "Current bounded Rekt feed plus retained named EURAU/AllUnity/rail searches found no exact Solana EURAU control incident; unrelated chain/provider incidents were not fanned to this mint."
+      }
+    },
+    {
+      "_order": 1533,
+      "id": "surface:a6f3dd6dca8fe24513bc04d3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solscan.io/token/9pCWprxbZMW2rYSMhPTeoyLMV2sN2WJqshdT7DQVt6hS",
+        "finding": "Real browser rendered exact-mint Transfers first10 rows (page1/97 of970), ordinary Transfer/Burn, and Transactions first10 rows including recent Transfer7h59m ago, burnChecked, liquidity removal and swaps. No Pause/Freeze emergency instruction label shown in these bounded10 rows; no lifetime event absence or index completeness claimed. Creation tx SUCCESS at slot403695044/2026-03-02T09:43:51Z, earlier than April30 launch. Exact Token2022 account at finalized454858260/2026-10-09T11:52:15Z decoded Pausable=false; mint/freeze/pausable/permanent-delegate authority APJqyTzEng2jeLoyvRSZYgTpaZDBdxMetkvUSmvRMbTP. Freeze authority existence is a policy capability, not an observed all-holder freeze; no holder-membership census or whole-rail liveness asserted."
+      }
+    },
+    {
+      "_order": 1954,
+      "id": "surface:e36cf59afaf3c49dfe168695",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://allunity.com/news-and-insights",
+        "finding": "AllUnity news & insights index reviewed on 2026-11-23 (latest post 2026-11-24 Axel A. Weber advisory board appointment) and product docs (allunity.com/product-docs/issue-redeem-bridge). No exploit, unauthorized mint, compromise, or bridge pause is disclosed for EURAU or AllUnity's issuer-operated mapping bridge."
+      }
+    },
+    {
+      "_order": 1955,
+      "id": "surface:4df881eefe99781ebf9c313e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for AllUnity, EURAU, DWS, Flow Traders, and exact contract addresses. Zero matching records."
+      }
+    },
+    {
+      "_order": 1956,
+      "id": "surface:710b0579e315283520326a63",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for AllUnity and EURAU. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2216,
+      "id": "surface:f55472a14faeeef39e1345dd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Creation pinned at bsc block 91124051 (hash 0x6337a14b23d240f50384ca90c0f9cfa0a14fe1dc6ebcb0a9ac0c731e78dcd9f1, 2026-04-07T09:55:11.000Z). Bounded eth_getLogs over [135307689..135357688] (50,000 blocks) filtered for Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked returned 0 matches (bounded empty result, not lifetime proof). Pinned block 135357688 (2026-11-23T23:18:58Z, hash 0x3b83a7c986d4f3da78c5ae8b5d307f72400d4e6d2fd541c60c84d3ac2ee816cf): paused()=false, totalSupply=0 EURAU."
+      }
+    },
+    {
+      "_order": 2217,
+      "id": "surface:b9b835d1476239e6a5d9b709",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.tempo.xyz",
+        "finding": "Creation pinned at tempo block 12474871 (hash 0x7b5043f4e343f0bf2fc78b3aae4bfa66ae3b242af7be849cb7f165876163a1c5, 2026-04-01T15:11:00.000Z). Bounded eth_getLogs over [50451708..50501707] (50,000 blocks) filtered for Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked returned 0 matches (bounded empty result, not lifetime proof). Pinned block 50501707 (2026-11-23T23:20:31Z, hash 0xe1da36bda327f9ff0b67b67ee4f1d2c1a6b28495478b4d8ebca7d99fbeb74f10): paused()=false, totalSupply=42.000000 EURAU."
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 124,
+      "assetId": "xmd-metal-dollar",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Metallicus Metal Dollar product and reserve-basket disclosure",
+          "url": "https://www.metallicus.com/metal-dollar"
+        },
+        {
+          "label": "XPR Network Metal Dollar help article",
+          "url": "https://help.xprnetwork.org/hc/en-us/articles/26897441891735-What-is-Metal-Dollar-XMD"
+        },
+        {
+          "label": "Metal Dollar whitepaper v1.1",
+          "url": "https://cdn.metallicus.com/Metal_Dollar_Whitepaper_v1.1.pdf"
+        },
+        {
+          "label": "XPR Network explorer for the xmd.treasury reserve account",
+          "url": "https://explorer.xprnetwork.org/account/xmd.treasury"
+        },
+        {
+          "label": "XPR Network chain API used for token-stat and treasury-balance reads",
+          "url": "https://proton.eosusa.io/v1/chain/get_table_rows"
+        }
+      ],
+      "notes": "Reviewed 2026-08-08. Metallicus describes XMD as a smart-contract basket redeemable 1:1 for constituent stablecoins. At XPR head block 397,050,009 (2026-08-08T18:23:43Z), direct table reads showed 2,610,718.241700 XMD supply versus 2,610,718.302442 aggregate basket units in xmd.treasury (2,510,712.172294 XUSDC, 100,000 MPD, 6.130125 XPYUSD, and 0.000023 XPAX), a 0.060742-unit surplus and approximately 1.000000023 coverage. The issuer's structured reserve description plus externally reproducible onchain assets-and-liabilities reconciliation supports limited assuranceAndReconciliation, but not independent financial assurance. The same evidence supports only limited claimAndSegregation because no holder terms, trust, statutory claim, or bankruptcy-remoteness instrument is published. The treasury is controlled by the swapscold 2-of-4 Metallicus operator authority, while legal custody, reserve-token upstream custody, rehypothecation, failure, and successor arrangements remain unpublished, so custodyContinuity is unavailable. Classification flag: fiat-cash is only a nearest fit because XMD is an onchain basket of third-party stablecoin claims, not a direct cash issuer. No runtime inheritance applies: variantOf is null.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "applicability": "unavailable",
+          "rationale": "The xmd.treasury account and its 2-of-4 Metallicus operator authority are public, but the issuer publishes no legal custody arrangement, provider allocation, anti-rehypothecation control, reserve-token upstream custody disclosure, failure response, replacement process, or successor-custody plan.",
+          "sourceUrl": "https://explorer.xprnetwork.org/account/xmd.treasury"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

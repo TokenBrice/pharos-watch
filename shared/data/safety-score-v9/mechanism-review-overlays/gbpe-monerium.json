@@ -1,0 +1,35 @@
+{
+  "overlays": [
+    {
+      "_order": 86,
+      "assetId": "gbpe-monerium",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Monerium binding business terms (e-money redemption, safeguarding, insolvency priority, and non-EUR additional-agreement condition)",
+          "url": "https://monerium.com/policies/business-terms-of-service/"
+        },
+        {
+          "label": "Monerium financial information (EMI supervision, 2024 audited aggregate figures, named safeguarding institutions, and no current public attestation)",
+          "url": "https://monerium.com/financial-information/"
+        }
+      ],
+      "notes": "Binding EMI terms establish ring-fenced or separately invested safeguarded accounts, par redemption subject to an additional agreement for non-EUR e-money, and highest-priority proportional holder claims in Monerium insolvency. Together with Icelandic EMI supervision, this supports limited claim and segregation. Monerium now names Arion Bank, LHV Bank, and State Street Global Advisors as safeguarding institutions, supporting limited custody continuity, but publishes no GBPe allocation, GBP-specific reserve vehicle, or successor-custody procedure. Assurance remains unavailable under the canonical evidence standard: the page's latest aggregate table stops at 2024 and explicitly says regular public attestations are only being prepared.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "quality": "limited"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Monerium's current financial page says public attestations are still being prepared and publishes only entity-wide 2024 audited totals; it does not publish a current GBPe-specific safeguarded-assets-to-token-liabilities reconciliation.",
+          "sourceUrl": "https://monerium.com/financial-information/"
+        }
+      }
+    }
+  ]
+}

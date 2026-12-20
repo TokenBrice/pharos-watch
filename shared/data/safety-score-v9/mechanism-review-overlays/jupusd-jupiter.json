@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 55,
+      "assetId": "jupusd-jupiter",
+      "archetype": "fiat-cash",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "Jupiter JupUSD reserve, custody, and redemption documentation",
+          "url": "https://docs.jup.ag/user-docs/earn/jupusd"
+        },
+        {
+          "label": "Jupiter JupUSD developer documentation and reserve accounts",
+          "url": "https://developers.jup.ag/docs/jupusd"
+        },
+        {
+          "label": "JupUSD transparency dashboard",
+          "url": "https://jupusd.money/transparency"
+        },
+        {
+          "label": "JupUSD live reserve API",
+          "url": "https://api.jupusd.money/api/data"
+        },
+        {
+          "label": "Solana PublicNode RPC used for finalized reserve-account and supply reads",
+          "url": "https://solana-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed and remeasured 2026-08-08. Jupiter documents USDtb and USDC reserves held primarily through Anchorage Porto, plus Coinbase and program accounts, and restricts direct mint/redemption to registered benefactors. The active named custody set is independently anchored by on-chain account reads, but Anchorage concentration and the absence of provider-failure or replacement terms keep custodyContinuity limited. At finalized Solana slot 438,039,839, reads of all six disclosed reserve accounts reproduced the API balances: 52,693,577.865932 reserve units against 52,668,619.796236 JupUSD supply, a 24,958.069696 surplus and 1.00047387 coverage. This reproducible assets-and-liabilities reconciliation supports adequate assuranceAndReconciliation but is not an independent legal-ownership examination. No binding retail-holder claim on reserves, segregation or bankruptcy-remoteness terms, or pass-through of USDtb/USDC issuer rights was found, so claimAndSegregation is unavailable.",
+      "metrics": {},
+      "components": {
+        "claimAndSegregation": {
+          "applicability": "unavailable",
+          "rationale": "Searched https://docs.jup.ag/user-docs/earn/jupusd, https://developers.jup.ag/docs/jupusd, and https://jupusd.money/transparency. They describe reserves and benefactor-gated redemption but publish no binding retail-holder reserve claim, trust or bankruptcy-remoteness instrument, verified legal segregation, or pass-through of upstream reserve rights.",
+          "sourceUrl": "https://docs.jup.ag/user-docs/earn/jupusd"
+        },
+        "custodyContinuity": {
+          "quality": "limited"
+        },
+        "assuranceAndReconciliation": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

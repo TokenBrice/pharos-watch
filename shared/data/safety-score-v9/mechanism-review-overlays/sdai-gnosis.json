@@ -1,0 +1,47 @@
+{
+  "overlays": [
+    {
+      "_order": 371,
+      "assetId": "sdai-gnosis",
+      "archetype": "protocol-position",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Gnosis verified SavingsXDai and imported ERC-4626 source",
+          "url": "https://gnosis.blockscout.com/api/v2/smart-contracts/0xaf204776c7245bf4147c2612bf6e5972ee483701"
+        },
+        {
+          "label": "Gnosis xDAI bridge and savings infrastructure",
+          "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge"
+        },
+        {
+          "label": "Pinned Gnosis block 48768019, 2026-10-15T10:43:10Z",
+          "url": "https://gnosis.blockscout.com/block/48768019"
+        }
+      ],
+      "notes": "At Gnosis block 48768019 (2026-10-15T10:43:10Z), https://rpc.gnosischain.com returned the fixed WXDAI asset, 32797245.666112741555120522 shares and equal 41383980.330756489497209094 totalAssets/underlying balance. These source-corroborated observations support limited operational holder claim, liability conservation and immediate position custody, without independent financial assurance. previewRedeem(1e18) returned 1.261812676346656200 WXDAI. No enforceable whole-holder insolvency allocation, reserve segregation, creditor priority or funded default waterfall is established by the reviewed source and Gnosis savings documentation. Ordinary redemption is not proof of default recovery. The xDAI bridge/Sky parent remains a serial dependency.",
+      "metrics": {},
+      "components": {
+        "holderClaim": {
+          "quality": "limited"
+        },
+        "liabilityConservation": {
+          "quality": "limited"
+        },
+        "positionCustody": {
+          "quality": "limited"
+        },
+        "encumbranceAndAllocation": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed code identifies the immediate vault claim but does not establish enforceable whole-holder insolvency allocation, reserve segregation or creditor priority. Fixed-asset accounting is not a legal segregation opinion.",
+          "sourceUrl": "https://gnosis.blockscout.com/api/v2/smart-contracts/0xaf204776c7245bf4147c2612bf6e5972ee483701"
+        },
+        "defaultRecovery": {
+          "applicability": "unavailable",
+          "rationale": "Reviewed ordinary share conversion and WXDAI redemption do not disclose a funded, independently verified default waterfall with enforceable holder priority. Parent bridge/issuer recovery remains inherited, not inferred from a happy-path quote.",
+          "sourceUrl": "https://gnosis.blockscout.com/api/v2/smart-contracts/0xaf204776c7245bf4147c2612bf6e5972ee483701"
+        }
+      }
+    }
+  ]
+}

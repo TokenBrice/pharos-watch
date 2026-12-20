@@ -1,0 +1,187 @@
+{
+  "entries": [
+    {
+      "_order": 1369,
+      "id": "campaign-l22-xdai-financial-assurance",
+      "assetId": "xdai-gnosis",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "mechanism-review:assuranceAndReconciliation",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "mechanism-review:assuranceAndReconciliation"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-10T23:33:56Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (L22BbqUSDC)",
+      "sourcesRefs": [
+        "source:80e63db10462d96b378ba473",
+        "source:647534d75904db8702a50832"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:53a0242e38260896bf3db550",
+        "surface:1cef928537a470ed06c489b0",
+        "surface:2dd6a7c3f87dacaf8fb9bcd1",
+        "surface:b8b4559ddbe01571066de834"
+      ],
+      "rationale": "The retrieved official bridge, token, migration and audit surfaces disclose collateral architecture and security audits, not a current dated independently assured financial reconciliation of the whole xDAI liability book. The existing latestReport is explicitly assets-only/onchain-proof with no liability reconciliation. Technical on-chain observations and code-security audits cannot supply financial assurance. This scoped negative research preserves all existing reserve observations and does not assert a shortfall."
+    },
+    {
+      "_order": 1851,
+      "id": "rs2-023-gx-0e29-inc-1263cf66",
+      "assetId": "xdai-gnosis",
+      "scope": {
+        "componentKey": "control:bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99",
+        "exposureId": "gnosis:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d",
+        "factorKey": "incidentState",
+        "pillar": "control",
+        "requiredDatum": "incidentState",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:bf94153dd3ee055389c39479",
+        "source:6fe3ab2f9724be4f148bfb84"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cef928537a470ed06c489b0",
+        "surface:fc48b430391d85eacd9eaddb"
+      ],
+      "rationale": "No deployment-scoped incident register, post-mortem or explicit negative-incident disposition is published for the Gnosis xDAI bridge and its WXDAI wrapper deployment: the governance docs describe roles, powers and upgrade paths but no incident history or disposition. The compiled incidentState factor therefore stays unknown and no negative incident review can be authored from issuer evidence. This records issuer non-disclosure only: it asserts no incident-free finding and leaves the incident datum open."
+    },
+    {
+      "_order": 1852,
+      "id": "rs2-023-gx-0e29-a898aaea",
+      "assetId": "xdai-gnosis",
+      "scope": {
+        "componentKey": "control:bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "control:bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:bf94153dd3ee055389c39479",
+        "source:6fe3ab2f9724be4f148bfb84"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cef928537a470ed06c489b0",
+        "surface:fc48b430391d85eacd9eaddb"
+      ],
+      "rationale": "The Gnosis xDAI lane compiles as the merged bridge-meta control bridge-meta:xdai-gnosis:0e29e2ae12af96ccaf99 (deployment gnosis:0xe91d153e0b41518a2ce8dd3d7944fa863463a97d) over ten authored controls (Foreign and Home bridge, both validator sets, BlockReward, BridgeRouter and its ProxyAdmin, USDSDepositContract, both governance Safes). Gnosis publishes a great deal - the 4-of-7 validator trust model, the 8-of-15 governor Safe with its full roster, governor powers over validators, daily and per-transaction limits, required signatures and upgrades, and key contract addresses - but it does not publish the current numeric limits or fees, a per-route economic-loss or reconciliation bound in the form this lane requires, or any deployment-scoped incident register or disposition; the lane is also the same-chain WXDAI wrapper deployment, whose own administration is not published. The compiled gap therefore stays open on the non-disclosed remainder only. This records issuer non-disclosure of the exact required datum; it asserts no incident-free finding, no safe-authority conclusion and no economic-loss bound, and does not contradict the published governor and validator facts."
+    },
+    {
+      "_order": 1853,
+      "id": "rs2-023-gx-inv-efb1c417",
+      "assetId": "xdai-gnosis",
+      "scope": {
+        "componentKey": "deployment-controls",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "deployment-controls",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:01:00Z",
+      "reviewer": "RS2-023 research sprint 2026-10-30",
+      "sourcesRefs": [
+        "source:bf94153dd3ee055389c39479",
+        "source:6fe3ab2f9724be4f148bfb84"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1cef928537a470ed06c489b0",
+        "surface:fc48b430391d85eacd9eaddb"
+      ],
+      "rationale": "The xDAI control inventory is not admitted as known: Gnosis publishes governor and validator identity, thresholds, powers and key contract addresses, but publishes no complete machine-reconcilable inventory covering reconciliation semantics, current limit values, economic-loss scope and deployment-scoped incident disposition for every authored control (including the WXDAI wrapper deployment and the BridgeRouter ProxyAdmin). The compiled deployment-controls component therefore stays bounded-unknown. This records issuer non-disclosure of the missing semantics only: it asserts no incident-free finding and no complete-inventory claim, and leaves the inventory gap open."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1556,
+      "id": "source:80e63db10462d96b378ba473",
+      "value": {
+        "url": "https://docs.gnosischain.com/bridges/audits",
+        "observedAt": "2026-10-10T23:33:56Z",
+        "datumAsOf": null,
+        "location": "Audits introduction and USDS migration xDAI bridge audit inventory",
+        "excerpt": "The OmniBridge and xDai Bridge have undergone multiple independent security audits and assessments.",
+        "assertion": "The retrieved official audit inventory describes security engagements and the USDS migration code audits; it does not publish a dated independent financial reserve-to-whole-xDAI-liability reconciliation."
+      }
+    },
+    {
+      "_order": 1557,
+      "id": "source:647534d75904db8702a50832",
+      "value": {
+        "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge",
+        "observedAt": "2026-10-10T23:33:56Z",
+        "datumAsOf": null,
+        "location": "Key Information and How it Works",
+        "excerpt": "DAI is replaced with USDS as the default accepted token on Ethereum, while xDAI will continue to be minted on Gnosis Chain.",
+        "assertion": "Official disclosure identifies the bridge collateral and native mint/burn accounting, but no independent financial assurance report covering all xDAI liabilities is disclosed on this surface."
+      }
+    },
+    {
+      "_order": 2529,
+      "id": "source:bf94153dd3ee055389c39479",
+      "value": {
+        "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Key Information; How it Works",
+        "excerpt": "Trust Model: 4-of-7 Validator Multisig | Governance: 8-of-15 Multisig | Governance Parameters: Validator Set, Daily Limits, Fees ... Daily Limit is reset according to the following logic: the smart contract stores total amount of processed tokens per current day and reverts on a new transfer if it exceeds the daily limit.",
+        "assertion": "Publishes the bridge trust model, governance threshold, governed parameter classes and key contract addresses, but publishes no current limit or fee values, no per-route economic-loss or reconciliation bound and no deployment-scoped incident register."
+      }
+    },
+    {
+      "_order": 2530,
+      "id": "source:6fe3ab2f9724be4f148bfb84",
+      "value": {
+        "url": "https://docs.gnosischain.com/bridges/management/",
+        "observedAt": "2026-10-30T10:58:00Z",
+        "datumAsOf": null,
+        "location": "Bridge Governance; Current Bridge Governors; Summary of different roles",
+        "excerpt": "There are currently 15 Bridge Governors, of which 8-of-15 are required to pass a proposal ... Governor role: add/remove validators; set daily limits; set maximum per transaction limit; set minimum per transaction limit; upgrade contracts in case of vulnerability; set minimum required signatures.",
+        "assertion": "Publishes the governor roster with addresses, thresholds and governor powers, but publishes no incident register or deployment-scoped incident disposition, no current limit values and no single inventory reconciling every authored bridge control to one lane authority and economic-loss scope."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2821,
+      "id": "surface:53a0242e38260896bf3db550",
+      "value": "https://docs.gnosischain.com/bridges/audits"
+    },
+    {
+      "_order": 2822,
+      "id": "surface:1cef928537a470ed06c489b0",
+      "value": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge"
+    },
+    {
+      "_order": 2823,
+      "id": "surface:2dd6a7c3f87dacaf8fb9bcd1",
+      "value": "https://docs.gnosischain.com/about/tokens/xdai/"
+    },
+    {
+      "_order": 2824,
+      "id": "surface:b8b4559ddbe01571066de834",
+      "value": "https://raw.githubusercontent.com/gnosischain/tokenbridge-contracts/52afd25b05f1afa3347f2f18595748b2149df6aa/USDSMigration.md"
+    },
+    {
+      "_order": 3395,
+      "id": "surface:fc48b430391d85eacd9eaddb",
+      "value": "https://docs.gnosischain.com/bridges/management/"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 664,
+      "reviewId": "issuer-surface-thbill-theo-20261115",
+      "assetId": "thbill-theo",
+      "scope": {
+        "kind": "issuer-surface",
+        "coveredRoutes": [
+          "arbitrum:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "base:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "hyperevm:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+          "stable:0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a"
+        ]
+      },
+      "reviewedAt": "2026-11-15T16:00:00Z",
+      "reviewer": "Pharos #1778 Q4 issuer-surface review (thbill-theo), 2026-11-15",
+      "windowStartSec": 1754272238,
+      "windowEndSec": 1794754800,
+      "conclusion": "no-known-incident",
+      "sourcesRefs": [
+        "source:1dc8dec9ecfb831873ee7371",
+        "source:653f735849f9f7b0dc74ad71",
+        "source:d881b26b070e566945801b0e",
+        "source:0c0f65721d4445fa07173340",
+        "source:9796ffe2e778d89011868ff9",
+        "source:31d66282a9f76ca270154ace",
+        "source:f16f528f4ae65c4ba2a764b9",
+        "source:a880dedeb4fc19eae2244748",
+        "source:2d937413721a7a83cef45265",
+        "source:0cc4595cbff794c2a906aecb",
+        "source:a4422535b8025065f1813ba7",
+        "source:4e6498c7a1ccc99842d2c193"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c424a21e4c843fcdf53dae30",
+        "surface:e9c60758b0a3b55756a9b583",
+        "surface:f141640c760ce32af015fd7b",
+        "surface:8b3dda8317f21feb15e23543",
+        "surface:a9817a0647cea0d932c002f2",
+        "surface:1b91e3550e6d4488e6c06fa3",
+        "surface:fb11a741648630f8035b7229",
+        "surface:62612b9f57fb602fa5b447d9"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 3834,
+      "id": "source:1dc8dec9ecfb831873ee7371",
+      "value": {
+        "label": "Theo blog index",
+        "url": "https://theo.xyz/blog",
+        "observedAt": "2026-11-15T15:12:04Z",
+        "location": "Complete article list, newest first",
+        "excerpt": "Introducing thSLVR: Silver That Works for You, Sep 30, 2026; Gold Leasing Case Study: Mustafa Centre, Aug 7, 2026; From Good To Great: thBILL, Jul 3, 2026; Theo Adds Fidelity International's FILQ to thBILL: Powered by Chainlink Data Standard, Jun 30, 2026; Announcing the thUSD Points Program, Jun 25, 2026; How thUSD Turns Gold Market Carry Into Dollar-Denominated Yield, Jun 4, 2026; What Is Gold Leasing?, May 28, 2026; StableEarn is Live, May 26, 2026; Wall Street Veteran Iggy Ioppe Joins Theo as Chief Investment Officer, May 13, 2026"
+      }
+    },
+    {
+      "_order": 3835,
+      "id": "source:653f735849f9f7b0dc74ad71",
+      "value": {
+        "label": "DefiLlama hacks dataset query (Theo and thBILL)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-15T15:09:38Z",
+        "location": "Full JSON response, 1355 rows dated 2011-06-19 to 2026-11-14; case-insensitive name/description filter theo|thbill",
+        "excerpt": "One row: Hyperdrive HL Lending, 2025-09-27, Access Control / Arbitrary External Call, $782,000: attackers exploited an arbitrary router call vulnerability, making repeated withdrawals from the Primary USDT0 Market and Treasury USDT Market and extracting ~673,000 USDT0 and 110,244 thBILL. No row reports a Theo or thBILL contract compromise."
+      }
+    },
+    {
+      "_order": 3836,
+      "id": "source:d881b26b070e566945801b0e",
+      "value": {
+        "label": "The Block: Hyperliquid-based Hyperdrive loses $782,000 after smart contract exploit",
+        "url": "https://www.theblock.co/news/ecosystems/2025-09-28-hyperliquid-based-hyperdrive-loses-782000-after-smart-contract-exploit-372662",
+        "observedAt": "2026-11-15T15:13:30Z",
+        "location": "Article body, published September 28, 2025",
+        "excerpt": "repeatedly exploited an arbitrary call in the router... Primary USDT0 Market and Treasury USDT Market... about 673,000 USDT0 stablecoins and 110,244 thBILL, worth around $782,000 combined."
+      }
+    },
+    {
+      "_order": 3837,
+      "id": "source:9796ffe2e778d89011868ff9",
+      "value": {
+        "label": "Pinned Arbitrum reads: thBILL OFT creation, runtime code and admin-event screening",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-15T15:06:11Z",
+        "location": "Creation block 364722303 (hash 0x04a533c1ced8302da75399fcdef1e162bfb1199f1341321bd17d2faa76d383e1); eth_getCode at block 524487957 (hash 0xefb31c74452823c1e5f399ec205c926bc74ee484b45bdd184ec63ef1bc93c87c); eth_getLogs 524437958-524487957",
+        "excerpt": "Code first present at block 364722303 (2025-08-04T01:50:38Z), absent at 364722302. Runtime code sha256 dcd5602d8ef8b6db9cdad2cf83833df4de1fb1d9255c46ad7b6d891359b0a55b at block 524487957. Production lane screener over 524437958-524487957 (to-block hash 0xefb31c74452823c1e5f399ec205c926bc74ee484b45bdd184ec63ef1bc93c87c): EnforcedOptionSet 0, MsgInspectorSet 0, OwnershipTransferred 0, PeerSet 0, PreCrimeSet 0; finding no-material-admin-event; log digest 762b1baf6216045f7d26d15a1b1619dd9d1a03e3bcfe3142f3373e14578f26cc."
+      }
+    },
+    {
+      "_order": 3838,
+      "id": "source:31d66282a9f76ca270154ace",
+      "value": {
+        "label": "Sourcify verification and deployment record: ThBillOFT on Arbitrum",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+        "observedAt": "2026-11-15T15:00:00Z",
+        "location": "match, compilation, abi, proxyResolution and deployment fields",
+        "excerpt": "ThBillOFT (contracts/ThBillOFT.sol), runtime exact_match, not a proxy; admin events EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet, PreCrimeSet; no pause, freeze, blacklist or rate-limit function; deployment transaction 0xda6fad46bdd8764834f937756dc044417b7083adb1b18535227b129c13595d49 at block 364722303."
+      }
+    },
+    {
+      "_order": 3839,
+      "id": "source:f16f528f4ae65c4ba2a764b9",
+      "value": {
+        "label": "Pinned Base reads: thBILL OFT creation, runtime code and admin-event screening",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-15T15:06:11Z",
+        "location": "Creation block 33741446 (hash 0x69c8f15396be370cee3ff0277e48587e8283e36b99466f3722742ea8207954f1); eth_getCode at block 57816061 (hash 0xf1baea778cc99f1a146a19995951d1c3f9123590224b8f8a50563d69f178ba21); eth_getLogs 57766062-57816061",
+        "excerpt": "Code first present at block 33741446 (2025-08-04T01:50:39Z), absent at 33741445. Runtime code sha256 dcd5602d8ef8b6db9cdad2cf83833df4de1fb1d9255c46ad7b6d891359b0a55b at block 57816061. Production lane screener over 57766062-57816061 (to-block hash 0xf1baea778cc99f1a146a19995951d1c3f9123590224b8f8a50563d69f178ba21): EnforcedOptionSet 0, MsgInspectorSet 0, OwnershipTransferred 0, PeerSet 0, PreCrimeSet 0; finding no-material-admin-event; log digest 1b0bdcc82acbd401653f5eb3fca78241840209f3efd666c1e23059827f26eab8."
+      }
+    },
+    {
+      "_order": 3840,
+      "id": "source:a880dedeb4fc19eae2244748",
+      "value": {
+        "label": "Sourcify verification and deployment record: ThBillOFT on Base",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+        "observedAt": "2026-11-15T15:00:00Z",
+        "location": "match, compilation, abi, proxyResolution and deployment fields",
+        "excerpt": "ThBillOFT (contracts/ThBillOFT.sol), runtime exact_match, not a proxy; admin events EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet, PreCrimeSet; no pause, freeze, blacklist or rate-limit function; deployment transaction 0x83a553ddac55086ac97768b434a65c52c290f77a6f463a784bf9827843ee50a8 at block 33741446."
+      }
+    },
+    {
+      "_order": 3841,
+      "id": "source:2d937413721a7a83cef45265",
+      "value": {
+        "label": "Pinned HyperEVM reads: thBILL OFT creation, runtime code and admin-event screening",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-11-15T15:06:13Z",
+        "location": "Creation block 10187883 (hash 0x9577d9bfb2c84e10cd61182daf619c30aabb2882beecbab940085f67efdbce23); eth_getCode at block 51339239 (hash 0x6ca2cbece6b8b496239220691319420731ba2d87de30f7e407c76fba2e8f43db); eth_getLogs 51289240-51339239",
+        "excerpt": "Code first present at block 10187883 (2025-08-04T01:52:00Z), absent at 10187882. Runtime code sha256 bb2037c0143b294d5c7b3372988a32c5e480f69dfe6062393762a79e3a45cd0c at block 51339239. Production lane screener over 51289240-51339239 (to-block hash 0x6ca2cbece6b8b496239220691319420731ba2d87de30f7e407c76fba2e8f43db): EnforcedOptionSet 0, MsgInspectorSet 0, OwnershipTransferred 0, PeerSet 0, PreCrimeSet 0; finding no-material-admin-event; log digest db13fcba6625f742005dfac408588c2a1be5f86e75e6e6b3a4bd6e18dcc57869."
+      }
+    },
+    {
+      "_order": 3842,
+      "id": "source:0cc4595cbff794c2a906aecb",
+      "value": {
+        "label": "Sourcify verification and deployment record: ThBillOFT on HyperEVM",
+        "url": "https://sourcify.dev/server/v2/contract/999/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+        "observedAt": "2026-11-15T15:00:00Z",
+        "location": "match, compilation, abi, proxyResolution and deployment fields",
+        "excerpt": "ThBillOFT (contracts/ThBillOFT.sol), runtime exact_match, not a proxy; admin events EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet, PreCrimeSet; no pause, freeze, blacklist or rate-limit function; deployment transaction 0x61c4c5861af59f582ed8b747e11920548c26783c92aa7b777018f879cc1d7a3d at block 10187883."
+      }
+    },
+    {
+      "_order": 3843,
+      "id": "source:a4422535b8025065f1813ba7",
+      "value": {
+        "label": "Pinned Stable reads: thBILL OFT creation, runtime code and admin-event screening",
+        "url": "https://api-stable-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-15T15:06:14Z",
+        "location": "Creation block 1875980 (hash 0x5bcd792b2b311ce97f885dd9854bc7469d425b0d8b464ff816098463d9805934); eth_getCode at block 46967475 (hash 0xa0c61c54b229719f720702ac24b5416822f88caafd948d2f5a94ba711e93f553); eth_getLogs 46917476-46967475",
+        "excerpt": "Code first present at block 1875980 (2025-11-13T18:45:10Z), absent at 1875979. Runtime code sha256 a6adb7c034823fcfe39a55c6af9a5d9f963c8721040a90ebbffbbc1d88e5bbbf at block 46967475. Production lane screener over 46917476-46967475 (to-block hash 0xa0c61c54b229719f720702ac24b5416822f88caafd948d2f5a94ba711e93f553): EnforcedOptionSet 0, MsgInspectorSet 0, OwnershipTransferred 0, PeerSet 0, PreCrimeSet 0; finding no-material-admin-event; log digest 1a52772e27d83e3e43a43a1a34f89db13bcf697f068599917c746142e3f698bc."
+      }
+    },
+    {
+      "_order": 3844,
+      "id": "source:4e6498c7a1ccc99842d2c193",
+      "value": {
+        "label": "Sourcify verification and deployment record: ThBillOFT on Stable",
+        "url": "https://sourcify.dev/server/v2/contract/988/0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a",
+        "observedAt": "2026-11-15T15:00:00Z",
+        "location": "match, compilation, abi, proxyResolution and deployment fields",
+        "excerpt": "ThBillOFT (contracts/ThBillOFT.sol), runtime exact_match, not a proxy; admin events EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet, PreCrimeSet; no pause, freeze, blacklist or rate-limit function; no deployment record."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1913,
+      "id": "surface:c424a21e4c843fcdf53dae30",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://theo.xyz/blog",
+        "finding": "Theo blog index read at access: nine dated articles from 2026-05-13 to 2026-09-30, all product, partnership, yield or hiring announcements (latest: Introducing thSLVR, 2026-09-30; From Good To Great: thBILL, 2026-07-03; FILQ added to thBILL, 2026-06-30). No incident, pause, exploit, post-mortem or wind-down notice. The index is narrower than this review's 2025-08-04 start; earlier history is carried by the trackers below."
+      }
+    },
+    {
+      "_order": 1914,
+      "id": "surface:e9c60758b0a3b55756a9b583",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://status.theo.xyz",
+        "finding": "status.theo.xyz, trust.theo.xyz and docs.theo.xyz returned HTTP 403 to automated reads at 2026-11-15T15:11Z, so no status, trust-centre or documentation content could be read. Recorded as unreadable surfaces, not a clean search."
+      }
+    },
+    {
+      "_order": 1915,
+      "id": "surface:f141640c760ce32af015fd7b",
+      "value": {
+        "kind": "social",
+        "url": "https://x.com/Theo_Network",
+        "finding": "Theo's X account (linked from theo.xyz) returned HTTP 402 to the automated fetch, so post content could not be read. Recorded as an unreadable surface, not a clean search."
+      }
+    },
+    {
+      "_order": 1916,
+      "id": "surface:8b3dda8317f21feb15e23543",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "DefiLlama hacks dataset (1355 rows to 2026-11-14) filtered for theo|thbill: one row, Hyperdrive HL Lending (2025-09-27, $782K), a third-party lending venue on HyperEVM whose router allowed arbitrary calls; thBILL appears only as an asset drained from Hyperdrive's Treasury USDT market, and The Block attributes the loss to Hyperdrive's router. No thBILL or Theo contract, OFT lane, adapter escrow, mint, admin or verification configuration was reported affected, so this resolved venue event is recorded here, not concluded. The rekt.news leaderboard (331 entries) lists no Theo, thBILL or Hyperdrive entry. Autheo's THEO token incidents concern a different project. Both trackers are bounded public datasets."
+      }
+    },
+    {
+      "_order": 1917,
+      "id": "surface:a9817a0647cea0d932c002f2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned reads of thBILL Arbitrum OFT 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a, never latest. Creation: code first present at block 364722303 (2025-08-04T01:50:38Z), deployment transaction 0xda6fad46bdd8764834f937756dc044417b7083adb1b18535227b129c13595d49 per Sourcify. A local run of the production lane screener (screenLaneAdminEvents through the Worker RPC registry) over blocks 524437958-524487957 (finalized head hash 0xefb31c74452823c1e5f399ec205c926bc74ee484b45bdd184ec63ef1bc93c87c, 2026-11-15T14:38:30Z) found no EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet or PreCrimeSet event, the five admin events of the Sourcify-verified ThBillOFT ABI, with runtime code sha256 dcd5602d8ef8b6db9cdad2cf83833df4de1fb1d9255c46ad7b6d891359b0a55b matching the reviewed pin. The verified ABI exposes no pause, freeze, blacklist or rate-limit state, so no emergency-state read exists. Lane certificates are runtime rows joined at evaluation; this review binds none."
+      }
+    },
+    {
+      "_order": 1918,
+      "id": "surface:1b91e3550e6d4488e6c06fa3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Pinned reads of thBILL Base OFT 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a, never latest. Creation: code first present at block 33741446 (2025-08-04T01:50:39Z), deployment transaction 0x83a553ddac55086ac97768b434a65c52c290f77a6f463a784bf9827843ee50a8 per Sourcify. A local run of the production lane screener (screenLaneAdminEvents through the Worker RPC registry) over blocks 57766062-57816061 (finalized head hash 0xf1baea778cc99f1a146a19995951d1c3f9123590224b8f8a50563d69f178ba21, 2026-11-15T14:39:47Z) found no EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet or PreCrimeSet event, the five admin events of the Sourcify-verified ThBillOFT ABI, with runtime code sha256 dcd5602d8ef8b6db9cdad2cf83833df4de1fb1d9255c46ad7b6d891359b0a55b matching the reviewed pin. The verified ABI exposes no pause, freeze, blacklist or rate-limit state, so no emergency-state read exists. Lane certificates are runtime rows joined at evaluation; this review binds none."
+      }
+    },
+    {
+      "_order": 1919,
+      "id": "surface:fb11a741648630f8035b7229",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Pinned reads of thBILL HyperEVM OFT 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a, never latest. Creation: code first present at block 10187883 (2025-08-04T01:52:00Z), deployment transaction 0x61c4c5861af59f582ed8b747e11920548c26783c92aa7b777018f879cc1d7a3d per Sourcify. A local run of the production lane screener (screenLaneAdminEvents through the Worker RPC registry) over blocks 51289240-51339239 (finalized head hash 0x6ca2cbece6b8b496239220691319420731ba2d87de30f7e407c76fba2e8f43db, 2026-11-15T14:56:08Z) found no EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet or PreCrimeSet event, the five admin events of the Sourcify-verified ThBillOFT ABI, with runtime code sha256 bb2037c0143b294d5c7b3372988a32c5e480f69dfe6062393762a79e3a45cd0c matching the reviewed pin. The verified ABI exposes no pause, freeze, blacklist or rate-limit state, so no emergency-state read exists. Lane certificates are runtime rows joined at evaluation; this review binds none."
+      }
+    },
+    {
+      "_order": 1920,
+      "id": "surface:62612b9f57fb602fa5b447d9",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-stable-mainnet.n.dwellir.com",
+        "finding": "Pinned reads of thBILL Stable OFT 0xfdd22ce6d1f66bc0ec89b20bf16ccb6670f55a5a, never latest. Creation: code first present at block 1875980 (2025-11-13T18:45:10Z); Sourcify has no deployment record, so the block comes from a code-presence search. A local run of the production lane screener (screenLaneAdminEvents through the Worker RPC registry) over blocks 46917476-46967475 (finalized head hash 0xa0c61c54b229719f720702ac24b5416822f88caafd948d2f5a94ba711e93f553, 2026-11-15T14:56:09Z) found no EnforcedOptionSet, MsgInspectorSet, OwnershipTransferred, PeerSet or PreCrimeSet event, the five admin events of the Sourcify-verified ThBillOFT ABI, with runtime code sha256 a6adb7c034823fcfe39a55c6af9a5d9f963c8721040a90ebbffbbc1d88e5bbbf matching the reviewed pin. The verified ABI exposes no pause, freeze, blacklist or rate-limit state, so no emergency-state read exists. Lane certificates are runtime rows joined at evaluation; this review binds none."
+      }
+    }
+  ]
+}

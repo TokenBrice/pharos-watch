@@ -1,0 +1,288 @@
+{
+  "entries": [
+    {
+      "_order": 284,
+      "id": "uw-paxg-paxos-f19a39ffcbde37e9",
+      "assetId": "paxg-paxos",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "settlement",
+        "pillar": "exit",
+        "requiredDatum": "settlement",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:paxg-paxos:offchain-issuer"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:37:19Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (PilotFiat)",
+      "sourcesRefs": [
+        "source:3cbb2307e86f3609172b9c50"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:f156ca84ff00a1e13ba07ecd",
+        "surface:9a314a19196b55227bf1b005",
+        "surface:9fc48a37f942b0f5544362d7",
+        "surface:307fdf36d19347db305fdf16",
+        "surface:20111568436a47457c4fe91c",
+        "surface:cb5889ca7f2d9e14f6fcb3a4",
+        "surface:825ed83f94973ea1f5749bc1"
+      ],
+      "rationale": "The exact captured offchain-issuer route outputs physical commodity:xau, not bank USD. Public terms section 11.4 require at least 430 PAXG per bar and customer-arranged delivery, with issuer delivery obligation fulfilled at carrier handoff; section 11.5 offers commercially reasonable efforts and several business days without a binding maximum. Product, whitepaper, dashboard guide, reserve archive and support surfaces publish no end-to-end maximum for this physical-gold channel. Fiat wire guidelines cannot answer it."
+    },
+    {
+      "_order": 285,
+      "id": "uw-paxg-paxos-f1accd2694a0102a",
+      "assetId": "paxg-paxos",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:bb342ba2193c0fceb94f272f",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-04T22:03:48Z",
+      "reviewer": "Issue 1707 fresh primary-evidence review 2026-11-04",
+      "sourcesRefs": [
+        "source:2d1d94b76db58b885b051b7f",
+        "source:629a11e2db59f0f39387b813"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0cce599faa4ec6554b8d687e",
+        "surface:f156ca84ff00a1e13ba07ecd",
+        "surface:9a314a19196b55227bf1b005",
+        "surface:9fc48a37f942b0f5544362d7",
+        "surface:307fdf36d19347db305fdf16",
+        "surface:20111568436a47457c4fe91c",
+        "surface:cb5889ca7f2d9e14f6fcb3a4",
+        "surface:825ed83f94973ea1f5749bc1",
+        "surface:5340d4c94c1865b22dabe0fe"
+      ],
+      "rationale": "The September 30 report, signed October 23, updates the complete allocated-gold reserve to 435,306 fine troy ounces while retaining the same asset type and named vault providers. Neither its inventory nor the re-read PAX Gold terms supplies a funded or enforceable time bound to realize the entire reserve into USD. The prior product, whitepaper, dashboard and redemption-help research is retained; token transfer, quotes and market-wide volume remain insufficient for whole-position liquidity."
+    },
+    {
+      "_order": 836,
+      "id": "w1b01-20261206-paxg-paxos-offchain-issuer-exit-cost",
+      "assetId": "paxg-paxos",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:3f0afbfb-4964-4a30-9888-2d427d1ca2c0:redemption:paxg-paxos:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-06T16:01:43Z",
+      "reviewer": "Pharos 2026-12-06 campaign W1B-01 research (glm-5.4)",
+      "sourcesRefs": [
+        "source:ff5ce9d421b6e6e764b90207",
+        "source:223f1e2d42ec008b9691acf5",
+        "source:4d7f44a141188ac46764bc89",
+        "source:e6d8ccf9dc32abfd3af007cf",
+        "source:33b393cf6bec9ad0e5fe723b",
+        "source:7e4ea0e338c353008eda172b",
+        "source:2e31957e0cc2bb8485190735",
+        "source:74995aad6acd8c67107c634f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:307fdf36d19347db305fdf16",
+        "surface:b13c1194c950170e9d122dda",
+        "surface:5b1316cfd4db9caa1a9cb99d",
+        "surface:20111568436a47457c4fe91c"
+      ],
+      "rationale": "Live primary Paxos surfaces read 2026-12-06 show published issuer conversion fees but no all-in USD realization ceiling for redemption:paxg-paxos:offchain-issuer, whose captured output is physical XAU. The PAXG overview page publishes the standard tariff effective 2026-09-01: marginal redemption bands of 0.125%/0.250%/0.350%/0.500% on each account's rolling 30-day net redemption activity plus a 5 bps in-kind conversion fee. That tariff is account-activity dependent rather than a fixed per-request quote, and PAXG Terms section 15.1 makes a private Pricing Supplement controlling over the public guide on conflict. Section 15.6 lets Paxos change or increase fees at any time; the fiat transfer page publishes USD 20/30 wire fees and states that remitting and intermediary banks may also charge fees; section 11.4 of the terms leaves physical delivery to the holder. The live dashboard guide describes Sell at a streaming market quote during London gold hours and publishes no fee amount. The catalog already curates the standard tariff (costModel feeBpsMin 12.5 / feeBpsMax 55) and holds cost open as a reviewed bounded-terms-gap, so authoring v9RouteCostTerms.feeBpsMax would misstate 55 bps as an all-in bound. The 2026-10-05 'required-data-public' row is superseded: the fee schedule is public but an all-in cost bound is not, so the datum is a researched nondisclosure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 336,
+      "id": "source:3cbb2307e86f3609172b9c50",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-10-03T22:35:20Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Sections 11.4.3 and 11.5",
+        "excerpt": "You are responsible for delivery and once your bars are in the possession of the delivery service you choose, then Paxos will have been deemed to have fulfilled its obligation for delivery.",
+        "assertion": "Physical gold redemption defines handoff to the customer-selected carrier, but no maximum for issuer bar release or completed delivery is stated."
+      }
+    },
+    {
+      "_order": 338,
+      "id": "source:629a11e2db59f0f39387b813",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-10-03T22:35:20Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 11.5",
+        "excerpt": "Paxos will make commercially reasonable efforts to convert and/or redeem your PAXG quickly.",
+        "assertion": "Customer conversion effort is not a guaranteed realization horizon for the entire reserve gold position."
+      }
+    },
+    {
+      "_order": 2693,
+      "id": "source:2d1d94b76db58b885b051b7f",
+      "value": {
+        "url": "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf",
+        "observedAt": "2026-11-04T22:03:48Z",
+        "datumAsOf": "2026-09-30",
+        "location": "Exhibit B p.6; Exhibit C p.7",
+        "excerpt": "London Good Delivery gold in fine troy ounces of gold",
+        "assertion": "The September report reconciles 435,306 fine troy ounces to redeemable tokens and names the vault providers, but discloses no whole-position USD realization deadline."
+      }
+    },
+    {
+      "_order": 3235,
+      "id": "source:ff5ce9d421b6e6e764b90207",
+      "value": {
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Minimums and fees; Redemption fees",
+        "excerpt": "Effective September 1, 2026, redemption fees are based on each account’s rolling 30-day net redemption activity, calculated as total redemptions minus total creations in the trailing 30 days. Rates apply marginally, meaning each band is charged only on the portion of net redemption activity that falls within it.",
+        "assertion": "The public redemption tariff (0.125% to 0.500% marginal bands) depends on the account's rolling 30-day net activity; it is not a fixed per-request quote or a universal ceiling."
+      }
+    },
+    {
+      "_order": 3236,
+      "id": "source:223f1e2d42ec008b9691acf5",
+      "value": {
+        "url": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": "2026-09-01",
+        "location": "Minimums and fees; In-kind conversion fee",
+        "excerpt": "Effective September 1, 2026, a 5 bps (0.05%) fee applies to in-kind conversions from PAXG to unallocated or allocated gold.",
+        "assertion": "In-kind gold conversion adds 5 bps on top of the marginal redemption bands; these Paxos-charged components are the only bounded parts of the cost."
+      }
+    },
+    {
+      "_order": 3237,
+      "id": "source:4d7f44a141188ac46764bc89",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 15.1 (Fees)",
+        "excerpt": "In the event of a conflict between the Paxos User Guide and the Pricing Supplement, the Pricing Supplement will control.",
+        "assertion": "Conversion and redemption fees are set by the Paxos User Guide or a Pricing Supplement provided separately to the customer, and a private Pricing Supplement controls on conflict; the public tariff is therefore not a universal customer fee ceiling."
+      }
+    },
+    {
+      "_order": 3238,
+      "id": "source:e6d8ccf9dc32abfd3af007cf",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 15.6 (Fees)",
+        "excerpt": "We reserve the right to change or modify our fee structure or increase any of our fees at any time and from time to time.",
+        "assertion": "Paxos may unilaterally change or increase its fees, so no published fee is a durable ceiling."
+      }
+    },
+    {
+      "_order": 3239,
+      "id": "source:33b393cf6bec9ad0e5fe723b",
+      "value": {
+        "url": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2025-12-12",
+        "location": "Section 11.4 (Conversion and Redemption of PAXG)",
+        "excerpt": "You must redeem a minimum of 430 PAXG tokens plus the fee set forth in the Paxos User Guide, per London Good Delivery gold bar.",
+        "assertion": "Physical redemption requires 430 PAXG plus the User Guide fee per bar, and the holder is responsible for delivery; the route output is physical gold, not same-notional USD."
+      }
+    },
+    {
+      "_order": 3240,
+      "id": "source:7e4ea0e338c353008eda172b",
+      "value": {
+        "url": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": null,
+        "location": "Additional Notes",
+        "excerpt": "Remitting banks may also charge a fee for initiating a wire withdrawal or receiving a wire deposit.",
+        "assertion": "Receiving and remitting bank charges sit outside the Paxos fee schedule with no published ceiling."
+      }
+    },
+    {
+      "_order": 3241,
+      "id": "source:2e31957e0cc2bb8485190735",
+      "value": {
+        "url": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees",
+        "observedAt": "2026-12-06T15:50:05Z",
+        "datumAsOf": null,
+        "location": "Additional Notes",
+        "excerpt": "If your wire goes through an intermediary bank, the intermediary bank may also charge a fee. Please check with your bank to learn more.",
+        "assertion": "Intermediary bank fees are passed through to the customer with no numeric ceiling."
+      }
+    },
+    {
+      "_order": 3242,
+      "id": "source:74995aad6acd8c67107c634f",
+      "value": {
+        "url": "https://docs.paxos.com/guides/dashboard/paxg",
+        "observedAt": "2026-12-06T15:50:04Z",
+        "datumAsOf": "2026-10-22",
+        "location": "What You'll Do; Sell",
+        "excerpt": "Review the current PAXG market price quote.",
+        "assertion": "The live dashboard guide describes selling PAXG at a streaming market quote during London gold market hours and publishes no fee amount or all-in ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 823,
+      "id": "surface:f156ca84ff00a1e13ba07ecd",
+      "value": "https://www.paxos.com/paxg-whitepaper.pdf"
+    },
+    {
+      "_order": 824,
+      "id": "surface:9a314a19196b55227bf1b005",
+      "value": "https://www.paxos.com/paxg-transparency"
+    },
+    {
+      "_order": 825,
+      "id": "surface:9fc48a37f942b0f5544362d7",
+      "value": "https://framerusercontent.com/assets/9bk8TbTXouqOrpoxLSn5XIf7Ufo.pdf"
+    },
+    {
+      "_order": 826,
+      "id": "surface:307fdf36d19347db305fdf16",
+      "value": "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+    },
+    {
+      "_order": 827,
+      "id": "surface:20111568436a47457c4fe91c",
+      "value": "https://docs.paxos.com/guides/dashboard/paxg"
+    },
+    {
+      "_order": 828,
+      "id": "surface:cb5889ca7f2d9e14f6fcb3a4",
+      "value": "https://support.paxos.com/articles/2330993057-daily-deposits-withdrawal-schedule"
+    },
+    {
+      "_order": 829,
+      "id": "surface:825ed83f94973ea1f5749bc1",
+      "value": "https://support.paxos.com/articles/7442970352-how-to-submit-a-usd-fiat-withdrawal-to-a-bank-account"
+    },
+    {
+      "_order": 3472,
+      "id": "surface:5340d4c94c1865b22dabe0fe",
+      "value": "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf"
+    },
+    {
+      "_order": 3871,
+      "id": "surface:b13c1194c950170e9d122dda",
+      "value": "https://support.paxos.com/articles/5590384005-pax-gold-paxg-overview"
+    },
+    {
+      "_order": 3872,
+      "id": "surface:5b1316cfd4db9caa1a9cb99d",
+      "value": "https://support.paxos.com/articles/8242491055-fiat-usd-deposit-withdrawal-fees"
+    }
+  ]
+}

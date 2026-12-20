@@ -1,0 +1,153 @@
+{
+  "overlays": [
+    {
+      "_order": 142,
+      "assetId": "dllr-sovryn",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Sovryn builder portal: Mynt contracts (1:1 bAsset aggregator mint/redeem, accepted bAssets ZUSD and DOC)",
+          "url": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        },
+        {
+          "label": "Sovryn wiki: Sovryn Dollar (Mynt aggregator and redemption description)",
+          "url": "https://wiki.sovryn.com/en/sovryn-dapp/sovryn-dollar"
+        },
+        {
+          "label": "Rootstock public RPC used for pinned eth_call and eth_getStorageAt reads (block 9071724 historical; blocks 9392591 and 9438812 halt verification)",
+          "url": "https://public-node.rsk.co"
+        },
+        {
+          "label": "Rootstock Blockscout: Mynt MassetManager 0x5f777270259e32f79589fe82269db6209f7b7582 (bAsset holder)",
+          "url": "https://rootstock.blockscout.com/address/0x5f777270259e32f79589fe82269db6209f7b7582"
+        },
+        {
+          "label": "Rootstock Blockscout: DLLR token 0xc1411567d2670e24d9c4daaa7cda95686e1250aa",
+          "url": "https://rootstock.blockscout.com/token/0xc1411567d2670e24d9c4daaa7cda95686e1250aa"
+        },
+        {
+          "label": "Sovryn mitigation and recovery manifest (November 9; published November 10)",
+          "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+        },
+        {
+          "label": "Rootstock Blockscout: SIP-0097 ZUSD ImplementationChanged transaction (block 9392592, 2026-11-07T20:05:28Z)",
+          "url": "https://rootstock.blockscout.com/tx/0x7a1c49ba842cc0c5ee7aac75a8adf60fbdd4958b6b16322b6826fc5e2d2119a1"
+        },
+        {
+          "label": "Rootstock Blockscout: verified ZeroEmergencyHalt implementation 0xe0E757E8fcf336658036202834aEE10ce03debDA",
+          "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0xe0E757E8fcf336658036202834aEE10ce03debDA"
+        },
+        {
+          "label": "Rootstock Blockscout: ZUSD proxy 0xdb107fa69e33f05180a4c2ce9c2e7cb481645c2d",
+          "url": "https://rootstock.blockscout.com/address/0xdb107fa69e33f05180a4c2ce9c2e7cb481645c2d"
+        },
+        {
+          "label": "Rootstock Blockscout: pinned verification block 9438812 (2026-11-24T08:30:27Z)",
+          "url": "https://rootstock.blockscout.com/block/9438812"
+        }
+      ],
+      "notes": "Original 2026-07-20 structural review (block 9071724) preserved for the four not-applicable Mynt aggregator components (collateralizationParameters, liquidationMechanics, backstop, branchIsolation) and liquidationCapacityRatio. Component-level adverse update at pinned Rootstock block 9438812 (2026-11-24T08:30:27Z; hash 0x65673856d020dc3ca24024d3c1dd22826dfd03b5c2be07041040cdea31a753f4; evidence: agents/2026-11-23-unknowns-assessment/day/evidence/F4/dllr-sovryn/ via research:dwellir-rpc --provider alchemy and day/evidence/R5/dllr-sovryn/rootstock-pinned-9438812.json): on 2026-11-07T20:05:28Z (block 9392592, tx 0x7a1c49ba842cc0c5ee7aac75a8adf60fbdd4958b6b16322b6826fc5e2d2119a1), SIP-0097 upgraded the ZUSD proxy (0xdb107fa69e33f05180a4c2ce9c2e7cb481645c2d) to ZeroEmergencyHalt (0xe0e757e8fcf336658036202834aee10ce03debda), which reverts every delegated call with \"Zero: emergency shutdown\". At block 9438812, ZUSD.getImplementation() still returns ZeroEmergencyHalt, ZUSD.balanceOf(Mynt) reverts with \"Zero: emergency shutdown\", and both Mynt redeem(DOC, 1e18) and redeem(ZUSD, 1e18) calls revert with \"Zero: emergency shutdown\". Direct storage read of ZUSD _balances[Mynt] (slot 57) returns 513,076.565385379406493309 ZUSD — matching pre-halt block 9392591 ZUSD.balanceOf(Mynt) byte-for-byte — while DOC.balanceOf(Mynt) is 120,624.718465306245685181 DOC and DLLR.totalSupply() is 633,701.283850685652178490 DLLR (0 wei difference; nominal basket 80.965051% ZUSD, 19.034949% DOC). Because 80.97% of the nominal basket is contract-halted with no recoverable valuation or reopening date, collateralizationRatio is unavailable (superseding July's 1.0 internal-accounting ratio), shutdownAndBadDebt is failed (upstream bAsset halt propagated across the unisolated Mynt basket with no quarantine or settlement facility), and structuralRedemption is failed (all Mynt DOC and ZUSD conversion paths revert). No realized holder loss percentage is asserted.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "ZUSD (80.965% of nominal Mynt basket at Rootstock block 9438812 via proxy storage slot 57) is halted in ZeroEmergencyHalt and ZUSD.balanceOf(Mynt) reverts with Zero: emergency shutdown, so recoverable collateralization cannot be measured at par.",
+          "sourceUrl": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "The Mynt aggregator creates no borrower debt positions and runs no liquidation engine; minting and redemption are 1:1 conversions against accepted bAssets, so there is no debt-offset liquidation capacity to measure.",
+          "sourceUrl": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        }
+      },
+      "analogousMetrics": {
+        "zusdShareOfBacking": 0.809651,
+        "docShareOfBacking": 0.190349
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "not-applicable",
+          "rationale": "DLLR's Mynt layer is a 1:1 bAsset aggregator that mints and redeems only against deposited accepted bAssets (ZUSD, DOC) and creates no borrower vaults or collateral-ratio parameters; collateral requirements live in the upstream bAsset protocols.",
+          "sourceUrl": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        },
+        "liquidationMechanics": {
+          "applicability": "not-applicable",
+          "rationale": "The Mynt aggregator runs no liquidation engine; collateral liquidation risk remains in the upstream Sovryn Zero and Money On Chain protocols that issue the bAssets.",
+          "sourceUrl": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        },
+        "backstop": {
+          "applicability": "not-applicable",
+          "rationale": "With no borrower debt or liquidation engine at the aggregator layer there is no liquidation backstop function; the 1:1 bAsset reserve held by the MassetManager is the entire backing.",
+          "sourceUrl": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "All bAssets are held in a single shared MassetManager basket; there are no per-collateral branches at the DLLR layer.",
+          "sourceUrl": "https://build.sovryn.com/builder-portal/smart-contracts/mynt"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "measured",
+          "quality": "failed",
+          "review": {
+            "reviewedAt": "2026-11-24T08:30:27Z",
+            "reviewer": "Day R5 Safety Score review 2026-11-24 (owner ruling 6)",
+            "rationale": "At pinned Rootstock block 9438812 (2026-11-24T08:30:27Z; hash 0x65673856d020dc3ca24024d3c1dd22826dfd03b5c2be07041040cdea31a753f4), ZUSD remains upgraded to ZeroEmergencyHalt (0xe0e757e8fcf336658036202834aee10ce03debda) from SIP-0097 (block 9392592, 2026-11-07T20:05:28Z). ZUSD accounts for 513,076.565385 of 633,701.283851 nominal Mynt basket units (80.965% via proxy storage slot 57, matching pre-halt block 9392591 byte-for-byte). Because Mynt lacks bAsset isolation, quarantine, or orderly wind-down/settlement mechanics, the upstream ZUSD emergency halt disables the entire Mynt aggregator — including the 120,624.718465 DOC leg — with no reopening date in Sovryn's recovery manifest. Graded failed, matching CDP shutdown precedents usdq-quill and msusd-metronome.",
+            "sources": [
+              {
+                "label": "Rootstock public RPC used for pinned eth_call and eth_getStorageAt reads (block 9071724 historical; blocks 9392591 and 9438812 halt verification)",
+                "url": "https://public-node.rsk.co"
+              },
+              {
+                "label": "Sovryn mitigation and recovery manifest (November 9; published November 10)",
+                "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+              },
+              {
+                "label": "Rootstock Blockscout: SIP-0097 ZUSD ImplementationChanged transaction (block 9392592, 2026-11-07T20:05:28Z)",
+                "url": "https://rootstock.blockscout.com/tx/0x7a1c49ba842cc0c5ee7aac75a8adf60fbdd4958b6b16322b6826fc5e2d2119a1"
+              },
+              {
+                "label": "Rootstock Blockscout: verified ZeroEmergencyHalt implementation 0xe0E757E8fcf336658036202834aEE10ce03debDA",
+                "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0xe0E757E8fcf336658036202834aEE10ce03debDA"
+              },
+              {
+                "label": "Rootstock Blockscout: pinned verification block 9438812 (2026-11-24T08:30:27Z)",
+                "url": "https://rootstock.blockscout.com/block/9438812"
+              }
+            ]
+          }
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "failed",
+          "review": {
+            "reviewedAt": "2026-11-24T08:30:27Z",
+            "reviewer": "Day R5 Safety Score review 2026-11-24 (owner ruling 6)",
+            "rationale": "At pinned Rootstock block 9438812 (2026-11-24T08:30:27Z; hash 0x65673856d020dc3ca24024d3c1dd22826dfd03b5c2be07041040cdea31a753f4), both Mynt MassetManager redemption paths — redeem(DOC, 1e18) and redeem(ZUSD, 1e18), called from DLLR holder BabelFish 0x1440d19436bEEaf8517896bffB957A88ec95a00F — revert with \"Zero: emergency shutdown\" because shared basket checks invoke halted ZUSD.balanceOf(Mynt). Sovryn's recovery manifest confirms minting and redemption against both DOC and ZUSD are stopped with no reopening date. Graded failed, matching CDP precedent msusd-metronome.",
+            "sources": [
+              {
+                "label": "Rootstock public RPC used for pinned eth_call and eth_getStorageAt reads (block 9071724 historical; blocks 9392591 and 9438812 halt verification)",
+                "url": "https://public-node.rsk.co"
+              },
+              {
+                "label": "Sovryn mitigation and recovery manifest (November 9; published November 10)",
+                "url": "https://forum.sovryn.com/t/sovryn-mitigation-and-recovery-manifest/3611"
+              },
+              {
+                "label": "Rootstock Blockscout: verified ZeroEmergencyHalt implementation 0xe0E757E8fcf336658036202834aEE10ce03debDA",
+                "url": "https://rootstock.blockscout.com/api/v2/smart-contracts/0xe0E757E8fcf336658036202834aEE10ce03debDA"
+              },
+              {
+                "label": "Rootstock Blockscout: pinned verification block 9438812 (2026-11-24T08:30:27Z)",
+                "url": "https://rootstock.blockscout.com/block/9438812"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

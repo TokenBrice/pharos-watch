@@ -1,0 +1,79 @@
+{
+  "overlays": [
+    {
+      "_order": 308,
+      "assetId": "susn-noon",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-09-21",
+      "sources": [
+        {
+          "label": "Noon Accountable real-time proof-of-solvency dashboard",
+          "url": "https://noon.accountable.capital/"
+        },
+        {
+          "label": "Accountable Noon dashboard API",
+          "url": "https://cache.accountable.capital/dashboard/noon"
+        },
+        {
+          "label": "Noon USN and sUSN documentation",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/usdusn-and-usdsusn.md"
+        },
+        {
+          "label": "Noon independent collateral verification documentation",
+          "url": "https://docs.noon.capital/5.-the-security-framework/independent-collateral-verification.md"
+        },
+        {
+          "label": "Noon liquidity documentation",
+          "url": "https://docs.noon.capital/2.-usdusn-and-usdsusn/liquidity.md"
+        },
+        {
+          "label": "Noon complete documentation index",
+          "url": "https://docs.noon.capital/llms.txt"
+        },
+        {
+          "label": "sUSN Ethereum staking vault verified source",
+          "url": "https://etherscan.io/address/0xe24a3dc889621612422a64e6388927901608b91d#code"
+        },
+        {
+          "label": "Noon binding sUSN Staking Terms (last updated 2026-07-31; reviewed 2026-09-21): holder staking position, redemption entitlement, proportional reserve-loss allocation, BVI governing law and arbitration",
+          "url": "https://docs.noon.capital/7.-terms-and-policies/asset-terms-susn-staking-terms.md"
+        }
+      ],
+      "notes": "Wrapper-local review refreshed 2026-09-21 by Claude curation campaign 2026-09-21 (Mech5). The Accountable API remained live and reported reserves $35,739,933.97, USN supply $35,288,620.46, and sUSN NAV 1.2134498759423485 at its 2026-08-08 snapshot, with most reserves still in Fasanara private credit. The score metrics retain the pinned 2026-07-27 journal values: weightedAverageMaturityDays is unavailable and valuationCadenceDays is 0.0105 from consecutive signed snapshots. Credit quality is limited because category-level exposure is verified but borrower and position detail is not. Seniority is limited because sUSN is a documented residual-yield wrapper without a published reserve-loss waterfall versus USN. Accountable supports adequate valuation cadence. The documented T+5 liquidity commitment, active custody split, and insurance balance support limited maturity/liquidity, custody, and recovery, but underlying agreements and cover terms are undisclosed. The binding sUSN Staking Terms, last updated 2026-07-31 and reviewed 2026-09-21, now establish a user agreement with Noon Holdco Ltd, identify sUSN as the holder's staked position and entitlement to protocol distributions upon redemption, allocate the exact proportional reserve loss to sUSN principal after a defined Suspension Event, and provide BVI governing law and arbitration. The verified Ethereum staking-vault source anchors the described wrapper on-chain. Legal enforceability is limited rather than adequate because the terms expressly disclaim a direct interest in any fund, entity, or underlying asset and create no fiduciary relationship or reserve-asset priority.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 0.0105
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The metric applies to the inherited USN reserve pool, but the full Accountable API payload, Noon product documentation, verification page, and liquidity page publish only category totals and liquidity windows, not position maturity dates, a maturity ladder, or portfolio weighted-average maturity.",
+          "sourceUrl": "https://noon.accountable.capital/"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "adequate"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,471 @@
+{
+  "entries": [
+    {
+      "_order": 729,
+      "id": "uw-brsrv-blackrock-9f4eac200f2c9d44",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "componentKey": "economic-control:mint",
+        "exposureId": null,
+        "factorKey": "reconciliation",
+        "pillar": "control",
+        "requiredDatum": "reconciliation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:b96fd6ae08de91db6a60a12f"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:4eb71177d2132ebd30e5543b",
+        "surface:ff90d704ec214b6a6b64b8e6",
+        "surface:387d5be007f8a3790fac676d",
+        "surface:170ab4ae78c35d0f8c08223b",
+        "surface:16822102d81e5d0c466221ce"
+      ],
+      "rationale": "The exact missing datum is whole-supply mint/backing reconciliation and cadence. The recovered SEC SAI discloses daily transfer-agent register reconciliation and separate BNY securities/cash reconciliation. Neither joins every on/off-chain token liability and backing on a common clock. The prospectus, holdings, financial-services disclosures and product coverage inventory do not publish that procedure. Chronicle methodology access failures are not the basis for C."
+    },
+    {
+      "_order": 730,
+      "id": "uw-brsrv-blackrock-50601287bdbf1829",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:a39f481fe86e36e7c73cd31b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-15T11:04:19Z",
+      "reviewer": "Rev_BrsrvBlackrock batch-64 review",
+      "sourcesRefs": [
+        "source:46c0263cd0b0262633846403"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:4eb71177d2132ebd30e5543b",
+        "surface:387d5be007f8a3790fac676d",
+        "surface:ff90d704ec214b6a6b64b8e6"
+      ],
+      "rationale": "The exact missing datum is liquidityHorizon for the entire Treasury-bill slice. The complete SEC prospectus/SAI, current portfolio disclosure and legal terms publish 93-day maturity, daily/weekly liquid-asset ratios and a permitted illiquid fraction, but no maximum sale-and-final-cash realization horizon covering every bill. Shareholder redemption and instrument maturity are not the slice realization datum. October15 re-review retains this missing realization-horizon datum after reading the current prospectus, SAI, September N-MFP3 and October14 holdings. The exposure identity is migrated to the exact treasury-debt sourceKey added to the owned reserves sidecar; this binds the existing uncertainty to the adapter-owned category rather than orphaning it on the old display-name hash. No maturity or daily-liquid designation is promoted into a sale-and-final-cash deadline."
+    },
+    {
+      "_order": 731,
+      "id": "uw-brsrv-blackrock-2c23044033396013",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "componentKey": "access:transfer",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "control",
+        "requiredDatum": "access:transfer",
+        "routeKey": null
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-03T23:51:12Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R10)",
+      "sourcesRefs": [
+        "source:f97a3d00e89af41d1f92c4a0"
+      ]
+    },
+    {
+      "_order": 1050,
+      "id": "uw-brsrv-blackrock-6f621f1a6d361329",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "componentKey": "control:mint-meta:brsrv-blackrock:287858f810434b36d107",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:40:33Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K08)",
+      "sourcesRefs": [
+        "source:abdc35c8472fddc332316294"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:bd10f8a66debe2aaf4e237f5",
+        "surface:dd216edbfe7224d38b6d8e73",
+        "surface:c8158cb80a80efca9282aa18",
+        "surface:7ad038d297646343751eab21",
+        "surface:95b9716d12a9f683d8eaee3c"
+      ],
+      "rationale": "BRSRV prospectus, fund documentation/reporting, BlackRock and Securitize issuer disclosures, regulatory/transfer-agent descriptions and exact Ethereum authority contract research do not name custody technology, beneficial human independence or signing approval policy for the four Ethereum ISSUER proxy authorities. Investor wallet custody and Securitize Markets securities custody are different roles. This C covers only keyCustody; independent mint/upgrade/upstream authorization and incident unknowns remain unchanged."
+    },
+    {
+      "_order": 1273,
+      "id": "campaign-lane44-brsrv-blackrock-exit-capacity",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brsrv-blackrock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:0995344d40e154681bed2630"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1431ebbf0d0d7ff03618ccb6"
+      ],
+      "rationale": "The prospectus establishes eventual registered-shareholder redemption, not currently funded same-notional immediate capacity or a complete live queue/daily-limit observation. Current fund AUM/NAV/portfolio liquidity reporting is not callable redemption capacity. The portal is authentication-dependent; its unavailable body is not the basis for C."
+    },
+    {
+      "_order": 1274,
+      "id": "campaign-lane44-brsrv-blackrock-exit-cost",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brsrv-blackrock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:fe0af183160098312819acce"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1431ebbf0d0d7ff03618ccb6"
+      ],
+      "rationale": "No issuer redemption fee is charged, but gas varies by chain and additional financial-intermediary charges may apply. The public prospectus and fund reporting do not disclose a current complete all-in maximum at the requested notional. No zero-cost route is inferred."
+    },
+    {
+      "_order": 1275,
+      "id": "campaign-lane44-brsrv-blackrock-exit-settlement",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:ebdf5ef5-e7ab-4b14-87dd-f0807db29fa0:redemption:brsrv-blackrock:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:40:17Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane44Mint)",
+      "sourcesRefs": [
+        "source:8ab757ef1f55db1db2140a14"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1431ebbf0d0d7ff03618ccb6"
+      ],
+      "rationale": "Same-day wire is typical and conditional on good-order cut-off and custodian operation; the seven-day ordinary reserve expressly admits specified Federal Reserve/NYSE/emergency/SEC/liquidation exceptions. No unconditional final-bank-receipt SLA matching the scored request is published. The stated conditional ordinary term is preserved, not promoted into an unconditional numerical settlement guarantee."
+    },
+    {
+      "_order": 1746,
+      "id": "rs2-012-brsrv-blackrock-mint-profile-20261030",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:mint"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:7fb8f65fdbff65a6ef2cb521",
+        "source:9e95774e22d7ddb14cc99a52"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:c8158cb80a80efca9282aa18",
+        "surface:dd216edbfe7224d38b6d8e73"
+      ],
+      "rationale": "The required datum is a current reviewed mint economic-control profile for BRSRV. Today's issuer surfaces publish dated fund statistics and SEC/Form N-MFP filing links, and the July 31, 2026 prospectus names Securitize Transfer Agent, LLC as operator of the onchain register with whitelisting and best-efforts investor key-loss recovery, but neither publishes the privileged mint or upgrade role holders, signing topology, thresholds, timelocks, cap semantics, issuance authorization flow, or a whole-supply on/off-chain reconciliation cadence. The already-accepted exact-scope reconciliation nondisclosure (uw-brsrv-blackrock-9f4eac200f2c9d44, reviewed 2026-10-03) covers only the reconciliation datum; this review extends the same finding to the profile-level question and keeps the profile unknown rather than inferring an authority model from deployed code or from the fund's regulatory status. No reconciled-issuance or safe-authority conclusion is drawn."
+    },
+    {
+      "_order": 1747,
+      "id": "rs2-012-brsrv-blackrock-upgrade-control-20261030",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brsrv-blackrock:ba4592319920cf94b784",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:brsrv-blackrock:ba4592319920cf94b784"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:7fb8f65fdbff65a6ef2cb521",
+        "source:9e95774e22d7ddb14cc99a52"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:c8158cb80a80efca9282aa18",
+        "surface:dd216edbfe7224d38b6d8e73"
+      ],
+      "rationale": "Every semantic of upgrade control mint-meta:brsrv-blackrock:ba4592319920cf94b784 except its incident state is already known from pinned reads: owner/master EOA 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e on Ethereum with the Tempo TrustService corroborating the same authority, unbounded cap semantics, bounded claim impairment and global-claim economic-loss scope. The issuer publishes no incident, outage, key-compromise, recovery or upgrade-authority change history for this control or for Securitize's transfer-agent operations: the fund page carries only NAV/size/maturity statistics and filing links, and the prospectus describes investor key-loss recovery procedures but no operational incident record. The exact incident-state datum is therefore researched non-disclosure at this control scope and is explicitly not incident-free, active or resolved. Prior Ethereum-scoped negative reviews of sibling mint controls are not inherited by this upgrade authority."
+    },
+    {
+      "_order": 1748,
+      "id": "rs2-012-brsrv-blackrock-upgrade-incident-20261030",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:brsrv-blackrock:ba4592319920cf94b784",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:7fb8f65fdbff65a6ef2cb521",
+        "source:9e95774e22d7ddb14cc99a52"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:c8158cb80a80efca9282aa18",
+        "surface:dd216edbfe7224d38b6d8e73"
+      ],
+      "rationale": "At this exact control scope the missing datum is the incident state of the BRSRV mint/upgrade authority mint-meta:brsrv-blackrock:ba4592319920cf94b784. No reviewed issuer surface publishes an incident, outage, pause, compromise or recovery report, a dated resolution, or a statement that the authority has operated without incident; the prospectus addresses investor key loss and token revocation procedures only, and the fund page publishes NAV and liquidity statistics only. A third-party event census for the Tempo and Solana rails was not completed in this shard, so absence of a report is treated as non-disclosure rather than as a negative finding. The datum is recorded as researched non-disclosure, not incident-free, active or resolved."
+    },
+    {
+      "_order": 1749,
+      "id": "rs2-012-brsrv-blackrock-deployment-controls-20261030",
+      "assetId": "brsrv-blackrock",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "deployment-controls",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "deployment-controls"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:36:00Z",
+      "reviewer": "RS2-012 research sprint 2026-10-30 (Safety Score open-evidence batch 2)",
+      "sourcesRefs": [
+        "source:7fb8f65fdbff65a6ef2cb521",
+        "source:9e95774e22d7ddb14cc99a52"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:387d5be007f8a3790fac676d",
+        "surface:1d88cd64f8e7e004255a0bdd",
+        "surface:c8158cb80a80efca9282aa18",
+        "surface:dd216edbfe7224d38b6d8e73"
+      ],
+      "rationale": "The aggregate deployment-control inventory identifies four independent BRSRV authorities across Ethereum, Tempo and Solana. Reviewed metadata pins their identities and cap, claim-impairment and economic-loss semantics; the only unresolved semantic across the inventory is the incident state of the upgrade authority, because no issuer surface publishes an incident or resolution history for these deployments and no whole-supply reconciliation is published either. Aggregate control closure is therefore researched non-disclosure rather than an undisclosed-inventory claim, and it asserts neither incident-free operation nor a safe authority structure."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 782,
+      "id": "source:b96fd6ae08de91db6a60a12f",
+      "value": {
+        "url": "https://www.sec.gov/Archives/edgar/data/844779/000119312526327203/d283147d485bpos.htm",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": "2026-07-31",
+        "location": "SAI: blockchain recordkeeping and accounting services",
+        "excerpt": "Typically, the Fund’s transfer agent will reconcile its records with blockchain transactions on at least a daily basis.",
+        "assertion": "Daily register reconciliation is disclosed, not all token liabilities to backing on a common observation clock."
+      }
+    },
+    {
+      "_order": 783,
+      "id": "source:46c0263cd0b0262633846403",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-15T11:04:19Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Prospectus p.10: portfolio liquidity requirement",
+        "excerpt": "more than 5% of the Fund’s total assets are invested in illiquid securities.",
+        "assertion": "The permitted illiquid fraction means this portfolio mandate is not a whole Treasury-slice sale/settlement maximum."
+      }
+    },
+    {
+      "_order": 784,
+      "id": "source:f97a3d00e89af41d1f92c4a0",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-03T23:51:12Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Prospectus pp.5-6, permissioned wallet structure",
+        "excerpt": "Permission to hold OnChain Shares is granted only to registered wallets",
+        "assertion": "All Ethereum, Tempo and Solana OnChain rails are legally permissioned; existing exact deployment rows are blocked by material-authoritative scope admission, not absent posture disclosure."
+      }
+    },
+    {
+      "_order": 1098,
+      "id": "source:abdc35c8472fddc332316294",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-05T12:26:09Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Use of the Blockchain, printed pages 4–5",
+        "excerpt": "These smart contracts are designed, deployed, and maintained by the Transfer Agent.",
+        "assertion": "Names Securitize’s operational responsibility, not key custody or human independence of the four identified Ethereum ISSUER proxy authorities."
+      }
+    },
+    {
+      "_order": 1405,
+      "id": "source:0995344d40e154681bed2630",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Printed pp.17–19, How to Sell Shares and Fund’s Rights",
+        "excerpt": "OnChain Shares may be redeemed on a Business Day.",
+        "assertion": "The prospectus establishes eventual registered-shareholder redemption, not currently funded same-notional immediate capacity or a complete live queue/daily-limit observation. Current fund AUM/NAV/portfolio liquidity reporting is not callable redemption capacity. The portal is authentication-dependent; its unavailable body is not the basis for C."
+      }
+    },
+    {
+      "_order": 1406,
+      "id": "source:fe0af183160098312819acce",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Printed pp.16,18, shareholder transaction fees",
+        "excerpt": "Shareholders will generally be required to pay transaction fees",
+        "assertion": "No issuer redemption fee is charged, but gas varies by chain and additional financial-intermediary charges may apply. The public prospectus and fund reporting do not disclose a current complete all-in maximum at the requested notional. No zero-cost route is inferred."
+      }
+    },
+    {
+      "_order": 1407,
+      "id": "source:8ab757ef1f55db1db2140a14",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-09T10:40:17Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Printed pp.18–19, How to Sell Shares and Fund’s Rights",
+        "excerpt": "The Fund may postpone and/or suspend redemption and payment beyond seven days only as follows",
+        "assertion": "Same-day wire is typical and conditional on good-order cut-off and custodian operation; the seven-day ordinary reserve expressly admits specified Federal Reserve/NYSE/emergency/SEC/liquidation exceptions. No unconditional final-bank-receipt SLA matching the scored request is published. The stated conditional ordinary term is preserved, not promoted into an unconditional numerical settlement guarantee."
+      }
+    },
+    {
+      "_order": 2431,
+      "id": "source:7fb8f65fdbff65a6ef2cb521",
+      "value": {
+        "url": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Key Facts / Portfolio Characteristics",
+        "excerpt": "Size of Fund (Millions) as of 29-Oct-2026 $50.4 … Weighted Average Maturity as of 29-Oct-2026 19 days … Public Filings > Form N-MFP",
+        "assertion": "The fund page publishes dated NAV, fund size, weighted-average maturity and weekly-liquid-asset statistics plus SEC and Form N-MFP filing links; it publishes no token mint or upgrade control identity, signer set, threshold, timelock, cap semantics, issuance authorization flow, or incident/outage history for the Ethereum, Tempo or Solana BRSRV deployments."
+      }
+    },
+    {
+      "_order": 2432,
+      "id": "source:9e95774e22d7ddb14cc99a52",
+      "value": {
+        "url": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf",
+        "observedAt": "2026-10-30T11:20:00Z",
+        "datumAsOf": "2026-07-31",
+        "location": "Prospectus, Use of the Blockchain (printed page 5)",
+        "excerpt": "The Fund's transfer agent, Securitize Transfer Agent, LLC (the “Transfer Agent”), maintains the official record of ownership of OnChain Shares on the public blockchains that are used by the Fund's investors. … Smart contracts are deployed as part of the operational framework to enforce compliance with the Transfer Agent's and the Fund's policies and procedures",
+        "assertion": "The prospectus names Securitize Transfer Agent as operator of the onchain register across Ethereum, Tempo and Solana, and describes whitelisting plus best-efforts investor key-loss recovery; it publishes no privileged role holder, upgrade authority, signer set, threshold, timelock, whole-supply reconciliation cadence, or operational incident/outage record."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2058,
+      "id": "surface:1d88cd64f8e7e004255a0bdd",
+      "value": "https://www.blackrock.com/cash/literature/prospectus/pro-brsrv.pdf"
+    },
+    {
+      "_order": 2059,
+      "id": "surface:4eb71177d2132ebd30e5543b",
+      "value": "https://www.sec.gov/Archives/edgar/data/844779/000119312526327203/d283147d485bpos.htm"
+    },
+    {
+      "_order": 2060,
+      "id": "surface:ff90d704ec214b6a6b64b8e6",
+      "value": "https://www.sec.gov/Archives/edgar/data/844779/000119312526328877/d227999d497j.htm"
+    },
+    {
+      "_order": 2061,
+      "id": "surface:387d5be007f8a3790fac676d",
+      "value": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle"
+    },
+    {
+      "_order": 2062,
+      "id": "surface:170ab4ae78c35d0f8c08223b",
+      "value": "https://chroniclelabs.org/dashboard/proof-of-asset"
+    },
+    {
+      "_order": 2063,
+      "id": "surface:16822102d81e5d0c466221ce",
+      "value": "https://chroniclelabs.org/dashboard/proof-of-asset/blackrock-buidl"
+    },
+    {
+      "_order": 2632,
+      "id": "surface:bd10f8a66debe2aaf4e237f5",
+      "value": "https://www.blackrock.com/cash/en-us/products/351891/blackrock-daily-reinvestment-stablecoin-reserve-vehicle-onchain-shares"
+    },
+    {
+      "_order": 2633,
+      "id": "surface:dd216edbfe7224d38b6d8e73",
+      "value": "https://www.blackrock.com/cash/en-us/press-release-t3"
+    },
+    {
+      "_order": 2634,
+      "id": "surface:c8158cb80a80efca9282aa18",
+      "value": "https://securitize.io/learn/press/blackrock-expands-tokenized-cash-bstbl-brsrv"
+    },
+    {
+      "_order": 2635,
+      "id": "surface:7ad038d297646343751eab21",
+      "value": "https://investors.securitize.io/news/news-details/2026/BlackRock-Expands-Tokenized-Cash-Platform-with-BSTBLOnChainShares-and-BRSRV/default.aspx"
+    },
+    {
+      "_order": 2636,
+      "id": "surface:95b9716d12a9f683d8eaee3c",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xc4ecf0307ff0c45c0546e0debedbbd0e47ac3354"
+    },
+    {
+      "_order": 2742,
+      "id": "surface:1431ebbf0d0d7ff03618ccb6",
+      "value": "https://brsrv.invest.securitize.io/"
+    }
+  ]
+}

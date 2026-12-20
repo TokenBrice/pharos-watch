@@ -1,6 +1,6 @@
 # Digest Pipeline
 
-> **Agent navigation** — Grep the heading you need instead of reading wholesale: Overview · Generation · Data collection · DEX liquidity admission gate · Mint/burn pressure admission gate · LLM call (model/budget/retries) · Editorial style gate (operator policy links) · Failure handling · Storage · API Endpoints · Distribution · Telegram (immutable outbox/appendices) · Distribution status logging · Weekly Recap · Frontend · Static Generation Pipeline · Internal sentinel rows · Environment Variables.
+> **Agent navigation** — Grep the heading you need instead of reading wholesale: Overview · Generation · Data collection · DEX liquidity admission gate · Mint/burn pressure admission gate · LLM call (model/budget/retries) · Editorial style gate (operator policy links) · Failure handling · Storage · API Endpoints · Distribution · Telegram (immutable outbox/appendices) · Distribution status logging · Weekly Recap · Frontend · Static Generation Pipeline · Internal sentinel rows · Environment Variables. Largest sections: [Generation](#generation) ~31 KB.
 
 Daily AI-generated stablecoin market recap, distributed to the web, Twitter/X, and Telegram.
 

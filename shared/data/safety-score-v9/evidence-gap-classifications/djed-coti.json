@@ -1,0 +1,113 @@
+{
+  "entries": [
+    {
+      "_order": 1333,
+      "id": "w4-W4C02Bilira-djed-coti-cost",
+      "assetId": "djed-coti",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:djed-coti:collateral-redeem",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-09T14:34:26Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4C02Bilira)",
+      "sourcesRefs": [
+        "source:78cb943f6be455153e0d059f",
+        "source:76e4dd0b6e61d356ba2ac7ae"
+      ]
+    },
+    {
+      "_order": 1923,
+      "id": "rs2-036-djed-ada-reserve-liquidity-20261030",
+      "assetId": "djed-coti",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:a3095a85863a820066e9d205",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:05:00Z",
+      "reviewer": "Sprint RS2-036 primary-source review (fpi-frax, djed-coti, usdp-parallel, eurot-token-teknoloji)",
+      "sourcesRefs": [
+        "source:119491bc35fa8330ab21095e",
+        "source:b10704158a15d1aa5fb25834"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:0add6f95e1c42955f390df61",
+        "surface:11f84a2493560a7fd181135e"
+      ],
+      "rationale": "The required datum is a liquidityHorizon for the whole ADA reserve position of the Cardano Djed bank contract addr1z8mcpc26j64fmhhd6sv5qj5mk9xqnfxgm6k8zmk7h2rlu4qm5kjdmrpmng059yellupyvwgay2v0lz6663swmds7hp0qhxg9gt. The issuer's minting-and-burning FAQ publishes the 400% lower mint guard, the 800% upper SHEN-mint guard, that DJED can always be burned and that mint and burn run through djed.xyz; the live dashboard read at 2026-10-30 11:01 UTC shows a 332% reserve ratio, a base reserve of 24,654,914.2967 ADA, circulating DJED of 1,448,564.52 and a mintable amount of 0. Neither surface publishes an elapsed-time or business-day realization bound, withdrawal limit, reserve-account release schedule or settlement cadence for converting the reserve into cash, and a burn that returns ADA at the oracle price is a redemption path rather than a whole-position realization horizon. No general ADA market tradability and no dashboard refresh cadence is substituted for a disclosed horizon; the factor stays bounded-unknown."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1497,
+      "id": "source:78cb943f6be455153e0d059f",
+      "value": {
+        "url": "https://api.djed.xyz/stable-coin-params",
+        "observedAt": "2026-10-09T14:34:26Z",
+        "datumAsOf": null,
+        "location": "Current public mainnet parameter endpoint used by the official DJED app",
+        "excerpt": "\"scBaseFeeSSC\":{\"denominator\":200,\"numerator\":197}; \"scOperatorFeeRatio\":{\"denominator\":400,\"numerator\":1}; \"scMinOperatorFee\":5150000; \"scMaxOperatorFee\":25000000",
+        "assertion": "Current app publishes the 197/200 stablecoin selling multiplier and separate ADA operator-fee parameters. These are public producer inputs, not a timeless all-in fixed bps fee."
+      }
+    },
+    {
+      "_order": 1498,
+      "id": "source:76e4dd0b6e61d356ba2ac7ae",
+      "value": {
+        "url": "https://djed.xyz/djed",
+        "observedAt": "2026-10-09T14:34:26Z",
+        "datumAsOf": null,
+        "location": "Unauthenticated Burn DJED quotation for 100000 DJED; no wallet connection or submission",
+        "excerpt": "Cost 414,457.628544 ADA; Fees 25 ADA; You will get ~414,432.628544 ADA; Minimal ADA requirement 1.8231 ADA.",
+        "assertion": "Exact public quote proves redemption fee data can be retrieved. The fee amount is scoped to this observation, not a binding ceiling or captured production cost."
+      }
+    },
+    {
+      "_order": 2617,
+      "id": "source:119491bc35fa8330ab21095e",
+      "value": {
+        "url": "https://faq.coticommunity.com/djed-and-shen/djed/minting-and-burning",
+        "observedAt": "2026-10-30T11:01:50Z",
+        "datumAsOf": null,
+        "location": "Minting and Burning / reserve-ratio guards",
+        "excerpt": "Minting of DJED and burning of SHEN are blocked if the reserve ratio falls below 400%; minting SHEN is blocked above 800%; DJED can always be burned and DJED and SHEN can always be traded on exchanges.",
+        "assertion": "The issuer publishes mint and burn guards plus the burn path, and no withdrawal limit, elapsed-time realization horizon, reserve-account release schedule or settlement cadence for the ADA reserve position."
+      }
+    },
+    {
+      "_order": 2618,
+      "id": "source:b10704158a15d1aa5fb25834",
+      "value": {
+        "url": "https://djed.xyz/",
+        "observedAt": "2026-10-30T11:02:05Z",
+        "datumAsOf": "2026-10-30",
+        "location": "Djed dashboard / Reserve panel (last updated 30 Oct 2026 11:01 UTC)",
+        "excerpt": "Reserve ratio 332%; Base Reserve 24,654,914.2967 ADA; DJED circulating supply 1,448,564.52; Mintable Amount 0; buy and sell prices quoted in ADA including base fee.",
+        "assertion": "The live dashboard publishes reserve ratio, base reserve and mintable amount, and no realization horizon, redemption queue, withdrawal limit or cash-settlement schedule for the reserve."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 3444,
+      "id": "surface:0add6f95e1c42955f390df61",
+      "value": "https://faq.coticommunity.com/djed-and-shen/djed/minting-and-burning"
+    },
+    {
+      "_order": 3445,
+      "id": "surface:11f84a2493560a7fd181135e",
+      "value": "https://djed.xyz/"
+    }
+  ]
+}

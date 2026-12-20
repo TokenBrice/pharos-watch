@@ -1,0 +1,1105 @@
+{
+  "incidents": [
+    {
+      "_order": 40,
+      "incidentId": "reusd-re-protocol-2026-02-04-single-adapter-router-withdraw",
+      "assetId": "reusd-re-protocol",
+      "domain": "control",
+      "kind": "supply-integrity-failure",
+      "occurredAt": "2026-02-04",
+      "resolvedAt": null,
+      "status": "active",
+      "scope": {
+        "kind": "integration-only",
+        "integrationKey": "reusd-single-adapter-router"
+      },
+      "posture": {
+        "component": "mint",
+        "controlKinds": [
+          "mint"
+        ],
+        "incidentState": "active"
+      },
+      "reviewedAt": "2026-10-30",
+      "reviewer": "IR positive-row authoring 2026-10-30 (RV-IR-ISS section 3 candidate 14)",
+      "primarySources": [
+        {
+          "label": "DarkNavy analysis (2026-02-04): reUSD SingleAdapterRouter arbitrary LP withdraw via unchecked calldata; 25,774.896133 USDC transferred to the attacker, borne by the vault's LP position and backing reserves",
+          "url": "https://www.darknavy.org/web3/exploits/reusd-singleadapterrouter-withdraw/",
+          "publishedAt": "2026-02-04"
+        },
+        {
+          "label": "Pinned receipt of the 2026-02-04 reUSD router transaction (Ethereum block 24,383,881)",
+          "url": "https://etherscan.io/tx/0xee2b216b7d649513dc8ba102e130d3d86d189b393a0d5f387e479be3dbda799d",
+          "publishedAt": "2026-02-04"
+        }
+      ],
+      "finding": "Unauthorized value extraction from the asset's vault adapter, recorded at integration-only scope. On 2026-02-04 13:46:59 UTC (Ethereum block 24,383,881) an attacker contract deposited 10,000,000 units (10 USDC) and then called withdrawWithCalldataMultiToken with attacker-controlled routing, redeeming LP value far in excess of its recorded shares; the ERC20 Transfer record shows 25,774.896133 USDC moved from the adapter to the attacker EOA. The analysis's header states 'Loss: 10 USDC' while its body records the 25,774.896133 USDC transfer; the conflict is recorded as found and not resolved by inference. Scope is the SingleAdapterRouter/Vault_reUSD adapter (integration-only), which is not one of the asset's covered bridge or mint controls, so this row deliberately sets no incident state on any control fact and asserts no lane disqualification; whether an asset-level integrity failure should also exclude the Ethereum lane is an owner decision (the issuer-surface review retained the lane with the event disclosed), and no exposure share is published. OccurredAt is the transaction date.",
+      "remediation": {
+        "state": "in-progress",
+        "lastVerifiedAt": "2026-02-04",
+        "summary": "The cited analysis records the extracted value as borne by the vault's LP position and backing reserves and contains no dated recovery, reimbursement, patch or audit statement. No remediation-complete date is established.",
+        "sources": [
+          {
+            "label": "DarkNavy analysis of the reUSD SingleAdapterRouter withdraw (2026-02-04)",
+            "url": "https://www.darknavy.org/web3/exploits/reusd-singleadapterrouter-withdraw/",
+            "publishedAt": "2026-02-04"
+          }
+        ]
+      }
+    }
+  ],
+  "negativeReviews": [
+    {
+      "_order": 160,
+      "reviewId": "i32kaub-reusd-re-protocol-17faab8bc2972e650465-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
+        "controlIds": [
+          "reusd-ethereum-ccip-pool-owner",
+          "reusd-ethereum-ccip-rmn-emergency"
+        ]
+      },
+      "reviewedAt": "2026-10-11T06:02:18Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I32KAUb)",
+      "windowStartSec": 1737488963,
+      "windowEndSec": 1791698538,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ace4e226d76e7129a9244969",
+        "surface:c90ddc246eb77e5775bb8ff1",
+        "surface:d48c0715944ae16ce559c5c7",
+        "surface:747424597b8a4e41d3a1940d"
+      ],
+      "sourcesRefs": [
+        "source:5f8a3e7c94aee526fc03d2af",
+        "source:f194aa0b278c0c3212cb24ed",
+        "source:a4f6385a7b0534108531f538",
+        "source:f1c5239df265b1f0bc6bbde2",
+        "source:0da7b79c4caf74276dcb8505",
+        "source:5dfadd6bbe2438058a9d3364",
+        "source:54714ec9856f75915bdda1ec",
+        "source:0359bc4ffabdae12adba4bb0",
+        "source:e58cfa6b6ec67f158707783e",
+        "source:932c474898004c8d6a0cd043",
+        "source:297079f2987ea82dfc9b7fd9",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 161,
+      "reviewId": "i32kaub-reusd-re-protocol-985352970650c0b179d2-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "ink:0x5bcf6b008bf80b9296238546bace1797657b05d6",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T06:02:18Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I32KAUb)",
+      "windowStartSec": 1764259536,
+      "windowEndSec": 1791698538,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ace4e226d76e7129a9244969",
+        "surface:c90ddc246eb77e5775bb8ff1",
+        "surface:03f5f591edeec1f892c37c5d",
+        "surface:747424597b8a4e41d3a1940d"
+      ],
+      "sourcesRefs": [
+        "source:ed732ad7ea67e99f9faed265",
+        "source:f194aa0b278c0c3212cb24ed",
+        "source:e63a941ef35c64a4c63a8fdf",
+        "source:f5d93a00d178b8f4f6d1e538",
+        "source:b6ba95abb22a8725f61193a0",
+        "source:6765205abdb8da713ca2fea3",
+        "source:54714ec9856f75915bdda1ec",
+        "source:0359bc4ffabdae12adba4bb0",
+        "source:e58cfa6b6ec67f158707783e",
+        "source:932c474898004c8d6a0cd043",
+        "source:297079f2987ea82dfc9b7fd9",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 489,
+      "reviewId": "j30usdx-reusd-re-protocol-113140ac00e5071a1786-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "plasma:0xe08853433fdbc504240455e295b644e0f44c3b29",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J30USDX)",
+      "windowStartSec": 1772463010,
+      "windowEndSec": 1791704426,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8467fb6d571e8bf5c89590",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:a7aca24e7a94d32a251ac262"
+      ],
+      "sourcesRefs": [
+        "source:abfd50de491860e3ac7b64b9",
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:85ccb070b5e86ac4e3cc559c",
+        "source:1293945bb1cf13f621ea566f",
+        "source:235776f00611eab3ee5303e5",
+        "source:b892add9161579d30ccda890",
+        "source:647c7d9cb4c15bea0f793ad5",
+        "source:4caac16f761e107b71bd32c9",
+        "source:b617764c26652c406ff2357c",
+        "source:458d680776356a97098c63de",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 490,
+      "reviewId": "j30usdx-reusd-re-protocol-3d50e15b06edde8ddd02-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "katana:0xe08853433fdbc504240455e295b644e0f44c3b29",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J30USDX)",
+      "windowStartSec": 1769192046,
+      "windowEndSec": 1791704426,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8467fb6d571e8bf5c89590",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:4daa104c461d837d95a62441"
+      ],
+      "sourcesRefs": [
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:c772f04f2f5bb3ebdd03fdec",
+        "source:1293945bb1cf13f621ea566f",
+        "source:0be0260f6ba0d484af05f330",
+        "source:eb235885a9202f2c3edaa61f",
+        "source:235776f00611eab3ee5303e5",
+        "source:b617764c26652c406ff2357c",
+        "source:458d680776356a97098c63de",
+        "source:5beb9ce1a1d605974edc0cfc",
+        "source:29295f68d472ef0d6ed1772d",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 491,
+      "reviewId": "j30usdx-reusd-re-protocol-5ed2789803d92fb61a9d-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "berachain:0xd156a8e80a6593ddafa099f76754fdce0f808a55",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T07:40:26Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J30USDX)",
+      "windowStartSec": 1781276388,
+      "windowEndSec": 1791704426,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8467fb6d571e8bf5c89590",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:a6a8e1b236b79b5f0af6ba37"
+      ],
+      "sourcesRefs": [
+        "source:e2277345d53dcadcfeea4c7f",
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:1861884a5fb074fe120ee6b2",
+        "source:8a354638a51830e007b5671a",
+        "source:1293945bb1cf13f621ea566f",
+        "source:235776f00611eab3ee5303e5",
+        "source:b617764c26652c406ff2357c",
+        "source:458d680776356a97098c63de",
+        "source:c6c83f19d213d78703dbee52",
+        "source:59ea2f00e5535a7b398b4062",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 603,
+      "reviewId": "h27ntbill-reusd-re-protocol-0881d27f8fda6f51684c-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:44:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H27nTBILL)",
+      "windowStartSec": 1768233869,
+      "windowEndSec": 1791715459,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8467fb6d571e8bf5c89590",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:c658b6520c7799a15b6650ce"
+      ],
+      "sourcesRefs": [
+        "source:4fc427bea296fda7349ca2ec",
+        "source:093688b1905ccdce9b79c3cc",
+        "source:09b1e45c1ad7f224eb5a9caf",
+        "source:5e55eb1a48ba80dd2d89a895",
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:ff78427b5aeda9ca3faa846b",
+        "source:1ef1de681aaf578bd4a6bee0",
+        "source:4c7e30238b889ab17c428fb7",
+        "source:1293945bb1cf13f621ea566f",
+        "source:235776f00611eab3ee5303e5",
+        "source:b617764c26652c406ff2357c",
+        "source:458d680776356a97098c63de",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 604,
+      "reviewId": "h27ntbill-reusd-re-protocol-fe43e71fca420d694cf2-20261011",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "monad:0xd25f563e12ff616262f8c947fec108db934f8059",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-10-11T10:44:19Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H27nTBILL)",
+      "windowStartSec": 1781640617,
+      "windowEndSec": 1791715459,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:6b8467fb6d571e8bf5c89590",
+        "surface:24f426b8abf86594f17d9215",
+        "surface:5813b4240792ef6d7704ebed"
+      ],
+      "sourcesRefs": [
+        "source:2fbd6d0df5de47bf5f02a420",
+        "source:01a1534bd77aeea08a957e98",
+        "source:ce9af72cfdd5c505adac9621",
+        "source:d20c9ff3879be89230409b49",
+        "source:d84606237d0fa17b4a1cd41a",
+        "source:ed8eeb43c81a5445d955aaef",
+        "source:c3e430bdfb439a044ef2719a",
+        "source:1293945bb1cf13f621ea566f",
+        "source:235776f00611eab3ee5303e5",
+        "source:b617764c26652c406ff2357c",
+        "source:458d680776356a97098c63de",
+        "source:b5462b410a1df7cc99f9f6e1",
+        "source:409f3ff2866a66eb438f456f",
+        "source:a700acf6e106815b30c5109d"
+      ]
+    },
+    {
+      "_order": 742,
+      "reviewId": "inc4-reusd-re-protocol-sei-20261124",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "sei:0x0a790e1f85594e27d8eb26907fe280f0e0f166de",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1786368396,
+      "windowEndSec": 1795479272,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ba6efade9968f1d9c8bb47ec",
+        "surface:eb8babf3e0f909319579a884",
+        "surface:4190efa1abd71535c6c69225",
+        "surface:7d3fe5b42a8080b5541d0d1b",
+        "surface:0174d6116495959e09ce496f"
+      ],
+      "sourcesRefs": [
+        "source:15e6718c64c380b6286171b9",
+        "source:26d24808b87a2e96e60dba90",
+        "source:a0084f279fb0cc081a1704d0",
+        "source:0163b1ac7d9b2f924c1143dc",
+        "source:22c2093918ad78ba1dca9444",
+        "source:45370fd756be27e520a3c7c4",
+        "source:af4754ebb9610b09abaddb22"
+      ]
+    },
+    {
+      "_order": 743,
+      "reviewId": "inc4-reusd-re-protocol-solana-20261124",
+      "assetId": "reusd-re-protocol",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:2uxaYT1fVrp6Fg2BrxQcyKSW91hefM6dG9krpbeDiirT",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T00:19:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-4 negative incident review",
+      "windowStartSec": 1780370822,
+      "windowEndSec": 1795478723,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ba6efade9968f1d9c8bb47ec",
+        "surface:eb8babf3e0f909319579a884",
+        "surface:4190efa1abd71535c6c69225",
+        "surface:7d3fe5b42a8080b5541d0d1b",
+        "surface:842df953a3763ba51b3b88a2"
+      ],
+      "sourcesRefs": [
+        "source:15e6718c64c380b6286171b9",
+        "source:26d24808b87a2e96e60dba90",
+        "source:22c2093918ad78ba1dca9444",
+        "source:45370fd756be27e520a3c7c4",
+        "source:c4b43be253d72933d5266e68"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 675,
+      "id": "source:5f8a3e7c94aee526fc03d2af",
+      "value": {
+        "label": "Pinned exact CCIP emergency state",
+        "url": "https://api-ethereum-mainnet-erigon.n.dwellir.com",
+        "observedAt": "2026-10-11T05:33:29.969Z",
+        "location": "Artifacts agents/curation-campaign/I32KAUb-ethereum-rail-identities.json and I32KAUb-reusd-ethereum-emergency.json",
+        "excerpt": "At ethereum block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z through https://api-ethereum-mainnet-erigon.n.dwellir.com: exact pool 0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465, bound RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81; all 12 getSupportedChains selectors inspected, both inbound/outbound rate-limiter states for each: enabled=true with positive capacity and refill rate (not zero-capacity suspension), all 12 lane isCursed(bytes16)=false and global isCursed()=false. Current tokens remaining in buckets are not independent loss evidence. Artifact I32KAUb-reusd-ethereum-emergency.json observed 2026-10-11T05:33:29.969Z; identities I32KAUb-ethereum-rail-identities.json. Verified exact ShareToken implementation has no pause/freeze/rate-limit getters; these emergency checks concern its bound CCIP pool/RMN, not an invented token getter."
+      }
+    },
+    {
+      "_order": 676,
+      "id": "source:a4f6385a7b0534108531f538",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "First returned decoded explorer event page; pagination retained",
+        "excerpt": "Inspected 50 displayed decoded explorer/API event rows: Approval, Transfer. Latest/oldest blocks 26167199/26167005; next-page cursor {\"index\":113,\"block_number\":26167005,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census."
+      }
+    },
+    {
+      "_order": 677,
+      "id": "source:f1c5239df265b1f0bc6bbde2",
+      "value": {
+        "label": "Exact CCIP pool displayed events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465/logs",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "First decoded pool events page",
+        "excerpt": "Inspected 50 displayed decoded explorer/API event rows: InboundRateLimitConsumed, LockedOrBurned, OutboundRateLimitConsumed, ReleasedOrMinted. Latest/oldest blocks 26167006/26112377; next-page cursor {\"index\":470,\"block_number\":26112377,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census."
+      }
+    },
+    {
+      "_order": 678,
+      "id": "source:0da7b79c4caf74276dcb8505",
+      "value": {
+        "label": "Verified exact token implementation",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb5276c436F65913Cd5332DE745d04feDEb4a21D4",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "ShareToken full retrieved source/ABI including inherited contracts",
+        "excerpt": "No exposed pause, frozen or rate-limit getter in retrieved exact ShareToken implementation; mint/burn and upgrade access-control powers are not observed exploits."
+      }
+    },
+    {
+      "_order": 679,
+      "id": "source:5dfadd6bbe2438058a9d3364",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x3094948b3dbe89f4824217e37b8667fbb4d89e18b0b426a453fe7377095c26ea",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Creation/first activity block 21675057",
+        "excerpt": "Exact deployment first activity 2025-01-21T19:49:23Z, block 21675057; independently retrieved now, consistent with predecessor I32KAU provenance."
+      }
+    },
+    {
+      "_order": 680,
+      "id": "source:54714ec9856f75915bdda1ec",
+      "value": {
+        "label": "CCIP provider security disclosures",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Current security tab",
+        "excerpt": "Chainlink CCIP repository security disclosure surface has no published advisories; this alone does not establish incident absence. Re issuer May8 migration from LayerZero to CCIP is an infrastructure choice, not proof of a realized old-rail incident. LayerZero final KelpDAO primary report states no other OApps, channels or transactions were compromised; this excludes fan-out of rsETH to Re, not all future/lifetime rail incidents."
+      }
+    },
+    {
+      "_order": 681,
+      "id": "source:0359bc4ffabdae12adba4bb0",
+      "value": {
+        "label": "Former rail exact incident scope exclusion",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Final May20,2026 primary KelpDAO report",
+        "excerpt": "Affected rsETH single-verifier OApp; No other OApps, channels or transactions were compromised."
+      }
+    },
+    {
+      "_order": 682,
+      "id": "source:e58cfa6b6ec67f158707783e",
+      "value": {
+        "label": "Issuer CCIP announcement",
+        "url": "https://re.xyz/insights/chainlink-ccip",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "May8,2026 migration announcement",
+        "excerpt": "Retrieved Re CCIP migration announcement (May 8, 2026), current oracle security review and asset+CCIP/bridge/chain/incident indexed primary searches. Re Aug23 explicitly says Term Finance governance exploit did not affect Re/reUSD/PT-reUSD; Aug25 says Pendle PT-reUSD oracle movement affected third-party Morpho leveraged PT liquidations, reUSD itself unaffected and no bad debt. The ongoing PT-market investigation is not asserted resolved; primary scope excludes this exact token/CCIP control. No exact bridge supply-integrity incident found."
+      }
+    },
+    {
+      "_order": 683,
+      "id": "source:297079f2987ea82dfc9b7fd9",
+      "value": {
+        "label": "Independent same-ticker disambiguation",
+        "url": "https://rekt.news/resupplyfi-rekt",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "June27,2025 article target and issuer",
+        "excerpt": "ResupplyFi lending vault donation attack; target 0x6e90c85a495d54c6d7e1f3400fef1f6e59f86bd6, not Re Protocol reUSD token or either exact CCIP pool."
+      }
+    },
+    {
+      "_order": 684,
+      "id": "source:409f3ff2866a66eb438f456f",
+      "value": {
+        "label": "Issuer excludes Term event from Re",
+        "url": "https://x.com/re/status/2091635758172111112",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Official Aug23,2026 post",
+        "excerpt": "Earlier today, Term Finance experienced a governance exploit. Re was not affected by this incident. reUSD and PT-reUSD markets on Term Finance are not impacted."
+      }
+    },
+    {
+      "_order": 685,
+      "id": "source:a700acf6e106815b30c5109d",
+      "value": {
+        "label": "Issuer excludes PT/Morpho event from reUSD",
+        "url": "https://x.com/re/status/2092138693670969841",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Official Aug25,2026 post",
+        "excerpt": "reUSD itself was unaffected and the Morpho market incurred no bad debt. Investigation concerns PT-market price manipulation, not this CCIP control."
+      }
+    },
+    {
+      "_order": 686,
+      "id": "source:ed732ad7ea67e99f9faed265",
+      "value": {
+        "label": "Pinned exact CCIP emergency state",
+        "url": "https://api-ink-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T05:36:46.606Z",
+        "location": "Artifacts agents/curation-campaign/I32KAUb-ink-rail-identities.json and I32KAUb-reusd-ink-emergency.json",
+        "excerpt": "At ink block 58198427, hash 0x59d5252a729da87381bfe1813d35a5b17ec2dc4d616114ffae244cbc37dc3416, timestamp 2026-10-11T05:33:58.000Z through https://api-ink-mainnet.n.dwellir.com: exact pool 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f, bound RMN proxy 0x3a293fa336e118900ad0f2ecfec0daa6a4dedaa1; all 12 getSupportedChains selectors inspected, both inbound/outbound rate-limiter states for each: enabled=true with positive capacity and refill rate (not zero-capacity suspension), all 12 lane isCursed(bytes16)=false and global isCursed()=false. Current tokens remaining in buckets are not independent loss evidence. Artifact I32KAUb-reusd-ink-emergency.json observed 2026-10-11T05:36:46.606Z; identities I32KAUb-ink-rail-identities.json. Verified exact ShareToken implementation has no pause/freeze/rate-limit getters; these emergency checks concern its bound CCIP pool/RMN, not an invented token getter."
+      }
+    },
+    {
+      "_order": 687,
+      "id": "source:e63a941ef35c64a4c63a8fdf",
+      "value": {
+        "label": "Exact deployment displayed events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x5bcf6b008bf80b9296238546bace1797657b05d6/logs",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "First returned decoded explorer event page; pagination retained",
+        "excerpt": "Inspected 50 displayed decoded explorer/API event rows: Approval, RoleGranted, RoleRevoked, Transfer. Latest/oldest blocks 57734323/47647327; next-page cursor {\"index\":3,\"block_number\":47647327,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census."
+      }
+    },
+    {
+      "_order": 688,
+      "id": "source:f5d93a00d178b8f4f6d1e538",
+      "value": {
+        "label": "Exact CCIP pool displayed events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f/logs",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "First decoded pool events page",
+        "excerpt": "Inspected 50 displayed decoded explorer/API event rows: ChainAdded, InboundRateLimitConsumed, LockedOrBurned, OutboundRateLimitConsumed, RateLimitConfigured, ReleasedOrMinted, RemotePoolAdded. Latest/oldest blocks 57734323/47611380; next-page cursor {\"index\":3,\"block_number\":47611380,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census."
+      }
+    },
+    {
+      "_order": 689,
+      "id": "source:b6ba95abb22a8725f61193a0",
+      "value": {
+        "label": "Verified exact token implementation",
+        "url": "https://explorer.inkonchain.com/api/v2/smart-contracts/0x73d0936A6E8673de907bC46a8f8FACE3B1771921",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "ShareToken full retrieved source/ABI including inherited contracts",
+        "excerpt": "No exposed pause, frozen or rate-limit getter in retrieved exact ShareToken implementation; mint/burn and upgrade access-control powers are not observed exploits."
+      }
+    },
+    {
+      "_order": 690,
+      "id": "source:6765205abdb8da713ca2fea3",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://explorer.inkonchain.com/api/v2/transactions/0x57647caa53b34661b07e3df3cfe4f6e1003747d562c1177a1da521fbe053fd36",
+        "observedAt": "2026-10-11T06:02:18Z",
+        "location": "Creation/first activity block 30761125",
+        "excerpt": "Exact deployment first activity 2025-11-27T16:05:36Z, block 30761125; independently retrieved now, consistent with predecessor I32KAU provenance."
+      }
+    },
+    {
+      "_order": 2612,
+      "id": "source:abfd50de491860e3ac7b64b9",
+      "value": {
+        "label": "Pinned exact deployment logs, identity and emergency state",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:38:37.798Z",
+        "location": "agents/curation-campaign/I32KAUb-reusd-plasma-emergency.json; agents/curation-campaign/research/J30USDX-reusd-plasma-50000-emergency-logs.json; research/J30USDX-reusd-plasma-fast-limiters.json",
+        "excerpt": "Exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and issuer-rostered CCIP pool 0x6530660eb4834d8758e5c12946a8d0420af45fd7 (pinned getToken matches) plus bound RMN 0xaef7a922931848d2e731d5914f428b4e851d1ad5: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 34705711–34755710 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in agents/curation-campaign/I32KAUb-reusd-plasma-emergency.json; agents/curation-campaign/research/J30USDX-reusd-plasma-50000-emergency-logs.json; research/J30USDX-reusd-plasma-fast-limiters.json; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block15531254, 2026-03-02T14:50:10Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation c84110aa47171452bacc2b6ca08ff2d862cbf968, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block34755710 hash0x73dea09b4fe92e597f702c6ac6b1c24f4497d3315ee2168eb462303daca01933 timestamp2026-10-11T05:37:14.000Z, all 12 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://api-plasma-mainnet.n.dwellir.com; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 2613,
+      "id": "source:85ccb070b5e86ac4e3cc559c",
+      "value": {
+        "label": "Issuer exact deployment/pool directory",
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-11T07:36:19.576230Z",
+        "location": "Exact chain token and tokenPool roster",
+        "excerpt": "Lists exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and CCIP pool 0x6530660eb4834d8758e5c12946a8d0420af45fd7 on plasma; getToken and getRmnProxy are separately source-bound pinned reads, not cross-chain same-address inference."
+      }
+    },
+    {
+      "_order": 2614,
+      "id": "source:1293945bb1cf13f621ea566f",
+      "value": {
+        "label": "CCIP provider bounded security disclosure surface",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "observedAt": "2026-10-11T07:37:52Z",
+        "location": "Security overview",
+        "excerpt": "No published security advisories on this retrieved surface; not a universal clean-history assertion."
+      }
+    },
+    {
+      "_order": 2615,
+      "id": "source:b892add9161579d30ccda890",
+      "value": {
+        "label": "Exact chain source-verified pool ABI",
+        "url": "https://plasmascan.to/address/0x6530660eb4834d8758e5c12946a8d0420af45fd7#code",
+        "observedAt": "2026-10-11T07:17:24.933124Z",
+        "location": "Source+ABI retained research/J30USDX-observations.json and ABI/topic cache",
+        "excerpt": "BurnWithFromMintTokenPool CCIP getters; bool in rate-limit getter selects finality, getter returns two directional buckets. No invented pool pause getter."
+      }
+    },
+    {
+      "_order": 2616,
+      "id": "source:647c7d9cb4c15bea0f793ad5",
+      "value": {
+        "label": "Current chain source-verified token implementation",
+        "url": "https://plasmascan.to/address/0xc84110aa47171452bacc2b6ca08ff2d862cbf968#code",
+        "observedAt": "2026-10-11T07:36:20.245248Z",
+        "location": "Source+ABI plus research/J30USDX-reusd-plasma-token-implementation.json",
+        "excerpt": "Current EIP1967 implementation source-bound. ShareToken mint/burn/UUPS/roles with no exposed token pause/freeze/rate-limit getter; no getter absence converted into false."
+      }
+    },
+    {
+      "_order": 2617,
+      "id": "source:4caac16f761e107b71bd32c9",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://plasmascan.to/tx/0xbe0f0f2b825552e8cb86d6629ba3cf841677c3e15151a447b1153ea17a52fc61",
+        "observedAt": "2026-10-11T07:37:52Z",
+        "location": "Success/Contract Created and exact token address; block 15531254",
+        "excerpt": "2026-03-02T14:50:10Z exact token creation; conservative review begins here, not at an invented migration or review date."
+      }
+    },
+    {
+      "_order": 2618,
+      "id": "source:b617764c26652c406ff2357c",
+      "value": {
+        "label": "Issuer CCIP migration and bounded incident disclosures",
+        "url": "https://re.xyz/insights/chainlink-ccip",
+        "observedAt": "2026-10-11T07:36:19.721499Z",
+        "location": "May8,2026 primary announcement plus prior preserved issuer exclusions",
+        "excerpt": "Issuer May8,2026 announcement documents LayerZero-to-CCIP migration; current roster and inherited primary asset/chain/bridge/incident search reviewed. Re Aug23 expressly excludes Re/reUSD/PT-reUSD from Term Finance governance exploit; Aug25 expressly says reUSD unaffected/no Morpho bad debt while PT price-manipulation investigation remains open. No bridge failure asserted from the migration and no PT investigation asserted resolved; primary scope excludes the named token/CCIP controls."
+      }
+    },
+    {
+      "_order": 2619,
+      "id": "source:c772f04f2f5bb3ebdd03fdec",
+      "value": {
+        "label": "Issuer exact deployment/pool directory",
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-11T07:36:19.576230Z",
+        "location": "Exact chain token and tokenPool roster",
+        "excerpt": "Lists exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and CCIP pool 0xd156a8e80a6593ddafa099f76754fdce0f808a55 on katana; getToken and getRmnProxy are separately source-bound pinned reads, not cross-chain same-address inference."
+      }
+    },
+    {
+      "_order": 2620,
+      "id": "source:0be0260f6ba0d484af05f330",
+      "value": {
+        "label": "Current chain source-verified token implementation",
+        "url": "https://katanascan.com/address/0xc84110aa47171452bacc2b6ca08ff2d862cbf968#code",
+        "observedAt": "2026-10-11T07:36:19.733024Z",
+        "location": "Source+ABI plus research/J30USDX-reusd-katana-token-implementation.json",
+        "excerpt": "Current EIP1967 implementation source-bound. ShareToken mint/burn/UUPS/roles with no exposed token pause/freeze/rate-limit getter; no getter absence converted into false."
+      }
+    },
+    {
+      "_order": 2621,
+      "id": "source:eb235885a9202f2c3edaa61f",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://katanascan.com/tx/0xc4eda68d6dabf0249614676ee9db5a2a7452f6378be55eac95bb543feb1e7b63",
+        "observedAt": "2026-10-11T07:37:52Z",
+        "location": "Success/Contract Created and exact token address; block 22449235",
+        "excerpt": "2026-01-23T18:14:06Z exact token creation; conservative review begins here, not at an invented migration or review date."
+      }
+    },
+    {
+      "_order": 2622,
+      "id": "source:5beb9ce1a1d605974edc0cfc",
+      "value": {
+        "label": "Pinned exact deployment logs, identity and emergency state",
+        "url": "https://rpc.katana.network",
+        "observedAt": "2026-10-11T07:35:34.065Z",
+        "location": "research/J30USDX-katana-emergency-shards.json (34 individual reads) and research/J30USDX-katana-log-shards.json (100 contiguous 500-block shards). Original burst/transport failures retained; recovered successful shards cover full 50,000 blocks.",
+        "excerpt": "Exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and issuer-rostered CCIP pool 0xd156a8e80a6593ddafa099f76754fdce0f808a55 (pinned getToken matches) plus bound RMN 0x32270e4fa459ca47ae0334488e27ffb9bc9ab4a1: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 44904041–44954040 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in research/J30USDX-katana-emergency-shards.json (34 individual reads) and research/J30USDX-katana-log-shards.json (100 contiguous 500-block shards). Original burst/transport failures retained; recovered successful shards cover full 50,000 blocks.; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block22449235, 2026-01-23T18:14:06Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation c84110aa47171452bacc2b6ca08ff2d862cbf968, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block44954040 hash0x293bb225c76b3aa2906d05170e6ac2176d16c2c8c6fae1b827ecf9bd560a9b3b timestamp2026-10-11T05:34:11.000Z, all 11 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://rpc.katana.network; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 2623,
+      "id": "source:29295f68d472ef0d6ed1772d",
+      "value": {
+        "label": "Exact chain source-verified pool ABI",
+        "url": "https://sourcify.dev/server/v2/contract/747474/0xd156a8e80a6593ddafa099f76754fdce0f808a55?fields=all",
+        "observedAt": "2026-10-11T07:16:57.912660Z",
+        "location": "Source+ABI retained research/J30USDX-observations.json and ABI/topic cache",
+        "excerpt": "BurnWithFromMintTokenPool CCIP getters; bool in rate-limit getter selects finality, getter returns two directional buckets. No invented pool pause getter."
+      }
+    },
+    {
+      "_order": 2624,
+      "id": "source:e2277345d53dcadcfeea4c7f",
+      "value": {
+        "label": "Pinned exact deployment logs, identity and emergency state",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "observedAt": "2026-10-11T07:35:35.888Z",
+        "location": "agents/curation-campaign/research/J30USDX-reusd-berachain-emergency.json; agents/curation-campaign/research/J30USDX-reusd-berachain-50000-emergency-logs.json",
+        "excerpt": "Exact token 0xd156a8e80a6593ddafa099f76754fdce0f808a55 and issuer-rostered CCIP pool 0x6022c05282477f1aba5547602a3b5e72a673cdb9 (pinned getToken matches) plus bound RMN 0x25943b8c30c47f4ef09ccf2bae315ebaf591881d: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 27294111–27344110 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in agents/curation-campaign/research/J30USDX-reusd-berachain-emergency.json; agents/curation-campaign/research/J30USDX-reusd-berachain-50000-emergency-logs.json; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block22130836, 2026-06-12T14:59:48Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation 24da429fb87762e35f82200b209defb434655b84, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block27344110 hash0x72744af9dee7cd1188d3c3991970c023cab5271a4373df433a7ea9c25a0810f4 timestamp2026-10-11T07:15:36.000Z, all 12 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://api-berachain-mainnet.n.dwellir.com; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 2625,
+      "id": "source:1861884a5fb074fe120ee6b2",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://berascan.com/tx/0xcd8ce06c0a05ec60b909489b26bf23676ec6f282629046d7da6dd666f297642f",
+        "observedAt": "2026-10-11T07:37:52Z",
+        "location": "Success/Contract Created and exact token address; block 22130836",
+        "excerpt": "2026-06-12T14:59:48Z exact token creation; conservative review begins here, not at an invented migration or review date."
+      }
+    },
+    {
+      "_order": 2626,
+      "id": "source:8a354638a51830e007b5671a",
+      "value": {
+        "label": "Issuer exact deployment/pool directory",
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-11T07:36:19.576230Z",
+        "location": "Exact chain token and tokenPool roster",
+        "excerpt": "Lists exact token 0xd156a8e80a6593ddafa099f76754fdce0f808a55 and CCIP pool 0x6022c05282477f1aba5547602a3b5e72a673cdb9 on berachain; getToken and getRmnProxy are separately source-bound pinned reads, not cross-chain same-address inference."
+      }
+    },
+    {
+      "_order": 2627,
+      "id": "source:c6c83f19d213d78703dbee52",
+      "value": {
+        "label": "Current chain source-verified token implementation",
+        "url": "https://sourcify.dev/server/v2/contract/80094/0x24da429fb87762e35f82200b209defb434655b84?fields=all",
+        "observedAt": "2026-10-11T07:17:25.006280Z",
+        "location": "Source+ABI plus research/J30USDX-reusd-berachain-token-implementation.json",
+        "excerpt": "Current EIP1967 implementation source-bound. ShareToken mint/burn/UUPS/roles with no exposed token pause/freeze/rate-limit getter; no getter absence converted into false."
+      }
+    },
+    {
+      "_order": 2628,
+      "id": "source:59ea2f00e5535a7b398b4062",
+      "value": {
+        "label": "Exact chain source-verified pool ABI",
+        "url": "https://sourcify.dev/server/v2/contract/80094/0x6022c05282477f1aba5547602a3b5e72a673cdb9?fields=all",
+        "observedAt": "2026-10-11T07:16:57.923788Z",
+        "location": "Source+ABI retained research/J30USDX-observations.json and ABI/topic cache",
+        "excerpt": "BurnWithFromMintTokenPool CCIP getters; bool in rate-limit getter selects finality, getter returns two directional buckets. No invented pool pause getter."
+      }
+    },
+    {
+      "_order": 3375,
+      "id": "source:4fc427bea296fda7349ca2ec",
+      "value": {
+        "label": "Exact chain verified BurnWithFromMintTokenPool source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=56&module=contract&action=getsourcecode&address=0x891b473fe15ccce37827dde41f70d6ed4d607dfe",
+        "observedAt": "2026-10-11T10:35:11.794718+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bsc-source-api.json; H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain56 source/ABI for 0x891b473fe15ccce37827dde41f70d6ed4d607dfe. BurnWithFromMintTokenPool; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3376,
+      "id": "source:093688b1905ccdce9b79c3cc",
+      "value": {
+        "label": "Exact chain verified ARMProxy source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=56&module=contract&action=getsourcecode&address=0x9e09697842194f77d315e0907f1bda77922e8f84",
+        "observedAt": "2026-10-11T10:36:11.088607+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bsc-source-api.json; H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain56 source/ABI for 0x9e09697842194f77d315e0907f1bda77922e8f84. ARMProxy; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3377,
+      "id": "source:09b1e45c1ad7f224eb5a9caf",
+      "value": {
+        "label": "Exact chain verified RMN source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=56&module=contract&action=getsourcecode&address=0xca659c9e6e2f54ee9d9e1e7032805e8a8f361e7c",
+        "observedAt": "2026-10-11T10:37:45.473674+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bsc-source-api.json; H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain56 source/ABI for 0xca659c9e6e2f54ee9d9e1e7032805e8a8f361e7c. RMN; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3378,
+      "id": "source:5e55eb1a48ba80dd2d89a895",
+      "value": {
+        "label": "Exact chain verified ShareToken source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=56&module=contract&action=getsourcecode&address=0xe566471a49ba61110e9a5570e5f298762443aa52",
+        "observedAt": "2026-10-11T10:37:46.295702+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bsc-source-api.json; H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain56 source/ABI for 0xe566471a49ba61110e9a5570e5f298762443aa52. ShareToken; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3379,
+      "id": "source:ff78427b5aeda9ca3faa846b",
+      "value": {
+        "label": "Pinned exact deployment creation and emergency state",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T10:38:45.837Z",
+        "location": "agents/curation-campaign/research/H27nTBILL-reusd-bsc-{creation-receipt,control-inventory,emergency-state}.json",
+        "excerpt": "Exact bsc token 0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, CCIP pool 0x891b473fe15ccce37827dde41f70d6ed4d607dfe, bound RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84: verified-ABI topic-filtered eth_getLogs over 126928262–126978261 inclusive (50,000 blocks) on exact token/pool/RMN/RMN implementation addresses completed with no matching rows (helper state empty, empty-result-not-proof-of-absence). This bounded empty result is not a lifetime absence claim; combined with successful creation receipt, verified exact interfaces, actual emergency state and named issuer/tracker/provider searches it satisfies Wave F option3. All retrieved exact pool/token/ARMProxy and current RMN implementation event topics were included. Creation tx 0x160b424f10b4c7a5cb656a6b0dd96128b8797742b7aaf73f9afe302e5c7628bb, status0x1, contractAddress=0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, block74975363/hash0x907a6d4fed5f4c8d53bc20cd74c4f051f804744db1249d18f9d0f9845434c665, UTC2026-01-12T16:04:29.000Z. Current source-verified ShareToken implementation 0xe566471a49ba61110e9a5570e5f298762443aa52 is EIP1967-pinned; its ABI exposes no global pause/freeze/rate-limit getter, no nonexistent flag assumed false. At block126978261/hash0x742606d13f52bd439c1627456aada2ee78b78af3ee2d717b1de6b1e0a79724b4/UTC2026-10-11T07:17:23.000Z, pool getToken()=0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, getRmnProxy()=0x9e09697842194f77d315e0907f1bda77922e8f84, getAdvancedPoolHooks()=zero. All 12 advertised supported selectors have enabled positive token/capacity/rate STANDARD outbound and inbound buckets; FAST buckets disabled (unrestricted fast limiter, not suspension). Verified getCurrentRateLimiterState(uint64,bool) returns both directional tuples; bool selects finality, not direction. Every supported-selector isCursed(bytes16) and no-arg global isCursed() returned false. Keyless state endpoint https://bnb-mainnet.g.alchemy.com/v2/; keyless logs endpoint https://bnb-mainnet.g.alchemy.com/v2/. Artifacts agents/curation-campaign/research/H27nTBILL-reusd-bsc-control-inventory.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-emergency-state.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-creation-receipt.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-50000-logs.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-topic-filters.json."
+      }
+    },
+    {
+      "_order": 3380,
+      "id": "source:1ef1de681aaf578bd4a6bee0",
+      "value": {
+        "label": "Provider exact chain token and pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/reUSD",
+        "observedAt": "2026-10-11T10:41:40.829847+00:00",
+        "location": "reUSD mainnet chain table; research/H27nTBILL-primary-sources.json",
+        "excerpt": "Chainlink directory lists exact bsc reUSD token 0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60 and CCIP BurnMint pool 0x891b473fe15ccce37827dde41f70d6ed4d607dfe, version2.0.0."
+      }
+    },
+    {
+      "_order": 3381,
+      "id": "source:4c7e30238b889ab17c428fb7",
+      "value": {
+        "label": "Exact issuer token directory and CCIP scope",
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-11T10:41:41.003612+00:00",
+        "location": "Tokens and Bridging CCIP sections; research/H27nTBILL-primary-sources.json",
+        "excerpt": "Issuer lists exact bsc token 0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60; lists exact BSC pool 0x891b473fe15ccce37827dde41f70d6ed4d607dfe."
+      }
+    },
+    {
+      "_order": 3382,
+      "id": "source:2fbd6d0df5de47bf5f02a420",
+      "value": {
+        "label": "Pinned bounded exact contract event substitute",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:40:38.276Z",
+        "location": "agents/curation-campaign/research/H27nTBILL-reusd-monad-50000-logs.json and agents/curation-campaign/research/H27nTBILL-reusd-monad-topic-filters.json",
+        "excerpt": "Exact verified-interface topics on token/pool/ARMProxy over 112396325–112446324, 50,000 inclusive blocks. Completed empty, not proof of absence. Delegated RMN implementation 0x45272144fa079bb81c8004f208ab2176e6fe5bed source is unverified; its implementation event topics are not claimed searched. Source-verified pool/token/ARMProxy event topics were included; exposed current global/subject curse flags were separately read on the exact bound proxy."
+      }
+    },
+    {
+      "_order": 3383,
+      "id": "source:01a1534bd77aeea08a957e98",
+      "value": {
+        "label": "Exact chain verified ShareToken source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0x0a790e1f85594e27d8eb26907fe280f0e0f166de",
+        "observedAt": "2026-10-11T10:37:48.511318+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain143 source/ABI for 0x0a790e1f85594e27d8eb26907fe280f0e0f166de. ShareToken; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3384,
+      "id": "source:ce9af72cfdd5c505adac9621",
+      "value": {
+        "label": "Exact chain verified BurnWithFromMintTokenPool source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c",
+        "observedAt": "2026-10-11T10:37:47.270751+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain143 source/ABI for 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c. BurnWithFromMintTokenPool; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3385,
+      "id": "source:d20c9ff3879be89230409b49",
+      "value": {
+        "label": "Exact chain verified ARMProxy source and ABI",
+        "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0x99dfca5d88f4d9c023531f4403966b8d61562acd",
+        "observedAt": "2026-10-11T10:37:47.692530+00:00",
+        "location": "Etherscan v2 getsourcecode; research/H27nTBILL-reusd-bound-control-sources.json",
+        "excerpt": "Exact chain143 source/ABI for 0x99dfca5d88f4d9c023531f4403966b8d61562acd. ARMProxy; source defines the topic/interface filtering used, not another deployment copied by address."
+      }
+    },
+    {
+      "_order": 3386,
+      "id": "source:ed8eeb43c81a5445d955aaef",
+      "value": {
+        "label": "Provider exact chain token and pool directory",
+        "url": "https://docs.chain.link/ccip/directory/mainnet/token/reUSD",
+        "observedAt": "2026-10-11T10:41:40.829847+00:00",
+        "location": "reUSD mainnet chain table; research/H27nTBILL-primary-sources.json",
+        "excerpt": "Chainlink directory lists exact monad reUSD token 0xd25f563e12ff616262f8c947fec108db934f8059 and CCIP BurnMint pool 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c, version2.0.0."
+      }
+    },
+    {
+      "_order": 3387,
+      "id": "source:c3e430bdfb439a044ef2719a",
+      "value": {
+        "label": "Exact issuer token directory and CCIP scope",
+        "url": "https://docs.re.xyz/products/smart-contracts.md",
+        "observedAt": "2026-10-11T10:41:41.003612+00:00",
+        "location": "Tokens and Bridging CCIP sections; research/H27nTBILL-primary-sources.json",
+        "excerpt": "Issuer lists exact monad token 0xd25f563e12ff616262f8c947fec108db934f8059; Monad pool is omitted from issuer pool table; provider primary directory plus exact pinned getToken bind it, not a same-address cross-chain substitution."
+      }
+    },
+    {
+      "_order": 3388,
+      "id": "source:b5462b410a1df7cc99f9f6e1",
+      "value": {
+        "label": "Pinned exact deployment creation and emergency state",
+        "url": "https://rpc.monad.xyz",
+        "observedAt": "2026-10-11T10:39:14.919Z",
+        "location": "agents/curation-campaign/research/H27nTBILL-reusd-monad-{creation-receipt,control-inventory,emergency-state}.json",
+        "excerpt": "Exact monad token 0xd25f563e12ff616262f8c947fec108db934f8059, CCIP pool 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c, bound RMN proxy 0x99dfca5d88f4d9c023531f4403966b8d61562acd: verified-ABI topic-filtered eth_getLogs over 112396325–112446324 inclusive (50,000 blocks) on exact token/pool/RMN proxy addresses completed with no matching rows (helper state empty, empty-result-not-proof-of-absence). This bounded empty result is not a lifetime absence claim; combined with successful creation receipt, verified exact interfaces, actual emergency state and named issuer/tracker/provider searches it satisfies Wave F option3. Delegated RMN implementation 0x45272144fa079bb81c8004f208ab2176e6fe5bed source is unverified; its implementation event topics are not claimed searched. Source-verified pool/token/ARMProxy event topics were included; exposed current global/subject curse flags were separately read on the exact bound proxy. Creation tx 0x9ee89ca513abcd82fb874c628377a689617cec33e3f8c00f6791b0912bf39b98, status0x1, contractAddress=0xd25f563e12ff616262f8c947fec108db934f8059, block81728672/hash0x65c21ee18b7539034b611524ff1e753edc764a6d460e9845bb9cd9f497935f49, UTC2026-06-16T20:10:17.000Z. Current source-verified ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de is EIP1967-pinned; its ABI exposes no global pause/freeze/rate-limit getter, no nonexistent flag assumed false. At block112446324/hash0x489a5e54cc35ee686f302789741093e894472f627daa3243bc5a5fffd3d9e0ec/UTC2026-10-11T10:36:10.000Z, pool getToken()=0xd25f563e12ff616262f8c947fec108db934f8059, getRmnProxy()=0x99dfca5d88f4d9c023531f4403966b8d61562acd, getAdvancedPoolHooks()=zero. All 11 advertised supported selectors have enabled positive token/capacity/rate STANDARD outbound and inbound buckets; FAST buckets disabled (unrestricted fast limiter, not suspension). Verified getCurrentRateLimiterState(uint64,bool) returns both directional tuples; bool selects finality, not direction. Every supported-selector isCursed(bytes16) and no-arg global isCursed() returned false. Keyless state endpoint https://rpc.monad.xyz; keyless logs endpoint https://api-monad-mainnet-full.n.dwellir.com. Artifacts agents/curation-campaign/research/H27nTBILL-reusd-monad-control-inventory.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-emergency-state.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-creation-receipt.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-50000-logs.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-topic-filters.json."
+      }
+    },
+    {
+      "_order": 4142,
+      "id": "source:15e6718c64c380b6286171b9",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search (1,375 rows through 2026-11-22)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Re Protocol, reUSD, or Chainlink CCIP rail-compromise matches across all 1,375 records."
+      }
+    },
+    {
+      "_order": 4143,
+      "id": "source:26d24808b87a2e96e60dba90",
+      "value": {
+        "label": "Re Protocol documentation & transparency hub",
+        "url": "https://docs.re.xyz/",
+        "observedAt": "2026-11-24T00:09:05Z",
+        "location": "Published Re Protocol documentation hub",
+        "excerpt": "No bridge compromise, CCIP exploit, or active pause disclosed for reUSD Sei, MegaETH, or Solana CCIP routes (prior 2026-02-04 SingleAdapterRouter incident was Ethereum mint-integration domain, recorded separately)."
+      }
+    },
+    {
+      "_order": 4144,
+      "id": "source:a0084f279fb0cc081a1704d0",
+      "value": {
+        "label": "Pinned Ethereum reUSD CCIP pool remote-chain verification",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Ethereum finalized block 26481235 (hash 0x107058a8..., 2026-11-23T23:50:47Z)",
+        "excerpt": "Ethereum TokenAdminRegistry active reUSD CCIP pool 0xf00b3b06... confirms active supported selectors with non-empty remotePools for Sei (9027416829622342829 -> remoteToken 0x0a790e1f...) and MegaETH (8481857512324358265 -> remoteToken 0xd25f563e...)."
+      }
+    },
+    {
+      "_order": 4145,
+      "id": "source:0163b1ac7d9b2f924c1143dc",
+      "value": {
+        "label": "Pinned Sei reUSD state and 50k-block admin log scan",
+        "url": "https://evm-rpc.sei-apis.com",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Sei block 245015472 (hash 0x3eae8bea..., 2026-11-24T00:14:32Z) and logs [244965473, 245015472]",
+        "excerpt": "Sei reUSD 0x0a790e1f... (created blk 225467576, 2026-08-10T13:26:36Z, tx 0xcba6d960...) returns symbol=reUSD, active totalSupply=7.8249 reUSD, paused() not exposed on token (reverts), and 0 admin/pause/role/upgrade logs across 50,000 blocks [244965473, 245015472]."
+      }
+    },
+    {
+      "_order": 4146,
+      "id": "source:45370fd756be27e520a3c7c4",
+      "value": {
+        "label": "Rekt leaderboard incident screen (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Re Protocol, reUSD, or Chainlink CCIP matches across 333 published leaderboard entries."
+      }
+    },
+    {
+      "_order": 4147,
+      "id": "source:af4754ebb9610b09abaddb22",
+      "value": {
+        "label": "Sei reUSD contract creation transaction (Etherscan v2 chainid=1329)",
+        "url": "https://seitrace.com/tx/0xcba6d960ff33675d051f012764b34790a5ce1cc8de45a4af3dcc248a2d21cd3a",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Sei block 225467576 (hash 0x5630dbbb..., timestamp 1786368396, 2026-08-10T13:26:36Z)",
+        "excerpt": "Contract 0x0a790e1f85594e27d8eb26907fe280f0e0f166de created by 0x0ae4eeaf... at block 225467576 (2026-08-10T13:26:36Z), independently verified via Alchemy Sei archive eth_getTransactionReceipt."
+      }
+    },
+    {
+      "_order": 4149,
+      "id": "source:c4b43be253d72933d5266e68",
+      "value": {
+        "label": "Pinned Solana finalized state and signature history for reUSD mint, mintAuthority, and CCIP BurnMintTokenPool",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T00:17:30Z",
+        "location": "Solana finalized slot 473137102 (2026-11-24T00:05:23Z); mintAuthority ALGjEEQc... earliest sig slot 423727704 (2026-06-02T03:27:02Z)",
+        "excerpt": "Solana reUSD mint 2uxaYT1f... (decimals 9, active supply 14,527,898.096 reUSD, mintAuthority ALGjEEQc... complete 528-sig lifetime from 2026-06-02T03:27:02Z) and CCIP BurnMintTokenPool 41FGToCm... (ProgramData 4sVSCJqG... authority GoFoFfED..., slot 470617388, 1,000-sig active window through 2026-11-24) show normal operational activity with no bridge exploit or pause."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 355,
+      "id": "surface:ace4e226d76e7129a9244969",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://re.xyz/insights/chainlink-ccip",
+        "finding": "Retrieved Re CCIP migration announcement (May 8, 2026), current oracle security review and asset+CCIP/bridge/chain/incident indexed primary searches. Re Aug23 explicitly says Term Finance governance exploit did not affect Re/reUSD/PT-reUSD; Aug25 says Pendle PT-reUSD oracle movement affected third-party Morpho leveraged PT liquidations, reUSD itself unaffected and no bad debt. The ongoing PT-market investigation is not asserted resolved; primary scope excludes this exact token/CCIP control. No exact bridge supply-integrity incident found."
+      }
+    },
+    {
+      "_order": 356,
+      "id": "surface:d48c0715944ae16ce559c5c7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0x5086bf358635b81d8c47c66d1c8b9e567db70c72/logs",
+        "finding": "Inspected 50 displayed decoded explorer/API event rows: Approval, Transfer. Latest/oldest blocks 26167199/26167005; next-page cursor {\"index\":113,\"block_number\":26167005,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census. Inspected 50 displayed decoded explorer/API event rows: InboundRateLimitConsumed, LockedOrBurned, OutboundRateLimitConsumed, ReleasedOrMinted. Latest/oldest blocks 26167006/26112377; next-page cursor {\"index\":470,\"block_number\":26112377,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census. At ethereum block 26167093, hash 0x223821c377b405efe4ad8dd67c8ec1e353e541b18951756690e28b4308c92963, timestamp 2026-10-11T05:23:35.000Z through https://api-ethereum-mainnet-erigon.n.dwellir.com: exact pool 0xf00b3b06690bc7e2bc6a9ccae55d17b7cd818465, bound RMN proxy 0x411de17f12d1a34ecc7f45f49844626267c75e81; all 12 getSupportedChains selectors inspected, both inbound/outbound rate-limiter states for each: enabled=true with positive capacity and refill rate (not zero-capacity suspension), all 12 lane isCursed(bytes16)=false and global isCursed()=false. Current tokens remaining in buckets are not independent loss evidence. Artifact I32KAUb-reusd-ethereum-emergency.json observed 2026-10-11T05:33:29.969Z; identities I32KAUb-ethereum-rail-identities.json. Verified exact ShareToken implementation has no pause/freeze/rate-limit getters; these emergency checks concern its bound CCIP pool/RMN, not an invented token getter."
+      }
+    },
+    {
+      "_order": 357,
+      "id": "surface:747424597b8a4e41d3a1940d",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP repository security disclosure surface has no published advisories; this alone does not establish incident absence. Re issuer May8 migration from LayerZero to CCIP is an infrastructure choice, not proof of a realized old-rail incident. LayerZero final KelpDAO primary report states no other OApps, channels or transactions were compromised; this excludes fan-out of rsETH to Re, not all future/lifetime rail incidents."
+      }
+    },
+    {
+      "_order": 358,
+      "id": "surface:03f5f591edeec1f892c37c5d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.inkonchain.com/api/v2/addresses/0x5bcf6b008bf80b9296238546bace1797657b05d6/logs",
+        "finding": "Inspected 50 displayed decoded explorer/API event rows: Approval, RoleGranted, RoleRevoked, Transfer. Latest/oldest blocks 57734323/47647327; next-page cursor {\"index\":3,\"block_number\":47647327,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census. Inspected 50 displayed decoded explorer/API event rows: ChainAdded, InboundRateLimitConsumed, LockedOrBurned, OutboundRateLimitConsumed, RateLimitConfigured, ReleasedOrMinted, RemotePoolAdded. Latest/oldest blocks 57734323/47611380; next-page cursor {\"index\":3,\"block_number\":47611380,\"items_count\":50}. No Pause/Unpause/EmergencyStop/recovery labels or unexplained adverse event located in this page. Transfer and mint/burn events alone are not proof of supply loss. This is a bounded displayed surface, not a lifetime census. At ink block 58198427, hash 0x59d5252a729da87381bfe1813d35a5b17ec2dc4d616114ffae244cbc37dc3416, timestamp 2026-10-11T05:33:58.000Z through https://api-ink-mainnet.n.dwellir.com: exact pool 0xdde19a4c562069cb4136ccb0debcfbbd67aaf23f, bound RMN proxy 0x3a293fa336e118900ad0f2ecfec0daa6a4dedaa1; all 12 getSupportedChains selectors inspected, both inbound/outbound rate-limiter states for each: enabled=true with positive capacity and refill rate (not zero-capacity suspension), all 12 lane isCursed(bytes16)=false and global isCursed()=false. Current tokens remaining in buckets are not independent loss evidence. Artifact I32KAUb-reusd-ink-emergency.json observed 2026-10-11T05:36:46.606Z; identities I32KAUb-ink-rail-identities.json. Verified exact ShareToken implementation has no pause/freeze/rate-limit getters; these emergency checks concern its bound CCIP pool/RMN, not an invented token getter."
+      }
+    },
+    {
+      "_order": 1291,
+      "id": "surface:6b8467fb6d571e8bf5c89590",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://re.xyz/insights/chainlink-ccip",
+        "finding": "Issuer May8,2026 announcement documents LayerZero-to-CCIP migration; current roster and inherited primary asset/chain/bridge/incident search reviewed. Re Aug23 expressly excludes Re/reUSD/PT-reUSD from Term Finance governance exploit; Aug25 expressly says reUSD unaffected/no Morpho bad debt while PT price-manipulation investigation remains open. No bridge failure asserted from the migration and no PT investigation asserted resolved; primary scope excludes the named token/CCIP controls."
+      }
+    },
+    {
+      "_order": 1292,
+      "id": "surface:a7aca24e7a94d32a251ac262",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-plasma-mainnet.n.dwellir.com",
+        "finding": "Exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and issuer-rostered CCIP pool 0x6530660eb4834d8758e5c12946a8d0420af45fd7 (pinned getToken matches) plus bound RMN 0xaef7a922931848d2e731d5914f428b4e851d1ad5: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 34705711–34755710 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in agents/curation-campaign/I32KAUb-reusd-plasma-emergency.json; agents/curation-campaign/research/J30USDX-reusd-plasma-50000-emergency-logs.json; research/J30USDX-reusd-plasma-fast-limiters.json; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block15531254, 2026-03-02T14:50:10Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation c84110aa47171452bacc2b6ca08ff2d862cbf968, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block34755710 hash0x73dea09b4fe92e597f702c6ac6b1c24f4497d3315ee2168eb462303daca01933 timestamp2026-10-11T05:37:14.000Z, all 12 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://api-plasma-mainnet.n.dwellir.com; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 1293,
+      "id": "surface:4daa104c461d837d95a62441",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.katana.network",
+        "finding": "Exact token 0xe08853433fdbc504240455e295b644e0f44c3b29 and issuer-rostered CCIP pool 0xd156a8e80a6593ddafa099f76754fdce0f808a55 (pinned getToken matches) plus bound RMN 0x32270e4fa459ca47ae0334488e27ffb9bc9ab4a1: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 44904041–44954040 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in research/J30USDX-katana-emergency-shards.json (34 individual reads) and research/J30USDX-katana-log-shards.json (100 contiguous 500-block shards). Original burst/transport failures retained; recovered successful shards cover full 50,000 blocks.; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block22449235, 2026-01-23T18:14:06Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation c84110aa47171452bacc2b6ca08ff2d862cbf968, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block44954040 hash0x293bb225c76b3aa2906d05170e6ac2176d16c2c8c6fae1b827ecf9bd560a9b3b timestamp2026-10-11T05:34:11.000Z, all 11 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://rpc.katana.network; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 1294,
+      "id": "surface:a6a8e1b236b79b5f0af6ba37",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-berachain-mainnet.n.dwellir.com",
+        "finding": "Exact token 0xd156a8e80a6593ddafa099f76754fdce0f808a55 and issuer-rostered CCIP pool 0x6022c05282477f1aba5547602a3b5e72a673cdb9 (pinned getToken matches) plus bound RMN 0x25943b8c30c47f4ef09ccf2bae315ebaf591881d: verified-ABI emergency/upgrade/role/ownership/rate-limit/chain-configuration topic eth_getLogs over 27294111–27344110 inclusive (50,000 recent blocks) returned no matching rows. Filter topics and addresses retained in agents/curation-campaign/research/J30USDX-reusd-berachain-emergency.json; agents/curation-campaign/research/J30USDX-reusd-berachain-50000-emergency-logs.json; not a lifetime census, not an assertion that unqueried RMN implementation topics were searched. Deployment creation receipt is Success, block22130836, 2026-06-12T14:59:48Z; confirms exact created token. Pinned EIP1967 slot binds current source-verified token implementation 24da429fb87762e35f82200b209defb434655b84, ShareToken ABI has no pause/freeze/rate-limit getter (not assumed false). Source-verified pool getCurrentRateLimiterState(uint64,bool) returns both outbound and inbound buckets; bool means STANDARD versus FAST finality, not direction. At block27344110 hash0x72744af9dee7cd1188d3c3991970c023cab5271a4373df433a7ea9c25a0810f4 timestamp2026-10-11T07:15:36.000Z, all 12 supported selectors have enabled positive-capacity/rate STANDARD outbound+inbound buckets; FAST buckets disabled (no fast limiter, not an active suspension); isCursed(bytes16) false for every supported selector and no-arg global isCursed false. These are bounded current flags, not historical integrity proof. Keyless endpoint https://api-berachain-mainnet.n.dwellir.com; emergency/inventory artifacts preserve actual observedAt."
+      }
+    },
+    {
+      "_order": 1629,
+      "id": "surface:c658b6520c7799a15b6650ce",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Exact bsc token 0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, CCIP pool 0x891b473fe15ccce37827dde41f70d6ed4d607dfe, bound RMN proxy 0x9e09697842194f77d315e0907f1bda77922e8f84: verified-ABI topic-filtered eth_getLogs over 126928262–126978261 inclusive (50,000 blocks) on exact token/pool/RMN/RMN implementation addresses completed with no matching rows (helper state empty, empty-result-not-proof-of-absence). This bounded empty result is not a lifetime absence claim; combined with successful creation receipt, verified exact interfaces, actual emergency state and named issuer/tracker/provider searches it satisfies Wave F option3. All retrieved exact pool/token/ARMProxy and current RMN implementation event topics were included. Creation tx 0x160b424f10b4c7a5cb656a6b0dd96128b8797742b7aaf73f9afe302e5c7628bb, status0x1, contractAddress=0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, block74975363/hash0x907a6d4fed5f4c8d53bc20cd74c4f051f804744db1249d18f9d0f9845434c665, UTC2026-01-12T16:04:29.000Z. Current source-verified ShareToken implementation 0xe566471a49ba61110e9a5570e5f298762443aa52 is EIP1967-pinned; its ABI exposes no global pause/freeze/rate-limit getter, no nonexistent flag assumed false. At block126978261/hash0x742606d13f52bd439c1627456aada2ee78b78af3ee2d717b1de6b1e0a79724b4/UTC2026-10-11T07:17:23.000Z, pool getToken()=0xba9425ec55ee0e72216d18e0ad8bbba2553bfb60, getRmnProxy()=0x9e09697842194f77d315e0907f1bda77922e8f84, getAdvancedPoolHooks()=zero. All 12 advertised supported selectors have enabled positive token/capacity/rate STANDARD outbound and inbound buckets; FAST buckets disabled (unrestricted fast limiter, not suspension). Verified getCurrentRateLimiterState(uint64,bool) returns both directional tuples; bool selects finality, not direction. Every supported-selector isCursed(bytes16) and no-arg global isCursed() returned false. Keyless state endpoint https://bnb-mainnet.g.alchemy.com/v2/; keyless logs endpoint https://bnb-mainnet.g.alchemy.com/v2/. Artifacts agents/curation-campaign/research/H27nTBILL-reusd-bsc-control-inventory.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-emergency-state.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-creation-receipt.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-50000-logs.json; agents/curation-campaign/research/H27nTBILL-reusd-bsc-topic-filters.json."
+      }
+    },
+    {
+      "_order": 1630,
+      "id": "surface:5813b4240792ef6d7704ebed",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-monad-mainnet-full.n.dwellir.com",
+        "finding": "Exact monad token 0xd25f563e12ff616262f8c947fec108db934f8059, CCIP pool 0x2ba4e08af6889c4803747a292f69a0ee9bf3dd0c, bound RMN proxy 0x99dfca5d88f4d9c023531f4403966b8d61562acd: verified-ABI topic-filtered eth_getLogs over 112396325–112446324 inclusive (50,000 blocks) on exact token/pool/RMN proxy addresses completed with no matching rows (helper state empty, empty-result-not-proof-of-absence). This bounded empty result is not a lifetime absence claim; combined with successful creation receipt, verified exact interfaces, actual emergency state and named issuer/tracker/provider searches it satisfies Wave F option3. Delegated RMN implementation 0x45272144fa079bb81c8004f208ab2176e6fe5bed source is unverified; its implementation event topics are not claimed searched. Source-verified pool/token/ARMProxy event topics were included; exposed current global/subject curse flags were separately read on the exact bound proxy. Creation tx 0x9ee89ca513abcd82fb874c628377a689617cec33e3f8c00f6791b0912bf39b98, status0x1, contractAddress=0xd25f563e12ff616262f8c947fec108db934f8059, block81728672/hash0x65c21ee18b7539034b611524ff1e753edc764a6d460e9845bb9cd9f497935f49, UTC2026-06-16T20:10:17.000Z. Current source-verified ShareToken implementation 0x0a790e1f85594e27d8eb26907fe280f0e0f166de is EIP1967-pinned; its ABI exposes no global pause/freeze/rate-limit getter, no nonexistent flag assumed false. At block112446324/hash0x489a5e54cc35ee686f302789741093e894472f627daa3243bc5a5fffd3d9e0ec/UTC2026-10-11T10:36:10.000Z, pool getToken()=0xd25f563e12ff616262f8c947fec108db934f8059, getRmnProxy()=0x99dfca5d88f4d9c023531f4403966b8d61562acd, getAdvancedPoolHooks()=zero. All 11 advertised supported selectors have enabled positive token/capacity/rate STANDARD outbound and inbound buckets; FAST buckets disabled (unrestricted fast limiter, not suspension). Verified getCurrentRateLimiterState(uint64,bool) returns both directional tuples; bool selects finality, not direction. Every supported-selector isCursed(bytes16) and no-arg global isCursed() returned false. Keyless state endpoint https://rpc.monad.xyz; keyless logs endpoint https://api-monad-mainnet-full.n.dwellir.com. Artifacts agents/curation-campaign/research/H27nTBILL-reusd-monad-control-inventory.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-emergency-state.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-creation-receipt.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-50000-logs.json; agents/curation-campaign/research/H27nTBILL-reusd-monad-topic-filters.json."
+      }
+    },
+    {
+      "_order": 2142,
+      "id": "surface:ba6efade9968f1d9c8bb47ec",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://docs.re.xyz/",
+        "finding": "Re Protocol public documentation (docs.re.xyz) fetched on 2026-11-24 and searched for reUSD, Sei, MegaETH, Solana, Chainlink CCIP, pause, exploit, or bridge incidents. Zero CCIP bridge compromises or active pauses disclosed on Sei, MegaETH, or Solana (separate 2026-02-04 Ethereum SingleAdapterRouter incident is recorded in reusd-re-protocol-2026-02-04-single-adapter-router-withdraw under mint/integration domain; separate active Tempo TIP-20 pauses are disqualified on their own lanes). Public docs are not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2143,
+      "id": "surface:eb8babf3e0f909319579a884",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 serialized DefiLlama hacks records through 2026-11-22 searched for Re Protocol, reUSD, Chainlink CCIP, and exact deployment addresses. Zero reUSD or CCIP rail-compromise matches."
+      }
+    },
+    {
+      "_order": 2144,
+      "id": "surface:4190efa1abd71535c6c69225",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched on 2026-11-23 for Re Protocol, reUSD, and Chainlink CCIP. Zero matches."
+      }
+    },
+    {
+      "_order": 2145,
+      "id": "surface:7d3fe5b42a8080b5541d0d1b",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://github.com/smartcontractkit/chainlink-ccip/security",
+        "finding": "Chainlink CCIP GitHub security advisories queried on 2026-11-23 returned [] (zero published CCIP advisories affecting reUSD CCIP lanes)."
+      }
+    },
+    {
+      "_order": 2146,
+      "id": "surface:0174d6116495959e09ce496f",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://seitrace.com/address/0x0a790e1f85594e27d8eb26907fe280f0e0f166de",
+        "finding": "Sei reUSD 0x0a790e1f85594e27d8eb26907fe280f0e0f166de creation pinned via Etherscan v2 (chainid=1329) at block 225467576 (2026-08-10T13:26:36Z, tx 0xcba6d960..., post-KelpDAO; Chainlink CCIP rail confirmed active on Ethereum CCIP pool 0xf00b3b06... selector 9027416829622342829). Bounded 50,000-block eth_getLogs over [244965473, 245015472] in 2,000-block chunks via https://evm-rpc.sei-apis.com returned 0 admin/pause/role/upgrade matches (bounded empty result, not lifetime proof). Pinned Sei block 245015472 (2026-11-24T00:14:32Z, hash 0x3eae8bea0fb318c89109874aa4a6fa5f1e6e5af0feb62eef6128fbc904910aeb): paused() not exposed (reverts), active supply 7.8249 reUSD. Pinned eth_call for paused() at block 245015472 reverts (not exposed on token); creation receipt verified at block 225467576 (hash 0x5630dbbb...)."
+      }
+    },
+    {
+      "_order": 2148,
+      "id": "surface:842df953a3763ba51b3b88a2",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://solana-mainnet.g.alchemy.com/v2/",
+        "finding": "Pinned finalized Solana RPC reads at slot 473137102 (2026-11-24T00:05:23Z): (1) SPL mint 2uxaYT1fVrp6Fg2BrxQcyKSW91hefM6dG9krpbeDiirT reports decimals=9, supply=14,527,898.096123446 reUSD, mintAuthority=ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2, bounded 1,000-sig recent window spanning 2026-11-23T07:47:52Z..2026-11-24; (2) mintAuthority ALGjEEQc... complete lifetime getSignaturesForAddress returned 528 signatures starting slot 423727704 (2026-06-02T03:27:02Z); (3) Chainlink CCIP BurnMintTokenPool 41FGToCmdaWa1dgZLKFAjvmx6e6AjVTX7SVRibvsMGVB (ProgramData 4sVSCJqG9ZKEvnpN38qTzb7Kc8QdHakBgB87HN3FYRaz, authority GoFoFfEDgALWRTw5dSY3VZQSwbFpvBEhDv1sFAWzYpbf, upgraded slot 470617388 on 2026-11-17T17:28:04Z) bounded 1,000-sig window spanning 2026-11-13..2026-11-24 shows routine CCIP operations. Bounded signature windows on mint and pool are not full lifetime censuses."
+      }
+    }
+  ]
+}

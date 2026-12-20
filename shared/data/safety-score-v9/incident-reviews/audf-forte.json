@@ -1,0 +1,586 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 177,
+      "reviewId": "i03paxgb-audf-forte-28cc806f8b906632f270-20261011",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "audf-ethereum-oft-adapter"
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1704806015,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:251f981f548d2cd0b57378a8",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:583900ac23920c5a30277898",
+        "surface:2125ae021b1ac09f21c3b592"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:b575a7505cfbbc5250e21590",
+        "source:9b8d548f679f780d45b86de5",
+        "source:78fa74099dce347ec4bf4631",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:029642625e89ad42bdaf1a9e"
+      ]
+    },
+    {
+      "_order": 178,
+      "reviewId": "i03paxgb-audf-forte-9356ce6e6f9d93b40b1b-20261011",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "audf-ethereum-oft-adapter"
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1727781401,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:252f6fb0f3f0b15d3475a485",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:f3ff989b0361a2e2d4e9d641",
+        "surface:2125ae021b1ac09f21c3b592"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:532e07b4368cd3787d882cca",
+        "source:e5352eeccf3e8d44e1888eb2",
+        "source:6ee725be0178b29f888c2a4b",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:caae6e0d63e3dcadc0c57dbe"
+      ]
+    },
+    {
+      "_order": 179,
+      "reviewId": "i03paxgb-audf-forte-b2d935e7edcdb690ca34-20261011",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "audf-ethereum-oft-adapter"
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1704805740,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:dc6eb44bc81f0db210dd9d0c",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:8772394fecf19d1238ba693e",
+        "surface:2125ae021b1ac09f21c3b592"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:57e7282ffb4e9fbcf2fd3bcf",
+        "source:2e69f1e51bcdafe0fa9068c7",
+        "source:6e54c11a1d270de5890182b0",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:8d5bd1db8f828b2884120230"
+      ]
+    },
+    {
+      "_order": 180,
+      "reviewId": "i03paxgb-audf-forte-f9babcd3fe6ff0bd1874-20261011",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "avalanche:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "audf-ethereum-oft-adapter"
+      },
+      "reviewedAt": "2026-10-11T06:04:33Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I03PAXGb)",
+      "windowStartSec": 1704806182,
+      "windowEndSec": 1791698673,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:73bf63217152d9cad2387379",
+        "surface:8f1e71505b4d049f10821985",
+        "surface:ab795515247adc9b0cb4a661",
+        "surface:40d6e3586d1e84762c887ab8",
+        "surface:2125ae021b1ac09f21c3b592"
+      ],
+      "sourcesRefs": [
+        "source:db89ccd3f6b2b38ec9962aa1",
+        "source:9e5d964f0e4b985cf368564c",
+        "source:716c4e4de8936998f07c1a3d",
+        "source:2d6227d480b1e8a43e3754ae",
+        "source:511cdbb4143f90389cf35d6f",
+        "source:5964981042058713cfdc65cb",
+        "source:6a4cb5830be09e3b68ff8859"
+      ]
+    },
+    {
+      "_order": 783,
+      "reviewId": "inc7-audf-forte-arc-20261124",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "*"
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1780045119,
+      "windowEndSec": 1795485358,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:602bc38a5676c3d02f827756",
+        "surface:9b0eebb0d9a588788a1bfe0a",
+        "surface:ec1218e7f97239eb2dd2933f",
+        "surface:3de9d3d310ef7ccd86ca3f4a",
+        "surface:ee26a1bc6457f8eacaa1c7a3"
+      ],
+      "sourcesRefs": [
+        "source:dcab59423cb788ba5ff87ec3",
+        "source:6914937464d6b7923c7f1e96",
+        "source:45aef7228fd931319c58ebbe",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:b061ab4b40531c76d34158b5"
+      ],
+      "retired": {
+        "reviewedAt": "2026-12-06",
+        "reviewer": "PR-2B-BRDG Wave 2B bridge-route and control refresh",
+        "reason": "Arc route resolved as canonical issuer-native issuance at pinned block 35015654; no deployment bridge-control lane remains."
+      }
+    },
+    {
+      "_order": 784,
+      "reviewId": "inc7-audf-forte-redbelly-20261124",
+      "assetId": "audf-forte",
+      "scope": {
+        "kind": "control",
+        "routeId": "redbelly:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b",
+        "controlId": "audf-ethereum-oft-adapter"
+      },
+      "reviewedAt": "2026-11-24T02:08:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-7 negative incident review",
+      "windowStartSec": 1773402816,
+      "windowEndSec": 1795484375,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:602bc38a5676c3d02f827756",
+        "surface:9b0eebb0d9a588788a1bfe0a",
+        "surface:ec1218e7f97239eb2dd2933f",
+        "surface:157df33a4fae91b32cf75578",
+        "surface:239867c41fa51af5c0d6d828"
+      ],
+      "sourcesRefs": [
+        "source:dcab59423cb788ba5ff87ec3",
+        "source:6914937464d6b7923c7f1e96",
+        "source:45aef7228fd931319c58ebbe",
+        "source:b54bc920bda8a483f14a26b8",
+        "source:c0d5ea8d6e8b188412a3f74d",
+        "source:55ab3bf969a3f9f6ef56848c",
+        "source:08a3ebe721fbdedf55002276"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 764,
+      "id": "source:b575a7505cfbbc5250e21590",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Latest 50 displayed events Burn/Transfer. Verified Stablecoin implementation exposes pause/unpause; paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z), I03PAXGb-ethereum-emergency-state.json. Bounded displayed events, not complete creation-to-now census."
+      }
+    },
+    {
+      "_order": 765,
+      "id": "source:9b8d548f679f780d45b86de5",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Latest 50 displayed events Burn/Transfer. Verified Stablecoin implementation exposes pause/unpause; paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z), I03PAXGb-ethereum-emergency-state.json. Bounded displayed events, not complete creation-to-now census."
+      }
+    },
+    {
+      "_order": 766,
+      "id": "source:78fa74099dce347ec4bf4631",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0xf995b909fc328d367cdbecd035e68578792a7cc32506e2ae4b7684693900f7ba",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "ethereum:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b first activity 2024-01-09T13:13:35Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 767,
+      "id": "source:029642625e89ad42bdaf1a9e",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Forte issuer site and announcements for AUDF LayerZero/Stargate Ethereum bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified. Supported-chain text is identity context, not incident-free certification."
+      }
+    },
+    {
+      "_order": 768,
+      "id": "source:532e07b4368cd3787d882cca",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://base-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Latest 50 displayed events Mint/Transfer. Verified Stablecoin ABI exposes pause/unpause; paused()=false at Base block 52453120 (2026-10-11T05:13:07Z), I03PAXGb-audf-base-emergency-state.json. Bounded surface, not complete event history."
+      }
+    },
+    {
+      "_order": 769,
+      "id": "source:e5352eeccf3e8d44e1888eb2",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Latest 50 displayed events Mint/Transfer. Verified Stablecoin ABI exposes pause/unpause; paused()=false at Base block 52453120 (2026-10-11T05:13:07Z), I03PAXGb-audf-base-emergency-state.json. Bounded surface, not complete event history."
+      }
+    },
+    {
+      "_order": 770,
+      "id": "source:6ee725be0178b29f888c2a4b",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x4224f7f9ab77c9c63807bc14993d2c4e0e4638174783a2aa8558eb9d13b82ba8",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "base:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b first activity 2024-10-01T11:16:41Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 771,
+      "id": "source:caae6e0d63e3dcadc0c57dbe",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Forte issuer site and announcements for AUDF Base LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified."
+      }
+    },
+    {
+      "_order": 772,
+      "id": "source:57e7282ffb4e9fbcf2fd3bcf",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Latest 50 displayed events Approval/Transfer. Stablecoin ABI reviewed; paused()=false at pinned Polygon block documented in I03PAXGb-audf-polygon-emergency-state.json. Historical undecoded topic in predecessor 500-block probe is not a no-emergency assertion. Current displayed surface is bounded. Pin: Polygon block 95327369, block timestamp 2026-10-11T05:25:05.000Z."
+      }
+    },
+    {
+      "_order": 773,
+      "id": "source:2e69f1e51bcdafe0fa9068c7",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Latest 50 displayed events Approval/Transfer. Stablecoin ABI reviewed; paused()=false at pinned Polygon block documented in I03PAXGb-audf-polygon-emergency-state.json. Historical undecoded topic in predecessor 500-block probe is not a no-emergency assertion. Current displayed surface is bounded. Pin: Polygon block 95327369, block timestamp 2026-10-11T05:25:05.000Z."
+      }
+    },
+    {
+      "_order": 774,
+      "id": "source:6e54c11a1d270de5890182b0",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://polygon.blockscout.com/api/v2/transactions/0xdde70519c390a6d79ac5ea2a99eb32674d3beb4bd7ea6b3f1488181108c57cf9",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "polygon:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b first activity 2024-01-09T13:09:00Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 775,
+      "id": "source:8d5bd1db8f828b2884120230",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Forte issuer site and announcements for AUDF Polygon LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified."
+      }
+    },
+    {
+      "_order": 776,
+      "id": "source:9e5d964f0e4b985cf368564c",
+      "value": {
+        "label": "Pinned current emergency or rate-limit state",
+        "url": "https://avax-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Numbered block and UTC timestamp in explorer finding and retained RPC artifact",
+        "excerpt": "Exact token page displays seven external transactions (approvals, grant roles, undecoded call) and two internal creation entries; proxy page unverified, but current Stablecoin implementation source and pinned code separately retained. paused()=false at Avalanche block 97256484 (2026-10-11T05:33:53Z), I03PAXGb-audf-avalanche-emergency-state.json. No complete event census or decoded assertion about the unknown call."
+      }
+    },
+    {
+      "_order": 777,
+      "id": "source:511cdbb4143f90389cf35d6f",
+      "value": {
+        "label": "Exact explorer events/current implementation",
+        "url": "https://snowscan.xyz/address/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b#events",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Displayed events or transactions and verified source",
+        "excerpt": "Exact token page displays seven external transactions (approvals, grant roles, undecoded call) and two internal creation entries; proxy page unverified, but current Stablecoin implementation source and pinned code separately retained. paused()=false at Avalanche block 97256484 (2026-10-11T05:33:53Z), I03PAXGb-audf-avalanche-emergency-state.json. No complete event census or decoded assertion about the unknown call."
+      }
+    },
+    {
+      "_order": 778,
+      "id": "source:5964981042058713cfdc65cb",
+      "value": {
+        "label": "Exact deployment first activity",
+        "url": "https://snowscan.xyz/tx/0x9ad00a1efc2aac18f9ac8cf90955f5306de11928983cdbd16689cb7ad9e23844",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Explorer creation transaction",
+        "excerpt": "avalanche:0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b first activity 2024-01-09T13:16:22Z; deployment birth, not an inferred bridge launch date."
+      }
+    },
+    {
+      "_order": 779,
+      "id": "source:6a4cb5830be09e3b68ff8859",
+      "value": {
+        "label": "Issuer incident surface",
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-10-11T06:04:33Z",
+        "location": "Issuer search and incident-scope review",
+        "excerpt": "Searched Forte issuer site and announcements for AUDF Avalanche LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified. Current supported-chain omission is not itself an incident and is not filled by another chain review."
+      }
+    },
+    {
+      "_order": 4304,
+      "id": "source:dcab59423cb788ba5ff87ec3",
+      "value": {
+        "label": "DefiLlama hacks feed full-text search for Forte / AUDF (1,375 rows)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:14:28Z",
+        "location": "Full serialized JSON array (1,375 hack records)",
+        "excerpt": "Zero Forte or AUDF matches across all 1,375 DefiLlama hack records; KelpDAO (2026-04-18) excluded per lane by post-exposure creation (Arc) or pinned 3-bracket DVN reads (Redbelly/Ethereum)."
+      }
+    },
+    {
+      "_order": 4305,
+      "id": "source:6914937464d6b7923c7f1e96",
+      "value": {
+        "label": "Rekt leaderboard incident screen for Forte / AUDF (333 entries)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:15:31Z",
+        "location": "__NEXT_DATA__ leaderboard index (333 entries)",
+        "excerpt": "Zero Forte or AUDF entries across 333 published rekt.news leaderboard entries."
+      }
+    },
+    {
+      "_order": 4306,
+      "id": "source:45aef7228fd931319c58ebbe",
+      "value": {
+        "label": "Forte AUDF official issuer website",
+        "url": "https://www.forteaud.com/",
+        "observedAt": "2026-11-24T01:51:00Z",
+        "location": "Forte AUDF homepage and multichain deployment links",
+        "excerpt": "Forte AUDF official site links Arc and Redbelly mainnet deployments; no bridge compromise, unbacked mint, or active emergency pause disclosed."
+      }
+    },
+    {
+      "_order": 4307,
+      "id": "source:b061ab4b40531c76d34158b5",
+      "value": {
+        "label": "Pinned Arc mainnet AUDF creation (post-KelpDAO), emergency pause state, and 50k log scan",
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-11-24T01:56:32Z",
+        "location": "Arc mainnet (chainId 5042) creation block 2354445, pin block 32829596, and logs [32779597, 32829596]",
+        "excerpt": "AUDF 0xd2a53017... created on Arc mainnet at block 2354445 (2026-05-29T08:58:39.000Z, hash 0xcd17458b74e71b0384873a90c314f8c05942d468cc0bea697e148572f9a57859), 9 days after KelpDAO exposure ended (2026-05-20). At pinned block 32829596 (2026-11-24T01:55:58.000Z, hash 0xb224785ca9d42bd23bfb8701b9e00af633fd81e297fddc848fbfdde38b8fadb3): paused()=false, totalSupply=301,000 AUDF, and 50,000-block eth_getLogs [32779597, 32829596] returned 0 admin/pause/upgrade/role events."
+      }
+    },
+    {
+      "_order": 4308,
+      "id": "source:c0d5ea8d6e8b188412a3f74d",
+      "value": {
+        "label": "Pinned Redbelly AUDF & OFT state, post-creation log census, and 3-bracket KelpDAO DVN reads",
+        "url": "https://governors.mainnet.redbelly.network",
+        "observedAt": "2026-11-24T01:53:45Z",
+        "location": "Redbelly blocks 2821319, 2916959, 2917059, 2922369, 2923769, 3277957",
+        "excerpt": "Redbelly AUDF 0xd2a53017... created blk 2821319 (2026-03-13T11:53:36.000Z, hash 0x4e83c6e152703087529042c775554ba8b14411fb8ed35da4077a90f70e59f864); Redbelly OFT 0xb9005add... created blk 2916959 (2026-05-15T14:07:38.000Z, owner 0x6929fd91..., peer ETH 0xd1ccc777...). KelpDAO brackets prove peer=ZERO + LZDeadDVN at blk 2917059 (2026-05-15), then 1 req Canary + 3/4 opt [LayerZero Labs, Horizen, Twinstake, Deutsche Telekom] at blks 2922369 (2026-05-18), 2923769 (2026-05-19), and 3277957 (2026-11-24T01:53:39.000Z). At blk 3277957: paused()=false, totalSupply=151,000 AUDF."
+      }
+    },
+    {
+      "_order": 4309,
+      "id": "source:55ab3bf969a3f9f6ef56848c",
+      "value": {
+        "label": "Pinned Ethereum AUDF StablecoinMintBurnOFTAdapter 3-bracket KelpDAO DVN reads and 50k log scan",
+        "url": "https://eth-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-24T01:58:40Z",
+        "location": "Ethereum blocks 25101030, 25101330, 25115228, 25129127, 26481778 and logs [26431779, 26481778]",
+        "excerpt": "Ethereum StablecoinMintBurnOFTAdapter 0xd1ccc777... created blk 25101030 (2026-05-15T14:05:11.000Z). 3-bracket reads across all 4 active peers (30109 Polygon, 30184 Base, 30365 XDC, 30402 Redbelly) prove peers=ZERO (with LZDeadDVN on Redbelly/XDC and 2-of-2 on Polygon/Base) at blk 25101330 (2026-05-15), then 1 req Canary + 3/4 opt at blks 25115228 (2026-05-17) and 25129127 (2026-05-19); 0 admin logs in 50,000 blocks [26431779, 26481778]."
+      }
+    },
+    {
+      "_order": 4310,
+      "id": "source:08a3ebe721fbdedf55002276",
+      "value": {
+        "label": "Redbelly Routescan explorer post-creation log census for AUDF",
+        "url": "https://api.routescan.io/v2/network/mainnet/evm/151/etherscan/api?module=logs&action=getLogs&address=0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b&fromBlock=2821320&toBlock=3277957&page=1&offset=100",
+        "observedAt": "2026-11-24T02:01:26Z",
+        "location": "Redbelly blocks 2821320..3277957 (42 total post-creation logs)",
+        "excerpt": "42 post-creation logs total through blk 3277957: routine role handoffs on 2026-03-20 (5 RoleGranted, 5 RoleRevoked) and 2026-05-18 (2 RoleGranted for OFT onboarding); 0 Paused, Unpaused, or Upgraded events."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 399,
+      "id": "surface:251f981f548d2cd0b57378a8",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.forteaud.com/",
+        "finding": "Searched Forte issuer site and announcements for AUDF LayerZero/Stargate Ethereum bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified. Supported-chain text is identity context, not incident-free certification."
+      }
+    },
+    {
+      "_order": 400,
+      "id": "surface:583900ac23920c5a30277898",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "finding": "Latest 50 displayed events Burn/Transfer. Verified Stablecoin implementation exposes pause/unpause; paused()=false at Ethereum block 26167110 (2026-10-11T05:26:59Z), I03PAXGb-ethereum-emergency-state.json. Bounded displayed events, not complete creation-to-now census."
+      }
+    },
+    {
+      "_order": 401,
+      "id": "surface:252f6fb0f3f0b15d3475a485",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.forteaud.com/",
+        "finding": "Searched Forte issuer site and announcements for AUDF Base LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified."
+      }
+    },
+    {
+      "_order": 402,
+      "id": "surface:f3ff989b0361a2e2d4e9d641",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "finding": "Latest 50 displayed events Mint/Transfer. Verified Stablecoin ABI exposes pause/unpause; paused()=false at Base block 52453120 (2026-10-11T05:13:07Z), I03PAXGb-audf-base-emergency-state.json. Bounded surface, not complete event history."
+      }
+    },
+    {
+      "_order": 403,
+      "id": "surface:dc6eb44bc81f0db210dd9d0c",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.forteaud.com/",
+        "finding": "Searched Forte issuer site and announcements for AUDF Polygon LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified."
+      }
+    },
+    {
+      "_order": 404,
+      "id": "surface:8772394fecf19d1238ba693e",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b/logs",
+        "finding": "Latest 50 displayed events Approval/Transfer. Stablecoin ABI reviewed; paused()=false at pinned Polygon block documented in I03PAXGb-audf-polygon-emergency-state.json. Historical undecoded topic in predecessor 500-block probe is not a no-emergency assertion. Current displayed surface is bounded. Pin: Polygon block 95327369, block timestamp 2026-10-11T05:25:05.000Z."
+      }
+    },
+    {
+      "_order": 405,
+      "id": "surface:73bf63217152d9cad2387379",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.forteaud.com/",
+        "finding": "Searched Forte issuer site and announcements for AUDF Avalanche LayerZero/Stargate bridge hack, exploit, pause and incident; no exact-control adverse disclosure identified. Current supported-chain omission is not itself an incident and is not filled by another chain review."
+      }
+    },
+    {
+      "_order": 406,
+      "id": "surface:40d6e3586d1e84762c887ab8",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://snowscan.xyz/address/0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b#events",
+        "finding": "Exact token page displays seven external transactions (approvals, grant roles, undecoded call) and two internal creation entries; proxy page unverified, but current Stablecoin implementation source and pinned code separately retained. paused()=false at Avalanche block 97256484 (2026-10-11T05:33:53Z), I03PAXGb-audf-avalanche-emergency-state.json. No complete event census or decoded assertion about the unknown call."
+      }
+    },
+    {
+      "_order": 2282,
+      "id": "surface:602bc38a5676c3d02f827756",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.forteaud.com/",
+        "finding": "Forte AUDF official website (forteaud.com) fetched on 2026-11-24 and searched for AUDF, Arc, Redbelly, LayerZero, pause, exploit, or unbacked mint notices. Zero adverse control incidents disclosed; public site is not a complete private incident archive."
+      }
+    },
+    {
+      "_order": 2283,
+      "id": "surface:9b0eebb0d9a588788a1bfe0a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "All 1,375 DefiLlama hacks records searched for Forte, AUDF, and 0xd2a53017.... Zero Forte/AUDF matches."
+      }
+    },
+    {
+      "_order": 2284,
+      "id": "surface:ec1218e7f97239eb2dd2933f",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard (333 entries) searched for Forte and AUDF. Zero matching entries."
+      }
+    },
+    {
+      "_order": 2285,
+      "id": "surface:3de9d3d310ef7ccd86ca3f4a",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO report reviewed; Arc mainnet AUDF was created on 2026-05-29 (9 days after the 2026-05-20 exposure end), so it had zero exposure."
+      }
+    },
+    {
+      "_order": 2286,
+      "id": "surface:ee26a1bc6457f8eacaa1c7a3",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.mainnet.arc.io",
+        "finding": "Pinned Arc mainnet (chainId 5042) reads on AUDF 0xd2a530170d71a9cfe1651fb468e2b98f7ed7456b: creation block 2354445 (2026-05-29T08:58:39.000Z, hash 0xcd17458b74e71b0384873a90c314f8c05942d468cc0bea697e148572f9a57859, post-KelpDAO); pinned block 32829596 (2026-11-24T01:55:58.000Z, hash 0xb224785ca9d42bd23bfb8701b9e00af633fd81e297fddc848fbfdde38b8fadb3) returns paused()=false, totalSupply=301,000 AUDF; bounded 50,000-block eth_getLogs over [32779597, 32829596] in 1,000-block chunks returned 0 Paused/Unpaused/Upgraded/AdminChanged/OwnershipTransferred/RoleGranted/RoleRevoked logs (bounded recent scan, not lifetime proof)."
+      }
+    },
+    {
+      "_order": 2287,
+      "id": "surface:157df33a4fae91b32cf75578",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO report reviewed alongside pinned 3-bracket ReceiveUln302 reads on BOTH Ethereum (0xd1ccc777...) and Redbelly (0xb9005add...) proving peers=ZERO + LZDeadDVN on 2026-05-15 and 1-req Canary + 3/4-opt quorum by 2026-05-17..19."
+      }
+    },
+    {
+      "_order": 2288,
+      "id": "surface:239867c41fa51af5c0d6d828",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://redbelly.routescan.io/token/0xd2a530170D71a9Cfe1651Fb468E2B98F7Ed7456b",
+        "finding": "Redbelly AUDF 0xd2a53017... created blk 2821319 (2026-03-13T11:53:36.000Z); at pinned blk 3277957 (2026-11-24T01:53:39.000Z, hash 0xb0f989b9695d79ac8244da54f21458d7a8a99d664d2e5f930572480b08795d18) paused()=false and totalSupply=151,000 AUDF. Routescan API returned 42 post-creation logs across blks 2821320..3277957 with 0 Paused/Unpaused/Upgraded events (only routine role handoffs on 2026-03-20 and 2026-05-18 OFT onboarding). Ethereum adapter 0xd1ccc777... had 0 admin logs in 50,000 blocks [26431779, 26481778] and both-side 3-bracket KelpDAO reads confirm Canary + 3/4 opt DVN quorum."
+      }
+    }
+  ]
+}

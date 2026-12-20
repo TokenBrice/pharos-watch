@@ -1,0 +1,348 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 370,
+      "reviewId": "j41slvon-iauon-ondo-33b134ce74bc8bbefa25-20261011",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "kind": "control",
+        "routeId": "hyperevm:0x83b01ac9e2d1632a70dd1c813c5b8edf29cd707f",
+        "controlIds": [
+          "iauon-hyperevm-beacon-bridge-upgrade",
+          "iauon-hyperevm-oft-bridge-minter",
+          "iauon-hyperevm-ondo-owner",
+          "iauon-hyperevm-rate-limiter-admin",
+          "iauon-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:22:38Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J41SLVon)",
+      "windowStartSec": 1774599300,
+      "windowEndSec": 1791703358,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:2c8bc4c928d3ad1067532f35",
+        "surface:4939d72fe461ddb57a283f25",
+        "surface:e9d4613aa12220f471bd435d",
+        "surface:3969738d02dd3300f013c88a"
+      ],
+      "sourcesRefs": [
+        "source:21bd0442070732d9c0457a75",
+        "source:a3a4e0d01ac8fbb05d505b9e",
+        "source:36b2e1e8a4562747af084e21",
+        "source:84675f42aa84ec1153a6067f",
+        "source:bbfc0200082896d2d4d31764",
+        "source:39bf7025574144871cc58e04",
+        "source:a5ef2c51f7a4aa52fa483b24",
+        "source:06971eae7545f7cbe5c604e2",
+        "source:a8aa9b7c032b0a153c7ca26c",
+        "source:7719f60e9913b3bf8acc2338",
+        "source:39bcbd7c4f08b832d7bca303",
+        "source:a149b41aa93d27d198253bb8",
+        "source:d26fed1ff3ba30143f46f726"
+      ]
+    },
+    {
+      "_order": 642,
+      "reviewId": "nr3-iauon-ondo-ethereum-deployment-20261021",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "kind": "deployment",
+        "deploymentKey": "ethereum:0x4f0ca3df1c2e6b943cf82e649d576ffe7b2fabcf",
+        "controlKinds": [
+          "mint",
+          "bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-21T00:46:14.299Z",
+      "reviewer": "NR3 exact deployment incident review 2026-10-21",
+      "windowStartSec": 1753317299,
+      "windowEndSec": 1792542203,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8a398320662a34292544df75",
+        "surface:4de062281225d2b54ed29391",
+        "surface:245cf620b916eaa6800a9706",
+        "surface:b6df7e908f60e6380b3fe9fa",
+        "surface:d5b58bfdb41669ede51cbfce"
+      ],
+      "sourcesRefs": [
+        "source:c94a2208dc6d6a15ecdc466a",
+        "source:02cf81d30b9e142242af0086",
+        "source:ec163d7f96c365f2a053aad4",
+        "source:5efcd89abcd9fdea6806ff57",
+        "source:1a42dd3b02a1992ee4d83292",
+        "source:c4abcb2b8ea3b7bd9e326cc8",
+        "source:69ce6dace54d60e435f3f550",
+        "source:ad3cb17a71652dd99d7237ac",
+        "source:659f29b5b9229e58ffb0669c",
+        "source:d8b4d22096f52a5a11e69dec"
+      ]
+    },
+    {
+      "_order": 703,
+      "reviewId": "inc2-iauon-ondo-bsc-20261123",
+      "assetId": "iauon-ondo",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xcb2a0f46f67dc4c58a316f1c008edef5c2311795",
+        "controlIds": [
+          "iauon-bsc-beacon-bridge-upgrade",
+          "iauon-bsc-oft-bridge-minter",
+          "iauon-bsc-ondo-owner",
+          "iauon-bsc-rate-limiter-admin",
+          "iauon-layerzero-dvn-validation"
+        ]
+      },
+      "reviewedAt": "2026-11-23T23:45:00Z",
+      "reviewer": "Pharos Night Run 2026-11-24 INC-2 negative incident review",
+      "windowStartSec": 1760031180,
+      "windowEndSec": 1795476089,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:1fe97d343c6e6228c95a5795",
+        "surface:7db110ee1cfeb466a96fada1",
+        "surface:b95692d1211eca6ce41bfb2e",
+        "surface:4c3e4741660e9641aa4075c8",
+        "surface:d43a692cafe7a5f31a59d668",
+        "surface:669647a05e88fb71760ebbba"
+      ],
+      "sourcesRefs": [
+        "source:df615c957ec62b34024ef7c6",
+        "source:8312cc7dca99626ed3602521",
+        "source:eff2783a432b13f71a3a2bd4",
+        "source:c3591ca40a91b3eaeef251b7",
+        "source:c007c5a901f15dc9fa3bc854",
+        "source:1164fa7d8811d5ed3cfbe69c",
+        "source:1a22efc13929c65b40a6ca40"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1860,
+      "id": "source:21bd0442070732d9c0457a75",
+      "value": {
+        "label": "Pinned exact emergency state and bounded security/rate events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "observedAt": "2026-10-11T07:20:16.669Z",
+        "location": "Block48230709/2026-10-11T05:31:55Z; logs48180710–48230709; research/J41SLVon-hyperevm-security-rate-events.json, emergency-state.json, messenger.json, rate-state.json",
+        "excerpt": "Exact HyperEVM token 0x83b01ac9e2d1632a70dd1c813c5b8edf29cd707f, OFT 0xce61f9246755cc399fd7f37d6b3478590b75aace, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850492/2026-03-27T08:15:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1861,
+      "id": "source:39bf7025574144871cc58e04",
+      "value": {
+        "label": "Exact displayed token event evidence reused",
+        "url": "https://hyperevmscan.io/address/0x83b01ac9e2d1632a70dd1c813c5b8edf29cd707f#events",
+        "observedAt": "2026-10-11T05:30:13.105Z",
+        "location": "Predecessor research/I45SLVonb-hyperevm-explorer.json; events as displayed",
+        "excerpt": "Retained exact-deployment displayed events include transfer/approval or initialization/configuration rows, with no established emergency-control failure. This pass's static token page contains Loading sections; it is not described as a recovered current events panel. Bounded pinned log substitute supplies the current observation."
+      }
+    },
+    {
+      "_order": 1862,
+      "id": "source:7719f60e9913b3bf8acc2338",
+      "value": {
+        "label": "Exact token and OFT creation receipt",
+        "url": "https://hyperevmscan.io/tx/0x6cf2a443ee36b375d80af47e8ad9b49bc562ea133c8a9c0d2f492b9b6823494e",
+        "observedAt": "2026-10-11T07:21:16Z",
+        "location": "Transaction receipt event logs; block30850492; 2026-03-27T08:15:00Z",
+        "excerpt": "Success; creates token0x83b01ac9e2d1632a70dd1c813c5b8edf29cd707f and OFT0xce61f9246755cc399fd7f37d6b3478590b75aace. Receipt carries BeaconUpgraded, TokenPauseManagerSet, initialization and registration events; not an exploit or unbacked mint finding."
+      }
+    },
+    {
+      "_order": 3662,
+      "id": "source:5efcd89abcd9fdea6806ff57",
+      "value": {
+        "label": "Exact deployment explorer and current ordinary activity",
+        "url": "https://etherscan.io/address/0x4f0ca3df1c2e6b943cf82e649d576ffe7b2fabcf#events",
+        "observedAt": "2026-10-21T00:39:17.584Z",
+        "location": "Exact iauon-ondo Ethereum address page and requested events tab",
+        "excerpt": "No exact deployment exploit, compromise or suspended-token notice was found in this bounded explorer review; ordinary current transactions are displayed. This does not establish immutable controls or an exhaustive lifetime event census."
+      }
+    },
+    {
+      "_order": 3663,
+      "id": "source:1a42dd3b02a1992ee4d83292",
+      "value": {
+        "label": "Exact deployment creator transaction and creation-block header",
+        "url": "https://etherscan.io/tx/0x50df046231615544658a6e5efd5f80834a941fcd3e2966a15ea4c0e2c63bf170",
+        "observedAt": "2026-10-21T00:41:37.952Z",
+        "location": "Ethereum creation block 22985476; 0x88e13327990ee914f328a6761c0a6434ff30fc058cc6ecd4e14477a521d0cc0e; 2025-07-24T00:34:59.000Z",
+        "excerpt": "The exact explorer token page identifies this creator transaction. Its successful receipt and matching block-hash header establish deployment first activity. Receipt retained in evidence/NR3/round3-creation-provenance.json."
+      }
+    },
+    {
+      "_order": 3918,
+      "id": "source:df615c957ec62b34024ef7c6",
+      "value": {
+        "label": "Complete DefiLlama hacks search (2026-11-23)",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Full JSON array (1,375 hack records)",
+        "excerpt": "Zero Ondo/IAUon matches across all 1,375 records; KelpDAO (2026-04-18) excluded by pinned 3-of-3 DVN quorum reads."
+      }
+    },
+    {
+      "_order": 3919,
+      "id": "source:8312cc7dca99626ed3602521",
+      "value": {
+        "label": "Ondo Finance Better Stack service status",
+        "url": "https://betterstack.ondo.finance/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Live status summary (updated 2026-11-23T23:36Z)",
+        "excerpt": "All Ondo Finance services online (API, Broker Provider, Data Provider operational); only brief resolved API/data-provider operational degradations in Oct 2026 and zero bridge control incidents."
+      }
+    },
+    {
+      "_order": 3920,
+      "id": "source:eff2783a432b13f71a3a2bd4",
+      "value": {
+        "label": "Ondo Finance announcements blog",
+        "url": "https://blog.ondo.finance/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published blog index",
+        "excerpt": "No IAUon or BSC bridge control incident, unbacked mint, or active pause disclosed."
+      }
+    },
+    {
+      "_order": 3921,
+      "id": "source:c3591ca40a91b3eaeef251b7",
+      "value": {
+        "label": "Pinned BSC IAUon token/OFT creation, emergency state, 3-bracket KelpDAO DVN reads, and 4-contract 50k-block log scans",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-23T23:42:00Z",
+        "location": "BSC blocks 64042329, 70278317, 85193717, 92100422, 99197147, 135358025 and logs [135308026, 135358025]",
+        "excerpt": "BSC IAUon token created at block 64042329 (2025-10-09T17:33:00Z), OFT at 70278317 (2025-12-02T21:17:39Z); at finalized block 135358025 (hash 0xfaa475b4...) isTokenPaused=false, BridgeRegistrar.paused()=false, totalSupply=11,780.4049 IAUon, 0 admin logs in 50k blocks across all 4 control contracts; KelpDAO brackets prove 3-of-3 required DVNs (Ondo + Canary + LZ Labs) on EID 30101 across Mar 7, Apr 12, May 19, and unpeered/LZDeadDVN -> 3-of-3 on EID 30367."
+      }
+    },
+    {
+      "_order": 3922,
+      "id": "source:c007c5a901f15dc9fa3bc854",
+      "value": {
+        "label": "LayerZero Labs KelpDAO primary incident report",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Primary incident report and compromised DVN window (2026-03-06..2026-05-20)",
+        "excerpt": "Primary disclosure of LayerZero Labs DVN compromise; excluded for BSC IAUon by pinned 3-of-3 required DVN archive reads."
+      }
+    },
+    {
+      "_order": 3923,
+      "id": "source:1164fa7d8811d5ed3cfbe69c",
+      "value": {
+        "label": "LayerZero V2 metadata canonical DVN labels",
+        "url": "https://metadata.layerzero-api.com/v1/metadata",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "bsc.dvns address directory",
+        "excerpt": "Maps BSC DVN addresses 0x00efecf8... (Ondo), 0xfa9ba83c... (Canary), 0xfd6865c8... (LayerZero Labs), and 0xe9b5e4f9... (LZDeadDVN)."
+      }
+    },
+    {
+      "_order": 3924,
+      "id": "source:1a22efc13929c65b40a6ca40",
+      "value": {
+        "label": "Rekt leaderboard incident screen (2026-11-23)",
+        "url": "https://rekt.news/leaderboard/",
+        "observedAt": "2026-11-23T23:36:00Z",
+        "location": "Published leaderboard HTML",
+        "excerpt": "Zero Ondo/IAUon entries on the published rekt.news leaderboard."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 947,
+      "id": "surface:4939d72fe461ddb57a283f25",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog/ondo-security-philosophy",
+        "finding": "Issuer/security announcements searched for Ondo IAUon, Stocks, OFT, LayerZero and HyperEVM; April23 says Stocks bridges did not pause during Kelp. Prior same-asset searches reused; no exact bridge compromise identified."
+      }
+    },
+    {
+      "_order": 948,
+      "id": "surface:3969738d02dd3300f013c88a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com",
+        "finding": "Exact HyperEVM token 0x83b01ac9e2d1632a70dd1c813c5b8edf29cd707f, OFT 0xce61f9246755cc399fd7f37d6b3478590b75aace, current Messenger/TokenPauseManager/Inspector/RateLimiter: filtered pause, role, upgrade, emergency-pointer and rate-limit event topics over blocks 48180710–48230709 inclusive (50,000 blocks) returned no matching logs. Creation receipt at 30850492/2026-03-27T08:15:00Z identifies this token/OFT. Pinned block 48230709 (2026-10-11T05:31:55Z; hash 0x4b2f6d5c13b720713eced1b61d269e854ecb9d7970a2db5b703e90c266ad625f) has allTokensPaused=false, isTokenPaused(exact token)=false, Inspector globalPause=false and pausedIds(exact OFT tokenId)=false. RateLimiter sendable/receivable are positive on EIDs30101/30102. Recent bounded logs and current flags do not prove lifetime absence; historical displayed token events and issuer/provider searches are also reused."
+      }
+    },
+    {
+      "_order": 1765,
+      "id": "surface:8a398320662a34292544df75",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://ondo.finance/blog",
+        "finding": "Searched current issuer index and exact iauon-ondo ticker/name and bridge-security announcements; no scoped issuer exploit/loss notice found. April23 security disclosure explicitly separates continuing Ondo Stocks bridges from USDY targeted freezes."
+      }
+    },
+    {
+      "_order": 1766,
+      "id": "surface:4de062281225d2b54ed29391",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://etherscan.io/address/0x4f0ca3df1c2e6b943cf82e649d576ffe7b2fabcf#events",
+        "finding": "Exact deployment creator receipt establishes 2025-07-24T00:34:59.000Z first activity. Reviewed address/events surface and pinned current four emergency flags (all false); supplementary verified-ABI filtered 50001-block logs returned no matching events. No lifetime event-log completeness is asserted."
+      }
+    },
+    {
+      "_order": 1972,
+      "id": "surface:1fe97d343c6e6228c95a5795",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://betterstack.ondo.finance/",
+        "finding": "Ondo Finance Better Stack status page fetched on 2026-11-23 (last updated 2026-11-23T23:36Z): all services online (API Services, Broker Provider Status, Data Provider Status 100% operational). Prior resolved API/data-provider degradations on Oct 9 (26m), Oct 20 (2h36m), Oct 21 (4h4m), and Oct 27 (1h26m) were non-control operational degradations with no BSC bridge pause, unbacked mint, or control compromise disclosed."
+      }
+    },
+    {
+      "_order": 1973,
+      "id": "surface:7db110ee1cfeb466a96fada1",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.ondo.finance/",
+        "finding": "Ondo Finance blog fetched on 2026-11-23 and searched for IAUon, Global Markets, BSC, LayerZero, pause, exploit, or bridge incidents. Zero control-domain security incidents or active BSC bridge pauses disclosed; blog is not represented as a complete private incident archive."
+      }
+    },
+    {
+      "_order": 1974,
+      "id": "surface:b95692d1211eca6ce41bfb2e",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Complete DefiLlama hacks payload (1,375 records) fetched on 2026-11-23 searched for Ondo, IAUon, Global Markets, LayerZero, and exact BSC contract addresses. Zero Ondo/IAUon matches; KelpDAO (2026-04-18) is excluded for this lane by pinned 3-bracket DVN quorum reads."
+      }
+    },
+    {
+      "_order": 1975,
+      "id": "surface:4c3e4741660e9641aa4075c8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard/",
+        "finding": "Published rekt.news leaderboard fetched on 2026-11-23 searched for Ondo and IAUon. Zero Ondo/IAUon entries; KelpDAO (2026-04-18) is excluded by pinned 3-of-3 DVN reads."
+      }
+    },
+    {
+      "_order": 1976,
+      "id": "surface:d43a692cafe7a5f31a59d668",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "LayerZero Labs primary KelpDAO incident report reviewed alongside three pinned historical BSC ULN receive-config reads inside 2026-03-06..2026-05-20 proving this lane never relied on a compromised-only LayerZero Labs DVN quorum."
+      }
+    },
+    {
+      "_order": 1977,
+      "id": "surface:669647a05e88fb71760ebbba",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bscscan.com/address/0xcb2a0f46f67dc4c58a316f1c008edef5c2311795#events",
+        "finding": "BSC IAUon token 0xcb2a0f46f67dc4c58a316f1c008edef5c2311795 creation pinned at BSC block 64042329 (2025-10-09T17:33:00Z, hash 0xcd542bc4d3d845bba60dc1aab6e5b23e50dd98b845947e30dd4801579c2084fd) and Ondo OFT/Messenger creation pinned at BSC block 70278317 (2025-12-02T21:17:39Z, hash 0x77efa07fe41212ca74a1648065817d9cf339435cd333649d0d3bf318d79f8fa8). Bounded 50,000-block eth_getLogs over [135308026, 135358025] via Alchemy BSC RPC across all 4 BSC control contracts (OFT 0xeb8ceb31..., OndoOwner 0x4d4e562d..., BridgeRegistrar 0x72c697d7..., Messenger 0x5f7d5024...) returned 0 admin/pause/upgrade/peer/rate-limit matches (bounded empty result, not proof of lifetime absence). Pinned finalized BSC block 135358025 (2026-11-23T23:21:29Z, hash 0xfaa475b488ce581a1ab5a40a0283d1becfd8f2d1a6461b36f70dde6eacb750ac): TokenPauseManager(0x6334924c...).isTokenPaused(IAUon)=false, BridgeRegistrar(0x72c697d7...).paused()=false, totalSupply()=11,780.4049 IAUon, OFT owner()=0x4d4e562d6882dc523b8d629d2e9df9230b699933, Messenger peered to Ethereum EID 30101 (0xff2baba4...) and HyperEVM EID 30367 (0xdcf29fa2...). Three KelpDAO bracket reads on BSC Endpoint 0x1a440760... / receiveLib 0xb217266c... confirm EID 30101 enforced 3-of-3 required DVNs (Ondo + Canary + LayerZero Labs) at blocks 85193717 (2026-03-07T11:34:59Z), 92100422 (2026-04-12T12:08:07Z), and 99197147 (2026-05-19T12:26:42Z), while EID 30367 was unpeered (peer=0 + LZDeadDVN 0xe9b5e4f9...) on Mar 7 & Apr 12 and peered with 3-of-3 required DVNs (Ondo + Canary + LayerZero Labs) by May 19."
+      }
+    }
+  ]
+}

@@ -5,13 +5,13 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import { reportViolations } from "../lib/report-violations.mts";
 import { collectSourceFilesUnderRoots, normalizeRelPath } from "../lib/source-files.mts";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import {
   PROVIDER_RESILIENCE_REGISTRY,
   REQUIRED_PROVIDER_SURFACE_FAMILIES,
 } from "../lib/provider-resilience-registry.mjs";
 
-const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs"]);
+const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
 const DEFAULT_DIRECT_FETCH_ROOTS = ["worker/src"];
 const EXCLUDED_DIRS = new Set(["__tests__", "__mocks__", "test-helpers"]);
 // A bare fetch finding needs the `fetch` identifier (or a unicode escape that
@@ -27,7 +27,7 @@ interface ProviderResilienceEntry {
   files?: readonly string[];
   tests?: readonly string[];
   requiredMarkers?: readonly string[];
-  allowBareFetch?: boolean;
+  bareFetchFiles?: readonly string[];
   directFetchJustification?: string;
   resilience?: {
     transport?: string;
@@ -185,7 +185,7 @@ function validateRegistryEntryShape(entry: ProviderResilienceEntry | undefined, 
   if (!Array.isArray(entry.requiredMarkers) || entry.requiredMarkers.length === 0) {
     addViolation(violations, "missing-required-markers", `${entry.id ?? "<unknown>"} must list source markers.`);
   }
-  if (entry.allowBareFetch && (typeof entry.directFetchJustification !== "string" || entry.directFetchJustification.length < 20)) {
+  if (entry.bareFetchFiles?.length && (typeof entry.directFetchJustification !== "string" || entry.directFetchJustification.length < 20)) {
     addViolation(violations, "missing-direct-fetch-justification", `${entry.id ?? "<unknown>"} allows bare fetch without a durable justification.`);
   }
   if (!entry.resilience || typeof entry.resilience !== "object") {
@@ -214,8 +214,9 @@ export function scanProviderResilience({
   directFetchRoots?: readonly string[];
 } = {}): { entries: number; registeredFiles: number; violations: ProviderViolation[] } {
   const violations: ProviderViolation[] = [];
+  const granted = new Set<string>();
   const seenIds = new Set<string>();
-  const entriesByFile = new Map<string, ProviderResilienceEntry[]>();
+  const registeredFiles = new Set<string>();
 
   for (const entry of registry) {
     validateRegistryEntryShape(entry, violations);
@@ -225,6 +226,18 @@ export function scanProviderResilience({
       addViolation(violations, "duplicate-id", `Duplicate provider resilience registry id: ${entry.id}`, { id: entry.id });
     }
     seenIds.add(entry.id);
+
+    if (entry.bareFetchFiles !== undefined && !Array.isArray(entry.bareFetchFiles)) {
+      addViolation(violations, "invalid-fetch-grant", `${entry.id} must list bareFetchFiles as an array.`);
+    } else {
+      for (const file of entry.bareFetchFiles ?? []) {
+        if (typeof file !== "string" || !entry.files?.includes(file)) {
+          addViolation(violations, "invalid-fetch-grant", `${entry.id} may only grant bare fetch to its own files: ${file}`);
+          continue;
+        }
+        granted.add(normalizeRelPath(file));
+      }
+    }
 
     let combinedSource = "";
     for (const relPath of entry.files ?? []) {
@@ -237,9 +250,7 @@ export function scanProviderResilience({
         continue;
       }
       combinedSource += `\n/* ${normalized} */\n${readRelFile(cwd, normalized)}`;
-      const entries = entriesByFile.get(normalized) ?? [];
-      entries.push(entry);
-      entriesByFile.set(normalized, entries);
+      registeredFiles.add(normalized);
     }
 
     for (const relPath of entry.tests ?? []) {
@@ -324,19 +335,24 @@ export function scanProviderResilience({
     );
   }
 
+  for (const file of granted) {
+    if (!callsByFile.get(file)?.length) {
+      addViolation(violations, "stale-fetch-grant", `${file} no longer calls bare fetch. Remove it from bareFetchFiles.`, { file });
+    }
+  }
+
   for (const { relPath } of candidates) {
     const calls = callsByFile.get(relPath) ?? [];
     if (calls.length === 0) continue;
 
-    const entries = entriesByFile.get(relPath) ?? [];
-    if (entries.length === 0) {
+    if (!registeredFiles.has(relPath)) {
       for (const call of calls) {
         addViolation(violations, "unregistered-direct-fetch", `${call.file}:${call.line} bare fetch is not covered by the provider resilience registry.`, call);
       }
       continue;
     }
 
-    if (!entries.some((entry) => entry.allowBareFetch === true)) {
+    if (!granted.has(relPath)) {
       for (const call of calls) {
         addViolation(violations, "direct-fetch-not-allowed", `${call.file}:${call.line} bare fetch is not allowed by its provider resilience registry entry.`, call);
       }
@@ -345,7 +361,7 @@ export function scanProviderResilience({
 
   return {
     entries: registry.length,
-    registeredFiles: entriesByFile.size,
+    registeredFiles: registeredFiles.size,
     violations,
   };
 }
@@ -365,6 +381,9 @@ export function main(cwd = process.cwd()): number {
   return 0;
 }
 
+const USAGE = "Usage: npm run check:provider-resilience [-- --help]";
 runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, USAGE)) return;
   process.exitCode = main();
-});
+}, { usage: USAGE });

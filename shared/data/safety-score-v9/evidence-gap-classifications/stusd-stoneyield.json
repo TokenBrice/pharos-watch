@@ -1,0 +1,351 @@
+{
+  "entries": [
+    {
+      "_order": 223,
+      "id": "uw-stusd-stoneyield-69dcb8a49038df5d",
+      "assetId": "stusd-stoneyield",
+      "scope": {
+        "componentKey": "reserve-composition",
+        "exposureId": null,
+        "factorKey": null,
+        "pillar": "backing",
+        "requiredDatum": "reserve-composition",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:ccb3433a4207dae9c9e0e3d8",
+        "source:c8e744169853309b4a5af528"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affe601d881e51a68025776b",
+        "surface:194a3075d19b678490471d31",
+        "surface:e9f70de6e6b7cc7c46a1769e",
+        "surface:a8b7795b778a8a885139b1b2",
+        "surface:7cd989113f3726a75bcb6cf3",
+        "surface:97d38e5edc81241cbc1afdc1",
+        "surface:fd30ae52502888c501c590ec"
+      ],
+      "rationale": "Current STUSD whole-book reserve composition and denominator are not disclosed. Rendered issuer reporting advertises four vaults and a static circulation figure, whereas pinned wave-1 router inventory has one Venus strategy. Contract/docs identify operator sweeps but publish no recipient treasury reserve/obligation roster or allocation reconciliation. Historical deposits and target weights cannot substitute."
+    },
+    {
+      "_order": 224,
+      "id": "uw-stusd-stoneyield-9f25bd1b5eb93778",
+      "assetId": "stusd-stoneyield",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:55:28Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R04)",
+      "sourcesRefs": [
+        "source:80d2955a6d7d792e79e5e893",
+        "source:779d0490edd63834b9bd8cff"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:affe601d881e51a68025776b",
+        "surface:194a3075d19b678490471d31",
+        "surface:e9f70de6e6b7cc7c46a1769e",
+        "surface:a8b7795b778a8a885139b1b2",
+        "surface:7cd989113f3726a75bcb6cf3",
+        "surface:97d38e5edc81241cbc1afdc1",
+        "surface:fd30ae52502888c501c590ec"
+      ],
+      "rationale": "Exact whole-book custodyEscrow legal holder claim, segregation and insolvency rights are not disclosed. Site/docs/repository/exact source identify controlled reserves and treasury sweeps but no custodian legal terms or recipient-level legal protections. No statutory remoteness, knownUnknownExposurePct=0 or fully-onchain exemption is inferred."
+    },
+    {
+      "_order": 1178,
+      "id": "campaign-l22-stusd-leverage",
+      "assetId": "stusd-stoneyield",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "wrapper-local",
+        "factorKey": "leverage",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "leverage"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:42:09Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane22Stoneyield)",
+      "sourcesRefs": [
+        "source:e69566affec18f4bf4cc40a1",
+        "source:ab091e74160880ed8152d434",
+        "source:50f1847035ef7e7d4bcf8cd5"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:194a3075d19b678490471d31",
+        "surface:137e6db7fdb849982bca19dc",
+        "surface:4b8f655565920638e88f517c",
+        "surface:a8b7795b778a8a885139b1b2"
+      ],
+      "rationale": "Reviewed the wrapper guide, contract design, security-limits and whitepaper security-model disclosures. The issuer says the Venus integration only supplies and never borrows, but also permits owner-added strategies and treasury reserve sweeps. None of these surfaces provides a current whole-allocation borrowing inventory, hard aggregate leverage bound or source-bound complete deployment/allocation census. Do not infer a no-borrowing-surface verdict from the selected Venus leg. This classification resolves only the researched source obligation for wrapper-local leverage; it grants no positive leverage credit."
+    },
+    {
+      "_order": 1914,
+      "id": "rs2-034-stusd-oracle-profile-nondisclosure-20261030",
+      "assetId": "stusd-stoneyield",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:13Z",
+      "reviewer": "RS2-034 research shard 2026-10-30 (StoneYield issuer documentation sweep)",
+      "sourcesRefs": [
+        "source:92800e5eec055256d871e622",
+        "source:c2a1541cb1087b8e04d9a1a3",
+        "source:3f3e1d933904f7c59323bbc9",
+        "source:e3a0948fe96ba7f1a32ece2e"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:137e6db7fdb849982bca19dc",
+        "surface:4b8f655565920638e88f517c",
+        "surface:6b440426fb19bcd233730ff6",
+        "surface:a27a4ba82f9b432918a26af6",
+        "surface:e8ea39cbc9fec57eabf60b31"
+      ],
+      "rationale": "StoneYield publishes a complete protocol documentation set for STUSD and none of it specifies an oracle tier, a price feed or aggregator identity, heartbeat or deviation bounds, a fallback sequence, branch applicability, or a manipulability review. The contract-design page describes STUSD as a soul-bound wrapper minted 1:1 against deposited USDC whose deposits are routed by StrategyRouter into the VenuSTUSDVault (an ERC-4626 vault holding Venus vUSDC), and describes the yield source only as a Venus lending APY that is publicly verifiable on-chain. The security-limits, transfer-restrictions and flash-loan-resistance pages describe daily deposit and mint caps, reentrancy guards, pause and sweep powers, and non-transferability, but name no price authority at all. The asset therefore has no published oracle profile to review: whether STUSD's USD valuation is asserted solely by the 1:1 mint/redemption accounting against USDC, by an internal Venus exchange rate, or by an external feed cannot be established from issuer disclosure, and no reviewed surface states the branch applicability that the required whole-profile datum asks for. This records researched non-disclosure only; it is not a finding that STUSD uses no oracle, and it does not assert anything about the VenuSTUSDVault NAV path."
+    },
+    {
+      "_order": 1915,
+      "id": "rs2-034-stusd-oracle-tier-nondisclosure-20261030",
+      "assetId": "stusd-stoneyield",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": "tier",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "tier"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:13Z",
+      "reviewer": "RS2-034 research shard 2026-10-30 (StoneYield issuer documentation sweep)",
+      "sourcesRefs": [
+        "source:92800e5eec055256d871e622",
+        "source:c2a1541cb1087b8e04d9a1a3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:137e6db7fdb849982bca19dc",
+        "surface:4b8f655565920638e88f517c",
+        "surface:6b440426fb19bcd233730ff6",
+        "surface:a27a4ba82f9b432918a26af6",
+        "surface:e8ea39cbc9fec57eabf60b31"
+      ],
+      "rationale": "The required tier datum is a classification of the reviewed price authority that values STUSD. StoneYield's published contract-design, security-limits, transfer-restrictions and flash-loan-resistance pages describe minting 1:1 against deposited USDC, routing into a Venus-backed ERC-4626 vault, daily caps and soul-bound transfers, but never identify a price authority, feed, aggregator, signature scheme or staleness bound. No issuer surface distinguishes an external-feed tier from an internal-accounting tier for this asset, so the tier cannot be assigned from disclosure. This is researched non-disclosure, not a claim that the tier is opaque-or-unknown on chain."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 257,
+      "id": "source:ccb3433a4207dae9c9e0e3d8",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/stusd-wrapper",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "Primary workflows step 4",
+        "excerpt": "Return to sUSDC by sweeping reserves (no public unwrap function).",
+        "assertion": "Issuer acknowledges treasury-swept reserve scope beyond router book without publishing a whole-book holdings denominator."
+      }
+    },
+    {
+      "_order": 258,
+      "id": "source:c8e744169853309b4a5af528",
+      "value": {
+        "url": "https://github.com/stoneyield-org/stoneyield-contracts",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "STUSDWrapper",
+        "excerpt": "Never exposes unwrap functionality; reserves can only be swept by operator/owner.",
+        "assertion": "Exact-address official repository matches source and acknowledges reserve management; it publishes no swept-recipient asset/liability book."
+      }
+    },
+    {
+      "_order": 259,
+      "id": "source:80d2955a6d7d792e79e5e893",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0xb4d3c1bb59be7b419af4e10e9b240f425782b22a?fields=sources,abi",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "contracts/STUSDWrapper.sol, transferReserves",
+        "excerpt": "require(susdcToken.transfer(to, amount), \"Wrapper: transfer failed\");",
+        "assertion": "Owner/operator can move sUSDC reserves to an arbitrary nonzero recipient; code proves control, not legal segregation or insolvency entitlement."
+      }
+    },
+    {
+      "_order": 260,
+      "id": "source:779d0490edd63834b9bd8cff",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/stusd-wrapper",
+        "observedAt": "2026-10-03T23:55:28Z",
+        "datumAsOf": null,
+        "location": "Emergency controls",
+        "excerpt": "Admin multi-sig can sweep stuck tokens back to treasury wallets.",
+        "assertion": "Public reserve transfer disclosure does not identify legal holder claim, recipient segregation or bankruptcy protection."
+      }
+    },
+    {
+      "_order": 1244,
+      "id": "source:e69566affec18f4bf4cc40a1",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/whitepaper/security-model",
+        "observedAt": "2026-10-09T10:38:10Z",
+        "datumAsOf": null,
+        "location": "Liquidation Exposure",
+        "excerpt": "None - StoneYield exclusively supplies, never borrows",
+        "assertion": "This is a stated Venus integration restriction, not a current exhaustive whole-allocation borrowing census."
+      }
+    },
+    {
+      "_order": 1245,
+      "id": "source:ab091e74160880ed8152d434",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/contract-design",
+        "observedAt": "2026-10-09T10:38:10Z",
+        "datumAsOf": null,
+        "location": "Yield Production",
+        "excerpt": "Owner can adjust weights and introduce new strategies",
+        "assertion": "Mutable allocation across introduced strategies prevents using one Venus-only claim as a whole-wrapper leverage proof."
+      }
+    },
+    {
+      "_order": 1246,
+      "id": "source:50f1847035ef7e7d4bcf8cd5",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/stusd-wrapper",
+        "observedAt": "2026-10-09T10:38:10Z",
+        "datumAsOf": null,
+        "location": "Primary Workflows, Liquidity Deployment",
+        "excerpt": "Return to sUSDC by sweeping reserves (no public unwrap function).",
+        "assertion": "Treasury-managed reserve movement remains part of the wrapper allocation scope; no current exhaustive allocation/leverage attestation is supplied."
+      }
+    },
+    {
+      "_order": 2607,
+      "id": "source:92800e5eec055256d871e622",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/contract-design",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Contract Design / Yield Production and Versioning",
+        "excerpt": "Transparent yields: Venus APY publicly verifiable on-chain",
+        "assertion": "The issuer names the yield source as a Venus lending APY readable on-chain, but publishes no oracle, aggregator, heartbeat, deviation bound, fallback sequence or branch applicability for STUSD."
+      }
+    },
+    {
+      "_order": 2608,
+      "id": "source:c2a1541cb1087b8e04d9a1a3",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/security-limits",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Security & Limits / Daily Constraints",
+        "excerpt": "Maximum USDC quantity that can deposit across all participants per 24-hour period",
+        "assertion": "The reviewed risk controls are quantity limits, reentrancy guards and owner emergency powers; no pricing authority is described."
+      }
+    },
+    {
+      "_order": 2609,
+      "id": "source:3f3e1d933904f7c59323bbc9",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/transfer-restrictions",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Transfer Restrictions / Non-Transferable by Default",
+        "excerpt": "STUSD tokens maintain non-transferability unless the holding address receives explicit unlock.",
+        "assertion": "The token is described as soul-bound by default with no price or valuation mechanism tied to transfers."
+      }
+    },
+    {
+      "_order": 2610,
+      "id": "source:e3a0948fe96ba7f1a32ece2e",
+      "value": {
+        "url": "https://docs.stoneyield.io/docs/protocol/flash-loan-resistance",
+        "observedAt": "2026-10-30T10:59:00Z",
+        "datumAsOf": null,
+        "location": "Flash Loan Resistance / No Transferability = No Exploitation",
+        "excerpt": "With STUSD non-transferable while locked, tokens cannot be shuttled mid-transaction.",
+        "assertion": "The issuer's manipulation-resistance argument rests on non-transferability and daily caps, not on any oracle design."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 655,
+      "id": "surface:affe601d881e51a68025776b",
+      "value": "https://stoneyield.io/"
+    },
+    {
+      "_order": 656,
+      "id": "surface:194a3075d19b678490471d31",
+      "value": "https://docs.stoneyield.io/docs/protocol/stusd-wrapper"
+    },
+    {
+      "_order": 657,
+      "id": "surface:e9f70de6e6b7cc7c46a1769e",
+      "value": "https://docs.stoneyield.io/docs/protocol/analytics-monitoring"
+    },
+    {
+      "_order": 658,
+      "id": "surface:a8b7795b778a8a885139b1b2",
+      "value": "https://docs.stoneyield.io/docs/whitepaper/security-model"
+    },
+    {
+      "_order": 659,
+      "id": "surface:7cd989113f3726a75bcb6cf3",
+      "value": "https://docs.stoneyield.io/docs/whitepaper/supply-control"
+    },
+    {
+      "_order": 660,
+      "id": "surface:97d38e5edc81241cbc1afdc1",
+      "value": "https://github.com/stoneyield-org/stoneyield-contracts"
+    },
+    {
+      "_order": 661,
+      "id": "surface:fd30ae52502888c501c590ec",
+      "value": "https://sourcify.dev/server/v2/contract/56/0xb4d3c1bb59be7b419af4e10e9b240f425782b22a?fields=sources,abi"
+    },
+    {
+      "_order": 2688,
+      "id": "surface:137e6db7fdb849982bca19dc",
+      "value": "https://docs.stoneyield.io/docs/protocol/contract-design"
+    },
+    {
+      "_order": 2689,
+      "id": "surface:4b8f655565920638e88f517c",
+      "value": "https://docs.stoneyield.io/docs/protocol/security-limits"
+    },
+    {
+      "_order": 3436,
+      "id": "surface:6b440426fb19bcd233730ff6",
+      "value": "https://docs.stoneyield.io/docs/protocol/transfer-restrictions"
+    },
+    {
+      "_order": 3437,
+      "id": "surface:a27a4ba82f9b432918a26af6",
+      "value": "https://docs.stoneyield.io/docs/protocol/flash-loan-resistance"
+    },
+    {
+      "_order": 3438,
+      "id": "surface:e8ea39cbc9fec57eabf60b31",
+      "value": "https://docs.stoneyield.io/docs"
+    }
+  ]
+}

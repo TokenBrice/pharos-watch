@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { collectMarkdownFiles, getVerifiedDocFiles, iterInlineCodeSpans, splitLines } from "../lib/doc-files.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
@@ -9,11 +9,13 @@ import { reportViolations } from "../lib/report-violations.mts";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectMarkdownReferences, requiresDocNavigation } from "../lib/doc-markdown.mts";
 import { ADR_ACTIVE_STATUS_PREFIXES, ADR_METADATA_KEYS, matchesAdrStatusPrefix, parseArchitectureAdrDocument } from "../lib/architecture-adrs.mts";
-import { PUBLIC_DOC_BY_SLUG, preparePublicDocMarkdown } from "../../shared/lib/public-docs.ts";
+import { PUBLIC_DOC_BY_SLUG, PUBLIC_DOCS, preparePublicDocMarkdown } from "../../shared/lib/public-docs.ts";
 
-const USAGE = `Usage: node --import tsx scripts/ci/check-verified-doc-links.ts [--skills-only]
+const USAGE = `Usage: node --import tsx scripts/ci/check-verified-doc-links.ts [--skills-only | --base <ref> | --audit-public]
 
 Options:
+  --base <ref>    Compare R1/R4 with this Git tree (default PR_BASE_SHA or HEAD)
+  --audit-public  List all raw public R4 violations, including pre-existing ones
   --skills-only   Check only the agent skill tree (links, source paths, scripts, artifact ids, symbol homes)
   -h, --help      Show this help`;
 
@@ -109,7 +111,7 @@ function isRepoPathCandidate(candidate: string): boolean {
 }
 
 function normalizeCandidate(token: string): string | null {
-  const stripped = trimToken(token).split("#", 1)[0];
+  const stripped = trimToken(token).split("#", 1)[0].replace(/^\.\//, "");
   if (!isRepoPathCandidate(stripped) || shouldSkipCandidate(stripped) || OPTIONAL_PATHS.has(stripped)) {
     return null;
   }
@@ -228,10 +230,21 @@ export interface AdrReferenceCatalog {
 }
 
 function loadAdrReferenceCatalog(repoRoot: string): AdrReferenceCatalog {
-  const eslint = readFileSync(resolve(repoRoot, "eslint.config.mjs"), "utf8");
+  const eslintSources = [readFileSync(resolve(repoRoot, "eslint.config.mjs"), "utf8")];
+  const eslintRulesDir = resolve(repoRoot, "scripts/lib/eslint-rules");
+  if (existsSync(eslintRulesDir) && statSync(eslintRulesDir).isDirectory()) {
+    for (const entry of readdirSync(eslintRulesDir)) {
+      if (entry.endsWith(".mjs")) {
+        eslintSources.push(readFileSync(resolve(eslintRulesDir, entry), "utf8"));
+      }
+    }
+  }
+  const eslintRules = new Set(
+    eslintSources.flatMap((source) => [...source.matchAll(/["'](pharos\/[\w-]+)["']/g)].map((match) => match[1])),
+  );
   return {
     npmScripts: loadSkillReferenceCatalog(repoRoot).npmScripts,
-    eslintRules: new Set([...eslint.matchAll(/["'](pharos\/[\w-]+)["']/g)].map((match) => match[1])),
+    eslintRules,
     exists: (path) => {
       const full = resolve(repoRoot, path);
       return existsSync(full) && statSync(full).isFile();
@@ -426,11 +439,91 @@ export function collectLinkViolations(filePaths: readonly string[], repoRoot: st
 
   return errors;
 }
+
+// Preserve line numbers and require a closing fence of the same kind and at least the
+// opening length. A triple-backtick example inside a longer fence does not end it.
+function proseLines(content: string): string[] {
+  let fence = "";
+  return splitLines(content).map((line) => {
+    let text = line;
+    while (/^ {0,3}>/.test(text)) text = text.replace(/^ {0,3}> ?/, "");
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(text)?.[1];
+      if (close && close[0] === fence[0] && close.length >= fence.length) fence = "";
+      return "";
+    }
+    const open = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/.exec(text);
+    if (!open) return line;
+    fence = open[1] ?? open[2];
+    return "";
+  });
+}
+
+const publicSources = new Set(PUBLIC_DOCS.map(({ source }) => source));
+
+function policyFindings(file: string, content: string, sources: Set<string>): string[] {
+  const findings: string[] = [];
+  if (!/(?:^|\/)(?:changelogs?|appendices)\//i.test(file) && !/(?:\/|-)(?:changelog|appendix)\.md$/i.test(file)) {
+    for (const line of proseLines(content)) {
+      if (/^ {0,3}#{2,4}\s.*\bv\d+\.\d+/i.test(line) || /\bsince\s+v\d+\.\d+/i.test(line)) findings.push(`R1: ${line.trim()}`);
+    }
+  }
+  if (!sources.has(file.slice("docs/".length))) return findings;
+
+  // Inspect the authored source before preparePublicDocMarkdown can remove private links.
+  for (const href of collectMarkdownReferences(content).links) {
+    if (href.startsWith("#") || isExternalTarget(href)) continue;
+    if (!sources.has(href.split("#")[0].replace(/^\.\//, ""))) findings.push(`R4 private link: ${href}`);
+  }
+  for (const line of splitLines(content)) {
+    const text = line.replace(/https?:\/\/[^\s)`<>\]]+/gi, (url) => {
+      const path = /^https?:\/\/github\.com\/TokenBrice\/pharos-watch\/blob\/[^/]+\/([^?#]+)/i.exec(url)?.[1];
+      if (path && !(path.startsWith("docs/") && sources.has(path.slice(5)))) findings.push(`R4 GitHub blob: ${url}`);
+      return " ";
+    });
+    const prose = text.replace(/\]\([^)]+\)/g, "]").replaceAll("../", " ").replaceAll("./", " ");
+    for (const [path] of prose.matchAll(/(?<![\w/-])(?:worker|scripts|src|functions|shared|\.github)\/[\w./@*-]+/g)) {
+      findings.push(`R4 internal path: ${path.replace(/\.$/, "")}`);
+    }
+  }
+  return findings;
+}
+
+// A multiset per file prevents a new leak replacing an unrelated old one at equal count.
+// The base manifest matters when a formerly private document becomes public.
+export function collectPolicyViolations(file: string, content: string, before = "", baseSources = publicSources): string[] {
+  const previous = policyFindings(file, before, baseSources);
+  const errors: string[] = [];
+  for (const finding of policyFindings(file, content, publicSources)) {
+    const index = previous.indexOf(finding);
+    if (index >= 0) previous.splice(index, 1);
+    else errors.push(`${file}: ${finding}`);
+  }
+  return errors;
+}
+
+function checkDocChanges(files: string[], repoRoot: string, base: string): string[] {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+  const tree = git("rev-parse", "--verify", "--end-of-options", `${base}^{tree}`).trim();
+  const manifest = "shared/lib/public-doc-manifest.json";
+  const tracked = new Set(git("ls-tree", "-rz", "--name-only", tree, "--", "docs", manifest).split("\0"));
+  const previous = (file: string) => tracked.has(file) ? git("show", `${tree}:${file}`) : "";
+  const baseSources = new Set<string>(JSON.parse(previous(manifest) || "[]"));
+  const changed = new Set(git("diff", "--no-renames", "--name-only", "-z", tree, "--", "docs").split("\0"));
+  const manifestChanged = PUBLIC_DOCS.some(({ source }) => !baseSources.has(source)) || baseSources.size !== publicSources.size;
+  return files.flatMap((path) => {
+    const file = relative(repoRoot, path).replaceAll("\\", "/");
+    if (!file.startsWith("docs/")) return [];
+    if (tracked.has(file) && !changed.has(file) && !(manifestChanged && publicSources.has(file.slice(5)))) return [];
+    return collectPolicyViolations(file, readFileSync(path, "utf8"), previous(file), baseSources);
+  });
+}
+
 export function collectSourcePathViolations(filePaths: readonly string[], repoRoot: string): string[] {
   const errors: string[] = [];
   for (const filePath of filePaths) {
     const content = readFileSync(filePath, "utf8");
-    for (const span of iterInlineCodeSpans(content)) {
+    for (const span of iterInlineCodeSpans(proseLines(content).join("\n"))) {
       for (const rawToken of span.value.split(/\s+/)) {
         const historical = parseHistoricalCandidate(rawToken);
         if (historical) {
@@ -478,13 +571,31 @@ function loadSkillReferenceCatalog(repoRoot: string): SkillReferenceCatalog {
   };
 }
 
-/** A name that only reaches the file through an import or a comment is not its home. */
-function declaresSymbol(source: string, symbol: string): boolean {
-  return source
-    .replace(/\bimport\s[^;]*?\sfrom\s*["'][^"']+["'];?/gs, "")
-    .replace(/\/\/.*$/gm, "")
-    .split(/[^\w$]+/)
-    .includes(symbol);
+/** Blank comments while keeping string literals, so commented-out code is not a home. */
+function stripComments(source: string): string {
+  return source.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (_match: string, literal: string | undefined) => literal ?? " ");
+}
+
+// Matched after runs of spaces and tabs collapse to one space, so each optional
+// keyword group holds a literal space rather than a nested quantifier.
+const DECLARED_NAME = /(?:^|[;{}\n]) ?(?:export )?(?:default )?(?:declare )?(?:abstract )?(?:async )?(?:function ?\*? ?|class |interface |type |(?:const )?enum |(?:const|let|var) )([\w$]+)/g;
+const DESTRUCTURED_NAMES = /(?:^|[;{}\n]) ?(?:export )?(?:const|let|var) ?\{([^}]*)\}/g;
+const JSON_KEY = /"((?:\\.|[^"\\\n])*)"\s*:/g;
+
+/**
+ * A cited symbol's home declares it: a top-level or exported function, class,
+ * variable, interface, type alias or enum (or a key of a cited JSON file).
+ * A name that only reaches the file through an import, a re-export, a usage or
+ * a comment is not its home.
+ */
+export function declaresSymbol(source: string, symbol: string, path = ""): boolean {
+  if (path.endsWith(".json")) return [...source.matchAll(JSON_KEY)].some((match) => match[1] === symbol);
+  const code = stripComments(source).replace(/[ \t\r]+/g, " ");
+  if ([...code.matchAll(DECLARED_NAME)].some((match) => match[1] === symbol)) return true;
+  // `export const { a, b: symbol = fallback, ...rest } = …` destructuring declarations.
+  return [...code.matchAll(DESTRUCTURED_NAMES)].some((match) => match[1].split(",").some((entry) =>
+    entry.split("=")[0].split(":").at(-1)?.replace("...", "").trim() === symbol));
 }
 
 /**
@@ -520,8 +631,8 @@ export function collectSkillReferenceViolations(
         if (!candidate || !/\.(?:ts|tsx|mts|mjs|json)$/.test(candidate)) continue;
         const sourcePath = resolve(repoRoot, candidate);
         if (!existsSync(sourcePath) || !statSync(sourcePath).isFile()) continue;
-        if (!declaresSymbol(readFileSync(sourcePath, "utf8"), symbol)) {
-          errors.push(`${where}: ${symbol} is not in ${candidate}`);
+        if (!declaresSymbol(readFileSync(sourcePath, "utf8"), symbol, candidate)) {
+          errors.push(`${where}: ${symbol} is not declared in ${candidate}`);
         }
       }
     }
@@ -529,11 +640,15 @@ export function collectSkillReferenceViolations(
   return errors;
 }
 
-export function main(repoRoot = process.cwd(), { skillsOnly = false }: { skillsOnly?: boolean } = {}): number {
+export function main(
+  repoRoot = process.cwd(),
+  { skillsOnly = false, base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD" }: { skillsOnly?: boolean; base?: string } = {},
+): number {
   const verifiedDocFiles = skillsOnly ? [] : getVerifiedDocFiles(repoRoot);
-  const skillsRoot = resolve(repoRoot, ".codex/skills");
+  const skillsRoot = resolve(repoRoot, ".agents/skills");
   const skillFiles = existsSync(skillsRoot) ? collectMarkdownFiles(skillsRoot) : [];
   const errors = [
+    ...(skillsOnly ? [] : checkDocChanges(verifiedDocFiles, repoRoot, base)),
     ...collectLinkViolations([...verifiedDocFiles, ...skillFiles], repoRoot),
     ...collectNavigationBlockViolations(verifiedDocFiles, repoRoot),
     ...collectSourcePathViolations([...verifiedDocFiles, ...skillFiles], repoRoot),
@@ -549,7 +664,20 @@ export function main(repoRoot = process.cwd(), { skillsOnly = false }: { skillsO
 }
 
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { "skills-only": { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(process.argv.slice(2), {
+    options: { "skills-only": { type: "boolean" }, base: { type: "string" }, "audit-public": { type: "boolean" } },
+    conflicts: [["skills-only", "base", "audit-public"]],
+  });
   if (writeCliHelpIfRequested({ help: values.help === true }, USAGE)) return;
-  process.exitCode = main(process.cwd(), { skillsOnly: values["skills-only"] === true });
+  if (values["audit-public"]) {
+    const violations = PUBLIC_DOCS.flatMap(({ source }) => {
+      const file = `docs/${source}`;
+      return collectPolicyViolations(file, readFileSync(file, "utf8")).filter((error) => error.startsWith(`${file}: R4`));
+    });
+    process.exitCode = reportViolations({ label: "Raw public documentation", violations, scannedCount: PUBLIC_DOCS.length });
+    return;
+  }
+  process.exitCode = main(process.cwd(), {
+    skillsOnly: values["skills-only"] === true, base: typeof values.base === "string" ? values.base : undefined,
+  });
 }, { label: "check-verified-doc-links", usage: USAGE });

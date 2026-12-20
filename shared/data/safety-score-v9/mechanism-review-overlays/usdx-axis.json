@@ -1,0 +1,83 @@
+{
+  "overlays": [
+    {
+      "_order": 403,
+      "assetId": "usdx-axis",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-10-15",
+      "sources": [
+        {
+          "label": "Axis backing, custody and transparency disclosure",
+          "url": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        {
+          "label": "Axis reporting-date Asset Composition and Capital Location dashboard",
+          "url": "https://app.axis.to/transparency"
+        },
+        {
+          "label": "Accountable independent reserve-account feed",
+          "url": "https://axis.accountable.capital:8443/dashboard"
+        },
+        {
+          "label": "Axis indicative redemption capacity and fee schedule",
+          "url": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem.md"
+        }
+      ],
+      "notes": "Evidence reopened October 15, 2026. The issuer's gross asset_classes payload totals USD 65,491,180.51503999 at dashboard last_updated 2026-10-15T07:02:41.668Z; 44.96585143336835% of the whole book is explicitly unclassified within liquid hedge inventory. Accountable separately reports USD 65,744,482.26 reserves against USD 65,377,351.98 supply at reserve timestamp 1792031478352 ms, including 12.41 legacy Plasma units. Its proof and reserve-summary values have separate clocks and are not reconciled here. No cross-clock ratio or canonical V2-only reserve allocation is inferred. Gross reserve coverage is not hedge coverage, margin headroom or committed first-loss capital. Docs deny current off-exchange custody while the October 15 dashboard assigns 2.08% qualified custody and 0.98% onchain derivatives margin, labeling location ratios working management classifications pending Finance and Risk validation. No favorable whole-book custody quality is asserted. Indicative unwind scenarios and fee bands do not establish executable same-notional capacity or a settlement SLA. All three metrics and six components remain unavailable after renewed primary-source review; none is zero or an adverse measurement.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "The issuer backing disclosure and dashboard describe delta-neutral intent without measurable long inventory and offsetting hedge notionals or a reconciled coverage ratio.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Published gross assets and reserve-to-supply totals do not disclose venue margin headroom, liquidation distances or an authenticated margin-buffer percentage.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The reviewed backing disclosure does not quantify a legally committed loss-absorption fund or first-loss capital share. Surplus reserves are not assumed to be such a fund.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Exact venue identities, legal safeguards and complete custody coverage are unpublished; the qualified-custody dashboard share conflicts with the no-off-exchange-custody prose.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "Reserve verification does not establish position-level hedge reconciliation or an independently authenticated hedge-coverage measurement.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "Strategy and funding descriptions do not publish authenticated funding/basis stress coverage, realized loss tests or a measurable stressed funding buffer.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "The reporting dashboard does not quantify per-venue margin or liquidation protection; gross reserve surplus does not establish these controls.",
+          "sourceUrl": "https://app.axis.to/transparency"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "Instant and seven-day redemption bands are explicitly indicative, not committed capacity or an SLA; no authenticated stressed unwind capacity was retrieved.",
+          "sourceUrl": "https://docs.axis.to/usdx-the-synthetic-dollar/mint-and-redeem.md"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "No quantified committed first-loss capital or enforceable loss waterfall is established by the reserve-account feed or backing disclosure.",
+          "sourceUrl": "https://docs.axis.to/backing-reserves-and-transparency/backing-custody-transparency.md"
+        }
+      }
+    }
+  ]
+}

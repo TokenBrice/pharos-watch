@@ -1,0 +1,37 @@
+{
+  "overlays": [
+    {
+      "_order": 76,
+      "assetId": "benji-franklin-templeton",
+      "archetype": "tbill",
+      "reviewedAt": "2026-07-15",
+      "sources": [
+        {
+          "label": "Franklin OnChain U.S. Government Money Fund prospectus",
+          "url": "https://www.franklintempleton.com/forms-literature/download-preview/9001-P"
+        },
+        {
+          "label": "Franklin OnChain U.S. Government Money Fund statement of additional information",
+          "url": "https://www.franklintempleton.com/forms-literature/download-preview/9001-SAI"
+        },
+        {
+          "label": "Franklin OnChain U.S. Government Money Fund current product page",
+          "url": "https://www.franklintempleton.com/investments/options/money-market-funds/products/29386/SINGLCLASS/franklin-on-chain-u-s-government-money-fund/FOBXX"
+        }
+      ],
+      "notes": "BENJI represents actual shares of the SEC-registered Franklin OnChain U.S. Government Money Fund, and the governing prospectus provides fund-share redemption rights, supporting strong fund claim and seniority. The prospectus and SAI document hourly NAV calculation and JPMorgan fund-accounting and sub-administration duties, supporting adequate NAV valuation; the daily NAV itself is not independently attested. The effective prospectus caps weighted average maturity at 60 days and weighted average life at 120 days, while the current fund page publishes daily and weekly liquid assets, supporting adequate duration and liquidity.",
+      "metrics": {},
+      "components": {
+        "fundClaimAndSeniority": {
+          "quality": "strong"
+        },
+        "navValuation": {
+          "quality": "adequate"
+        },
+        "durationAndLiquidity": {
+          "quality": "adequate"
+        }
+      }
+    }
+  ]
+}

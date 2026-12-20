@@ -1,0 +1,402 @@
+{
+  "entries": [
+    {
+      "_order": 173,
+      "id": "uw-apxusd-apyx-290836adf4ac21c5",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:1ae4141d8ddcfe4093c38bd0",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:b8b81882a248dabdb11fa6dd",
+        "source:0bd37a2c4b5e11485e58cb63"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:0917cbaa1e17ec5f98ade532",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:a243713d53da3c2c71503fb3",
+        "surface:adacada4fb82dbb10ac96f4c"
+      ],
+      "rationale": "Neither liquidityHorizon nor finite maturityDaysMax is published for either complete admitted other-class slice. STRC is explicitly perpetual, not a finite-maturity debt security; optional issuer repurchase is not a maturity maximum, and STRCx operational unwind is not bounded. Cash & Equivalents mixes cash, bills, lending and open orders without a ladder, allocations, largest maturity or entire-slice realization SLA. Monthly securities balance attestations do not supply these maxima."
+    },
+    {
+      "_order": 174,
+      "id": "uw-apxusd-apyx-17c209b2e4df6764",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d08b34ea7f837c3ccceeff0b",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:b8b81882a248dabdb11fa6dd",
+        "source:0bd37a2c4b5e11485e58cb63"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:0917cbaa1e17ec5f98ade532",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:a243713d53da3c2c71503fb3",
+        "surface:adacada4fb82dbb10ac96f4c"
+      ],
+      "rationale": "Neither liquidityHorizon nor finite maturityDaysMax is published for either complete admitted other-class slice. STRC is explicitly perpetual, not a finite-maturity debt security; optional issuer repurchase is not a maturity maximum, and STRCx operational unwind is not bounded. Cash & Equivalents mixes cash, bills, lending and open orders without a ladder, allocations, largest maturity or entire-slice realization SLA. Monthly securities balance attestations do not supply these maxima."
+    },
+    {
+      "_order": 175,
+      "id": "uw-apxusd-apyx-6769170868f6290a",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:d08b34ea7f837c3ccceeff0b",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:b8b81882a248dabdb11fa6dd",
+        "source:0bd37a2c4b5e11485e58cb63"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:dcb8bf2bed07219128a54b55",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:0917cbaa1e17ec5f98ade532",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:a243713d53da3c2c71503fb3",
+        "surface:adacada4fb82dbb10ac96f4c"
+      ],
+      "rationale": "Neither liquidityHorizon nor finite maturityDaysMax is published for either complete admitted other-class slice. STRC is explicitly perpetual, not a finite-maturity debt security; optional issuer repurchase is not a maturity maximum, and STRCx operational unwind is not bounded. Cash & Equivalents mixes cash, bills, lending and open orders without a ladder, allocations, largest maturity or entire-slice realization SLA. Monthly securities balance attestations do not supply these maxima."
+    },
+    {
+      "_order": 177,
+      "id": "uw-apxusd-apyx-6835a481166c9b25",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "componentKey": "exit-route",
+        "exposureId": null,
+        "factorKey": "cost",
+        "pillar": "exit",
+        "requiredDatum": "cost",
+        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:apxusd-apyx:stablecoin-redeem"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:51:01Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R18)",
+      "sourcesRefs": [
+        "source:6a294ed51c0b60616f827a9a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:ede1b6a56799ca9f7abeb465",
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:ed7f4d38a0ac10ce54391de0",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:9e16defc2ab69b4742f9a4d1"
+      ],
+      "rationale": "The cost for whitelisted primary apxUSD redemption into USDC is not published as an exact all-in schedule. Redemption Value and competitive RFQ quotes are not a fee scalar, and apyUSD's unlock fee is a different route. Legal terms and contract documentation do not establish the complete direct issuer redemption fee."
+    },
+    {
+      "_order": 1346,
+      "id": "campaign-w4t01-apxusd-settlement-20261009",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:7bfd0c7b-cf0c-4b32-9258-e8492c7f06ab:redemption:apxusd-apyx:stablecoin-redeem",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T14:20:51Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (W4T01Aave)",
+      "sourcesRefs": [
+        "source:fa48809454c8d5cae3f2eb66",
+        "source:0eff38437d021d9cd20bef1a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:5fa1a1d86cb3f3c1f98fc8c4",
+        "surface:d94b6e4dc7abb07d0b2c30a8",
+        "surface:2cacac65b47116409280f592",
+        "surface:ff3d739bccf531447067789f"
+      ],
+      "rationale": "The current issuer overview, process flow, FAQ and governing Terms were retrieved and reviewed. Whitelisted primary redemption settles in USDC and is described only as processed quickly; offchain preferred-share liquidation and traditional-hours liquidity qualify that language. FAQ cooldowns describe separate apyUSD unlocking or optional apxUSD commitment, not apxUSD-to-USDC primary redemption. No finite maximum from valid request through delivered spendable USDC is disclosed in these surfaces. No duration or measured same-notional settlement observation is invented."
+    },
+    {
+      "_order": 1760,
+      "id": "rs2-013-apxusd-solana-route-incident-20261030",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:apxusd-apyx:718acf3d34074a99affb",
+        "factorKey": "incidentState",
+        "routeKey": null,
+        "exposureId": "solana:HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe",
+        "requiredDatum": "incidentState"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:06Z",
+      "reviewer": "RS2-013 research sprint 2026-10-30 (RS2 shard 13)",
+      "sourcesRefs": [
+        "source:5eb07fdcb6ae2943c6139802",
+        "source:662cbd522a0d359096647052",
+        "source:487004c0754ee61b4529f0f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:06462597a99b378919c46d69",
+        "surface:9bfcaee7fd5a33d0a5f5cb5b",
+        "surface:c25c3f8bd697cae5bab19581"
+      ],
+      "rationale": "Researched non-disclosure for the deployment-scoped incident datum of the exact Solana apxUSD CCIP burn/mint control (deploymentKey solana:HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe). The issuer documentation index, contract-address page and transparency page were retrieved: they publish the Solana token address, reserve dashboards and monthly custodian attestations, and they publish no incident, status, pause or post-mortem page scoped to that deployment. The one published post-mortem (2026-06-08) describes a protocol-level STRC drawdown, a secondary-market discount to NAV, a dashboard NAV-feed bug and manual mint/redeem friction; it states no route-level incident, pause, exploit or remediation status. A protocol stress event is not a bridge-route incident and is not converted into one here: this C records only that the exact incidentState datum is not issuer-published, and does not assert that the route is incident-free, active, paused or resolved."
+    },
+    {
+      "_order": 1761,
+      "id": "rs2-013-apxusd-solana-route-control-20261030",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:bridge-meta:apxusd-apyx:718acf3d34074a99affb",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:bridge-meta:apxusd-apyx:718acf3d34074a99affb"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:02:06Z",
+      "reviewer": "RS2-013 research sprint 2026-10-30 (RS2 shard 13)",
+      "sourcesRefs": [
+        "source:5eb07fdcb6ae2943c6139802",
+        "source:662cbd522a0d359096647052",
+        "source:487004c0754ee61b4529f0f8"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:fdb79373fa24840898a2ac4e",
+        "surface:06462597a99b378919c46d69",
+        "surface:9bfcaee7fd5a33d0a5f5cb5b",
+        "surface:c25c3f8bd697cae5bab19581"
+      ],
+      "rationale": "Same researched surfaces, scoped to the issuer-publication dimension of the Solana apxUSD deployment-control review. The issuer publishes the Solana token address and reserve/attestation transparency, but publishes no deployment-control specification for that route: no controller or authority identity, signature threshold, cap semantics, mint/pause/upgrade role inventory, execution scope or deployment-scoped incident disposition. The Solana 1-of-2 SPL mint multisig, freeze authority and CCIP pool ownership retained in the risk sidecar are Pharos on-chain reads and the Chainlink directory, not issuer disclosure. This entry is limited to the researched non-disclosure of the published control review; it does not reclassify the on-chain authority, cap or claim-impairment facts and does not certify the route's incident history."
+    },
+    {
+      "_order": 2142,
+      "id": "night-20261123-apxusd-other-liquidity",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:e6fb4908de4446d24ec85b4b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:c0e9b88f79282a49fcfd9b24",
+        "source:83997d1480cbc6a856fb152a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c13aa935f7c8965ea9eb9ee3",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:4751466605fdd67c7dfea834",
+        "surface:6981f009752770d631e7310e"
+      ],
+      "rationale": "Neither liquidityHorizon nor finite maturityDaysMax is published for Apyx's Other (unclassified external reserve balance) slice (accountable:apyx:deployment:other; $4,368.84 at Accountable ts 1795104060170). Apyx's Accountable dashboard documentation defines Other only as a residual catch-all for positions outside STRC, SATA, and Cash & Equivalents (citing gas ETH and earned PENDLE as non-exhaustive examples) with no constituent roster or whole-slice realization-time bound."
+    },
+    {
+      "_order": 2143,
+      "id": "night-20261123-apxusd-other-maturity",
+      "assetId": "apxusd-apyx",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:e6fb4908de4446d24ec85b4b",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-24T00:05:00Z",
+      "reviewer": "Night run 2026-11-23 (RESV resv-3)",
+      "sourcesRefs": [
+        "source:c0e9b88f79282a49fcfd9b24",
+        "source:83997d1480cbc6a856fb152a"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:c13aa935f7c8965ea9eb9ee3",
+        "surface:c7c5e8aedaa26d0438410369",
+        "surface:4751466605fdd67c7dfea834",
+        "surface:6981f009752770d631e7310e"
+      ],
+      "rationale": "Neither liquidityHorizon nor finite maturityDaysMax is published for Apyx's Other (unclassified external reserve balance) slice (accountable:apyx:deployment:other; $4,368.84 at Accountable ts 1795104060170). Because Apyx's Accountable dashboard and documentation disclose no exhaustive constituent roster or contractual tenor bound for Other (and Wolf & Company attestations cover securities only), no maturityDaysMax or maturity-applicability exclusion can be established."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 215,
+      "id": "source:b8b81882a248dabdb11fa6dd",
+      "value": {
+        "url": "https://docs.apyx.fi/collateral-and-custody/accountable-dashboard.md",
+        "observedAt": "2026-10-03T22:51:01Z",
+        "datumAsOf": null,
+        "location": "Reserve Asset Categorization",
+        "excerpt": "It also includes stablecoins deployed in liquidity positions, open orders, or to lending platforms.",
+        "assertion": "Cash & Equivalents is a mixed deployed category, not uniformly cash or an identified ladder with a maximum maturity."
+      }
+    },
+    {
+      "_order": 216,
+      "id": "source:0bd37a2c4b5e11485e58cb63",
+      "value": {
+        "url": "https://docs.apyx.fi/solution-overview/example-collateral-allocation/strc.md",
+        "observedAt": "2026-10-03T22:51:01Z",
+        "datumAsOf": null,
+        "location": "STRC / General Terms",
+        "excerpt": "Strategy Inc Variable Rate Series A Perpetual Stretch Preferred Stock",
+        "assertion": "Perpetual STRC has no finite maturity maximum; the combined STRC/STRCx slice also lacks a published whole-slice realization bound."
+      }
+    },
+    {
+      "_order": 218,
+      "id": "source:6a294ed51c0b60616f827a9a",
+      "value": {
+        "url": "https://docs.apyx.fi/product-overview/apxusd-overview.md",
+        "observedAt": "2026-10-03T22:51:01Z",
+        "datumAsOf": null,
+        "location": "Minting and Redeeming",
+        "excerpt": "There is also an RFQ (Request for Quote) redemption system that connects redemption requests with approved counterparties for competitive execution.",
+        "assertion": "A route and quote process are disclosed, but no complete direct-redemption fee schedule is published."
+      }
+    },
+    {
+      "_order": 1528,
+      "id": "source:fa48809454c8d5cae3f2eb66",
+      "value": {
+        "url": "https://docs.apyx.fi/product-overview/apxusd-overview.md",
+        "observedAt": "2026-10-09T14:20:51Z",
+        "datumAsOf": null,
+        "location": "Minting and Redeeming",
+        "excerpt": "Mint and redemption requests are processed quickly. ... Note that liquidity may be more limited outside of traditional trading hours and on weekends, though the buffer remains available at all times.",
+        "assertion": "Qualitative processing and liquidity language does not state a finite end-to-end USDC settlement maximum for the whitelisted apxUSD redemption route."
+      }
+    },
+    {
+      "_order": 1529,
+      "id": "source:0eff38437d021d9cd20bef1a",
+      "value": {
+        "url": "https://docs.apyx.fi/resources/terms-of-service.md",
+        "observedAt": "2026-10-09T14:20:51Z",
+        "datumAsOf": null,
+        "location": "Opening conflict clause; Sections 1.5 and 3",
+        "excerpt": "To the extent that the Documentation conflicts with these Terms, these Terms shall supersede ... WE MAKE NO WARRANTY THAT THE SITE OR PROTOCOL WILL ... BE AVAILABLE ON AN UNINTERRUPTED ... BASIS.",
+        "assertion": "Governing site/protocol terms contain availability disclaimers and suspension/refusal provisions, not an unconditional finite completed-redemption SLA."
+      }
+    },
+    {
+      "_order": 3061,
+      "id": "source:c0e9b88f79282a49fcfd9b24",
+      "value": {
+        "url": "https://cache.accountable.capital/dashboard/apyx",
+        "observedAt": "2026-11-23T23:57:40Z",
+        "datumAsOf": "2026-11-19T15:21:00Z",
+        "location": "Accountable Apyx dashboard payload (ts 1795104060170), data.reserves.reserves_split",
+        "excerpt": "{\"name\":\"Other\",\"value\":4368.84} out of total_reserves 266618236.92",
+        "assertion": "The Accountable payload discloses only an aggregate USD figure ($4,368.84) for the Other bucket with no constituent asset roster, realization horizon, or contractual maturity bound."
+      }
+    },
+    {
+      "_order": 3062,
+      "id": "source:83997d1480cbc6a856fb152a",
+      "value": {
+        "url": "https://docs.apyx.fi/collateral-and-custody/accountable-dashboard.md",
+        "observedAt": "2026-11-24T00:00:37Z",
+        "datumAsOf": null,
+        "location": "Apyx Accountable Dashboard documentation, Reserve Asset Categorization -> Other",
+        "excerpt": "Other covers positions that do not fall into STRC, SATA, or Cash & Equivalent. Examples include ETH held for paying gas fees, PENDLE tokens earned from seeding Pendle markets, or other positions. It is not the intent of the protocol to hold positions in Other.",
+        "assertion": "Apyx documentation defines Other as a catch-all residual bucket with illustrative examples only and publishes no exhaustive composition, maximum realization horizon, or contractual maturity ceiling."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 532,
+      "id": "surface:0917cbaa1e17ec5f98ade532",
+      "value": "https://docs.apyx.fi/solution-overview/example-collateral-allocation/strc.md"
+    },
+    {
+      "_order": 535,
+      "id": "surface:a243713d53da3c2c71503fb3",
+      "value": "https://www.strategy.com/stretch"
+    },
+    {
+      "_order": 536,
+      "id": "surface:adacada4fb82dbb10ac96f4c",
+      "value": "https://etherscan.io/token/0x98A878b1Cd98131B271883B390f68D2c90674665"
+    },
+    {
+      "_order": 540,
+      "id": "surface:9e16defc2ab69b4742f9a4d1",
+      "value": "https://apyx-labs.github.io/evm-contracts/"
+    },
+    {
+      "_order": 2804,
+      "id": "surface:2cacac65b47116409280f592",
+      "value": "https://docs.apyx.fi/apyx-overview/how-apyx-works.md"
+    },
+    {
+      "_order": 3714,
+      "id": "surface:c13aa935f7c8965ea9eb9ee3",
+      "value": "https://cache.accountable.capital/dashboard/apyx"
+    },
+    {
+      "_order": 3715,
+      "id": "surface:4751466605fdd67c7dfea834",
+      "value": "https://docs.apyx.fi/collateral-and-custody/transparency"
+    },
+    {
+      "_order": 3716,
+      "id": "surface:6981f009752770d631e7310e",
+      "value": "https://docs.apyx.fi/collateral-and-custody/third-party-attestation"
+    }
+  ]
+}

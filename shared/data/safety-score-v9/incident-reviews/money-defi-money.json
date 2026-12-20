@@ -1,0 +1,326 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 252,
+      "reviewId": "i26gbpmb-money-defi-money-273cab1e92af018bdd48-20261011",
+      "assetId": "money-defi-money",
+      "scope": {
+        "kind": "control",
+        "routeId": "optimism:0x69420f9e38a4e60a62224c489be4bf7a94402496",
+        "controlIds": [
+          "money-layerzero-bridge-admin-safe",
+          "money-layerzero-v2-validation-domain",
+          "money-optimism-layerzero-oft"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1719350433,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41ef7df8b20822b2bcb787e3",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:01f8ac5fd1dd0c22edb58102",
+        "surface:ff6f9c980794f944b19b3320"
+      ],
+      "sourcesRefs": [
+        "source:5fc88acead5935aa368adce6",
+        "source:e491ceb3fe4db5f048346579",
+        "source:ad27879218eca8510c1a6483",
+        "source:6a5c70aad0886e92278561c5",
+        "source:77dce48d4f8716087e458533",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:f236e157c128e7955e3d2bc8"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 253,
+      "reviewId": "i26gbpmb-money-defi-money-7474bffe4a8a9d36839b-20261011",
+      "assetId": "money-defi-money",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x69420f9e38a4e60a62224c489be4bf7a94402496",
+        "controlIds": [
+          "money-base-layerzero-oft",
+          "money-layerzero-bridge-admin-safe",
+          "money-layerzero-v2-validation-domain"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1728749967,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41ef7df8b20822b2bcb787e3",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:5f132d56b3fd4d9ea021c879",
+        "surface:05d1d6d35436fafea5aa81dd"
+      ],
+      "sourcesRefs": [
+        "source:cb5b8f18ad76503165606ec0",
+        "source:e491ceb3fe4db5f048346579",
+        "source:4fbf68055325e7bdc7afa2db",
+        "source:315b30654e15a6cb5b28b6cd",
+        "source:ad27879218eca8510c1a6483",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:8c738617fd28417837e203c9"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    },
+    {
+      "_order": 254,
+      "reviewId": "i26gbpmb-money-defi-money-a64d123d506848079751-20261011",
+      "assetId": "money-defi-money",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x69420f9e38a4e60a62224c489be4bf7a94402496",
+        "controlIds": [
+          "money-arbitrum-layerzero-oft",
+          "money-layerzero-bridge-admin-safe",
+          "money-layerzero-v2-validation-domain"
+        ]
+      },
+      "reviewer": "Sol curation campaign 2026-10-11 (I26GBPmb)",
+      "windowStartSec": 1719361004,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:41ef7df8b20822b2bcb787e3",
+        "surface:14e696e936de9a01222fe8d5",
+        "surface:0d13b937e295d7869d5d91a9",
+        "surface:ba96a3a0fc7abeb37c6cfe32",
+        "surface:e3bebf5a7f7062304e984d4a",
+        "surface:54f5987ca7438f143023b7d4"
+      ],
+      "sourcesRefs": [
+        "source:394b15d8f41eb80f2fc6fb42",
+        "source:e491ceb3fe4db5f048346579",
+        "source:7031ba51f6686bf789f6b7f1",
+        "source:5f5448c18af4ab68bbe4dbfa",
+        "source:ad27879218eca8510c1a6483",
+        "source:5c1da94beb6b7aa5fd2e93ba",
+        "source:021c6a40fc4a55bd28323ce4",
+        "source:ff11a80b3643dccaac5d3d8e"
+      ],
+      "reviewedAt": "2026-10-11T06:23:11Z",
+      "windowEndSec": 1791699791
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 1180,
+      "id": "source:5fc88acead5935aa368adce6",
+      "value": {
+        "label": "Pinned exact MONEY emergency bridge flag",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:21:18.158Z",
+        "location": "eth_call0x9a1ce881 at block158042175, timestamp2026-10-11T01:45:27.000Z, hash0x93e7b6b5a4815b0ce6d5c238a3ca4c687f94ae1a5d57fd99954e9250f7fa623a; research/I26GBPmb-money-optimism-bridge-enabled.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000001 (true, state ok; enabled, no fallback)"
+      }
+    },
+    {
+      "_order": 1181,
+      "id": "source:ad27879218eca8510c1a6483",
+      "value": {
+        "label": "Issuer sunset and contracts-operational disposition",
+        "url": "https://blog.defi.money/sunsetting-defimoney",
+        "observedAt": "2026-10-11T06:23:11Z",
+        "location": "May7 2025 announcement; User Actions/Post-Shutdown Operations",
+        "excerpt": "The underlying smart contracts however, will remain operational, allowing users to interact with them directly using Etherscan."
+      }
+    },
+    {
+      "_order": 1182,
+      "id": "source:6a5c70aad0886e92278561c5",
+      "value": {
+        "label": "Bounded displayed exact-token events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Latest explorer decoded logs page; not lifetime history",
+        "excerpt": "Transfer / Approval; Base retrieved page had no BridgeEnabledSet."
+      }
+    },
+    {
+      "_order": 1183,
+      "id": "source:77dce48d4f8716087e458533",
+      "value": {
+        "label": "Exact recorded deployment origin",
+        "url": "https://explorer.optimism.io/api/v2/transactions/0x2568e91de41a1c962dca249a2342e3dfb481205f7dd40a70a8a1f32b85045313",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Explorer address-recorded creation transaction; block121875828; factory/internal creation may show created_contract:null",
+        "excerpt": "2024-06-25T21:20:33Z"
+      }
+    },
+    {
+      "_order": 1185,
+      "id": "source:f236e157c128e7955e3d2bc8",
+      "value": {
+        "label": "Exact same-chain verified BridgeToken source",
+        "url": "https://sourcify.dev/server/v2/contract/10/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Verified non-proxy BridgeToken.sol; emergency getter, setter and event",
+        "excerpt": "bool public isBridgeEnabled; setBridgeEnabled(bool _isEnabled); BridgeEnabledSet(address caller, bool isEnabled)."
+      }
+    },
+    {
+      "_order": 1186,
+      "id": "source:cb5b8f18ad76503165606ec0",
+      "value": {
+        "label": "Pinned exact MONEY emergency bridge flag",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:21:17.948Z",
+        "location": "eth_call0x9a1ce881 at block52446889, timestamp2026-10-11T01:45:25.000Z, hash0x15a71bd10b71818d499b62955f5f83e2034d6733260c69ec3af4dc18620f7b7b; research/I26GBPmb-money-base-bridge-enabled.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000001 (true, state ok; enabled, no fallback)"
+      }
+    },
+    {
+      "_order": 1187,
+      "id": "source:4fbf68055325e7bdc7afa2db",
+      "value": {
+        "label": "Bounded displayed exact-token events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Latest explorer decoded logs page; not lifetime history",
+        "excerpt": "Transfer / Approval; Base retrieved page had no BridgeEnabledSet."
+      }
+    },
+    {
+      "_order": 1188,
+      "id": "source:315b30654e15a6cb5b28b6cd",
+      "value": {
+        "label": "Exact recorded deployment origin",
+        "url": "https://basescan.org/tx/0xfd59974e4776c1f6fec2ee13b07705ad12c86695cde5e7d4eee2bd169487a028",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Explorer address-recorded creation transaction; block20980310; factory/internal creation may show created_contract:null",
+        "excerpt": "2024-10-12T16:19:27Z"
+      }
+    },
+    {
+      "_order": 1189,
+      "id": "source:8c738617fd28417837e203c9",
+      "value": {
+        "label": "Exact same-chain verified BridgeToken source",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Verified non-proxy BridgeToken.sol; emergency getter, setter and event",
+        "excerpt": "bool public isBridgeEnabled; setBridgeEnabled(bool _isEnabled); BridgeEnabledSet(address caller, bool isEnabled)."
+      }
+    },
+    {
+      "_order": 1190,
+      "id": "source:394b15d8f41eb80f2fc6fb42",
+      "value": {
+        "label": "Pinned exact MONEY emergency bridge flag",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-10-11T06:21:18.399Z",
+        "location": "eth_call0x9a1ce881 at block513683532, timestamp2026-10-11T01:45:27.000Z, hash0xd3b4447a0ffa91d70522f3a7c257a817b4c87b76251c1fb19fd47d3da67e4f96; research/I26GBPmb-money-arbitrum-bridge-enabled.json",
+        "excerpt": "0x0000000000000000000000000000000000000000000000000000000000000001 (true, state ok; enabled, no fallback)"
+      }
+    },
+    {
+      "_order": 1191,
+      "id": "source:7031ba51f6686bf789f6b7f1",
+      "value": {
+        "label": "Exact recorded deployment origin",
+        "url": "https://arbiscan.io/tx/0x14d5871d29bb3b3412a0d7fb1f1d8b6e99062c07bbfa70ca7b6190fe9682be30",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Explorer address-recorded creation transaction; block225735313; factory/internal creation may show created_contract:null",
+        "excerpt": "2024-06-26T00:16:44Z"
+      }
+    },
+    {
+      "_order": 1192,
+      "id": "source:5f5448c18af4ab68bbe4dbfa",
+      "value": {
+        "label": "Bounded displayed exact-token events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Latest explorer decoded logs page; not lifetime history",
+        "excerpt": "Transfer / Approval; Base retrieved page had no BridgeEnabledSet."
+      }
+    },
+    {
+      "_order": 1193,
+      "id": "source:ff11a80b3643dccaac5d3d8e",
+      "value": {
+        "label": "Exact same-chain verified BridgeToken source",
+        "url": "https://sourcify.dev/server/v2/contract/42161/0x69420f9e38a4e60a62224c489be4bf7a94402496?fields=sources,compilation",
+        "observedAt": "2026-10-11T06:15:24Z",
+        "location": "Verified non-proxy BridgeToken.sol; emergency getter, setter and event",
+        "excerpt": "bool public isBridgeEnabled; setBridgeEnabled(bool _isEnabled); BridgeEnabledSet(address caller, bool isEnabled)."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 635,
+      "id": "surface:41ef7df8b20822b2bcb787e3",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://blog.defi.money/sunsetting-defimoney",
+        "finding": "Issuer May7 2025 sunset notice and predecessor targeted issuer+MONEY+bridge+chain research reviewed. UI/service shutdownJune1 is expressly UI-level; underlying contracts remain operational. Its no hacks/incidents statement is historical to publication, not an attestation through2026. No post-sunset issuer bridge incident or exact suspension surfaced in reviewed primary announcements; ended communications/support is a disclosed limitation, not evidence of an incident and not a lifetime-archive prerequisite."
+      }
+    },
+    {
+      "_order": 637,
+      "id": "surface:01f8ac5fd1dd0c22edb58102",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://explorer.optimism.io/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "finding": "Exact non-proxy BridgeToken explorer latest decoded page shows ordinary Transfer/Approval activity; Base page has no BridgeEnabledSet in retrieved page. These are bounded pages, not all-history logs. The exact address explorer is verified and proxy_type:null; verified same-chain Sourcify source exposes bool public isBridgeEnabled and BridgeEnabledSet. No adverse exact-control event surfaced in reviewed displayed activity. Predecessor500-block empty token sample is supplementary, not absence proof."
+      }
+    },
+    {
+      "_order": 638,
+      "id": "surface:ff6f9c980794f944b19b3320",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-optimism-mainnet-archive.n.dwellir.com",
+        "finding": "Exactoptimism BridgeToken isBridgeEnabled()0x9a1ce881=true at fixed block158042175, timestamp2026-10-11T01:45:27.000Z, hash0x93e7b6b5a4815b0ce6d5c238a3ca4c687f94ae1a5d57fd99954e9250f7fa623a; actual observation2026-10-11T06:21:18.158Z. Raw successful ABI bool is0x0000000000000000000000000000000000000000000000000000000000000001; bridge is enabled at this recent same-day pin. Research/I26GBPmb-money-optimism-bridge-enabled.json retains helper pin/header provenance; never inferred from transfers or missing setter events."
+      }
+    },
+    {
+      "_order": 639,
+      "id": "surface:5f132d56b3fd4d9ea021c879",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "finding": "Exact non-proxy BridgeToken explorer latest decoded page shows ordinary Transfer/Approval activity; Base page has no BridgeEnabledSet in retrieved page. These are bounded pages, not all-history logs. The exact address explorer is verified and proxy_type:null; verified same-chain Sourcify source exposes bool public isBridgeEnabled and BridgeEnabledSet. No adverse exact-control event surfaced in reviewed displayed activity. Predecessor500-block empty token sample is supplementary, not absence proof."
+      }
+    },
+    {
+      "_order": 640,
+      "id": "surface:05d1d6d35436fafea5aa81dd",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "Exactbase BridgeToken isBridgeEnabled()0x9a1ce881=true at fixed block52446889, timestamp2026-10-11T01:45:25.000Z, hash0x15a71bd10b71818d499b62955f5f83e2034d6733260c69ec3af4dc18620f7b7b; actual observation2026-10-11T06:21:17.948Z. Raw successful ABI bool is0x0000000000000000000000000000000000000000000000000000000000000001; bridge is enabled at this recent same-day pin. Research/I26GBPmb-money-base-bridge-enabled.json retains helper pin/header provenance; never inferred from transfers or missing setter events."
+      }
+    },
+    {
+      "_order": 641,
+      "id": "surface:e3bebf5a7f7062304e984d4a",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://arbitrum.blockscout.com/api/v2/addresses/0x69420f9e38a4e60a62224c489be4bf7a94402496/logs",
+        "finding": "Exact non-proxy BridgeToken explorer latest decoded page shows ordinary Transfer/Approval activity; Base page has no BridgeEnabledSet in retrieved page. These are bounded pages, not all-history logs. The exact address explorer is verified and proxy_type:null; verified same-chain Sourcify source exposes bool public isBridgeEnabled and BridgeEnabledSet. No adverse exact-control event surfaced in reviewed displayed activity. Predecessor500-block empty token sample is supplementary, not absence proof."
+      }
+    },
+    {
+      "_order": 642,
+      "id": "surface:54f5987ca7438f143023b7d4",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "Exactarbitrum BridgeToken isBridgeEnabled()0x9a1ce881=true at fixed block513683532, timestamp2026-10-11T01:45:27.000Z, hash0xd3b4447a0ffa91d70522f3a7c257a817b4c87b76251c1fb19fd47d3da67e4f96; actual observation2026-10-11T06:21:18.399Z. Raw successful ABI bool is0x0000000000000000000000000000000000000000000000000000000000000001; bridge is enabled at this recent same-day pin. Research/I26GBPmb-money-arbitrum-bridge-enabled.json retains helper pin/header provenance; never inferred from transfers or missing setter events."
+      }
+    }
+  ]
+}

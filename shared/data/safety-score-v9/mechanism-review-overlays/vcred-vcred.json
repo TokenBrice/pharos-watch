@@ -1,0 +1,70 @@
+{
+  "overlays": [
+    {
+      "_order": 332,
+      "assetId": "vcred-vcred",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-08-08",
+      "sources": [
+        {
+          "label": "vCRED official product site, re-opened 2026-07-28",
+          "url": "https://vcred.trade/"
+        }
+      ],
+      "notes": "Re-reviewed the complete public vCRED surface on 2026-08-08. It describes Atlas and Ganesh programmable single-sided staking vaults, AI-driven market-making and trading strategies, and a forthcoming vCRED access/staking token, but publishes no current vault composition, obligor or credit data, tranche priority, tenor/WAM, NAV or valuation policy, legal holder claim, custody arrangements, liquidity schedule, or loss-recovery waterfall. Every required rwa-credit-fund component is therefore explicitly unavailable rather than assigned a guessed quality grade. Classification caveat: the current product describes an access token for mixed delta-neutral and directional market-making vaults, not a dollar stablecoin or RWA credit-fund share; the existing archetype appears misclassified and is reported without changing coin metadata.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": null
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "The metric applies to the credit and strategy vault archetype, but the official product site publishes no current positions, maturities, maturity ladder, WAM, or WAL.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "valuationCadenceDays": {
+          "state": "unavailable",
+          "rationale": "The official product site publishes no NAV, valuation methodology, mark timestamp, or recurring valuation cadence for vCRED or its vaults.",
+          "sourceUrl": "https://vcred.trade/"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes no current positions, obligors, ratings, collateral quality, underwriting standards, delinquency data, or loss history for the Atlas and Ganesh vaults.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "seniority": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes no tranche structure, security interest, capital stack, holder priority, or loss-allocation order for vCRED or its vaults.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "legalEnforceability": {
+          "applicability": "unavailable",
+          "rationale": "The official product site identifies no issuer or fund vehicle, governing instrument, holder claim, security agreement, bankruptcy-remoteness structure, or enforcement jurisdiction.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "valuationCadence": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes an estimated APY and aggregate volume but no NAV, pricing methodology, mark timestamp, administrator, or recurring valuation cadence.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "maturityAndLiquidity": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes no current asset maturities, WAM/WAL, withdrawal windows, redemption capacity, liquidity ladder, or stress analysis.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "custody": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes no custodian, exchange-account structure, provider allocation, segregation control, key-management arrangement, or continuity procedure.",
+          "sourceUrl": "https://vcred.trade/"
+        },
+        "recovery": {
+          "applicability": "unavailable",
+          "rationale": "The official product site publishes no default, unwind, loss-allocation, insurance, recapitalization, workout, or holder recovery procedure.",
+          "sourceUrl": "https://vcred.trade/"
+        }
+      }
+    }
+  ]
+}

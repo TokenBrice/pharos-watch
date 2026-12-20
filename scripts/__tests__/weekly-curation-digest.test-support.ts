@@ -40,6 +40,8 @@ export interface WeeklyCurationDigestModule {
   ) => readonly { registry: string; entries: readonly { id: string; expiresAt: string | number | null | undefined }[] }[];
   collectDatedReviewExpiries: (nowMs?: number, lookaheadDays?: number) => DatedReviewExpiryReport;
   renderDatedReviewExpiries: (report: DatedReviewExpiryReport) => string;
+  analyzeAnnotationQueue: (queueText: string, curatedTimestamps: number[], generation: object, nowMs: number) => unknown;
+  renderQueueHealth: (report: unknown) => string;
 }
 
 export async function loadDigestModule(): Promise<WeeklyCurationDigestModule> {
@@ -47,11 +49,13 @@ export async function loadDigestModule(): Promise<WeeklyCurationDigestModule> {
 }
 
 export function renderDigest({
-  coins = [], summaries = {}, queue, nowIso = "2026-07-01T00:00:00.000Z",
+  coins = [], summaries = {}, queue, snapshot, ledgers = {}, nowIso = "2026-07-01T00:00:00.000Z",
 }: {
   coins?: Record<string, unknown>[];
   summaries?: Record<string, unknown>;
   queue?: string;
+  snapshot?: unknown;
+  ledgers?: Partial<Record<"annotations" | "yield", unknown>>;
   nowIso?: string;
 } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "curation-digest-"));
@@ -64,6 +68,8 @@ export function renderDigest({
     put("data/ai-summaries.json", JSON.stringify(summaries));
     put("scripts/lib/curation-baseline-caps.json", JSON.stringify({ segmentLabel: "fixture", topByRank: [] }));
     if (queue !== undefined) put("agents/annotation-candidates.md", queue);
+    if (snapshot !== undefined) put("agents/annotation-candidates.json", JSON.stringify(snapshot));
+    for (const [domain, ledger] of Object.entries(ledgers)) put(`shared/data/${domain}/review-ledger.json`, JSON.stringify(ledger));
     put("clock.mjs", `const NativeDate = Date;
       globalThis.Date = class extends NativeDate {
         constructor(...args) { super(...(args.length ? args : [${JSON.stringify(nowIso)}])); }

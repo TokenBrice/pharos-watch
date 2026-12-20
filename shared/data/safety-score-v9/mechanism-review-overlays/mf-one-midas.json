@@ -1,0 +1,91 @@
+{
+  "overlays": [
+    {
+      "_order": 314,
+      "assetId": "mf-one-midas",
+      "archetype": "rwa-credit-fund",
+      "reviewedAt": "2026-07-27",
+      "sources": [
+        {
+          "label": "Steakhouse Financial mF-ONE Morpho onboarding report (structure, F-ONE mandate, liquidity stack, valuation policy, legal stack; 2025-06-27; re-opened 2026-07-28)",
+          "url": "https://kitchen.steakhouse.financial/p/midas-fasanara-mf-one-in-morpho-onchain"
+        },
+        {
+          "label": "CoinDesk launch coverage (F-ONE multi-strategy private credit + digital allocations; Morpho/Steakhouse; 2025-06-27)",
+          "url": "https://www.coindesk.com/business/2025/06/27/tokenization-firm-midas-introduces-private-credit-product-with-fasanara-morpho-and-steakhouse"
+        },
+        {
+          "label": "Midas Legal Structure (German Issuer Setup = contractual exposure without Lux statutory compartmentalisation)",
+          "url": "https://docs.midas.app/legal/legal-structure"
+        },
+        {
+          "label": "Midas Smart Contracts Registry (mFONE token, mFONE/USD oracle, issuance and redemption vaults)",
+          "url": "https://docs.midas.app/resources/smart-contracts-registry"
+        },
+        {
+          "label": "Midas Pricing of the mToken (NAV formula, multi-party update process, no peg/floor)",
+          "url": "https://docs.midas.app/transparency/pricing-of-the-mtoken"
+        },
+        {
+          "label": "Midas Attestation Engine (progressive rollout; independent verification not yet all mTokens)",
+          "url": "https://docs.midas.app/transparency/the-midas-attestation-engine"
+        },
+        {
+          "label": "Midas Legal Product Documentation index (no mF-ONE product page listed among published final-terms products)",
+          "url": "https://docs.midas.app/resources/legal-product-documentation"
+        },
+        {
+          "label": "SEC Form D index for Fasanara Investments SA SICAV-RAIF F-One / Sub-Fund 29",
+          "url": "https://www.sec.gov/Archives/edgar/data/2064374/000101297525000196/xslFormDX01/primary_doc.xml"
+        },
+        {
+          "label": "mF-ONE/USD oracle proxy (MFOneCustomAggregatorFeed) eth.blockscout verified read",
+          "url": "https://eth.blockscout.com/address/0x8D51DBC85cEef637c97D02bdaAbb5E274850e68C"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for latestRoundData/getRoundData/totalSupply and block pin",
+          "url": "https://ethereum-rpc.publicnode.com"
+        },
+        {
+          "label": "Midas mF-ONE product page",
+          "url": "https://midas.app/mfone"
+        }
+      ],
+      "notes": "Wave-8 GROK-RESEARCH phase-1 mechanism packet for mf-one-midas (rwa-credit-fund). Write-time re-open 2026-07-28: Steakhouse kitchen post HTTP 200 with full structure/valuation/liquidity text; Midas Legal Structure, Smart Contracts Registry, Pricing, Attestation Engine, and Legal Product Documentation pages resolved via browser; eth_call latestRoundData on 0x8D51… returned round 253 / NAV 1.11058227 / updatedAt 2026-07-27T17:10:35Z at block 25627235; description eth_call decoded to 'mF-ONE/USD'; totalSupply 63,616,254.85 mF-ONE. Metrics: WAM unavailable (no published portfolio WAM; sleeve tenors not blended). valuationCadenceDays=1 measured from weekday oracle gaps (business-day published NAV), dual-anchored by registry identity of the oracle. All seven rwa components graded limited with dual sources; no strong/adequate claim because independent fund-admin marks, current loan tape, statutory ring-fence, and product-specific public final terms are not dual-sourced at adequate evidence class. Steakhouse June 2025 weekly-NAV narrative conflicts with July 2026 daily business-day oracle observations — metric uses current chain measurement only.",
+      "metrics": {
+        "weightedAverageMaturityDays": null,
+        "valuationCadenceDays": 1
+      },
+      "metricApplicability": {
+        "weightedAverageMaturityDays": {
+          "state": "unavailable",
+          "rationale": "No issuer-published portfolio weighted-average maturity for mF-ONE or Fasanara F-ONE. Steakhouse (2025-06-27, using end-April 2025 fund materials) discloses sleeve-level tenors (receivables duration under 90 days; consumer loans 8–12 months average) and a stale sleeve mix (39.3% receivables / 27.8% digital assets / 19.9% consumer) but no current facility-level maturity weights or a true WAM. CoinDesk/The Block confirm the multi-strategy mandate only. D3 forbids blending sleeve tenors into an unreported WAM. Searched: Midas product/docs (no mF-ONE legal-product page in docs index), Steakhouse kitchen report, CoinDesk launch coverage, SEC Form D entity page, rwa.xyz asset page.",
+          "sourceUrl": "https://kitchen.steakhouse.financial/p/midas-fasanara-mf-one-in-morpho-onchain"
+        }
+      },
+      "components": {
+        "creditQuality": {
+          "quality": "limited"
+        },
+        "seniority": {
+          "quality": "limited"
+        },
+        "legalEnforceability": {
+          "quality": "limited"
+        },
+        "valuationCadence": {
+          "quality": "limited"
+        },
+        "maturityAndLiquidity": {
+          "quality": "limited"
+        },
+        "custody": {
+          "quality": "limited"
+        },
+        "recovery": {
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,436 @@
+{
+  "entries": [
+    {
+      "_order": 370,
+      "id": "uw-usd3-3jane-fa7e1e89d2bdb45f",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "leverage",
+        "pillar": "backing",
+        "requiredDatum": "leverage",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:51:23Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W2R41)",
+      "sourcesRefs": [
+        "source:78fcb1cd3f6f6134e39aee88",
+        "source:c4c96d51e66cccd3d41cae9c",
+        "source:5560faf0822551e13a8ac435"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb5fc796f2cc7bed89ecf277",
+        "surface:910f0ebd3b869e648b714994",
+        "surface:7af48fe8bb4ef914354d20fa",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:f2627569fbe5a0889abb032d",
+        "surface:92df51067e59ff6709558698",
+        "surface:b2902e1e7120cf45e449ae16",
+        "surface:3471803da0135600b0c17a95",
+        "surface:e575e0963c49368dbab27b55",
+        "surface:03fbdc15e828c7b5f9e468da"
+      ],
+      "rationale": "The missing datum is a complete USD3 wrapper-local borrowing/encumbrance absence or leverage maximum across the pool, including FCC and Erebor staging. Wave 2 closes BaseHooks/BaseStrategy fallback inspection and the fixed TokenizedStrategy implementation: lending/asset-side accounting is not a legal whole-book liabilities covenant. Public supplier terms, FCC security/collection documents and backing disclosure give junior and borrower leverage but no USD3-wide borrowing prohibition, liability reconciliation or enforceable maximum. No claim that missing source code is issuer silence."
+    },
+    {
+      "_order": 473,
+      "id": "uw-usd3-3jane-ce0d98eb902697e9",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:244028e7490f2316ab383a79",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:d9eb344d245f3d2d2e56f2d6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb5fc796f2cc7bed89ecf277",
+        "surface:7af48fe8bb4ef914354d20fa",
+        "surface:87629e8d491b9f49231903a0",
+        "surface:fb90a0731bc52aa852ec85bf",
+        "surface:910f0ebd3b869e648b714994",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:8457a35e8588aaa40fa5fcb8",
+        "surface:3471803da0135600b0c17a95",
+        "surface:f2627569fbe5a0889abb032d",
+        "surface:92df51067e59ff6709558698"
+      ],
+      "rationale": "Exact missing data are a maximum residual maturity and asset-realization horizon for the admitted combined private-credit row. Issuer facility dates, target sub-12-month assets and WAL apply to specific FCC facilities, not the mixed CCL/FCC book. The rendered backing dashboard supplies amounts, not these bounds. Open-term CCL and bespoke advance contracts do not disclose one conservative whole-slice maximum; supplier redemption mechanics are not asset liquidity."
+    },
+    {
+      "_order": 474,
+      "id": "uw-usd3-3jane-7fa74f2b71a64b12",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:244028e7490f2316ab383a79",
+        "factorKey": "maturity",
+        "pillar": "backing",
+        "requiredDatum": "maturityDaysMax",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:d9eb344d245f3d2d2e56f2d6"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb5fc796f2cc7bed89ecf277",
+        "surface:7af48fe8bb4ef914354d20fa",
+        "surface:87629e8d491b9f49231903a0",
+        "surface:fb90a0731bc52aa852ec85bf",
+        "surface:910f0ebd3b869e648b714994",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:8457a35e8588aaa40fa5fcb8",
+        "surface:3471803da0135600b0c17a95",
+        "surface:f2627569fbe5a0889abb032d",
+        "surface:92df51067e59ff6709558698"
+      ],
+      "rationale": "Exact missing data are a maximum residual maturity and asset-realization horizon for the admitted combined private-credit row. Issuer facility dates, target sub-12-month assets and WAL apply to specific FCC facilities, not the mixed CCL/FCC book. The rendered backing dashboard supplies amounts, not these bounds. Open-term CCL and bespoke advance contracts do not disclose one conservative whole-slice maximum; supplier redemption mechanics are not asset liquidity."
+    },
+    {
+      "_order": 475,
+      "id": "uw-usd3-3jane-d135f7ef1ad16a8f",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "custodyEscrow",
+        "pillar": "backing",
+        "requiredDatum": "custodyEscrow",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:ab32a9d36eafc9875b32c7f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb5fc796f2cc7bed89ecf277",
+        "surface:910f0ebd3b869e648b714994",
+        "surface:63e056b32ebde41ab67f42d9",
+        "surface:7af48fe8bb4ef914354d20fa",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:f2627569fbe5a0889abb032d",
+        "surface:92df51067e59ff6709558698",
+        "surface:b2902e1e7120cf45e449ae16",
+        "surface:8457a35e8588aaa40fa5fcb8",
+        "surface:3471803da0135600b0c17a95"
+      ],
+      "rationale": "Exact missing data are full-pool USD3-holder beneficial segregation/insolvency remoteness and complete reuse/claim-correlation permissions. FCC SPVs, first-priority security and DACA protect particular receivables, not necessarily every USD3-held claim or Erebor staging balance. Supplier/advance terms and backing disclosures do not publish equivalent whole-book legal rights or a complete reuse limit. Borrower-specific restrictions are not reclassified as pool protections."
+    },
+    {
+      "_order": 476,
+      "id": "uw-usd3-3jane-805b72ffcaeabc85",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "componentKey": "wrapper-local",
+        "exposureId": null,
+        "factorKey": "rehypothecationCorrelation",
+        "pillar": "backing",
+        "requiredDatum": "rehypothecationCorrelation",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T22:53:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R07)",
+      "sourcesRefs": [
+        "source:ab32a9d36eafc9875b32c7f3"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:eb5fc796f2cc7bed89ecf277",
+        "surface:910f0ebd3b869e648b714994",
+        "surface:63e056b32ebde41ab67f42d9",
+        "surface:7af48fe8bb4ef914354d20fa",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:f2627569fbe5a0889abb032d",
+        "surface:92df51067e59ff6709558698",
+        "surface:b2902e1e7120cf45e449ae16",
+        "surface:8457a35e8588aaa40fa5fcb8",
+        "surface:3471803da0135600b0c17a95"
+      ],
+      "rationale": "Exact missing data are full-pool USD3-holder beneficial segregation/insolvency remoteness and complete reuse/claim-correlation permissions. FCC SPVs, first-priority security and DACA protect particular receivables, not necessarily every USD3-held claim or Erebor staging balance. Supplier/advance terms and backing disclosures do not publish equivalent whole-book legal rights or a complete reuse limit. Borrower-specific restrictions are not reclassified as pool protections."
+    },
+    {
+      "_order": 1534,
+      "id": "rs-066-usd3-3jane-oracle-nondisclosure-20261029",
+      "assetId": "usd3-3jane",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:oracle",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "economic-control:oracle"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:15:31Z",
+      "reviewer": "Research sprint RS-066 (2026-10-29)",
+      "sourcesRefs": [
+        "source:6d460d164a265ca0a5f2ec2e",
+        "source:59f77b29352703e97fb16669",
+        "source:85a77f013bfe04d6fe457445",
+        "source:fc427a52aef1473c1bb69371",
+        "source:b8a3af4c3dd2c717ee136354"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2c58c093f3887569ccc2b403",
+        "surface:165682b80b7afd1c6a61b8c8",
+        "surface:50de3463f4c5f87f9bccc873",
+        "surface:ca7f93c06b64fbcbad6f897d",
+        "surface:a82ffac2bd76ae095f70a693",
+        "surface:cf051f5aa4d19c47a3f2706b",
+        "surface:c4a6a2df5d5e10274de0e52d",
+        "surface:fb90a0731bc52aa852ec85bf",
+        "surface:e24dbfdbc62aab10548a99c5"
+      ],
+      "rationale": "Observed the complete issuer documentation index and every valuation-relevant page on 2026-10-29. USD3 is a senior tranche over Fintech Credit Conduits and Crypto Credit Lines whose nav is internal accounting (waUSDC ERC-4626 rate plus MorphoCredit expected supply), yet the issuer publishes no oracle inventory for that path. risks.md only claims \"redundant Chainlink feeds, internal TWAP guards, emergency “pause & price-lock” switch\" and names no feed, vendor, index, deviation threshold, staleness bound, fallback or switch authority. addresses.md publishes oracle contracts only for the two LCC facility margin oracles (\"Onchain ERC-4626 share rate, no external feed\") and none for USD3. protocol-global-config.md exposes only a FULL_MARKDOWN_DURATION setting held in a single mapping \"updated by the protocol owner through the `setConfig` function\", and debt-write-off.md states \"The markdown algorithm may change as the protocol evolves\". No reviewed surface names a NAV or credit-line price input, fallback, deviation guard, markdown authority identity or binding impairment policy, so the oracle inventory and valuation authority for the compiled oracle profile remain issuer-undisclosed. This is a nondisclosure finding, not a not-applicable determination and not a claim that no oracle exists; tier and branch applicability stay with the reviewed oracle overlay."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 437,
+      "id": "source:78fcb1cd3f6f6134e39aee88",
+      "value": {
+        "url": "https://docs.3jane.xyz/backing/backing.md",
+        "observedAt": "2026-10-03T23:51:23Z",
+        "datumAsOf": null,
+        "location": "Overview, Total Value Verified state 4",
+        "excerpt": "Capital raised and off-ramped through [Erebor](/backing/fcc/banking-rail-erebor.md) but not yet wired into a facility",
+        "assertion": "USD3 includes offchain funding/staging and FCC claims; source describes assets, not a complete pool-local borrowing/encumbrance ceiling."
+      }
+    },
+    {
+      "_order": 438,
+      "id": "source:c4c96d51e66cccd3d41cae9c",
+      "value": {
+        "url": "https://www.3jane.xyz/pdf/terms-of-service.pdf",
+        "observedAt": "2026-10-03T23:51:23Z",
+        "datumAsOf": "2025-09-01",
+        "location": "7.1 Purpose of the Platform and Website",
+        "excerpt": "Staked USD3 (sUSD3) has leveraged exposure to such pool of credit lines.",
+        "assertion": "This is junior sUSD3 leverage, not an absence/maximum certificate for USD3 wrapper-local obligations."
+      }
+    },
+    {
+      "_order": 439,
+      "id": "source:5560faf0822551e13a8ac435",
+      "value": {
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd1f1c3f485063712873285bf4ef25ab068f13893",
+        "observedAt": "2026-10-03T23:51:23Z",
+        "datumAsOf": null,
+        "location": "USD3.sol nav; BaseStrategyUpgradeable.sol fallback",
+        "excerpt": "return WAUSDC.convertToAssets(suppliedWaUSDC() + balanceOfWaUSDC()) + asset.balanceOf(address(this));",
+        "assertion": "Complete inherited source and fixed TokenizedStrategy singleton expose asset-side accounting, not whole-pool offchain borrowing liabilities."
+      }
+    },
+    {
+      "_order": 531,
+      "id": "source:d9eb344d245f3d2d2e56f2d6",
+      "value": {
+        "url": "https://docs.3jane.xyz/backing/ccl.md",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": null,
+        "location": "Crypto Credit Lines, second paragraph",
+        "excerpt": "0%-collateral, open-term, variable-rate USDC credit facility.",
+        "assertion": "The combined credit sleeve includes open-term credit, alongside distinct FCC maturities; no single current whole-slice maximum maturity or asset-realization horizon is given."
+      }
+    },
+    {
+      "_order": 532,
+      "id": "source:ab32a9d36eafc9875b32c7f3",
+      "value": {
+        "url": "https://docs.3jane.xyz/backing/fcc/legal-structuring.md",
+        "observedAt": "2026-10-03T22:53:22Z",
+        "datumAsOf": null,
+        "location": "Facility lifecycle, Deploying / revolving",
+        "excerpt": "During the revolving period, eligible principal collections are recycled into new advances or purchases.",
+        "assertion": "Facility SPV protections and recycling are disclosed, but do not establish full USD3-holder custody/remoteness or a whole-pool claim reuse/correlation restriction across CCL, FCC, Aave and bank cash."
+      }
+    },
+    {
+      "_order": 2030,
+      "id": "source:6d460d164a265ca0a5f2ec2e",
+      "value": {
+        "url": "https://docs.3jane.xyz/risks.md",
+        "observedAt": "2026-10-29T19:15:31Z",
+        "datumAsOf": null,
+        "location": "Risks to Suppliers (USD3 / sUSD3), item 8 “Oracle & rate-feed risk”",
+        "excerpt": "Manipulated price or SOFR feeds distort LTVs and rates. Mitigations: redundant Chainlink feeds, internal TWAP guards, emergency \"pause & price-lock\" switch.",
+        "assertion": "A mitigation claim only: the issuer names no feed, vendor-per-path, index, deviation threshold, staleness bound, fallback path or emergency-switch authority for USD3's own valuation."
+      }
+    },
+    {
+      "_order": 2031,
+      "id": "source:59f77b29352703e97fb16669",
+      "value": {
+        "url": "https://docs.3jane.xyz/developers/addresses.md",
+        "observedAt": "2026-10-29T19:15:31Z",
+        "datumAsOf": null,
+        "location": "LCC (Ethereum Mainnet) table: waEthUSDC/USDC Oracle and waEthUSDT/USDC Oracle rows",
+        "excerpt": "waEthUSDC/USDC Oracle | Margin oracle. Onchain ERC-4626 share rate, no external feed | 0xb6F6BAF2532859e8482A89FF75563426417f70fa",
+        "assertion": "The only oracle contracts the issuer publishes are the two LCC facility margin oracles valued from an on-chain ERC-4626 share rate; the page publishes no oracle, feed, relay or fallback address for the USD3 NAV and credit-line valuation path."
+      }
+    },
+    {
+      "_order": 2032,
+      "id": "source:85a77f013bfe04d6fe457445",
+      "value": {
+        "url": "https://docs.3jane.xyz/protocol-global-config.md",
+        "observedAt": "2026-10-29T19:15:31Z",
+        "datumAsOf": null,
+        "location": "Markdown Parameters table",
+        "excerpt": "FULL_MARKDOWN_DURATION | Time required for 100% markdown of defaulted positions. Controls how quickly defaulted positions are written down",
+        "assertion": "The published Markdown section names a duration setting but no price input, oracle address, markdown authority identity, impairment policy value or review cadence."
+      }
+    },
+    {
+      "_order": 2033,
+      "id": "source:fc427a52aef1473c1bb69371",
+      "value": {
+        "url": "https://docs.3jane.xyz/protocol-global-config.md",
+        "observedAt": "2026-10-29T19:15:31Z",
+        "datumAsOf": null,
+        "location": "Parameter Relationships and Usage, closing paragraph",
+        "excerpt": "All parameters are stored in a single mapping and can be updated by the protocol owner through the `setConfig` function, providing flexibility for protocol evolution while maintaining security through proper access controls.",
+        "assertion": "Valuation-relevant settings are mutable by an unnamed protocol owner via setConfig; the issuer publishes no oracle/feed parameter set, deviation rule or supervisory bound for USD3 valuation."
+      }
+    },
+    {
+      "_order": 2034,
+      "id": "source:b8a3af4c3dd2c717ee136354",
+      "value": {
+        "url": "https://docs.3jane.xyz/backing/ccl/credit-slasher/debt-write-off.md",
+        "observedAt": "2026-10-29T19:15:31Z",
+        "datumAsOf": null,
+        "location": "Debt Write-Off, closing paragraph",
+        "excerpt": "The markdown algorithm may change as the protocol evolves and we collect more data points about historical recovery processes.",
+        "assertion": "Loss recognition is a time-based linear markdown whose duration is a mutable protocol setting and whose algorithm may change; no binding valuation authority, governance approval, cap or independent price input for credit-line marks is published."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 1063,
+      "id": "surface:eb5fc796f2cc7bed89ecf277",
+      "value": "https://docs.3jane.xyz/backing/backing.md"
+    },
+    {
+      "_order": 1064,
+      "id": "surface:910f0ebd3b869e648b714994",
+      "value": "https://docs.3jane.xyz/backing/fcc/legal-structuring.md"
+    },
+    {
+      "_order": 1065,
+      "id": "surface:7af48fe8bb4ef914354d20fa",
+      "value": "https://docs.3jane.xyz/backing/ccl.md"
+    },
+    {
+      "_order": 1066,
+      "id": "surface:c4a6a2df5d5e10274de0e52d",
+      "value": "https://docs.3jane.xyz/usd3-susd3/suppliers.md"
+    },
+    {
+      "_order": 1067,
+      "id": "surface:f2627569fbe5a0889abb032d",
+      "value": "https://www.3jane.xyz/pdf/terms-of-service.pdf"
+    },
+    {
+      "_order": 1068,
+      "id": "surface:92df51067e59ff6709558698",
+      "value": "https://www.3jane.xyz/pdf/advance-v0.pdf"
+    },
+    {
+      "_order": 1069,
+      "id": "surface:b2902e1e7120cf45e449ae16",
+      "value": "https://www.3jane.xyz/pdf/disclaimer.pdf"
+    },
+    {
+      "_order": 1070,
+      "id": "surface:3471803da0135600b0c17a95",
+      "value": "https://accountable.3jane.xyz/"
+    },
+    {
+      "_order": 1071,
+      "id": "surface:e575e0963c49368dbab27b55",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd1f1c3f485063712873285bf4ef25ab068f13893"
+    },
+    {
+      "_order": 1072,
+      "id": "surface:03fbdc15e828c7b5f9e468da",
+      "value": "https://eth.blockscout.com/api/v2/smart-contracts/0xd377919fa87120584b21279a491f82d5265a139c"
+    },
+    {
+      "_order": 1382,
+      "id": "surface:87629e8d491b9f49231903a0",
+      "value": "https://docs.3jane.xyz/backing/fcc.md"
+    },
+    {
+      "_order": 1383,
+      "id": "surface:fb90a0731bc52aa852ec85bf",
+      "value": "https://docs.3jane.xyz/backing/fcc/facilities.md"
+    },
+    {
+      "_order": 1384,
+      "id": "surface:8457a35e8588aaa40fa5fcb8",
+      "value": "https://app.3jane.xyz/info/backing"
+    },
+    {
+      "_order": 1385,
+      "id": "surface:63e056b32ebde41ab67f42d9",
+      "value": "https://docs.3jane.xyz/backing/fcc/banking-rail-erebor.md"
+    },
+    {
+      "_order": 3149,
+      "id": "surface:2c58c093f3887569ccc2b403",
+      "value": "https://docs.3jane.xyz/llms.txt"
+    },
+    {
+      "_order": 3150,
+      "id": "surface:165682b80b7afd1c6a61b8c8",
+      "value": "https://docs.3jane.xyz/risks.md"
+    },
+    {
+      "_order": 3151,
+      "id": "surface:50de3463f4c5f87f9bccc873",
+      "value": "https://docs.3jane.xyz/developers/addresses.md"
+    },
+    {
+      "_order": 3152,
+      "id": "surface:ca7f93c06b64fbcbad6f897d",
+      "value": "https://docs.3jane.xyz/developers/architecture.md"
+    },
+    {
+      "_order": 3153,
+      "id": "surface:a82ffac2bd76ae095f70a693",
+      "value": "https://docs.3jane.xyz/protocol-global-config.md"
+    },
+    {
+      "_order": 3154,
+      "id": "surface:cf051f5aa4d19c47a3f2706b",
+      "value": "https://docs.3jane.xyz/backing/ccl/credit-slasher/debt-write-off.md"
+    },
+    {
+      "_order": 3155,
+      "id": "surface:e24dbfdbc62aab10548a99c5",
+      "value": "https://github.com/3jane-protocol/moneymarket-contracts"
+    }
+  ]
+}

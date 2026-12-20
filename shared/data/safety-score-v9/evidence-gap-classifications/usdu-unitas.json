@@ -1,0 +1,481 @@
+{
+  "entries": [
+    {
+      "_order": 629,
+      "id": "uw-usdu-unitas-aa99b50169f6a6a2",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:4f1543eeff3b4e8d587008d8",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:213063f77a30882cfebe98b2",
+        "source:3564ae09992712d9eb02fffb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:31f252f246640782ea91a9b5"
+      ],
+      "rationale": "Maximum full-position liquidation/withdrawal horizons for the live Bnb_smartchain, Binance and Solana hedge slices are not disclosed. Hourly hedge rebalancing, onchain balances and whitelisted redemption descriptions do not establish realization deadlines for these scoped positions."
+    },
+    {
+      "_order": 630,
+      "id": "uw-usdu-unitas-1a7c34d00289e8e5",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:56d5347d63149e058d3d052d",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:213063f77a30882cfebe98b2",
+        "source:3564ae09992712d9eb02fffb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:31f252f246640782ea91a9b5"
+      ],
+      "rationale": "Maximum full-position liquidation/withdrawal horizons for the live Bnb_smartchain, Binance and Solana hedge slices are not disclosed. Hourly hedge rebalancing, onchain balances and whitelisted redemption descriptions do not establish realization deadlines for these scoped positions."
+    },
+    {
+      "_order": 631,
+      "id": "uw-usdu-unitas-8814d4e5697da7da",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "componentKey": "reserve-exposure",
+        "exposureId": "reserve:f456b0509f488415bce58033",
+        "factorKey": "liquidity",
+        "pillar": "backing",
+        "requiredDatum": "liquidityHorizon",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-03T23:09:22Z",
+      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R69)",
+      "sourcesRefs": [
+        "source:213063f77a30882cfebe98b2",
+        "source:3564ae09992712d9eb02fffb"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:382120bfc46ad9640fb1141e",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:5984aafb6c6032c80f624cdd",
+        "surface:deae69cf3a5efe7df9ca2c34",
+        "surface:999bea95a439e17acae2ae84",
+        "surface:2053a65c74deab5e4d5a0624",
+        "surface:bdceaa93eca832c1afc23aab",
+        "surface:31f252f246640782ea91a9b5"
+      ],
+      "rationale": "Maximum full-position liquidation/withdrawal horizons for the live Bnb_smartchain, Binance and Solana hedge slices are not disclosed. Hourly hedge rebalancing, onchain balances and whitelisted redemption descriptions do not establish realization deadlines for these scoped positions."
+    },
+    {
+      "_order": 972,
+      "id": "uw-usdu-unitas-642b9e7cfc0b8048",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "componentKey": "control:mint-meta:usdu-unitas:7207aec6f6290be2838c",
+        "exposureId": null,
+        "factorKey": "keyCustody",
+        "pillar": "control",
+        "requiredDatum": "keyCustody",
+        "routeKey": null
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-05T12:26:50Z",
+      "reviewer": "Unknown-resolver wave 4 2026-10-05 (K07)",
+      "sourcesRefs": [
+        "source:ae8bcb67b16f79579debf284",
+        "source:02b7fc7be72a3d40ea12b6a2"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:67fffed17367ad2a87d1ccf5",
+        "surface:62be4f000c86670846a1c434",
+        "surface:878f953e7bf6a499d8ffaa36",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:1bf399e91d1cda41555442c1",
+        "surface:ac356d61605eb9b1369cff54",
+        "surface:c26d182e9234e40b8b9a3432",
+        "surface:abf203931286595645e49c90"
+      ],
+      "rationale": "Exact UnitasMintingV2 admin Safe role is public, but its operational signing-key custody and approval/recovery policy are not. Copper/Ceffu MPC backing custody does not attest the admin Safe's private keys. The public 3-of-5 topology remains intact; no independence is inferred from addresses. This C does not apply to the onchain-observable Solana mint/program authorization question, which remains U."
+    },
+    {
+      "_order": 1196,
+      "id": "campaign-l26-usdu-solana-authority-20261009",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:usdu-unitas:ac190070bc6f8d7d85ec",
+        "factorKey": "authority",
+        "routeKey": null,
+        "exposureId": "solana:9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
+        "requiredDatum": "authority"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:44:54Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane26Unitas)",
+      "sourcesRefs": [
+        "source:cc2441ecd01b5de3f46ed1b7",
+        "source:ca59e425248bfb64ad70237d",
+        "source:4186ebad6012d8aeb30591b9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:eccd6ab277585be646a6f8b1"
+      ],
+      "rationale": "Successful exact issuer roster, mint-flow documentation and historical source-audit review do not disclose the current Solana program-to-mint signer/authorization relationship. The existing slot-452346328 observation establishes a non-null self-referential mint authority and an upgradeable issuer-listed program, not a PDA derivation, disabled mint, signer threshold, or complete execution closure. Failed explorer/repository fetches are not used as nondisclosure evidence; existing known BSC authority facts and current P3 key-custody C remain unchanged."
+    },
+    {
+      "_order": 1197,
+      "id": "campaign-l26-usdu-solana-control-question-20261009",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:usdu-unitas:ac190070bc6f8d7d85ec",
+        "factorKey": null,
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "control:mint-meta:usdu-unitas:ac190070bc6f8d7d85ec"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-09T10:44:54Z",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane26Unitas)",
+      "sourcesRefs": [
+        "source:cc2441ecd01b5de3f46ed1b7",
+        "source:ca59e425248bfb64ad70237d",
+        "source:4186ebad6012d8aeb30591b9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:4c8254c05ea5848fe4198e20",
+        "surface:eccd6ab277585be646a6f8b1"
+      ],
+      "rationale": "Successful exact issuer roster, mint-flow documentation and historical source-audit review do not disclose the current Solana program-to-mint signer/authorization relationship. The existing slot-452346328 observation establishes a non-null self-referential mint authority and an upgradeable issuer-listed program, not a PDA derivation, disabled mint, signer threshold, or complete execution closure. Failed explorer/repository fetches are not used as nondisclosure evidence; existing known BSC authority facts and current P3 key-custody C remain unchanged."
+    },
+    {
+      "_order": 1930,
+      "id": "rs2-041-usdu-unitas-mint-upgrade-20261030",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "economic-control:mint",
+        "factorKey": "upgrade",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "upgrade"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-30T11:03:47Z",
+      "reviewer": "RS2-041 shard research (usdu-unitas mint upgrade)",
+      "sourcesRefs": [
+        "source:122a6829af78085368345fd5",
+        "source:e45c00825050c61e0d826b63",
+        "source:073190b7048997c7f3450e59"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2b21e91058a7b0ebac3a3307",
+        "surface:75c9e075f51e2ffc592994c3",
+        "surface:2b1ef442caf8529798d80413"
+      ],
+      "rationale": "The required datum is a whole-asset mint-upgrade model for USDu across its BSC and Solana deployments. The issuer's current address index publishes the USDu Program and mint plus a purpose-labelled multisig roster (Guardian Admin, Emergency Vault Admin, Collateral Ops, Dev Admin) without thresholds, signer identities, a program upgrade authority, an admin upgrade path or a migration procedure; the minting page publishes only the whitelisted participant mint/collateral flow. A fresh pinned read at BSC block 130515000 shows that neither the USDu token nor UnitasMintingV2 exposes an EIP-1967 implementation or admin slot, so the BSC mint logic cannot be replaced by a proxy upgrade; that BSC admin surface is a separate reviewed control, not the upgrade-model datum. No current issuer statement establishes the Solana program's upgrade authority, its relation to the mint, or any aggregate replacement model. The earlier slot-452346328 observation and the program-listing review are retained as reviewed facts rather than re-dated or extended to the whole-asset datum."
+    },
+    {
+      "_order": 1984,
+      "id": "rs2-041-usdu-unitas-minting-execution-scope-20261030",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "pillar": "control",
+        "componentKey": "control:mint-meta:usdu-unitas:712d4d5f93a323f3c6da",
+        "factorKey": "executionScope",
+        "routeKey": null,
+        "exposureId": null,
+        "requiredDatum": "executionScope"
+      },
+      "cause": "B",
+      "assertion": "required-data-public",
+      "reviewedAt": "2026-10-30T11:03:47Z",
+      "reviewer": "RS2-041 shard research (usdu-unitas UnitasMintingV2 execution scope)",
+      "sourcesRefs": [
+        "source:32e17a53a0a74c250d5e584b",
+        "source:c6d30bcd64089bb61c6810c7"
+      ]
+    },
+    {
+      "_order": 2076,
+      "id": "xnd-20261106-usdu-unitas-capacity",
+      "assetId": "usdu-unitas",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:usdu-unitas:queue-redeem",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T19:14:46Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:04e07b3253e079e101f357eb",
+        "source:1cc4fe9a93f07164d6bfbd05"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:75c9e075f51e2ffc592994c3",
+        "surface:e5f73f71c2c7cf1f060c887b"
+      ],
+      "rationale": "The exact USDu primary collateral-redemption channel is distinct from sUSDu unstaking. Current documents establish whitelist-restricted burn for pro-rata collateral, subject to unspecified protocol rules and throttles. No quantitative executable allowance, funded redemption facility or committed completion bound is published in these re-opened terms and minting docs; reserves and strategy descriptions are not capacity."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 665,
+      "id": "source:213063f77a30882cfebe98b2",
+      "value": {
+        "url": "https://docs.unitas.so/backing-custody-and-security/off-exchange-settlement-oes-in-unitas.md",
+        "observedAt": "2026-10-03T23:03:05Z",
+        "datumAsOf": null,
+        "location": "Settlement & Liquidity",
+        "excerpt": "Custodians batch-settle PnL and margin flows, while Unitas bots rebalance hedge sizes (≈ hourly)",
+        "assertion": "Describes hedge rebalancing frequency, not a maximum withdrawal or full liquidation horizon for each live venue slice."
+      }
+    },
+    {
+      "_order": 666,
+      "id": "source:3564ae09992712d9eb02fffb",
+      "value": {
+        "url": "https://docs.unitas.so/solution-design/minting-usdu.md",
+        "observedAt": "2026-10-03T23:03:05Z",
+        "datumAsOf": null,
+        "location": "Resulting Position",
+        "excerpt": "Collateral positions across multiple strategies",
+        "assertion": "Discloses strategy deployment and institutional hedge margin but no per-slice maximum realization horizon."
+      }
+    },
+    {
+      "_order": 1028,
+      "id": "source:ae8bcb67b16f79579debf284",
+      "value": {
+        "url": "https://github.com/UnipayFI/unitas-evm-contract",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Permission Addresses; UnitasMintingV2 DEFAULT_ADMIN_ROLE",
+        "excerpt": "Super admin managing all roles, global limits, and asset configuration",
+        "assertion": "Binds admin role to Safe 0x0a6Db8e8f0b79bA5B9f5AC7F5728843b830bB1c8; no operational signing-key custody or offchain approval/recovery policy for this exact Safe is supplied."
+      }
+    },
+    {
+      "_order": 1029,
+      "id": "source:02b7fc7be72a3d40ea12b6a2",
+      "value": {
+        "url": "https://docs.unitas.so/backing-custody-and-security/off-exchange-settlement-oes-in-unitas.md",
+        "observedAt": "2026-10-05T12:26:50Z",
+        "datumAsOf": null,
+        "location": "Advantages; Lower Counterparty Risk",
+        "excerpt": "Assets stay in multilateral-MPC vaults; only signed instructions leave the custodian.",
+        "assertion": "MPC statement binds backing held through Copper/Ceffu, not this BSC mint-administrator Safe."
+      }
+    },
+    {
+      "_order": 1280,
+      "id": "source:cc2441ecd01b5de3f46ed1b7",
+      "value": {
+        "url": "https://docs.unitas.so/mainnet-program-and-address-index.md",
+        "observedAt": "2026-10-09T10:44:54Z",
+        "datumAsOf": null,
+        "location": "Core Programs, USDu Configuration and MultiSign Address List",
+        "excerpt": "USDu Program USDuuELLS5piwJ7vmMoKByqxaguyZov7CxKQHYRBvo5; USDu Token Mint 9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy; Collateral Ops (Mint/Redeem executor); Guardian Admin role-assignment / revoke multisig.",
+        "assertion": "The exact issuer-listed program and mint plus operational role labels are public. No current signer derivation/PDA, enforced threshold, source-runtime proof or program-to-self-referential-mint authorization relation is supplied."
+      }
+    },
+    {
+      "_order": 1281,
+      "id": "source:ca59e425248bfb64ad70237d",
+      "value": {
+        "url": "https://docs.unitas.so/solution-design/minting-usdu.md",
+        "observedAt": "2026-10-09T10:44:54Z",
+        "datumAsOf": null,
+        "location": "Who Can Mint USDu and Adding Collateral",
+        "excerpt": "Only whitelisted addresses are permitted to mint or redeem USDu. When a whitelisted participant mints USDu, they deposit USDC into the protocol.",
+        "assertion": "The economic whitelist flow is described but does not identify the exact Solana mint-authority signer or the deployed instruction authorization path."
+      }
+    },
+    {
+      "_order": 1282,
+      "id": "source:4186ebad6012d8aeb30591b9",
+      "value": {
+        "url": "https://raw.githubusercontent.com/UnipayFI/Audit/main/SVM/2025-04-04%20Audit%20Report%20-%20Unipay.pdf",
+        "observedAt": "2026-10-09T10:44:54Z",
+        "datumAsOf": "2025-04-04",
+        "location": "Codebase Submitted for the Audit and mint_usdu/AccessRegistry findings",
+        "excerpt": "Submitted commit e6300e337ce17bc428e99dd2e50761cdcff6faa5; fixes checked at f140d31124eebe463d1052337333c7332b92434d.",
+        "assertion": "The source audit is historical and does not bind those commits to the current issuer-listed program runtime or mint signer. Missing live authority linkage is distinct from the positive known mint-address observation."
+      }
+    },
+    {
+      "_order": 2631,
+      "id": "source:122a6829af78085368345fd5",
+      "value": {
+        "url": "https://docs.unitas.so/mainnet-program-and-address-index.md",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Core Programs / USDu Configuration / MultiSign Address List",
+        "excerpt": "USDu Program: USDuuELLS5piwJ7vmMoKByqxaguyZov7CxKQHYRBvo5; USDu Token Mint: 9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy; Guardian Admin, Emergency Vault Admin, Collateral Ops and Dev Admin are listed by purpose with no threshold or signer identity.",
+        "assertion": "The issuer publishes the exact Solana program and mint identities and a purpose-labelled multisig roster, but no program upgrade authority, admin upgrade path, or replacement/migration model for USDu."
+      }
+    },
+    {
+      "_order": 2632,
+      "id": "source:e45c00825050c61e0d826b63",
+      "value": {
+        "url": "https://docs.unitas.so/solution-design/minting-usdu",
+        "observedAt": "2026-10-30T11:02:00Z",
+        "datumAsOf": null,
+        "location": "Who Can Mint USDu / Minting USDu",
+        "excerpt": "Only whitelisted addresses are permitted to mint or redeem USDu. ... The protocol separates user access from collateral operations to ensure orderly capital flows and risk management.",
+        "assertion": "Mint authorization is described only as a whitelisted participant flow with collateral routing; no mint-logic upgrade, admin upgrade path or issuance-replacement mechanism is published."
+      }
+    },
+    {
+      "_order": 2633,
+      "id": "source:073190b7048997c7f3450e59",
+      "value": {
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-30T11:01:28Z",
+        "datumAsOf": "2026-10-29T17:42:21Z",
+        "location": "BSC block 130515000 (hash 0x164a1ecc0227c3a074a50d5af746d92062a9366f115a2bbd86982be0728fa18d): EIP-1967 implementation slot 0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc and admin slot 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103 for 0xea953ea6634d55dac6697c436b1e81a679db5882 and 0xbb984ce670100aa855f6152f88b26ee57f4ea82a, plus eth_getCode",
+        "excerpt": "All four storage reads returned 0x0000000000000000000000000000000000000000000000000000000000000000; both accounts returned non-empty runtime code.",
+        "assertion": "Neither the USDu token nor UnitasMintingV2 is an ERC-1967 proxy at the pinned block, so the BSC mint logic has no proxy upgrade path; the Solana program upgrade authority and the aggregate replacement model are not published by the issuer."
+      }
+    },
+    {
+      "_order": 2688,
+      "id": "source:32e17a53a0a74c250d5e584b",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/56/0xbb984ce670100aa855f6152f88b26ee57f4ea82a?fields=runtimeMatch,compilation",
+        "observedAt": "2026-10-30T11:02:30Z",
+        "datumAsOf": null,
+        "location": "runtimeMatch / creationMatch / compilation (Sourcify matchId 29229833)",
+        "excerpt": "runtimeMatch: \"match\"; creationMatch: \"match\"; contracts/UnitasMintingV2.sol:UnitasMintingV2, solc 0.8.27+commit.40a35a09, viaIR true",
+        "assertion": "The exact minter deployment is runtime-verified against published source, so its complete authorization surface (MINTER_ROLE, signed-order checks, per-block limits, owner/admin role management, entrypoints) is publicly derivable without any issuer disclosure."
+      }
+    },
+    {
+      "_order": 2689,
+      "id": "source:c6d30bcd64089bb61c6810c7",
+      "value": {
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-30T11:01:28Z",
+        "datumAsOf": "2026-10-29T17:42:21Z",
+        "location": "BSC block 130515000: EIP-1967 implementation and admin slots plus eth_getCode for 0xbb984ce670100aa855f6152f88b26ee57f4ea82a and 0xea953ea6634d55dac6697c436b1e81a679db5882",
+        "excerpt": "Implementation slot 0x3608...bbc and admin slot 0xb531...103 both 0x0000...0000 for both accounts; runtime code present at both addresses.",
+        "assertion": "No proxy implementation or proxy admin exists at the pinned block, so the reviewed entrypoint, role and limit surface of UnitasMintingV2 is closed by public code and state; the outstanding execution-scope closure is a public-data curation obligation, not issuer nondisclosure."
+      }
+    },
+    {
+      "_order": 2844,
+      "id": "source:04e07b3253e079e101f357eb",
+      "value": {
+        "url": "https://docs.unitas.so/solution-design/minting-usdu",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": null,
+        "location": "Overview; Who Can Mint USDu",
+        "excerpt": "Direct minting and redemption are restricted to whitelisted participants.",
+        "assertion": "Documents primary USDu mint/redemption restricted to approved addresses, without a quantitative redemption capacity."
+      }
+    },
+    {
+      "_order": 2845,
+      "id": "source:1cc4fe9a93f07164d6bfbd05",
+      "value": {
+        "url": "https://docs.unitas.so/resources/terms-of-service",
+        "observedAt": "2026-11-06T19:14:46Z",
+        "datumAsOf": "2026-08-27",
+        "location": "Section 2.4 Redeeming; updated August 27, 2026",
+        "excerpt": "Burn USDu to withdraw the pro-rata share of underlying collateral, subject to protocol rules and throttles.",
+        "assertion": "Terms establish underlying-collateral redemption and unspecified throttles; no numerical current limit, facility size or completion commitment is stated."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2540,
+      "id": "surface:c26d182e9234e40b8b9a3432",
+      "value": "https://github.com/UnipayFI/unitas-evm-contract"
+    },
+    {
+      "_order": 2541,
+      "id": "surface:abf203931286595645e49c90",
+      "value": "https://sourcify.dev/server/v2/contract/56/0xbb984ce670100aa855f6152f88b26ee57f4ea82a?fields=sources,abi"
+    },
+    {
+      "_order": 2698,
+      "id": "surface:eccd6ab277585be646a6f8b1",
+      "value": "https://raw.githubusercontent.com/UnipayFI/Audit/main/SVM/2025-04-04%20Audit%20Report%20-%20Unipay.pdf"
+    },
+    {
+      "_order": 3455,
+      "id": "surface:75c9e075f51e2ffc592994c3",
+      "value": "https://docs.unitas.so/solution-design/minting-usdu"
+    },
+    {
+      "_order": 3456,
+      "id": "surface:2b1ef442caf8529798d80413",
+      "value": "https://bnb-mainnet.g.alchemy.com/v2/"
+    },
+    {
+      "_order": 3563,
+      "id": "surface:e5f73f71c2c7cf1f060c887b",
+      "value": "https://docs.unitas.so/resources/terms-of-service"
+    }
+  ]
+}

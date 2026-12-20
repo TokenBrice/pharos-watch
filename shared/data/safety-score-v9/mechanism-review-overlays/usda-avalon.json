@@ -1,0 +1,99 @@
+{
+  "overlays": [
+    {
+      "_order": 220,
+      "assetId": "usda-avalon",
+      "archetype": "cdp",
+      "reviewedAt": "2026-07-20",
+      "sources": [
+        {
+          "label": "Avalon USDa Risk Management documentation (LTV table: FBTC 60% max LTV, 90% liquidation threshold, 80% recovery LTV, USDT/USDC 100% LTV liquidation-exempt; operator liquidation process selling collateral on centralized exchanges via a proprietary HFT algorithm; Cobo, Fireblocks and Coinbase Prime custody; Redstone BTC-USD oracle)",
+          "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management.md"
+        },
+        {
+          "label": "Avalon How to Use USDa documentation (minting against FBTC collateral or 1:1 against USDT; one-business-day collateral claims; 1:1 USDa-to-USDT conversion vault on Ethereum with one-business-day settlement; HFT liquidation on centralized exchanges; CDP and lending share technology and fund flows)",
+          "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/how-to-use-usda.md"
+        },
+        {
+          "label": "Avalon CeDeFi CDP USDa product overview",
+          "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda.md"
+        },
+        {
+          "label": "Avalon Why USDa Stands Out documentation (1:1 USDT conversion as peg mechanism; USDa as loan token claiming USDT from CeFi liquidity providers; uncapped supply)",
+          "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/why-usda-stands-out.md"
+        },
+        {
+          "label": "Avalon USDa Audits page (SlowMist, BlockSec and Salus USDa contract audit reports)",
+          "url": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/usda-audits.md"
+        },
+        {
+          "label": "Blockscout verified PoolManager proxy contract (Ethereum CeDeFi pool 0x02feDCff97942fe28e8936Cdc3D7A480fdD248f0)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x02feDCff97942fe28e8936Cdc3D7A480fdD248f0"
+        },
+        {
+          "label": "Blockscout verified PoolManager implementation source 0xeb13f6d8Cd2f9A295fDAA5F1E7638D8ce6d3c5ED (getPoolManagerReserveInformation fields; onlyOwner liquidate with operator-chosen amounts; onlyOwner createPool; pause/emergency controller; no shutdown or bad-debt module)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xeb13f6d8Cd2f9A295fDAA5F1E7638D8ce6d3c5ED"
+        },
+        {
+          "label": "Avalon interface Terms and Conditions (July 17, 2025; interface-level disclaimers of custody and of responsibility for losses)",
+          "url": "https://raw.githubusercontent.com/avalonfinancexyz/website-ts/main/products/usda.pdf"
+        },
+        {
+          "label": "Ethereum PublicNode RPC used for the journaled eth_call reads at finalized block 25572002",
+          "url": "https://ethereum-rpc.publicnode.com"
+        }
+      ],
+      "notes": "Reviewed 2026-07-20. On-chain reads via eth_call at each chain's latest block ~2026-07-20T06:25-06:45Z (Ethereum finalized block 25572002 via https://ethereum-rpc.publicnode.com; BSC via https://bsc-dataseed.binance.org; Kaia via https://public-en.node.kaia.io; Berachain via https://rpc.berachain.com; Mantle via https://rpc.mantle.xyz; Sonic via https://rpc.soniclabs.com). Docs establish: USDa is minted against FBTC collateral at governed LTV (max 60%, liquidation threshold 90%, recovery LTV 80%; USDT/USDC at 100% LTV, liquidation-exempt) or 1:1 against USDT deposits; liquidation restricts withdrawals, then the operator sells collateral on centralized exchanges through a proprietary HFT algorithm to restore the recovery LTV; custody is with Cobo, Fireblocks and Coinbase Prime with 'all custody addresses publicly available' (no address list was found in the reviewed docs); Redstone is the stated primary BTC-USD oracle; USDa converts 1:1 to USDT through an Ethereum conversion vault with claims paid within one business day. On-chain establishes: the canonical Ethereum CeDeFi PoolManager (proxy 0x02feDCff97942fe28e8936Cdc3D7A480fdD248f0, verified implementation 'PoolManager' 0xeb13f6d8Cd2f9A295fDAA5F1E7638D8ce6d3c5ED on Blockscout) configures DEFAULT_LTV 6000 and DEFAULT_LIQUIDATION_THRESHOLD 9000 of DENOMINATOR 10000 (60%/90%, matching the docs), pool interest 7%, protocol interest 1%, debt token USDT, collateral FBTC0 = FBTC, and FBTCOracle 0x631da08b6258EfAAe5aAc7Bc69e6a8fF2C79cFd9 returning getAssetPrice 64,056.88908780 USD (8 dec) at block 25572002, 0.106% below the Chainlink BTC/USD print of 64,124.91 at 2026-07-20T06:13:23Z; owner 0xdFB1b1c0E0f697829aF500D73364D863Cb3c6cE9; unpaused; liquidate() is onlyOwner with operator-chosen collateral/debt decreases; borrow() is restricted to owner-created pools (createPool onlyOwner); pause/unpause and emergency controller 0x2557Ac54165134D7EfD5ab94B750e9e04147beb1 exist; the verified source contains no shutdown or bad-debt module. The BSC PoolManager (0xC757E47d6bC20FEab54e16F2939F51Aa4826deF7) configures LTV 6000 but threshold 7500 (75%, diverging from the documented 90%) and its debt-token slot is BSC USDa 0x9356086146be5158E98aD827E21b5cF944699894 (18 dec). MEASUREMENT: summed getPoolManagerReserveInformation() across the six deployed pool managers - collateral (BTC, 8 dec): Ethereum 1,364.01; BSC 2,416.59896725; Kaia 30.0; Mantle 0.00003296; Sonic 0.00055677; Berachain 0 => 3,810.60955698 BTC, valued at the protocol's own oracle = 244,095,793.75 USD; debt (in each pool's debt-token units, USD-denominated): Ethereum 46,970,257.61 USDT (6 dec); BSC 85,195,290.23 USDa (18 dec); Sonic 11.25 USDa; Berachain 42,579 raw treated as <=42,579 USD dust; Kaia and Mantle zero => 132,165,559.13 USD total. collateralizationRatio = 244,095,793.75 / 132,165,559.13 = 1.846894 (Ethereum-only 1.860203; BSC-only 1.817038). QUALITY RATIONALE: collateralizationParameters adequate (documented LTV/thresholds verified against deployed configs on two chains and a live oracle within 0.11% of Chainlink; the BSC 75% threshold diverges from the 90% docs and liquidation amounts are operator-discretionary rather than contract-enforced, keeping this below strong). liquidationMechanics limited (the HFT-on-centralized-exchanges process is documented and matches the verified onlyOwner liquidate(), but execution is fully operator-discretionary with no permissionless or on-chain-auction path and no independent verification of execution quality). backstop limited (no contractual reserve or insurance fund is documented anywhere; docs reference CeFi liquidity providers and institutional support, which are non-binding self-reported claims; the interface ToS further disclaims custody and loss responsibility at the interface level; a protocol-interest revenue accrual exists but is not a committed backstop). branchIsolation limited (a single volatile collateral (FBTC) plus liquidation-exempt 1:1 stablecoin deposits limits cross-collateral surface, but docs state the CDP and lending 'share the technology and fund flows' and the verified accounting is pooled per chain with no documented isolation between the BTC loan book and the 1:1 conversion claims). shutdownAndBadDebt weak (no documented or contractual bad-debt allocation, recapitalization, or global shutdown settlement was found; the verified contract exposes only owner pause/unpause and an emergency-controller hook). structuralRedemption limited (a 1:1 USDa-to-USDT conversion path is documented with one-business-day settlement, but it is operator-processed rather than contract-enforced and the observed USDaMinter Safe 0x5A79311083dC82aBc2DE1E5639673C876cc6757e held 0 USDT at block 25572002, so redemption liquidity is provided on demand rather than from a funded on-chain buffer). liquidationCapacityRatio is null: liquidations are executed by the owner/Avalon's off-chain HFT process selling collateral on centralized exchanges (risk-management doc; onlyOwner liquidate in the verified source), so no on-chain pool or permissionless bidder set is contractually committed to absorb liquidations; the ratio is structurally undefined for this design. NOT ESTABLISHED: independent verification of the custodied BTC (no published custody addresses were found, and the pools' collateral fields are protocol bookkeeping rather than token balances); any reserve/insurance fund with binding terms; conversion-vault funding and throughput; coverage of the non-EVM Movement deployment and any pools beyond the six measured; reconciliation of pool-reported debt (132.2M USD) to total USDa supply (~148M USD per project tracking) - the gap is consistent with USDT 1:1-minted USDa and unmeasured deployments but is unproven; why BSC's liquidation threshold (75%) diverges from the documented 90%.",
+      "metrics": {
+        "collateralizationRatio": null,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "unavailable",
+          "rationale": "Source-scoped correction. The source review reviewed 2026-10-20; the original July 20 review start and observations remain unchanged. The historical 1.846894 proxy divides six pool managers' book-entry collateral by heterogeneous USDT/USDa pool debt, not a reconciled whole-USDa reserve and liability denominator. Its own notes exclude Movement, unmeasured pools, 1:1 issuance and independent custody verification. Current issuer risk and usage disclosures do not close those omissions. Historical pool diagnostics are retained separately; no whole-asset collateralization ratio is admitted.",
+          "sourceUrl": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management.md"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "USDa liquidations are executed by Avalon's operator-run HFT process selling collateral on centralized exchanges (the verified PoolManager exposes liquidate() as onlyOwner with operator-chosen amounts); there is no on-chain liquidation pool or permissionless bidder set contractually committed to absorb liquidations, so a committed liquidation capacity ratio is structurally undefined.",
+          "sourceUrl": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management.md"
+        }
+      },
+      "analogousMetrics": {
+        "totalPoolCollateralBTC": 3810.60955698,
+        "totalPoolDebtUsd": 132165559.13,
+        "ethereumPoolCollateralizationRatio": 1.860203,
+        "bscPoolCollateralizationRatio": 1.817038,
+        "fbtcOraclePriceUsd": 64056.8890878
+      },
+      "components": {
+        "collateralizationParameters": {
+          "applicability": "measured",
+          "quality": "adequate"
+        },
+        "liquidationMechanics": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "backstop": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "branchIsolation": {
+          "applicability": "measured",
+          "quality": "limited"
+        },
+        "shutdownAndBadDebt": {
+          "applicability": "unavailable",
+          "rationale": "Source-scoped correction. The source review reviewed 2026-10-20 without renewing the original July 20 pin. The cited risk and usage pages describe operator liquidation and account restrictions, but do not disclose a complete residual-loss allocation or global settlement obligation. The original weak grade was justified by not finding a design, rather than a measured deficient outcome. Keep the design unresolved instead of converting missing evidence into measured weakness.",
+          "sourceUrl": "https://docs.avalonfinance.xyz/avalon-btcfi-products/cedefi-cdp-usda/risk-management.md"
+        },
+        "structuralRedemption": {
+          "applicability": "measured",
+          "quality": "limited"
+        }
+      }
+    }
+  ]
+}

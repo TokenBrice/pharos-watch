@@ -67,7 +67,7 @@ function verdict(
 }
 
 class ScenarioReadUnavailableError extends Error {
-  name = "ScenarioReadUnavailableError";
+  override name = "ScenarioReadUnavailableError";
 }
 
 function storageWord(raw: Hex | undefined, address: Address, slot: Hex): Hex {

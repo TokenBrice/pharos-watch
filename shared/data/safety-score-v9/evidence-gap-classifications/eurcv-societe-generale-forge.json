@@ -1,0 +1,253 @@
+{
+  "entries": [
+    {
+      "_order": 781,
+      "id": "uw-eurcv-societe-generale-forge-abaf9379a6d01f16",
+      "assetId": "eurcv-societe-generale-forge",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "maturity",
+        "routeKey": null,
+        "exposureId": "reserve:bb57ffd3351ebb61692ca703",
+        "requiredDatum": "maturityDaysMax"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:8c8f931de7220654487df198",
+        "source:fe5c08dfaf4759daa53ba821",
+        "source:000d3fbb0b8f81055ad15a73"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2bd69ae733358d68a2ad2624",
+        "surface:21129e878f956fe7f56ed452",
+        "surface:b833fb213dafc49a2bf1fb40"
+      ],
+      "rationale": "The exact bank-deposit slice has no published contractual maturityDaysMax. The daily EUR CoinVertible dashboard names Societe Generale as the 100% obligor and the 29/10/2026 circulation, and the current white paper describes segregated cash accounts at Societe Generale governed by Article 54 of MiCAR and a stabilisation mechanism. Neither surface publishes a maximum deposit term, notice period, or maturity date. Demand-deposit status or zero maturity is not inferred from the token's at-any-time redemption right."
+    },
+    {
+      "_order": 782,
+      "id": "uw-eurcv-societe-generale-forge-abfd95976ff5ac6c",
+      "assetId": "eurcv-societe-generale-forge",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "cost",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:eurcv-societe-generale-forge:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "cost"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:a4ae383ba660296bd717b1ef",
+        "source:ede004226bcdfbd193c2b79f",
+        "source:078f81bbc2f7dc5b0ba24105"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2bd69ae733358d68a2ad2624",
+        "surface:21129e878f956fe7f56ed452",
+        "surface:b833fb213dafc49a2bf1fb40"
+      ],
+      "rationale": "No public issuer fee schedule, flat charge, bps spread or percentage applies to the institutional EEA redemption route. The current EURCV white paper (publication date 2026-09-30) defines par redemption and the request/confirmation/payment sequence without any issuer fee, and the only fees it names are blockchain gas. The issuer's product page publishes 1:1 redemption through SG-FORGE or Preferred Partners and a daily collateral disclosure, with no fee term; the corporate site carries no fee schedule. A published fee would be a config handoff, but none exists to hand off."
+    },
+    {
+      "_order": 783,
+      "id": "uw-eurcv-societe-generale-forge-f58d738d654fb67a",
+      "assetId": "eurcv-societe-generale-forge",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "settlement",
+        "routeKey": "redemption:redemption:c75c4603-75cb-401c-b4c8-0443d02c0a37:redemption:eurcv-societe-generale-forge:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "settlement"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-10-29T19:26:00Z",
+      "reviewer": "SprintRS094 research sprint 2026-10-29 (RS-094)",
+      "sourcesRefs": [
+        "source:321be4af2744cd3804f136e2",
+        "source:1263025f1e9b512d872b1c6d"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2bd69ae733358d68a2ad2624",
+        "surface:21129e878f956fe7f56ed452",
+        "surface:b833fb213dafc49a2bf1fb40"
+      ],
+      "rationale": "The maximum end-to-end settlement time from redemption request to euro bank payment is undisclosed. The current white paper bounds only acknowledgement (five Business Days) and payment (at the latest the last Business Day of the month following the month the KYC/AML/sanctions controls were successfully completed); those controls are not time-bounded, so no maximum completion time is stated. The product page publishes no settlement window and defers to the white papers. The modelled route calendar is retained in the route config; no seconds or business-day maximum is inferred from a conditional calendar."
+    },
+    {
+      "_order": 2009,
+      "id": "xnd-20261106-eurcv-societe-generale-forge-capacity",
+      "assetId": "eurcv-societe-generale-forge",
+      "scope": {
+        "pillar": "exit",
+        "componentKey": "exit-route",
+        "factorKey": "capacity",
+        "routeKey": "redemption:redemption:773e5b69-eb19-468d-9fc1-7733da6d7634:redemption:eurcv-societe-generale-forge:offchain-issuer",
+        "exposureId": null,
+        "requiredDatum": "capacity"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-11-06T20:56:15Z",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — c-xnd (owner exit-capacity ruling)",
+      "sourcesRefs": [
+        "source:88a02d00a6b4fe126b70bf4e",
+        "source:6a3ec14cbc6fd52238c90b3b",
+        "source:df88d2e3f3aed4f5c72a81b9"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2bd69ae733358d68a2ad2624",
+        "surface:61138a3114fc8892ad3e71b3"
+      ],
+      "rationale": "September30 terms establish an EEA-holder right, five-Business-Day acknowledgement (not completion), KYC/AML, sanctions and other controls. After successful controls payment transfer is due by last Business Day of the month following the month controls completed. Controls themselves have no completion maximum. Recovery may impose liquidity fees, an unspecified daily quantity limit, suspension and reserve changes. No issuer-wide executable amount/facility is disclosed; preserve conditional payment commitment in rationale."
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 2227,
+      "id": "source:a4ae383ba660296bd717b1ef",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "I.07 Right of redemption",
+        "excerpt": "The Holders of EURCV that are residents of the European Economic Area (EEA) have a right of redemption at any time and at par value.",
+        "assertion": "Redemption is defined at par value with an email request, acknowledgement and payment sequence; no redemption fee, spread, or bps charge is stated."
+      }
+    },
+    {
+      "_order": 2228,
+      "id": "source:ede004226bcdfbd193c2b79f",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "E.6 Incentive mechanisms and applicable fees",
+        "excerpt": "On Ethereum, incentive mechanisms to secure transactions primarily revolve around gas fees.",
+        "assertion": "The only fees the white paper names are blockchain gas fees paid to validators; no issuer redemption fee schedule exists in the document."
+      }
+    },
+    {
+      "_order": 2229,
+      "id": "source:078f81bbc2f7dc5b0ba24105",
+      "value": {
+        "url": "https://www.sgforge.com/product/coinvertible/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Frequently asked questions — redeemable 1:1",
+        "excerpt": "Yes, through Societe Generale-Forge or Preferred Partners (see white papers for details).",
+        "assertion": "The product page confirms 1:1 redemption and defers fees to the white papers, which publish none; the same page shows the 29/10/2026 collateral disclosure without a cost term."
+      }
+    },
+    {
+      "_order": 2230,
+      "id": "source:321be4af2744cd3804f136e2",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "I.07 Right of redemption",
+        "excerpt": "The Issuer shall confirm the reception of such redemption request no later than five (5) Business Days after the receipt of the redemption request and submit the Holder to KYC/AML, Sanctions Rules (as defined in section D.1) and other controls, as applicable, performed by the Issuer and other requirements such as transferring the EURCV to be redeemed to the Issuer, when applicable. Upon successful completion of the controls, the Issuer will transfer the relevant redemption amount in Euro to the Holder's cash account at the latest on the last Business Day of the month following the month the controls were successfully completed.",
+        "assertion": "The white paper bounds acknowledgement and the payment month after controls complete, but leaves the controls themselves unbounded; it states no maximum completion time from request to final fiat."
+      }
+    },
+    {
+      "_order": 2231,
+      "id": "source:1263025f1e9b512d872b1c6d",
+      "value": {
+        "url": "https://www.sgforge.com/product/coinvertible/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "Frequently asked questions — redeemable 1:1",
+        "excerpt": "Yes, through Societe Generale-Forge or Preferred Partners (see white papers for details).",
+        "assertion": "The product page publishes no settlement window or service level and defers to the white papers, which state no maximum."
+      }
+    },
+    {
+      "_order": 2232,
+      "id": "source:8c8f931de7220654487df198",
+      "value": {
+        "url": "https://www.sgforge.com/product/coinvertible/",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-10-29",
+        "location": "EUR CoinVertible in circulation",
+        "excerpt": "Last update 29/10/2026",
+        "assertion": "The daily disclosure shows EURCV circulation of 173,644,800.93 with Societe Generale at 100%; it publishes no deposit term, notice period or maturity."
+      }
+    },
+    {
+      "_order": 2233,
+      "id": "source:fe5c08dfaf4759daa53ba821",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "I.06 Characteristics of the crypto-asset",
+        "excerpt": "The purchase price for the EURCV will be transferred by the purchaser to a segregated account opened in the name of the Issuer in the books of Société Générale (the \"Initial Collateral Custodian\") in accordance with article L. 613-30-1 of the French Financial and Monetary Code (the \"Initial Segregated Account\") on the date of issuance of the related EURCV.",
+        "assertion": "The white paper identifies segregated cash accounts at Societe Generale as the collateral but states no maximum deposit term or maturity for the slice."
+      }
+    },
+    {
+      "_order": 2234,
+      "id": "source:000d3fbb0b8f81055ad15a73",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml",
+        "observedAt": "2026-10-29T19:24:00Z",
+        "datumAsOf": "2026-09-30",
+        "location": "D.10 Token value protection schemes description",
+        "excerpt": "The Issuer will manage the Collateral Assets in accordance with the provisions of Article 54 of MiCAR",
+        "assertion": "Collateral management is bound to MiCAR Article 54 eligibility and the issuer's collateral provisions; no deposit maturity or term is disclosed."
+      }
+    },
+    {
+      "_order": 2923,
+      "id": "source:88a02d00a6b4fe126b70bf4e",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf",
+        "observedAt": "2026-11-06T20:56:15Z",
+        "datumAsOf": "2026-09-30",
+        "location": "I.07; D.1 holder right and payout; D.4 recovery options",
+        "excerpt": "Holders that are EEA residents have, at all times, a claim against the Issuer",
+        "assertion": "Current September30 white paper grants EEA holders a direct par redemption right, conditional on controls and token transfer; no amount or size for recovery daily limits is published."
+      }
+    },
+    {
+      "_order": 2924,
+      "id": "source:6a3ec14cbc6fd52238c90b3b",
+      "value": {
+        "url": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf",
+        "observedAt": "2026-11-06T20:56:15Z",
+        "datumAsOf": "2026-09-30",
+        "location": "D.1 Redemption at option of holder — completed controls and cash-account transfer",
+        "excerpt": "cash account at the latest on the last Business Day of the month following the month the controls were successfully completed.",
+        "assertion": "Issuer promises transfer to holder cash account by this month-relative deadline after successful controls; initial KYC/AML/sanctions/other controls have no published completion maximum."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 2177,
+      "id": "surface:61138a3114fc8892ad3e71b3",
+      "value": "https://www.sgforge.com/wp-content/uploads/2026/09/EURCV-WP-Ethereum_Solana_XRPL_Stellar_Canton_2026-09-30.pdf"
+    },
+    {
+      "_order": 3223,
+      "id": "surface:21129e878f956fe7f56ed452",
+      "value": "https://www.sgforge.com/wp-content/uploads/2026/10/2026-09-30_WhitePaper-EURCV-FR.xhtml"
+    },
+    {
+      "_order": 3224,
+      "id": "surface:b833fb213dafc49a2bf1fb40",
+      "value": "https://www.sgforge.com/"
+    }
+  ]
+}

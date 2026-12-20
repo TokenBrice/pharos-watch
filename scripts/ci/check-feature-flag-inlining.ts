@@ -29,7 +29,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
-import { runDirectCli } from "../lib/cli-args.mjs";
+import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 
@@ -149,6 +149,8 @@ export function runFeatureFlagInlining({
 }
 
 runDirectCli(import.meta.url, () => {
+  const { values } = parseStrictCliArgs(process.argv.slice(2));
+  if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-feature-flag-inlining.ts")) return;
   const result = runFeatureFlagInlining();
   process.stdout.write(result.stdout);
   process.stderr.write(result.stderr);

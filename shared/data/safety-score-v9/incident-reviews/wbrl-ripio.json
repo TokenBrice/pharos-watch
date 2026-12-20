@@ -1,0 +1,456 @@
+{
+  "incidents": [],
+  "negativeReviews": [
+    {
+      "_order": 77,
+      "reviewId": "i38wbrlb-wbrl-ripio-54c4d2c986ab53b2243f-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1752259423,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:21960553cae5ab5cfd7bbe7c"
+      ],
+      "sourcesRefs": [
+        "source:babb711a508242ddc06241fb",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:584bf14ed200c08014d647d6",
+        "source:916b74146f3657b995a2fd7b",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    },
+    {
+      "_order": 78,
+      "reviewId": "i38wbrlb-wbrl-ripio-554cb922fd9c1b75e0c4-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1771526835,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:be2abe5a2ddb9f6f95f635f7"
+      ],
+      "sourcesRefs": [
+        "source:ef2dca6ea703cdaaa66d7f21",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:00cdfe1b3694e69f993301ff",
+        "source:3d4da285143d3782eb982895",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    },
+    {
+      "_order": 79,
+      "reviewId": "i38wbrlb-wbrl-ripio-b56ba4c24973e5856421-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T05:37:06Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (I38WBRLb)",
+      "windowStartSec": 1755607775,
+      "windowEndSec": 1791697026,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:fe955003bb47d2b33f128001"
+      ],
+      "sourcesRefs": [
+        "source:8b1f7bc6f306badd77a93191",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:46551929d8f88c5a6717c034",
+        "source:001a95d4af289b826e6b0611",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    },
+    {
+      "_order": 531,
+      "reviewId": "j33wbrl-wbrl-ripio-4f31fcc1645b1a61096e-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "worldchain:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:44:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J33WBRL)",
+      "windowStartSec": 1747757173,
+      "windowEndSec": 1791704664,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:fc2559c2375b23179d1d2f68"
+      ],
+      "sourcesRefs": [
+        "source:cf2096da32d92298e53fa4c2",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:bb5d7f0cf1e70907b5faf4c8",
+        "source:d6b5fa9444496d24a386de42",
+        "source:76031102cedfb74aef872a2f",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    },
+    {
+      "_order": 532,
+      "reviewId": "j33wbrl-wbrl-ripio-509f8588d5fe4bb78bd2-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T07:44:24Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (J33WBRL)",
+      "windowStartSec": 1771518982,
+      "windowEndSec": 1791704664,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:e1ab3ca9043039e999223406"
+      ],
+      "sourcesRefs": [
+        "source:cf2096da32d92298e53fa4c2",
+        "source:784d1812150fa49d88bf850f",
+        "source:ec095bff348ef6e2f8eeb89c",
+        "source:81f35eb5df57d10478474c7f",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    },
+    {
+      "_order": 608,
+      "reviewId": "h30nusd-wbrl-ripio-2a2fe8e9fa3235e9c057-20261011",
+      "assetId": "wbrl-ripio",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "controlIds": [
+          "wbrl-bridge-deposit",
+          "wbrl-bridge-issuer-eoa-admin",
+          "wbrl-bridge-operator-primary",
+          "wbrl-bridge-operator-secondary",
+          "wbrl-bridge-safe-admin",
+          "wbrl-limited-minter-bridge"
+        ]
+      },
+      "reviewedAt": "2026-10-11T10:46:42Z",
+      "reviewer": "Sol curation campaign 2026-10-11 (H30NUSD)",
+      "windowStartSec": 1771529996,
+      "windowEndSec": 1791715602,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:ae03aee3fec2cf6c805b846c",
+        "surface:ae4ac2d7b7f64bebb77f83e3",
+        "surface:5121c8416c7fa8b5d4ee2361"
+      ],
+      "sourcesRefs": [
+        "source:38b7a39f5817bef0955eeb51",
+        "source:cf2096da32d92298e53fa4c2",
+        "source:c619db9d1cf791830dd8e466",
+        "source:2fd9ceac458fedf191c3793d",
+        "source:0004656a85a6f230d371bd8b",
+        "source:521478ec73c040721a9807f1",
+        "source:4136d15ce77dc568be0f6fea",
+        "source:99a2c1f8be7194a54ce93293"
+      ]
+    }
+  ],
+  "sourceObservations": [
+    {
+      "_order": 246,
+      "id": "source:584bf14ed200c08014d647d6",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "50 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination present; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 247,
+      "id": "source:916b74146f3657b995a2fd7b",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://base.blockscout.com/api/v2/transactions/0x9ccf456956e205bbd141e2e98392bb3e4490a879936c13c23b306b2a42d03d9f",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 32735038 timestamp",
+        "excerpt": "Exact token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0; creation transaction 0x9ccf456956e205bbd141e2e98392bb3e4490a879936c13c23b306b2a42d03d9f; block 32735038; timestamp 2025-07-11T18:43:43.000000Z."
+      }
+    },
+    {
+      "_order": 252,
+      "id": "source:00cdfe1b3694e69f993301ff",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "44 decoded labels: Initialized(uint64 version), RoleGranted(bytes32 indexed role, address indexed account, address indexed sender), RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender), Transfer(address indexed from, address indexed to, uint256 value), Upgraded(address indexed implementation). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination absent; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 253,
+      "id": "source:3d4da285143d3782eb982895",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://gnosisscan.io/api/v2/transactions/0x5de18a28ef3fbb8c085d860cb44fb5affd8b71a69fc7c72663ae65ca092611ae",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 44764114 timestamp",
+        "excerpt": "Exact token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0; creation transaction 0x5de18a28ef3fbb8c085d860cb44fb5affd8b71a69fc7c72663ae65ca092611ae; block 44764114; timestamp 2026-02-19T18:47:15.000000Z."
+      }
+    },
+    {
+      "_order": 255,
+      "id": "source:46551929d8f88c5a6717c034",
+      "value": {
+        "label": "Exact deployment displayed event page",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "First displayed explorer logs page; decoded method_call labels and pagination",
+        "excerpt": "50 decoded labels: Approval(address indexed owner, address indexed spender, uint256 value), Transfer(address indexed from, address indexed to, uint256 value). No Paused/Unpaused/EmergencyStop decoded labels on this inspected page. Pagination present; no independent lifetime completeness claim."
+      }
+    },
+    {
+      "_order": 256,
+      "id": "source:001a95d4af289b826e6b0611",
+      "value": {
+        "label": "Exact deployment creation transaction",
+        "url": "https://eth.blockscout.com/api/v2/transactions/0x44d43f7a7b486ac776e3c2a414999c345eae74027c73e2794b87c1e935818947",
+        "observedAt": "2026-10-11T05:32:47Z",
+        "location": "Explorer transaction block 23175225 timestamp",
+        "excerpt": "Exact token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0; creation transaction 0x44d43f7a7b486ac776e3c2a414999c345eae74027c73e2794b87c1e935818947; block 23175225; timestamp 2025-08-19T12:49:35.000000Z."
+      }
+    },
+    {
+      "_order": 2856,
+      "id": "source:bb5d7f0cf1e70907b5faf4c8",
+      "value": {
+        "label": "Exact token event API",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "observedAt": "2026-10-11T07:16:21Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "50 decoded Transfer/Approval events, no emergency label in inspected first page; pagination remains."
+      }
+    },
+    {
+      "_order": 2857,
+      "id": "source:d6b5fa9444496d24a386de42",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/transactions/0xe99ef257a29b64f3c087424bdf5d50707fd35ca5d05c96286cf6b94e0399678a",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Exact WBRL creation transaction succeeds, block14210767, UTC2025-05-20T16:06:13Z."
+      }
+    },
+    {
+      "_order": 2858,
+      "id": "source:76031102cedfb74aef872a2f",
+      "value": {
+        "label": "Pinned exact rail emergency state",
+        "url": "https://worldchain-mainnet.g.alchemy.com/public",
+        "observedAt": "2026-10-11T05:29:26.492Z",
+        "location": "results/I38WBRLb-worldchain-rail-paused.json",
+        "excerpt": "Exact WBRL token0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0, BridgeDeposit0x465e642387d3d73a57cdc1368ffa53a800ba5d47, LimitedMinterBridge0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 each paused()false at worldchain block36173385 hash0x428c25d0e2c82c7e809cecd40a6bb6d227bd9bdf4d96dbd1af9eb3a12cce95c0 timestamp2026-10-11T01:33:29.000Z, keylesshttps://worldchain-mainnet.g.alchemy.com/public. Pinned emergency read is not a lifetime liveness assertion."
+      }
+    },
+    {
+      "_order": 2859,
+      "id": "source:784d1812150fa49d88bf850f",
+      "value": {
+        "label": "Pinned exact rail emergency state",
+        "url": "https://polygon-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:14:00.150Z",
+        "location": "research/J33WBRL-polygon-paused.json",
+        "excerpt": "Exact WBRL token0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0, BridgeDeposit0x465e642387d3d73a57cdc1368ffa53a800ba5d47, LimitedMinterBridge0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 each paused()false at polygon block95310000 hash0xfa9097b5a026957589d4515a1b07c0bd5074692a9d9f1c249268ac0b152bcdb9 timestamp2026-10-10T22:10:49.000Z, keylesshttps://polygon-mainnet.g.alchemy.com/v2/. Pinned emergency read is not a lifetime liveness assertion."
+      }
+    },
+    {
+      "_order": 2860,
+      "id": "source:ec095bff348ef6e2f8eeb89c",
+      "value": {
+        "label": "Exact token event API",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "observedAt": "2026-10-11T07:16:21Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "50 decoded Transfer/Approval events, no emergency label in inspected first page; pagination remains."
+      }
+    },
+    {
+      "_order": 2861,
+      "id": "source:81f35eb5df57d10478474c7f",
+      "value": {
+        "label": "Exact deployment creation receipt",
+        "url": "https://polygonscan.com/tx/0xae6a6b0d5ab65794e400011aa31980a67bb13be1f6469499d0a9f287b3ed223c",
+        "observedAt": "2026-10-11T07:37:13Z",
+        "location": "Exact retrieved primary surface",
+        "excerpt": "Exact WBRL creation transaction succeeds, block83199479, UTC2026-02-19T16:36:22Z."
+      }
+    },
+    {
+      "_order": 3419,
+      "id": "source:38b7a39f5817bef0955eeb51",
+      "value": {
+        "label": "BSC exact successful creation receipt",
+        "url": "https://api-bsc-mainnet-full.n.dwellir.com",
+        "observedAt": "2026-10-11T10:43:25.893Z",
+        "location": "H30NUSD-wbrl-bsc-creation.json; canonical same-block receipt",
+        "excerpt": "Receipt0xec65662ebe22530e58f20c53d28eb2abd8a15f764cd2cec6f76810de8682625e status0x1, contractAddress0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0; block82187187/hash0xe361c2d729775963c4ec089b8f753841ecaa6deeee50bf188824ecc28caaba5b/2026-02-19T19:39:56Z."
+      }
+    },
+    {
+      "_order": 3420,
+      "id": "source:c619db9d1cf791830dd8e466",
+      "value": {
+        "label": "Exact BSC pinned emergency state and verified-topic logs",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-10-11T07:17:06.263Z",
+        "location": "research/J33WBRL-bsc-paused.json (observed07:15:26.224Z) and J33WBRL-bsc-events.json (observed07:17:06.263Z)",
+        "excerpt": "Retained original pause and log observations: all three exact WBRL token/BridgeDeposit/LimitedMinterBridge paused false at126933747/hash0x239f1f2d81859cd51a04f392a5881067300591e28ddf7d014990bb102878b55a/2026-10-11T01:43:26Z. ABI-filtered exact token50000-block126883748–126933747 empty slice is bounded non-discovery, not lifetime absence."
+      }
+    },
+    {
+      "_order": 3421,
+      "id": "source:2fd9ceac458fedf191c3793d",
+      "value": {
+        "label": "Same explorer exact BSC creation association",
+        "url": "https://bsc-explorer-api.nodereal.io/api/contract/getContractCreation?address=0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+        "observedAt": "2026-10-11T10:43:25.893Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "Creator0xdf202429911c19a517cbf2ff6afc37d3836208dc; creation tx0xec65662ebe22530e58f20c53d28eb2abd8a15f764cd2cec6f76810de8682625e. Hash then independently pinned with maintained helper."
+      }
+    },
+    {
+      "_order": 3422,
+      "id": "source:0004656a85a6f230d371bd8b",
+      "value": {
+        "label": "Exact BSC first transaction API",
+        "url": "https://bsc-explorer-api.nodereal.io/api/tx/getAssetTransferByAddress?address=0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0&type=transaction&pageSize=20&page=1&order=asc",
+        "observedAt": "2026-10-11T10:43:25.893Z",
+        "location": "Retrieved primary page / bounded surface",
+        "excerpt": "Bounded ascending page includes same exact successful creation, block0x4e613b3 and timestamp1771529996. API total100 is a cap, not lifetime completeness."
+      }
+    }
+  ],
+  "searchedSurfaceObservations": [
+    {
+      "_order": 140,
+      "id": "surface:21960553cae5ab5cfd7bbe7c",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://base.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "finding": "Exact base token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 explorer metadata binds creation transaction 0x9ccf456956e205bbd141e2e98392bb3e4490a879936c13c23b306b2a42d03d9f, block 32735038, 2025-07-11T18:43:43.000000Z. Inspected the displayed explorer event page: 50 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Pagination remains; this is not a lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at base block 52440555, hash 0xfc4f64461d3665b180d3ea37b638611008b520374ae8eb75996812a45313ac4b, timestamp 2026-10-10T22:14:17.000Z, keyless endpoint https://api-base-mainnet-archive.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 141,
+      "id": "surface:be2abe5a2ddb9f6f95f635f7",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://gnosisscan.io/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "finding": "Exact gnosis token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 explorer metadata binds creation transaction 0x5de18a28ef3fbb8c085d860cb44fb5affd8b71a69fc7c72663ae65ca092611ae, block 44764114, 2026-02-19T18:47:15.000000Z. Inspected the displayed explorer event page: 44 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Explorer page ends without a next-page cursor; provider index coverage is not asserted as an independent lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at gnosis block 48695619, hash 0x98df7560b0f2bd767f8fc7dc323b6fcd2486a1caf59d74f476d7e9435fba0d98, timestamp 2026-10-11T04:14:25.000Z, keyless endpoint https://api-gnosis-mainnet.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 142,
+      "id": "surface:fe955003bb47d2b33f128001",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://eth.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "finding": "Exact ethereum token 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 explorer metadata binds creation transaction 0x44d43f7a7b486ac776e3c2a414999c345eae74027c73e2794b87c1e935818947, block 23175225, 2025-08-19T12:49:35.000000Z. Inspected the displayed explorer event page: 50 decoded labels; no Paused/Unpaused/EmergencyStop labels in that page. Pagination remains; this is not a lifetime census. Pinned paused()=false for this exact token, BridgeDeposit 0x465e642387d3d73a57cdc1368ffa53a800ba5d47 and LimitedMinterBridge 0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 at ethereum block 26165734, hash 0x1a3e2e35b715d64c8956efc13893b3ea0f9f8b8fabc67c5295a901c6a14ab712, timestamp 2026-10-11T00:50:59.000Z, keyless endpoint https://api-ethereum-mainnet-erigon.n.dwellir.com. No known exact-control incident or active pause identified in the inspected surfaces. A current unpaused snapshot is not proof that historical incidents never occurred."
+      }
+    },
+    {
+      "_order": 1406,
+      "id": "surface:fc2559c2375b23179d1d2f68",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://worldchain-mainnet.explorer.alchemy.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "finding": "Exact deployment creation0xe99ef257a29b64f3c087424bdf5d50707fd35ca5d05c96286cf6b94e0399678a block14210767 UTC2025-05-20T16:06:13Z; first50 JSON API logs inspected (Transfer/Approval only), no decoded emergency label in that bounded page. Pagination retained. Exact WBRL token0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0, BridgeDeposit0x465e642387d3d73a57cdc1368ffa53a800ba5d47, LimitedMinterBridge0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 each paused()false at worldchain block36173385 hash0x428c25d0e2c82c7e809cecd40a6bb6d227bd9bdf4d96dbd1af9eb3a12cce95c0 timestamp2026-10-11T01:33:29.000Z, keylesshttps://worldchain-mainnet.g.alchemy.com/public. Pinned emergency read is not a lifetime liveness assertion. CAMPAIGN-E practical review, not a lifetime census."
+      }
+    },
+    {
+      "_order": 1407,
+      "id": "surface:e1ab3ca9043039e999223406",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://polygon.blockscout.com/api/v2/addresses/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0/logs",
+        "finding": "Exact deployment creation0xae6a6b0d5ab65794e400011aa31980a67bb13be1f6469499d0a9f287b3ed223c block83199479 UTC2026-02-19T16:36:22Z; first50 JSON API logs inspected (Transfer/Approval only), no decoded emergency label in that bounded page. Pagination retained. Exact WBRL token0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0, BridgeDeposit0x465e642387d3d73a57cdc1368ffa53a800ba5d47, LimitedMinterBridge0x46167cb034fec6cec46caed4f61281f5aa0eb0e6 each paused()false at polygon block95310000 hash0xfa9097b5a026957589d4515a1b07c0bd5074692a9d9f1c249268ac0b152bcdb9 timestamp2026-10-10T22:10:49.000Z, keylesshttps://polygon-mainnet.g.alchemy.com/v2/. Pinned emergency read is not a lifetime liveness assertion. CAMPAIGN-E practical review, not a lifetime census."
+      }
+    },
+    {
+      "_order": 1640,
+      "id": "surface:5121c8416c7fa8b5d4ee2361",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "Wave F(3) exact BSC token verified-ABI pause/unpause/upgrade/role filters over126883748–126933747 (50000 inclusive) returned bounded empty, not lifetime absence. Existing exact token/BridgeDeposit/LimitedMinterBridge paused()=false at126933747/hash0x239f1f2d81859cd51a04f392a5881067300591e28ddf7d014990bb102878b55a/2026-10-11T01:43:26Z. Wave H6 successful creation receipt0xec65662ebe22530e58f20c53d28eb2abd8a15f764cd2cec6f76810de8682625e at82187187/hash0xe361c2d729775963c4ec089b8f753841ecaa6deeee50bf188824ecc28caaba5b/2026-02-19T19:39:56Z binds contractAddress0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 and status0x1. Same-explorer NodeReal creation and bounded transactions also recovered; neither status errors nor sibling-chain origin used."
+      }
+    }
+  ]
+}
