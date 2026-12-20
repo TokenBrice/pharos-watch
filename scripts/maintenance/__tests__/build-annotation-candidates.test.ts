@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   candidateId,
@@ -157,9 +157,10 @@ describe("retained annotation replay", () => {
     });
     vi.stubGlobal("fetch", fetch);
     await runAnnotationCandidates([], root);
-    expect(readFileSync(queue, "utf8")).toContain("INCOMPLETE collection");
+    expect(readFileSync(queue, "utf8")).toContain("**Collection: DEGRADED**");
     recovered = true;
     await runAnnotationCandidates([], root);
+    expect(readFileSync(queue, "utf8")).toContain("> Collection: complete");
     expect(readFileSync(queue, "utf8")).toContain("id: tape:morning");
     expect(readFileSync(queue, "utf8")).toContain("id: tape:afternoon");
     await runAnnotationCandidates([], root);
@@ -199,13 +200,12 @@ describe("retained annotation replay", () => {
     await runAnnotationCandidates(["--replay", history], root);
     expect(readFileSync(queue, "utf8")).toContain("event 179");
     expect(readFileSync(queue, "utf8")).toContain("deferred: await postmortem");
-    const decisions = JSON.stringify({ version: 1, decisions: {
-      "tape:0": { disposition: "promote", reviewedAt: "2026-09-07T09:00:00.000Z", reason: "Added annotation" },
-      "tape:1": { disposition: "drop", reviewedAt: "2026-09-07T09:00:00.000Z", reason: "Duplicate incident" },
-      "tape:2": { disposition: "defer", reviewedAt: "2026-09-07T09:00:00.000Z", reason: "Await issuer source" },
-    } });
-    const review = join(root, "agents/annotation-review.json");
-    writeFileSync(review, decisions);
+    const decide = (id: string, ...status: string[]) => runAnnotationCandidates(["--record-decision", id, "--reason", "R", "--status", ...status], root);
+    await decide("tape:2", "deferred", "--trigger", "T");
+    await decide("tape:1", "dismissed");
+    await decide("tape:0", "promoted");
+    const review = join(root, "shared/data/annotations/review-ledger.json");
+    const decisions = readFileSync(review, "utf8");
     writeSnapshot("run-2", { ...first, generatedAt: "2026-09-07T16:00:00.000Z", coverage: [], candidates: [
       first.candidates[0], { ...first.candidates[0], id: "tape:afternoon" },
     ] });
@@ -213,10 +213,10 @@ describe("retained annotation replay", () => {
       await runAnnotationCandidates(["--replay", history], root);
       const body = readFileSync(queue, "utf8");
       expect(body).not.toMatch(/ \| id: tape:[01](?:\n| \|)/);
-      expect(body).toContain("id: tape:2 | review: defer — Await issuer source");
+      expect(body).toContain("id: tape:2 | review: deferred — R; trigger: T");
       expect(body.match(/id: tape:afternoon/g)).toHaveLength(1);
       expect(body.match(/id: tape:179/g)).toHaveLength(1);
-      expect(body).toContain("INCOMPLETE collection");
+      expect(body).toContain("> Missing source: freeze");
       expect(body).toContain("last_swept_at: 2026-09-07");
       expect(body.match(/\[original queue\]\(annotation-candidates\.legacy\.md\)/g)).toHaveLength(1);
       expect(readFileSync(join(root, "agents/annotation-candidates.legacy.md"), "utf8")).toBe(legacy);
@@ -232,8 +232,14 @@ describe("retained annotation replay", () => {
     const history = join(root, "agents/history"); mkdirSync(history, { recursive: true });
     const queue = join(root, "agents/annotation-candidates.md");
     writeFileSync(queue, "untouched editorial notes");
-    await expect(runAnnotationCandidates(["--replay", history, "--review", "missing.json"], root)).rejects.toThrow("Review file not found");
-    await expect(runAnnotationCandidates(["--replay", history], root)).rejects.toThrow("No annotation-candidates.json snapshots");
+    const run = (...argv: string[]) => runAnnotationCandidates(argv, root);
+    const tracked = (domain: string) => ["--review-ledger", resolve(`shared/data/${domain}/review-ledger.json`)];
+    await expect(run("--replay", history, "--review-ledger", "missing.json")).rejects.toThrow("Review ledger not found");
+    await expect(run("--replay", history, ...tracked("yield"))).rejects.toThrow("expected annotations");
+    await expect(run("--record-decision", "tape:1", "--status", "watched", "--reason", "R")).rejects.toThrow("trigger");
+    await run("--record-quarterly-review", "--decided-at", "2026-10-01");
+    await expect(run("--record-quarterly-review", "--decided-at", "2026-09-30")).rejects.toThrow("precedes");
+    await expect(run("--replay", history, ...tracked("annotations"))).rejects.toThrow("No annotation-candidates.json snapshots");
     writeFileSync(join(history, "annotation-candidates.json"), "{}");
     await expect(runAnnotationCandidates(["--replay", history], root)).rejects.toThrow();
     writeFileSync(join(history, "annotation-candidates.json"), JSON.stringify({
