@@ -155,7 +155,7 @@ function selectFocusedTests(files: readonly string[], explicit: Set<string>, doc
 
 export function buildFocusedCheckPlan(
   changedFiles: readonly string[],
-  { includeLive = false } = {},
+  { includeLive = false, base = "origin/main" } = {},
 ): FocusedCheckPlan {
   const classification = classifyChangedFiles(changedFiles);
   const familyOrder = new Map(classification.mappings.map((mapping, index) => [mapping.id, index]));
@@ -193,7 +193,7 @@ export function buildFocusedCheckPlan(
     add(["npm", "run", "check:critical-coverage-completeness"]);
   }
   if (files.some((file) => classifyTestCorpusPath(file) !== null)) {
-    add(["npm", "run", "check:test-corpus-budget", "--", "--base=origin/main"]);
+    add(["npm", "run", "check:test-corpus-budget", "--", `--base=${base}`]);
   } else if (files.includes(TEST_CORPUS_BUDGET_PATH)) {
     add(["npm", "run", "check:test-corpus-budget", "--", "--metrics-only"]);
   }

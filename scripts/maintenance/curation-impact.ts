@@ -249,6 +249,7 @@ interface Reconciliation {
   undeclaredFlips: Transition[];
   sameGradeMaterialChanges: { id: string }[];
   censusChanges: (Transition & { kind: string; explained: boolean })[];
+  emptyProjections: string[];
   unchangedScoreIds: string[];
   reconciled: boolean;
 }
@@ -333,18 +334,28 @@ export function buildImpact(
       continue;
     }
     if (path.startsWith(`${CHANGELOG}/`) || (path.endsWith(".json") && isDeepStrictEqual(before.get(path), after.get(path)))) continue;
-    const title = label(path.split("/").at(-1)!.split(".")[0].replace(/-v\d+$/, ""));
+    const shard = /^shared\/data\/safety-score-v9\/(incident-reviews|evidence-gap-classifications|mechanism-review-overlays)\/([^/]+)\.json$/.exec(path);
+    const title = label(shard?.[1] ?? path.split("/").at(-1)!.split(".")[0].replace(/-v\d+$/, ""));
     const owner = path.match(/\/mechanism-measurements\/([^/]+)\//)?.[1] ?? "";
-    const left = registryGroups(before.get(path), ids, owner);
-    const right = registryGroups(after.get(path), ids, owner);
+    const groups = (snapshot: Snapshot) => {
+      if (!shard) return registryGroups(snapshot.get(path), ids, owner);
+      return shard[2] === "global" || !snapshot.has(path) ? new Map<string, unknown[]>() :
+        new Map([[shard[2], [snapshot.get(path)]]]);
+    };
+    const left = groups(before), right = groups(after);
+    const a = before.get(path), b = after.get(path);
+    const observationOnly = shard && ["entries", "incidents", "negativeReviews", "overlays", "note"].every((key) =>
+      isDeepStrictEqual(isRecord(a) ? a[key] ?? [] : [], isRecord(b) ? b[key] ?? [] : []));
+    const shared = shard?.[2] === "global" || observationOnly;
+    const subject = shared ? `${title} (shared observations)` : title;
     const affected = union(left.keys(), right.keys()).filter((key) => key && !isDeepStrictEqual(left.get(key), right.get(key)));
     for (const assetId of affected) {
       const rows = changes.get(assetId) ?? [];
       const status = !left.has(assetId) ? "added" : !right.has(assetId) ? "removed" : "updated";
-      rows.push({ domain: "Safety Score evidence", field: title, summary: `${title} ${status}` });
+      rows.push({ domain: "Safety Score evidence", field: title, summary: `${subject} ${status}` });
       changes.set(assetId, rows);
     }
-    registries.push({ path, title, affected });
+    registries.push({ path, title, affected, sharedObservations: Boolean(shared) });
   }
   const movements = new Map(replay?.movers.map((mover) => [mover.id, describeMovement(mover)]));
   const census = new Map(replay?.censusChanges.map((row) => [row.id, row]));
@@ -353,13 +364,17 @@ export function buildImpact(
     id, symbol: head.coins.get(id)?.symbol ?? base.coins.get(id)?.symbol ?? id,
     preview: `${previewBase}/stablecoin/${encodeURIComponent(id)}/`,
   });
-  const assets = union(changes.keys(), [...movements.keys(), ...census.keys()]).map((id) => ({
-    ...coinLink(id), changes: changes.get(id) ?? [], movement: movements.get(id), census: census.get(id),
-    scoreNeutral: neutral.has(id) ? true : census.has(id) || movements.get(id)?.scoreBefore != null ? false : null,
-    dependents: union(base.dependents.get(id) ?? [], head.dependents.get(id) ?? []).map(coinLink),
-  }));
+  const assets = union(changes.keys(), [...movements.keys(), ...census.keys()]).map((id) => {
+    const movement = movements.get(id);
+    const comparable = census.has(id) || movement?.scoreBefore != null || movement?.scoreAfter != null;
+    return {
+      ...coinLink(id), changes: changes.get(id) ?? [], movement, census: census.get(id),
+      scoreNeutral: neutral.has(id) ? true : comparable ? false : null,
+      dependents: union(base.dependents.get(id) ?? [], head.dependents.get(id) ?? []).map(coinLink),
+    };
+  });
   const reconciliation = replay && {
-    reconciled: replay.reconciled, undeclaredFlips: replay.undeclaredFlips.map((m) => m.id),
+    emptyProjections: replay.emptyProjections, reconciled: replay.reconciled, undeclaredFlips: replay.undeclaredFlips.map((m) => m.id),
     absentDeclarations: replay.absentDeclarations, wrongDirections: replay.wrongDirections,
     censusChanges: replay.censusChanges, sameGradeMaterialChanges: replay.sameGradeMaterialChanges,
   };
@@ -377,6 +392,7 @@ export function renderMarkdown({ assets, registries, reconciliation }: ReturnTyp
   if (!reconciliation) lines.push("No replays supplied. Score impact is unknown.");
   else {
     lines.push(reconciliation.reconciled ? "All grade and coverage changes match the declarations." : "**Reconciliation needs review.**");
+    for (const side of reconciliation.emptyProjections) lines.push(`- 0 admitted cards in the ${side} projection`);
     for (const id of reconciliation.undeclaredFlips) lines.push(`- Undeclared grade change for ${id}`);
     for (const entry of reconciliation.absentDeclarations) lines.push(`- Expected change missing for ${entry.id} (${gradeName(entry.from)} → ${gradeName(entry.to)})`);
     for (const row of reconciliation.wrongDirections) lines.push(`- ${row.id} expected ${gradeName(row.declared?.from)} → ${gradeName(row.declared?.to)}, observed ${gradeName(row.gradeBefore)} → ${gradeName(row.gradeAfter)}`);
@@ -412,7 +428,7 @@ export function renderMarkdown({ assets, registries, reconciliation }: ReturnTyp
   }
   if (registries.length) {
     lines.push("## Other data and review records", "");
-    for (const row of registries) lines.push(`- ${row.title} changed${row.affected.length ? ` (${row.affected.length} assets)` : ""}`);
+    for (const row of registries) lines.push(`- ${row.title}${row.sharedObservations ? " (shared observations)" : ""} changed${row.affected.length ? ` (${row.affected.length} assets)` : ""}`);
   }
   if (!assets.length && !registries.length) lines.push("No substantive curation changes found.");
   return `${lines.join("\n").trimEnd()}\n`;
@@ -458,6 +474,7 @@ async function main() {
   const output = format === "json" ? `${JSON.stringify(report, null, 2)}\n` : renderMarkdown(report);
   if (typeof values.out === "string") writeFileResolved(values.out, output);
   else process.stdout.write(output);
+  if (values.strict && replay?.emptyProjections.length) throw new Error(`0 admitted cards in ${replay.emptyProjections.join(" and ")} projection`);
   if (values.strict && !report.reconciliation?.reconciled) throw new Error("Replay changes do not match Safety Score declarations");
 }
 

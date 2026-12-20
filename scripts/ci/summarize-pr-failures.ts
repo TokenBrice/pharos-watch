@@ -126,7 +126,8 @@ runDirectCli(import.meta.url, async () => {
     // Jobs can fail during setup, before a writer ever starts. Include those
     // failures and the trusted scanner without downloading raw job logs.
     const failed = gh("run", "view", run, "--json", "jobs", "--jq",
-      `.jobs[] | select(.conclusion == "failure") | [.name, ([.steps[] | select(.conclusion == "failure") | .name] | join(", "))] | @tsv`);
+      `def unsuccessful: .conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled";
+       .jobs[] | select(unsuccessful) | [.name, ([.steps[]? | select(unsuccessful) | .name] | join(", ")), .conclusion] | @tsv`);
     try {
       gh("run", "download", run, "--pattern", "lane-result-*", "--dir", dir);
     } catch (error) {
@@ -135,11 +136,11 @@ runDirectCli(import.meta.url, async () => {
     }
     const results = readResults(dir);
     for (const line of failed.split("\n").filter(Boolean)) {
-      const [job, step] = line.split("\t");
+      const [job, step, conclusion] = line.split("\t");
       const lane = job.replace(/^tests \((\d+)\/\d+\)$/, "tests-$1").replace("Pages artifact", "pages-artifact");
       if (results.some((result) => result.lane === lane && result.status === "failed")) continue;
       if (lane === "PR gate" && step === "Require the manifest-selected validation path" && results.some((result) => result.status === "failed")) continue;
-      results.push({ lane, status: "failed", durationMs: 0, leaves: [laneLeaf(step || job, "See job log", 1, step)] });
+      results.push({ lane, status: "failed", durationMs: 0, leaves: [laneLeaf(step || job, "See job log", 1, step || conclusion)] });
     }
     console.log(summarize(results, !!values.json));
   } finally {

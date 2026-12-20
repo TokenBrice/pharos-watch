@@ -52,7 +52,8 @@ Revert this PR.
 - Why:
 - Focused checks:
 - Docs updated: yes / not needed
-- Cross-model review: <!-- reviewer model → verdict; required when Operator Signoff is none -->
+<!-- Required for engineering signoff. Replace the placeholders with model IDs and APPROVE, APPROVED, PASS or APPROVE_WITH_FIXES. Remove the line if inapplicable. -->
+Cross-Model-Review: <reviewer> (author: <author>) -> <verdict>
 - ADR changes: none
 - Follow-ups: none
 

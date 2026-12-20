@@ -13,7 +13,7 @@ import {
 const USAGE = "Usage: npm run check:inline-escape-comments [-- --json]";
 const GUARD = "inline-escape-comments";
 const MIN_REASON_LENGTH = 8;
-const ROOTS = ["src", "worker/src", "shared", "functions", "scripts"];
+const ROOTS = ["src", "worker/src", "worker/scripts", "shared", "functions", "scripts"];
 const EXCLUDED = [
   "__tests__", "__mocks__", "__fixtures__", "test", "tests", "test-helpers", "test-utils",
   "fixtures", "generated", "__generated__", "node_modules",
@@ -37,7 +37,7 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
 
   for (const file of files) {
     const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!/SAFETY:|eslint-disable/.test(source)) continue;
+    if (!/SAFETY:|eslint(?:-disable|\s)/.test(source)) continue;
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
     const seen = new Set<number>();
     // Only visit comment trivia at token boundaries. Strings, template text
@@ -49,7 +49,9 @@ export function scanInlineEscapeComments(cwd = process.cwd()) {
       const safety = /^\/\/\s*SAFETY:(.*)$/.exec(text);
       const body = text.slice(2, text.startsWith("/*") ? -2 : undefined).trim();
       const eslint = /^eslint-disable(?:-next-line|-line)?(?=\s|$)/.exec(body);
-      if (!safety && !eslint) return;
+      const config = text.startsWith("/*") && /^eslint\s/.test(body)
+        && /(?:\bpharos\/|:\s*\[?\s*["']?(?:off|0)\b)/i.test(body.split(/\s--\s/, 1)[0]);
+      if (!safety && !eslint && !config) return;
       const reason = (safety?.[1] ?? /\s--\s+([\s\S]*)/.exec(body)?.[1] ?? "").trim();
       const line = ast.getLineAndCharacterOfPosition(range.pos).line;
       // Bind the review to the code it suppresses, including same-line disables.

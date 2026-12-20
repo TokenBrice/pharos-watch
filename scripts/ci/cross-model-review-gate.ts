@@ -8,16 +8,18 @@ const domains = {
   supply: /^(?:shared\/lib\/supply\.ts$|worker\/src\/cron\/sync-stablecoins\/)/,
   "D1 migrations": /^worker\/migrations\//,
   methodology: /^(?:shared\/lib\/classification|src\/lib\/methodology-content)\.ts$/,
-  "CI policy": /^(?:scripts\/ci\/|eslint\.config\.mjs$)/,
+  "CI policy": /^(?:\.github\/(?:workflows|actions)\/|scripts\/(?:ci|lib\/eslint-rules)\/|eslint(?:\.typed)?\.config\.mjs$|\.ci\/static-guard-baselines\.json$)/,
 };
 
 function family(model: unknown) {
   if (typeof model !== "string") return;
-  switch (model.trim().toLowerCase()) {
-    case "astra": case "openai": case "codex": return "openai";
-    case "opus": case "claude": case "anthropic": return "anthropic";
-    case "neon": case "gemini": case "google": return "google";
-  }
+  const [id] = model.trim().toLowerCase().split(/[-\s/]/);
+  if (["gpt", "astra", "sol", "terra", "luna", "openai", "codex"].includes(id)) return "openai";
+  if (["claude", "opus", "sonnet", "haiku", "fable", "mythos", "anthropic"].includes(id)) return "anthropic";
+  if (["gemini", "neon", "carbon", "helium", "google"].includes(id)) return "google";
+  if (id === "glm" || id === "zhipu") return "zhipu";
+  if (id === "grok" || id === "xai") return "xai";
+  if (id === "deepseek") return "deepseek";
 }
 
 interface ReviewOptions {
@@ -29,32 +31,33 @@ interface ReviewOptions {
 
 export function reviewVerdict(files: readonly string[], { body = "", author, reviews, enforce }: ReviewOptions) {
   const risks = Object.entries(domains).filter(([, pattern]) => files.some((file) => pattern.test(file))).map(([name]) => name);
-  const markers = body.split(/\r?\n/).filter((line) => /^\s*Cross-Model-Review\s*:/i.test(line));
-  const records: unknown[] = markers.map((line) => {
-    const match = /^\s*Cross-Model-Review:\s*(\w+)\s*\(author:\s*(\w+)\)\s*$/i.exec(line);
-    return match && { reviewerModel: match[1], authorModel: match[2] };
+  const marker = /^\s*(?:[-*]\s*)?Cross[- ]Model[- ]Review\s*:\s*/i;
+  const records: unknown[] = body.split(/\r?\n/).filter(line => marker.test(line)).map(line => {
+    const match = /^([\w./-]+)\s*\(\s*author\s*:\s*([\w./-]+)\s*\)\s*(?:->|→|—)\s*(\w+)\s*$/i.exec(line.replace(marker, ""));
+    return match && { reviewerModel: match[1], authorModel: match[2], verdict: match[3] };
   });
   if (reviews !== undefined) records.push(...(Array.isArray(reviews) ? reviews : [reviews]));
   let writer = family(author);
   const reviewers = new Set<string>();
   const verdict = (status: "failed" | "advisory" | "verified" | "not-required", reason: string) =>
     ({ status, reason, risks, author: writer, reviewers: [...reviewers] });
-  if (author !== undefined && !writer) return verdict("failed", "Unknown author model family.");
+  const invalid = (reason: string) => verdict(enforce ? "failed" : "advisory", reason);
+  if (author !== undefined && !writer) return invalid("Unknown author model family.");
   if (!records.length) {
     if (!risks.length) return verdict("not-required", "No high-risk files changed.");
-    return verdict(enforce ? "failed" : "advisory", "Missing Cross-Model-Review: reviewer (author: author).");
+    return invalid("Missing Cross-Model-Review: reviewer (author: author) -> APPROVE");
   }
   for (const item of records) {
-    if (!item || typeof item !== "object" || !("reviewerModel" in item)) return verdict("failed", "Invalid review metadata.");
+    if (!item || typeof item !== "object" || !("reviewerModel" in item)) return invalid("Invalid review metadata.");
     const reviewer = family(item.reviewerModel);
     const candidate = "authorModel" in item ? family(item.authorModel) : writer;
-    if (!candidate || !reviewer || (writer && candidate !== writer)) return verdict("failed", "Unknown or conflicting model families.");
+    if (!candidate || !reviewer || (writer && candidate !== writer)) return invalid("Unknown or conflicting model families.");
     writer = candidate;
     reviewers.add(reviewer);
-    if (reviewer === writer) return verdict("failed", "Reviewer and author belong to the same family.");
+    if (reviewer === writer) return invalid("Reviewer and author belong to the same family.");
     if (("approved" in item && item.approved !== true) ||
-        ("verdict" in item && (typeof item.verdict !== "string" || !/^(?:approved?|pass)$/i.test(item.verdict)))) {
-      return verdict("failed", "Review did not approve.");
+        !("verdict" in item) || typeof item.verdict !== "string" || !/^(?:approved?|pass|approve_with_fixes)$/i.test(item.verdict)) {
+      return invalid("Review did not approve.");
     }
   }
   return verdict("verified", "Distinct model families recorded.");
@@ -62,7 +65,7 @@ export function reviewVerdict(files: readonly string[], { body = "", author, rev
 
 const usage = `Usage: cross-model-review-gate [--base ref] [--head ref] [--pr-body text|file]
   [--reviews-json file] [--author-model family] [--enforce] [--json]
-PR line: Cross-Model-Review: opus (author: astra)
+PR line: Cross-Model-Review: opus (author: astra) -> APPROVE
 JSON: [{"reviewerModel":"opus","authorModel":"astra","verdict":"approved"}]`;
 
 runDirectCli(import.meta.url, () => {

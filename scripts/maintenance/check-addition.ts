@@ -28,7 +28,7 @@ export function additionPlan(coin: string, active: boolean, rasterChanged: boole
           ? ["--asset", coin, "--supply-observations", observations]
           : ["--verify", `.github/artifacts/new-asset-evidence-packet/${coin}.json`]),
       ],
-      ["npm", "run", "check:new-asset-evidence-packet", "--", "--base=origin/main"],
+      ["npm", "run", "check:new-asset-evidence-packet", "--", "--base=origin/main", "--working-tree", "--expect-asset", coin],
     );
   return plan;
 }
@@ -41,16 +41,18 @@ export function runAddition(argv: string[]) {
   const { values } = parseStrictCliArgs(argv, {
     options: {
       coin: { type: "string" },
+      asset: { type: "string" },
       "dry-run": { type: "boolean" },
       json: { type: "boolean" },
       "supply-observations": { type: "string" },
     },
+    conflicts: [["coin", "asset"]],
   });
   if (values.help)
     return console.log(
-      "check:addition --coin <id> [--dry-run] [--json] [--supply-observations <file>]\nActive additions verify the existing receipt or regenerate it from supplied observations. Review documented editorial gaps separately.",
+      "check:addition (--coin <id> | --asset <id>) [--dry-run] [--json] [--supply-observations <file>]\nActive additions verify the existing receipt or regenerate it from supplied observations. Review documented editorial gaps separately.",
     );
-  const coin = requireCliString(values.coin, "--coin");
+  const coin = requireCliString(values.coin ?? values.asset, "--coin or --asset");
   assertCliUsage(isCanonicalStablecoinId(coin), "Invalid --coin");
   const observations =
     values["supply-observations"] === undefined

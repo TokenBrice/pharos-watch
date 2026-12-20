@@ -29,7 +29,7 @@ const USAGE = `Usage:
   contentSha256. A fingerprint that does not match the current content is
   refused (exit 1) and nothing is written. --approved-by names the maintainer,
   or an owner ruling id (DEC-YYYYMMDD-N) from ${OWNER_RULINGS_PATH} whose
-  decision quotes the same fingerprint. Never originate or infer an approval.
+  decision says "Approve <coinId> content <sha256>." Never originate or infer an approval.
 <coinId> --reviewer is the interactive maintainer prompt (requires a TTY;
   --yes skips only the confirmation).
 Exit 0: brief printed or approval recorded; 1: refused or runtime error; 2: usage error.`;
@@ -133,6 +133,27 @@ export function buildScenarioBrief(
     evidencePin: (["chainId", "block", "observedAt"] as const)
       .filter((field) => previous.evidencePin[field] !== scenario.evidencePin[field]),
   } : null;
+  if (previous && changes) {
+    const paths = (record: FailureScenario) => new Map([
+      { id: null, stages: record.stages }, ...(record.branchPoint?.branches ?? []),
+    ].map(({ id, stages }) => [id, stages.map((stage) => stage.id).join(" → ")]));
+    const before = paths(previous), after = paths(scenario);
+    for (const id of new Set([...before.keys(), ...after.keys()])) {
+      if (before.get(id) !== after.get(id)) {
+        changes.framing.push(`stage order (${id ?? "main path"}): ${before.get(id) ?? "none"} to ${after.get(id) ?? "none"}`);
+      }
+    }
+    if (!Object.values(changes).some((rows) => rows.length) && computeFailureScenarioContentHash(previous) !== contentSha256) {
+      const fields = (record: FailureScenario) => Object.entries(record).filter(([key]) => key !== "review");
+      const prior = new Map(fields(previous));
+      const current = new Map(fields(scenario));
+      for (const field of new Set([...prior.keys(), ...current.keys()])) {
+        if (stableJsonStringifyV1(prior.get(field)) !== stableJsonStringifyV1(current.get(field))) {
+          changes.framing.push(`${field} structure or ordering`);
+        }
+      }
+    }
+  }
   let recommendation: ScenarioBrief["recommendation"];
   if (conditions.met.length) {
     recommendation = { decision: "do-not-approve", reason: "A recorded condition is met, so the scenario cannot publish. Withdraw it, or revise and verify it before asking again." };
@@ -277,7 +298,7 @@ function gitBaseline(scenario: FailureScenario): ScenarioBaseline | { unavailabl
 }
 
 /** A DEC reference must name a recorded owner ruling that quotes the exact fingerprint. */
-export function assertApprovalReference(approvedBy: string, contentSha256: string, rulingsJson: string | null): void {
+export function assertApprovalReference(approvedBy: string, coinId: string, contentSha256: string, rulingsJson: string | null): void {
   if (!/^DEC-/u.test(approvedBy)) return;
   assertCliUsage(OwnerRulingIdSchema.safeParse(approvedBy).success, `--approved-by ${approvedBy} is not a DEC-YYYYMMDD-N ruling id`);
   if (rulingsJson === null) throw new Error(`Owner ruling ${approvedBy} cannot be checked: ${OWNER_RULINGS_PATH} is missing`);
@@ -285,6 +306,14 @@ export function assertApprovalReference(approvedBy: string, contentSha256: strin
   if (!ruling) throw new Error(`Owner ruling ${approvedBy} is not recorded in ${OWNER_RULINGS_PATH}`);
   if (!ruling.decision.includes(contentSha256)) {
     throw new Error(`Owner ruling ${approvedBy} does not quote contentSha256 ${contentSha256}; refusing to record approval`);
+  }
+  // Require the entire disposition to be affirmative. A quoted approval in a
+  // rejection or a subsequent hold must never count as an approval.
+  const [action, subject, ...content] = ruling.decision.replace(/\.$/u, "").split(/[\s:=]+/u);
+  const fingerprint = content.pop();
+  if (!/^approved?$/iu.test(action) || subject !== coinId || fingerprint !== contentSha256 ||
+      (content.length && !/^content(?:Sha256)?$/iu.test(content.join(" ")))) {
+    throw new Error(`Owner ruling ${approvedBy} must explicitly approve ${coinId} content ${contentSha256}`);
   }
 }
 
@@ -302,6 +331,10 @@ export function recordScenarioApproval(
   const current = computeFailureScenarioContentHash(scenario);
   if (current !== options.contentSha256) {
     throw new Error(`contentSha256 mismatch for ${options.coinId}: approval quotes ${options.contentSha256} but the current content is ${current}. The scenario changed after the brief; render a new brief and obtain a fresh approval. No file changed.`);
+  }
+  if (options.approvedBy.startsWith("DEC-")) {
+    assertApprovalReference(options.approvedBy, options.coinId, current,
+      existsSync(OWNER_RULINGS_PATH) ? readFileSync(OWNER_RULINGS_PATH, "utf8") : null);
   }
   scenario.review = { status: "approved", reviewedBy: options.approvedBy, reviewedAt: options.now.toISOString(), contentSha256: current };
   return { next: `${JSON.stringify(all, null, 2)}\n`, scenario };
@@ -378,7 +411,6 @@ runDirectCli(import.meta.url, async () => {
   assertCliUsage(approvedBy === approvedBy.trim(), "--approved-by must not have surrounding whitespace");
   const contentSha256 = requireCliString(values["content-sha256"], "--content-sha256");
   assertCliUsage(SHA256_PATTERN.test(contentSha256), "--content-sha256 must be 64 lowercase hex characters");
-  assertApprovalReference(approvedBy, contentSha256, existsSync(resolve(OWNER_RULINGS_PATH)) ? readFileSync(resolve(OWNER_RULINGS_PATH), "utf8") : null);
   const { next, scenario } = recordScenarioApproval(source, { coinId, approvedBy, contentSha256, now: new Date() });
   if (readFileSync(path, "utf8") !== source) throw new Error("Scenario file changed while recording; render a new brief and run approval again");
   writeFileSync(path, next);

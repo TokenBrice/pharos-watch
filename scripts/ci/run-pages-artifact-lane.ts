@@ -378,9 +378,9 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
   }
 }
 
-const USAGE = "Usage: npm run check:pages-artifact -- [--visual-qa] (advisory visual QA is automatic in CI)";
+const USAGE = "Usage: npm run check:pages-artifact -- [--visual-qa] (or set PHAROS_VISUAL_QA=1)";
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { "visual-qa": { type: "boolean" } } });
   if (values.help) return console.log(USAGE);
-  await runPagesArtifactLane({ visualQa: values["visual-qa"] === true || process.env.CI === "true" });
+  await runPagesArtifactLane({ visualQa: values["visual-qa"] === true || process.env.PHAROS_VISUAL_QA === "1" });
 }, { label: "pages-artifact", usage: USAGE });

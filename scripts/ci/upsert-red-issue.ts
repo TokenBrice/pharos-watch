@@ -6,8 +6,8 @@ import { actionableLines } from "../lib/gate-lanes.mts";
 
 type Lane = "nightly" | "weekly";
 const usage = `Usage: upsert-red-issue --lane nightly|weekly --run-url URL --summary-file needs.json
-  [--failure-log file] [--dry-run] [--json]
-Supply the GitHub Actions needs object. Dry runs only read local files.`;
+  [--failure-log file] [--dry-run | --execute] [--json]
+Supply the GitHub Actions needs object. Defaults to dry-run (local files only). Use --execute to reconcile GitHub issues.`;
 
 export function redIssuePlan(lane: Lane, url: string, summary: unknown, log = "") {
   const id = /^https:\/\/[^\s]+\/actions\/runs\/(\d+)$/.exec(url)?.[1];
@@ -49,7 +49,7 @@ export function reconcileRedIssue(plan: ReturnType<typeof redIssuePlan>, gh = gi
     `[.[] | select(.databaseId > ${id} and .status == "completed" and .conclusion != "cancelled")] | length`);
   if (!/^\d+$/.test(newer)) throw new Error("Could not verify newer runs");
   if (Number(newer)) return "superseded";
-  const trackers = gh("api", `repos/{owner}/{repo}/issues?labels=${label}&state=all&per_page=100`, "--jq",
+  const trackers = gh("api", `repos/{owner}/{repo}/issues?labels=${label}&state=all&per_page=100`, "--paginate", "--jq",
     `.[] | select(.pull_request == null and .title == "${title}" and .user.login == "github-actions[bot]") |
      [.number, .state, ((.body // "" | [capture("<!-- ${lane}-red-run: (?<id>[0-9]+) -->").id] | first) // "0")] | @tsv`);
   const open: string[] = [];
@@ -73,9 +73,9 @@ export function reconcileRedIssue(plan: ReturnType<typeof redIssuePlan>, gh = gi
 }
 
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { conflicts: [["dry-run", "execute"]], options: {
     lane: { type: "string" }, "run-url": { type: "string" }, "summary-file": { type: "string" },
-    "failure-log": { type: "string" }, "dry-run": { type: "boolean" }, json: { type: "boolean" },
+    "failure-log": { type: "string" }, "dry-run": { type: "boolean" }, execute: { type: "boolean" }, json: { type: "boolean" },
   } });
   if (writeCliHelpIfRequested(values, usage)) return;
   const lane = values.lane;
@@ -83,18 +83,18 @@ runDirectCli(import.meta.url, () => {
   const url = requireCliString(values["run-url"], "--run-url");
   const summary = JSON.parse(readFileSync(requireCliString(values["summary-file"], "--summary-file"), "utf8"));
   let plan = redIssuePlan(lane, url, summary, values["failure-log"] ? readFileSync(String(values["failure-log"]), "utf8") : "");
-  if (!values["dry-run"] && !values["failure-log"] && plan.state === "red") {
+  if (values.execute && !values["failure-log"] && plan.state === "red") {
     // The run is still open. Use finished step names, never republish raw
     // logs from credential-bearing jobs in a public issue.
     try {
       const steps = github("api", `repos/{owner}/{repo}/actions/runs/${plan.id}/jobs?per_page=100`, "--jq",
-        `.jobs[] | select(.conclusion == "failure" and .name != "Weekly CI report") |
+        String.raw`.jobs[] | select(.conclusion == "failure" and .name != "Weekly CI report") |
          .name as $job | .steps[] | select(.conclusion == "failure") | "Failed: \($job) / \(.name)"`);
       plan = redIssuePlan(lane, url, summary, steps);
     } catch {
       console.error("Step details unavailable. Reporting the blocking job outcomes.");
     }
   }
-  const outcome = values["dry-run"] ? "dry-run" : reconcileRedIssue(plan);
+  const outcome = values.execute ? reconcileRedIssue(plan) : "dry-run";
   console.log(values.json ? JSON.stringify({ ...plan, outcome }) : `${plan.label} — ${outcome}\n${plan.comment}`);
 });

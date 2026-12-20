@@ -37,11 +37,24 @@ export function changedCronJobs(files: readonly string[]) {
       }
     }
   }
+  // Shared cron modules whose names differ from their importing entrypoints.
+  const owners = new Set<string>();
+  for (const file of files) {
+    if (file.startsWith("worker/src/cron/tbill-sources/")) owners.add("fetch-tbill-rate");
+    if (file === "worker/src/cron/reserve-adapter-runner.ts") {
+      owners.add("sync-live-reserves");
+      owners.add("reserve-recovery");
+    }
+    if (file.startsWith("worker/src/cron/digest/")) {
+      owners.add("daily-digest");
+      owners.add("weekly-recap");
+    }
+  }
   const stems = files.flatMap(file => {
     const match = /^worker\/src\/(?:cron|handlers\/scheduled)\/([^/.]+)/.exec(file);
     return match ? [match[1]] : [];
   });
-  return CRON_JOB_DEFINITIONS.filter(({ job, scheduleKey }) => slots.has(scheduleKey) || stems.some(stem =>
+  return CRON_JOB_DEFINITIONS.filter(({ job, scheduleKey }) => owners.has(job) || slots.has(scheduleKey) || stems.some(stem =>
     [job, job.replace(/^(sync|compute|observe)-/, "")]
       .some(name => stem === name || stem.startsWith(name + "-")) ||
     (stem === "measured-execution" && job === "sync-cl-exit-depth") ||
@@ -88,6 +101,7 @@ interface MonitorInput {
   changedFiles?: readonly string[];
   deploySha?: string;
   changesBySha?: Record<string, string[]>;
+  diffUnavailable?: boolean;
 }
 
 function isTimestamp(value: unknown): value is number {
@@ -434,8 +448,10 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       job.deployment.activationAtSec < recovery.deployment.activationAtSec && job.outcome === "failed"
       ? { ...job, outcome: "recovered" } : job));
   }
+  const reason = publicationUnavailable ? "publication-input-unavailable"
+    : input.diffUnavailable ? "deployment-diff-unavailable" : undefined;
   const status = jobs.some(({ outcome }) => outcome === "failed") ? "failed"
-    : publicationUnavailable || jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
+    : reason || jobs.some(({ outcome }) => outcome === "unavailable") ? "unavailable"
     : jobs.some(({ outcome }) => outcome === "pending") ? "pending"
     : jobs.some(({ outcome }) => outcome === "passed") ? "passed" : "skip";
   const affectedJobs = workers
@@ -444,7 +460,7 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
       (!QUEUES.has(job) && jobs.some(entry => entry.active && entry.job === job))));
   const canCloseIssue = status !== "unavailable" && status !== "failed" && affectedJobs.length > 0 &&
     affectedJobs.every((job) => jobs.some((entry) => entry.active && entry.job === job && entry.outcome === "passed"));
-  return { status, jobs, issue, canCloseIssue, ...(publicationUnavailable ? { reason: "publication-input-unavailable" } : {}) };
+  return { status, jobs, issue, canCloseIssue, ...(reason ? { reason } : {}) };
 }
 
 function safeReason(value: string) {
@@ -500,6 +516,7 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
   const since = nowSec - LOOKBACK_SEC;
   const changesBySha: Record<string, string[]> = {};
   const inspected = new Set<string>();
+  let diffUnavailable = false;
   for (const [, history] of histories) {
     const windows = readServingWindows(history, since, nowSec) ?? [];
     for (const [index, { deployment }] of windows.entries()) {
@@ -509,7 +526,17 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
       const range = `${base}..${sha}`;
       if (inspected.has(range)) continue;
       inspected.add(range);
-      const paths = execFileSync("git", ["diff", "--name-only", base, sha, "--", "worker/src"], { encoding: "utf8" });
+      let paths: string;
+      try {
+        paths = execFileSync("git", ["diff", "--name-only", base, sha, "--", "worker/src"], {
+          encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+        });
+      } catch {
+        // Preserve other windows and required-job evidence without certifying an unknown scope.
+        diffUnavailable = true;
+        console.warn(`Deployment diff unavailable for ${range}`);
+        continue;
+      }
       changesBySha[sha] = [...new Set([...(changesBySha[sha] ?? []), ...changedCronJobs(paths.split("\n"))])];
     }
   }
@@ -574,7 +601,7 @@ export async function collectPostDeployCloudflareEvidence(directory: string, dep
     // A missing binding leaves the required D1 evidence unavailable.
   }
   writeFileSync(join(directory, "cloudflare.json"), JSON.stringify({
-    deployments: Object.fromEntries(histories), cronRuns, deploySha, changedFiles, changesBySha, lookbackSec: LOOKBACK_SEC,
+    deployments: Object.fromEntries(histories), cronRuns, deploySha, changedFiles, changesBySha, diffUnavailable, lookbackSec: LOOKBACK_SEC,
   }));
 }
 
@@ -585,6 +612,7 @@ export function runPostDeployFirstExecutionCheck(directory: string, deploySha?: 
   const openIssue = readJson(directory, "issue.json");
   const verdict = evaluatePostDeployFirstExecutions({
     deployments: evidence.deployments,
+    diffUnavailable: evidence.diffUnavailable === true,
     changedFiles: changedFiles ?? (Array.isArray(evidence.changedFiles) ? evidence.changedFiles : []),
     changesBySha: evidence.changesBySha as Record<string, string[]> | undefined,
     deploySha: deploySha ?? (typeof evidence.deploySha === "string" ? evidence.deploySha : undefined),

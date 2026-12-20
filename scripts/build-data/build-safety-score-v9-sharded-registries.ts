@@ -91,7 +91,7 @@ function validate(name: Registry, aggregate: Row) {
 
 // Each row keeps its original position independent of directory order. Gaps
 // after pruning are intentional, so unrelated assets never need renumbering.
-export function compileRegistry(name: Registry, shards: Shards): Row {
+export function compileRegistry(name: Registry, shards: Shards, renumber = false): Row {
   const fields: readonly string[] = REGISTRIES[name];
   const result: Row = { schemaVersion: 1 };
   if (name === "mechanism-review-overlays") result.note = shards.get("global")?.note;
@@ -101,12 +101,17 @@ export function compileRegistry(name: Registry, shards: Shards): Row {
       throw new Error(`Unexpected ${name}/${asset} field ${key}`);
     }
   }
+  // Stable sort preserves filename then local index for parallel additions.
+  const files = [...shards.keys()].map((asset) => asset + ".json").sort();
   for (const field of fields) {
-    const ordered = new Map<number, Row>();
+    const ordered: { order: number; source: Row; row: Row }[] = [];
     const observation = field === TABLES.sources || field === TABLES.searchedSurfaces;
-    for (const [asset, shard] of shards) {
-      for (const { _order, ...row } of rowsOf(shard, field)) {
-        if (typeof _order !== "number" || !Number.isSafeInteger(_order) || _order < 0 || ordered.has(_order)) {
+    for (const file of files) {
+      const asset = file.slice(0, -5);
+      const seen = new Set<number>();
+      for (const source of rowsOf(shards.get(asset)!, field)) {
+        const { _order, ...row } = source;
+        if (typeof _order !== "number" || !Number.isSafeInteger(_order) || _order < 0 || seen.has(_order)) {
           throw new Error(`Invalid or duplicate order ${name}/${asset}.${field} ${_order}`);
         }
         if (!observation && (row.assetId === "global" || (row.assetId ?? "global") !== asset)) throw new Error(`Wrong asset in ${name}/${asset}.${field}`);
@@ -117,16 +122,30 @@ export function compileRegistry(name: Registry, shards: Shards): Row {
             throw new Error(`Stale observation key in ${name}/${asset}: ${row.id}`);
           }
         }
-        ordered.set(_order, row);
+        seen.add(_order);
+        ordered.push({ order: _order, source, row });
       }
     }
-    result[field] = [...ordered.keys()].sort((a, b) => a - b).map((index) => ordered.get(index));
+    result[field] = ordered.sort((a, b) => a.order - b.order).map(({ source, row }, index) => {
+      if (renumber) source._order = index;
+      return row;
+    });
   }
   validate(name, result);
   if (name !== "mechanism-review-overlays") {
     const rows = result[name === "incident-reviews" ? "negativeReviews" : "entries"] as Row[];
     for (const [field, table] of Object.entries(TABLES)) {
-      const refs = new Set(rows.flatMap((row) => (row[field + "Refs"] as string[] | undefined) ?? []));
+      const owners = new Map([...shards].flatMap(([asset, shard]) =>
+        rowsOf(shard, table).map((item) => [item.id, asset] as const)));
+      const refs = new Set<string>();
+      for (const row of rows) {
+        for (const id of (row[field + "Refs"] as string[] | undefined) ?? []) {
+          if (owners.get(id) !== "global" && owners.get(id) !== row.assetId) {
+            throw new Error(`Shared ${name} observation ${id} belongs in global.json`);
+          }
+          refs.add(id);
+        }
+      }
       for (const item of result[table] as Row[]) {
         if (!refs.has(String(item.id))) throw new Error(`Unreferenced ${name} observation ${item.id}`);
       }
@@ -135,19 +154,27 @@ export function compileRegistry(name: Registry, shards: Shards): Row {
   return result;
 }
 
-export function buildRegistries(root = V9_ROOT) {
-  return registryNames.map((name) => {
+export function buildRegistries(root = V9_ROOT, renumber = false) {
+  return registryNames.flatMap((name) => {
     const shards = loadShards(name, root);
-    const contents = JSON.stringify(compileRegistry(name, shards), null, 2) + "\n";
-    return { path: join(root, name + "-v1.json"), contents, shards: shards.size };
+    const contents = JSON.stringify(compileRegistry(name, shards, renumber), null, 2) + "\n";
+    const artifacts = [{ path: join(root, name + "-v1.json"), contents, shards: shards.size }];
+    if (renumber) {
+      for (const [asset, shard] of shards) {
+        const path = join(root, name, asset + ".json");
+        const normalized = JSON.stringify(shard, null, 2) + "\n";
+        if (normalized !== readFileSync(path, "utf8")) artifacts.push({ path, contents: normalized, shards: 0 });
+      }
+    }
+    return artifacts;
   });
 }
 
-const USAGE = "Usage: node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts [--check] [--json]";
+const USAGE = "Usage: node --import tsx scripts/build-data/build-safety-score-v9-sharded-registries.ts [--check] [--renumber] [--json]";
 runDirectCli(import.meta.url, () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { check: { type: "boolean" }, json: { type: "boolean" } } });
+  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { renumber: { type: "boolean" }, check: { type: "boolean" }, json: { type: "boolean" } } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
-  const artifacts = buildRegistries();
+  const artifacts = buildRegistries(V9_ROOT, values.renumber === true);
   const shards = artifacts.reduce((count, item) => count + item.shards, 0);
   const message = (status: string) => values.json ? JSON.stringify({ status, shards }) : `Safety Score registries ${status} (${shards} shards)`;
   syncGeneratedArtifacts({

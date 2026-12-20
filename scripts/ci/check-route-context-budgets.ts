@@ -45,6 +45,9 @@ export function routeViolations(routes: Route[], lock: Lock, frozen?: Lock): Gua
     if (previous !== undefined && (locked === undefined || locked > previous)) {
       violations.push({ file, rule: "route-lock", message: `${key}: restore the base lock of ${previous} bytes or lower it` });
     }
+    if (previous === undefined && locked !== undefined && locked > bytes) {
+      violations.push({ file, rule: "route-lock", message: `${key}: new lock of ${locked} bytes exceeds measured ${bytes}` });
+    }
     const max = locked === undefined ? ceiling : locked + GROWTH;
     if (bytes > ceiling && (locked === undefined || locked <= ceiling || (frozen && previous === undefined))) {
       violations.push({ file, rule: "class-ceiling", message: `${key}: ${bytes} bytes exceeds class ceiling ${ceiling}` });

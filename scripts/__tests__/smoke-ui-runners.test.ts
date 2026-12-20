@@ -46,7 +46,7 @@ import { jsonResponse } from "./smoke-ops.test-support";
 import { withRedirectFixture } from "./smoke-route-identity.test-support";
 import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { symlinkSync } from "node:fs";
+import { symlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 import { PassThrough } from "node:stream";
@@ -62,7 +62,7 @@ import { checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/c
 describe("offline operator previews", () => {
   it("plans loopback URLs without a build, secret or socket", () => {
     expect(parsePreviewOptions(["--help"])).toBeNull();
-    expect(parsePreviewOptions(["--check-only"])?.urls).toHaveLength(5);
+    expect(parsePreviewOptions(["--check-only"])?.urls).toContain("http://127.0.0.1:4173/safety-scores/");
     expect(parsePreviewOptions(["--port", "4312", "--no-build", "--routes", "/,/status/", "--json", "--dry-run"]))
       .toMatchObject({ dryRun: true, build: false, json: true, urls: ["http://127.0.0.1:4312/", "http://127.0.0.1:4312/status/"] });
     for (const args of [["--port", "65536"], ["--port", "1px"], ["--routes", "//example.org"], ["--unknown"]]) {
@@ -88,7 +88,11 @@ describe("offline operator previews", () => {
     ], new Date(0));
     expect(report).toMatchObject({ captured: 1, issueCount: 3, counts: { touch: 2, capture: 1 } });
     withTempRepo("visual", { [light.file]: "after", [`base/${light.file}`]: "before" }, (dir) => {
-      const html = contactSheet(report, dir, join(dir, "base"));
+      const base = join(dir, "base");
+      writeFileSync(join(base, "report.json"), JSON.stringify(report));
+      expect(contactSheet(report, dir, base)).not.toContain(Buffer.from("before").toString("base64"));
+      writeFileSync(join(base, "report.json"), JSON.stringify(visualReport([report.results[0]!], new Date(0))));
+      const html = contactSheet(report, dir, base);
       expect(html).not.toContain("<script>");
       expect(html).toContain("No capture");
       for (const value of ["before", "after"]) expect(html).toContain(`data:image/png;base64,${Buffer.from(value).toString("base64")}`);

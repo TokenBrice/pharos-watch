@@ -14,12 +14,12 @@ import { loadSafetyScoresReplay, V9_TABLE_PATH } from "../lib/safety-scores-repl
 import { createStaticExportServer } from "./serve-static-export";
 import { shiftReplayTimestamps } from "./smoke-static-export-ui";
 
-const USAGE = `Usage: npm run preview:agent -- [--port 4173] [--routes /,/status/] [--no-build] [--keep-alive] [--json]
+const USAGE = `Usage: npm run preview:agent -- [--port 4173] [--routes /,/status/] [--no-build] [--json]
 Build and serve out/ with local fixture data until Ctrl+C. Use --no-build to reuse out/.
 When the checked-in mirror is stale, building requires gh access to retained Pages data.
 --dry-run or --check-only prints the plan without building or opening a port.`;
 const HOST = "127.0.0.1";
-const DEFAULT_ROUTES = ["/", "/stablecoin/usdt-tether/", "/stablecoin/usde-ethena/", "/methodology/", "/status/"];
+const DEFAULT_ROUTES = ["/", "/stablecoin/usdt-tether/", "/safety-scores/", "/methodology/", "/status/"];
 
 export function previewRoutes(input: unknown) {
   if (input === undefined) return DEFAULT_ROUTES;
@@ -35,7 +35,7 @@ export function parsePreviewOptions(argv: readonly string[]) {
   const { values } = parseStrictCliArgs(argv, {
     options: {
       port: { type: "string" }, routes: { type: "string" }, json: { type: "boolean" },
-      "no-build": { type: "boolean" }, "keep-alive": { type: "boolean" },
+      "no-build": { type: "boolean" },
       "dry-run": { type: "boolean" }, "check-only": { type: "boolean" },
     },
   });

@@ -49,7 +49,7 @@
     "typecheck": "next typegen && node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.typecheck.json",
     "typecheck:tests": "node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.test-typecheck.json",
     "typecheck:worker": "cd worker && node ../node_modules/typescript-7/bin/tsc --noEmit",
-    "typecheck:guards": "tsc -p tsconfig.guards.json",
+    "typecheck:guards": "node node_modules/typescript-7/bin/tsc -p tsconfig.guards.json",
     "audit:deps": "npm audit --audit-level=high --omit=dev",
     "check:dependency-audit": "node --import tsx scripts/ci/verify-dependency-audit.ts",
     "audit:mint-authority-review": "node --import tsx scripts/maintenance/generate-mint-authority-review-audit.ts",

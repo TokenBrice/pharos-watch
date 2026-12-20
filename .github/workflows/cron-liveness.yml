@@ -24,7 +24,6 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-workspace
         id: workspace
-        continue-on-error: true
         with:
           bootstrap-generated: "false"
       - name: Read live scheduler evidence

@@ -36,8 +36,11 @@ function identity(collection: Collection, row: Row): string {
   switch (collection) {
     case "entries":
       return v9EvidenceCauseScopeKey(String(row.assetId), V9EvidenceCauseScopeSchema.parse(row.scope), "research");
-    case "negativeReviews":
-      return stableJsonStringifyV1([row.assetId ?? null, row.scope]);
+    case "negativeReviews": {
+      const scope = z.record(z.string(), z.unknown()).parse(row.scope);
+      if (scope.kind === "provider") return stableJsonStringifyV1([scope.providerKey, scope.surface]);
+      return stableJsonStringifyV1([row.assetId, scope.kind === "issuer-surface" ? scope.kind : scope]);
+    }
     case "incidents":
       return z.string().min(1).parse(row.incidentId);
     case "overlays":
@@ -50,17 +53,27 @@ function bindObservations(shards: Shards, asset: string, row: Row) {
     const ref = field + "Refs";
     if (ref in row) throw new Error(`Supply inline ${field}, not ${ref}`);
     if (!(field in row)) continue;
-    const known = new Map([...shards.values()].flatMap((shard) =>
-      rowsOf(shard, table).map((item) => [item.id, item.value] as const)));
+    const known = new Map([...shards].flatMap(([owner, shard]) =>
+      rowsOf(shard, table).map((item) => [item.id, { owner, item }] as const)));
     let order = nextOrder(shards, table);
+    const occurrences = new Map<string, number>();
     const values = z.array(z.unknown()).parse(row[field]);
     row[ref] = values.map((value) => {
-      const id = evidenceKey(field === "sources" ? "source" : "surface", value);
-      if (!known.has(id)) {
+      const base = evidenceKey(field === "sources" ? "source" : "surface", value);
+      const occurrence = (occurrences.get(base) ?? 0) + 1;
+      occurrences.set(base, occurrence);
+      const id = occurrence === 1 ? base : `${base}:${occurrence}`;
+      const existing = known.get(id);
+      if (!existing) {
         rowsOf(shards.get(asset)!, table).push({ _order: order++, id, value });
-        known.set(id, value);
-      } else if (stableJsonStringifyV1(known.get(id)) !== stableJsonStringifyV1(value)) {
+      } else if (stableJsonStringifyV1(existing.item.value) !== stableJsonStringifyV1(value)) {
         throw new Error(`Observation collision ${id}`);
+      } else if (existing.owner !== asset && existing.owner !== "global") {
+        const home = shards.get(existing.owner)!;
+        home[table] = rowsOf(home, table).filter((item) => item !== existing.item);
+        const shared = rowsOf(shards.get("global")!, table);
+        if (shared.some((item) => item._order === existing.item._order)) existing.item._order = order++;
+        shared.push(existing.item);
       }
       return id;
     });

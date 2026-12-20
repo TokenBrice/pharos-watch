@@ -1,7 +1,7 @@
 // Explicit membership keeps a new npm script from silently inheriting read-only
 // status. Effect and network describe capabilities. Mode describes the default.
 const groups = [
-  ["remote-write", "remote", "execute", "one-time-and-operator-tools", "ci:upsert-red-issue"],
+  ["remote-write", "remote", "dry-run", "one-time-and-operator-tools", "ci:upsert-red-issue"],
   ["remote-write", "remote", "dry-run", "mutation-safety", "publish:social-previews offload:public-snapshots"],
   ["remote-write", "remote", "check", "daily-social-posters", "publish:daily-social"],
   ["local-write", "remote", "dry-run", "verified-worktree-bootstrap", "agent:worktree"],
@@ -122,7 +122,7 @@ const supports = [
   ["register:telegram", "--check"],
   ["migrate:stablecoin-sidecar", "--dry-run"],
   ["audit:dex-pricing-source-gaps audit:seo-render-budget", "--json"],
-  ["offload:public-snapshots", "--execute"],
+  ["offload:public-snapshots ci:upsert-red-issue", "--execute"],
   ["publish:daily-social", "plan capture publish --dry-run"],
   ["agent:worktree", "--apply"],
   ["agent:doctor agent:closure-check agent:gc v9:evidence check:safety-score-v9-data ops:d1 check:cron-liveness check:remote-d1-schema generate:design-docs check:design-docs check:review-registry-wiring digest:curation safety-score-v9:curation-worklist editorial:prompt editorial:scan gate:runtime check:addition funding:reconcile changelog:collect ops:due-sweep scaffold:pre-launch-stub validate:sidecar-candidate verify:coin-live", "--json"],
