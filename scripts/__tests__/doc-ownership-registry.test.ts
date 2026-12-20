@@ -328,7 +328,7 @@ describe("doc-ownership registry integrity", () => {
   it("owns every skill input", () => {
     const failures: string[] = [];
     for (const { skill, sources } of ownership.skills ?? []) {
-      if (!existsSync(resolve(REPO_ROOT, ".codex/skills", skill, "SKILL.md"))) failures.push(skill);
+      if (!existsSync(resolve(REPO_ROOT, ".agents/skills", skill, "SKILL.md"))) failures.push(skill);
       for (const s of sources) {
         const files = tracked(s);
         if (!files.length) failures.push(`${skill}: ${s}`);

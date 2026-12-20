@@ -729,6 +729,18 @@
           ]
         }
       },
+      "scripts/ci/pharos-hook-fast.mjs": {
+        "eslint-disable": {
+          "count": 3,
+          "kind": "eslint-disable",
+          "reason": "Relocated from change-contract-hooks.ts and shell-command-analysis.ts into zero-tsx hook core",
+          "fingerprints": [
+            "6755f1f2311e8008907033b0",
+            "852ece7e82adc91511969dbd",
+            "dadfd2225c3c78b89340ee09"
+          ]
+        }
+      },
       "scripts/ci/run-gitleaks.ts": {
         "safety": {
           "count": 1,
@@ -736,17 +748,6 @@
           "reason": "The scanner control interpolates a fixed slot-key literal, not external input; preserve its fixture value.",
           "fingerprints": [
             "31df15021336f513c50a8708"
-          ]
-        }
-      },
-      "scripts/lib/change-contract-hooks.ts": {
-        "eslint-disable": {
-          "count": 2,
-          "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
-          "fingerprints": [
-            "852ece7e82adc91511969dbd",
-            "6755f1f2311e8008907033b0"
           ]
         }
       },
@@ -938,16 +939,6 @@
           ]
         }
       },
-      "scripts/lib/shell-command-analysis.ts": {
-        "eslint-disable": {
-          "count": 1,
-          "kind": "eslint-disable",
-          "reason": "compares a policy delimiter, never a secret",
-          "fingerprints": [
-            "dadfd2225c3c78b89340ee09"
-          ]
-        }
-      },
       "scripts/maintenance/analyze-gsc-performance.mjs": {
         "eslint-disable": {
           "count": 1,
@@ -984,11 +975,11 @@
         "eslint-disable": {
           "count": 3,
           "kind": "eslint-disable",
-          "reason": "Legacy ESLint suppressions retained only for the listed statements.",
+          "reason": "Pinned regex checks over checked-in editorial-policy.json",
           "fingerprints": [
-            "43385b7e59b5156cd9d3a126",
-            "1086d38bd7526d42af44ff40",
-            "29577a15ee0a8e1bc2b2b366"
+            "4dd8ff947ad64926ae9a322b",
+            "536cf50a78b295fc6dab0323",
+            "e3857c79aac14285914e7288"
           ]
         }
       },

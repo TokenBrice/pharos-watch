@@ -1,1 +1,1 @@
-../../../.codex/skills/pharos-ci-failure-triage/SKILL.md
+../../../.agents/skills/pharos-ci-failure-triage/SKILL.md

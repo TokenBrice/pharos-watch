@@ -36,6 +36,7 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/maintenance/critical-css-worker.mjs",
   "scripts/maintenance/inline-homepage-critical-css.ts",
   "scripts/maintenance/mark-export-scripts.ts",
+  "scripts/maintenance/run-postbuild.ts",
   "scripts/maintenance/report-build-size.mjs",
   "scripts/maintenance/run-generated-artifacts.ts",
   "scripts/maintenance/run-pages-release-checks.ts",
@@ -812,7 +813,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     outputPaths: ["shared/lib/editorial-style.generated.ts"],
     phase: 2,
     script: "scripts/maintenance/generate-editorial-style.ts",
-    sourcePaths: ["docs/editorial-style.md"],
+    sourcePaths: ["shared/data/editorial-policy.json"],
   }),
   generatedArtifact({
     id: "social-preview-images",

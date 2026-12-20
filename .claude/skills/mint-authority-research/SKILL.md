@@ -1,1 +1,1 @@
-../../../.codex/skills/mint-authority-research/SKILL.md
+../../../.agents/skills/mint-authority-research/SKILL.md

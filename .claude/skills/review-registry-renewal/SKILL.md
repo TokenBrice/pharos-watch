@@ -1,1 +1,1 @@
-../../../.codex/skills/review-registry-renewal/SKILL.md
+../../../.agents/skills/review-registry-renewal/SKILL.md

@@ -1,1 +1,1 @@
-../../../.codex/skills/write-ai-summaries/SKILL.md
+../../../.agents/skills/write-ai-summaries/SKILL.md

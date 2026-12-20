@@ -95,7 +95,9 @@
         ".github/artifacts/new-asset-evidence-packet/**",
         "scripts/maintenance/approve-failure-scenario.ts",
         "scripts/maintenance/verify-failure-scenarios.ts",
-        ".codex/skills/scenario-verification/**",
+        ".github/workflows/scenario-verification.yml",
+        ".agents/skills/scenario-verification/**",
+        "shared/data/editorial-policy.json",
         "docs/classification.md",
         "docs/freezing-stablecoins.md",
         "docs/listing-policy.md",
@@ -339,7 +341,7 @@
         "scripts/maintenance/generate-dependency-coverage-audit.ts",
         "scripts/maintenance/reconcile-dependency-graph.ts",
         "scripts/ci/check-dependency-review-gaps.ts",
-        ".codex/skills/dependency-coverage-drain/**",
+        ".agents/skills/dependency-coverage-drain/**",
         ".claude/skills/dependency-coverage-drain/**",
         "docs/runbooks/dependency-network.md",
         "shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json",
@@ -1476,6 +1478,8 @@
         "eslint.typed.config.mjs",
         "scripts/lib/eslint-architecture-rules.mjs",
         "scripts/lib/eslint-rules/**",
+        "scripts/lib/agent-harness-dirs.mjs",
+        "scripts/lib/script-catalog-manifest.mjs",
         "scripts/lib/report-violations.mts",
         "shared/contracts/tsconfig.json",
         "postcss.config.mjs",
@@ -1737,6 +1741,14 @@
           "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"]
         },
         {
+          "sources": ["scripts/maintenance/probe-runtime-gate.ts", "scripts/maintenance/check-addition.ts", "scripts/maintenance/reconcile-funding.ts", "scripts/maintenance/collect-changelog-week.ts", "scripts/maintenance/ops-due-sweep.ts", "scripts/maintenance/scaffold-pre-launch-stub.ts", "scripts/maintenance/validate-sidecar-candidate.ts", "scripts/maintenance/verify-coin-live.ts"],
+          "tests": ["scripts/maintenance/__tests__/skill-loop-clis.test.ts"]
+        },
+        {
+          "sources": ["scripts/maintenance/pulse-report/**"],
+          "tests": ["scripts/__tests__/pulse-report.test.ts"]
+        },
+        {
           "sources": [".github/workflows/validation-archive-roll.yml"],
           "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
@@ -1759,14 +1771,17 @@
         ".agents/**",
         ".claude/**",
         ".codex/**",
-        ".omp/config.yml",
         "docs/process/agent-start-here.md",
         "docs/process/agent-artifacts.md",
         "docs/process/architecture-appendix.md",
         "scripts/ci/pharos-change-contract.ts",
+        "scripts/ci/pharos-hook-fast.mjs",
+        "scripts/lib/agent-harness-dirs.mjs",
         "scripts/lib/change-contract-*.ts",
+        "scripts/lib/hook-manifest.mjs",
         "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",
         "scripts/lib/doc-ownership-registry.mts",
+        "scripts/maintenance/agent-doctor.ts",
         "scripts/maintenance/run-focused-checks.ts",
         "scripts/maintenance/setup-agent-hooks.ts",
         "scripts/maintenance/sync-agent-skills.mjs",
@@ -1782,7 +1797,7 @@
           "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "architectural-decisions" }]
         },
         {
-          "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
+          "sources": ["scripts/lib/change-contract-hooks.ts", "scripts/ci/pharos-hook-fast.mjs", "scripts/lib/hook-manifest.mjs", "scripts/maintenance/agent-doctor.ts", "scripts/maintenance/setup-agent-hooks.ts", ".claude/settings.json"],
           "local": [{ "path": "docs/process/agent-artifacts.md", "anchor": "local-hook-setup" }, { "path": "docs/process/agent-artifacts.md", "anchor": "harness-configuration" }]
         }
       ],
@@ -2145,7 +2160,7 @@
     { "skill": "mint-authority-research", "sources": ["shared/data/stablecoins/domains/mint-authority/**"] },
     { "skill": "supply-plan-authoring", "sources": ["shared/lib/onchain-supply-probe.ts", "shared/lib/supply-perimeter-changes.ts"] },
     { "skill": "write-ai-summaries", "sources": ["data/ai-summaries.json"] },
-    { "skill": "scenario-verification", "sources": ["data/failure-scenarios.json", "shared/data/failure-scenario-documents.json", "shared/data/failure-scenarios/**"] },
+    { "skill": "scenario-verification", "sources": ["data/failure-scenarios.json", "shared/data/failure-scenario-documents.json", "shared/data/failure-scenarios/**", ".github/workflows/scenario-verification.yml"] },
     { "skill": "annotations-refresh", "sources": ["shared/data/annotations/**", "shared/types/review-ledgers.ts"] },
     { "skill": "funding-update", "sources": ["shared/data/funding/donations.json"] },
     { "skill": "changelog-collect", "sources": ["src/data/changelogs/**"] },
@@ -2154,11 +2169,15 @@
     { "skill": "review-registry-renewal", "sources": ["docs/runbooks/review-renewal.md", "scripts/maintenance/weekly-curation-digest.mjs", "worker/src/lib/reserve-feed-reviews.ts", "worker/src/lib/stablecoin-publication-reviews.ts", "worker/src/lib/supply-integrity.ts", "worker/src/lib/canary-checks-depeg.ts", "worker/src/cron/sync-stablecoins/chain-dropout-seed.ts", "worker/src/cron/dex-liquidity/orchestrator-drift.ts", "shared/lib/dex-deployment-coverage.ts"] },
     { "skill": "pharos-ci-failure-triage", "sources": [".github/workflows/*.y*ml"] },
     { "skill": "ci-slim-pass", "sources": ["scripts/lib/pr-lanes.mts", ".ci/test-corpus-budget.json", "scripts/lib/nightly-test-tier.mts"] },
+    { "skill": "stablecoin-pulse-report", "sources": ["scripts/maintenance/pulse-report/**"] },
+    { "skill": "frontend-visual-qa", "sources": ["scripts/maintenance/qa-visual.ts", "scripts/maintenance/preview-agent.ts"] },
+    { "skill": "prod-incident-triage", "sources": ["docs/runbooks/**", "docs/incident-response/**", "scripts/maintenance/worker-incident-bundle.mjs", "scripts/maintenance/worker-evidence-report.mjs", "scripts/maintenance/watch-worker-cron.mjs"] },
+    { "skill": "operator-review-brief", "sources": ["scripts/maintenance/curation-impact.ts"] },
     {
       "skill": "pharos-docs-sync-audit",
       "sources": [
         "README.md", "docs/**/*.md", "docs/doc-ownership.json",
-        "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md", ".codex/skills/**",
+        "**/AGENTS.md", ".github/workflows/AGENTS.md", "CLAUDE.md", ".agents/skills/**",
         "scripts/ci/check-doc-sync.ts", "scripts/ci/check-verified-doc-links.ts", "scripts/lib/doc-sync/**",
         "scripts/ci/pharos-change-contract.ts", "scripts/lib/change-contract-*.ts",
         "scripts/lib/doc-markdown.mts", "scripts/maintenance/doc-ownership-edit.ts",

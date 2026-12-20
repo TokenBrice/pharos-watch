@@ -7,11 +7,11 @@ import { inspectAgentSkills, syncAgentSkills } from "../maintenance/sync-agent-s
 let rootDir: string;
 const DESCRIPTION = "Run a test workflow. Use for tests. Not for production.";
 const skillSource = (name: string, frontmatter = `description: ${DESCRIPTION}`) => `---\nname: ${name}\n${frontmatter}\n---\n\n# Workflow\n`;
-const link = (name: string, entry: string) => `../../../.codex/skills/${name}/${entry}`;
+const link = (name: string, entry: string) => `../../../.agents/skills/${name}/${entry}`;
 const facadeLink = (name: string, entry: string) => readlinkSync(join(rootDir, ".claude/skills", name, entry));
 
 function createSkill(name: string) {
-  const skillPath = join(rootDir, ".codex/skills", name);
+  const skillPath = join(rootDir, ".agents/skills", name);
   mkdirSync(join(skillPath, "references"), { recursive: true });
   writeFileSync(join(skillPath, "SKILL.md"), skillSource(name));
   writeFileSync(join(skillPath, "references/context.md"), "Project context.\n");
@@ -27,8 +27,8 @@ function createFacade(name: string) {
 
 beforeEach(() => {
   rootDir = mkdtempSync(join(tmpdir(), "pharos-agent-skills-"));
-  for (const dir of [".codex/skills", ".claude/skills", ".agents"]) mkdirSync(join(rootDir, dir), { recursive: true });
-  symlinkSync("../.codex/skills", join(rootDir, ".agents/skills"));
+  for (const dir of [".agents/skills", ".claude/skills", ".codex"]) mkdirSync(join(rootDir, dir), { recursive: true });
+  symlinkSync("../.agents/skills", join(rootDir, ".codex/skills"));
 });
 
 afterEach(() => rmSync(rootDir, { recursive: true, force: true }));
@@ -42,7 +42,7 @@ describe("sync-agent-skills", () => {
       violations: [], canonicalSkills: ["example"], facadeSkills: ["example"],
       skills: [{ id: "example", description: DESCRIPTION, bytes: { body: 103, folder: 120 } }],
     });
-    mkdirSync(join(rootDir, ".codex/skills/example/agents"));
+    mkdirSync(join(rootDir, ".agents/skills/example/agents"));
     expect(inspectAgentSkills(rootDir).violations).toEqual(["missing facade symlink .claude/skills/example/agents"]);
   });
 
@@ -68,7 +68,7 @@ describe("sync-agent-skills", () => {
       writeFileSync(join(skillPath, "scripts/tool.mjs"), "x".repeat(30_000));
       writeFileSync(join(skillPath, "references/context.md"), "x".repeat(26_000));
     }
-    writeFileSync(join(rootDir, ".codex/skills/example/SKILL.md"), `${skillSource("example")}${"x".repeat(10_240)}`);
+    writeFileSync(join(rootDir, ".agents/skills/example/SKILL.md"), `${skillSource("example")}${"x".repeat(10_240)}`);
 
     expect(inspectAgentSkills(rootDir).violations).toEqual(expect.arrayContaining([
       "skill example: SKILL.md is 10343 bytes (max 10240); move branch detail to references/",
@@ -140,7 +140,7 @@ describe("sync-agent-skills", () => {
 
   it("prunes an old managed facade and creates its replacement after a canonical rename", () => {
     const oldFacadePath = createFacade("old-name");
-    const newPath = join(rootDir, ".codex/skills/new-name");
+    const newPath = join(rootDir, ".agents/skills/new-name");
     renameSync(createSkill("old-name"), newPath);
     writeFileSync(join(newPath, "SKILL.md"), skillSource("new-name"));
     createSkill("unchanged");
@@ -178,7 +178,7 @@ describe("sync-agent-skills", () => {
   it("does not prune anything when the canonical root is missing", () => {
     createSkill("example");
     createFacade("example");
-    rmSync(join(rootDir, ".codex/skills"), { recursive: true });
+    rmSync(join(rootDir, ".agents/skills"), { recursive: true });
 
     expect(syncAgentSkills({ rootDir, write: true })).toMatchObject({ status: 1, changes: [] });
     expect(facadeLink("example", "SKILL.md")).toBe(link("example", "SKILL.md"));

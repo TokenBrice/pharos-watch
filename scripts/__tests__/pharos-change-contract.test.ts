@@ -306,7 +306,7 @@ describe("route context accounting", () => {
     expect(migration.skills).toEqual(["d1-migration-rollout"]);
     expect(routeFile("worker/src/handlers/scheduled/example.ts").skills).toEqual(["worker-cron-change"]);
     expect(routeFile("worker/src/lib/reserve-feed-reviews.ts").skills).toEqual(["review-registry-renewal"]);
-    expect(formatContract(migration)).toContain("Relevant skills:\n- .codex/skills/d1-migration-rollout/SKILL.md");
+    expect(formatContract(migration)).toContain("Relevant skills:\n- .agents/skills/d1-migration-rollout/SKILL.md");
     expect(text).toContain("Required ownership reference (not subject to the reading cap)");
   });
 });
@@ -925,7 +925,7 @@ describe("representative --file routing", () => {
   it("routes guidance edits separately from the operations they describe", () => {
     for (const file of [
       "AGENTS.md", "CLAUDE.md", ".github/workflows/AGENTS.md", "worker/migrations/AGENTS.md", "shared/data/safety-score-v9/AGENTS.md",
-      "scripts/lib/change-contract-routing.ts", ".codex/skills/pharos-docs-sync-audit/SKILL.md",
+      "scripts/lib/change-contract-routing.ts", ".agents/skills/pharos-docs-sync-audit/SKILL.md",
     ]) {
       const guide = routeFile(file);
       if (file.endsWith("AGENTS.md") || file === "CLAUDE.md") expect(mappingIds(guide), file).toEqual(["agent-guides"]);

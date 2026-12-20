@@ -1,1 +1,1 @@
-../../../.codex/skills/funding-update/SKILL.md
+../../../.agents/skills/funding-update/SKILL.md

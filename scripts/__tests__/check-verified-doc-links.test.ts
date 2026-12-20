@@ -175,8 +175,8 @@ describe("documentation source paths", () => {
   it("checks the scripts, artifact ids and symbol homes a skill cites", () => {
     const root = makeRoot();
     writeText(root, "shared/types/custody.ts", "import { MOVED_VALUES } from \"./reserves\";\n// LEGACY_VALUES\nexport const CUSTODY_MODEL_VALUES = [];\nexport function readCustody() {}");
-    const skill = `${root}/.codex/skills/example/SKILL.md`;
-    writeText(root, ".codex/skills/example/SKILL.md", [
+    const skill = `${root}/.agents/skills/example/SKILL.md`;
+    writeText(root, ".agents/skills/example/SKILL.md", [
       "Run `npm run check:known`, `npm run check:renamed` and `npm run deploy`; in `worker`, `npm run deploy`.",
       "`npm run check:generated-artifacts -- --only=known-artifact,gone-artifact` or `--only lost-artifact`",
       "`CUSTODY_MODEL_VALUES` in `shared/types/custody.ts`, `readCustody()` in `shared/types/custody.ts`.",
@@ -185,16 +185,16 @@ describe("documentation source paths", () => {
     ].join("\n"));
     const catalog = { npmScripts: new Set(["check:known", "check:generated-artifacts"]), workerScripts: new Set(["deploy"]), artifactIds: new Set(["known-artifact"]) };
     expect(collectSkillReferenceViolations([skill], root, catalog)).toEqual([
-      ".codex/skills/example/SKILL.md:1: npm run check:renamed is not a package script",
-      ".codex/skills/example/SKILL.md:2: --only=gone-artifact is not a generated artifact id",
-      ".codex/skills/example/SKILL.md:2: --only=lost-artifact is not a generated artifact id",
-      ".codex/skills/example/SKILL.md:4: MOVED_VALUES is not declared in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: LEGACY_VALUES is not declared in shared/types/custody.ts",
-      ".codex/skills/example/SKILL.md:4: gone is not declared in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:1: npm run check:renamed is not a package script",
+      ".agents/skills/example/SKILL.md:2: --only=gone-artifact is not a generated artifact id",
+      ".agents/skills/example/SKILL.md:2: --only=lost-artifact is not a generated artifact id",
+      ".agents/skills/example/SKILL.md:4: MOVED_VALUES is not declared in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:4: LEGACY_VALUES is not declared in shared/types/custody.ts",
+      ".agents/skills/example/SKILL.md:4: gone is not declared in shared/types/custody.ts",
     ]);
     expect(collectSourcePathViolations([skill], root)).toEqual([
-      ".codex/skills/example/SKILL.md:5: vitest.config.mts does not exist",
-      ".codex/skills/example/SKILL.md:5: .ci/absent.json does not exist",
+      ".agents/skills/example/SKILL.md:5: vitest.config.mts does not exist",
+      ".agents/skills/example/SKILL.md:5: .ci/absent.json does not exist",
     ]);
   });
 

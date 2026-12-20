@@ -1,1 +1,1 @@
-../../../.codex/skills/supply-plan-authoring/SKILL.md
+../../../.agents/skills/supply-plan-authoring/SKILL.md

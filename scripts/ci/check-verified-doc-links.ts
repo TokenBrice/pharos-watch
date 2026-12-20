@@ -645,7 +645,7 @@ export function main(
   { skillsOnly = false, base = process.env.PR_BASE_SHA || process.env.GITHUB_BASE_SHA || "HEAD" }: { skillsOnly?: boolean; base?: string } = {},
 ): number {
   const verifiedDocFiles = skillsOnly ? [] : getVerifiedDocFiles(repoRoot);
-  const skillsRoot = resolve(repoRoot, ".codex/skills");
+  const skillsRoot = resolve(repoRoot, ".agents/skills");
   const skillFiles = existsSync(skillsRoot) ? collectMarkdownFiles(skillsRoot) : [];
   const errors = [
     ...(skillsOnly ? [] : checkDocChanges(verifiedDocFiles, repoRoot, base)),

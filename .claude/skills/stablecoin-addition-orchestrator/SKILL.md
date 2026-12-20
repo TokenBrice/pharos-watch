@@ -1,1 +1,1 @@
-../../../.codex/skills/stablecoin-addition-orchestrator/SKILL.md
+../../../.agents/skills/stablecoin-addition-orchestrator/SKILL.md

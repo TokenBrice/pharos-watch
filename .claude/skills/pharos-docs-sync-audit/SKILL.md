@@ -1,1 +1,1 @@
-../../../.codex/skills/pharos-docs-sync-audit/SKILL.md
+../../../.agents/skills/pharos-docs-sync-audit/SKILL.md

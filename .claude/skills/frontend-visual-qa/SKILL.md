@@ -1,1 +1,1 @@
-../../../.codex/skills/frontend-visual-qa/SKILL.md
+../../../.agents/skills/frontend-visual-qa/SKILL.md

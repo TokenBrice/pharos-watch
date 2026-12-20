@@ -16,9 +16,9 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
-const CANONICAL_SKILLS_PATH = ".codex/skills";
+const CANONICAL_SKILLS_PATH = ".agents/skills";
 const CLAUDE_SKILLS_PATH = ".claude/skills";
-const OMP_SKILLS_PATH = ".agents/skills";
+const CODEX_SKILLS_PATH = ".codex/skills";
 
 /** Agent Skills frontmatter keys Pharos accepts; `metadata` is an optional string map. */
 export const SKILL_FRONTMATTER_KEYS = Object.freeze(["name", "description", "metadata"]);
@@ -127,36 +127,36 @@ function expectedSymlinkTarget(facadePath, canonicalPath) {
 }
 
 /** @param {string} rootDir @param {string[]} violations */
-function checkOmpSkillsLink(rootDir, violations) {
-  const ompSkillsPath = join(rootDir, OMP_SKILLS_PATH);
-  const stats = readStats(ompSkillsPath);
+function checkCodexSkillsLink(rootDir, violations) {
+  const codexSkillsPath = join(rootDir, CODEX_SKILLS_PATH);
+  const stats = readStats(codexSkillsPath);
   if (!stats) {
-    violations.push(`${OMP_SKILLS_PATH} must be a symlink to ../.codex/skills`);
+    violations.push(`${CODEX_SKILLS_PATH} must be a symlink to ../.agents/skills`);
     return;
   }
   if (!stats.isSymbolicLink()) {
-    violations.push(`${OMP_SKILLS_PATH} is not a symlink; expected ../.codex/skills`);
+    violations.push(`${CODEX_SKILLS_PATH} is not a symlink; expected ../.agents/skills`);
     return;
   }
 
   let target;
   try {
-    target = readlinkSync(ompSkillsPath);
+    target = readlinkSync(codexSkillsPath);
   } catch {
-    violations.push(`${OMP_SKILLS_PATH} symlink target cannot be read`);
+    violations.push(`${CODEX_SKILLS_PATH} symlink target cannot be read`);
     return;
   }
-  if (target !== "../.codex/skills") {
-    violations.push(`${OMP_SKILLS_PATH} points to ${target}; expected ../.codex/skills`);
+  if (target !== "../.agents/skills") {
+    violations.push(`${CODEX_SKILLS_PATH} points to ${target}; expected ../.agents/skills`);
   }
 
-  const resolvedTarget = realPath(ompSkillsPath);
+  const resolvedTarget = realPath(codexSkillsPath);
   const canonicalPath = join(rootDir, CANONICAL_SKILLS_PATH);
   const canonicalRealPath = existsSync(canonicalPath) ? realPath(canonicalPath) : null;
   if (!resolvedTarget) {
-    violations.push(`${OMP_SKILLS_PATH} is a broken symlink`);
+    violations.push(`${CODEX_SKILLS_PATH} is a broken symlink`);
   } else if (canonicalRealPath && resolvedTarget !== canonicalRealPath) {
-    violations.push(`${OMP_SKILLS_PATH} does not resolve to ${CANONICAL_SKILLS_PATH}`);
+    violations.push(`${CODEX_SKILLS_PATH} does not resolve to ${CANONICAL_SKILLS_PATH}`);
   }
 }
 
@@ -403,7 +403,7 @@ export function inspectAgentSkills(rootDir = process.cwd()) {
     violations.push(`${CLAUDE_SKILLS_PATH} must be an existing directory`);
   }
 
-  checkOmpSkillsLink(resolvedRoot, violations);
+  checkCodexSkillsLink(resolvedRoot, violations);
 
   const canonicalSkillEntries = new Map(
     (canonicalRootEntries ?? [])
@@ -482,6 +482,25 @@ function repairFacade(rootDir) {
   if (!canonicalRootEntries) return changes;
 
   const canonicalSkillEntries = canonicalRootEntries.filter((entry) => entry.isDirectory);
+  const codexSkillsPath = join(resolvedRoot, CODEX_SKILLS_PATH);
+  const codexStats = readStats(codexSkillsPath);
+  if (!codexStats) {
+    mkdirSync(dirname(codexSkillsPath), { recursive: true });
+    symlinkSync("../.agents/skills", codexSkillsPath);
+    changes.push(`created symlink ${CODEX_SKILLS_PATH} -> ../.agents/skills`);
+  } else if (codexStats.isSymbolicLink()) {
+    let target = null;
+    try {
+      target = readlinkSync(codexSkillsPath);
+    } catch {
+      target = null;
+    }
+    if (target !== "../.agents/skills") {
+      unlinkSync(codexSkillsPath);
+      symlinkSync("../.agents/skills", codexSkillsPath);
+      changes.push(`repaired symlink ${CODEX_SKILLS_PATH} -> ../.agents/skills`);
+    }
+  }
   const facadeRootStats = readStats(facadeRoot);
   if (!facadeRootStats) {
     mkdirSync(facadeRoot, { recursive: true });

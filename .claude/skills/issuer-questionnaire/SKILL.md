@@ -1,1 +1,1 @@
-../../../.codex/skills/issuer-questionnaire/SKILL.md
+../../../.agents/skills/issuer-questionnaire/SKILL.md

@@ -12,7 +12,7 @@ import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../li
 import { getScriptKind } from "../lib/ts-ast.mts";
 
 // Lower this ceiling whenever exemptions graduate to strict parsing.
-export const MAX_CLI_ARGV_EXEMPTIONS = 80;
+export const MAX_CLI_ARGV_EXEMPTIONS = 73;
 
 const SOURCE_EXTENSIONS = new Set([".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]);
 

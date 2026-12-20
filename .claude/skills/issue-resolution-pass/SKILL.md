@@ -1,1 +1,1 @@
-../../../.codex/skills/issue-resolution-pass/SKILL.md
+../../../.agents/skills/issue-resolution-pass/SKILL.md

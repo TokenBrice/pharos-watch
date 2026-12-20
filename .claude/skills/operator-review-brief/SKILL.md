@@ -1,1 +1,1 @@
-../../../.codex/skills/operator-review-brief/SKILL.md
+../../../.agents/skills/operator-review-brief/SKILL.md

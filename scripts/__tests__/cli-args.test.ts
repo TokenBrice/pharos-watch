@@ -80,7 +80,7 @@ const parser=unguarded+'if (values.help) { console.log("Usage"); process.exit(0)
 const missingHelp=`Strict parser ${path} must handle --help before running the action and exit successfully.`
 const reason="Reports repository state without persistent mutation."
 const bad=`Strict parser ${path} must import scripts/lib/cli-args.mjs and call parseStrictCliArgs().`
-it.each(["land","worktree"])("strict agent %s",name=>{
+it.each(["doctor","scripts","worktree"])("strict agent %s",name=>{
 const path=`scripts/maintenance/agent-${name}.ts`
 e(CLI_ARGV_POLICY.strict.filter(entry=>entry.path===path)).toEqual([{path,parserPath:path}])
 })

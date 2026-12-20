@@ -59,7 +59,7 @@ export function formatContract(
   }
 
   if (contract.skills.length > 0) {
-    sections.push("", "Relevant skills:", formatBullets(contract.skills.map((skill) => `.codex/skills/${skill}/SKILL.md`), { limit: Number.POSITIVE_INFINITY }));
+    sections.push("", "Relevant skills:", formatBullets(contract.skills.map((skill) => `.agents/skills/${skill}/SKILL.md`), { limit: Number.POSITIVE_INFINITY }));
   }
 
   if (contract.background.length > 0) {

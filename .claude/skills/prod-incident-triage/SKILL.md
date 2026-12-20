@@ -1,1 +1,1 @@
-../../../.codex/skills/prod-incident-triage/SKILL.md
+../../../.agents/skills/prod-incident-triage/SKILL.md

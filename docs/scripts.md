@@ -114,28 +114,32 @@ Effect and network describe capabilities across modes. Default identifies the st
 
 | Guide | Effect | Network | Default | npm scripts |
 | --- | --- | --- | --- | --- |
-| [reviewed lane landing](#reviewed-lane-landing) | local-write | none | dry-run | `agent:land` |
+| [local workspace preparation](#local-workspace-preparation) | read-only | none | check | `agent:doctor` |
 | [validation command index](#validation-command-index) | read-only | none | check | `agent:route`, `check:agent-guides`, `check:agent-skills`, `check:architecture-boundaries`, `check:build-size`, `check:calendar-horizon`, `check:cli-args-policy`, `check:critical-coverage-completeness` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:cron-connections`, `check:cron-sync`, `check:cross-model-review`, `check:dependency-review-gaps`, `check:dex-census-provider-drift`, `check:doc-sync`, `check:editorial-content`, `check:env-contract` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:failure-scenarios`, `check:feature-flag-inlining`, `check:fetch-body-timeouts`, `check:frozen-invariants`, `check:homepage-health-copy`, `check:html-fixture-age`, `check:html-fixture-metadata`, `check:incident-review-keys` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:inline-escape-comments`, `check:migrations`, `check:new-asset-evidence-packet`, `check:pages-artifact`, `check:phishing-signatures`, `check:provider-resilience`, `check:runtime-reachability`, `check:script-entrypoints` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:sensitive-page-copy`, `check:sql-safety`, `check:stablecoin-data`, `check:structural`, `check:test-corpus-budget`, `check:test-tier`, `check:unused-code`, `check:verified-doc-links` |
 | [validation command index](#validation-command-index) | read-only | none | check | `check:worker-config`, `lint:typed`, `seo:check`, `typecheck:guards`, `validate:worker-scheduled-smoke` |
+| [routing index](#routing-index) | local-write | none | check | `agent:scripts` |
 | [local workspace preparation](#local-workspace-preparation) | local-write | none | write | `agent:setup`, `prepare` |
 | [verified worktree bootstrap](#verified-worktree-bootstrap) | local-write | remote | dry-run | `agent:worktree` |
 | [web vitals analysis](#web-vitals-analysis) | read-only | none | check | `analyze:gsc-coverage`, `analyze:gsc-performance` |
 | [web vitals analysis](#web-vitals-analysis) | local-write | remote | write | `analyze:web-vitals`, `fetch:gsc-search-analytics` |
-| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:live-reserve-config-changes`, `audit:mint-bridge-ownership` |
+| [curation audits](#curation-audits) | read-only | none | check | `audit:bridge-route-coverage`, `audit:live-reserve-config-changes`, `audit:mint-bridge-ownership`, `audit:redemption-registry-parity` |
 | [curation audits](#curation-audits) | local-write | remote | check | `audit:coverage`, `audit:dependency-reconcile`, `audit:price-source-depth`, `calibrate:ddrr`, `research:dwellir-rpc`, `verify:detail-snapshot-sources`, `verify:failure-scenarios` |
 | [validation command index](#validation-command-index) | read-only | remote | check | `audit:deps`, `check:dependency-audit`, `check:remote-d1-baseline-ledger`, `ci:failures`, `verify:coingecko-ids` |
-| [curation audits](#curation-audits) | local-write | none | check | `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `curation:impact`, `digest:curation` |
-| [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census` |
-| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin` |
+| [curation audits](#curation-audits) | local-write | none | check | `audit:dex-pricing-source-gaps`, `audit:mint-authority-review`, `audit:source-independence`, `backtest:stress-signals`, `check:addition`, `curation:impact`, `digest:curation` |
+| [curation audits](#curation-audits) | local-write | remote | write | `audit:mint-burn-conservation-admission`, `candidates:ai-summaries`, `candidates:annotations`, `candidates:l2beat-bridge-routes`, `ci:census`, `pulse:fetch` |
+| [curation audits](#curation-audits) | read-only | remote | check | `audit:pricing-providers`, `calibrate:yield-venue-risk`, `freeze-stablecoin`, `gate:runtime`, `ops:due-sweep`, `verify:coin-live` |
+| [web vitals analysis](#web-vitals-analysis) | read-only | remote | check | `audit:seo-render-budget` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `bootstrap:generated`, `bootstrap:generated:all`, `bootstrap:generated:history`, `bootstrap:generated:worker`, `build:daily-social`, `build:og-cemetery`, `build:og-evergreen`, `build:world-map` |
 | [build and generated artifacts](#build-and-generated-artifacts) | local-write | none | write | `generate:safety-score-v9-evaluation-build`, `generate:wrangler-crons`, `generated:compile-input`, `install:whyte-fonts`, `logos:cemetery-atlas`, `logos:compact`, `postbuild`, `subset:fonts` |
-| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `logos:fetch`, `prebuild`, `refresh:html-fixtures`, `sync:digests` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `build`, `dependency-scenarios:compute`, `generate:public-datasets`, `generated:post-refresh`, `generated:write`, `logos:fetch`, `prebuild`, `refresh:html-fixtures` |
+| [build and generated artifacts](#build-and-generated-artifacts) | local-write | remote | write | `sync:digests` |
 | [safety score map refresh](#safety-score-map-refresh) | local-write | remote | write | `build:safety-score-map`, `build:safety-score-map:monthly` |
 | [pr and release gates](#pr-and-release-gates) | local-write | none | write | `calibrate:v9-resource`, `coverage:critical:update-baseline`, `measure:v9-resource`, `qualify:worker-memory`, `test-corpus:update`, `test-timings:build` |
+| [curation audits](#curation-audits) | local-write | none | dry-run | `changelog:collect`, `scaffold:pre-launch-stub` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | check | `check:cloudflare-account-state`, `check:safe-browsing`, `seo:live-smoke`, `test:smoke-api`, `test:smoke-ops`, `test:smoke-pages-assets`, `test:smoke-transport`, `test:smoke-ui` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | check | `test:smoke-ui:mobile` |
 | [validation command index](#validation-command-index) | local-write | none | check | `check:doc-corpus-budget`, `check:route-context-budgets`, `check:site-csp-sync` |
@@ -148,21 +152,23 @@ Effect and network describe capabilities across modes. Default identifies the st
 | [smoke and operations](#smoke-and-operations) | local-write | local | execute | `dev:next`, `qa:visual` |
 | [smoke and operations](#smoke-and-operations) | read-only | remote | execute | `dev:proxy`, `serve:static-export`, `start` |
 | [operator cli contract](#operator-cli-contract) | local-write | none | dry-run | `doc-ownership:edit`, `tests:retire` |
+| [operator cli contract](#operator-cli-contract) | read-only | none | check | `editorial:prompt`, `editorial:scan`, `validate:sidecar-candidate` |
+| [curation audits](#curation-audits) | local-write | remote | dry-run | `funding:reconcile`, `refresh:assurance-reports` |
 | [smoke and operations](#smoke-and-operations) | local-write | local | check | `lighthouse:static`, `smoke:static-export-ui`, `validate:worker-heavy-runtime-smoke`, `validate:worker-smoke` |
-| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:social-previews` |
+| [one time and operator tools](#one-time-and-operator-tools) | local-write | none | write | `migrate:stablecoin-sidecar` |
+| [mutation safety](#mutation-safety) | remote-write | remote | dry-run | `offload:public-snapshots`, `publish:social-previews`, `register:telegram` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | local | write | `ops:benchmark-worker-compatibility` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | remote | check | `ops:cron-delivery`, `ops:watch-worker-cron`, `ops:worker-status-profile` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | local-write | remote | write | `ops:d1-insights`, `ops:night-watch-worker`, `ops:worker-incidents`, `ops:worker-memory` |
 | [http route telemetry](#http-route-telemetry) | read-only | remote | check | `ops:http-telemetry` |
 | [worker incident evidence and status profile](#worker-incident-evidence-and-status-profile) | read-only | none | check | `ops:worker-evidence-report` |
 | [daily social posters](#daily-social-posters) | remote-write | remote | check | `publish:daily-social` |
-| [curation audits](#curation-audits) | local-write | remote | dry-run | `refresh:assurance-reports` |
+| [curation audits](#curation-audits) | local-write | none | write | `pulse:build`, `safety-score-v9:mint-posture-queue`, `scenarios:approve` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `report-cards:capture-fixed-input`, `safety-score-v9:admit-receipt`, `safety-score-v9:curation-worklist`, `safety-score-v9:diff`, `safety-score-v9:expiry-queue`, `safety-score-v9:missing-data-registry`, `safety-score-v9:movers`, `safety-score-v9:replay` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | none | write | `safety-score-v9:sensitivity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | none | check | `safety-score-v9:anchor-gate`, `safety-score-v9:check-monotonicity` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | read-only | remote | check | `safety-score-v9:attribution-evidence` |
 | [safety score capture time replay](#safety-score-capture-time-replay) | local-write | remote | write | `safety-score-v9:live-withheld` |
-| [curation audits](#curation-audits) | local-write | none | write | `scenarios:approve` |
 
 <!-- GENERATED-END: scripts-routing-index -->
 
@@ -275,17 +281,7 @@ Regenerate explicitly and review tracked changes. [Hosted checks](./testing.md#p
 
 ### Reviewed Lane Landing
 
-Preview with `npm run agent:land -- --lane L --target T --review review.json --message-file msg`. Save the printed proposal and inspect every change. These tools confer no worktree or release authorization. Follow [deployment policy](./deployment-process.md#optional-worktree-flow).
-
-Pause writers. Require distinct roots sharing a Git common directory, lane HEAD ancestral to target, empty lane index and clean target. Stop for ongoing merges, rebases or cherry-picks. Handle committed ranges manually.
-
-Review binds roots, Git configuration and attributes, HEADs, refs and detached states, exact paths, modes, binary diff, untracked bytes, message and artifact closure. Re-review any change. Treat renames as delete/add. Reject traversal, Git internals, gitlinks, empty and undeclared deltas.
-
-`--apply` reverifies identities, stages literal paths and commits the verified lane delta. Preserve its SHA. Cherry-pick without committing onto T. Stop on conflicts, changed plans or live requirements. Generate only the reviewed offline closure. Verify reviewed bytes, modes and pinned index entries through commit. Stage only extra registered outputs. Reject unrelated writes. Generators run with caller privileges.
-
-Run selected artifact checks, combined-tree focused checks and unused-code validation before target commit. The lead still owns final V9 evaluation-build generation and protected PR readiness.
-
-On failure retain both trees, SHA and conflict stages. Inspect status, working and cached diffs and `git ls-files -u`. Compare both versions before resolving. The lead decides continuation or abort. Never rerun blindly, reset, amend, push or select a side automatically.
+Retired in favor of isolated git worktree branches (`npm run agent:worktree` or Hobotnica `isolation: "worktree"`) merged cleanly onto an integration branch and published via protected-main PRs. Follow [deployment policy](./deployment-process.md#optional-worktree-flow).
 
 ### Verified Worktree Bootstrap
 
