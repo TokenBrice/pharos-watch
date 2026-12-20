@@ -2871,7 +2871,7 @@
       "rationale": "Reviewed the stale retain-reviewed-link target disposition for jpyc-jpyc only; the separate btcfi adapter mapping review and the historical 13.53% btcfi:jpyc static reserve sidecar are preserved. Production capture at 2026-12-16T17:05:28.161Z matched methodology 10.63 and accepted publication report-cards:v9:v1:eeb014b749b55b30bc11b7dcc620ccd74d75300611ade1f87da5565afd0be663 (asOf and updatedAt 2026-12-16T16:18:24Z): BtcUSD has no accepted JPYC edge or coverage row, JPYC is not in published dependencies, and jpyc-jpyc / no-current-edge was the sole target-disposition validation failure. BTCfi getAvailableBtcfiHandlers and getBtcfiMarket captured at 2026-12-16T17:04:56Z (no upstream source clock) publish handler 5 as symbol JPYC with isStable true and the reviewed Unified JPYC Bifrost token 0x84122a4a75bfe65ef455dba5f6d43d61359ca77e; adaptBtcfi skips stable handlers before the reviewed handler-symbol fallback, so no current live reserve path emits btcfi:jpyc. The current market row deposit_value 1310468.188387724 is not a published BtcUSD backing weight. Removed the obsolete disposition so the weekly structural invariant can pass.",
       "changeRefs": [
         "shared/data/coverage-dispositions/dependency-target-dispositions.ts",
-        "docs/runbooks/artifacts/dependency-coverage-reviewed-ledger.json"
+        "shared/data/coverage-dispositions/dependency-coverage-reviewed-ledger.json"
       ],
       "sentinels": [],
       "nextReviewTrigger": "A new qualifying BtcUSD-to-JPYC dependency reference in the audited live or published graph, or a BTCfi handler classification or publication change for handler 5 (JPYC).",
