@@ -49,6 +49,9 @@ describe("authored editorial JSON", () => {
     expectTypeOf<SummaryHref>().toEqualTypeOf<`/${string}`>();
     expectTypeOf<"https://example.com">().not.toMatchTypeOf<SummaryHref>();
     const entry = { version: "1.0", title: "Title", date: "2026-10-19", effectiveAt: 0, summary: "Summary", impact: [], commits: [], reconstructed: false };
+    const mover = { assetId: "coin", fromGrade: "B", toGrade: "A", reason: "New backing evidence" };
+    expect(MethodologyContentSchema.parse([{ ...entry, movers: [mover] }])[0].movers).toEqual([mover]);
+    expect(MethodologyContentSchema.safeParse([{ ...entry, movers: [{ ...mover, reason: undefined }] }]).success).toBe(false);
     expect(MethodologyContentSchema.parse([{ ...entry, detail: [nested] }])[0].detail).toEqual([nested]);
     expect(MethodologyContentSchema.safeParse([{ ...entry, detail: [{ ...nested, unexpected: true }] }]).success).toBe(false);
     for (const values of [weights.values.slice(1), [...weights.values, "7"]]) {
