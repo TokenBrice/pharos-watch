@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { toFunctionSelector } from "viem/utils";
 import type { UsdsStatusResponse } from "@shared/types/stability";
 import { UsdsStatusResponseSchema } from "@shared/types/stability";
@@ -31,7 +32,6 @@ const ETH_CHAIN_ID = 1;
 // isBlocked(address) selector, derived so it cannot drift from its signature.
 const IS_BLOCKED_SELECTOR = toFunctionSelector("isBlocked(address)");
 const THIRTY_TWO_BYTE_HEX_RE = /^0x[a-fA-F0-9]{64}$/;
-const EVM_ADDRESS_RE = /^0x[a-fA-F0-9]{40}$/;
 
 async function readImplementationSlot(apiKey: string, signal?: AbortSignal): Promise<string | null> {
   try {
@@ -48,7 +48,7 @@ async function readImplementationSlot(apiKey: string, signal?: AbortSignal): Pro
     if (!THIRTY_TWO_BYTE_HEX_RE.test(result)) return null;
     // Result is a 32-byte hex — extract the address from the last 20 bytes
     const implementationAddress = `0x${result.slice(-40).toLowerCase()}`;
-    return EVM_ADDRESS_RE.test(implementationAddress) ? implementationAddress : null;
+    return isEvmAddress(implementationAddress) ? implementationAddress : null;
   } catch (e) {
     logWorkerEvent({
       scope: "lib",

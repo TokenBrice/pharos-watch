@@ -6,7 +6,7 @@ import type * as DexScreener from "../../../lib/dexscreener";
 
 const fetchDsTokenPairsWithStatusMock = vi.hoisted(() => vi.fn());
 const fetchDsTokenPoolsWithStatusMock = vi.hoisted(() => vi.fn());
-const censusStageMocks = vi.hoisted(() => ({ aquarius: vi.fn(), tezos: vi.fn(), iconBalanced: vi.fn(), kavaSwap: vi.fn() }));
+const censusStageMocks = vi.hoisted(() => ({ aquarius: vi.fn(), tezos: vi.fn() }));
 
 vi.mock("../../dex-liquidity/crawl-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../dex-liquidity/crawl-helpers")>();
@@ -45,10 +45,6 @@ vi.mock("../../../lib/circuit-breaker", () => ({
 vi.mock("../crawl-soroban-pools", () => ({ crawlSorobanPoolsStage: censusStageMocks.aquarius }));
 
 vi.mock("../crawl-tezos-pools", () => ({ crawlTezosPoolsStage: censusStageMocks.tezos }));
-
-vi.mock("../crawl-icon-balanced-pools", () => ({ crawlIconBalancedPoolsStage: censusStageMocks.iconBalanced }));
-
-vi.mock("../crawl-kava-swap-pools", () => ({ crawlKavaSwapPoolsStage: censusStageMocks.kavaSwap }));
 
 import { crawlCoin } from "../crawl-sources";
 import { crawlSundaeSwapPoolsStage } from "../crawl-sundaeswap-pools";
@@ -115,10 +111,6 @@ describe("crawlCoin DexScreener hardening", () => {
     censusStageMocks.aquarius.mockResolvedValue({ providerChecks: [] });
     censusStageMocks.tezos.mockReset();
     censusStageMocks.tezos.mockResolvedValue({ providerChecks: [] });
-    censusStageMocks.iconBalanced.mockReset();
-    censusStageMocks.iconBalanced.mockResolvedValue({ providerChecks: [] });
-    censusStageMocks.kavaSwap.mockReset();
-    censusStageMocks.kavaSwap.mockResolvedValue({ providerChecks: [] });
     vi.mocked(shouldAttemptFetch).mockResolvedValue(true);
     vi.mocked(recordOutcome).mockResolvedValue(mockCircuitOutcomeRecord());
   });
@@ -692,7 +684,7 @@ describe("crawlCoin DexScreener hardening", () => {
     });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
       const isCurve = String(url).includes(".curve.finance/");
-      events.push(isCurve ? "curve" : "tickers");
+      events.push(isCurve ? `curve:${String(url).split("/").pop()}` : "tickers");
       return { response: new Response(null, { status: 200 }), body: isCurve ? { data: { poolData: [] } } : { tickers: [] } };
     });
     censusStageMocks.aquarius.mockImplementation(async () => {
@@ -701,14 +693,6 @@ describe("crawlCoin DexScreener hardening", () => {
     });
     censusStageMocks.tezos.mockImplementation(async () => {
       events.push("tezos");
-      return { providerChecks: [] };
-    });
-    censusStageMocks.iconBalanced.mockImplementation(async () => {
-      events.push("icon-balanced");
-      return { providerChecks: [] };
-    });
-    censusStageMocks.kavaSwap.mockImplementation(async () => {
-      events.push("kava-swap");
       return { providerChecks: [] };
     });
 
@@ -721,11 +705,10 @@ describe("crawlCoin DexScreener hardening", () => {
       "gt",
       "ds:ethereum",
       "tickers",
-      "curve",
+      "curve:ethereum",
+      "curve:plasma",
       "aquarius",
       "tezos",
-      "icon-balanced",
-      "kava-swap",
     ]);
     expect(vi.mocked(fetchDsTokenPairsWithStatus).mock.calls.map(([chain]) => chain)).toEqual(["ethereum"]);
     expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('Chain "plasma"'));
@@ -782,8 +765,6 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(result).toMatchObject({ pools: [], unresolvedChains: [] });
     expect(censusStageMocks.aquarius).toHaveBeenCalledTimes(1);
     expect(censusStageMocks.tezos).toHaveBeenCalledTimes(1);
-    expect(censusStageMocks.iconBalanced).not.toHaveBeenCalled();
-    expect(censusStageMocks.kavaSwap).not.toHaveBeenCalled();
   });
 
   it("contains optional Curve timeouts without failing the coin crawl", async () => {
@@ -880,23 +861,18 @@ describe("crawlCoin DexScreener hardening", () => {
   it("does not certify a native-denom Kava deployment from EVM-namespace provider misses", async () => {
     // usdx-kava's only Kava deployment is the Cosmos bank denom `usdx`. The
     // CoinGecko/GeckoTerminal/DexScreener Kava networks are Kava EVM, so a
-    // successful empty lookup there is not a census of this token. Only the
-    // chain-native x/swap read can observe it; when that read fails the run is
-    // inaccessible, never verified_no_pools.
+    // successful empty lookup there is not a census of this token. The supplemental Curve scan alone cannot certify absence.
     vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([]));
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, pairs: [] });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async () => ({
       response: new Response(null, { status: 200 }),
       body: { tickers: [], data: { poolData: [] } },
     }));
-    censusStageMocks.kavaSwap.mockResolvedValue({
-      providerChecks: [{ chain: "kava", address: "usdx", provider: "kava-swap", status: "failure", retryable: true }],
-    });
 
     const result = await crawl("usdx-kava", [{ kind: "native-denom", chain: "kava", address: "usdx", decimals: 6 }], "test-key");
 
     const row = result.deploymentOutcomes.find((outcome) => outcome.chain === "kava");
-    expect(row?.providers).toEqual(["curve", "kava-swap"]);
+    expect(row?.providers).toEqual(["curve"]);
     expect(row).toMatchObject({ outcome: "provider_inaccessible", observedPoolCount: 0 });
     // The EVM-namespace provider must not be queried for the bank denom at all.
     expect(vi.mocked(fetchCgTokenPoolsWithStatus)).not.toHaveBeenCalled();

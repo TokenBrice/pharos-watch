@@ -338,7 +338,7 @@ describe("DEX placeholder deployment-census coverage", () => {
     // Before EVM-namespace providers were gated off Kava's native bank rail, an
     // empty CoinGecko scan of the Kava EVM token space certified `usdx` as
     // verified-empty. The row's provider snapshot no longer matches the live
-    // registry (curve + kava-swap), so it is superseded evidence awaiting a
+    // registry (Curve only), so it is superseded evidence awaiting a
     // re-crawl, never a fresh known-empty deployment.
     const address = "usdx";
     const classification = classifyCoverage([deployment("kava", address)], [

@@ -13,7 +13,6 @@ import {
   MAX_UINT64,
   MAX_UINT128,
   MAX_UINT256,
-  rawAmountToUsd,
   rawAmountToUsdOrNull,
   usdToRawAmount,
 } from "../fixed-point";
@@ -350,7 +349,7 @@ describe("measured-execution fixed-point conversions", () => {
   });
 
   it("preserves checked and unchecked raw-to-USD behavior", () => {
-    expect(rawAmountToUsd(1_250_000n, 6, 1)).toBe(1.25);
+    expect(rawAmountToUsdOrNull(1_250_000n, 6, 1)).toBe(1.25);
     expect(rawAmountToUsdOrNull(0n, 6, 1)).toBe(0);
     expect(rawAmountToUsdOrNull(-1n, 6, 1)).toBeNull();
     expect(rawAmountToUsdOrNull(1n, -1, 1)).toBeNull();

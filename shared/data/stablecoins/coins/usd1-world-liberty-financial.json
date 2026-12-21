@@ -146,7 +146,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "liabilityScope": {
         "basis": "issuer-native-supply",
         "reviewedAt": "2026-10-01",

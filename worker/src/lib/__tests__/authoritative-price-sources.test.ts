@@ -196,7 +196,7 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
     expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
       "ethereum", "0xcccc62962d17b8914c62d74ffb843d73b2a3cccc", expect.stringMatching(/^0xb7c4a6bf/), "latest",
-      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com"] }),
+      expect.objectContaining({ extraRpcUrls: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"] }),
     );
     expect(overrides.get("cusd-cap")).toMatchObject({ price: 0.99999266, source: "protocol-redeem", confidence: "high" });
     expect(overrides.has("usdt-tether")).toBe(false);

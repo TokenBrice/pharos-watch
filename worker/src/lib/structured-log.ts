@@ -94,16 +94,15 @@ export function buildWorkerLogRecord(event: WorkerStructuredLogEvent): WorkerStr
     scope: event.scope,
     level,
     message: stripSensitive(event.message).slice(0, MAX_STRING_CHARS),
-    ...(normalizeOptionalString(event.event) ? { event: normalizeOptionalString(event.event) } : {}),
-    ...(normalizeOptionalString(event.route) ? { route: normalizeOptionalString(event.route) } : {}),
-    ...(normalizeOptionalString(event.job) ? { job: normalizeOptionalString(event.job) } : {}),
-    ...(normalizeOptionalString(event.provider) ? { provider: normalizeOptionalString(event.provider) } : {}),
-    ...(normalizeOptionalString(event.source) ? { source: normalizeOptionalString(event.source) } : {}),
-    ...(normalizeOptionalString(event.runId) ? { runId: normalizeOptionalString(event.runId) } : {}),
-    ...(event.status != null ? { status: event.status } : {}),
-    ...(normalizeOptionalString(event.requestLane) ? { requestLane: normalizeOptionalString(event.requestLane) } : {}),
-    ...(errorFields ?? {}),
   };
+  for (const key of ["event", "route", "job", "provider", "source", "runId"] as const) {
+    const value = normalizeOptionalString(event[key]);
+    if (value) record[key] = value;
+  }
+  if (event.status != null) record.status = event.status;
+  const requestLane = normalizeOptionalString(event.requestLane);
+  if (requestLane) record.requestLane = requestLane;
+  if (errorFields) Object.assign(record, errorFields);
   const metadata = boundMetadata(event.metadata);
   if (metadata) {
     record.metadata = metadata;

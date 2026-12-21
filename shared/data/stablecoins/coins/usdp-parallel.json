@@ -186,7 +186,7 @@
           "vaultAddress": "0x6efeDDF9269c3683Ba516cb0e2124FE335F262a2",
           "expectedTokenP": "0x9B3a8f7CEC208e247d97dEE13313690977e24459",
           "rpcUrl": "https://ethereum-rpc.publicnode.com",
-          "fallbackRpcUrl": "https://eth.llamarpc.com",
+          "fallbackRpcUrl": "https://eth.drpc.org",
           "assets": [
             {
               "address": "0xcacd6fd266af91b8aed52accc382b4e165586e29",

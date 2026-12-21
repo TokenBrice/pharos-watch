@@ -103,7 +103,7 @@ function createOnchainConfig(twoComponents = false): LiveReservesConfig {
     },
     params: {
       rpcUrl: "https://ethereum-rpc.publicnode.com",
-      fallbackRpcUrl: "https://eth.llamarpc.com",
+      fallbackRpcUrl: "https://eth.drpc.org",
       assets: [
         {
           address: SUSDS,
@@ -447,7 +447,7 @@ describe("reserve-protocol-dtf adapter", () => {
       },
       params: {
         rpcUrl: "https://ethereum-rpc.publicnode.com",
-        fallbackRpcUrl: "https://eth.llamarpc.com",
+        fallbackRpcUrl: "https://eth.drpc.org",
         assets: [
           {
             address: STATIC_AAVE_USDC,

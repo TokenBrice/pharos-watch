@@ -123,7 +123,7 @@ async function fetchDocument(sourceId: string, url: string, publisher: string): 
 }
 
 const SUPPORTED_CHAINS = {
-  1: { chain: mainnet, envName: "ETHEREUM", alchemyNetwork: "eth-mainnet", defaults: ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth"] },
+  1: { chain: mainnet, envName: "ETHEREUM", alchemyNetwork: "eth-mainnet", defaults: ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://rpc.ankr.com/eth"] },
   56: { chain: bsc, envName: "BSC", alchemyNetwork: "bnb-mainnet", defaults: ["https://bsc-dataseed.binance.org", "https://bsc-mainnet.public.blastapi.io"] },
   137: { chain: polygon, envName: "POLYGON", alchemyNetwork: "polygon-mainnet", defaults: ["https://polygon-rpc.com", "https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"] },
   42161: { chain: arbitrum, envName: "ARBITRUM", alchemyNetwork: "arb-mainnet", defaults: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.drpc.org", "https://arbitrum-one-rpc.publicnode.com"] },

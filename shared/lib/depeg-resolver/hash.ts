@@ -8,7 +8,6 @@ export const DDR_HASH_DOMAINS = {
   publicNoCall: "ddr.public_prediction.no_call.v1",
   publicationManifest: "ddr.publication_manifest.v1",
   publicPredictionIds: "ddr.public_prediction_ids.v1",
-  ddrrReviewSnapshot: "ddrr.review_snapshot.v2",
 } as const;
 
 export type DdrHashDomain = (typeof DDR_HASH_DOMAINS)[keyof typeof DDR_HASH_DOMAINS];

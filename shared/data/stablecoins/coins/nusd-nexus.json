@@ -136,7 +136,7 @@
     },
     "params": {
       "rpcUrl": "https://ethereum-rpc.publicnode.com",
-      "fallbackRpcUrl": "https://eth.llamarpc.com",
+      "fallbackRpcUrl": "https://eth.drpc.org",
       "branches": [
         {
           "name": "DAI",

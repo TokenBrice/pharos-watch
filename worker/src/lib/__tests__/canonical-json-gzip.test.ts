@@ -19,6 +19,13 @@ describe("bounded canonical gzip", () => {
     await expect(gunzipTextBounded(streamed.compressed, options)).resolves.toBe(chunks.join(""));
   });
 
+  it.each([NaN, Infinity, -1, 0.5])("rejects invalid uncompressed byte limit %s in either direction", async (limit) => {
+    const options = limits(1_024, limit);
+    const message = "uncompressed byte limit must be a non-negative integer";
+    await expect(gzipCanonicalJson("{}", options)).rejects.toThrow(message);
+    await expect(gunzipBytesBounded(new Uint8Array(), options)).rejects.toThrow(message);
+  });
+
   it("bounds streamed UTF-8 bytes and rejects empty streams", async () => {
     const options = limits(1_024, 3);
     await expect(gzipCanonicalJson(["é", "é"], options)).rejects.toThrow("uncompressed byte limit");

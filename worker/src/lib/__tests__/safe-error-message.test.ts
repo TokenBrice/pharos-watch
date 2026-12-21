@@ -73,6 +73,9 @@ describe("safeErrorMessage", () => {
   });
 
   it("redacts API-key-bearing provider URLs while preserving host context", () => {
+    for (const host of ["lb.drpc.live", "gateway.thegraph.com"]) {
+      expect(redactProviderUrls(`https://${host}/api/private-key?network=eth`)).toBe(`https://${host}/[redacted]`);
+    }
     expect(
       redactProviderUrls("rpc https://eth-mainnet.g.alchemy.com/v2/super-secret-key failed"),
     ).toBe("rpc https://eth-mainnet.g.alchemy.com/[redacted] failed");

@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { isReviewedYieldSourceExcluded } from "../lib/yield-config/yield-opportunity-exclusions";
 import { INTENTIONAL_GAP_REASONS } from "../lib/yield-config/yield-config-rate-sources";
@@ -54,7 +55,6 @@ function normalizeChainFilter(filter: Set<string> | undefined): Set<string> | un
       .filter((chain): chain is string => chain !== null),
   );
 }
-const EVM_ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
 
 export function resolvePoolChain(
   pool: { chain?: string; underlyingTokens?: string[] | null },
@@ -67,7 +67,7 @@ export function resolvePoolChain(
   if (
     chain === "hyperliquid" &&
     pool.underlyingTokens?.length &&
-    pool.underlyingTokens.every((token) => EVM_ADDRESS_RE.test(token.trim()))
+    pool.underlyingTokens.every((token) => isEvmAddress(token.trim().toLowerCase()))
   ) {
     // Some tracked EVM deployments still use the provider key. Prefer the
     // canonical set whenever present, even if its addresses do not match.

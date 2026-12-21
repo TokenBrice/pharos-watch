@@ -1,3 +1,4 @@
+import { isEvmAddress } from "@shared/lib/evm-address";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import {
   deploymentSupplyCensusRejectionCode,
@@ -73,7 +74,6 @@ export const DEPLOYMENT_SUPPLY_CENSUS_EVM_BUDGET = Object.freeze({
 const CENSUS_POLICY = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.deploymentSupplyCensus;
 const SUPPLY_POLICY = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
 const MAX_CENSUS_QUANTITY = 10n ** BigInt(DEPLOYMENT_SUPPLY_CENSUS_EVM_BUDGET.maxQuantityDigits);
-const EVM_ADDRESS_PATTERN = /^0x[0-9a-f]{40}$/u;
 const MAX_DECIMALS = 36;
 
 /** One deployment to measure. Shared with the non-EVM reader so there is one target shape. */
@@ -168,7 +168,7 @@ function evmChainType(chainId: string): boolean {
 
 function normalizeEvmTokenAddress(value: string): string | null {
   const normalized = value.toLowerCase();
-  return EVM_ADDRESS_PATTERN.test(normalized) ? normalized : null;
+  return isEvmAddress(normalized) ? normalized : null;
 }
 
 function chainConcurrency(value: number | undefined): number {
