@@ -30,12 +30,6 @@ function numericVersion(version: string): number {
   return Number(version);
 }
 
-/** @deprecated Compatibility for the generator tests that still pass the style guide. */
-export function extractPolicyBlock(markdown: string): string {
-  assert(markdown.includes("shared/data/editorial-policy.json"), "Style guide must link to the canonical policy.");
-  return readFileSync(POLICY_PATH, "utf8");
-}
-
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(`[editorial-style] ${message}`);
 }

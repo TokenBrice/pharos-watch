@@ -7,7 +7,6 @@ import { PUBLIC_API_ARTIFACT_ENDPOINTS } from "../lib/public-api-artifact-catalo
 import { readFileSync } from "node:fs";
 import {
   assertMonotonicPolicyVersion,
-  extractPolicyBlock,
   validatePolicy,
 } from "../maintenance/generate-editorial-style.ts";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -163,7 +162,8 @@ type MutablePolicy = Record<string, unknown> & {
 
 function readPolicy(): ReturnType<typeof validatePolicy> {
   const markdown = readFileSync(resolve(process.cwd(), "docs/editorial-style.md"), "utf8");
-  return validatePolicy(extractPolicyBlock(markdown));
+  expect(markdown).toContain("shared/data/editorial-policy.json");
+  return validatePolicy(readFileSync(resolve(process.cwd(), "shared/data/editorial-policy.json"), "utf8"));
 }
 
 function clonePolicy(policy: ReturnType<typeof validatePolicy>): MutablePolicy {

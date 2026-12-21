@@ -50,7 +50,6 @@ const LOCAL_ALIASES: readonly (readonly [string, string])[] = [
   ["satori/standalone", "worker/src/__mocks__/satori-stub.ts"],
   ["satori/yoga.wasm", "worker/src/__mocks__/wasm-module-stub.ts"],
   ["@cf-wasm/resvg/workerd", "worker/src/__mocks__/resvg-stub.ts"],
-  ["@resvg/resvg-wasm", "worker/src/__mocks__/resvg-stub.ts"],
 ];
 
 /** Repository-root specifiers some suites use in place of the aliases. */
