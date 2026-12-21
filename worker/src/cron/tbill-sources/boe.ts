@@ -47,14 +47,14 @@ export function deriveSoniaCompoundedRate(
   return { recordDate: latest.recordDate, rate };
 }
 
-export function parseBoeSoniaCompoundedIndexCsv(csv: string): { recordDate: string; rate: number } | null {
+export function parseSoniaCompoundedIndexCsv(csv: string, parseDate: (date: string) => string | null): { recordDate: string; rate: number } | null {
   const observations = csv
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
     .flatMap((line) => {
       const [dateRaw, indexRaw] = line.split(",");
-      const recordDate = dateRaw ? parseEnglishDate(dateRaw) : null;
+      const recordDate = dateRaw ? parseDate(dateRaw) : null;
       const indexValue = parseRate(indexRaw);
       const timestampMs = recordDate ? parseIsoDateMs(recordDate) : Number.NaN;
       return recordDate && Number.isFinite(timestampMs) && Number.isFinite(indexValue) && indexValue > 0
@@ -63,6 +63,10 @@ export function parseBoeSoniaCompoundedIndexCsv(csv: string): { recordDate: stri
     });
 
   return deriveSoniaCompoundedRate(observations);
+}
+
+export function parseBoeSoniaCompoundedIndexCsv(csv: string) {
+  return parseSoniaCompoundedIndexCsv(csv, parseEnglishDate);
 }
 
 function formatBoeRequestDate(date: Date): string {

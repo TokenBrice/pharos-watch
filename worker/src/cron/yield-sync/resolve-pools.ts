@@ -522,39 +522,19 @@ function appendResolvedYieldCandidates(
       continue;
     }
 
-    if (entry.stablecoinId) {
-      const meta = getActiveStablecoinMeta(entry.stablecoinId);
-      if (!meta) {
-        unresolvedDrops += 1;
+    let stablecoinId = entry.stablecoinId;
+    if (!stablecoinId) {
+      const resolution = resolveYieldCandidateStablecoinId(entry, identityLookups);
+      if (resolution.status !== "matched" || !resolution.stablecoinId) {
+        if (resolution.status === "ambiguous") ambiguousDrops += 1;
+        else unresolvedDrops += 1;
         continue;
       }
-      const result = appendOptionalYieldCandidate({
-        resolved,
-        entry,
-        meta,
-        stablecoinSupplyById,
-        stablecoinSupplyMapState,
-      });
-      if (result === "size-gated") {
-        sizeGateDrops += 1;
-      } else if (result === "missing-meta") {
-        unresolvedDrops += 1;
-      }
-      continue;
+      stablecoinId = resolution.stablecoinId;
     }
-
-    const resolution = resolveYieldCandidateStablecoinId(entry, identityLookups);
-    if (resolution.status !== "matched" || !resolution.stablecoinId) {
-      if (resolution.status === "ambiguous") {
-        ambiguousDrops += 1;
-      } else {
-        unresolvedDrops += 1;
-      }
-      continue;
-    }
-
-    const meta = getActiveStablecoinMeta(resolution.stablecoinId);
+    const meta = getActiveStablecoinMeta(stablecoinId);
     if (!meta) {
+      if (entry.stablecoinId) unresolvedDrops += 1;
       continue;
     }
 

@@ -9,7 +9,7 @@ import {
   parseIsoDateMs,
   parseRate,
 } from "./shared";
-import { deriveSoniaCompoundedRate } from "./boe";
+import { parseSoniaCompoundedIndexCsv } from "./boe";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 
@@ -87,20 +87,7 @@ export async function tryFredCsv(
 // derived rate is identical to the BoE source because it is the same index
 // series and derivation window.
 function parseFredSoniaCompoundedIndexCsv(csv: string): { recordDate: string; rate: number } | null {
-  const observations = csv
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .flatMap((line) => {
-      const [recordDate, indexRaw] = line.split(",");
-      const indexValue = parseRate(indexRaw);
-      const timestampMs = recordDate ? parseIsoDateMs(recordDate) : Number.NaN;
-      return recordDate && Number.isFinite(timestampMs) && Number.isFinite(indexValue) && indexValue > 0
-        ? [{ recordDate, indexValue, timestampMs }]
-        : [];
-    });
-
-  const derived = deriveSoniaCompoundedRate(observations);
+  const derived = parseSoniaCompoundedIndexCsv(csv, (date) => date);
   if (!derived) return null;
 
   // The St. Louis Fed graph endpoints are unbounded historical CSVs; a stale or

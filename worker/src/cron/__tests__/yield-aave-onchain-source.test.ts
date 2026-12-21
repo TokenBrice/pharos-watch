@@ -106,8 +106,9 @@ function makeChainRpcs(chains: string[] = ["ethereum", "arbitrum", "base"]): Map
 function buildGetReserveDataHex(
   currentLiquidityRate: bigint,
   aTokenAddress = "0xBcca60bB61934080951369a648Fb03DF4F96263C",
+  config = 1n << 56n,
 ): `0x${string}` {
-  const configuration = "0".repeat(64); // slot 0
+  const configuration = config.toString(16).padStart(64, "0"); // slot 0
   const liquidityIndex = "0".repeat(64); // slot 1
   const liquidityRateHex = currentLiquidityRate.toString(16).padStart(64, "0"); // slot 2
   const slots3to7 = "0".repeat(64 * 5);
@@ -405,6 +406,14 @@ describe("fetchAaveV3SupplyRates", () => {
       }),
     ]));
     expect(telemetry.emittedCount).toBe(2);
+  });
+
+  it.each([0n, 3n << 56n, 0x11n << 56n])("excludes disabled reserves with a positive liquidity rate (%s)", async (config) => {
+    mockFetchEvmCallHexAtBlock.mockResolvedValue(buildGetReserveDataHex(RAY / 20n, undefined, config));
+    const { results, telemetry } = await fetchAaveV3SupplyRates([USDC_TARGET], undefined, makeChainRpcs());
+    expect(results).toEqual([]);
+    expect(telemetry).toMatchObject({ missingTargetCount: 0, resolvedTargetCount: 1 });
+    expect(mockFetchEvmUint256AtBlock).not.toHaveBeenCalled();
   });
 
   it("excludes rates where APY is zero (zero liquidity rate)", async () => {

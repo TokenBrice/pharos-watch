@@ -30,6 +30,7 @@ import {
   D1_SAFE_SQL_IN_CHUNK_SIZE,
 } from "./history-repository";
 import {
+  reconcilePinnedDeletion,
   purgeYieldHistoryOwnershipHandoffs,
   cleanupFalseLinkedVariantSourceSwitches,
 } from "./history-repair";
@@ -301,47 +302,22 @@ async function deletePinnedRowids(params: {
 }): Promise<number> {
   const { db, table, statementTag, rowids, signal } = params;
   const rowidsJson = JSON.stringify(rowids);
-  let attempts = 0;
-  const result = await runWithOverloadRetry(
-    () => {
-      attempts += 1;
-      return db
-        .prepare(
-          // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
-          `/* pharos:yield-sync:${statementTag} */
+  return reconcilePinnedDeletion(rowids.length,
+    db.prepare(
+      // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
+      `/* pharos:yield-sync:${statementTag} */
            DELETE FROM ${table}
             WHERE rowid IN (SELECT value FROM json_each(?) LIMIT ?)`,
-        )
-        .bind(rowidsJson, rowids.length)
-        .run();
-    },
-    3,
-    signal,
-    PRUNE_RETRY_OPTIONS,
-  );
-  let changed = Number(result.meta?.changes ?? 0);
-  if (attempts > 1 && changed < rowids.length) {
-    const remainingRow = await runWithOverloadRetry(
-      () => db
-        .prepare(
-          // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
-          `/* pharos:yield-sync:${statementTag}:reconcile */
+    ).bind(rowidsJson, rowids.length),
+    db.prepare(
+      // SAFETY: Retention tables and columns are closed unions, tags and clauses are internal constants.
+      `/* pharos:yield-sync:${statementTag}:reconcile */
            SELECT COUNT(*) AS remaining
              FROM ${table}
             WHERE rowid IN (SELECT value FROM json_each(?))`,
-        )
-        .bind(rowidsJson)
-        .first<{ remaining: number }>(),
-      3,
-      signal,
-      PRUNE_RETRY_OPTIONS,
-    );
-    const remaining = Number(remainingRow?.remaining ?? rowids.length);
-    if (Number.isFinite(remaining)) {
-      changed = Math.max(changed, Math.max(0, rowids.length - remaining));
-    }
-  }
-  return changed;
+    ).bind(rowidsJson),
+    signal,
+  );
 }
 
 export async function drainRowsBeforeCutoff(params: {

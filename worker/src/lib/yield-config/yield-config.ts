@@ -14,7 +14,6 @@ import {
   YIELD_ADAPTER_LIFECYCLE,
 } from "./yield-config-rate-sources";
 import { YIELD_VARIANT_MAP } from "./yield-config-variants";
-import { YIELD_WEIGHTED_POOL_GROUPS } from "./yield-config-weighted-pools";
 
 export const YIELD_ADAPTER_MANIFEST = buildYieldAdapterManifest({
   yieldBearingIds: YIELD_BEARING_STABLECOINS.map((meta) => meta.id),
@@ -25,7 +24,6 @@ export const YIELD_ADAPTER_MANIFEST = buildYieldAdapterManifest({
   ),
   variantMap: YIELD_VARIANT_MAP,
   poolMap: YIELD_POOL_MAP,
-  weightedPoolGroups: YIELD_WEIGHTED_POOL_GROUPS,
   onChainRateConfigs: ON_CHAIN_RATE_CONFIGS,
   directProtocolApiStrategies: DIRECT_PROTOCOL_API_STRATEGIES,
   priceDerivedFallbackIds: PRICE_DERIVED_FALLBACK_IDS,

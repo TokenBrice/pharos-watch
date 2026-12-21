@@ -52,8 +52,8 @@ export const BCB_BROWSER_REQUEST_HEADERS: Readonly<Record<string, string>> = {
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
 };
-/** Bank of Canada Valet — overnight repo rate (V122530), latest observation as JSON. */
-export const BOC_CORRA_URL = "https://www.bankofcanada.ca/valet/observations/V122530/json?recent=1";
+/** Bank of Canada Valet — Bank Rate (V122530), latest observation as JSON. */
+export const BOC_BANK_RATE_URL = "https://www.bankofcanada.ca/valet/observations/V122530/json?recent=1";
 /** Central Bank of Russia DailyInfo SOAP endpoint for KeyRateXML observations. */
 export const CBR_DAILY_INFO_SOAP_URL = "https://www.cbr.ru/DailyInfoWebServ/DailyInfo.asmx";
 /** CBRT EVDS3 frontend data endpoint used for BIST TLREF benchmark observations. */
@@ -181,7 +181,7 @@ export async function fetchAndParseBenchmark<T>({
   body?: BodyInit | null;
   retries?: number;
   maxResponseBytes?: number;
-  parse: (body: string) => T | null;
+  parse: (body: string, contentType: string | null) => T | null;
   warnLabel: string;
   signal?: AbortSignal;
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic) => void;
@@ -251,7 +251,7 @@ export async function fetchAndParseBenchmark<T>({
 
     let parsed: T | null;
     try {
-      parsed = parse(result.body);
+      parsed = parse(result.body, result.response.headers.get("Content-Type"));
     } catch (error) {
       logWorkerEvent({
         scope: "lib",

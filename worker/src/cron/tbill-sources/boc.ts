@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BOC_CORRA_URL } from "./shared";
+import { BOC_BANK_RATE_URL } from "./shared";
 import { USER_AGENT } from "../../lib/constants";
 import { parseJsonObjectWithSchema } from "../../lib/json-parse";
 import { type BenchmarkResponseDiagnostic, fetchAndParseBenchmark, isValidBenchmarkRate, parseRate } from "./shared";
@@ -32,7 +32,7 @@ export async function tryBocCorra(
   onDiagnostic?: (diagnostic: BenchmarkResponseDiagnostic) => void,
 ): Promise<{ rate: number; recordDate: string } | null> {
   return fetchAndParseBenchmark({
-    url: BOC_CORRA_URL,
+    url: BOC_BANK_RATE_URL,
     headers: {
       "User-Agent": USER_AGENT,
       Accept: "application/json",
