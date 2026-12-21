@@ -67,14 +67,14 @@ const requestedMethods = () => fetchMock.mock.calls.map(([, init]) => JSON.parse
 const expectRpcError = (record: unknown, reason: string, details: object = {}) =>
   expect(record).toMatchObject({ state: "error", reason, result: null, ...details });
 
-function mockCappedLogs(onOverCap: (start: bigint) => string, okResult: (fromBlock: string) => unknown[]) {
+function mockCappedLogs(onOverCap: (start: bigint) => string, okResult: (fromBlock: string) => unknown[], code = -32602) {
   const ranges: string[][] = [];
   onRpc(async (body) => {
     if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
     const { fromBlock, toBlock } = body.params[0];
     const [start, end] = [BigInt(fromBlock), BigInt(toBlock)];
     ranges.push([start.toString(), end.toString()]);
-    if (end - start > 1n) return rpcError(body.id, -32602, onOverCap(start));
+    if (end - start > 1n) return rpcError(body.id, code, onOverCap(start));
     return rpcResponse(body.id, okResult(fromBlock));
   });
   return ranges;
@@ -302,13 +302,49 @@ describe("pinned supplemental research RPC", () => {
     let logCalls = 0;
     onRpc(async (body) => {
       if (body.method !== "eth_getLogs") return rpcResponse(body.id, header(body.params[0]));
-      return ++logCalls === 2 ? rpcError(body.id, -32005, KEY) : rpcResponse(body.id, [{ blockNumber: "0x3e8", blockHash: HASH, logIndex: "0x0" }]);
+      return ++logCalls === 2 ? rpcError(body.id, -32005, `Rate limit exceeded ${KEY}`) : rpcResponse(body.id, [{ blockNumber: "0x3e8", blockHash: HASH, logIndex: "0x0" }]);
     });
     const record = await logsThrough("11000");
     expectRpcError(record, "rpc-error", { error: { rpcCode: -32005 } });
     expect(record.chunks).toHaveLength(1);
     expect(stdout.join("")).not.toContain(KEY);
     expect(process.exitCode).toBe(1);
+  });
+
+  it.each([["bsc", "api-bsc-mainnet-archive"], ["xlayer", "api-xlayer-mainnet"], ["elysium", "api-elysium-mainnet-archive"]])(
+    "resolves the reviewed %s archive", async (chain, host) => {
+      expect((await invoke(["--block", PIN], chain)).endpoint).toBe(`https://${host}.n.dwellir.com`);
+    });
+
+  it("splits explicit -32005 block range errors only", async () => {
+    const ranges = mockCappedLogs(() => "block range limit exceeded", () => [], -32005);
+    expect((await logsThrough("1003")).chunks[0].reason).toBe("range-cap");
+    expect(ranges).toEqual([[PIN, "1003"], [PIN, "1001"], ["1002", "1003"]]);
+  });
+
+  it.each(["monad", "arc", "tron"])("rejects unreviewed %s traces before transport", async chain => {
+    expect((await invoke(["--block", PIN], chain, "debug_traceTransaction", JSON.stringify([HASH]))).state).toBe("unsupported");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects arbitrary trace configurations", async () => {
+    expectRpcError(await invokeAt(PIN, "debug_traceTransaction", JSON.stringify([HASH, { tracer: "callTracer", timeout: "1s" }])), "invalid-arguments");
+    expect(requestedMethods()).not.toContain("debug_traceTransaction");
+  });
+
+  it.each(["ok", "wrong-block", "reorg"])("pins callTracer to the receipt and closing header: %s", async mode => {
+    onRpc(async ({ id, method, params }) => {
+      if (method === "eth_getTransactionReceipt") return rpcResponse(id, transactionBlock("transactionHash", HASH, mode === "wrong-block" ? "999" : PIN, HASH));
+      if (method === "debug_traceTransaction") {
+        expect(params).toEqual([HASH, { tracer: "callTracer" }]);
+        return rpcResponse(id, { type: "CALL" });
+      }
+      return rpcResponse(id, { ...header(params[0]), hash: mode === "reorg" && id > 1 ? HASH.replace("a", "b") : HASH });
+    });
+    const record = await invokeAt(PIN, "debug_traceTransaction", JSON.stringify([HASH]));
+    if (mode === "ok") expect(record.result).toEqual({ type: "CALL" });
+    else expectRpcError(record, mode === "wrong-block" ? "block-pin-mismatch" : "block-changed");
+    expect(requestedMethods().includes("debug_traceTransaction")).toBe(mode !== "wrong-block");
   });
 
   it("splits result-capped log chunks at the provider's suggested bound and preserves order", async () => {
@@ -500,9 +536,9 @@ describe("pinned supplemental research RPC", () => {
     expectRpcError(await invoke(["--provider", "public", "--block", "1711897"], "corn"), "transport-error", { block: null, endpoint: "https://maizenet-rpc.usecorn.com" });
   });
 
-  it("uses Alchemy bearer authentication and never records its key", async () => {
+  it.each([["bsc", "bnb-mainnet"], ["xlayer", "xlayer-mainnet"]])("uses Alchemy bearer authentication for %s without recording its key", async (chain, slug) => {
     vi.stubEnv("ALCHEMY_API_KEY", "alchemy-secret");
-    expect(await invoke(["--provider", "alchemy", "--block", PIN], "bsc")).toMatchObject({ provider: "alchemy", endpoint: "https://bnb-mainnet.g.alchemy.com/v2/", state: "ok" });
+    expect(await invoke(["--provider", "alchemy", "--block", PIN], chain)).toMatchObject({ provider: "alchemy", endpoint: `https://${slug}.g.alchemy.com/v2/`, state: "ok" });
     for (const [url, init] of fetchMock.mock.calls) {
       expect(String(url)).not.toContain("alchemy-secret");
       expect(init.headers).toMatchObject({ Authorization: "Bearer alchemy-secret" });

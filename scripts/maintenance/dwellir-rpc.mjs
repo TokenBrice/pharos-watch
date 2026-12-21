@@ -18,6 +18,7 @@ Usage: node scripts/maintenance/dwellir-rpc.mjs --chain <Pharos id> --method <me
 EVM: eth_call, eth_getBalance, eth_getStorageAt, eth_getCode, eth_getTransactionCount,
      eth_getLogs, eth_getBlockByNumber, eth_getBlockByHash,
      eth_getTransactionReceipt, eth_getTransactionByHash (one 32-byte tx hash; returned block must match --block).
+     debug_traceTransaction [txHash, {tracer:"callTracer", tracerConfig?:{onlyTopCall?:boolean}}] (options optional, reviewed Dwellir archives).
      batch accepts [{method,params}] (1–100), excluding logs and transaction reads.
 Move: --method 'GET /accounts/<address>/resource/<type>' --block <ledger_version>
 Starknet: --method starknet_call --params '{"request":{...}}' --block <number>
@@ -30,7 +31,8 @@ JSON states: ok, empty (not proof of absence), error, unsupported. Usage exits 2
 const STATE_INDEX = new Map([
   ["eth_call", 1], ["eth_getBalance", 1], ["eth_getStorageAt", 2], ["eth_getCode", 1], ["eth_getTransactionCount", 1],
 ]);
-const TRANSACTION_METHODS = new Set(["eth_getTransactionReceipt", "eth_getTransactionByHash"]);
+const TRACE = "debug_traceTransaction";
+const TRANSACTION_METHODS = new Set([TRACE, "eth_getTransactionReceipt", "eth_getTransactionByHash"]);
 const EVM_METHODS = new Set([...STATE_INDEX.keys(), "eth_getLogs", "eth_getBlockByNumber", "eth_getBlockByHash", ...TRANSACTION_METHODS]);
 
 class EvidenceError extends Error {
@@ -199,6 +201,18 @@ function admitEvmBlockResult(method, result, block) {
   }
 }
 
+function admitTransaction(method, result, block, hash) {
+  if (integer(result?.blockNumber, "transaction block number") !== BigInt(block.number)
+    || typeof result?.blockHash !== "string" || result.blockHash.toLowerCase() !== block.hash) {
+    throw new EvidenceError("block-pin-mismatch", "Transaction result does not match the pinned canonical block; result withheld");
+  }
+  const identity = method === "eth_getTransactionReceipt" ? result.transactionHash : result.hash;
+  if (typeof identity !== "string" || !/^0x[0-9a-f]{64}$/i.test(identity)
+    || identity.toLowerCase() !== hash.toLowerCase()) {
+    throw new EvidenceError("transaction-pin-mismatch", "Transaction result does not match the requested transaction hash; result withheld");
+  }
+}
+
 function normalizeEvm(method, params, block) {
   assertCliUsage(EVM_METHODS.has(method), `Unsupported evidence method: ${method}`);
   assertCliUsage(Array.isArray(params), `${method} --params must be an array`);
@@ -224,7 +238,16 @@ function normalizeEvm(method, params, block) {
     normalized[0] = method === "eth_getBlockByHash" ? block.hash : hex(BigInt(block.number));
     normalized[1] = params[1] ?? false;
   } else if (TRANSACTION_METHODS.has(method)) {
-    assertCliUsage(params.length === 1 && typeof params[0] === "string" && /^0x[0-9a-f]{64}$/i.test(params[0]),
+    if (method === TRACE) {
+      const options = params.length === 1 ? { tracer: "callTracer" } : params[1];
+      const config = options?.tracerConfig;
+      assertCliUsage(options?.tracer === "callTracer" && Object.keys(options).every(key => ["tracer", "tracerConfig"].includes(key))
+        && (config === undefined || (config && typeof config === "object" && !Array.isArray(config)
+          && Object.keys(config).every(key => key === "onlyTopCall" && typeof config[key] === "boolean"))),
+        "Only callTracer with optional boolean tracerConfig.onlyTopCall is supported");
+      normalized[1] = options;
+    }
+    assertCliUsage(normalized.length === (method === TRACE ? 2 : 1) && typeof params[0] === "string" && /^0x[0-9a-f]{64}$/i.test(params[0]),
       `${method} requires exactly one 32-byte transaction hash`);
   } else {
     assertCliUsage(params.length === 1 && params[0] && typeof params[0] === "object" && !Array.isArray(params[0]), "eth_getLogs requires one filter object");
@@ -289,11 +312,16 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
       try {
         chunk = await transport.rpc(method, chunkParams);
       } catch (error) {
-        if (error.reason !== "rpc-error" || error.details?.rpcCode !== -32602
-          || !/exceeds max results/i.test(error.details.rpcMessage ?? "")) throw error;
+        if (error.reason !== "rpc-error") throw error;
+        const { rpcCode, rpcMessage } = error.details;
+        const resultCap = rpcCode === -32602 && /exceeds max results/i.test(rpcMessage);
+        const rangeCap = rpcCode === -32005 && !/rate[ -]?limit/i.test(rpcMessage)
+          && /block range.*(?:exceed|limit|too (?:large|wide)|maximum)|(?:maximum|max|allowed) block range|(?:limit|maximum|more than).*?[\d,]+ blocks/i.test(rpcMessage);
+        if (!resultCap && !rangeCap) throw error;
+        const reason = rangeCap ? "range-cap" : "result-cap";
         if (start === end) {
-          record.chunks.push({ params: chunkParams, state: "error", reason: "result-cap", error: error.details });
-          throw new EvidenceError("result-cap", error.message, error.details);
+          record.chunks.push({ params: chunkParams, state: "error", reason, error: error.details });
+          throw new EvidenceError(reason, error.message, error.details);
         }
         const suggested = /retry with the range\s+(\d+)\s*-\s*(\d+)/i.exec(error.details.rpcMessage);
         const suggestedEnd = suggested ? BigInt(suggested[2]) : null;
@@ -302,7 +330,7 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
           ? suggestedEnd
           : start + (end - start) / 2n;
         record.chunks.push({
-          params: chunkParams, state: "split", reason: "result-cap", error: error.details,
+          params: chunkParams, state: "split", reason, error: error.details,
           splitAt: splitAt.toString(),
         });
         await readChunk(start, splitAt);
@@ -327,21 +355,18 @@ async function evmRead(transport, method, params, requested, record, maxLogBlock
     }
     sameHeader(record.rangeStartBlock, await readEvmHeader(transport.rpc, { number: from }));
   } else {
+    if (method === TRACE) {
+      const receipt = await transport.rpc("eth_getTransactionReceipt", [call.params[0]]);
+      if (!receipt) throw new EvidenceError("missing-receipt", "Cannot pin trace without a transaction receipt");
+      admitTransaction("eth_getTransactionReceipt", receipt, block, call.params[0]);
+    }
     result = await transport.rpc(method, call.params);
     admitEvmBlockResult(method, result, block);
   }
   const after = await readEvmHeader(transport.rpc, { number: BigInt(block.number) });
   sameHeader(block, after);
-  if (TRANSACTION_METHODS.has(method) && result !== null) {
-    if (integer(result?.blockNumber, "transaction block number") !== BigInt(after.number)
-      || typeof result?.blockHash !== "string" || result.blockHash.toLowerCase() !== after.hash) {
-      throw new EvidenceError("block-pin-mismatch", "Transaction result does not match the pinned canonical block; result withheld");
-    }
-    const identity = method === "eth_getTransactionReceipt" ? result.transactionHash : result.hash;
-    if (typeof identity !== "string" || !/^0x[0-9a-f]{64}$/i.test(identity)
-      || identity.toLowerCase() !== call.params[0].toLowerCase()) {
-      throw new EvidenceError("transaction-pin-mismatch", "Transaction result does not match the requested transaction hash; result withheld");
-    }
+  if (method !== TRACE && TRANSACTION_METHODS.has(method) && result !== null) {
+    admitTransaction(method, result, after, call.params[0]);
   }
   return result;
 }
@@ -632,6 +657,9 @@ export async function main(argv = process.argv.slice(2)) {
     if (url.protocol !== "https:" || url.username || url.password || url.hash
       || [...url.searchParams.keys()].some((name) => !["network", "owner"].includes(name))) {
       throw new EvidenceError("unsafe-endpoint", "Registry endpoint must be a keyless HTTPS URL");
+    }
+    if (record.method === TRACE && (target.protocol !== "evm" || !target.callTracer)) {
+      throw new UnsupportedError("unsupported-trace", "Trace requires a reviewed Dwellir archive with debug support");
     }
     assertPinnedCapability(target.protocol, record.method, record.provider);
     key = await apiKey(target.credential);
