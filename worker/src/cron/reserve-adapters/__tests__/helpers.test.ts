@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -57,9 +58,9 @@ function solanaContext(rpcUrl: string, fallbackRpcUrl?: string) {
 }
 
 function solanaSupplyResponse(amount?: string) {
-  return new Response(JSON.stringify({
+  return jsonResponse({
     jsonrpc: "2.0", id: 1, result: { value: amount === undefined ? {} : { amount } },
-  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  });
 }
 
 describe("buildRedemptionSnapshotMetadata", () => {
@@ -873,13 +874,10 @@ describe("fetchDefiLlamaPrices", () => {
 
   it("normalizes HyperEVM assets to DefiLlama's hyperliquid chain slug", async () => {
     vi.mocked(fetchWithRetry).mockResolvedValue(
-      new Response(JSON.stringify({
+      jsonResponse({
         coins: {
           "hyperliquid:0x5555555555555555555555555555555555555555": { price: 37.27, timestamp: Math.floor(Date.now() / 1000), confidence: 1 },
         },
-      }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
       }),
     );
 

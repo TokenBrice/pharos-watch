@@ -1,3 +1,4 @@
+import { expectAdapterWarning, expectedSlice } from "./reserve-adapter.test-support";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -100,19 +101,12 @@ describe("adaptReservoirReserves", () => {
     } = adaptReservoirReserves(SAMPLE_RESPONSE);
 
     expect(slices).toEqual([
-      {
-        sourceKey: "reservoir:usd1",
-        name: "USD1 lending markets",
-        pct: 30,
-        risk: "medium",
-        coinId: "usd1-world-liberty-financial",
-        depType: "collateral",
-      },
-      { sourceKey: "reservoir:pyusd", name: "PYUSD lending markets", pct: 30, risk: "medium", coinId: "pyusd-paypal", depType: "collateral" },
-      { sourceKey: "reservoir:rlusd", name: "RLUSD lending markets", pct: 15, risk: "medium", coinId: "rlusd-ripple", depType: "collateral" },
-      { sourceKey: "reservoir:gho", name: "GHO lending markets", pct: 10, risk: "medium", coinId: "gho-aave", depType: "collateral" },
-      { sourceKey: "reservoir:usdt", name: "USDT / USDT0 positions", pct: 10, risk: "medium", coinId: "usdt-tether", depType: "collateral" },
-      { sourceKey: "reservoir:usdc", name: "USDC positions", pct: 5, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+      expectedSlice("reservoir:usd1", "USD1 lending markets", 30, "medium", "usd1-world-liberty-financial", "collateral"),
+      expectedSlice("reservoir:pyusd", "PYUSD lending markets", 30, "medium", "pyusd-paypal", "collateral"),
+      expectedSlice("reservoir:rlusd", "RLUSD lending markets", 15, "medium", "rlusd-ripple", "collateral"),
+      expectedSlice("reservoir:gho", "GHO lending markets", 10, "medium", "gho-aave", "collateral"),
+      expectedSlice("reservoir:usdt", "USDT / USDT0 positions", 10, "medium", "usdt-tether", "collateral"),
+      expectedSlice("reservoir:usdc", "USDC positions", 5, "medium", "usdc-circle", "collateral"),
     ]);
     // The broader stable bucket remains diagnostic, while the modeled terminal
     // USDC route is limited to the actual USDC slice.
@@ -145,8 +139,8 @@ describe("adaptReservoirReserves", () => {
     });
 
     expect(slices).toEqual([
-      { sourceKey: "reservoir:ausd", name: "AUSD lending markets", pct: 60, risk: "medium", coinId: "ausd-agora", depType: "collateral" },
-      { sourceKey: "reservoir:usdc", name: "USDC positions", pct: 40, risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+      expectedSlice("reservoir:ausd", "AUSD lending markets", 60, "medium", "ausd-agora", "collateral"),
+      expectedSlice("reservoir:usdc", "USDC positions", 40, "medium", "usdc-circle", "collateral"),
     ]);
     expect(stableBucketLiquidityUsd).toBe(95);
     expect(immediateRedeemableUsd).toBe(40);
@@ -180,14 +174,10 @@ describe("adaptReservoirReserves", () => {
 
     expect(slices).toEqual([
       expect.objectContaining({ sourceKey: "reservoir:prime-unverified", pct: 75, risk: "high" }),
-      {
-        sourceKey: "reservoir:usdat",
-        name: "Pendle PT USDat tokenized-treasury principal token",
-        pct: 25,
-        risk: "high",
-        coinId: "usdat-saturn",
-        depType: "collateral",
-      },
+      expectedSlice(
+        "reservoir:usdat", "Pendle PT USDat tokenized-treasury principal token",
+        25, "high", "usdat-saturn", "collateral",
+      ),
     ]);
     expect(unknownExposurePct).toBe(0);
   });
@@ -230,7 +220,7 @@ describe("adaptReservoirReserves", () => {
       equity: "5",
     });
 
-    expect(slices).toEqual([{ sourceKey: "reservoir:unknown", name: "Unmapped reserve positions", pct: 100, risk: "high" }]);
+    expect(slices).toEqual([expectedSlice("reservoir:unknown", "Unmapped reserve positions", 100, "high")]);
     expect(unknownAssets).toEqual(["Mystery Strategy Vault"]);
     expect(unknownExposurePct).toBe(100);
     expect(immediateRedeemableUsd).toBe(0);
@@ -244,7 +234,7 @@ describe("adaptReservoirReserves", () => {
 
     expect(unknownAssets).toContain("Unmapped Reservoir balance-sheet total-assets gap");
     expect(sourceTotalGapPct).toBe(20);
-    expect(slices).toEqual(expect.arrayContaining([{ sourceKey: "reservoir:unknown", name: "Unmapped reserve positions", pct: 20, risk: "high" }]));
+    expect(slices).toEqual(expect.arrayContaining([expectedSlice("reservoir:unknown", "Unmapped reserve positions", 20, "high")]));
   });
 
   it("rejects an explicitly incomplete balance sheet", async () => {
@@ -545,7 +535,7 @@ describe("adaptReservoirReserves", () => {
   it.each(["99", "50"])("withholds asset rows above totalAssets %s with a fatal source-rows-exceed-total warning", async (totalAssets) => {
     const { result } = await runReservoir("rusd-reservoir", { ...SAMPLE_RESPONSE, totalAssets, totalLiabilities: "40" });
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-rows-exceed-total", effect: "fatal" }));
+    expectAdapterWarning(result, "source-rows-exceed-total", "fatal");
     expect(result.warnings).not.toContainEqual(expect.objectContaining({ code: "source-total-gap" }));
   });
 

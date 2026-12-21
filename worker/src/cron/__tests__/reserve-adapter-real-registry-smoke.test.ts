@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -53,10 +54,7 @@ describe("reserve adapter real-registry smoke", () => {
     vi.setSystemTime(new Date("2026-05-11T23:22:16.007Z"));
     const fetchSpy = vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(SAMPLE_PAYLOAD), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+        jsonResponse(SAMPLE_PAYLOAD),
       )
       .mockResolvedValueOnce(
         new Response('troves\\":[{}],\\"timestamp\\":\\"2026-05-11T23:21:16.007Z\\"},\\"dataUpdateCount\\":1', {

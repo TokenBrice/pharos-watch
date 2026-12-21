@@ -1,3 +1,4 @@
+import { expectAdapterWarning } from "./reserve-adapter.test-support";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -149,7 +150,7 @@ describe("Forest Road measured accounting", () => {
     expect(result.metadata?.details?.unrecognizedUSDC6Raw).toBe("10000000");
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(11419967.095448638, 6);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-unrecognized-usdc-surplus", effect: "info" }));
+    expectAdapterWarning(result, "forest-road-unrecognized-usdc-surplus", "info");
   });
 
   it("withholds the whole composition during active frozen-snapshot delivery", async () => {
@@ -223,7 +224,7 @@ describe("Forest Road measured accounting", () => {
     const result = await run();
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(11419967.095448638 / (12_000_000 + 30231.40177858277), 12);
     expect(result.metadata?.details?.principalImpairment18Raw).toBe("0");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-backing-shortfall", effect: "degraded" }));
+    expectAdapterWarning(result, "forest-road-backing-shortfall", "degraded");
   });
 
   it("rejects a multiword uint256 result rather than silently truncating", async () => {
@@ -244,7 +245,7 @@ describe("Forest Road measured accounting", () => {
     overrides.accruedUnissued = accrualSnapshot(100_000n * 10n ** 18n);
     const result = await run();
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-backing-shortfall", effect: "degraded" }));
+    expectAdapterWarning(result, "forest-road-backing-shortfall", "degraded");
   });
 
   it("rejects an empty required accrued-liability result before custom decoding", async () => {

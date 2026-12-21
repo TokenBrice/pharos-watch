@@ -778,7 +778,7 @@ describe("syncYieldData", () => {
     const db = mockD1WithYieldPruneTables(yieldFallbackTableMatches());
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-sdai" }),
       ], nowSecs()),
     });
     breakersOpen();
@@ -1162,7 +1162,7 @@ describe("syncYieldData", () => {
     const db = makeRatesDb();
     readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
       ], nowSecs()),
     });
     offline();
@@ -1300,7 +1300,7 @@ describe("syncYieldData", () => {
     readCaches({
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U" }),
       ], nowSec),
     });
     breakersOpen();

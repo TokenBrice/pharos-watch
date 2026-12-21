@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockFetch, type MockRoute } from "@shared/test-utils/mock-fetch";
+import { jsonResponse, mockFetch, type MockRoute } from "@shared/test-utils/mock-fetch";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type * as FetchRetry from "../../lib/fetch-retry";
@@ -600,7 +600,7 @@ describe("syncStablecoins", () => {
       dlAttempts++;
       if (mode === "HTTP termination") return new Response("", { status: 502 });
       if (mode !== "recovery" || dlAttempts === 1) return throwingDlResponse();
-      return new Response(JSON.stringify(makeDlResponse(60)), { headers: { "Content-Type": "application/json" } });
+      return jsonResponse(makeDlResponse(60));
     });
     const pending = syncStablecoins(makeSyncDb());
     const assertion = error

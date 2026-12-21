@@ -37,7 +37,7 @@ const mockSdaiYieldPool = () => mockFetch([
     match: "yields.llama.fi",
     body: {
       data: [
-        makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
+        makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
       ],
     },
   },
@@ -53,7 +53,7 @@ function mockRetainedBenchmark(recordDate: string, ageHours: number) {
   const fetchedAt = nowSec - ageHours * 3600;
   installYieldCacheReader(vi.mocked(getCache), {
     "dl-stablecoin-pools": dlPoolsCacheRow([
-      makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
+      makeDlYieldPool({ pool: "pool-sdai" }),
     ], nowSec - 60),
     risk_free_rate: cacheRow({
       rate: 3.71, recordDate, fetchedAt, source: "fred-dgs3mo",
@@ -239,7 +239,7 @@ describe("syncYieldData", () => {
         match: "yields.llama.fi",
         body: {
           data: [
-            makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 9, apyBase: 1, apyReward: 8, apyMean30d: 3 }),
+            makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 9, apyBase: 1, apyReward: 8, apyMean30d: 3 }),
           ],
         },
       },
@@ -380,7 +380,7 @@ describe("syncYieldData", () => {
             source: "sync-dex-liquidity",
             poolCount: 1,
             data: [
-              makeDlYieldPool({ pool: "pool-sdai-cached", project: "maker", symbol: "sDAI", tvlUsd: 900_000_000, apy: 4.8, apyBase: 4.8, apyMean30d: 4.7 }),
+              makeDlYieldPool({ pool: "pool-sdai-cached", tvlUsd: 900_000_000, apy: 4.8, apyBase: 4.8, apyMean30d: 4.7 }),
             ],
           }, Math.floor(Date.now() / 1000)),
     });
@@ -559,7 +559,7 @@ describe("syncYieldData", () => {
     const db = makeDb();
     installYieldCacheReader(vi.mocked(getCache), {
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
+        makeDlYieldPool({ pool: "pool-sdai" }),
       ], Math.floor(Date.now() / 1000)),
     });
     disableFetch();
@@ -605,7 +605,7 @@ describe("syncYieldData", () => {
 
     installYieldCacheReader(vi.mocked(getCache), {
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({ pool: "pool-sdai-native", project: "maker", symbol: "sDAI", tvlUsd: 100_000_000, apy: 4.5, apyBase: 4.5, apyMean30d: 4.4 }),
+            makeDlYieldPool({ tvlUsd: 100_000_000, apy: 4.5, apyBase: 4.5, apyMean30d: 4.4 }),
             {
               pool: "pool-lusd-aave",
               chain: "Ethereum",
@@ -716,7 +716,7 @@ describe("syncYieldData", () => {
 
     installYieldCacheReader(vi.mocked(getCache), {
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({ pool: "pool-sdai-cached", project: "maker", symbol: "sDAI", tvlUsd: 900_000_000, apy: 4.8, apyBase: 4.8, apyMean30d: 4.7 }),
+            makeDlYieldPool({ pool: "pool-sdai-cached", tvlUsd: 900_000_000, apy: 4.8, apyBase: 4.8, apyMean30d: 4.7 }),
           ], nowSec),
       risk_free_rate: cacheRow({
             rate: 4.0,

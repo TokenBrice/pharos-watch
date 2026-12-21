@@ -1,5 +1,6 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import {
+  expectAdapterWarning,
   evaluateAdapterSnapshotAdmission,
   expectWarningEffect,
   installAdapterNetwork,
@@ -476,10 +477,7 @@ describe("hive-hbd-protocol adapter", () => {
       thresholdState: "print-stop",
       protocolDebtRatioPct: expect.closeTo(28.31, 2),
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "hbd-print-stop-active",
-      effect: "info",
-    }));
+    expectAdapterWarning(result, "hbd-print-stop-active", "info");
     expect(network.requests).toHaveLength(6);
   });
 
@@ -635,10 +633,7 @@ describe("hive-hbd-protocol adapter", () => {
 
     expect(result.metadata?.details).toMatchObject({ thresholdState: "hard-limit" });
     expect(result.metadata?.details).toMatchObject({ protocolDebtRatioPct: expect.any(Number) });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "hbd-hard-limit-reached",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "hbd-hard-limit-reached", "degraded");
   });
 });
 

@@ -11,6 +11,8 @@ import {
 } from "../frax";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import {
+  adapterFixture,
+  expectAdapterWarning,
   evaluateAdapterSnapshotAdmission,
   installAdapterNetwork,
   runAdapter,
@@ -205,7 +207,7 @@ describe("adaptFraxBalanceSheet", () => {
           { ...bad, totalValueUsd: 10, category: "asset:owned:frax" },
         ],
       }, "frax-frax", fraxContracts);
-      expect(res.warnings).toContainEqual(expect.objectContaining({ code: "asset-coverage-incomplete", effect: "fatal" }));
+      expectAdapterWarning(res, "asset-coverage-incomplete", "fatal");
       expect(res.slices.some((slice) => slice.sourceKey === `frax-balance-sheet:${bad.tokenSymbol.toLowerCase()}`)).toBe(false);
     }
 
@@ -465,19 +467,18 @@ describe("adaptFraxBalanceSheet", () => {
 describe("frax balance-sheet fetch boundary", () => {
   // runAdapter also runs output validation, so these slices reach the sync
   // core's fatal-warning gate instead of being rejected as malformed first.
+  const runFraxBook = adapterFixture("frax-balance-sheet", "frax-frax");
+
   it.each([
     { label: "an overstated row", rows: [{ tokenSymbol: "USDC", totalValueUsd: 100.51 }] },
     { label: "a duplicated row", rows: [{ tokenSymbol: "USDC", totalValueUsd: 100 }, { tokenSymbol: "USDC", totalValueUsd: 100 }] },
   ])("withholds $label above totalAssets with a fatal source-rows-exceed-total warning", async ({ rows }) => {
-    const { result } = await runAdapter("frax-balance-sheet", "frax-frax", {
-      network: { json: { [BALANCE_SHEET_ENDPOINT]: {
+    const { result } = await runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
         asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
         totalAssets: 100,
         assets: rows.map((row) => ({ ...row, category: "asset:owned:usd" })),
-      } } },
-      nowSec: 1_775_307_827,
-    });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "source-rows-exceed-total", effect: "fatal" }));
+      } } }, { nowSec: 1_775_307_827 });
+    expectAdapterWarning(result, "source-rows-exceed-total", "fatal");
     expect(result.metadata).not.toHaveProperty("sourceTotalGapPct");
   });
 
@@ -485,20 +486,16 @@ describe("frax balance-sheet fetch boundary", () => {
     { rows: [{ tokenSymbol: "USDC", totalValueUsd: 200 }, { tokenSymbol: "ETH", totalValueUsd: -100 }], error: /net asset is negative/ },
     { rows: [{ tokenSymbol: "USDC", totalValueUsd: 100 }, { tokenSymbol: "ETH", totalValueUsd: null }], error: /unavailable/ },
   ])("rejects invalid headline accounting", async ({ rows, error }) => {
-    await expect(runAdapter("frax-balance-sheet", "frax-frax", {
-      network: { json: { [BALANCE_SHEET_ENDPOINT]: {
+    await expect(runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
         asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
         totalAssets: 100,
         assets: rows.map((row) => ({ ...row, category: "asset:owned:usd" })),
-      } } },
-      nowSec: 1_775_307_827,
-    })).rejects.toThrow(error);
+      } } }, { nowSec: 1_775_307_827 })).rejects.toThrow(error);
   });
 
   it.each([false, true])("nets signed contra entries without inflating capacity (inconsistent sign: %s)", async (mismatch) => {
     const legacy = { chain: "ethereum", tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX" };
-    const { result } = await runAdapter("frax-balance-sheet", "frax-frax", {
-      network: { json: { [BALANCE_SHEET_ENDPOINT]: {
+    const { result } = await runFraxBook({ json: { [BALANCE_SHEET_ENDPOINT]: {
         asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
         totalAssets: 110, tokenPriceUsd: { FRAX: 1 },
         assets: [
@@ -510,9 +507,7 @@ describe("frax balance-sheet fetch boundary", () => {
           { tokenSymbol: "SDL", totalValueUsd: 0, category: "asset:owned:usd" },
           ...FERRY_ROWS,
         ],
-      } } },
-      nowSec: 1_775_307_827,
-    });
+      } } }, { nowSec: 1_775_307_827 });
     expect(result.metadata).toMatchObject({ totalCollateralUsd: 110, redemption: { capacityUsd: 100 } });
     expect(result.slices).toEqual([
       expect.objectContaining({ coinId: "usdc-circle", pct: 100 / 110 * 100 }),
@@ -632,7 +627,7 @@ describe("frax balance-sheet fetch boundary", () => {
       const recoveredUsd = (7_085.77478002 + 5_603.41599996) * FRAX_PX;
       const run = await runFrax(erroredZkevmPairPayload(TOT_FERRY, { FRAX: FRAX_PX }, { polygon_zkevm: ZKEVM_BLK }), ferryRpc());
       expectClean(run);
-      expect(run.result.warnings).toContainEqual(expect.objectContaining({ code: "ferry-balance-onchain-recovery", effect: "info" }));
+      expectAdapterWarning(run.result, "ferry-balance-onchain-recovery", "info");
       expect(run.network.rpcCalls.map((c) => [c.chain, c.contract, c.data])).toEqual([
         ["ethereum", ETH_FRAX, encodeBalanceOfCallData(ETH_ZKEVM_FERRY)], ["ethereum", ETH_FRAX, "0x313ce567"],
         ["polygon-zkevm", ZKEVM_FRAX, encodeBalanceOfCallData(ZKEVM_FERRY)], ["polygon-zkevm", ZKEVM_FRAX, "0x313ce567"],
@@ -668,7 +663,7 @@ describe("frax balance-sheet fetch boundary", () => {
           return baseImpl(input, init);
         });
         try {
-          const res = await runAdapter("frax-balance-sheet", "frax-frax", { network, signal: timeout.signal, ctx: { attemptDeadlineMs: start + 20_000 }, nowSec: NOW, validate: false });
+          const res = await runFraxBook(network, { signal: timeout.signal, ctx: { attemptDeadlineMs: start + 20_000 }, nowSec: NOW, validate: false });
           expect(Date.now() - start).toBeLessThan(10_000);
           return res;
         } finally {
@@ -712,7 +707,7 @@ describe("frax balance-sheet fetch boundary", () => {
         category: "asset:owned:frax", tokenQuantity: -0.0001, tokenQuantityE18: "0", totalValueUsd: 0, description: "ERROR: non-Ferry read failed",
       }]));
       expect(network.requests.map((r) => r.url)).toEqual([BALANCE_SHEET_ENDPOINT]);
-      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "asset-coverage-incomplete", effect: "fatal" }));
+      expectAdapterWarning(result, "asset-coverage-incomplete", "fatal");
     });
 
     it("recovers the redacted five-error payload (zkEVM Ferry + Optimism Fraxswap V2 LPs) at pinned block 159938725", async () => {

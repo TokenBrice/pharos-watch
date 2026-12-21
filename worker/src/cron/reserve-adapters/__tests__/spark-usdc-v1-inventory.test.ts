@@ -5,6 +5,9 @@ import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v
 import { fetchSparkUsdcV1InventoryReserves } from "../spark-usdc-v1-inventory";
 import type { AdapterContext } from "../types";
 import {
+  adapterFixture,
+  expectedSlice,
+  expectAdapterWarning,
   installAdapterNetwork,
   type AdapterRpcValue,
   evaluateAdapterSnapshotAdmission,
@@ -418,11 +421,10 @@ const PIN = MONOLITH_LENDER_PIN;
 const NOW_SEC = MONOLITH_LENDER_NOW_SEC;
 
 describe("monolith-lender adapter", () => {
+  const runMonolith = adapterFixture(ADAPTER_KEY, MONOLITH_LENDER_COIN, NOW_SEC);
+
   it("reads the pinned swanUSD Lender in one block-pinned Multicall and publishes debt-based cover", async () => {
-    const { result, network, report } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork(),
-      nowSec: NOW_SEC,
-    });
+    const { result, network, report } = await runMonolith(pinnedNetwork());
 
     expect(report.warnings).toEqual([]);
     expect(result.warnings).toBeUndefined();
@@ -498,101 +500,50 @@ describe("monolith-lender adapter", () => {
   });
 
   it("admits the emitted snapshot as independent collateral evidence for the catalog coin", async () => {
-    const run = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork(),
-      nowSec: NOW_SEC,
-    });
+    const run = await runMonolith(pinnedNetwork());
     const admission = evaluateAdapterSnapshotAdmission(run, NOW_SEC);
     expect(admission.eligible, JSON.stringify(admission.reasons)).toBe(true);
     expect(admission.freshness).toMatchObject({ stale: false });
   });
 
   it("publishes a reduce-only protocol oracle as degradation without closing the PSM rail", async () => {
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const { result } = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:getCollateralPrice()`]: collateralPriceWord(PIN.collateralPrice, true, true),
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "monolith-lender-oracle-degraded",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "monolith-lender-oracle-degraded", "degraded");
     // The PSM sell never reads the collateral oracle, so the route stays open.
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "open", feeBps: 0 });
   });
 
-  it("fails closed when the protocol oracle cannot value the collateral", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
-        [`ethereum:${PIN.lender}:getCollateralPrice()`]: collateralPriceWord(0n, true, false),
-      }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/collateral oracle is unusable/);
-  });
-
-  it("fails closed when Lender.coin() no longer resolves to the tracked contract", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
-        [`ethereum:${PIN.lender}:coin()`]: "0x0000000000000000000000000000000000000001",
-      }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/coin\(\) mismatch/);
-  });
-
-  it("fails closed when the PSM vault no longer holds the configured PSM asset", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
-        [`ethereum:${PIN.psmVault}:asset()`]: PIN.collateral,
-      }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/psmVault\.asset\(\) mismatch/);
-  });
-
-  it("fails closed rather than assuming 1:1 when the PSM sell conversion changes", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
-        [`ethereum:${PIN.lender}:getSellAmountOut(uint256)`]: 990_000_000_000_000_000n,
-      }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/1:1 conversion/);
-  });
-
-  it("fails closed when a required state read is unanswered", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({ [`ethereum:${PIN.lender}:freePsmAssets()`]: null }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/free-psm-assets/);
+  it.each([
+    ["fails closed when the protocol oracle cannot value the collateral",
+      `ethereum:${PIN.lender}:getCollateralPrice()`, collateralPriceWord(0n, true, false), /collateral oracle is unusable/],
+    ["fails closed when Lender.coin() no longer resolves to the tracked contract",
+      `ethereum:${PIN.lender}:coin()`, "0x0000000000000000000000000000000000000001", /coin\(\) mismatch/],
+    ["fails closed when the PSM vault no longer holds the configured PSM asset",
+      `ethereum:${PIN.psmVault}:asset()`, PIN.collateral, /psmVault\.asset\(\) mismatch/],
+    ["fails closed rather than assuming 1:1 when the PSM sell conversion changes",
+      `ethereum:${PIN.lender}:getSellAmountOut(uint256)`, 990_000_000_000_000_000n, /1:1 conversion/],
+    ["fails closed when a required state read is unanswered",
+      `ethereum:${PIN.lender}:freePsmAssets()`, null, /free-psm-assets/],
+  ] as const)("%s", async (_name, call, reply, message) => {
+    await expect(runMonolith(pinnedNetwork({ [call]: reply }), { validate: false })).rejects.toThrow(message);
   });
 
   it("binds capacity to the sUSDS payout ceiling when the vault pays less than the accounting", async () => {
     const ceiling = 60_000_000_000_000_000_000_000n;
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({ [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: ceiling }),
-      nowSec: NOW_SEC,
-    });
+    const { result } = await runMonolith(pinnedNetwork({ [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: ceiling }));
 
     expect(result.metadata?.redemption?.capacityUsd).toBeCloseTo(60_000, 6);
     expect(result.metadata?.details).toMatchObject({ capacityBindingSource: "psm-vault-max-withdraw" });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "monolith-lender-psm-vault-ceiling-binds",
-      effect: "info",
-    }));
+    expectAdapterWarning(result, "monolith-lender-psm-vault-ceiling-binds", "info");
     // Reserve composition still reports the full Lender-held PSM reserve.
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(662_249.514, 2);
   });
 
   it("withholds capacity and route status when the sUSDS payout ceiling is unreadable", async () => {
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({ [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: null }),
-      nowSec: NOW_SEC,
-    });
+    const { result } = await runMonolith(pinnedNetwork({ [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: null }));
 
     // freePsmAssets() is the Lender's accounting limit, not proof the same-tx
     // sUSDS redemption can pay: without the payout bound neither a positive
@@ -615,10 +566,7 @@ describe("monolith-lender adapter", () => {
       psmVaultMaxWithdrawRaw: null,
       freePsmAssetsRaw: PIN.freePsmAssets.toString(),
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "monolith-lender-psm-vault-ceiling-unobserved",
-      effect: "info",
-    }));
+    expectAdapterWarning(result, "monolith-lender-psm-vault-ceiling-unobserved", "info");
     // Reserve composition keeps its own successful reads.
     expect(result.slices).toHaveLength(2);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(662_249.514, 2);
@@ -626,16 +574,13 @@ describe("monolith-lender adapter", () => {
   });
 
   it("admits a solvent PSM-only book: measured zero debt and collateral withhold the ratio, not the reserve", async () => {
-    const run = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const run = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:totalPaidDebt()`]: 0n,
         [`ethereum:${PIN.lender}:totalFreeDebt()`]: 0n,
         [`ethereum:${PIN.collateral}:balanceOf(address)`]: 0n,
         // Every coin in circulation was PSM-issued, so the PSM reserve covers it.
         [`ethereum:${PIN.coin}:totalSupply()`]: PIN.freePsmAssets,
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
     const { result } = run;
 
     expect(result.warnings).toBeUndefined();
@@ -676,14 +621,11 @@ describe("monolith-lender adapter", () => {
     // writeOff() deletes the last borrower's debt without burning its coin, so a
     // zero-debt book can still carry 420,092.20 supply while only the 64,205.19
     // PSM reserve backs it.
-    const run = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const run = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:totalPaidDebt()`]: 0n,
         [`ethereum:${PIN.lender}:totalFreeDebt()`]: 0n,
         [`ethereum:${PIN.collateral}:balanceOf(address)`]: 0n,
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
     const { result } = run;
 
     expect(result.warnings).toEqual([
@@ -713,13 +655,10 @@ describe("monolith-lender adapter", () => {
   });
 
   it("warns when recognised debt plus PSM assets no longer cover supply", async () => {
-    const run = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const run = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:totalPaidDebt()`]: 100_000n * 10n ** 18n,
         [`ethereum:${PIN.lender}:totalFreeDebt()`]: 0n,
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
     const { result } = run;
 
     expect(result.warnings).toEqual([
@@ -740,12 +679,9 @@ describe("monolith-lender adapter", () => {
   it("keeps a sub-tolerance shortfall visible without degrading the snapshot", async () => {
     // One token of drift sits inside the max(1 token, 1 bp of supply) tolerance,
     // so it is published in details but is not adverse evidence.
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const { result } = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:totalPaidDebt()`]: PIN.totalPaidDebt - 10n ** 18n,
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
 
     expect(result.warnings).toBeUndefined();
     expect(result.metadata?.details).toMatchObject({
@@ -755,20 +691,14 @@ describe("monolith-lender adapter", () => {
   });
 
   it("values a zero collateral balance as zero instead of failing the whole snapshot", async () => {
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const { result } = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.collateral}:balanceOf(address)`]: 0n,
         // The Lender prices redemptions off the same read: with debt standing and
         // no collateral it reports reduce-only, which stays adverse evidence.
         [`ethereum:${PIN.lender}:getCollateralPrice()`]: collateralPriceWord(PIN.collateralPrice, true, true),
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
 
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "monolith-lender-oracle-degraded",
-      effect: "degraded",
-    }));
+    expectAdapterWarning(result, "monolith-lender-oracle-degraded", "degraded");
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]!.sourceKey).toBe(`monolith-lender:ethereum:${PIN.psmVault}`);
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(64_205.19325300078, 6);
@@ -779,26 +709,19 @@ describe("monolith-lender adapter", () => {
   });
 
   it("fails closed when every reserve bucket is measured zero", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    await expect(runMonolith(pinnedNetwork({
         [`ethereum:${PIN.psmVault}:balanceOf(address)`]: 0n,
         [`ethereum:${PIN.lender}:freePsmAssets()`]: 0n,
         [`ethereum:${PIN.collateral}:balanceOf(address)`]: 0n,
-      }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/both measured zero/);
+      }), { validate: false })).rejects.toThrow(/both measured zero/);
   });
 
   it("publishes a measured zero PSM reserve as a degraded route, never as missing capacity", async () => {
-    const { result } = await runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({
+    const { result } = await runMonolith(pinnedNetwork({
         [`ethereum:${PIN.lender}:freePsmAssets()`]: 0n,
         [`ethereum:${PIN.psmVault}:balanceOf(address)`]: 0n,
         [`ethereum:${PIN.psmVault}:maxWithdraw(address)`]: 0n,
-      }),
-      nowSec: NOW_SEC,
-    });
+      }));
 
     expect(result.metadata?.redemption).toMatchObject({
       capacityUsd: 0,
@@ -812,11 +735,7 @@ describe("monolith-lender adapter", () => {
   });
 
   it("rejects an unreadable collateral scale instead of rescaling a price by guesswork", async () => {
-    await expect(runAdapter(ADAPTER_KEY, MONOLITH_LENDER_COIN, {
-      network: pinnedNetwork({ [`ethereum:${PIN.collateral}:decimals()`]: 6n }),
-      nowSec: NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/collateral decimals drifted/);
+    await expect(runMonolith(pinnedNetwork({ [`ethereum:${PIN.collateral}:decimals()`]: 6n }), { validate: false })).rejects.toThrow(/collateral decimals drifted/);
   });
 
   it("keeps the catalog params pinned to the reviewed swanUSD instance", () => {
@@ -934,18 +853,14 @@ describe("adaptIdleCdoEpochVariantSnapshot", () => {
 
   it("records the missing junior first-loss buffer instead of re-rating the senior tranche", () => {
     const result = adapt();
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({ code: "idle-cdo-no-junior-subordination", effect: "degraded" }),
-    );
+    expectAdapterWarning(result, "idle-cdo-no-junior-subordination", "degraded");
     expect(result.slices[0]!.risk).toBe("high");
     expect(result.slices[0]!.assetClass).toBe("private-credit");
   });
 
   it("records a declared single-tranche vault's missing junior as info without degrading the snapshot", () => {
     const result = adapt({}, { expectJuniorTranche: false });
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({ code: "idle-cdo-no-junior-subordination", effect: "info" }),
-    );
+    expectAdapterWarning(result, "idle-cdo-no-junior-subordination", "info");
     expect(result.warnings).not.toContainEqual(
       expect.objectContaining({ effect: "degraded" }),
     );
@@ -985,7 +900,7 @@ describe("adaptIdleCdoEpochVariantSnapshot", () => {
   it("drops the credit liquidity horizon to unknown once the facility defaults", () => {
     const result = adapt({ defaulted: true });
     expect(result.slices[0]!.liquidityHorizon).toBe("unknown");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "idle-cdo-defaulted" }));
+    expectAdapterWarning(result, "idle-cdo-defaulted");
   });
 
   it.each([0n, 20_000_000n])("keeps whole-vault coverage on the fee-net contract value with junior NAV %s", (navBbRaw) => {
@@ -1007,9 +922,7 @@ describe("adaptIdleCdoEpochVariantSnapshot", () => {
     });
     // getContractValue() is already fee-net, so the fee balance is provenance,
     // never a second deduction; a gap against the tranche NAVs is real drift.
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({ code: "idle-cdo-nav-reconciliation-drift", effect: "degraded" }),
-    );
+    expectAdapterWarning(result, "idle-cdo-nav-reconciliation-drift", "degraded");
     expect(result.metadata?.collateralizationRatio).toBe(
       result.metadata!.totalReserveUsd! / result.metadata!.supplyUsd!,
     );
@@ -1274,8 +1187,8 @@ describe("fetchOriginVaultBalancesReserves", () => {
       { assets },
     );
     expect(result.slices).toEqual([
-      { sourceKey: "origin-vault-balances:0x2222222222222222222222222222222222222222", name: "DAI", pct: 60, risk: "low" },
-      { sourceKey: "origin-vault-balances:0x1111111111111111111111111111111111111111", name: "USDC", pct: 40, risk: "low" },
+      expectedSlice("origin-vault-balances:0x2222222222222222222222222222222222222222", "DAI", 60, "low"),
+      expectedSlice("origin-vault-balances:0x1111111111111111111111111111111111111111", "USDC", 40, "low"),
     ]);
     expect(result.metadata).toMatchObject({ totalReserveUsd: 100, assetCoverageRatio: 1, redemption: { capacityUsd: 18 } });
     expectWarnings(result, []);

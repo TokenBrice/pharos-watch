@@ -1,3 +1,4 @@
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
@@ -147,15 +148,12 @@ function healthyDigestDb(): ReturnType<typeof fakeDb> {
 
 function mockCurrentMap(date = DATE): void {
   const asOfSec = Math.floor(Date.parse(`${date}T08:00:00Z`) / 1000);
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({
     date,
     asOfSec,
     renderedAtSec: asOfSec + 30,
     edition: "daily",
     bytes: { png: 1 },
-  }), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
   })));
 }
 
@@ -339,10 +337,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("emits a producer-lag advisory for a late map without degrading publication health", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ date: "2026-08-30" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    })));
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
     const result = await runDigestPublicationWatchdog(
       healthyDigestDb(),
       at("2026-08-31T08:00:00Z"),
@@ -355,15 +350,12 @@ describe("digest publication watchdog", () => {
 
   it("does not certify a today-dated manifest the digest would reject as data-stale", async () => {
     const nowSec = at(`${DATE}T08:10:00Z`);
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({
       date: DATE,
       asOfSec: nowSec - 80 * 3600,
       renderedAtSec: nowSec - 80 * 3600 + 30,
       edition: "daily",
       bytes: { png: 1 },
-    }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
     })));
 
     const result = await runDigestPublicationWatchdog(
@@ -378,10 +370,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("does not certify a today-dated manifest the digest would reject as invalid", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ date: DATE }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    })));
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: DATE })));
 
     const result = await runDigestPublicationWatchdog(
       healthyDigestDb(),
@@ -394,10 +383,7 @@ describe("digest publication watchdog", () => {
   });
 
   it("does not let the advisory cooldown hide a later blocking daily failure", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ date: "2026-08-30" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    })));
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ date: "2026-08-30" })));
     const db = healthyDigestDb();
     await runDigestPublicationWatchdog(db, at("2026-08-31T08:00:00Z"), {
       operatorTelegramCreds: { botToken: "bot", chatId: "ops" },

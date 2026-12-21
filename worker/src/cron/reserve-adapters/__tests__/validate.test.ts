@@ -1,3 +1,4 @@
+import { expectAdapterWarning } from "./reserve-adapter.test-support";
 import { describe, expect, it } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS, LATE_MONTHLY_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/lib/live-reserve-adapters";
 import {
@@ -60,9 +61,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
       },
     }, { now, maxSourceAgeSec });
     expect(result.valid).toBe(valid);
-    if (!valid) expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "stale-redemption-source-timestamp", effect: "fatal",
-    }));
+    if (!valid) expectAdapterWarning(result, "stale-redemption-source-timestamp", "fatal");
   });
 
   it.each([
@@ -125,14 +124,10 @@ describe("validateAdapterOutput redemption telemetry", () => {
     expect(validateRawDeviation(0.5)).toEqual({ valid: true, warnings: [] });
     const degraded = validateRawDeviation(2);
     expect(degraded.valid).toBe(true);
-    expect(degraded.warnings).toContainEqual(expect.objectContaining({
-      code: "pct-sum-deviation", effect: "degraded",
-    }));
+    expectAdapterWarning(degraded, "pct-sum-deviation", "degraded");
     const fatal = validateRawDeviation(2.01);
     expect(fatal.valid).toBe(false);
-    expect(fatal.warnings).toContainEqual(expect.objectContaining({
-      code: "pct-sum-deviation", effect: "fatal",
-    }));
+    expectAdapterWarning(fatal, "pct-sum-deviation", "fatal");
   });
 
   it("keeps a disclosed whole-number total inside its rounding envelope ok, never past the error band", () => {
@@ -154,7 +149,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   it.each([null, "0", -0.1, Number.NaN, Infinity, undefined])("rejects present malformed raw deviation %s", (rawSumDeviation) => {
     const result = validateAdapterOutput({ slices, metadata: { diag: { rawSumDeviation } } });
     expect(result.valid).toBe(false);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "invalid-raw-sum-deviation", effect: "fatal" }));
+    expectAdapterWarning(result, "invalid-raw-sum-deviation", "fatal");
   });
 
   it("accepts absent raw deviation and measured zero without changing reviewed rounding omissions", () => {
@@ -197,7 +192,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
       slices: [...slices, { name: "Empty credit book", pct: 0, risk: "high" }],
     });
     expect(result.valid).toBe(false);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "invalid-pct", effect: "fatal" }));
+    expectAdapterWarning(result, "invalid-pct", "fatal");
   });
 
   it("does not require a source timestamp for latest-state freshness", () => {
@@ -316,12 +311,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     );
 
     expect(result.valid).toBe(true);
-    expect(result.warnings).toContainEqual(
-      expect.objectContaining({
-        code: "redemption-queue-semantics-missing",
-        effect: "degraded",
-      }),
-    );
+    expectAdapterWarning(result, "redemption-queue-semantics-missing", "degraded");
   });
 
   it("suppresses redemption-capacity-unverified under reservoir's unverified-only API policy", () => {

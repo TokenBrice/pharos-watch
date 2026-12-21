@@ -17,6 +17,12 @@ vi.mock("../../../../lib/alert-safety-source-cache", () => ({
   loadActiveAlertSafetySourceAssessment: mocks.loadActiveAlertSafetySourceAssessment,
 }));
 
+function liquidityRows(rows: Record<string, unknown>[] = []) {
+  return makeNoopD1({
+    prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: rows }) }) })),
+  });
+}
+
 function safetyAssessment(
   snapshot: Record<string, { grade: string | null; score: number | null; methodologyVersion: string | null }>,
   state: "ok" | "stale" = "ok",
@@ -76,9 +82,7 @@ describe("buildAlertContextLines", () => {
         ? { value: JSON.stringify({ netFlowUsd: 12_300_000, updatedAt: nowSec }), updatedAt: nowSec }
         : null,
     );
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: [] }) }) })),
-    });
+    const db = liquidityRows();
 
     const context = await buildAlertContextLines(db, ["usdc-circle", "dai-makerdao"]);
 
@@ -99,9 +103,7 @@ describe("buildAlertContextLines", () => {
         value: JSON.stringify({ netFlowUsd: 12_300_000, updatedAt: now - Number(age) }),
         updatedAt: now - Number(age),
       });
-      const db = makeNoopD1({
-        prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: [] }) }) })),
-      });
+      const db = liquidityRows();
       const context = await buildAlertContextLines(db, ["usdc-circle"]);
       expect((context.get("usdc-circle") ?? "").includes("24h flow")).toBe(included);
     },
@@ -109,9 +111,7 @@ describe("buildAlertContextLines", () => {
 
   it("omits safety context when the alert source assessment fails", async () => {
     mocks.loadActiveAlertSafetySourceAssessment.mockRejectedValueOnce(new Error("identity mismatch"));
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: [] }) }) })),
-    });
+    const db = liquidityRows();
 
     const context = await buildAlertContextLines(db, ["usdc-circle"]);
 
@@ -125,15 +125,7 @@ describe("buildAlertContextLines", () => {
     mocks.loadActiveAlertSafetySourceAssessment.mockResolvedValueOnce(
       safetyAssessment({ "usdc-circle": { grade: null, score: null, methodologyVersion: "9.0" } }),
     );
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({
-        bind: () => ({
-          all: async () => ({
-            results: [{ stablecoin_id: "usdc-circle", liquidity_score: 72, total_tvl_usd: 5_000_000, updated_at: nowSec }],
-          }),
-        }),
-      })),
-    });
+    const db = liquidityRows([{ stablecoin_id: "usdc-circle", liquidity_score: 72, total_tvl_usd: 5_000_000, updated_at: nowSec }]);
 
     const context = await buildAlertContextLines(db, ["usdc-circle"]);
 
@@ -147,9 +139,7 @@ describe("buildAlertContextLines", () => {
     mocks.loadActiveAlertSafetySourceAssessment.mockResolvedValueOnce(
       safetyAssessment({ "usdc-circle": { grade: "A", score: 85, methodologyVersion: "9.0" } }, "stale"),
     );
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: [] }) }) })),
-    });
+    const db = liquidityRows();
 
     const context = await buildAlertContextLines(db, ["usdc-circle"]);
 
@@ -160,9 +150,7 @@ describe("buildAlertContextLines", () => {
     mocks.loadActiveAlertSafetySourceAssessment.mockResolvedValueOnce(
       safetyAssessment({ "usdc-circle": { grade: "A", score: 85, methodologyVersion: "9.0" } }),
     );
-    const db = makeNoopD1({
-      prepare: vi.fn(() => ({ bind: () => ({ all: async () => ({ results: [] }) }) })),
-    });
+    const db = liquidityRows();
 
     const context = await buildAlertContextLines(db, ["usdc-circle"]);
 
@@ -258,15 +246,7 @@ describe("buildAlertContextLines", () => {
     const DEX_BUDGET = TELEGRAM_CONTEXT_BUDGET_SEC.dexLiquidity;
 
     function liquidityDb(updatedAt: number | null) {
-      return makeNoopD1({
-        prepare: vi.fn(() => ({
-          bind: () => ({
-            all: async () => ({
-              results: [{ stablecoin_id: "usdc-circle", liquidity_score: 91, total_tvl_usd: 123_000_000, updated_at: updatedAt }],
-            }),
-          }),
-        })),
-      });
+      return liquidityRows([{ stablecoin_id: "usdc-circle", liquidity_score: 91, total_tvl_usd: 123_000_000, updated_at: updatedAt }]);
     }
 
     function stablecoins(circulating: Record<string, unknown> | undefined, updatedAt = NOW_SEC, supplyObservedAt?: number) {

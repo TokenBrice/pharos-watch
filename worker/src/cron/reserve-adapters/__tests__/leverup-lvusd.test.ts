@@ -4,6 +4,9 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { fetchLeverupLvusdReserves } from "../leverup-lvusd";
 import {
+  adapterFixture,
+  expectedSlice,
+  expectAdapterWarning,
   evaluateAdapterSnapshotAdmission,
   installAdapterNetwork,
   type AdapterRpcValue,
@@ -96,7 +99,7 @@ describe("LeverUp LVUSD reserve census", () => {
         priceObservation: { sourceKind: "market-api", sourceLookup: `monad:${fixture.reserveToken}`, quoteTimestamp: null, quoteConfidence: null },
       })],
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "undercollateralized", "degraded");
     expect(result.metadata?.redemption).toBeUndefined();
   });
 
@@ -134,7 +137,7 @@ describe("LeverUp LVUSD reserve census", () => {
     // The measured ~$906k reserve covers ~64.427% of ~$1.406m liabilities;
     // do not pin floating-point quote digits beyond shared USD valuation precision.
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(0.64427, 5);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "undercollateralized", "degraded");
     expect(result.metadata?.redemption).toBeUndefined();
   });
 
@@ -270,11 +273,10 @@ function usd3Network(dropSelector?: string, shareDecimals = 6n) {
 }
 
 describe("3jane-usd3 adapter", () => {
+  const runUsd3 = adapterFixture("3jane-usd3", "usd3-3jane", 1_757_003_600);
+
   it("fetches the catalog-bound USD3 accounting through the harness", async () => {
-    const { result, network } = await runAdapter("3jane-usd3", "usd3-3jane", {
-      network: usd3Network(),
-      nowSec: 1_757_003_600,
-    });
+    const { result, network } = await runUsd3(usd3Network());
 
     expect(result.metadata).toMatchObject({
       details: { proofKind: "3jane-usd3-onchain-accounting" },
@@ -289,17 +291,11 @@ describe("3jane-usd3 adapter", () => {
   });
 
   it("fails closed when the nav() read is dropped from the upstream batch", async () => {
-    await expect(runAdapter("3jane-usd3", "usd3-3jane", {
-      network: usd3Network("0xc1590cd7"),
-      nowSec: 1_757_003_600,
-    })).rejects.toThrow(/nav|unanswered/i);
+    await expect(runUsd3(usd3Network("0xc1590cd7"))).rejects.toThrow(/nav|unanswered/i);
   });
 
   it("fails closed when USD3 share decimals drift", async () => {
-    await expect(runAdapter("3jane-usd3", "usd3-3jane", {
-      network: usd3Network(undefined, 18n),
-      nowSec: 1_757_003_600,
-    })).rejects.toThrow(/share token decimals drifted/);
+    await expect(runUsd3(usd3Network(undefined, 18n))).rejects.toThrow(/share token decimals drifted/);
   });
 });
 
@@ -329,7 +325,7 @@ describe("adaptThreeJaneUsd3Snapshot", () => {
     const result = adaptThreeJaneUsd3Snapshot({ ...snapshot });
 
     expect(result.slices).toEqual([
-      { sourceKey: "3jane-usd3:credit-receivables", name: "Fintech and crypto credit receivables", pct: 60, risk: "high" },
+      expectedSlice("3jane-usd3:credit-receivables", "Fintech and crypto credit receivables", 60, "high"),
       {
         sourceKey: "3jane-usd3:usdc",
         name: "Aave USDC liquidity buffer",
@@ -408,7 +404,7 @@ describe("adaptThreeJaneUsd3Snapshot", () => {
     });
 
     expect(result.metadata?.redemption).toMatchObject({ routeStatus: "degraded", capacityUsd: 40 });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "3jane-usd3-shutdown" }));
+    expectAdapterWarning(result, "3jane-usd3-shutdown");
   });
 });
 
@@ -493,7 +489,7 @@ const mutateClosingBlock = (v: unknown): unknown =>
 describe("MoC DOC accounted rBTC", () => {
   it("proves complete canonical collateral and preserves senior DOC/junior BPRO accounting", async () => {
     const { result, network } = await runMoc();
-    expect(result.slices).toEqual([{ sourceKey: "moc-doc:rbtc", name: "Rootstock BTC (rBTC) collateral", pct: 100, risk: "medium" }]);
+    expect(result.slices).toEqual([expectedSlice("moc-doc:rbtc", "Rootstock BTC (rBTC) collateral", 100, "medium")]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", totalReserveUsd: 10_000_000, supplyUsd: 2_000_000, collateralizationRatio: 5,
       details: { docLockedRbtcRaw: (40n * WAD).toString(), juniorBproResidualRbtcRaw: (160n * WAD).toString() },
@@ -803,11 +799,10 @@ function usdaiNetwork(overrides: {
   };
 }
 
+const runUsdai = adapterFixture("usdai-hub", "usdai-usd-ai", 1_757_000_000);
+
 async function fetchUsdaiFixture(overrides: Parameters<typeof usdaiNetwork>[0] = {}) {
-  return runAdapter("usdai-hub", "usdai-usd-ai", {
-    network: usdaiNetwork(overrides),
-    nowSec: 1_757_000_000,
-  });
+  return runUsdai(usdaiNetwork(overrides));
 }
 
 describe("usdai-hub adapter", () => {
@@ -857,7 +852,7 @@ describe("usdai-hub adapter", () => {
     };
     spec.rpc![`${USDAI_ADDRESSES.hub}:0x11c301e0`] = ({ block }) =>
       (block === "0x64" ? 0n : 20n) * 10n ** 18n;
-    const { result, network } = await runAdapter("usdai-hub", "usdai-usd-ai", { network: spec, nowSec: 1_757_000_000 });
+    const { result, network } = await runUsdai(spec);
     expect(head).toBeGreaterThan(100);
     expect(result.metadata).toMatchObject({
       collateralizationRatio: 1,
@@ -874,17 +869,17 @@ describe("usdai-hub adapter", () => {
     spec.rpc![`${USDAI_ADDRESSES.hub}:${IMPLEMENTATION_SLOT}`] = ({ block }) =>
       block === "0x64" ? USDAI_ADDRESSES.implementation : USDAI_ADDRESSES.otherToken;
     spec.rpc![`${USDAI_ADDRESSES.hub}:0x5c975abb`] = ({ block }) => block === "0x64" ? 1n : 0n;
-    const { result } = await runAdapter("usdai-hub", "usdai-usd-ai", { network: spec, nowSec: 1_757_000_000 });
+    const { result } = await runUsdai(spec);
     expect(result.metadata?.details).toMatchObject({ implementationAddress: USDAI_ADDRESSES.implementation, paused: true });
     expect(result.metadata?.redemption?.routeStatus).toBe("paused");
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it("withholds the observation when its numeric supply read is unavailable", async () => {
     const spec = usdaiNetwork();
     spec.block = { number: 100, timestamp: 1_757_000_000 };
     spec.rpc![`${USDAI_ADDRESSES.hub}:0x18160ddd`] = ({ block }) => block === "latest" ? TOTAL_SUPPLY : null;
-    await expect(runAdapter("usdai-hub", "usdai-usd-ai", { network: spec, nowSec: 1_757_000_000 }))
+    await expect(runUsdai(spec))
       .rejects.toThrow("totalSupply() returned malformed");
   });
 
@@ -900,7 +895,7 @@ describe("usdai-hub adapter", () => {
     const { result } = await fetchUsdaiFixture({ balance: PYUSD_BALANCE - 20_000n });
     expect(result.slices[0].pct).toBe(100);
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
   });
 
   it("preserves redemption telemetry and marks a paused hub as paused", async () => {
@@ -914,7 +909,7 @@ describe("usdai-hub adapter", () => {
       capacityUsd: 202_886_394.432337,
     });
     expect(result.metadata?.details).toMatchObject({ paused: true });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "route-paused", effect: "degraded" }));
+    expectAdapterWarning(result, "route-paused", "degraded");
   });
 
   it("rejects malformed ABI payloads instead of publishing a partial snapshot", async () => {

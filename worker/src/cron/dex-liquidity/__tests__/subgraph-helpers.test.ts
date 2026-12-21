@@ -3,7 +3,7 @@ import * as fetchRetry from "../../../lib/fetch-retry";
 
 import { fetchSubgraphEntities, mergeDexPriceObservationMap } from "../subgraph-helpers";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { jsonResponse, mockFetch } from "@shared/test-utils/mock-fetch";
 import { SUBGRAPH_PER_CHAIN_TIMEOUT_MS } from "../constants";
 
 describe("subgraph helpers", () => {
@@ -217,6 +217,17 @@ function oversizedJsonResponse(padBytes: number): Response {
 }
 
 describe("subgraph page body cap", () => {
+  const fetchCappedPage = () => fetchSubgraphEntities({
+    subgraphUrl: "https://subgraph.example",
+    sourceLabel: "test subgraph",
+    chain: "ethereum",
+    buildQuery: () => "{ pools { id } }",
+    extractEntities: (data) => (data as { pools?: { id: string }[] } | undefined)?.pools,
+    mapEntity: (entity) => [{ stablecoinId: entity.id, obs: { price: 1, tvl: 1, chain: "ethereum", protocol: "uniswap-v3" } }],
+    maxResponseBytes: 1024,
+    errorHandling: { warnOnFetchFailure: false, warnOnGraphQlErrors: false },
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -227,16 +238,7 @@ describe("subgraph page body cap", () => {
       { requireMatch: true },
     );
 
-    const result = await fetchSubgraphEntities({
-      subgraphUrl: "https://subgraph.example",
-      sourceLabel: "test subgraph",
-      chain: "ethereum",
-      buildQuery: () => "{ pools { id } }",
-      extractEntities: (data) => (data as { pools?: { id: string }[] } | undefined)?.pools,
-      mapEntity: (entity) => [{ stablecoinId: entity.id, obs: { price: 1, tvl: 1, chain: "ethereum", protocol: "uniswap-v3" } }],
-      maxResponseBytes: 1024,
-      errorHandling: { warnOnFetchFailure: false, warnOnGraphQlErrors: false },
-    });
+    const result = await fetchCappedPage();
 
     expect(result.failed).toBe(true);
     expect(result.failureReason).toBe("body-over-cap");
@@ -250,24 +252,12 @@ describe("subgraph page body cap", () => {
     mockFetch(
       [{
         match: "subgraph.example",
-        respond: () => new Response(JSON.stringify({ data: { pools: [{ id: "usdc-circle" }] } }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
+        respond: () => jsonResponse({ data: { pools: [{ id: "usdc-circle" }] } }),
       }],
       { requireMatch: true },
     );
 
-    const result = await fetchSubgraphEntities({
-      subgraphUrl: "https://subgraph.example",
-      sourceLabel: "test subgraph",
-      chain: "ethereum",
-      buildQuery: () => "{ pools { id } }",
-      extractEntities: (data) => (data as { pools?: { id: string }[] } | undefined)?.pools,
-      mapEntity: (entity) => [{ stablecoinId: entity.id, obs: { price: 1, tvl: 1, chain: "ethereum", protocol: "uniswap-v3" } }],
-      maxResponseBytes: 1024,
-      errorHandling: { warnOnFetchFailure: false, warnOnGraphQlErrors: false },
-    });
+    const result = await fetchCappedPage();
 
     expect(result.failed).toBe(false);
     expect(result.failureReason).toBeUndefined();

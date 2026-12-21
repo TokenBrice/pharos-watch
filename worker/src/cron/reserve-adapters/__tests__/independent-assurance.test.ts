@@ -37,7 +37,7 @@ import type { IndependentAssuranceProfile } from "../independent-assurance-types
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE as USDGO_PROFILE } from "../usdgo-transparency";
 import { validateAdapterOutput } from "../validate";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
-import { installAdapterNetwork } from "./reserve-adapter.test-support";
+import { expectAdapterWarning, installAdapterNetwork } from "./reserve-adapter.test-support";
 import {
   PDF_BYTES,
   installFetch as installAssuranceFetch,
@@ -495,7 +495,7 @@ describe("independent-assurance manifest framework", () => {
     const result = await readAudx(reviewed);
     expect(result.slices).toEqual([cashSlice()]);
     expect(result.metadata?.collateralizationRatio).toBe(liability === "200" ? 0.505 : undefined);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
+    expectAdapterWarning(result, "reserve-undercollateralized", "degraded");
     expect(reconcile(reviewed)).toMatchObject({
       reserveShortfall: liability === "200" ? "99" : "0",
       nonPositiveLiabilityCodes: liability === "200" ? [] : ["supply"],
@@ -616,7 +616,7 @@ describe("independent-assurance manifest framework", () => {
       { adapter: adapter!, now: 1786666166 + 4_000_001 },
     );
     expect(result.valid).toBe(true);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "stale-source-data", effect: "degraded" }));
+    expectAdapterWarning(result, "stale-source-data", "degraded");
   });
 
   function expectMissingLiability(reviewed: Manifest, code: string) {

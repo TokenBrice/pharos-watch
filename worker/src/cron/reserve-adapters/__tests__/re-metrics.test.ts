@@ -7,6 +7,9 @@ import { adaptReMetrics } from "../re-metrics";
 import { validateAdapterOutput } from "../validate";
 import { extractEscapedJsonValueAfterKey } from "../html";
 import {
+  adapterFixture,
+  expectedSlice,
+  expectAdapterWarning,
   expectValidAdapterOutput,
   expectWarnings,
   installAdapterNetwork,
@@ -63,10 +66,7 @@ describe("adaptReMetrics", () => {
       compositionScope: "protocol-pooled",
       tokenAttribution: "withheld-offchain-denominator-and-tranche-waterfall",
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-token-attribution-withheld",
-      effect: "info",
-    }));
+    expectAdapterWarning(result, "re-metrics-token-attribution-withheld", "info");
   });
   it("maps the Re metrics payload into live reserve slices", () => {
     const result = adaptReMetrics(SAMPLE_HTML);
@@ -129,8 +129,8 @@ describe("adaptReMetrics", () => {
     const result = adaptReMetrics(html);
 
     expect(result.slices).toEqual([
-      { sourceKey: "re-metrics:token:liusd-4w", name: "liUSD 4w vault", pct: 50, risk: "medium" },
-      { sourceKey: "re-metrics:offchain-capital", name: "Off-chain insurance / reinsurance capital", pct: 50, risk: "medium" },
+      expectedSlice("re-metrics:token:liusd-4w", "liUSD 4w vault", 50, "medium"),
+      expectedSlice("re-metrics:offchain-capital", "Off-chain insurance / reinsurance capital", 50, "medium"),
     ]);
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: "re-metrics-offchain-capital-branch",
@@ -226,11 +226,11 @@ describe("fetchReMetricsReserves", () => {
   const url = "https://app.re.xyz/metrics";
   const nowSec = Math.floor(Date.parse("2026-11-10T12:00:00Z") / 1000);
 
+  const runReusd = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
+  const rePage = (html: string) => ({ html: { [url]: html } });
+
   it("fetches the embedded metrics page through the shared network harness", async () => {
-    const { result, network } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: SAMPLE_HTML } }),
-      nowSec,
-    });
+    const { result, network } = await runReusd(rePage(SAMPLE_HTML));
     expect(result.metadata).toMatchObject({ chainBreakdownCount: 4, trackedTokenCount: 6 });
     expect(network.requests).toEqual([{ url, method: "GET" }]);
   });
@@ -251,11 +251,7 @@ describe("fetchReMetricsReserves", () => {
       if (!row) throw new Error("Missing sUSDe fixture position");
       Object.assign(row, patch);
     });
-    const { result } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: html } }),
-      nowSec,
-      validate: false,
-    });
+    const { result } = await runReusd(rePage(html), { validate: false });
     expect(result.slices).toEqual([]);
     expect(result.warnings).toContainEqual(expect.objectContaining({
       code: `re-metrics-reserve-${reason}`, effect: "fatal",
@@ -273,13 +269,9 @@ describe("fetchReMetricsReserves", () => {
       card.stats = {};
       card.points = [];
     });
-    const { result } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: html } }), nowSec, validate: false,
-    });
+    const { result } = await runReusd(rePage(html), { validate: false });
     expect(result.slices).toEqual([]);
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-offchain-value-unavailable", effect: "fatal",
-    }));
+    expectAdapterWarning(result, "re-metrics-offchain-value-unavailable", "fatal");
     expect(validateAdapterOutput(result, { now: nowSec }).valid).toBe(false);
   });
 
@@ -287,9 +279,7 @@ describe("fetchReMetricsReserves", () => {
     const html = mutateFixtureField<FixtureBreakdowns>("initialChainBreakdowns", (breakdowns) => {
       breakdowns.zero = { rows: [{ tokenSymbol: "susde", valueWei: "0", valueKnown: true }] };
     });
-    const { result } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: html } }), nowSec,
-    });
+    const { result } = await runReusd(rePage(html));
     expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
     expect(result.metadata?.freshnessMode).toBe("verified");
   });
@@ -298,24 +288,18 @@ describe("fetchReMetricsReserves", () => {
     const html = mutateFixtureField<Array<{ totalReserveValueWei?: unknown }>>("redemptionRows", (rows) => {
       rows[0].totalReserveValueWei = amount;
     });
-    const { result } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: html } }), nowSec,
-    });
+    const { result } = await runReusd(rePage(html));
     expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.redemptionRowsCount).toBeUndefined();
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-redemption-incomplete", effect: "degraded",
-    }));
+    expectAdapterWarning(result, "re-metrics-redemption-incomplete", "degraded");
   });
 
   it("publishes observed zero redemption capacity rather than unavailable capacity", async () => {
     const html = mutateFixtureField<Array<{ totalReserveValueWei: string }>>("redemptionRows", (rows) => {
       for (const row of rows) row.totalReserveValueWei = "0";
     });
-    const { result } = await runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: html } }), nowSec,
-    });
+    const { result } = await runReusd(rePage(html));
     expect(result.metadata?.redemption?.capacityUsd).toBe(0);
     expect(result.metadata?.redemptionRowsCount).toBe(2);
     expect(result.slices).toEqual(adaptReMetrics(SAMPLE_HTML).slices);
@@ -323,11 +307,7 @@ describe("fetchReMetricsReserves", () => {
 
   it("rejects a renamed chain-breakdown field instead of publishing stale composition", async () => {
     const drifted = SAMPLE_HTML.replace("\\\"initialChainBreakdowns\\\":", "\\\"chainBreakdowns\\\":");
-    await expect(runAdapter("re-metrics", "reusd-re-protocol", {
-      network: installAdapterNetwork({ html: { [url]: drifted } }),
-      nowSec,
-      validate: false,
-    })).rejects.toThrow("layout-changed");
+    await expect(runReusd(rePage(drifted), { validate: false })).rejects.toThrow("layout-changed");
   });
 
   it.each([
@@ -350,10 +330,7 @@ describe("fetchReMetricsReserves", () => {
 
     expect(result.slices).toEqual([]);
     expect(result.metadata).not.toHaveProperty("stableAssetUsd");
-    expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "re-metrics-reserve-rows-unavailable",
-      effect: "fatal",
-    }));
+    expectAdapterWarning(result, "re-metrics-reserve-rows-unavailable", "fatal");
     expect(validateAdapterOutput(result, { now: Math.floor(Date.parse("2026-09-30") / 1000) }).valid).toBe(false);
   });
 });
@@ -437,7 +414,7 @@ describe("Circle USDC disclosure boundaries", () => {
     const result = adaptCircleTransparency(`${date}${anchor}${otherDate}${canvas}`, coinType);
     expect(result.metadata?.freshnessMode).toBe("unverified");
     expect(result.metadata?.sourceTimestamp).toBeUndefined();
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "circle-disclosure-timestamp-ambiguous" }));
+    expectAdapterWarning(result, "circle-disclosure-timestamp-ambiguous");
   });
 
   it("accepts repeated occurrences of one local date", () => {
@@ -453,7 +430,7 @@ describe("Circle USDC disclosure boundaries", () => {
       expect(ambiguous.metadata?.freshnessMode).toBe("unverified");
       expect(ambiguous.metadata?.sourceTimestamp).toBeUndefined();
       expect(ambiguous.metadata?.redemption?.sourceTimestamp).toBeUndefined();
-      expect(ambiguous.warnings).toContainEqual(expect.objectContaining({ code: "circle-disclosure-timestamp-ambiguous" }));
+      expectAdapterWarning(ambiguous, "circle-disclosure-timestamp-ambiguous");
     }
   });
 
@@ -522,9 +499,18 @@ describe("adaptCircleTransparency", () => {
     });
     expect(result.metadata?.diag).not.toHaveProperty("rawSumDeviation");
     expect(result.slices).toEqual([
-      { sourceKey: "circle:usdc:overnight-reverse-treasury-repo", name: "Overnight Reverse Treasury Repo", pct: expect.closeTo(51.96481770463897, 8), risk: "very-low" },
-      { sourceKey: "circle:usdc:treasuries-under-3m", name: "<3-Month U.S. Treasuries", pct: expect.closeTo(32.99758831039864, 8), risk: "very-low" },
-      { sourceKey: "circle:usdc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: expect.closeTo(15.037593984962408, 8), risk: "very-low" },
+      expectedSlice(
+        "circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo",
+        expect.closeTo(51.96481770463897, 8), "very-low",
+      ),
+      expectedSlice(
+        "circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries",
+        expect.closeTo(32.99758831039864, 8), "very-low",
+      ),
+      expectedSlice(
+        "circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions",
+        expect.closeTo(15.037593984962408, 8), "very-low",
+      ),
     ]);
   });
 
@@ -532,7 +518,7 @@ describe("adaptCircleTransparency", () => {
     const result = adaptCircleTransparency(CIRCLE_HTML, "eurc");
     expect(result.metadata?.diag).not.toHaveProperty("rawSumDeviation");
     expect(result.slices).toEqual([
-      { sourceKey: "circle:eurc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: 100, risk: "very-low" },
+      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
     ]);
   });
 
@@ -567,9 +553,9 @@ describe("adaptCircleTransparency", () => {
         freshnessSource: "html-disclosure",
       },
     });
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "circle-disclosure-timestamp-ambiguous" }));
+    expectAdapterWarning(result, "circle-disclosure-timestamp-ambiguous");
     expect(result.slices).toEqual([
-      { sourceKey: "circle:eurc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: 100, risk: "very-low" },
+      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
     ]);
   });
 
@@ -600,9 +586,9 @@ describe("adaptCircleTransparency", () => {
     const result = adaptCircleTransparency(html, "usdc");
 
     expect(result.slices).toEqual([
-      { sourceKey: "circle:usdc:overnight-reverse-treasury-repo", name: "Overnight Reverse Treasury Repo", pct: 70, risk: "very-low" },
-      { sourceKey: "circle:usdc:treasuries-under-3m", name: "<3-Month U.S. Treasuries", pct: 20, risk: "very-low" },
-      { sourceKey: "circle:usdc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: 10, risk: "very-low" },
+      expectedSlice("circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo", 70, "very-low"),
+      expectedSlice("circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries", 20, "very-low"),
+      expectedSlice("circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions", 10, "very-low"),
     ]);
   });
 
@@ -623,16 +609,25 @@ describe("adaptCircleTransparency", () => {
     const html = readFileSync(join(FIXTURES_DIR, "circle-transparency-2026-10-01.html"), "utf8");
     const usdc = adaptCircleTransparency(html, "usdc");
     expect(usdc.slices).toEqual([
-      { sourceKey: "circle:usdc:overnight-reverse-treasury-repo", name: "Overnight Reverse Treasury Repo", pct: expect.closeTo(37.68 / 75.5 * 100, 0), risk: "very-low" },
-      { sourceKey: "circle:usdc:treasuries-under-3m", name: "<3-Month U.S. Treasuries", pct: expect.closeTo(26.84 / 75.5 * 100, 0), risk: "very-low" },
-      { sourceKey: "circle:usdc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: expect.closeTo((9.48 + 1.5) / 75.5 * 100, 0), risk: "very-low" },
+      expectedSlice(
+        "circle:usdc:overnight-reverse-treasury-repo", "Overnight Reverse Treasury Repo",
+        expect.closeTo(37.68 / 75.5 * 100, 0), "very-low",
+      ),
+      expectedSlice(
+        "circle:usdc:treasuries-under-3m", "<3-Month U.S. Treasuries",
+        expect.closeTo(26.84 / 75.5 * 100, 0), "very-low",
+      ),
+      expectedSlice(
+        "circle:usdc:bank-deposits", "Cash at Regulated Financial Institutions",
+        expect.closeTo((9.48 + 1.5) / 75.5 * 100, 0), "very-low",
+      ),
     ]);
     expect(usdc.metadata?.bankDepositBreakdown).toEqual({
       sourceKey: "circle:usdc:bank-deposits", unit: "USD-billion", sifi: 9.48, other: 1.5,
     });
     const eurc = adaptCircleTransparency(html, "eurc");
     expect(eurc.slices).toEqual([
-      { sourceKey: "circle:eurc:bank-deposits", name: "Cash at Regulated Financial Institutions", pct: 100, risk: "very-low" },
+      expectedSlice("circle:eurc:bank-deposits", "Cash at Regulated Financial Institutions", 100, "very-low"),
     ]);
     expect(eurc.metadata?.bankDepositBreakdown).toEqual({
       sourceKey: "circle:eurc:bank-deposits", unit: "EUR-million", sifi: 402.12, other: 4.96,
@@ -765,8 +760,8 @@ describe("adaptQuantozTransparency", () => {
     const result = adaptQuantozTransparency(QUANTOZ_HTML, "EURQ");
 
     expect(result.slices).toEqual([
-      { sourceKey: "quantoz-transparency:government-bonds", name: "Government bonds (Netherlands, Germany, and US)", pct: 70, risk: "very-low" },
-      { sourceKey: "quantoz-transparency:cash", name: "Cash deposits at Tier 1 European banks", pct: 30, risk: "very-low" },
+      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands, Germany, and US)", 70, "very-low"),
+      expectedSlice("quantoz-transparency:cash", "Cash deposits at Tier 1 European banks", 30, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       token: "EURQ",
@@ -790,8 +785,8 @@ describe("adaptQuantozTransparency", () => {
     const result = adaptQuantozTransparency(LIVE_QUANTOZ_HTML, "EURQ");
 
     expect(result.slices).toEqual([
-      { sourceKey: "quantoz-transparency:government-bonds", name: "Government bonds (Netherlands, Germany, and US)", pct: 66, risk: "very-low" },
-      { sourceKey: "quantoz-transparency:cash", name: "Cash deposits at Tier 1 European banks", pct: 33, risk: "very-low" },
+      expectedSlice("quantoz-transparency:government-bonds", "Government bonds (Netherlands, Germany, and US)", 66, "very-low"),
+      expectedSlice("quantoz-transparency:cash", "Cash deposits at Tier 1 European banks", 33, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       token: "EURQ",
@@ -854,21 +849,17 @@ describe("fetchQuantozTransparencyReserves", () => {
     expect(report.warnings.some((warning) => warning.code === "pct-sum-deviation")).toBe(false);
   });
 
+  const runEurq = adapterFixture("quantoz-transparency", "eurq-quantoz");
+  const quantozPage = (html: string) => ({ html: { [url]: html } });
+
   it("fetches the reviewed token through the shared network harness", async () => {
-    const { result, network } = await runAdapter("quantoz-transparency", "eurq-quantoz", {
-      network: installAdapterNetwork({ html: { [url]: QUANTOZ_HTML } }),
-      nowSec,
-    });
+    const { result, network } = await runEurq(quantozPage(QUANTOZ_HTML), { nowSec });
     expect(result.metadata).toMatchObject({ token: "EURQ", totalSupply: 3_881_707 });
     expect(network.requests).toEqual([{ url, method: "GET" }]);
   });
 
   it("rejects a renamed snapshot heading instead of publishing stale data", async () => {
-    await expect(runAdapter("quantoz-transparency", "eurq-quantoz", {
-      network: installAdapterNetwork({ html: { [url]: QUANTOZ_HTML.replace("Published snapshot", "Page generated") } }),
-      nowSec,
-      validate: false,
-    })).rejects.toThrow("layout-changed");
+    await expect(runEurq(quantozPage(QUANTOZ_HTML.replace("Published snapshot", "Page generated")), { nowSec, validate: false })).rejects.toThrow("layout-changed");
   });
 
   it.each(["eurq-quantoz", "usdq-quantoz"])(
@@ -891,10 +882,7 @@ describe("fetchQuantozTransparencyReserves", () => {
   );
 
   it("degrades when the published allocation drifts past the whole-number rounding envelope", async () => {
-    const { result, report } = await runAdapter("quantoz-transparency", "eurq-quantoz", {
-      network: installAdapterNetwork({ html: { [url]: LIVE_QUANTOZ_HTML.replace("<dd>33%</dd>", "<dd>32%</dd>") } }),
-      nowSec: LIVE_NOW_SEC,
-    });
+    const { result, report } = await runEurq(quantozPage(LIVE_QUANTOZ_HTML.replace("<dd>33%</dd>", "<dd>32%</dd>")), { nowSec: LIVE_NOW_SEC });
 
     // 98% is two points off, twice the one-point envelope two rounded categories can explain.
     expect(result.metadata?.diag).toMatchObject({ rawSumDeviation: 2, roundingEnvelopePct: 1 });
@@ -902,11 +890,7 @@ describe("fetchQuantozTransparencyReserves", () => {
   });
 
   it("fails closed when the published allocation cannot be reconciled with 100%", async () => {
-    await expect(runAdapter("quantoz-transparency", "eurq-quantoz", {
-      network: installAdapterNetwork({ html: { [url]: LIVE_QUANTOZ_HTML.replace("<dd>33%</dd>", "<dd>30%</dd>") } }),
-      nowSec: LIVE_NOW_SEC,
-      validate: false,
-    })).rejects.toThrow(/sum to 96/);
+    await expect(runEurq(quantozPage(LIVE_QUANTOZ_HTML.replace("<dd>33%</dd>", "<dd>30%</dd>")), { nowSec: LIVE_NOW_SEC, validate: false })).rejects.toThrow(/sum to 96/);
   });
 });
 
@@ -918,7 +902,7 @@ describe("adaptSgForgeCoinvertible", () => {
   it("maps the EUR CoinVertible block into a single cash reserve slice", () => {
     const result = adaptSgForgeCoinvertible(SGFORGE_SAMPLE_HTML, "eur");
     expect(result.slices).toEqual([
-      { sourceKey: "sgforge-coinvertible:cash-deposits", name: "Euro cash deposits at Societe Generale", pct: 100, risk: "very-low" },
+      expectedSlice("sgforge-coinvertible:cash-deposits", "Euro cash deposits at Societe Generale", 100, "very-low"),
     ]);
     expect(result.metadata).toMatchObject({
       coinType: "eur",
@@ -948,7 +932,7 @@ describe("adaptSgForgeCoinvertible", () => {
     const result = adaptSgForgeCoinvertible(SGFORGE_SAMPLE_HTML, "usd");
 
     expect(result.slices).toEqual([
-      { sourceKey: "sgforge-coinvertible:cash-deposits", name: "U.S. dollar cash deposits at BNY and Societe Generale", pct: 100, risk: "very-low" },
+      expectedSlice("sgforge-coinvertible:cash-deposits", "U.S. dollar cash deposits at BNY and Societe Generale", 100, "very-low"),
     ]);
     expect(result.slices).toHaveLength(1);
     expect(result.warnings).toBeUndefined();
