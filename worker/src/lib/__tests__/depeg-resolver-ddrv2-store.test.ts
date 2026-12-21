@@ -240,6 +240,7 @@ describe("DDRv2 storage contract cases", () => {
 
     const [again] = await ensureCanonicalIncidents(db, [{ eventId: 1, stablecoinId: "lusd-liquity", pegCurrency: "USD", direction: "below", startedAt: 100000, peakDeviationBps: -300, source: "live" }], incidentClock(200100));
     expect(again).toMatchObject({ incidentKey: incident.incidentKey, sourceFingerprint: incident.sourceFingerprint });
+    expect(await loadCanonicalIncidents(db, { eventIds: [] })).toEqual([]);
     expect(await loadCanonicalIncidents(db, { limit: 1 })).toHaveLength(1);
   }));
 
@@ -573,12 +574,16 @@ describe("DDRv2 storage contract cases", () => {
     const manifestRow = { ...raw, prediction: { ...(raw.prediction as Record<string, unknown>), publicPredictionId: prediction.id, state: "frozen", publishedAt: 200000, publicationSnapshotToken: "ddrpub:test:1", snapshotGeneration: 2 } };
     const basePayload = { _meta: { publicPredictionIds: [prediction.id], publicPredictionRowHashes: { [prediction.id]: prediction.rowHash } }, rows: [manifestRow] };
     await expect(writePublicationManifest(db, { snapshotToken: "ddrpub:test:mutated", snapshotGeneration: 2, publishedAt: 199999, validatorVersion: "vitest", basePayload: { ...basePayload, rows: [{ ...manifestRow, frozen: { ...(manifestRow.frozen as Record<string, unknown>), tampered: true } }] } })).rejects.toThrow(/canonical hash/);
+    await expect(writePublicationManifest(db, { snapshotGeneration: 2, publishedAt: 199999,
+      basePayload: { ...basePayload, _meta: { publicPredictionIds: [], publicPredictionRowHashes: {} } },
+    })).rejects.toThrow(/undeclared/);
     const first = await writePublicationManifest(db, { snapshotToken: "ddrpub:test:1", snapshotGeneration: 2, publishedAt: 200000, validatorVersion: "vitest", basePayload });
     expect(first).toMatchObject({ publicPredictionIds: [prediction.id], publicPredictionCount: 1, publicPredictionRowHashes: { [prediction.id]: prediction.rowHash } });
     expect(() => db.sqlite.prepare("UPDATE depeg_resolver_publication_snapshots_v2 SET validator_version = 'tampered' WHERE snapshot_token = ?").run(first.snapshotToken)).toThrow(/append-only/);
     const storage = row<{ base_payload_bytes: number; compressed_payload_bytes: number }>(db, "SELECT base_payload_bytes, compressed_payload_bytes FROM depeg_resolver_publication_snapshots_v2 WHERE snapshot_token = ?", first.snapshotToken);
     expect(storage.compressed_payload_bytes).toBeLessThan(storage.base_payload_bytes);
     await writePublicationManifest(db, { snapshotToken: "ddrpub:test:2", snapshotGeneration: 2, publishedAt: 200100, validatorVersion: "vitest", basePayload });
+    expect(await loadFirstPublicationMembership(db, { predictionPolicyVersion: "other-policy" })).toEqual([]);
     expect(await loadFirstPublicationMembership(db, { publicPredictionIds: [prediction.id] })).toMatchObject([{ snapshotToken: "ddrpub:test:1" }]);
     expect(await loadLatestPublicationManifest(db)).toMatchObject({ snapshotToken: "ddrpub:test:2", snapshotSequence: 2, snapshotGeneration: 2, publicPredictionCount: 1, validatorVersion: "vitest" });
     expect(row<{ count: number }>(db, "SELECT COUNT(*) AS count FROM depeg_resolver_publication_snapshots")).toEqual({ count: 0 });

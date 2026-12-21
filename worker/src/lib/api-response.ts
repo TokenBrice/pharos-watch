@@ -249,6 +249,17 @@ export function cacheControlForDegradedPayload(payload: { _meta: { degraded: boo
   return payload._meta.degraded ? CACHE_PROFILES.noStore : CACHE_PROFILES.standard;
 }
 
-export function jsonFreshDegradedResponse(payload: { _meta: { degraded: boolean } }, updatedAt: number, maxAgeSec: number): Response {
+export function jsonFreshDegradedResponse(payload: { _meta: { degraded: boolean } }, updatedAt: number | null, maxAgeSec: number): Response {
+  if (updatedAt == null) {
+    return jsonFreshResponse(payload, {
+      cacheControl: CACHE_PROFILES.noStore,
+      headers: {
+        "X-Data-Freshness": "unknown",
+        "X-Data-Freshness-Reason": "generation-unavailable",
+        "X-Data-Age": "unavailable",
+        "X-Data-Updated-At": "unknown",
+      },
+    });
+  }
   return jsonFreshResponse(payload, { cacheControl: cacheControlForDegradedPayload(payload), updatedAt, maxAgeSec });
 }

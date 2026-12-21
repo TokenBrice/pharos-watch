@@ -265,8 +265,9 @@ describe("bounded serial transport", () => {
   it("rejects stale and regressing heads without accepting fresh order creation as freshness", async () => {
     const data = sample(); data.head.time = date(NOW - 61); mockSample(data);
     expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("head_stale");
+    data.trades[0].date = date(NOW - 901);
     data.head.time = date(NOW); mockSample(data, { ...data.head, head_block_number: 122 });
-    expect((await fetchHiveNativeHbdPrice(parent())).diagnostic.rejectionReason).toBe("head_stale");
+    expect(await fetchHiveNativeHbdPrice(parent())).toMatchObject({ diagnostic: { rejectionReason: "head_stale" }, vetoMid: null, transportHealthy: false });
   });
   it.each([
     [1.13, 0.93, null, "vetoed"],

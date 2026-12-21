@@ -179,7 +179,7 @@ describe("runCronSentinel", () => {
   it("persists thrown source errors and rejects an older successful overwrite", async () => {
     mocks.reserve.mockRejectedValueOnce(new Error("reserve evaluation failed"));
     await verdict(reserve(200));
-    await verdict(reserve(100));
+    await verdict(reserve(100), "degraded");
     await verdict(status(300));
     await verdict(reserve(400), "ok");
   });

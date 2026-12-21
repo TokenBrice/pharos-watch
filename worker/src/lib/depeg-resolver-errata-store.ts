@@ -61,32 +61,21 @@ export async function loadPredictionErrata(
     return (result.results ?? []).map(mapErratum);
   };
 
-  if (filters.publicPredictionIds) {
-    if (filters.publicPredictionIds.length === 0) return [];
-    return runChunkedInRead(
-      [...new Set(filters.publicPredictionIds)],
-      (inClauseSql) => `WHERE public_prediction_id IN (${inClauseSql})`,
+  const scopes = [
+    ["public_prediction_id", filters.publicPredictionIds],
+    ["incident_key", filters.incidentKeys],
+    ["event_id", filters.eventIds],
+  ] as const;
+  if (scopes.every(([, values]) => values == null)) return readRows("", []);
+  const byId = new Map<number, DdrPredictionErratum>();
+  for (const [column, values] of scopes) {
+    if (!values?.length) continue;
+    const rows = await runChunkedInRead(
+      [...new Set<string | number>(values)],
+      (inClauseSql) => `WHERE ${column} IN (${inClauseSql})`,
       readRows,
     );
+    for (const row of rows) byId.set(row.id, row);
   }
-
-  if (filters.incidentKeys) {
-    if (filters.incidentKeys.length === 0) return [];
-    return runChunkedInRead(
-      [...new Set(filters.incidentKeys)],
-      (inClauseSql) => `WHERE incident_key IN (${inClauseSql})`,
-      readRows,
-    );
-  }
-
-  if (filters.eventIds) {
-    if (filters.eventIds.length === 0) return [];
-    return runChunkedInRead(
-      [...new Set(filters.eventIds)],
-      (inClauseSql) => `WHERE event_id IN (${inClauseSql})`,
-      readRows,
-    );
-  }
-
-  return readRows("", []);
+  return [...byId.values()].sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);
 }

@@ -1104,6 +1104,8 @@ export async function writePublicationManifest(
     }
   }
 
+  if (ids.length !== payloadRowById.size) throw new Error("basePayload contains undeclared public prediction rows");
+
   const basePayloadJson = stableJsonStringifyV1(payload);
   const basePayloadHash = stableJsonHashV1(DDR_HASH_DOMAINS.publicationManifest, payload);
   const publicPredictionIdsHash = stableJsonHashV1(DDR_HASH_DOMAINS.publicPredictionIds, ids);
@@ -1271,9 +1273,10 @@ export async function loadFirstPublicationMembership(
          JOIN depeg_resolver_public_predictions p ON p.id = r.public_prediction_id
          WHERE 1 = 1
          ${filterSql}
+         ${filters.predictionPolicyVersion ? "AND p.prediction_policy_version = ?" : ""}
          ORDER BY r.published_at ASC, r.snapshot_sequence ASC, r.public_prediction_id ASC`,
       )
-      .bind(...binds)
+      .bind(...binds, ...(filters.predictionPolicyVersion ? [filters.predictionPolicyVersion] : []))
       .all<FirstPublicationMembershipRow>();
     // Temporary chronology-import bridge: SQL UNION coalesces only identical
     // immutable tuples. A different tuple for the same prediction is corruption,
