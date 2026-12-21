@@ -30,6 +30,16 @@ export interface ReviewedChartBucketRebaseline {
   bucket: string;
   previousUsd: number;
   baselineUsd: number;
+  /**
+   * Optional reviewed bounds for historical dates in `(baselineDate, throughDate]`
+   * that preceded `reviewedAt` inside the same step (e.g. a multi-day ramp).
+   * When omitted, rejected historical observations must satisfy `withinReviewTolerance(value, baselineUsd)`.
+   */
+  intervalRangeUsd?: {
+    fromDate: number;
+    minUsd: number;
+    maxUsd: number;
+  };
   reviewedAt: number;
   expiresAt: number;
   evidenceUrls: readonly `https://${string}`[];
@@ -41,6 +51,11 @@ export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketReba
     bucket: "peggedCAD",
     previousUsd: 7_565_234,
     baselineUsd: 22_023_779.99,
+    intervalRangeUsd: {
+      fromDate: Date.UTC(2026, 11, 9) / 1000,
+      minUsd: 20_363_646,
+      maxUsd: 22_464_256,
+    },
     reviewedAt: Date.UTC(2026, 11, 12, 3, 2) / 1000,
     expiresAt: Date.UTC(2026, 11, 19, 3, 2) / 1000,
     evidenceUrls: [
@@ -224,22 +239,41 @@ function withinReviewTolerance(value: number, reviewed: number): boolean {
     && value <= reviewed * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE);
 }
 
+function withinReviewedIntervalEvidence(
+  date: number,
+  value: number,
+  review: ReviewedChartBucketRebaseline,
+): boolean {
+  if (withinReviewTolerance(value, review.baselineUsd)) return true;
+  const range = review.intervalRangeUsd;
+  return range != null && date >= range.fromDate && value >= range.minUsd && value <= range.maxUsd;
+}
+
 /**
- * A review vouches only for its own step: every observation the held interval
- * actually rejected must sit at the reviewed level. An unrelated excursion (a
- * spike that later reverted) stays withheld even when the latest value is an
- * ordinary recovery inside the reviewed band.
+ * A review vouches only for its own step: the held interval must carry positive
+ * observed evidence (including `throughDate`, with no missing/null samples in
+ * `(baselineDate, throughDate]`) and every rejected observation must sit within
+ * the review's admitted tolerance (`REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE`)
+ * or its explicitly reviewed historical ramp bounds (`intervalRangeUsd`).
+ * An unrelated excursion or missing/null sample keeps the quarantine intact.
  */
 function rejectedIntervalAtReviewedLevel(
   points: readonly StablecoinChartPoint[],
   held: ChartBucketQuarantine,
-  reviewedBaselineUsd: number,
+  review: ReviewedChartBucketRebaseline,
 ): boolean {
-  return points.every((point) => {
-    if (point.date <= held.baselineDate || point.date > held.throughDate) return true;
+  let sawThroughDate = false;
+  let verifiedRejectedPoint = false;
+  for (const point of points) {
+    if (point.date <= held.baselineDate || point.date > held.throughDate) continue;
     const value = point.totalCirculatingUSD[held.bucket];
-    return value == null || !outsideChartBand(value, held.previous) || !outsideChartBand(value, reviewedBaselineUsd);
-  });
+    if (value == null) return false;
+    if (point.date === held.throughDate) sawThroughDate = true;
+    if (!outsideChartBand(value, held.previous)) continue;
+    if (!withinReviewedIntervalEvidence(point.date, value, review)) return false;
+    verifiedRejectedPoint = true;
+  }
+  return sawThroughDate && verifiedRejectedPoint;
 }
 
 /**
@@ -270,7 +304,7 @@ export function chartQuarantinesForPublication(
     if (value != null && rebaselines.some((review) => review.bucket === held.bucket
       && review.reviewedAt >= held.baselineDate && withinReviewTolerance(held.previous, review.previousUsd)
       && !outsideChartBand(value, review.baselineUsd)
-      && rejectedIntervalAtReviewedLevel(points, held, review.baselineUsd))) continue;
+      && rejectedIntervalAtReviewedLevel(points, held, review))) continue;
     // Recovery admits the latest observation, even on a same-date revision.
     // An absent sample says nothing about the rest of the rejected interval.
     const throughDate = Math.min(held.throughDate, latest.date - 1);

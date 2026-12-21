@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
+import { CURVE_LITE_DEPLOYMENTS, CURVE_NATIVE_DISCOVERY_CHAINS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { isRecord } from "@shared/lib/type-guards";
@@ -9,7 +9,6 @@ import { fetchDexDiscoveryJsonEndpoint } from "./fetch-json-endpoint";
 import { shouldAttemptFetch, recordOutcomeSafe } from "../../lib/circuit-breaker";
 import {
   curvePoolsApiUrl,
-  CURVE_CHAINS,
   DEX_LIQUIDITY_POOL_MIN_TVL_USD,
 } from "../dex-liquidity/constants";
 import { curveApiCoinBalance, curveApiTotalBalance } from "../dex-liquidity/curve-api-balances";
@@ -96,7 +95,7 @@ export async function crawlCurvePoolsStage(input: {
   const censusCache: CurveCensusRunCache = input.censusCache ?? new Map<string, ReadonlyMap<string, CurveTokenCensus>>();
   const targetsByChain = new Map<string, ContractDeployment[]>();
   for (const target of input.coinTargets) {
-    if (!CURVE_CHAINS.includes(target.chain)) continue;
+    if (!CURVE_NATIVE_DISCOVERY_CHAINS.has(target.chain)) continue;
     const targets = targetsByChain.get(target.chain) ?? [];
     targets.push(target);
     targetsByChain.set(target.chain, targets);

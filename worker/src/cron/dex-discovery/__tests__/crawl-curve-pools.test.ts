@@ -22,7 +22,7 @@ describe("Curve discovery pool fetching", () => {
   });
 
   it("serializes larger census responses while preserving chain order", async () => {
-    const chains = [...CURVE_NATIVE_DISCOVERY_CHAINS].slice(0, 4).concat("monad", "plasma");
+    const chains = [...CURVE_NATIVE_DISCOVERY_CHAINS].slice(0, 4).concat("monad");
     let activeRequests = 0;
     let maxActiveRequests = 0;
     const requestOrder: string[] = [];

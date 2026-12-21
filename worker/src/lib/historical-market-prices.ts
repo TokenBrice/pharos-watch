@@ -55,6 +55,13 @@ export interface HistoricalMarketPolicyAdjustment {
   removedPoints: number;
 }
 
+export interface HistoricalMarketFailedRange {
+  source: "defillama";
+  start: number;
+  end: number;
+  reason: string;
+}
+
 export interface HistoricalMarketSourceDiagnostics {
   granularity: HistoricalMarketBackfillGranularity;
   sourcesUsed: HistoricalMarketSource[];
@@ -63,6 +70,7 @@ export interface HistoricalMarketSourceDiagnostics {
   mergeReasons: HistoricalMarketMergeReason[];
   perSourceStats: HistoricalMarketSeriesStats[];
   policyAdjustments: HistoricalMarketPolicyAdjustment[];
+  failedRanges?: HistoricalMarketFailedRange[];
   finalPointCount: number;
 }
 
@@ -393,14 +401,18 @@ const DefiLlamaCoinChartSchema = z.object({
 
 const DEFILLAMA_CHART_MAX_SPAN_DAYS = 800;
 
+type DlPriceChartPageResult =
+  | { ok: true; prices: PricePoint[] }
+  | { ok: false; failedRange: HistoricalMarketFailedRange };
+
 async function fetchDlPriceChart(
   coinId: string,
   start: number,
   end?: number | null,
   signal?: AbortSignal,
-): Promise<PricePoint[]> {
+): Promise<DlPriceChartPageResult> {
+  const normalizedEnd = end ?? Math.floor(Date.now() / 1000);
   try {
-    const normalizedEnd = end ?? Math.floor(Date.now() / 1000);
     const spanDays = Math.max(1, Math.min(800, Math.ceil((normalizedEnd - start) / DAY_SECONDS) + 1));
     const result = await fetchJsonWithRetry<unknown>(
       `${DEFILLAMA_COINS}/chart/${coinId}?start=${start}&span=${spanDays}&period=1d`,
@@ -408,24 +420,41 @@ async function fetchDlPriceChart(
       1,
       { timeoutMs: 20_000 },
     );
-    if (!result?.response.ok) return [];
+    if (!result?.response.ok) {
+      const status = result?.response.status;
+      return {
+        ok: false,
+        failedRange: {
+          source: "defillama",
+          start,
+          end: normalizedEnd,
+          reason: status != null ? `http-${status}` : "no-response",
+        },
+      };
+    }
     const payload = DefiLlamaCoinChartSchema.safeParse(result.body);
     if (!payload.success) {
       const issue = payload.error.issues[0];
       logWorkerEventArgs("api", "warn",
         `[backfill-pricing] DL fallback chart validation failed for ${coinId}:`,
         issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "invalid payload");
-      return [];
+      return {
+        ok: false,
+        failedRange: { source: "defillama", start, end: normalizedEnd, reason: "invalid-payload" },
+      };
     }
     const validPrices = (payload.data.coins?.[coinId]?.prices ?? []).flatMap((point) => {
       const parsed = DefiLlamaCoinChartPointSchema.safeParse(point);
       return parsed.success ? [parsed.data] : [];
     });
-    return dedupeAndSortPrices(validPrices);
+    return { ok: true, prices: dedupeAndSortPrices(validPrices) };
   } catch (err) {
     rethrowIfAborted(err, signal);
     logWorkerEventArgs("api", "error", `[backfill-pricing] DL fallback failed for ${coinId}:`, err);
-    return [];
+    return {
+      ok: false,
+      failedRange: { source: "defillama", start, end: normalizedEnd, reason: "fetch-error" },
+    };
   }
 }
 
@@ -434,24 +463,32 @@ async function fetchDlPriceChartBoundedRange(
   start: number,
   end: number | null,
   signal?: AbortSignal,
-): Promise<PricePoint[]> {
+): Promise<{ prices: PricePoint[]; failedRanges: HistoricalMarketFailedRange[] }> {
   const normalizedEnd = end ?? Math.floor(Date.now() / 1000);
   const totalDays = Math.max(1, Math.ceil((normalizedEnd - start) / DAY_SECONDS) + 1);
   if (totalDays <= DEFILLAMA_CHART_MAX_SPAN_DAYS) {
-    return fetchDlPriceChart(coinId, start, end, signal);
+    const page = await fetchDlPriceChart(coinId, start, end, signal);
+    return page.ok
+      ? { prices: page.prices, failedRanges: [] }
+      : { prices: [], failedRanges: [page.failedRange] };
   }
 
   // Page bounded ranges longer than DefiLlama's 800-day chart window serially,
   // overlapping boundary days so dedupe leaves no silent truncation gap.
   const stepSec = (DEFILLAMA_CHART_MAX_SPAN_DAYS - 1) * DAY_SECONDS;
   const collected: PricePoint[] = [];
+  const failedRanges: HistoricalMarketFailedRange[] = [];
   for (let chunkStart = start; chunkStart <= normalizedEnd; chunkStart += stepSec) {
     const chunkEnd = Math.min(normalizedEnd, chunkStart + stepSec);
-    const chunkPrices = await fetchDlPriceChart(coinId, chunkStart, chunkEnd, signal);
-    collected.push(...chunkPrices);
+    const page = await fetchDlPriceChart(coinId, chunkStart, chunkEnd, signal);
+    if (page.ok) {
+      collected.push(...page.prices);
+    } else {
+      failedRanges.push(page.failedRange);
+    }
     if (chunkEnd >= normalizedEnd) break;
   }
-  return dedupeAndSortPrices(collected);
+  return { prices: dedupeAndSortPrices(collected), failedRanges };
 }
 
 export async function fetchMarketBackfillPriceSeries(
@@ -545,14 +582,23 @@ export async function fetchMarketBackfillPriceSeries(
     const fourYearsAgo = twoYearsAgo - (2 * 365 * DAY_SECONDS);
     const rangeStart = options?.range?.startSec ?? null;
     const rangeEnd = options?.range?.endSec ?? null;
-    const dlPrices = dedupeAndSortPrices([
-      ...(rangeStart != null || rangeEnd != null
-        ? await fetchDlPriceChartBoundedRange(coinId, rangeStart ?? fourYearsAgo, rangeEnd, options?.signal)
-        : await fetchDlPriceChart(coinId, fourYearsAgo, null, options?.signal)),
-      ...(rangeStart != null || rangeEnd != null
-        ? []
-        : await fetchDlPriceChart(coinId, twoYearsAgo, null, options?.signal)),
-    ]);
+    const dlRawPrices: PricePoint[] = [];
+    const dlFailedRanges: HistoricalMarketFailedRange[] = [];
+    if (rangeStart != null || rangeEnd != null) {
+      const bounded = await fetchDlPriceChartBoundedRange(coinId, rangeStart ?? fourYearsAgo, rangeEnd, options?.signal);
+      dlRawPrices.push(...bounded.prices);
+      dlFailedRanges.push(...bounded.failedRanges);
+    } else {
+      for (const pageStart of [fourYearsAgo, twoYearsAgo]) {
+        const page = await fetchDlPriceChart(coinId, pageStart, null, options?.signal);
+        if (page.ok) dlRawPrices.push(...page.prices);
+        else dlFailedRanges.push(page.failedRange);
+      }
+    }
+    if (dlFailedRanges.length > 0) {
+      diagnostics.failedRanges = dlFailedRanges;
+    }
+    const dlPrices = dedupeAndSortPrices(dlRawPrices);
     // DefiLlama mirrors the same corrupted CoinGecko history, so the policy must
     // hold for the series that is actually returned, not only the CG leg.
     const dlAdjusted = applyHistoricalPolicyAdjustments(meta.id, dlPrices, "defillama");

@@ -249,12 +249,11 @@
       },
       "worker/src/lib/historical-market-prices.ts": {
         "catchFailOpenReturn": {
-          "count": 2,
+          "count": 1,
           "kind": "catchFailOpenReturn",
           "reason": "Legacy catch fallback pending explicit failure propagation.",
           "fingerprints": [
-            "4816a3ebb471a93b752b632e",
-            "e85bed53dacdccd22b0c182d"
+            "4816a3ebb471a93b752b632e"
           ]
         }
       },

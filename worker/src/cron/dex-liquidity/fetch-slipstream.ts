@@ -448,6 +448,7 @@ export async function fetchSlipstreamPools(
     errors.push(message);
     logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, message);
   }
+  const warnings: string[] = [];
   if (db) {
     const recovery = await recoverSlipstreamPoolsFromStaging({
       db,
@@ -458,6 +459,7 @@ export async function fetchSlipstreamPools(
       chainRpcs,
     });
     if (!recovery.ok) {
+      warnings.push(recovery.error);
       logWorkerEventArgs("handler", "warn", "[fetch-slipstream]", protocol, recovery.error);
     } else {
       const known = new Set(pools.map((pool) => pool.poolAddress.toLowerCase()));
@@ -481,5 +483,6 @@ export async function fetchSlipstreamPools(
     ok: pools.length > 0 || errors.length === 0,
     degraded: errors.length > 0,
     errors,
+    ...(warnings.length > 0 ? { warnings } : {}),
   });
 }

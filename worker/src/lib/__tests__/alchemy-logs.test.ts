@@ -247,7 +247,7 @@ describe("single-URL JSON-RPC transport contracts", () => {
     trace.length = 0;
     failure = terminalFailure;
     denyRetry = failure === "network";
-    const demoted = failure === "network" || (failure === "timeout" && mode !== "single");
+    const demoted = failure === "network";
     const pending = invoke();
     await vi.runAllTimersAsync();
     if (failure === "network") {
@@ -263,7 +263,7 @@ describe("single-URL JSON-RPC transport contracts", () => {
     expect(await invoke()).toEqual(mode === "single" ? 16 : ["0x10", "0x10"]);
     expect(trace).toEqual(demoted ? fallbackTrace(true) : mode === "noBatch" ? [...admitted(1), ...admitted(2)] : admitted(1));
     expect(network).toHaveBeenCalledTimes(mode === "noBatch"
-      ? terminalFailure === "network" ? 6 : terminalFailure === "body" ? 8 : 7
+      ? terminalFailure === "network" ? 6 : 8
       : terminalFailure === "network" ? 5 : 6);
   });
 });

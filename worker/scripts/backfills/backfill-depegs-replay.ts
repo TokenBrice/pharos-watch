@@ -32,7 +32,7 @@ export interface BackfillCoinReplayResult {
   maxObservationGapSec?: number;
   assessed?: { timestamp: number; state: string | null; severeClosure?: true }[];
   degradedReason?: "missing-historical-supply" | "no-admitted-observations" | "no-admitted-observations-in-comparison-window"
-    | "unclocked-reference" | "unclocked-native-quote" | "no-historical-prices";
+    | "unclocked-reference" | "unclocked-native-quote" | "no-historical-prices" | "incomplete-market-history";
 }
 
 export async function backfillCoin(opts: {
@@ -98,13 +98,17 @@ export async function backfillCoin(opts: {
     if (
       series.diagnostics.mergeReasons.length > 0 ||
       series.diagnostics.policyAdjustments.length > 0 ||
+      (series.diagnostics.failedRanges?.length ?? 0) > 0 ||
       series.diagnostics.quoteMode === "native-peg"
     ) {
       logWorkerEventArgs("api", "info",
         `[backfill-depegs] ${meta.id} historical market replay used ${series.diagnostics.sourcesUsed.join("+") || "none"}`
           + ` quote=${series.diagnostics.quoteCurrency}`
           + ` mergeReasons=${series.diagnostics.mergeReasons.join(",") || "none"}`
-          + ` adjustments=${series.diagnostics.policyAdjustments.length}`,
+          + ` adjustments=${series.diagnostics.policyAdjustments.length}`
+          + ((series.diagnostics.failedRanges?.length ?? 0) > 0
+            ? ` failedRanges=${series.diagnostics.failedRanges!.length}`
+            : ""),
       );
     }
     marketSeries = series;
@@ -161,6 +165,15 @@ export async function backfillCoin(opts: {
         authoritativeSource: null,
         marketDiagnostics,
         degradedReason: "no-historical-prices",
+      };
+    }
+    if (marketDiagnostics.failedRanges && marketDiagnostics.failedRanges.length > 0) {
+      return {
+        events: null,
+        sourceKind: "preserve-existing",
+        authoritativeSource: null,
+        marketDiagnostics,
+        degradedReason: "incomplete-market-history",
       };
     }
     sourceKind = "market";

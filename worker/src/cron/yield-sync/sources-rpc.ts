@@ -552,7 +552,7 @@ async function readAstherusNetBacking(
 
 const BlockQuantity = z.string().regex(/^0x[0-9a-f]+$/i).transform(Number).pipe(z.int().nonnegative());
 const ExplorerHead = z.object({
-  jsonrpc: z.literal("2.0"), id: z.literal(1), error: z.never().optional(),
+  jsonrpc: z.literal("2.0"), id: z.union([z.number(), z.string()]).optional(), error: z.never().optional(),
   result: z.object({ number: BlockQuantity, timestamp: BlockQuantity.refine((n) => n > 0), hash: z.string().regex(/^0x[0-9a-f]{64}$/i) }),
 });
 
