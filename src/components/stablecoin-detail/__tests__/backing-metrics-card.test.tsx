@@ -70,7 +70,6 @@ function build(input: Partial<BackingMetricsInput>) {
 }
 
 afterEach(() => {
-  cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

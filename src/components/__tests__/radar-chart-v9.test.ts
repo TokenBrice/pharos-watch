@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { CompareRadarV9, buildV9RadarDataset } from "@/components/compare/radar-chart-v9";
 import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PartialCard, makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
@@ -24,7 +24,7 @@ vi.mock("recharts", async (importOriginal) => {
     },
   };
 });
-afterEach(() => { cleanup(); radiusAxis.mockClear(); });
+afterEach(() => { radiusAxis.mockClear(); });
 
 describe("V9 radar cohorts", () => {
   it("requires three complete rated cohort members before publishing any medians", () => {

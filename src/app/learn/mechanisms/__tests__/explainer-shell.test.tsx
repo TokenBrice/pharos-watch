@@ -6,25 +6,15 @@ import { getActiveByArchetype } from "@shared/lib/stablecoins/by-mechanism";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { MECHANISM_MATRIX } from "@/lib/mechanism-matrix";
+import { installNoopResizeObserver } from "@/test-utils/frontend";
 
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import { ARCHETYPE_CONTENT } from "@/lib/mechanism-explainers";
 import { ArchetypeExplainerBody } from "../explainer-shell";
 
-const originalResizeObserver = globalThis.ResizeObserver;
-
-beforeAll(() => {
-  globalThis.ResizeObserver = class {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  } as unknown as typeof ResizeObserver;
-});
-
-afterAll(() => {
-  globalThis.ResizeObserver = originalResizeObserver;
-});
+beforeAll(installNoopResizeObserver);
+afterAll(() => vi.unstubAllGlobals());
 
 describe("ArchetypeExplainerBody representative coins", () => {
   it("does not assert that every tracked example is a live coin", () => {

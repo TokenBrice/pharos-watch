@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StablecoinFilteredTable } from "../stablecoin-directory/stablecoin-filtered-table";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
@@ -32,7 +32,7 @@ beforeEach(() => {
   mocks.liquidity.mockReturnValue(query({ "usdc-circle": { liquidityScore: 72 } }));
   mocks.ratings.mockReturnValue(query({ cards: [{ id: "usdc-circle", grade: "B+" }] }));
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { vi.clearAllMocks(); });
 
 it.each([
   ["peg", "pegSummary"], ["liquidity", "dexLiquidity"], ["ratings", "reportCards"],

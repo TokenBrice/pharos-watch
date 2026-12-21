@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LazySection } from "../lazy-section";
 import { revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
+import { installIntersectionObserverMock } from "@/test-utils/frontend";
 
 describe("LazySection", () => {
   afterEach(() => {
@@ -29,30 +30,7 @@ describe("LazySection", () => {
   });
 
   it("renders the minHeight placeholder until 'near' flips when IntersectionObserver is available", () => {
-    let triggerNear: (() => void) | null = null;
-    class FakeIntersectionObserver {
-      private callback: IntersectionObserverCallback;
-      constructor(cb: IntersectionObserverCallback) {
-        this.callback = cb;
-        triggerNear = () => {
-          this.callback(
-            [{ isIntersecting: true } as IntersectionObserverEntry],
-            this as unknown as IntersectionObserver,
-          );
-        };
-      }
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-      takeRecords() {
-        return [];
-      }
-      root = null;
-      rootMargin = "";
-      thresholds = [];
-    }
-    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
-
+    const observers = installIntersectionObserverMock();
     const { container, queryByTestId, getByTestId } = render(
       <LazySection minHeight={240}>
         <div data-testid="child">payload</div>
@@ -65,7 +43,7 @@ describe("LazySection", () => {
     expect(placeholder?.getAttribute("style") ?? "").toMatch(/min-height:\s*240px/);
 
     act(() => {
-      triggerNear?.();
+      observers[0]!.trigger({ isIntersecting: true });
     });
 
     // After IO fires, the child renders.
@@ -73,27 +51,9 @@ describe("LazySection", () => {
   });
 
   it("holds the reserve after mount until the section has been seen and scrolled off screen", () => {
-    const observers: Array<{ cb: IntersectionObserverCallback; target: Element | null }> = [];
-    class FakeIntersectionObserver {
-      private entry: { cb: IntersectionObserverCallback; target: Element | null };
-      constructor(cb: IntersectionObserverCallback) {
-        this.entry = { cb, target: null };
-        observers.push(this.entry);
-      }
-      observe(target: Element) { this.entry.target = target; }
-      disconnect() {}
-      unobserve() {}
-      takeRecords() { return []; }
-      root = null;
-      rootMargin = "";
-      thresholds = [];
-    }
-    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    const observers = installIntersectionObserverMock();
     const fire = (index: number, isIntersecting: boolean, bottom = 500) => act(() => {
-      observers[index]!.cb(
-        [{ isIntersecting, boundingClientRect: { bottom, top: bottom - 100 } } as IntersectionObserverEntry],
-        observers[index] as unknown as IntersectionObserver,
-      );
+      observers[index]!.trigger({ isIntersecting, boundingClientRect: { bottom, top: bottom - 100 } } as IntersectionObserverEntry);
     });
 
     const { container, getByTestId } = render(
@@ -114,11 +74,7 @@ describe("LazySection", () => {
   });
 
   it("keeps no-hash geometry unchanged and reveals only islands through the initial hash zone", () => {
-    vi.stubGlobal("IntersectionObserver", class {
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    });
+    installIntersectionObserverMock();
     const { container, queryByText } = render(
       <main>
         <h2 id="market">Market</h2>
@@ -143,15 +99,7 @@ describe("LazySection", () => {
   });
 
   it("force-mounts an anchor target without dropping the reserve or waiting for intersection", () => {
-    const callbacks: IntersectionObserverCallback[] = [];
-    vi.stubGlobal("IntersectionObserver", class {
-      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
-        if (!options) callbacks.push(callback);
-      }
-      observe() {}
-      disconnect() {}
-      unobserve() {}
-    });
+    const observers = installIntersectionObserverMock();
     const { container, getByTestId } = render(
       <LazySection minHeight={300} forceMount>
         <div data-testid="child">target</div>
@@ -161,9 +109,9 @@ describe("LazySection", () => {
     expect(getByTestId("child").textContent).toBe("target");
     expect(wrapper.style.minHeight).toBe("300px");
     // The reserve observer uses real visibility, not the proximity rootMargin.
-    const fire = (isIntersecting: boolean) => act(() => callbacks[0]!([
+    const fire = (isIntersecting: boolean) => act(() => observers.find((observer) => !observer.options)!.trigger(
       { isIntersecting, boundingClientRect: { bottom: 1_200 } } as IntersectionObserverEntry,
-    ], {} as IntersectionObserver));
+    ));
     fire(false);
     expect(wrapper.style.minHeight).toBe("300px");
     fire(true);

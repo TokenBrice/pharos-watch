@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanupFrontendTest, resetBrowserStorage } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installIntersectionObserverMock, resetBrowserStorage } from "@/test-utils/frontend";
 import { useTimelineFeedInteractions } from "./use-timeline-feed-interactions";
 import { useTimelinePhosphor } from "./use-timeline-phosphor";
 
@@ -11,30 +11,12 @@ vi.mock("next-themes", () => ({ useTheme: () => ({ ...themeState, setTheme: vi.f
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 describe("useTimelineFeedInteractions", () => {
-  const observers: Array<{ cb: IntersectionObserverCallback; target: Element | null }> = [];
-
-  class FakeIntersectionObserver {
-    private entry: { cb: IntersectionObserverCallback; target: Element | null };
-    constructor(cb: IntersectionObserverCallback) {
-      this.entry = { cb, target: null };
-      observers.push(this.entry);
-    }
-    observe(target: Element) { this.entry.target = target; }
-    disconnect() {}
-    unobserve() {}
-    takeRecords() { return []; }
-    root = null;
-    rootMargin = "";
-    thresholds = [];
-  }
+  let observers: ReturnType<typeof installIntersectionObserverMock>;
 
   function cross(isIntersecting = true) {
     const last = observers[observers.length - 1]!;
     act(() => {
-      last.cb(
-        [{ isIntersecting, boundingClientRect: { bottom: 500, top: 400 } } as IntersectionObserverEntry],
-        last as unknown as IntersectionObserver,
-      );
+      last.trigger({ isIntersecting, boundingClientRect: { bottom: 500, top: 400 } } as IntersectionObserverEntry);
     });
   }
 
@@ -61,7 +43,6 @@ describe("useTimelineFeedInteractions", () => {
   }
 
   afterEach(() => {
-    observers.length = 0;
     cleanupFrontendTest();
     vi.clearAllMocks();
   });
@@ -91,7 +72,7 @@ describe("useTimelineFeedInteractions", () => {
   });
 
   it("stops auto-loading after a failed next-page fetch until the reader retries", () => {
-    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    observers = installIntersectionObserverMock();
     const fetchNextPage = vi.fn().mockResolvedValue(undefined);
     const props = { fetchNextPage, hasNextPage: true, isFetchingNextPage: false, nextPageError: false };
     const { rerender } = render(<Harness {...props} />);

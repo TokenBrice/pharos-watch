@@ -2,7 +2,7 @@
 
 import { expectNoRole, expectNoText, expectText } from "@/test-utils/frontend";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
@@ -23,7 +23,6 @@ vi.mock("@/hooks/admin-api-hooks", async (importOriginal) => {
 const queryClients: QueryClient[] = [];
 
 afterEach(() => {
-  cleanup();
   for (const client of queryClients.splice(0)) client.clear();
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();

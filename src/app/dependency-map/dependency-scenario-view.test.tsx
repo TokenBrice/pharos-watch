@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEPENDENCY_SCENARIOS_FRESHNESS_BUDGET_SEC, type DependencyScenarioArtifact, type DependencyScenariosResponse } from "@shared/types/dependency-scenarios";
 import { projectDependencyGraph } from "@shared/types/dependency-graph";
@@ -9,7 +9,7 @@ import { selectDependencyScenario, DependencyScenarioChange } from "./dependency
 
 const query = vi.hoisted(() => ({ data: undefined as DependencyScenariosResponse | undefined, isError: false, nowSec: 1000 }));
 vi.mock("@/hooks/use-dependency-scenarios", () => ({ useDependencyScenarios: () => query }));
-afterEach(() => { cleanup(); query.data = undefined; query.isError = false; });
+afterEach(() => { query.data = undefined; query.isError = false; });
 
 function response(): DependencyScenariosResponse {
   const row: DependencyScenarioArtifact["scenarios"][number]["results"][number] = { assetId: "root", publishedScore: 80, publishedGrade: "B", publishedRatingStatus: "rated", publishedPartialEvidence: null, modeledScore: 20, modeledGrade: "F", modeledRatingStatus: "rated", modeledPartialEvidence: null, deltaScore: -60, minHop: 0, roles: [] };

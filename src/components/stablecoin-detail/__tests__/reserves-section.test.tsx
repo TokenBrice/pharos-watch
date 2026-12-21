@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanupFrontendTest, installNoopResizeObserver } from "@/test-utils/frontend";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { ReserveResult } from "@shared/lib/reserve-templates";
 import { ReservesSection, type ReservesSectionProps } from "../reserves-section";
@@ -79,8 +80,8 @@ function liquidityValue(): HTMLElement {
   return value;
 }
 
-beforeEach(() => { vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} }); });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+beforeEach(installNoopResizeObserver);
+afterEach(cleanupFrontendTest);
 
 describe("ReservesSection", () => {
   it("labels the three verified USDU claims in the ranked reserve rows", () => {

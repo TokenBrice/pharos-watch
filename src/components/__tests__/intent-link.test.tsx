@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { IntentLink } from "../intent-link";
 import { BackToSource, SourceNavigationProvider, TRACKER_LABELS, getSourceSegment } from "../back-to-source";
@@ -29,7 +29,6 @@ vi.mock("next/link", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
   pathnameMock.current = null;

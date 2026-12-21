@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, expect, it, vi } from "vitest";
 import { KeyPickupClient } from "./key-pickup-client";
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanupFrontendTest);
 
 it("submits only the code, handles throttling and unknown outcomes, and reveals a successful pickup", async () => {
   const code = "1234-5678-9ABC-DEFG";

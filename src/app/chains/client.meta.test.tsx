@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HarborSceneInput } from "@shared/lib/harbor-scene";
 import { makeChain } from "@/hooks/__tests__/chain-profile-fixtures";
@@ -19,7 +19,6 @@ vi.mock("@/components/harbor/harbor-hero", () => ({
 }));
 
 afterEach(() => {
-  cleanup();
   harborInputs.length = 0;
   vi.unstubAllGlobals();
 });

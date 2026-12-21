@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltHeroChartGate } from "@/components/homepage/home-alt-hero-chart-gate";
 
@@ -23,11 +24,7 @@ beforeEach(() => {
     window.setTimeout(() => callback(0), 16));
   vi.stubGlobal("cancelAnimationFrame", (handle: number) => window.clearTimeout(handle));
 });
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanupFrontendTest);
 
 describe("HomeAltHeroChartGate", () => {
   it("activates within 250ms only after hydration and viewport readiness without rIC", () => {

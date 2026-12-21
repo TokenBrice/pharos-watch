@@ -15,7 +15,7 @@ const { useDepegResolverSurfacesMock, usePegSummaryMock } = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/use-depeg-resolver-surfaces", () => ({ useDepegResolverSurfaces: useDepegResolverSurfacesMock }));
 vi.mock("@/hooks/api-hooks", () => ({ usePegSummary: usePegSummaryMock }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); usePegSummaryMock.mockReturnValue({ data: undefined }); });
+afterEach(() => { vi.clearAllMocks(); usePegSummaryMock.mockReturnValue({ data: undefined }); });
 
 const COMPUTED_AT = 1_800_000_000, refetchResolver = vi.fn(), refetchReviewer = vi.fn();
 const forecast = {

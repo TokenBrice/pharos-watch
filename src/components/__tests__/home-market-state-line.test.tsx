@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeMarketStateLine } from "@/components/homepage/home-market-state-line";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -16,7 +16,6 @@ vi.mock("@/hooks/api-hooks", () => ({
   usePegSummary: usePegSummaryMock,
 }));
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
   useStabilityIndexMock.mockReturnValue({ data: undefined, dataUpdatedAt: 0, error: null, meta: undefined });
   usePegSummaryMock.mockReturnValue({ data: undefined });

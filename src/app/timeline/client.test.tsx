@@ -55,7 +55,7 @@ const noPages = { pages: undefined, dataUpdatedAt: 0 } as const;
 const metaOf = (status: ApiMeta["status"], extra: Record<string, unknown> = {}): ApiMeta =>
   (status === "unknown" ? { updatedAt: null, ageSeconds: null, status, ...extra } : { updatedAt: T0, ageSeconds: 0, status, ...extra }) as ApiMeta;
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
+afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
 beforeEach(() => { useEventsMock.mockReset(); useLatestMock.mockReset(); useActiveMock.mockReset(); setActive([]); setUrl("/timeline/"); setLatest([]); });
 
 function setLatest(events: TapeEvent[] | undefined, error: Error | null = null) {

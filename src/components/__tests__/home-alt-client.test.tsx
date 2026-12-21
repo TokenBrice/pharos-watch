@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomeApiStrip } from "../homepage/home-api-strip";
 import { HomeMediaStrip } from "../homepage/home-media-strip";
 import { lazy, Suspense, type ComponentType } from "react";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import { installIntersectionObserverMock } from "@/test-utils/frontend";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
@@ -40,28 +41,19 @@ vi.mock("@/components/home-alt-mini-cards/daily-digest-card", () => ({
 }));
 vi.mock("@/components/homepage/shortcuts-section", () => ({ ShortcutsSection: () => <div data-testid="shortcuts">Shortcuts</div> }));
 
-const intersections: Array<() => void> = [];
+let observers: ReturnType<typeof installIntersectionObserverMock>;
 const scrollIntoView = vi.fn();
 const originalScrollIntoView = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
 beforeEach(() => {
-  intersections.length = 0;
+  observers = installIntersectionObserverMock();
   scrollIntoView.mockReset();
   Object.defineProperty(Element.prototype, "scrollIntoView", {
     configurable: true,
     value: scrollIntoView,
     writable: true,
   });
-  vi.stubGlobal("IntersectionObserver", class {
-    constructor(callback: IntersectionObserverCallback) {
-      intersections.push(() => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
-    }
-    observe() {}
-    disconnect() {}
-    unobserve() {}
-  });
 });
 afterEach(() => {
-  cleanup();
   if (originalScrollIntoView) {
     Object.defineProperty(Element.prototype, "scrollIntoView", originalScrollIntoView);
   } else {
@@ -87,7 +79,7 @@ describe("HomeAltClient", () => {
         <div data-testid="media">Seen on</div>
       </HomeAltClient>,
     );
-    await act(async () => intersections.forEach((intersect) => intersect()));
+    await act(async () => observers.forEach((observer) => observer.trigger({ isIntersecting: true })));
     const ordered = [
       await screen.findByTestId("mini-cards"),
       screen.getByTestId("blog-banner"),
@@ -109,8 +101,8 @@ describe("HomeAltClient", () => {
     render(<HomeAltClient />);
     expect(screen.queryByRole("heading", { name: "Loaded rankings" })).toBeNull();
     expect(screen.queryByTestId("mini-cards")).toBeNull();
-    expect(intersections.length).toBeGreaterThan(0);
-    await act(async () => intersections.forEach((intersect) => intersect()));
+    expect(observers.length).toBeGreaterThan(0);
+    await act(async () => observers.forEach((observer) => observer.trigger({ isIntersecting: true })));
     expect(await screen.findByRole("region", { name: "Loaded rankings" })).toBeTruthy();
     expect(await screen.findByTestId("mini-cards")).toBeTruthy();
   });

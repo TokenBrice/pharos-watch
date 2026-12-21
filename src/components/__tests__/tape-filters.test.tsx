@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cleanupFrontendTest } from "@/test-utils/frontend";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TapeFilters, type TapeFilterState } from "@/components/tape/tape-filters";
 
@@ -15,10 +16,7 @@ const baseState: TapeFilterState = {
   q: "",
 };
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+afterEach(cleanupFrontendTest);
 
 describe("TapeFilters search input", () => {
   it("adopts a URL-driven query change and commits typed text after the debounce", () => {

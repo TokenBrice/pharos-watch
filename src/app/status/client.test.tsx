@@ -55,7 +55,6 @@ beforeEach(() => {
   useHistoryMock.mockReturnValue({ data: emptyHistory, isLoading: false, error: null });
 });
 afterEach(() => {
-  cleanup();
   vi.clearAllMocks();
   vi.useRealTimers();
 });

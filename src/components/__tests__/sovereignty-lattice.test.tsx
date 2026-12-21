@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SovereigntyLattice } from "@/components/freezewatch/sovereignty-lattice";
-import { installMatchMediaMock } from "@/test-utils/frontend";
+import { cleanupFrontendTest, installMatchMediaMock } from "@/test-utils/frontend";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
 
 const emptyCoverage: NonNullable<BlacklistSummaryResponse["coverage"]> = {
@@ -13,10 +13,7 @@ const emptyCoverage: NonNullable<BlacklistSummaryResponse["coverage"]> = {
 const stats = { perCoinTotalEvents: {}, perCoinFrozenTotal: {} } as BlacklistSummaryResponse["stats"];
 
 beforeEach(() => installMatchMediaMock());
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
+afterEach(cleanupFrontendTest);
 
 describe("SovereigntyLattice", () => {
   it.each([undefined, new Error("summary unavailable")])("does not claim no coverage from absent summary data (%s)", (error) => {
