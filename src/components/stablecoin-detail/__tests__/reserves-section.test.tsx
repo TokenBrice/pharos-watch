@@ -54,7 +54,7 @@ const STALE_USDC = makeReserves({
 });
 
 const section = (props: Partial<ReservesSectionProps>) =>
-  <ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} {...props} />;
+  <ReservesSection coin={COIN} reserves={null} reserveFetchError={null} qualitySummary={SUMMARY} reviewedDrivesScore {...props} />;
 const renderSection = (props: Partial<ReservesSectionProps> = {}) => render(section(props));
 const figureLabel = () => screen.getByRole("figure").getAttribute("aria-label");
 const expectText = (text: string) => expect(screen.getByText(text)).toBeDefined();
@@ -344,7 +344,7 @@ describe("ReservesSection", () => {
       expect(document.body.textContent?.split("Checked ").length).toBe(2);
       expect(figureLabel()).not.toContain("49.9");
       cleanup();
-      renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why." });
+      renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why.", reviewedDrivesScore: false });
       expect(document.body.textContent).toContain("Not used by the Safety Score. Why.");
       expect(document.body.textContent).toContain("above, which the Safety Score does not use.");
       cleanup();

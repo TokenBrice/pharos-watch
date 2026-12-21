@@ -23,7 +23,7 @@ import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
 import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
 import { Badge } from "@/components/ui/badge";
 import { findSummaryBudgetViolations, SUMMARY_PROSE_MAX_WORDS } from "@shared/lib/summary-budget";
-import { revealAnchorId } from "@/lib/anchor-reveal";
+import { readLocationHashId, revealAnchorId } from "@/lib/anchor-reveal";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
 import { RouteMap } from "./route-map";
@@ -314,12 +314,7 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
   // cold-load hash is aligned by the detail page itself.
   useEffect(() => {
     const onHashChange = () => {
-      let id: string;
-      try {
-        id = decodeURIComponent(window.location.hash.slice(1));
-      } catch {
-        return;
-      }
+      const id = readLocationHashId();
       if (!id.startsWith(`${FAILURE_SCENARIO_MODULE_ID}-`)) return;
       revealAnchorId(id)?.scrollIntoView({ block: "start" });
     };

@@ -15,11 +15,9 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import { normalizeChain, prettifyProtocol, protocolLogo } from "@/lib/dex-display-constants";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
 import { QueryStateNotice } from "@/components/query-error-notice";
-import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { DataHealthBanner } from "@/components/data-health-banner";
-import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
-import { deriveDataHealth } from "@/lib/data-health";
 import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
+import { ModuleFreshnessStamp, useModuleDataHealth } from "./module-data-health";
 
 interface DistributionRow {
   key: string;
@@ -195,27 +193,34 @@ const PROTOCOL_UNITS: DistributionUnits = { totalLabel: "DEX TVL", singular: "pr
 function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
   const query = useStablecoins();
   const { data: listData, isLoading } = query;
-  const healthInput = {
+  const health = useModuleDataHealth({
     ...DATA_HEALTH_PRESETS.stablecoins,
     label: "Chain distribution data",
     dataUpdatedAt: query.dataUpdatedAt,
     meta: query.meta,
     error: query.error,
-    isLoading,
     hasData: !!listData,
-  };
-  const nowMs = useFreshnessBoundary([healthInput]);
-  const health = deriveDataHealth(healthInput, nowMs ?? query.dataUpdatedAt);
+  });
 
-  const { rows, total, categoryCount, unattributed, unavailable, deployedChainCount, warnings } = useMemo(() => {
+  const { rows, total, categoryCount, unattributed, unavailable, deployedChainCount, untrackedChainCount, warnings } = useMemo(() => {
     const coin = listData?.peggedAssets.find((a) => a.id === stablecoinId);
     // A chain-dropout carry shows each carried chain at its baseline when the rows then sum to the headline.
     const chainCirculating = coin && chainCirculatingForDisplay(coin);
-    const deployedChainCount = new Set(coin?.contracts?.map((contract) => contract.chain)).size;
-    const empty = { rows: [], total: 0, categoryCount: 0, unattributed: 0, deployedChainCount, warnings: [] };
+    const deployedChains = new Set(coin?.contracts?.map((contract) => contract.chain));
+    const deployedChainCount = deployedChains.size;
+    const empty = {
+      rows: [],
+      total: 0,
+      categoryCount: 0,
+      unattributed: 0,
+      deployedChainCount,
+      untrackedChainCount: 0,
+      warnings: [],
+    };
     if (!chainCirculating) return { ...empty, unavailable: false };
 
     const raw: Record<string, number> = {};
+    const observedChains = new Set<string>();
     // Check before canonicalization: unregistered labels are dropped there, not proven zero.
     let unavailable = Object.values(chainCirculating).some(
       (point) => typeof point?.current !== "number" || !Number.isFinite(point.current) || point.current < 0,
@@ -224,7 +229,10 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
     for (const [chainId, info] of canonicalizeChainCirculating(chainCirculating, diagnostics)) {
       // An unknown balance also makes the full distribution denominator unknown.
       if (info.current == null) unavailable = true;
-      else if (info.current > 0) raw[chainId] = info.current;
+      else {
+        observedChains.add(chainId);
+        if (info.current > 0) raw[chainId] = info.current;
+      }
     }
     for (const label of diagnostics.droppedChainIds) {
       const remainder = chainCirculating[label]?.current;
@@ -233,6 +241,11 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
       }
     }
     if (unavailable) return { ...empty, unavailable: true };
+
+    let untrackedChainCount = 0;
+    for (const chainId of deployedChains) {
+      if (!observedChains.has(chainId)) untrackedChainCount += 1;
+    }
 
     // Match standing caveats before smaller chains fold into Other.
     const warnings = CLIENT_ACTIVE_META_BY_ID.get(stablecoinId)?.alerts?.filter(
@@ -245,7 +258,7 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
         const meta = CHAIN_META[key];
         return meta?.logoPath ? { path: meta.logoPath, darkInvert: meta.darkInvert } : null;
       },
-    }), unattributed: raw.unattributed ?? 0, unavailable: false, deployedChainCount, warnings };
+    }), unattributed: raw.unattributed ?? 0, unavailable: false, deployedChainCount, untrackedChainCount, warnings };
   }, [listData, stablecoinId]);
   const title = <MethodologyLabel topic="supplyByChain">Supply by chain</MethodologyLabel>;
 
@@ -264,20 +277,11 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
   }
 
   if (rows.length === 0) return null;
-  const untrackedChainCount = deployedChainCount - categoryCount;
 
   return (
     <DetailModuleCard
       title={title}
-      headerRight={
-        <FreshnessIndicator
-          compact
-          updatedAtMs={health.dataUpdatedAt}
-          staleAfterMs={health.staleTime}
-          health={health}
-          labelPrefix="Updated"
-        />
-      }
+      headerRight={<ModuleFreshnessStamp health={health} />}
       bodyClassName="space-y-3"
     >
       <DataHealthBanner entries={[health]} />
@@ -310,17 +314,14 @@ function ChainDistributionCard({ stablecoinId }: { stablecoinId: string }) {
 function DexDistributionCard({ stablecoinId }: { stablecoinId: string }) {
   const query = useDexLiquidityCoin(stablecoinId);
   const { data: liquidityMap, isLoading } = query;
-  const healthInput = {
+  const health = useModuleDataHealth({
     ...DATA_HEALTH_PRESETS.dexLiquidity,
     label: "DEX distribution data",
     dataUpdatedAt: query.dataUpdatedAt,
     meta: query.meta,
     error: query.error,
-    isLoading,
     hasData: !!liquidityMap,
-  };
-  const nowMs = useFreshnessBoundary([healthInput]);
-  const health = deriveDataHealth(healthInput, nowMs ?? query.dataUpdatedAt);
+  });
 
   const liq = liquidityMap?.[stablecoinId];
   const isEmpty = !isLoading && !hasMeaningfulDexData(liq);
@@ -363,15 +364,7 @@ function DexDistributionCard({ stablecoinId }: { stablecoinId: string }) {
   return (
     <DetailModuleCard
       title="Liquidity by protocol"
-      headerRight={
-        <FreshnessIndicator
-          compact
-          updatedAtMs={health.dataUpdatedAt}
-          staleAfterMs={health.staleTime}
-          health={health}
-          labelPrefix="Updated"
-        />
-      }
+      headerRight={<ModuleFreshnessStamp health={health} />}
       bodyClassName="space-y-3"
     >
       <DataHealthBanner entries={[health]} />

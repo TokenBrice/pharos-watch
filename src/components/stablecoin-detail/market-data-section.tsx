@@ -19,6 +19,7 @@ import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import type { SupplyHistoryPoint } from "@/hooks/use-stablecoins";
 import { cn } from "@/lib/utils";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
+import { useModuleDataHealth } from "./module-data-health";
 import { Button } from "@/components/ui/button";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { deriveDataHealth, isPublicWarning, type DataHealthInfo } from "@/lib/data-health";
@@ -80,15 +81,28 @@ export function MarketDataSection({ stablecoinId, supplyHistory, pegCurrency, up
     meta: expandedHistoryQuery.meta,
   };
   const nowMs = useFreshnessBoundary([expandedHealthInput], hasExpandedHistory);
+  const seedHealth = useModuleDataHealth(
+    {
+      label: "Market data",
+      staleTime: API_FRESHNESS_MAX_AGE_SEC.supplyHistory * 1000,
+      dataUpdatedAt: updatedAtMs ?? 0,
+      error: null,
+      hasData: Boolean(updatedAtMs && updatedAtMs > 0),
+      meta: null,
+    },
+    !hasExpandedHistory && Boolean(updatedAtMs && updatedAtMs > 0),
+  );
   const expandedHealth = hasExpandedHistory
     ? deriveDataHealth(expandedHealthInput, nowMs ?? expandedHistoryQuery.dataUpdatedAt)
     : null;
+  const activeHealth = expandedHealth ?? (updatedAtMs ? seedHealth : null);
   const expandedWarning = expandedHealth != null && isPublicWarning(expandedHealth);
   const historyStatus = !needsExpandedHistory ? null
     : hasExpandedHistory
       ? expandedWarning ? `${requestedRange} history is ${expandedHealth?.state === "stale" ? "stale" : "of unknown freshness"}.` : null
     : expandedHistoryQuery.error ? `${requestedRange} history could not be loaded. Requested coverage is not confirmed.`
-    : expandedHistoryQuery.isLoading || expandedHistoryQuery.isFetching ? `Loading ${requestedRange} history. Requested coverage is not yet confirmed.`
+    : expandedHistoryQuery.isLoading || expandedHistoryQuery.isFetching || expandedHistoryQuery.dataUpdatedAt === 0
+      ? `Loading ${requestedRange} history. Requested coverage is not yet confirmed.`
     : `No observations returned for ${requestedRange} history. Requested coverage is unavailable.`;
   const historyNotice = historyStatus ? (
     <div role="status" aria-label="Market history coverage" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
@@ -113,7 +127,7 @@ export function MarketDataSection({ stablecoinId, supplyHistory, pegCurrency, up
         supplyHistory={activeHistory}
         pegCurrency={pegCurrency}
         updatedAtMs={expandedHealth ? expandedHealth.dataUpdatedAt : updatedAtMs}
-        health={expandedHealth}
+        health={activeHealth}
         frozenNote={frozenNote}
         current={current}
         historyNotice={historyNotice}

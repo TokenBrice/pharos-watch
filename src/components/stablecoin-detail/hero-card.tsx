@@ -483,7 +483,10 @@ function HeroUpdatedStamp({ updatedAtMs, dailySnapshot = false, className }: {
     ? `Daily snapshot of ${formatShortDate(new Date(updatedAtMs), { utc: true })}`
     : `Snapshot · Updated ${hydrated ? formatRelativeAgeSeconds((nowMs - updatedAtMs) / 1000, { nowLabel: "just now" }) : "—"}`;
   return (
-    <p className={cn("text-xs text-muted-foreground", className)} title={formatDataHealthTimestamp(updatedAtMs)}>
+    <p
+      className={cn("text-xs text-muted-foreground", className)}
+      title={formatDataHealthTimestamp(updatedAtMs, hydrated ? undefined : "en-US", hydrated ? undefined : "UTC")}
+    >
       <span data-nosnippet={dailySnapshot ? undefined : true}>{text}</span>
     </p>
   );

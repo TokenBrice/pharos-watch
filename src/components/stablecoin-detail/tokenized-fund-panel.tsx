@@ -37,7 +37,7 @@ export interface TokenizedFundPanelProps {
 }
 
 const ELIGIBILITY_NOTICE_PATTERN = /eligib|qualif|kyc|whitelist|accredited|institutional|us person|restrict|permission|investor|reg\s*d/i;
-const REDEMPTION_NOTICE_PATTERN = /redeem|redemption|cutoff|cut-off|settlement|queue|nav|suspend|minimum|subscribe|subscription|t\+\d/i;
+const REDEMPTION_NOTICE_PATTERN = /redeem|redemption|cutoff|cut-off|settlement|queue|\bnav\b|suspend|minimum|subscribe|subscription|t\+\d/i;
 
 function summarizeSentenceText(raw: string, maxLength = 220): string {
   const clean = normalizeWhitespace(stripTermMarkup(raw));

@@ -196,7 +196,7 @@ describe("BlacklistDetailChart", () => {
       { quarter: "Q2 '26", blacklist: 4, unblacklist: 0, destroy: 0 },
     ];
 
-    render(createElement(BlacklistDetailChart, { data, isLoading: false }));
+    render(createElement(BlacklistDetailChart, { data }));
 
     expect(screen.getByText("Events per quarter")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Quarterly blacklist events chart showing 2 quarters" })).toBeTruthy();
@@ -209,7 +209,7 @@ describe("BlacklistDetailChart", () => {
   });
 
   it("hides the quarterly view when there is no quarter to draw", () => {
-    const { container } = render(createElement(BlacklistDetailChart, { data: [], isLoading: false }));
+    const { container } = render(createElement(BlacklistDetailChart, { data: [] }));
 
     expect(container.firstChild).toBeNull();
     expect(screen.queryByText(/Insufficient data/)).toBeNull();

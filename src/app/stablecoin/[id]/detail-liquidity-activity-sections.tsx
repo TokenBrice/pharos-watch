@@ -8,7 +8,7 @@ import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
-import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";
 import { hasObservedDisplayPrice } from "@/lib/current-peg";
 import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
@@ -20,8 +20,6 @@ import {
   McapChart,
   YieldDetailSection,
 } from "./detail-lazy-sections";
-
-type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
 function ExpandableMcapChart({
   stablecoinId,

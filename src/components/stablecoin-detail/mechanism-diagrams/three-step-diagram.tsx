@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { DiagramTone, MechanismDiagramStep } from "./primitives";
 import {
   DiagramArrow,
@@ -32,6 +33,12 @@ export interface ThreeStepMechanismDiagramProps {
   stepTone?: DiagramTone;
   dashed?: boolean;
 }
+
+const STEP_SLOTS = [
+  { x: 0, width: undefined, arrowX: 150 },
+  { x: 200, width: undefined, arrowX: 350 },
+  { x: 400, width: 200, arrowX: undefined },
+] as const;
 
 function buildSteps(
   defaults: readonly [MechanismStepText, MechanismStepText, MechanismStepText],
@@ -78,36 +85,24 @@ export function ThreeStepMechanismDiagram({
       }
       stressFootnote={stressFootnote}
     >
-      <DiagramStep
-        x={0}
-        label={steps[0].label}
-        subtitle={steps[0].subtitle}
-        stepNumber={1}
-        accentColor={accentColor}
-        dashedBorder={dashed}
-        tone={stepTone}
-      />
-      <DiagramArrow x={150} dashed={dashed} />
-      <DiagramStep
-        x={200}
-        label={steps[1].label}
-        subtitle={steps[1].subtitle}
-        stepNumber={2}
-        accentColor={accentColor}
-        dashedBorder={dashed}
-        tone={stepTone}
-      />
-      <DiagramArrow x={350} dashed={dashed} />
-      <DiagramStep
-        x={400}
-        label={steps[2].label}
-        subtitle={steps[2].subtitle}
-        width={200}
-        stepNumber={3}
-        accentColor={accentColor}
-        dashedBorder={dashed}
-        tone={stepTone}
-      />
+      {steps.map((step, index) => {
+        const slot = STEP_SLOTS[index]!;
+        return (
+          <Fragment key={step.stepNumber}>
+            <DiagramStep
+              x={slot.x}
+              width={slot.width}
+              label={step.label}
+              subtitle={step.subtitle}
+              stepNumber={step.stepNumber}
+              accentColor={step.accentColor}
+              dashedBorder={step.dashedBorder}
+              tone={step.tone}
+            />
+            {slot.arrowX !== undefined ? <DiagramArrow x={slot.arrowX} dashed={dashed} /> : null}
+          </Fragment>
+        );
+      })}
       {returnArrow ? <DiagramReturnArrow {...returnArrow} /> : null}
     </MechanismDiagramShell>
   );

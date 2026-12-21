@@ -196,7 +196,7 @@ export function MintAuthorityRail({
 
   return (
     <div
-      role="img"
+      role="group"
       aria-label={`Mint path: ${mintPathShortLabel} mints ${symbol} through ${totalControlCount === 1 ? "one control" : `${totalControlCount} controls`}; posture ${postureLabel}.`}
       className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"
     >

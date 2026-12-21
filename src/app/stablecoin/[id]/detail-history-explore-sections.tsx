@@ -11,14 +11,12 @@ import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
 import { TapeForCoinTeaser } from "@/components/tape/tape-for-coin-teaser";
 import { useMintBurnEvents } from "@/hooks/use-mint-burn-flows";
-import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import {
   BlacklistHistorySection,
   FlowHistorySection,
   HistoryTabs,
 } from "./detail-lazy-sections";
-
-type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
 /**
  * Flow History lists counted events only; with none in the retained ledger the

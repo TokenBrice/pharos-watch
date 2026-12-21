@@ -19,7 +19,7 @@ import {
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
 } from "@/components/stablecoin-detail/section-title-class";
-import { FreshnessIndicator } from "@/components/status/freshness-indicator";
+import { ModuleFreshnessStamp, useModuleDataHealth } from "@/components/stablecoin-detail/module-data-health";
 import { MethodologyHint } from "@/components/methodology-hint";
 import { ShowYourWorkPanel } from "@/components/show-your-work-panel";
 import { ShowYourWorkToggle } from "@/components/show-your-work-toggle";
@@ -38,18 +38,24 @@ type StablecoinSafetyScoreV9DisplayCard = SafetyScoreV9CurrentCard;
 
 function HeaderActions({ updatedAtMs }: { updatedAtMs: number | null }) {
   const methodology = METHODOLOGY_CONTEXT.safetyScore;
+  const health = useModuleDataHealth(
+    {
+      label: "Safety Score",
+      staleTime: API_FRESHNESS_MAX_AGE_SEC.reportCards * 1000,
+      dataUpdatedAt: updatedAtMs ?? 0,
+      error: null,
+      hasData: updatedAtMs !== null,
+      meta: null,
+    },
+    updatedAtMs !== null,
+  );
   return (
     <div className="flex shrink-0 items-center gap-2">
       {/* On a phone the title and its three 44px actions share one row; the
           freshness chip yields (the rail-less page dates the grade in the hero). */}
       {updatedAtMs !== null ? (
         <span className="hidden items-center gap-2 sm:inline-flex">
-          <FreshnessIndicator
-            compact
-            updatedAtMs={updatedAtMs}
-            staleAfterMs={API_FRESHNESS_MAX_AGE_SEC.reportCards * 1000}
-            labelPrefix="Updated"
-          />
+          <ModuleFreshnessStamp health={health} />
           <span className="text-muted-foreground/50" aria-hidden="true">·</span>
         </span>
       ) : null}

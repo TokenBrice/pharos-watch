@@ -107,6 +107,23 @@ export function ContractDeployments({
     </DialogContent>
   ) : null;
 
+  const heading = (
+    <div className="flex items-center gap-2">
+      <h2 className={DETAIL_MODULE_TITLE_CLASS}>
+        {coinSymbol ? (
+          <>
+            <span className="sr-only">{coinSymbol}</span>{" "}
+          </>
+        ) : null}
+        Contracts
+      </h2>
+      <span className="text-muted-foreground/50" aria-hidden="true">
+        ·
+      </span>
+      <span className="font-mono text-xs text-muted-foreground">{contracts.length}</span>
+    </div>
+  );
+
   if (compact) {
     return (
       <Dialog onOpenChange={resetCopy}>
@@ -118,20 +135,7 @@ export function ContractDeployments({
           aria-label={`Contracts, ${contracts.length} deployments`}
         >
           <div className="flex items-center justify-between gap-3 border-b border-border/50 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <h2 className={DETAIL_MODULE_TITLE_CLASS}>
-                {coinSymbol ? (
-                  <>
-                    <span className="sr-only">{coinSymbol}</span>{" "}
-                  </>
-                ) : null}
-                Contracts
-              </h2>
-              <span className="text-muted-foreground/50" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-mono text-xs text-muted-foreground">{contracts.length}</span>
-            </div>
+            {heading}
             {hiddenDesktopContractCount > 0 ? (
               <DialogTrigger asChild>
                 <button
@@ -150,6 +154,7 @@ export function ContractDeployments({
               <CompactContractRow
                 key={`${contract.chain}-${contract.address}`}
                 contract={contract}
+                repeatedChain={desktopContractsPreview.filter((other) => other.chain === contract.chain).length > 1}
                 copied={copiedContract === `${contract.chain}:${contract.address}`}
                 onCopy={copyContractAddress}
               />
@@ -180,20 +185,7 @@ export function ContractDeployments({
       aria-label={`Contracts, ${contracts.length} deployments`}
     >
       <div className={DETAIL_MODULE_HEADER_CLASS}>
-        <div className="flex items-center gap-2">
-          <h2 className={DETAIL_MODULE_TITLE_CLASS}>
-            {coinSymbol ? (
-              <>
-                <span className="sr-only">{coinSymbol}</span>{" "}
-              </>
-            ) : null}
-            Contracts
-          </h2>
-          <span className="text-muted-foreground/50" aria-hidden="true">
-            ·
-          </span>
-          <span className="font-mono text-xs text-muted-foreground">{contracts.length}</span>
-        </div>
+        {heading}
         {searchDialog ? (
           <Dialog onOpenChange={resetCopy}>
             <DialogTrigger asChild>
@@ -247,6 +239,7 @@ export function ContractDeployments({
             key={`${c.chain}-${c.address}`}
             className={index === desktopContractsPreview.length - 1 ? orphanSpanClass(desktopContractsPreview.length) : undefined}
             contract={c}
+            repeatedChain={desktopContractsPreview.filter((other) => other.chain === c.chain).length > 1}
             copied={copiedContract === `${c.chain}:${c.address}`}
             onCopy={copyContractAddress}
           />
@@ -313,6 +306,7 @@ function ContractSearch({ coinId, contracts }: { coinId: string; contracts: Cont
             <ContractLabeledRow
               key={getContractKey(contract)}
               contract={contract}
+              repeatedChain={filteredContracts.filter((other) => other.chain === contract.chain).length > 1}
               showAddress
               copied={copiedContract === getContractKey(contract)}
               onCopy={copyContractAddress}
@@ -409,10 +403,12 @@ function ContractDeploymentAddressList({ contracts }: { contracts: ContractDeplo
 
 function CompactContractRow({
   contract,
+  repeatedChain = false,
   copied,
   onCopy,
 }: {
   contract: ContractDeployment;
+  repeatedChain?: boolean;
   copied: boolean;
   onCopy: (chain: string, address: string) => void;
 }) {
@@ -422,8 +418,8 @@ function CompactContractRow({
     <div className="flex min-w-0 items-center gap-2 rounded-lg bg-background/45 px-2 py-1.5">
       <ContractChainIdentity contract={contract} chain={chain} chainName={chainName} variant="compact" />
       <ContractAddress address={contract.address} variant="compact" />
-      <ContractCopyAction contract={contract} chainName={chainName} copied={copied} onCopy={onCopy} variant="compact" />
-      <ContractExplorerAction chain={chain} chainName={chainName} explorerUrl={explorerUrl} variant="compact" />
+      <ContractCopyAction contract={contract} chainName={chainName} repeatedChain={repeatedChain} copied={copied} onCopy={onCopy} variant="compact" />
+      <ContractExplorerAction contract={contract} chain={chain} chainName={chainName} repeatedChain={repeatedChain} explorerUrl={explorerUrl} variant="compact" />
     </div>
   );
 }
@@ -471,7 +467,7 @@ function ContractDetailRow({
         </div>
         <ContractCopyAction contract={contract} chainName={chainName} copied={copied} onCopy={onCopy} variant="detail" />
       </div>
-      <ContractExplorerAction chain={chain} chainName={chainName} explorerUrl={explorerUrl} variant="detail" />
+      <ContractExplorerAction contract={contract} chain={chain} chainName={chainName} explorerUrl={explorerUrl} variant="detail" />
     </div>
   );
 }
@@ -482,12 +478,14 @@ function ContractDetailRow({
  * narrow for a readable address. The dialog has room for a full line. */
 function ContractLabeledRow({
   contract,
+  repeatedChain = false,
   copied,
   onCopy,
   className,
   showAddress = false,
 }: {
   className?: string;
+  repeatedChain?: boolean;
   showAddress?: boolean;
   contract: ContractDeployment;
   copied: boolean;
@@ -505,8 +503,8 @@ function ContractLabeledRow({
       title={contract.address}
     >
       <ContractChainIdentity contract={contract} chain={chain} chainName={chainName} variant="labeled" />
-      <ContractCopyAction contract={contract} chainName={chainName} copied={copied} onCopy={onCopy} variant="labeled" />
-      <ContractExplorerAction chain={chain} chainName={chainName} explorerUrl={explorerUrl} variant="labeled" />
+      <ContractCopyAction contract={contract} chainName={chainName} repeatedChain={repeatedChain} copied={copied} onCopy={onCopy} variant="labeled" />
+      <ContractExplorerAction contract={contract} chain={chain} chainName={chainName} repeatedChain={repeatedChain} explorerUrl={explorerUrl} variant="labeled" />
       {showAddress ? (
         <span className="basis-full pr-1.5 font-mono text-xs break-all text-muted-foreground select-all">
           {contract.address}
@@ -594,17 +592,20 @@ function ContractAddress({ address, variant }: { address: string; variant: "comp
 function ContractCopyAction({
   contract,
   chainName,
+  repeatedChain = false,
   copied,
   onCopy,
   variant,
 }: {
   contract: ContractDeployment;
   chainName: string;
+  repeatedChain?: boolean;
   copied: boolean;
   onCopy: (chain: string, address: string) => void;
   variant: ContractRowVariant;
 }) {
   const onClick = () => onCopy(contract.chain, contract.address);
+  const labelTarget = repeatedChain ? `${chainName} (${formatAddress(contract.address)})` : chainName;
 
   if (variant === "detail") {
     return (
@@ -613,7 +614,7 @@ function ContractCopyAction({
         onClick={onClick}
         className="pharos-focus-ring relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
         title="Copy address"
-        aria-label={`Copy ${chainName} contract address`}
+        aria-label={`Copy ${labelTarget} contract address`}
       >
         <span className="relative inline-flex h-4 w-4 items-center justify-center">
           <ContractCopyIcons copied={copied} iconClass="h-4 w-4" />
@@ -634,7 +635,7 @@ function ContractCopyAction({
           : "pharos-focus-ring relative inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:size-9"
       }
       title="Copy address"
-      aria-label={`Copy ${chainName} contract address`}
+      aria-label={`Copy ${labelTarget} contract address`}
     >
       <ContractCopyIcons copied={copied} iconClass={isCompact ? "h-3 w-3" : "h-3.5 w-3.5"} />
     </button>
@@ -642,17 +643,22 @@ function ContractCopyAction({
 }
 
 function ContractExplorerAction({
+  contract,
   chain,
   chainName,
+  repeatedChain = false,
   explorerUrl,
   variant,
 }: {
+  contract: ContractDeployment;
   chain: ContractInfo["chain"];
   chainName: string;
+  repeatedChain?: boolean;
   explorerUrl: string | null;
   variant: ContractRowVariant;
 }) {
   if (!explorerUrl) return null;
+  const labelTarget = repeatedChain ? `${chainName} (${formatAddress(contract.address)})` : chainName;
 
   if (variant === "detail") {
     return (
@@ -681,7 +687,7 @@ function ContractExplorerAction({
           : "pharos-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground sm:size-9"
       }
       title={`View on ${chainName} explorer`}
-      aria-label={`View ${chainName} contract on explorer`}
+      aria-label={`View ${labelTarget} contract on explorer`}
     >
       <ExternalLink className={isCompact ? "h-3 w-3" : "h-3.5 w-3.5"} aria-hidden="true" />
     </a>
