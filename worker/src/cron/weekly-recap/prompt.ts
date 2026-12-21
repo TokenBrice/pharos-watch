@@ -2,33 +2,23 @@ import { buildEditorialPrompt } from "@shared/lib/editorial-style";
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
 import { ALLOWED_LEADS, ALLOWED_TONES, type DigestValidationProfile } from "../daily-digest/response";
-import { buildSafetyMapCensusLines } from "../daily-digest/prompt";
+import { buildSafetyMapCensusLines, isUsdAiSymbol, sanitizeLegacyHistoryText } from "../daily-digest/prompt";
 import { SUPPLY_ACCOUNTING_RULES, USDAI_ACCOUNTING_NOTE } from "../daily-digest/prompt/policy";
 import { WEEKLY_ROLLUP_EXPECTED_DAYS } from "../daily-digest/collectors-shared";
 import { WEEKLY_BLACKLIST_QUERY_UNAVAILABLE, type WeeklyBlacklistObservation } from "./blacklist";
 import type { WeeklyInputData } from "./types";
 
-const USDAI_SYMBOLS = new Set(["USDAI", "SUSDAI"]);
-
-function sanitizeLegacyHistoryText(value: string): string {
-  return value
-    .replace(/[\u2012-\u2015]/g, ",")
-    .replace(/\bquietly\s+significant\b/gi, "gradually material");
-}
-
 function weeklyMentionsUsdAi(data: WeeklyInputData): boolean {
-  const hasUsdAi = (symbol: string | undefined): boolean =>
-    symbol != null && USDAI_SYMBOLS.has(symbol.toUpperCase());
   const signals = data.weeklySignals;
   return (
-    signals.riskLeaderboard.some((entry) => entry.symbols.some(hasUsdAi))
-    || signals.topDepegSignals.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topSupplySignals.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topDewsChanges.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topPressureSignals.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topGradeTransitions.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topYieldAnomalies.some((entry) => hasUsdAi(entry.symbol))
-    || signals.topLiquidityShifts.some((entry) => hasUsdAi(entry.symbol))
+    signals.riskLeaderboard.some((entry) => entry.symbols.some(isUsdAiSymbol))
+    || signals.topDepegSignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topSupplySignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topDewsChanges.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topPressureSignals.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topGradeTransitions.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topYieldAnomalies.some((entry) => isUsdAiSymbol(entry.symbol))
+    || signals.topLiquidityShifts.some((entry) => isUsdAiSymbol(entry.symbol))
   );
 }
 

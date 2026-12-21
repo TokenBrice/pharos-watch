@@ -58,7 +58,7 @@ import { sweepStaleScheduledSlotExecutions } from "../../lib/scheduled-slot-fenc
 import { runSlotCatchUpDetection } from "../../lib/scheduled-slot-catch-up";
 import { retainUntilDeadline, settleAfterAbort } from "../../lib/cron-abort-settlement";
 
-export const DIGEST_LAST_TRIGGER_RESULT_CACHE_KEY = "digest:last-trigger-result";
+const DIGEST_LAST_TRIGGER_RESULT_CACHE_KEY = "digest:last-trigger-result";
 const DIGEST_TRIGGER_POLL_SURFACE = "digest-trigger-poll";
 const TELEGRAM_DIGEST_OUTBOX_DRAIN_SURFACE = "telegram-digest-outbox-drain";
 const SAFETY_MAP_PRODUCER_KICK_SURFACE = "safety-map-producer-kick";

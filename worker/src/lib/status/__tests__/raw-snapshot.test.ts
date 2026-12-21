@@ -11,7 +11,7 @@ import {
   advancePublicHealthSnapshot,
   loadStatusPublicHealthSnapshot,
   STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY,
-  writeStatusPublicHealthSnapshot,
+  publicHealthSnapshotValue,
 } from "../public-health-snapshot";
 import type { CacheStatus, HealthResponse } from "@shared/types/status";
 import { getCacheQualityImpact } from "@shared/lib/public-health";
@@ -323,7 +323,8 @@ describe("writeStatusRawSnapshot", () => {
     await expect(loadStatusRawSnapshot(db, NOW)).resolves.toMatchObject({
       kind: "fresh", supplements,
     });
-    expect(await writeStatusPublicHealthSnapshot(db, NOW, publicHealth)).toBe(true);
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY, publicHealthSnapshotValue(NOW, publicHealth), NOW);
     await expect(loadStatusPublicHealthSnapshot(db, NOW)).resolves.toMatchObject({
       kind: "fresh", payload: { version: 1, producedAt: NOW, publicHealth },
     });

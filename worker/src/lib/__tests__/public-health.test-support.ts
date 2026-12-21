@@ -77,6 +77,7 @@ export function makePublicHealth(
     cacheDiagnostics: [],
     cacheWarnings: [],
     blacklist: healthy.blacklist,
+    blacklistImpactStatus: "healthy",
     blacklistMetrics: null,
     blacklistQueryError: null,
     mintBurn: healthy.mintBurn,

@@ -708,7 +708,10 @@ const CONFIDENCE_RANK: Record<DigestEditorialCandidateConfidence, number> = {
  * single-source liquidity/yield. Pair-dependent windows can form cycles.
  * Suppression and critical-lead requirements remain separate authorities.
  */
-export function compareEditorialCandidates(a: DigestEditorialCandidate, b: DigestEditorialCandidate): number {
+export function compareEditorialCandidates(
+  a: DigestEditorialCandidate | DigestStoryCluster,
+  b: DigestEditorialCandidate | DigestStoryCluster,
+): number {
   const suppressionDelta = Number(Boolean(a.suppressReason)) - Number(Boolean(b.suppressReason));
   if (suppressionDelta !== 0) return suppressionDelta;
   const riskDelta = ARTIFACT_RISK_RANK[a.artifactRisk] - ARTIFACT_RISK_RANK[b.artifactRisk];
@@ -799,16 +802,6 @@ function findRedemptionBackstop(
   if (!symbol) return undefined;
   const matches = backstops.filter((entry) => entry.symbol.toUpperCase() === symbol.toUpperCase());
   return matches.length === 1 ? matches[0] : undefined;
-}
-
-function compareStoryClusters(a: DigestStoryCluster, b: DigestStoryCluster): number {
-  const suppressionDelta = Number(Boolean(a.suppressReason)) - Number(Boolean(b.suppressReason));
-  if (suppressionDelta !== 0) return suppressionDelta;
-  const riskDelta = ARTIFACT_RISK_RANK[a.artifactRisk] - ARTIFACT_RISK_RANK[b.artifactRisk];
-  if (riskDelta !== 0) return riskDelta;
-  const impactDelta = b.impactScore - a.impactScore;
-  if (impactDelta !== 0) return impactDelta;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
 function scoreCluster(members: readonly DigestEditorialCandidate[], pipelineCount: number): number {
@@ -967,7 +960,7 @@ export function buildStoryClusters(
     });
   }
 
-  return clusters.sort(compareStoryClusters);
+  return clusters.sort(compareEditorialCandidates);
 }
 
 export function buildEditorialCandidates(

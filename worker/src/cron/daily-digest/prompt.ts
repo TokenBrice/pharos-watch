@@ -34,31 +34,33 @@ export interface DigestMeta {
 
 const USDAI_SYMBOLS = new Set(["USDAI", "SUSDAI"]);
 
-function sanitizeLegacyHistoryText(value: string): string {
+export function isUsdAiSymbol(symbol: string | undefined): boolean {
+  return symbol != null && USDAI_SYMBOLS.has(symbol.toUpperCase());
+}
+
+export function sanitizeLegacyHistoryText(value: string): string {
   return value
     .replace(/[\u2012-\u2015]/g, ",")
     .replace(/\bquietly\s+significant\b/gi, "gradually material");
 }
 
 function dataMentionsUsdAi(data: DigestInputData): boolean {
-  const hasUsdAi = (symbol: string | undefined): boolean =>
-    symbol != null && USDAI_SYMBOLS.has(symbol.toUpperCase());
   return (
-    data.topDepegs.some((entry) => hasUsdAi(entry.symbol))
-    || (data.resolvedDepegs ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || hasUsdAi(data.biggestSupplyChange?.symbol)
-    || (data.supplyVelocity ?? []).some((entry) => hasUsdAi(entry.coin))
-    || (data.supplyChanges7d ?? []).some((entry) => hasUsdAi(entry.coin))
-    || (data.mintBurnFlows?.topPressure ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.mintBurnFlows?.topContributors ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.dewsStress?.bandChanges ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.dewsStress?.elevatedCoins ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.gradeTransitions ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.yieldAnomalies ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.liquidityShifts ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.blacklistActivity?.topEvents ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.safetyScores?.mentionedCoins ?? []).some((entry) => hasUsdAi(entry.symbol))
-    || (data.redemptionBackstops ?? []).some((entry) => hasUsdAi(entry.symbol))
+    data.topDepegs.some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.resolvedDepegs ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || isUsdAiSymbol(data.biggestSupplyChange?.symbol)
+    || (data.supplyVelocity ?? []).some((entry) => isUsdAiSymbol(entry.coin))
+    || (data.supplyChanges7d ?? []).some((entry) => isUsdAiSymbol(entry.coin))
+    || (data.mintBurnFlows?.topPressure ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.mintBurnFlows?.topContributors ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.dewsStress?.bandChanges ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.dewsStress?.elevatedCoins ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.gradeTransitions ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.yieldAnomalies ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.liquidityShifts ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.blacklistActivity?.topEvents ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.safetyScores?.mentionedCoins ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
+    || (data.redemptionBackstops ?? []).some((entry) => isUsdAiSymbol(entry.symbol))
   );
 }
 

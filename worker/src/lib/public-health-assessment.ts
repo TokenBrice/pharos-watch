@@ -125,6 +125,7 @@ export interface PublicHealthAssessment {
   cacheDiagnostics: CacheFreshnessDiagnostic[];
   cacheWarnings: string[];
   blacklist: HealthResponse["blacklist"];
+  blacklistImpactStatus: HealthResponse["status"];
   blacklistMetrics: BlacklistGapMetrics | null;
   blacklistQueryError: string | null;
   mintBurn: HealthResponse["mintBurn"];
@@ -230,14 +231,10 @@ export function buildPublicHealthResponse(
     safetyScorePublicationUnavailableReason: assessment.safetyScorePublicationUnavailableReason ?? null,
     schedulerLiveness: assessment.schedulerLiveness,
   };
-  const blacklistImpactStatus = assessment.blacklistMetrics == null
-    ? undefined
-    : getBlacklistGapStatus({ missingRatio: assessment.blacklistMetrics.totalEvents > 0
-      ? assessment.blacklistMetrics.classificationMissingAmounts / assessment.blacklistMetrics.totalEvents : 0 });
   return {
     ...body,
     ...(assessment.operatorAlerts ? { operatorAlerts: assessment.operatorAlerts } : {}),
-    ...projectPublicStatus(body, undefined, blacklistImpactStatus, projectionOptions),
+    ...projectPublicStatus(body, undefined, assessment.blacklistImpactStatus, projectionOptions),
   };
 }
 
@@ -694,6 +691,7 @@ export async function assessPublicHealth(
       cacheDiagnostics: [],
       cacheWarnings: [],
       blacklist: { ...UNAVAILABLE_BLACKLIST_HEALTH, unavailableReason: "db-unavailable" },
+      blacklistImpactStatus: "stale",
       blacklistMetrics: null,
       blacklistQueryError: null,
       mintBurn: {
@@ -715,15 +713,15 @@ export async function assessPublicHealth(
       circuitImpactStatus: "stale",
       circuitQueryError: "db-unavailable",
       d1Capacity: null,
-      d1CapacityImpactStatus: "healthy",
+      d1CapacityImpactStatus: "stale",
       d1CapacityQueryError: null,
       stablecoinPublication: unknownStablecoinPublicationHealth(),
-      stablecoinPublicationImpactStatus: "healthy",
+      stablecoinPublicationImpactStatus: "stale",
       activePriceCoverage: unknownActivePriceCoverageHealth(null, "coverage-read-failed"),
       safetyScorePublication: null,
       safetyScorePublicationUnavailableReason: "db-unavailable",
       safetyScoreImpactStatus: getPublicSafetyScoreStatus(null, now),
-      activePriceCoverageImpactStatus: "healthy",
+      activePriceCoverageImpactStatus: "stale",
       schedulerLiveness,
       schedulerLivenessImpactStatus,
       operatorAlerts,
@@ -992,6 +990,7 @@ export async function assessPublicHealth(
     cacheDiagnostics: cacheAssessment.diagnostics,
     cacheWarnings: cacheAssessment.warnings,
     blacklist,
+    blacklistImpactStatus,
     blacklistMetrics: blacklistResult.metrics,
     blacklistQueryError: blacklistResult.error,
     mintBurn: mintBurnResult.mintBurn,

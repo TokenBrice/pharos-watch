@@ -1,8 +1,8 @@
 import type { StatusHealthValue } from "@shared/types/status/core";
 import { clampConfidence } from "../status-reliability-shared";
 
-/** Availability-term penalty for each published status; one authority for scoring and re-scoring. */
-const AVAILABILITY_CONFIDENCE_PENALTY: Record<StatusHealthValue, number> = {
+/** Confidence penalty for each published status; one authority for scoring and re-scoring. */
+const STATUS_CONFIDENCE_PENALTY: Record<StatusHealthValue, number> = {
   healthy: 0,
   degraded: 0.12,
   stale: 0.28,
@@ -20,9 +20,8 @@ export function scoreStatusConfidence(input: {
 }): number {
   let confidence = 1;
 
-  confidence -= AVAILABILITY_CONFIDENCE_PENALTY[input.availabilityStatus];
-  if (input.dataQualityStatus === "degraded") confidence -= 0.12;
-  if (input.dataQualityStatus === "stale") confidence -= 0.28;
+  confidence -= STATUS_CONFIDENCE_PENALTY[input.availabilityStatus];
+  confidence -= STATUS_CONFIDENCE_PENALTY[input.dataQualityStatus];
 
   // R1 (ADR-28): an unreadable cron population is unknown evidence, not zero
   // unhealthy/degraded crons; score it at the maximum deduction those observed
@@ -45,6 +44,6 @@ export function rescoreConfidenceForAvailability(
   scoredStatus: StatusHealthValue,
   flooredStatus: StatusHealthValue,
 ): number {
-  const delta = AVAILABILITY_CONFIDENCE_PENALTY[flooredStatus] - AVAILABILITY_CONFIDENCE_PENALTY[scoredStatus];
+  const delta = STATUS_CONFIDENCE_PENALTY[flooredStatus] - STATUS_CONFIDENCE_PENALTY[scoredStatus];
   return delta <= 0 ? confidence : Math.round(clampConfidence(confidence - delta) * 1000) / 1000;
 }
