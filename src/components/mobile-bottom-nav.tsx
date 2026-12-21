@@ -1,5 +1,6 @@
 "use client";
 
+import { getNavDepegBadge } from "@/components/homepage/incident-split";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -18,22 +19,7 @@ export function MobileBottomNav() {
   // Recent/escalating open-incident badge matching the desktop rail (Decision D):
   // omitted at zero recent or when split counts are unavailable so it never flaps.
   const incidentsData = useHomepageSnapshot().data?.incidents.data ?? null;
-  const hasIncidentSplit =
-    incidentsData != null
-    && incidentsData.recentActiveDepegCount != null
-    && incidentsData.longRunningActiveDepegCount != null
-    && incidentsData.recentActiveDepegCount + incidentsData.longRunningActiveDepegCount === incidentsData.activeDepegCount;
-  const recentDepegCount = hasIncidentSplit ? incidentsData.recentActiveDepegCount! : null;
-  const longRunningDepegCount = hasIncidentSplit ? incidentsData.longRunningActiveDepegCount! : null;
-  const depegSrText = !hasIncidentSplit
-    ? null
-    : recentDepegCount! > 0
-      ? longRunningDepegCount! > 0
-        ? `, ${recentDepegCount} recent ${recentDepegCount === 1 ? "depeg" : "depegs"}, ${longRunningDepegCount} long-running`
-        : `, ${recentDepegCount} recent ${recentDepegCount === 1 ? "depeg" : "depegs"}`
-      : longRunningDepegCount! > 0
-        ? `, 0 recent, ${longRunningDepegCount} long-running active ${longRunningDepegCount === 1 ? "depeg" : "depegs"}`
-        : null;
+  const { recentDepegCount, depegSrText } = getNavDepegBadge(incidentsData);
   const drawerOpen = useNavDrawerOpen();
   const isBottomRouteActive = MOBILE_ROUTE_ITEMS.some((item) => isNavItemActive(pathname, item));
   const menuActive = drawerOpen || !isBottomRouteActive;

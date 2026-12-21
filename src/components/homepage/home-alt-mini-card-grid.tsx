@@ -17,7 +17,6 @@ import {
   selectPeakSupplyMover,
 } from "@/components/home-alt-mini-cards/supply-moves-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { holderExposureUsd } from "@/components/depeg/depeg-resolver-book-summary";
 import { usePegSummary, useStabilityIndex } from "@/hooks/api-hooks";
 import { useMintBurnFlows } from "@/hooks/use-mint-burn-flows";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
@@ -30,15 +29,13 @@ import { aggregateCoinFlows24h, inferHas24hActivity } from "@shared/lib/mint-bur
 import { buildBlacklistStatusBuckets } from "@shared/lib/blacklist-status-buckets";
 import { computeFreezableSummary, formatShare } from "@shared/lib/freezewatch/freezable-summary";
 import {
-  classifyOpenIncidentCoverage,
-  classifyOpenIncidentTier,
   isNearParUnconfirmedOpenIncident,
   partitionActiveDepegRows,
   selectActiveDepegCoins,
 } from "@shared/lib/active-depegs";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { ACTIVE_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
-import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
+import { buildActiveDepegRow } from "@/components/homepage/active-depeg-row";
 import { formatScore, formatSignedCompactUsd } from "@shared/lib/format";
 import {
   type ConditionBand,
@@ -127,27 +124,9 @@ function MobilePulseKpiGrid(): React.JSX.Element {
   );
   const activeDepegState = useMemo(() => {
     const coins = selectActiveDepegCoins(pegQuery.data?.coins ?? [], ACTIVE_STABLECOIN_ID_SET);
-    const deviationClockSec = clockSec > 0 ? clockSec : undefined;
-    const rows = coins.map((coin) => {
-      const incident = openIncidents?.[coin.id];
-      const { deviationBps: bps, referenceNote } = readUnroundedPublishedDeviation(
-        coin.pegCurrency,
-        coin,
-        undefined,
-        deviationClockSec,
-      );
-      const marketCapUsd = marketCaps.get(coin.id) ?? null;
-      return {
-        id: coin.id,
-        symbol: coin.symbol ?? coin.id,
-        pegCurrency: coin.pegCurrency,
-        bps,
-        referenceNote,
-        exposureUsd: holderExposureUsd(marketCapUsd, bps),
-        evidence: classifyOpenIncidentCoverage(incident?.coverage, clockSec),
-        tier: classifyOpenIncidentTier(incident, horizonClockSec),
-      };
-    });
+    const rows = coins.map((coin) => buildActiveDepegRow(
+      coin, openIncidents?.[coin.id], marketCaps.get(coin.id) ?? null, clockSec, horizonClockSec,
+    ));
     const partitioned = partitionActiveDepegRows(rows, openIncidents, horizonClockSec);
     const splitConsistent =
       activeCount === null

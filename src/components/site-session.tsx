@@ -3,7 +3,8 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { SiteSessionRequiredError } from "@/lib/api";
-import { CoinNotices } from "@/components/coin-notice";
+import { AlertTriangle } from "lucide-react";
+import { NoticeCallout } from "./coin-notice-callout";
 import { isSiteSessionCheckEnabled } from "@/lib/feature-flags";
 import { loadSiteSessionScript, preloadSiteSessionScript } from "@/lib/site-session-script";
 import {
@@ -106,11 +107,11 @@ function SessionCheck() {
       <div ref={container} className="fixed bottom-4 right-4 z-toast" />
       {paused && (
         <div role="status" aria-live="polite" data-nosnippet className="fixed inset-x-4 bottom-4 z-toast mx-auto max-w-xl">
-          <CoinNotices notices={[{
-            type: "warning",
-            title: "",
-            message: "Live data is paused: the browser check did not complete. Reload to try again.",
-          }]} />
+          <NoticeCallout tone="caution" Icon={AlertTriangle}>
+            <p className="mt-1 text-pretty text-sm leading-relaxed text-foreground/80">
+              Live data is paused: the browser check did not complete. Reload to try again.
+            </p>
+          </NoticeCallout>
         </div>
       )}
     </>

@@ -160,18 +160,7 @@ function buildSearchResult(
     toggleTheme,
     watchlistIds,
     setQuery,
-  }: Pick<
-    BuildCommandPaletteSearchResultsOptions,
-    | "logos"
-    | "router"
-    | "closePalette"
-    | "addToHistory"
-    | "addToWatchlist"
-    | "removeFromWatchlist"
-    | "toggleTheme"
-    | "watchlistIds"
-    | "setQuery"
-  >,
+  }: BuildCommandPaletteSearchResultsOptions,
 ): CommandPaletteSearchResult {
   const selectAction = (actionId: CommandPaletteActionId, contextCoinId?: string) => {
     switch (actionId) {
@@ -307,52 +296,16 @@ function buildSearchResult(
   };
 }
 
-export function buildCommandPaletteSearchResults({
-  query,
-  history,
-  isDark,
-  watchlistCount,
-  watchlistIds,
-  pathname,
-  logos,
-  router,
-  closePalette,
-  addToHistory,
-  addToWatchlist,
-  removeFromWatchlist,
-  toggleTheme,
-  setQuery,
-  stablecoinLiveMetadata,
-  popularIds,
-  verbPreview,
-  runVerb,
-}: BuildCommandPaletteSearchResultsOptions): CommandPaletteSearchResult[] {
-  const ctx = {
-    logos,
-    router,
-    closePalette,
-    addToHistory,
-    addToWatchlist,
-    removeFromWatchlist,
-    toggleTheme,
-    watchlistIds,
-    setQuery,
-  };
-
-  const built = buildCommandPaletteResultDescriptors({
-    query,
-    history,
-    isDark,
-    watchlistCount,
-    watchlistIds,
-    pathname,
-    stablecoinLiveMetadata,
-  }).map((descriptor) => buildSearchResult(descriptor, ctx));
+export function buildCommandPaletteSearchResults(
+  options: BuildCommandPaletteSearchResultsOptions,
+): CommandPaletteSearchResult[] {
+  const { query, popularIds, stablecoinLiveMetadata, verbPreview, runVerb } = options;
+  const built = buildCommandPaletteResultDescriptors(options).map((descriptor) => buildSearchResult(descriptor, options));
 
   const popular = query.trim()
     ? []
     : buildPopularStablecoinDescriptors(popularIds, stablecoinLiveMetadata).map((descriptor) =>
-        buildSearchResult(descriptor, ctx),
+        buildSearchResult(descriptor, options),
       );
 
   if (verbPreview) {

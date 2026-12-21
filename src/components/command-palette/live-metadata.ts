@@ -62,7 +62,7 @@ export function buildPopularStablecoinIds(
   if (!peggedAssets) return [];
 
   return [...peggedAssets]
-    .filter((asset) => !asset.frozen)
+    .filter((asset) => !asset.frozen && Number.isFinite(liveMetadata.get(asset.id)?.marketCapUsd))
     .sort(compareFiniteDesc((asset) => liveMetadata.get(asset.id)?.marketCapUsd ?? Number.NaN))
     .slice(0, POPULAR_STABLECOIN_COUNT)
     .map((asset) => asset.id);
