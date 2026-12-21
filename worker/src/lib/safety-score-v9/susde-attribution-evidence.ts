@@ -1,13 +1,11 @@
 import { keccak256, toFunctionSelector, toHex } from "viem/utils";
 import { z } from "zod";
-import { APTOS_PUBLIC_REST_URL, PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
-import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
+import { APTOS_PUBLIC_REST_URL, PUBLIC_RPC_URLS } from "@shared/lib/chain-rpc-registry";
 import { selectCuratedAggregateOnchainSupplyProbeContracts, CURATED_AGGREGATE_ESCROW_RESIDUALS } from "@shared/lib/onchain-supply-probe";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { safetyScoreV9TransferDeploymentKey as key } from "@shared/types/safety-score-v9-transfer-overlays";
 import { throwIfAborted } from "../abort";
 import { mapWithConcurrency } from "../concurrency";
@@ -16,6 +14,14 @@ import { decodeStrictBoolWord, decodeUint256Word } from "../evm-abi-codec";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeBalanceOfCallData, encodeUint256 } from "../evm-selectors";
 import { jsonRequestExecutor } from "../json-request";
+import {
+  hasAttributionClockSkew,
+  isAttributionClockCurrent,
+  resolveAttributionEvmRpcUrl,
+  runBoundedAttributionProbe,
+  validateAttributionObservation,
+  verifyAttributionBlockPinUnchanged,
+} from "./attribution-evidence-primitives";
 import { findEvmBlockHeaderInTimestampWindow } from "./supply-observation-primitives";
 import type { SafetyScoreV9TransferMaterialityObservation } from "./transfer-materiality";
 
@@ -118,29 +124,40 @@ async function readAptosBinding(ledgerVersion: string, rawSupply: string, observ
     responseSha256: sha256Hex(stableJsonStringifyV1({ before, resources, peer, rawSupply, eid: EIDS.aptos })) };
 }
 
-function current(clockSec: number, observedAtSec: number) {
-  return Number.isSafeInteger(observedAtSec) && observedAtSec > 0 && observedAtSec <= clockSec &&
-    clockSec - observedAtSec <= observationMaxAgeSec;
-}
+const current = (clockSec: number, observedAtSec: number) =>
+  isAttributionClockCurrent(clockSec, observedAtSec, observationMaxAgeSec);
 
 function censusStock(
   matches: readonly SafetyScoreV9TransferMaterialityObservation[], decimals: number | null, evm: boolean, clockSec: number,
 ) {
-  const row = matches[0];
-  if (!row) return { reason: "missing", stock: null };
-  if (matches.length > 1) return { reason: "duplicate", stock: null };
-  if (row.status !== "accepted") return { reason: "rejected", stock: null };
-  const { observedAtSec, blockNumber, blockHash, rawTokenUnits } = row;
-  if (observedAtSec === null || !current(clockSec, observedAtSec)) return { reason: "clock-out-of-window", stock: null };
-  if (typeof blockNumber !== "string" || !/^[1-9][0-9]{0,19}$/.test(blockNumber) ||
-      (evm && (!Number.isSafeInteger(Number(blockNumber)) || typeof blockHash !== "string" || !/^0x[0-9a-f]{64}$/.test(blockHash)))) {
-    return { reason: "invalid-pin", stock: null };
+  const { issue, row } = validateAttributionObservation({
+    rows: matches,
+    decimals,
+    requireEvmBlockHash: evm,
+    requireSafeBlockNumber: evm,
+    clockSec,
+    maxAgeSec: observationMaxAgeSec,
+  });
+  if (issue === null && row !== null) {
+    return {
+      reason: null,
+      stock: {
+        rawTokenUnits: row.rawTokenUnits!,
+        observedAtSec: row.observedAtSec!,
+        blockNumber: row.blockNumber!,
+        blockHash: evm ? row.blockHash! : null,
+      },
+    };
   }
-  if (decimals === null || decimals !== row.decimals || typeof rawTokenUnits !== "string" ||
-      !/^(0|[1-9][0-9]{0,77})$/.test(rawTokenUnits) || BigInt(rawTokenUnits) >= 2n ** 256n) {
-    return { reason: "invalid-stock", stock: null };
-  }
-  return { reason: null, stock: { rawTokenUnits, observedAtSec, blockNumber, blockHash: evm ? blockHash! : null } };
+  const reason =
+    issue === "missing" || issue === "duplicate" || issue === "rejected"
+      ? issue
+      : issue === "invalid-clock" || issue === "future" || issue === "stale"
+        ? "clock-out-of-window"
+        : issue === "invalid-block" || issue === "invalid-block-hash"
+          ? "invalid-pin"
+          : "invalid-stock";
+  return { reason, stock: null };
 }
 
 async function readWords(chain: string, url: string, clockSec: number, signal: AbortSignal,
@@ -170,8 +187,7 @@ async function readWords(chain: string, url: string, clockSec: number, signal: A
     if (!item.success || decodeUint256Word(item.returnData) === null) return null;
     words.push(item.returnData.toLowerCase());
   }
-  const check = await fetchHeader(pin.number);
-  if (!check || check.number !== pin.number || check.hash !== pin.hash || check.timestamp !== pin.timestamp) return null;
+  if (!await verifyAttributionBlockPinUnchanged(chain, pin.number, pin, options)) return null;
   return {
     words, blockNumber: String(pin.number), blockHash: pin.hash, observedAtSec: pin.timestamp,
     finalized: pin.number <= finalized.number,
@@ -206,21 +222,8 @@ export async function readAttributionEvidence(input: {
   const extraRows = observations.filter(row => !deployments.some(d => d.deploymentKey === row.deploymentKey)).length;
   if (extraRows) blockers.add("unexpected-census-deployments");
   const sources: string[] = [];
-  async function probe<T>(chain: string, url: string, read: (child: AbortSignal) => Promise<T | null>) {
-    throwIfAborted(signal);
-    if (!sources.includes(url)) sources.push(url);
-    const timeout = createTimeoutSignal({ parentSignal: signal, timeoutMs: 20_000, timeoutReason: "probe-timeout" });
-    try {
-      const result = await read(timeout.signal);
-      throwIfAborted(signal);
-      if (result === null) blockers.add(`${chain}-pin-or-identity-unverified`);
-      return result;
-    } catch {
-      throwIfAborted(signal);
-      blockers.add(`${chain}-${timeout.isTimedOut() ? "timeout" : "read-failed"}`);
-      return null;
-    } finally { timeout.dispose(); }
-  }
+  const probe = <T>(chain: string, url: string, read: (child: AbortSignal) => Promise<T | null>) =>
+    runBoundedAttributionProbe({ chain, url, signal, timeoutMs: 20_000, sources, blockers, read });
 
   const vault = deployments.find(d => d.deploymentKey === key("ethereum", VAULT));
   const canonical = vault?.stock;
@@ -292,13 +295,12 @@ export async function readAttributionEvidence(input: {
 
   // Inspect the actual token and OApp separately. The TIP-20 issuer role
   // proves mint capability only; it cannot establish historical exclusivity.
-  const supplyRpcs: Readonly<Record<string, { rpcUrl: string }>> = SUPPLY_RPC_DEFAULTS;
   const supplemental = await mapWithConcurrency([...REMOTE_ENDPOINTS], 3, async ([chain, endpoint]) => {
     const token = chain === "tempo" ? TEMPO_TOKEN : ADAPTER;
     const oft = chain === "tempo" ? TEMPO_OFT : ADAPTER;
     const deployment = deployments.find(d => d.deploymentKey === key(chain, token));
     const census = deployment?.stock;
-    const url = chain === "hyperevm" ? HYPEREVM_HISTORY_RPC_URL : PUBLIC_RPC_URLS[chain] ?? supplyRpcs[chain]?.rpcUrl;
+    const url = resolveAttributionEvmRpcUrl(chain);
     if (!url) {
       blockers.add(`missing-rpc:${chain}`);
       return { chain, token, oft, endpoint, eid: EIDS[chain], observation: null };
@@ -331,7 +333,7 @@ export async function readAttributionEvidence(input: {
     ethereum?.observedAtSec, aptos?.ledgerTimestampSec, ton?.blockTimestampSec,
     ...supplemental.map(d => d.observation?.observedAtSec), ...deployments.map(d => d.stock?.observedAtSec),
   ].filter(time => time !== undefined);
-  if (Math.max(...evidenceClocks) - Math.min(...evidenceClocks) > observationMaxSkewSec) blockers.add("deployment-observation-skew");
+  if (hasAttributionClockSkew(evidenceClocks, observationMaxSkewSec)) blockers.add("deployment-observation-skew");
 
   // Reproduce the existing stock probe's *whole* reviewed basket in vault
   // units. Never turn a partial sum, pending guess or remote-only stock into

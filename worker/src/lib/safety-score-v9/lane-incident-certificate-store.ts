@@ -363,21 +363,7 @@ function assessLane(
     rows.push(decoded);
   }
 
-  const groups = new Map<string, CertificateRow[]>();
-  for (const row of rows) {
-    const group = groups.get(row.screeningSetId);
-    if (group) group.push(row);
-    else groups.set(row.screeningSetId, [row]);
-  }
-
-  const chains = [...groups.entries()]
-    .map(([screeningSetId, groupRows]) => assessChain(screeningSetId, groupRows))
-    .sort((left, right) =>
-      right.coveredThroughBlock - left.coveredThroughBlock ||
-      compareText(left.screeningSetId, right.screeningSetId),
-    );
-  const chain = chains[0];
-  if (!chain) return { state: "missing", deploymentKey };
+  const chain = assessChain(rows[0]!.screeningSetId, rows);
 
   const newest = newestRow(chain.rows);
   const view = {
@@ -411,17 +397,6 @@ function assessLane(
 export interface LaneIncidentCertificateReadTarget {
   deploymentKey: string;
   screeningSetId: string;
-}
-
-export async function loadLaneIncidentCertificate(
-  db: D1Database,
-  target: LaneIncidentCertificateReadTarget,
-  options: LoadLaneIncidentCertificateOptions,
-): Promise<LaneIncidentCertificateRead> {
-  const results = await loadLaneIncidentCertificates(db, [target], options);
-  const result = results.get(target.deploymentKey);
-  if (!result) throw new Error(`Lane incident certificate read dropped lane ${target.deploymentKey}`);
-  return result;
 }
 
 export async function loadLaneIncidentCertificates(

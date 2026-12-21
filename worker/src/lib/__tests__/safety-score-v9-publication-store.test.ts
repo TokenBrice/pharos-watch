@@ -1121,6 +1121,8 @@ describe("Safety Score cohort payload chunks", () => {
     const foreign = sharded.chunks.map(chunk => ({ ...chunk, key: chunk.key.replace(SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_PREFIX) }));
     expect(() => reassembleSafetyScoreV9CohortStoredValue(sharded.envelope, foreign)).toThrow(/out of order/);
     expect(() => reassembleSafetyScoreV9CohortStoredValue(`${sharded.envelope} `, sharded.chunks)).toThrow(/canonical/);
+    const shardedPub = shardSafetyScoreV9PublicationStoredValue(JSON.stringify({ payload: "x".repeat(600_000), payloadSha256: "a".repeat(64) }));
+    expect(() => reassembleSafetyScoreV9PublicationStoredValue(`${shardedPub.envelope} `, shardedPub.chunks)).toThrow(/canonical/);
     const envelope = JSON.parse(sharded.envelope);
     envelope.payloadChunks.payloadBytes = SAFETY_SCORE_COHORT_MAX_BYTES + 1;
     expect(() => reassembleSafetyScoreV9CohortStoredValue(stableJsonStringifyV1(envelope), sharded.chunks)).toThrow();

@@ -17,7 +17,6 @@ import type { V9DependencyEvaluationPlan } from "@shared/lib/safety-score-v9/dep
 import type { V9StructuralSignal } from "@shared/types/safety-score-v9";
 import type { V9FactSetCoreV3 } from "@shared/types/safety-score-v9-facts";
 import type { V9PublicationHealth, V9PublicationHoldReason } from "@shared/types/report-cards-v9";
-import { V9_MINIMUM_RATEABLE_ASSETS } from "@shared/types/safety-score-v9-coverage";
 import type { V9LaneEmitterDescriptor, V9LaneIncidentCertificate } from "@shared/types/safety-score-v9-incidents";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import { parseJsonObjectWithSchema } from "../json-parse";
@@ -25,10 +24,9 @@ import type { V9SecondChanceIntent } from "../v9-slot-window";
 import { admitV9Capture } from "./input-admission";
 import { SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY } from "./peg-provenance";
 import { throwIfAborted } from "../abort";
-import { persistAlertSafetyV9SourceEnvelope } from "../alert-safety-source-cache";
 import { executeAtomicBatch } from "../db";
+import { getCaches } from "../db-cache";
 import { runWithOverloadRetry } from "../d1-overload-retry";
-import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-cache";
 import { logWorkerEvent } from "../structured-log";
 import { loadSafetyScoreV9AcceptedBaselineState } from "./accepted-projection-readers";
 import { buildSafetyScoreV9AcceptedProjections } from "./accepted-projections";
@@ -62,36 +60,41 @@ import {
 } from "./chunked-eval-store";
 import type { LaneIncidentCertificateView } from "./extension-incidents";
 import type { V9AssetQuarantine } from "./fact-set";
-import { loadReviewedLaneEmitterCatalog } from "./lane-emitter-catalog";
-import { loadLaneIncidentCertificates } from "./lane-incident-certificate-store";
 import {
   NATIVE_V9_INPUT_CACHE_KEY,
   withNormalizedV9JournalProjections,
   type SafetyScoreV9CompilerInput,
 } from "./native-input";
 import {
-  assessV9Publication,
   expiredMeasuredExitAssetIdsFromRoutes,
   projectExpiredMeasuredExitRoutes,
   resolveMeasuredExitExpiry,
-  type SafetyScoreV9AcceptedPublicationBaseline,
   type SafetyScoreV9DexExpiryWitness,
   type SafetyScoreV9ExpiredMeasuredExitRoutes,
   type SafetyScoreV9VerifiedEmptyExitWitness,
   type V9PublicationAssessment,
-  type V9PublicationCoverageFloor,
   type V9PublicationInputHealth,
 } from "./publication-assessment";
-import type { V9PublicationAttempt } from "./publication-attempts";
-import { safeFailure, SafetyScoreV9AcceptedBaselineProjectionError } from "./publication-failure";
+import { SafetyScoreV9AcceptedBaselineProjectionError } from "./publication-failure";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
 import { journalSafetyScorePublication } from "./publication-journal";
 import { retryPendingSafetyScoreV9PublicMaterialization } from "./publication-materialization";
+import { loadSafetyScoreV9PublicationStoredRow } from "./publication-chunks";
 import {
-  buildSafetyScoreV9PublicationReplayCapture,
-  SafetyScoreV9ReplayCaptureIdentityError,
-  type SafetyScoreV9ReplayCaptureInput,
-} from "./publication-replay-capture";
+  SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
+  SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
+} from "./publication-codec";
+import {
+  assessV9PublicationWithFallback,
+  buildReplayCaptureBestEffort,
+  extractReplayCaptureInput,
+  heldPublicationHealth,
+  loadReviewedLaneCertificatesForClock,
+  observationCoverageFloors,
+  persistAlertEnvelopeBestEffort,
+  publicationAttempt,
+} from "./publication-lifecycle-helpers";
+import type { SafetyScoreV9ReplayCaptureInput } from "./publication-replay-capture";
 import { persistSafetyScoreV9Publication } from "./publication-store";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
 
@@ -206,92 +209,59 @@ function deserializeExpiredRoutes(serialized: SerializedExpiredMeasuredExitRoute
   };
 }
 
-function observationCoverageFloors(
-  observedCount: number,
-  expectedCount: number,
-  rateableCount: number,
-): V9PublicationCoverageFloor[] {
-  const exactCount = observedCount === expectedCount;
-  return [
-    {
-      id: "active-result-count",
-      status: exactCount ? "pass" : "fail",
-      observed: observedCount,
-      required: `= ${expectedCount}`,
-      detail: exactCount
-        ? "The V9 publication contains one result for every active asset"
-        : "The V9 publication result count does not match the active registry",
-    },
-    {
-      id: "minimum-rateable-assets",
-      status: rateableCount >= V9_MINIMUM_RATEABLE_ASSETS ? "pass" : "fail",
-      observed: rateableCount,
-      required: `>= ${V9_MINIMUM_RATEABLE_ASSETS}`,
-      detail:
-        rateableCount >= V9_MINIMUM_RATEABLE_ASSETS
-          ? "The V9 publication meets the active-asset rateability floor"
-          : "The V9 publication is below the active-asset rateability floor",
-    },
-  ];
+function parseStagedEvalBlob<T extends object>(
+  value: unknown,
+  label: string,
+  opts: { schemaVersion?: number; chunkIndex?: number; requiredKeys: readonly (keyof T)[] },
+): T {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`Malformed V9 staged ${label} blob: expected object`);
+  }
+  const record = value as Record<string, unknown>;
+  if (opts.schemaVersion !== undefined && record.schemaVersion !== opts.schemaVersion) {
+    throw new Error(`Unsupported V9 staged ${label} schemaVersion: ${String(record.schemaVersion)}`);
+  }
+  if (opts.chunkIndex !== undefined && record.chunkIndex !== opts.chunkIndex) {
+    throw new Error(`Mismatched V9 staged ${label} chunkIndex: expected ${opts.chunkIndex}, got ${String(record.chunkIndex)}`);
+  }
+  for (const key of opts.requiredKeys) {
+    if (!(key in record)) throw new Error(`Malformed V9 staged ${label} blob: missing ${String(key)}`);
+  }
+  return value as T;
 }
 
-function heldPublicationHealth(args: {
-  attemptedAtSec: number;
-  reasons: V9PublicationHoldReason[];
-  acceptedPublication: SafetyScoreV9AcceptedPublicationBaseline | null;
-  previousHealth: V9PublicationHealth | null;
-}): V9PublicationHealth {
-  return {
-    schemaVersion: 2,
-    status: "held",
-    acceptedPublicationGenerationId:
-      args.acceptedPublication?.publicationGenerationId ??
-      args.previousHealth?.acceptedPublicationGenerationId ??
-      null,
-    acceptedAtSec:
-      args.acceptedPublication?.publishedAtSec ??
-      args.previousHealth?.acceptedAtSec ??
-      null,
-    attemptedAtSec: args.attemptedAtSec,
-    heldSinceSec:
-      args.previousHealth?.status === "held" ? args.previousHealth.heldSinceSec : args.attemptedAtSec,
-    reasons: args.reasons,
-  };
-}
-
-function publicationAttempt(args: {
-  attemptedAtSec: number;
-  outcome: V9PublicationAttempt["outcome"];
-  publicationGenerationId: string | null;
-  quarantines: readonly V9AssetQuarantine[];
-  affectedAssetIds: readonly string[];
-}): V9PublicationAttempt {
-  return {
-    schemaVersion: 1,
-    attemptedAtSec: args.attemptedAtSec,
-    outcome: args.outcome,
-    publicationGenerationId: args.publicationGenerationId,
-    quarantines: [...args.quarantines],
-    affectedAssetIds: [...args.affectedAssetIds],
-  };
-}
+const parseRunContextHeader = (v: unknown) => parseStagedEvalBlob<V9EvalRunContextHeader>(
+  v, "run_context[0]", { schemaVersion: 1, requiredKeys: ["runId", "clockSec", "chunkAssetIds", "sortedGlobalAssetIds"] },
+);
+const parsePinnedInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalPinnedInputBlob>(
+  v, "run_context[1]", { schemaVersion: 1, requiredKeys: ["fixedInput"] },
+);
+const parseCommitContextBlob = (v: unknown) => parseStagedEvalBlob<V9EvalCommitContextBlob>(
+  v, "run_context[2]", { schemaVersion: 1, requiredKeys: ["expiredRoutes", "inputHealth", "baseInputGenerationId"] },
+);
+const parseCumulativeDocGapsBlob = (v: unknown) => parseStagedEvalBlob<V9EvalCumulativeDocGapsBlob>(
+  v, "run_context[3]", { schemaVersion: 1, requiredKeys: ["completedThroughChunkIndex", "entries"] },
+);
+const parseReplayInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalReplayInputBlob>(
+  v, "run_context[4]", { schemaVersion: 1, requiredKeys: ["replayInput", "fixedInputCacheValue"] },
+);
+const parseUpstreamStatePayload = (expectedChunkIndex: number) => (v: unknown) =>
+  parseStagedEvalBlob<V9EvalUpstreamStatePayload>(
+    v, `upstream_state[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["upstreams"] },
+  );
+const parseChunkSummaryPayload = (expectedChunkIndex: number) => (v: unknown) =>
+  parseStagedEvalBlob<V9EvalChunkSummaryPayload>(
+    v, `chunk_summary[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["documentationCards", "assetDigests", "projectionFailures"] },
+  );
+const parseCardShardPayload = (expectedChunkIndex: number) => (v: unknown) =>
+  parseStagedEvalBlob<V9EvalCardShardPayload>(
+    v, `card_shard[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, requiredKeys: ["drafts"] },
+  );
 
 export function currentV9PolicyDigestForClock(clockSec: number): string {
   const policy = loadV9CandidateMethodologyPolicy(clockSec);
   assertV9ValidatedPolicyEnvelope(policy);
   return policy.semanticDigest;
-}
-
-function extractReplayCaptureInput(fixedInput: Readonly<SafetyScoreV9CompilerInput>): SafetyScoreV9ReplayCaptureInput {
-  return {
-    baseInputGenerationId: fixedInput.baseInputGenerationId,
-    clockSec: fixedInput.clockSec,
-    safetyScoreV9SupplyAttributionById: fixedInput.safetyScoreV9SupplyAttributionById,
-    evidenceJournalById: fixedInput.evidenceJournalById,
-    supplyAttributionJournalById: fixedInput.supplyAttributionJournalById,
-    pegProvenanceById: fixedInput.pegProvenanceById,
-    pipelineGapByAssetId: fixedInput.pipelineGapByAssetId,
-  };
 }
 
 function buildEpochStageArtifacts(input: {
@@ -498,32 +468,11 @@ export async function seedChunkedV9Evaluation(
     };
   })();
 
-  const laneIncidentCertificates = new Map<string, LaneIncidentCertificateView>();
-  const { descriptors: laneEmitterDescriptors, reasons: laneCertificateWarnings } = loadReviewedLaneEmitterCatalog();
-  try {
-    const reads = await loadLaneIncidentCertificates(
-      input.db,
-      laneEmitterDescriptors.map((descriptor) => ({
-        deploymentKey: descriptor.subjectDeploymentKey,
-        screeningSetId: descriptor.screeningSetId,
-      })),
-      { nowSec: input.fixedInput.clockSec, signal: input.signal },
-    );
-    for (const [deploymentKey, read] of reads) {
-      if (read.state !== "current") {
-        laneCertificateWarnings.push(`lane-incident-certificate-${read.state}:${deploymentKey}`);
-        continue;
-      }
-      laneIncidentCertificates.set(deploymentKey, {
-        screeningSetId: read.screeningSetId,
-        certificate: read.certificate,
-      });
-    }
-  } catch (error) {
-    if (input.signal?.aborted) throw error;
-    laneIncidentCertificates.clear();
-    laneCertificateWarnings.push(`lane-incident-certificates-unavailable:${toErrorMessage(error).slice(0, 120)}`);
-  }
+  const {
+    laneIncidentCertificates,
+    laneEmitterDescriptors,
+    laneCertificateWarnings,
+  } = await loadReviewedLaneCertificatesForClock(input.db, input.fixedInput.clockSec, input.signal);
 
   const normalizedInput = withNormalizedV9JournalProjections(input.fixedInput);
   const runId = `v9-eval:${input.slotStartedAt}:${normalizedInput.baseInputGenerationId.slice(0, 16)}:${crypto.randomUUID().slice(0, 8)}`;
@@ -1091,6 +1040,7 @@ export async function runChunkedV9EvalStep(
       quarantineEpoch: run.quarantine_epoch,
     },
     options.signal,
+    parseRunContextHeader,
   );
   if (!header) return failRunOnMissingBlob(db, run, "eval", "run_context[0]", options.signal);
 
@@ -1098,12 +1048,14 @@ export async function runChunkedV9EvalStep(
     db,
     { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_PINNED_INPUT_INDEX, quarantineEpoch: 0 },
     options.signal,
+    parsePinnedInputBlob,
   );
   if (!pinned) return failRunOnMissingBlob(db, run, "eval", "run_context[1]", options.signal);
   const commitContext = await readV9EvalChunk<V9EvalCommitContextBlob>(
     db,
     { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_COMMIT_INDEX, quarantineEpoch: run.quarantine_epoch },
     options.signal,
+    parseCommitContextBlob,
   );
   if (!commitContext) return failRunOnMissingBlob(db, run, "eval", "run_context[2]", options.signal);
 
@@ -1121,6 +1073,7 @@ export async function runChunkedV9EvalStep(
         quarantineEpoch: run.quarantine_epoch,
       },
       options.signal,
+      parseUpstreamStatePayload(priorChunkIndex),
     );
     if (!upstreamPayload) {
       return failRunOnMissingBlob(db, run, "eval", `upstream_state[${priorChunkIndex}]`, options.signal);
@@ -1140,6 +1093,7 @@ export async function runChunkedV9EvalStep(
         quarantineEpoch: run.quarantine_epoch,
       },
       options.signal,
+      parseCumulativeDocGapsBlob,
     );
     if (!cumulativeDocGaps || cumulativeDocGaps.completedThroughChunkIndex !== chunkIndex - 1) {
       return failRunOnMissingBlob(db, run, "eval", "run_context[3]", options.signal);
@@ -1370,6 +1324,7 @@ async function prepareV9Commit(
         quarantineEpoch: run.quarantine_epoch,
       },
       signal,
+      parseChunkSummaryPayload(chunkIndex),
     );
     if (!summary) return { result: await failRunOnMissingBlob(db, run, "commit", `chunk_summary[${chunkIndex}]`, signal) };
     chunkSummaries.push(summary);
@@ -1389,7 +1344,7 @@ async function prepareV9Commit(
         chunkKind: "card_shard",
         chunkIndex: cardShardIndex,
         quarantineEpoch: run.quarantine_epoch,
-      }, signal);
+      }, signal, parseCardShardPayload(cardShardIndex));
     }
   }
 
@@ -1488,6 +1443,7 @@ async function commitV9Evaluation(
       quarantineEpoch: run.quarantine_epoch,
     },
     options.signal,
+    parseRunContextHeader,
   );
   if (!header) return failRunOnMissingBlob(db, run, "commit", "run_context[0]", options.signal);
 
@@ -1500,6 +1456,7 @@ async function commitV9Evaluation(
       quarantineEpoch: run.quarantine_epoch,
     },
     options.signal,
+    parseCommitContextBlob,
   );
   if (!commitContext) return failRunOnMissingBlob(db, run, "commit", "run_context[2]", options.signal);
 
@@ -1510,6 +1467,7 @@ async function commitV9Evaluation(
       db,
       { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_PINNED_INPUT_INDEX, quarantineEpoch: 0 },
       options.signal,
+      parsePinnedInputBlob,
     );
     if (!pinned) return failRunOnMissingBlob(db, run, "commit", "run_context[1]", options.signal);
     const escalated = await escalateQuarantineEpoch({
@@ -1546,36 +1504,25 @@ async function commitV9Evaluation(
     [...expiryWitnesses].sort(([left], [right]) => compareText(left, right)),
   );
 
-  let assessment: V9PublicationAssessment;
-  try {
-    assessment = alreadyCommitted
-      ? { decision: "publish", reasons: [], affectedAssetIds: [...header.quarantineAffectedAssetIds] }
-      : assessV9Publication({
-      inputHealth: commitContext.inputHealth,
-      expiredMeasuredExitAssetIds: [
-        ...new Set([
-          ...measuredExitExpiryAssetIds,
-          ...expiredMeasuredExitAssetIdsFromRoutes(expiredRoutes, publication, liveBaseline),
-        ]),
-      ],
-      candidate: publication,
-      acceptedPublication: liveBaseline,
-      coverageFloors,
-      quarantinedAssetIds: header.quarantines.map((quarantine) => quarantine.assetId),
-      quarantineAffectedAssetIds: header.quarantineAffectedAssetIds,
-    });
-  } catch (error) {
-    assessment = {
-      decision: "hold" as const,
-      reasons: [
-        {
-          code: "assessment-failed" as const,
-          detail: safeFailure(error, "publication-gate").message.slice(0, 240),
-        },
-      ],
-      affectedAssetIds: [...header.quarantineAffectedAssetIds],
-    };
-  }
+  const assessment: V9PublicationAssessment = alreadyCommitted
+    ? { decision: "publish", reasons: [], affectedAssetIds: [...header.quarantineAffectedAssetIds] }
+    : assessV9PublicationWithFallback(
+      {
+        inputHealth: commitContext.inputHealth,
+        expiredMeasuredExitAssetIds: [
+          ...new Set([
+            ...measuredExitExpiryAssetIds,
+            ...expiredMeasuredExitAssetIdsFromRoutes(expiredRoutes, publication, liveBaseline),
+          ]),
+        ],
+        candidate: publication,
+        acceptedPublication: liveBaseline,
+        coverageFloors,
+        quarantinedAssetIds: header.quarantines.map((quarantine) => quarantine.assetId),
+        quarantineAffectedAssetIds: header.quarantineAffectedAssetIds,
+      },
+      header.quarantineAffectedAssetIds,
+    );
 
   const nowSec = Math.floor(Date.now() / 1_000);
   // Deterministic per-run attemptId prevents double-journaling after a crash-after-persist retry.
@@ -1661,33 +1608,21 @@ async function commitV9Evaluation(
           quarantineEpoch: 0,
         },
         options.signal,
+        parseReplayInputBlob,
       );
       if (replayBlob) {
         fixedInputCacheValue = replayBlob.fixedInputCacheValue;
-        try {
-          replayCaptureValue = (
-            await buildSafetyScoreV9PublicationReplayCapture(
-              publication,
-              replayBlob.replayInput,
-              commitContext.transferMaterialityGeneration,
-              liveBaseline,
-              {
-                certificates: new Map(commitContext.laneIncidentCertificates),
-                descriptors: commitContext.laneEmitterDescriptors,
-              },
-            )
-          ).value;
-        } catch (error) {
-          if (error instanceof SafetyScoreV9ReplayCaptureIdentityError) throw error;
-          logWorkerEvent({
-            scope: "lib",
-            level: "warn",
-            event: "safety_score_v9_replay_capture_retention_failed",
-            job: "compute-safety-score-v9",
-            message: "Accepted replay delta could not be serialized during chunked commit; canonical publication continues",
-            metadata: { reason: toErrorMessage(error).slice(0, 200) },
-          });
-        }
+        replayCaptureValue = await buildReplayCaptureBestEffort({
+          publication,
+          replayInput: replayBlob.replayInput,
+          transferMaterialityGeneration: commitContext.transferMaterialityGeneration,
+          sourceAdmissionBaseline: liveBaseline,
+          laneScreening: {
+            certificates: new Map(commitContext.laneIncidentCertificates),
+            descriptors: commitContext.laneEmitterDescriptors,
+          },
+          failureMessage: "Accepted replay delta could not be serialized during chunked commit; canonical publication continues",
+        });
       } else {
         logWorkerEvent({
           scope: "lib",
@@ -1752,27 +1687,52 @@ async function commitV9Evaluation(
   } else {
     persistedPayloadSha256 = run.payload_sha256 ??
       await readCommittedPublicationPayloadSha256(db, publication.publicationGenerationId, options.signal);
+    if (options.captureArchiveBucket) {
+      // Recover archive input from committed D1 cache rows when retrying after commit.
+      try {
+        const [pubRow, replayRows] = await Promise.all([
+          loadSafetyScoreV9PublicationStoredRow(db, options.signal),
+          getCaches(db, [
+            SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY,
+            SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY,
+          ], options.signal),
+        ]);
+        const baseRow = replayRows.get(SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY);
+        const deltaRow = replayRows.get(SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY);
+        if (
+          pubRow && baseRow && deltaRow &&
+          pubRow.updatedAt === header.clockSec &&
+          baseRow.updatedAt === header.clockSec &&
+          deltaRow.updatedAt === header.clockSec
+        ) {
+          archive.input = {
+            db,
+            bucket: options.captureArchiveBucket,
+            publication: {
+              publicationGenerationId: publication.publicationGenerationId,
+              publishedAtSec: publication.publishedAtSec,
+              policyVersion: publication.policyVersion,
+              policy: publication.policy,
+              evaluationBuildDigest: publication.evaluationBuildDigest,
+            },
+            cacheRows: {
+              base: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_BASE_CACHE_KEY, value: baseRow.value, updatedAt: baseRow.updatedAt },
+              delta: { key: SAFETY_SCORE_V9_PUBLICATION_REPLAY_CACHE_KEY, value: deltaRow.value, updatedAt: deltaRow.updatedAt },
+              cards: { key: SAFETY_SCORE_V9_CACHE_KEYS.publication, value: pubRow.value, updatedAt: pubRow.updatedAt },
+            },
+            signal: options.signal,
+            deadlineMs: options.deadlineMs,
+            ctx: options.captureArchiveContext,
+          };
+        }
+      } catch {
+        // Best-effort archive recovery must never fail an already-committed run.
+      }
+    }
   }
 
   // Restore the alert envelope and idempotent journal on crash-after-persist recovery too.
-  await persistAlertSafetyV9SourceEnvelope(
-    db,
-    {
-      cards: publication.cards,
-      safetyScoreIdentity: buildSafetyScoreV9PublicationIdentity(publication),
-      publishedAt: header.clockSec,
-    },
-    options.signal,
-  ).catch((error) => {
-    logWorkerEvent({
-      scope: "lib",
-      level: "warn",
-      event: "safety_score_v9_alert_source_envelope_persist_failed",
-      job: "compute-safety-score-v9",
-      message: "Safety Score V9 alert source envelope could not be persisted",
-      metadata: { error: String(error).slice(0, 200) },
-    });
-  });
+  await persistAlertEnvelopeBestEffort(db, publication, header.clockSec, options.signal);
 
   await journalSafetyScorePublication({
     db,

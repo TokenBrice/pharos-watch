@@ -39,7 +39,6 @@ import * as evmRpc from "../evm-rpc";
 import {
   LANE_ADMIN_EVENT_MAX_LOG_PAGES,
   screenLaneAdminEvents,
-  screenLaneAdminEventsBatch,
   type LaneAdminEventEmitter,
   type LaneAdminEventScreeningTarget,
 } from "../safety-score-v9/bridge-lane-admin-events";
@@ -56,7 +55,6 @@ import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import {
   LANE_INCIDENT_CERTIFICATE_MAX_WINDOWS_PER_GROUP,
   laneIncidentCertificateCacheKey,
-  loadLaneIncidentCertificate,
   loadLaneIncidentCertificates,
   persistLaneIncidentCertificates,
   resolveLaneIncidentCertificateMaxAgeSec,
@@ -73,8 +71,10 @@ import {
 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
-  SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
-  SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC,
+  BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET,
+  BOUNDED_JOURNAL_RETENTION_SEC,
+} from "../bounded-journal-store";
+import {
   appendSupplyAttributionJournalV1,
   loadSupplyAttributionJournalByIdV1,
 } from "../safety-score-v9/supply-attribution-journal-store";
@@ -734,7 +734,7 @@ describe("pinned multi-emitter lane screening", () => {
     expect(result).not.toHaveProperty("certificate");
   });
 
-  it("fails closed on a log emitted for a family its emitter did not declare", async () => {
+  it("skips out-of-scope (address, family) logs in multi-emitter union filters (V05-B08)", async () => {
     harness({ logs: [laneLog(OAPP, "DelegateSet", 950)] });
 
     const result = await screenLaneAdminEvents(
@@ -742,8 +742,8 @@ describe("pinned multi-emitter lane screening", () => {
       options(),
     );
 
-    expect(result).toMatchObject({ outcome: "failed", failureReason: "malformed-read" });
-    expect(result).not.toHaveProperty("certificate");
+    expect(admitted(result).finding).toBe("no-material-admin-event");
+    expect(admitted(result).eventCounts).toEqual({ DelegateSet: 0, Paused: 0 });
   });
 
   it("fails closed when the pinned range end is not finalized or is ahead of the producer clock", async () => {
@@ -767,20 +767,6 @@ describe("pinned multi-emitter lane screening", () => {
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
     expect(await screenLaneAdminEvents(target([emitter(OAPP, ["Paused"])]), options(new Map())))
       .toMatchObject({ outcome: "failed", failureReason: "unsupported-chain" });
-  });
-
-  it("screens a batch of lanes sequentially in input order", async () => {
-    const { maxInFlight } = harness();
-    const secondSubject = `ethereum:0x${"22".repeat(20)}`;
-
-    const results = await screenLaneAdminEventsBatch([
-      target([emitter(OAPP, ["Paused"])]),
-      target([emitter(OAPP, ["PeerSet"])], { subjectDeploymentKey: secondSubject }),
-    ], options());
-
-    expect(results.map((result) => result.outcome)).toEqual(["admitted", "admitted"]);
-    expect(results.map((result) => admitted(result).subjectDeploymentKey)).toEqual([SUBJECT, secondSubject]);
-    expect(maxInFlight()).toBe(1);
   });
 });
 
@@ -843,8 +829,16 @@ function certificateTarget() {
   }) };
 }
 
+async function loadOne(
+  db: D1Database,
+  target: { deploymentKey: string; screeningSetId: string },
+  opts: Parameters<typeof loadLaneIncidentCertificates>[2],
+): Promise<LaneIncidentCertificateRead> {
+  return (await loadLaneIncidentCertificates(db, [target], opts)).get(target.deploymentKey)!;
+}
+
 function load(db: D1Database) {
-  return loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW });
+  return loadOne(db, certificateTarget(), { nowSec: NOW });
 }
 
 function expectCurrent(read: LaneIncidentCertificateRead) {
@@ -862,7 +856,7 @@ describe("lane incident certificate store", () => {
       expect(() => laneIncidentCertificateCacheKey({ ...input, fromBlock })).toThrow("non-negative safe integer");
     }
     expect(() => laneIncidentCertificateCacheKey({ ...input, subjectDeploymentKey: "bad|lane" })).toThrow("separator");
-    await expect(loadLaneIncidentCertificate(mockD1(), certificateTarget(), { nowSec: -1 })).rejects.toThrow("clock");
+    await expect(loadOne(mockD1(), certificateTarget(), { nowSec: -1 })).rejects.toThrow("clock");
   });
 
   it.each(["bad", "9007199254740992-0000000000000001"])("rejects malformed window key %s", async (window) => {
@@ -890,7 +884,7 @@ describe("lane incident certificate store", () => {
     const foreign = { ...chain()[1], screeningPolicyDigest: "f".repeat(64), toBlock: 999 };
     await persistLaneIncidentCertificates(db, rows(current, foreign), NOW);
     expect(expectCurrent(await load(db)).certificate).toEqual(current);
-    expect((await loadLaneIncidentCertificate(db, { ...certificateTarget(), screeningSetId: "0".repeat(64) }, { nowSec: NOW })).state).toBe("missing");
+    expect((await loadOne(db, { ...certificateTarget(), screeningSetId: "0".repeat(64) }, { nowSec: NOW })).state).toBe("missing");
   });
   it("round trips a canonical row", async () => {
     const { db, sqlite } = fixtures.open();
@@ -913,7 +907,7 @@ describe("lane incident certificate store", () => {
     expect(read.coveredThroughSec).toBe(NOW - 3_000);
     expect(read.windowCount).toBe(1);
     expect(read.expiresAtSec).toBe(NOW - 3_000 + 2_592_000);
-    expect((await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW - 4_000 })).state).toBe("future-window");
+    expect((await loadOne(db, certificateTarget(), { nowSec: NOW - 4_000 })).state).toBe("future-window");
   });
 
   it("reports contiguous coverage", async () => {
@@ -958,10 +952,10 @@ describe("lane incident certificate store", () => {
     await persistLaneIncidentCertificates(db, rows(only), NOW);
     const before = sqlite.prepare("SELECT value, updated_at FROM cache").get();
 
-    const atBoundary = expectCurrent(await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW, policy }));
+    const atBoundary = expectCurrent(await loadOne(db, certificateTarget(), { nowSec: NOW, policy }));
     expect(atBoundary.expiresAtSec).toBe(NOW);
 
-    const expired = await loadLaneIncidentCertificate(db, certificateTarget(), { nowSec: NOW + 1, policy });
+    const expired = await loadOne(db, certificateTarget(), { nowSec: NOW + 1, policy });
     expect(expired).toMatchObject({ state: "expired", expiredBySec: 1, expiresAtSec: NOW });
     expect(sqlite.prepare("SELECT value, updated_at FROM cache").get()).toEqual(before);
   });
@@ -1213,7 +1207,7 @@ describe("Safety Score V9 supply attribution journal store", () => {
     const { sqlite: handle, db } = openDb();
     using sqlite = handle;
     const capped = Array.from(
-      { length: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET + 1 },
+      { length: BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET + 1 },
       (_, index) =>
         record(
           `supply-attribution:cap:${String(index).padStart(2, "0")}`,
@@ -1222,11 +1216,11 @@ describe("Safety Score V9 supply attribution journal store", () => {
     );
     await appendSupplyAttributionJournalV1(db, capped, 1_000);
     expect(journalCount(sqlite)).toEqual({
-      count: SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET,
+      count: BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET,
     });
 
     const currentNow =
-      1_000 + SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC + 1;
+      1_000 + BOUNDED_JOURNAL_RETENTION_SEC + 1;
     await appendSupplyAttributionJournalV1(
       db,
       [record("supply-attribution:current", currentNow)],

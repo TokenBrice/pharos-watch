@@ -11,6 +11,7 @@ import { fetchEvmBlockHeader, fetchEvmRpcBatch, usableCcipRpcEndpoints, type Evm
 import { fetchJsonWithRetry } from "../fetch-retry";
 import type { SupplyAttributionAttemptDiagnostic } from "@shared/types/safety-score-v9-supply-attribution";
 import { emitSupplyAttributionDiagnostic, type SupplyAttributionPhase } from "./supply-attribution-diagnostics";
+import { assertNoEvmPinReorg, authenticateEvmFinalizedPin, canonicalPinnedReadKey } from "./pending-observer-primitives";
 
 // ABI authorities: CCIP 1.5 commit 5e7b2096586bc32c6e975fc13f4c411eb687f833
 // and CCIP 1.6 commit 2114b90f39c82c052e05af7c33d42c1ae98f4180, Internal.sol.
@@ -217,13 +218,17 @@ export async function observeCcipPending(input: {
       const pin = input.headers.get(chain);
       context = { chainId: chain, pinObservedAtSec: pin?.timestamp ?? null, method: "eth_getBlockByNumber", phase: "pin-authentication", operands: { scoringClockSec: input.clockSec, pinNumber: pin?.number ?? null } };
       if (!pin || !Number.isSafeInteger(input.clockSec) || pin.timestamp > input.clockSec || input.clockSec - pin.timestamp > pinMaxAgeSec) fail("pin-stale-or-future");
-      const finalized = await fetchEvmBlockHeader(chain, "finalized", { ...options, minBlockNumber: pin.number });
-      const canonical = await fetchEvmBlockHeader(chain, pin.number, { ...options, observedHeadBlock: finalized?.number });
-      context = { ...context, finalizedLagBlocks: finalized ? Math.max(0, pin.number - finalized.number) : null, operands: { scoringClockSec: input.clockSec, pinNumber: pin.number, finalizedNumber: finalized?.number ?? null, finalizedObservedAtSec: finalized?.timestamp ?? null } };
-      emit({});
-      if (!finalized || finalized.number < pin.number || !canonical || canonical.hash !== pin.hash || canonical.timestamp !== pin.timestamp) fail("pin-not-finalized");
-      recentPins.set(chain, { chainId: chain, header: pin, finalized,
-        observedAtSec: input.clockSec, maxAgeSec: pinMaxAgeSec });
+      const { recentStatePin } = await authenticateEvmFinalizedPin({
+        chainId: chain,
+        pin,
+        clockSec: input.clockSec,
+        pinMaxAgeSec,
+        options,
+        includeScoringClockOperand: true,
+        onDiagnostic: (detail) => { context = { ...context, ...detail }; emit({}); },
+        fail,
+      });
+      recentPins.set(chain, recentStatePin);
     }
     if (Math.max(...chains.map(chain => input.headers.get(chain)!.timestamp)) - Math.min(...chains.map(chain => input.headers.get(chain)!.timestamp)) > policy.observationMaxSkewSec) fail("pin-skew");
     const cached = input.db && !input.checkpoint ? await getCache(input.db, cacheKey, input.signal) : null;
@@ -245,12 +250,7 @@ export async function observeCcipPending(input: {
     // this attempt. Never reuse runtime/state authentication across attempts.
     const pinnedReads = new Map<string, unknown>();
     const rpc = async (chain: string, requests: Parameters<typeof fetchEvmRpcBatch>[1]) => {
-      const keys = requests.map(request => {
-        const block = request.params[1];
-        return (request.method === "eth_call" || request.method === "eth_getCode") &&
-          block !== null && typeof block === "object" && "blockHash" in block && "requireCanonical" in block && block.requireCanonical === true
-          ? `${chain}:${stableJsonStringifyV1(request)}` : null;
-      });
+      const keys = requests.map(request => canonicalPinnedReadKey(chain, request.method, request.params));
       const values: unknown[] = [], missing: Parameters<typeof fetchEvmRpcBatch>[1][number][] = [], positions: number[] = [];
       for (let i = 0; i < requests.length; i++) {
         const key = keys[i]!;
@@ -754,11 +754,15 @@ export async function observeCcipPending(input: {
     const serialized = stableJsonStringifyV1(checkpoint);
     if (serialized.length > MAX_CHECKPOINT_BYTES) fail("checkpoint-capacity");
     // Recheck every holding pin before final admission or incomplete return.
-    for (const chain of chains) {
-      const pin = input.headers.get(chain)!, rechecked = await fetchEvmBlockHeader(chain, pin.number,
-        { ...options, observedHeadBlock: recentPins.get(chain)?.finalized.number });
-      if (!rechecked || rechecked.hash !== pin.hash || rechecked.timestamp !== pin.timestamp) fail("pin-reorg");
-    }
+    await assertNoEvmPinReorg(
+      chains.map(chain => ({
+        chainId: chain,
+        pin: input.headers.get(chain)!,
+        observedHeadBlock: recentPins.get(chain)?.finalized.number,
+      })),
+      options,
+      fail,
+    );
     if (input.db) await setCache(input.db, cacheKey, serialized, input.signal);
     if (checkpoint.lanes.length !== input.source.lanes.length || checkpoint.lanes.some((cp, i) => cp.sent.nextBlock !== input.headers.get(input.source.lanes[i]!.source.chainId)!.number + 1 || cp.executed.nextBlock !== input.headers.get(input.source.lanes[i]!.destination.chainId)!.number + 1)) {
       emit({ phase: "history-incomplete", incompleteBootstrap: true, failurePredicate: "history-incomplete" });

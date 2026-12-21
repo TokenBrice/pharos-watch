@@ -7,17 +7,10 @@ import {
   type SupplyAttributionJournalV1,
 } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import {
-  BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET,
-  BOUNDED_JOURNAL_RETENTION_SEC,
   appendBoundedJournal,
   loadBoundedJournal,
   type AppendableBoundedJournalStoreConfig,
 } from "../bounded-journal-store";
-
-export const SUPPLY_ATTRIBUTION_JOURNAL_STORE_MAX_ROWS_PER_ASSET =
-  BOUNDED_JOURNAL_MAX_ROWS_PER_ASSET;
-export const SUPPLY_ATTRIBUTION_JOURNAL_STORE_RETENTION_SEC =
-  BOUNDED_JOURNAL_RETENTION_SEC;
 
 const config: AppendableBoundedJournalStoreConfig<
   SupplyAttributionJournalV1,

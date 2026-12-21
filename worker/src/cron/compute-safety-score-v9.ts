@@ -24,6 +24,8 @@ import {
   type SafetyScoreV9PegProvenanceSeed,
 } from "../lib/safety-score-v9/peg-provenance";
 import { runSafetyScoreV9Publication } from "../lib/safety-score-v9/publication-runner";
+import { safeFailure } from "../lib/safety-score-v9/publication-failure";
+import { persistFailedPublicationAttemptBestEffort } from "../lib/safety-score-v9/publication-lifecycle-helpers";
 import { loadSafetyScoreV9PublicationHealth, SAFETY_SCORE_V9_CACHE_KEYS } from "../lib/safety-score-v9/publication-health";
 import {
   SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS,
@@ -604,31 +606,46 @@ export async function computeSafetyScoreV9(
   if (options.queueMode === "on") {
     const seedSignal = signal ?? new AbortController().signal;
     const seedBaseInput = fixedInputOwner.value!;
-    const enrichedInput = withNormalizedV9JournalProjections(
-      await enrichCapturedInput(seedBaseInput, seedSignal),
-    );
-    if (
-      enrichedInput.baseInputGenerationId !== seedBaseInput.baseInputGenerationId ||
-      enrichedInput.sourceGeneration !== seedBaseInput.sourceGeneration
-    ) {
-      throw new Error("Safety Score v9 preparation changed the authoritative fixed input");
+    let stage: "v9-enrichment" | "compile" = "v9-enrichment";
+    let seeded;
+    try {
+      const enrichedInput = withNormalizedV9JournalProjections(
+        await enrichCapturedInput(seedBaseInput, seedSignal),
+      );
+      if (
+        enrichedInput.baseInputGenerationId !== seedBaseInput.baseInputGenerationId ||
+        enrichedInput.sourceGeneration !== seedBaseInput.sourceGeneration
+      ) {
+        throw new Error("Safety Score v9 preparation changed the authoritative fixed input");
+      }
+      fixedInputOwner.value = null;
+      stage = "compile";
+      const { seedChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
+      const slotStartedAt = options.slotStartedAt ?? options.executionWindow?.slotStartedAtSec ?? Math.floor(Date.now() / 1_000);
+      const sourceInvocationId = options.sourceInvocationId ?? `scheduled:v9PublicationOffset:${slotStartedAt}`;
+      seeded = await seedChunkedV9Evaluation({
+        db,
+        fixedInput: enrichedInput,
+        fixedInputCacheValue,
+        transferMaterialityGeneration,
+        slotStartedAt,
+        sourceInvocationId,
+        workerVersion: worker.workerVersion,
+        deferPublicMaterialization: options.deferPublicMaterialization ?? true,
+        maxChunkAssets: options.maxChunkAssets,
+        signal: seedSignal,
+      });
+    } catch (error) {
+      if (!seedSignal.aborted) {
+        const failure = safeFailure(error, stage);
+        await persistFailedPublicationAttemptBestEffort({
+          db,
+          attemptedAtSec: Math.max(seedBaseInput.clockSec, Math.floor(Date.now() / 1_000)),
+          failure: { stage, ...failure },
+        });
+      }
+      throw error;
     }
-    fixedInputOwner.value = null;
-    const { seedChunkedV9Evaluation } = await import("../lib/safety-score-v9/chunked-eval-pipeline");
-    const slotStartedAt = options.slotStartedAt ?? options.executionWindow?.slotStartedAtSec ?? Math.floor(Date.now() / 1_000);
-    const sourceInvocationId = options.sourceInvocationId ?? `scheduled:v9PublicationOffset:${slotStartedAt}`;
-    const seeded = await seedChunkedV9Evaluation({
-      db,
-      fixedInput: enrichedInput,
-      fixedInputCacheValue,
-      transferMaterialityGeneration,
-      slotStartedAt,
-      sourceInvocationId,
-      workerVersion: worker.workerVersion,
-      deferPublicMaterialization: options.deferPublicMaterialization ?? true,
-      maxChunkAssets: options.maxChunkAssets,
-      signal: seedSignal,
-    });
     options.onContinuation?.(seeded.nextMessage);
     const supplyAttributionGenerationDegraded =
       supplyAttributionGenerationState.status === "incompatible" ||

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { keccak256, toFunctionSelector } from "viem/utils";
-import { PUBLIC_RPC_URLS, SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
+import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
 import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted } from "../abort";
@@ -21,6 +21,13 @@ import { UnixSecondsSchema } from "@shared/types/safety-schema-primitives";
 import { USER_AGENT } from "../constants";
 import { fetchBinaryWithRetry } from "../fetch-retry";
 import { parseJson } from "../json-parse";
+import {
+  hasAttributionClockSkew,
+  isValidEvmBlockHash,
+  isValidUint256String,
+  resolveAttributionEvmRpcUrl,
+  verifyAttributionBlockPinUnchanged,
+} from "./attribution-evidence-primitives";
 import type { SafetyScoreV9TransferMaterialityObservation } from "./transfer-materiality";
 
 const ASSET_ID = "sfrxusd-frax";
@@ -227,7 +234,7 @@ async function readNativePin(
   deductions: Liability[], signal: AbortSignal, blockers: Set<string>,
 ) {
   const fail = (reason: string) => { blockers.add(`${chain}-${reason}`); return null; };
-  const url = chain === "ethereum" ? PUBLIC_RPC_URLS.ethereum! : SUPPLY_RPC_DEFAULTS.fraxtal.rpcUrl;
+  const url = resolveAttributionEvmRpcUrl(chain)!;
   const timeout = createTimeoutSignal({ parentSignal: signal, timeoutMs: 20_000, timeoutReason: "probe-timeout" });
   const options = { signal: timeout.signal, extraRpcUrls: [url], maxRetries: 0, maxResponseBytes: 256 * 1024 };
   try {
@@ -280,8 +287,7 @@ async function readNativePin(
       }
     }
     const results = await fetchEvmMulticall3Aggregate3AtBlock(chain, calls, block, state);
-    const check = await fetchEvmBlockHeader(chain, block, options);
-    if (!check || check.number !== block || pin.hash !== check.hash || pin.timestamp !== check.timestamp) return fail("sheet-pin-changed");
+    if (!await verifyAttributionBlockPinUnchanged(chain, block, pin, options)) return fail("sheet-pin-changed");
     if (!results || results.length !== calls.length || results.some(row => !row.success)) return fail("sheet-state-unavailable");
     const total = decodeEvmUint256(results[0]);
     const balance = decodeEvmUint256(results[3]);
@@ -375,8 +381,7 @@ async function readSpoke(
       words.push(raw!.toLowerCase());
     }
     const [decimals, supply, token, peer] = words;
-    const check = await fetchEvmBlockHeader(chain, block, options);
-    if (!check || check.number !== block || pin.hash !== check.hash || pin.timestamp !== check.timestamp ||
+    if (!await verifyAttributionBlockPinUnchanged(chain, block, pin, options) ||
       BigInt(decimals!) !== 18n || token !== "0x" + encodeAddress(address) || peer !== "0x" + encodeAddress(HUB)) return null;
     return { ...pin, url, hashBound, address, peer, endpoint, eid, supplyE18: BigInt(supply!).toString() };
   } catch {
@@ -493,10 +498,10 @@ export async function readAttributionEvidence(input: {
       reasons.push(matches.length ? "duplicate-observation" : "missing-observation");
     } else if (capture.status !== "accepted") {
       reasons.push("rejected-observation");
-    } else if (capture.decimals === null || capture.decimals !== contract?.decimals || capture.decimals > 18 || capture.rawTokenUnits === null ||
-      !UNSIGNED.safeParse(capture.rawTokenUnits).success || !UNSIGNED.safeParse(capture.blockNumber).success ||
+    } else if (capture.decimals === null || capture.decimals !== contract?.decimals || capture.decimals > 18 ||
+      !isValidUint256String(capture.rawTokenUnits) || !isValidUint256String(capture.blockNumber) ||
       (contract && ADDRESS.safeParse(contract.address).success && !capture.blockHash) ||
-      (capture.blockHash !== undefined && !/^0x[a-f0-9]{64}$/.test(capture.blockHash)) ||
+      (capture.blockHash !== undefined && !isValidEvmBlockHash(capture.blockHash)) ||
       capture.observedAtSec === null || !UnixSecondsSchema.safeParse(capture.observedAtSec).success) {
       reasons.push("invalid-observation");
     } else {
@@ -534,7 +539,7 @@ export async function readAttributionEvidence(input: {
       capturedE18: capturedE18?.toString() ?? null, deltaE18: deltaE18?.toString() ?? null, reasons,
     };
   });
-  if (observedClocks.length && Math.max(...observedClocks) - Math.min(...observedClocks) > observationMaxSkewSec) {
+  if (hasAttributionClockSkew(observedClocks, observationMaxSkewSec)) {
     blockers.add("cross-chain-skew");
   }
   const unknownDeploymentKeys = input.observations.map(row => row.deploymentKey)
