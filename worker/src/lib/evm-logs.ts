@@ -355,21 +355,11 @@ export async function fetchEvmLogsForTopicWithCompleteness(
 
     // Sequential splits to avoid fanning out into 2^depth concurrent connections.
     // Matches the sequential pattern in alchemy-logs.ts.
-    const first = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      fromBlock,
-      mid,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
+    const scanHalf = (start: number, end: number) => fetchEvmLogsForTopicWithCompleteness(
+      evmChainId, contractAddress, topicHash, apiKey, start, end, depth + 1,
+      rateLimit, budget, signal, timeoutMs, indexedTopic, deadlineMs,
     );
+    const first = await scanHalf(fromBlock, mid);
     if (!first.complete) {
       return {
         ...first,
@@ -377,21 +367,7 @@ export async function fetchEvmLogsForTopicWithCompleteness(
         maxDepth: Math.max(depth, first.maxDepth),
       };
     }
-    const second = await fetchEvmLogsForTopicWithCompleteness(
-      evmChainId,
-      contractAddress,
-      topicHash,
-      apiKey,
-      mid + 1,
-      toBlock,
-      depth + 1,
-      rateLimit,
-      budget,
-      signal,
-      timeoutMs,
-      indexedTopic,
-      deadlineMs,
-    );
+    const second = await scanHalf(mid + 1, toBlock);
     return {
       logs: [...first.logs, ...second.logs],
       complete: second.complete,

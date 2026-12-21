@@ -157,7 +157,7 @@ describe("rpc parity probe", () => {
         return rpcResult(contract.data === "0x42cbb15c" ? "0x64" : "0x7");
       }
       if (call.method === "eth_getLogs" && !isDwellir(call.url)) return {
-        kind: "json", body: { error: { code: -32005, message: `range exceeds policy for ${drpcKey}` } },
+        kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32005, message: `range exceeds policy for ${drpcKey}` } },
       };
       return rpcResult([]);
     });
@@ -183,7 +183,7 @@ describe("rpc parity probe", () => {
           const target = call.params[0];
           if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x65");
           if (isDwellir(call.url) && call.params[1] === "0x65") return {
-            kind: "json", body: { error: { code: -32603, message: `${message} ${API_KEY} https://rpc.example/secret` } },
+            kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32603, message: `${message} ${API_KEY} https://rpc.example/secret` } },
           };
           return rpcResult("0x7");
         }
@@ -219,7 +219,7 @@ describe("rpc parity probe", () => {
       if (call.method === "eth_call") {
         const target = call.params[0];
         if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x64");
-        return { kind: "json", body: { error: { code: -32000, message: `header not found ${"x".repeat(300)}` } } };
+        return { kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32000, message: `header not found ${"x".repeat(300)}` } } };
       }
       return rpcResult([]);
     });
@@ -235,7 +235,7 @@ describe("rpc parity probe", () => {
         const target = call.params[0];
         if (target && typeof target === "object" && "data" in target && target.data === "0x42cbb15c") return rpcResult("0x64");
         if (isDwellir(call.url) && call.params[1] === "0x64") return {
-          kind: "json", body: { error: { code: -32603, message: "No state available" } },
+          kind: "json", body: { jsonrpc: "2.0", id: 1, error: { code: -32603, message: "No state available" } },
         };
         return rpcResult("0x7");
       }
