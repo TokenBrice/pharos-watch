@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Send } from "lucide-react";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { DigestArchiveClient } from "@/components/digest/digest-archive-client";
 import { DigestNameplateLive } from "@/components/digest/digest-nameplate-live";
@@ -10,6 +11,7 @@ import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
 import { buildCollectionItemListJsonLd, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { digestMonthKey, formatDigestMonthLabel } from "@/lib/digest";
+import { digestDisplay } from "@/lib/fonts/digest";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES, LATEST_DAILY_DIGEST, STATIC_DIGEST_DATES, isDigestIndexable, resolveDigestHref } from "@/lib/digest-registry";
 
@@ -31,7 +33,7 @@ export default function DigestArchivePage() {
   }
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className={`${digestDisplay.variable} mx-auto flex max-w-4xl flex-col gap-6`}>
       <BreadcrumbJsonLd
         items={[
           { name: "Home", url: "/" },
@@ -77,51 +79,66 @@ export default function DigestArchivePage() {
         </Link>
       </p>
 
-      <nav aria-labelledby="digest-weekly-index" className="space-y-3 border-t border-border pt-6">
-        <h2 id="digest-weekly-index" className="text-lg font-semibold">Weekly recaps</h2>
-        <details className="rounded-lg border border-border px-4">
-          <summary className="pharos-focus-ring cursor-pointer py-3 text-sm font-medium">
-            Browse all {INDEXABLE_DIGEST_ENTRIES.length} weekly recaps
-          </summary>
-          <ul className="space-y-3 pb-4 text-sm">
-            {INDEXABLE_DIGEST_ENTRIES.map((entry) => (
-              <li key={entry.date}>
-                <Link href={resolveDigestHref(entry.date)} prefetch={false} className="pharos-focus-ring rounded-sm underline underline-offset-4 hover:text-foreground/80">
-                  {entry.title}
-                </Link>
-                <span className="ml-2 text-xs text-muted-foreground">{entry.date.slice(0, 10)}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      </nav>
-
       <DigestArchiveClient
         initialLead={LATEST_DAILY_DIGEST}
+        initialLatestWeekly={INDEXABLE_DIGEST_ENTRIES[0]}
         staticDates={[...STATIC_DIGEST_DATES]}
         corrections={Object.fromEntries(DIGEST_CORRECTIONS)}
       />
 
-      <nav aria-labelledby="digest-month-index" className="space-y-3 border-t border-border pt-6">
-        <h2 id="digest-month-index" className="text-lg font-semibold">Browse daily editions by month</h2>
-        {Array.from(months, ([month, entries]) => (
-          <details key={month} className="rounded-lg border border-border px-4">
-            <summary className="pharos-focus-ring cursor-pointer py-3 text-sm font-medium">
-              {formatDigestMonthLabel(month)}
-              <span className="ml-2 text-muted-foreground">({entries.length} {entries.length === 1 ? "edition" : "editions"})</span>
-            </summary>
-            <ul className="space-y-3 pb-4 text-sm">
-              {entries.map((entry) => (
+      <nav aria-labelledby="digest-static-index" className="space-y-3 border-t border-border pt-6">
+        <h2 id="digest-static-index" className="text-lg font-semibold">Complete edition index</h2>
+        <div className="space-y-2">
+          <DisclosurePanel
+            variant="inset"
+            data-section="weekly-index"
+            summary={
+              <span>
+                Weekly recaps{" "}
+                <span className="text-muted-foreground">({INDEXABLE_DIGEST_ENTRIES.length} editions)</span>
+              </span>
+            }
+          >
+            <ul className="space-y-2.5 text-sm">
+              {INDEXABLE_DIGEST_ENTRIES.map((entry) => (
                 <li key={entry.date}>
                   <Link href={resolveDigestHref(entry.date)} prefetch={false} className="pharos-focus-ring rounded-sm underline underline-offset-4 hover:text-foreground/80">
                     {entry.title}
                   </Link>
-                  <span className="ml-2 text-xs text-muted-foreground">{entry.date}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{entry.date.slice(0, 10)}</span>
                 </li>
               ))}
             </ul>
-          </details>
-        ))}
+          </DisclosurePanel>
+
+          <div data-section="daily-month-index" className="space-y-2">
+            {Array.from(months, ([month, entries]) => (
+              <DisclosurePanel
+                key={month}
+                variant="inset"
+                summary={
+                  <span>
+                    {formatDigestMonthLabel(month)}{" "}
+                    <span className="text-muted-foreground">
+                      ({entries.length} {entries.length === 1 ? "edition" : "editions"})
+                    </span>
+                  </span>
+                }
+              >
+                <ul className="space-y-2.5 text-sm">
+                  {entries.map((entry) => (
+                    <li key={entry.date}>
+                      <Link href={resolveDigestHref(entry.date)} prefetch={false} className="pharos-focus-ring rounded-sm underline underline-offset-4 hover:text-foreground/80">
+                        {entry.title}
+                      </Link>
+                      <span className="ml-2 text-xs text-muted-foreground">{entry.date}</span>
+                    </li>
+                  ))}
+                </ul>
+              </DisclosurePanel>
+            ))}
+          </div>
+        </div>
       </nav>
 
       <PreferredSourcePrompt />

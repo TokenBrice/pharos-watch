@@ -9,6 +9,7 @@ import { handleDigestArchive } from "../digest-archive";
 import { handleDigestPromo } from "../digest-promo";
 
 const databases: DatabaseSync[] = [];
+const DAY = 86_400;
 
 function createDigestDatabase() {
   const sqlite = new DatabaseSync(":memory:");
@@ -29,26 +30,22 @@ afterEach(() => {
 describe("handleDigestPromo", () => {
   it("registers a dedicated strict site-only GET without public or operator probes", () => {
     expect(getEndpointDefinitionByKey("digest-promo")).toMatchObject({
-      path: "/api/digest-promo",
-      methods: ["GET"],
-      publicApiAccess: "site-only",
-      siteDataAccess: "allowed",
-      strictContract: true,
+      path: "/api/digest-promo", methods: ["GET"], publicApiAccess: "site-only", siteDataAccess: "allowed", strictContract: true,
     });
     for (const group of ["public", "admin", "manual"] as const) {
       expect(getProbePaths(group)).not.toContain("/api/digest-promo");
     }
   });
 
-  it("bounds daily titles after numbering the full history and matches existing displayed editions", async () => {
+  it("unifies ROW_NUMBER edition numbering across promo, daily, and archive", async () => {
     const { db, insert } = createDigestDatabase();
     const start = Date.parse("2025-01-01T08:05:00Z") / 1000;
     for (let index = 1; index <= 400; index += 1) {
-      insert.run(`Text ${index}`, `Title ${index}`, start + index * 86400, "Unused extended body", null);
+      insert.run(`Text ${index}`, `Title ${index}`, start + index * DAY, "Unused extended body", null);
     }
-    insert.run("Hidden", "Hidden", start + 400 * 86400 + 1, null, JSON.stringify({ internal: true }));
-    insert.run("Blocked", "Blocked", start + 400 * 86400 + 2, null, JSON.stringify({ qualityGate: "blocked" }));
-    insert.run("Weekly", "Weekly", start + 400 * 86400 + 3, null, JSON.stringify({ type: "weekly" }));
+    insert.run("Hidden", "Hidden", start + 400 * DAY + 1, null, JSON.stringify({ internal: true }));
+    insert.run("Blocked", "Blocked", start + 400 * DAY + 2, null, JSON.stringify({ qualityGate: "blocked" }));
+    insert.run("Weekly", "Weekly", start + 400 * DAY + 3, null, JSON.stringify({ type: "weekly" }));
 
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(200);
@@ -61,8 +58,8 @@ describe("handleDigestPromo", () => {
       .filter((entry) => entry.digestType !== "weekly" && entry.editionNumber !== daily.editionNumber && entry.generatedAt !== daily.generatedAt)
       .slice(0, 2);
 
-    expect(promo.latest).toMatchObject({ digestTitle: daily.digestTitle, editionNumber: daily.editionNumber, generatedAt: daily.generatedAt, excerpt: "Text 400" });
-    expect(promo.latest?.editionNumber).toBe(401);
+    expect(promo.latest).toMatchObject({ digestTitle: daily.digestTitle, editionNumber: 400, generatedAt: daily.generatedAt, excerpt: "Text 400" });
+    expect(daily.editionNumber).toBe(400);
     expect(promo.previousEditions.map(({ digestTitle, editionNumber, generatedAt }) => ({ digestTitle, editionNumber, generatedAt })))
       .toEqual(previous.map(({ digestTitle, editionNumber, generatedAt }) => ({ digestTitle, editionNumber, generatedAt })));
     expect(promo.previousEditions.map((entry) => entry.editionNumber)).toEqual([399, 398]);
@@ -71,11 +68,11 @@ describe("handleDigestPromo", () => {
     expect(response.headers.get("X-Data-Age")).not.toBeNull();
   });
 
-  it("keeps the archive's row identity when editions share a generated_at second", async () => {
+  it("keeps rowid tie-breaking and deduplicates same-day reruns from previousEditions", async () => {
     const { db, insert } = createDigestDatabase();
-    const start = 1_700_000_000;
+    const start = Date.parse("2025-01-01T08:00:00Z") / 1000;
     for (let edition = 1; edition <= 400; edition += 1) {
-      insert.run(`Daily ${edition}`, `Title ${edition}`, start + Math.floor((edition - 1) / 2), null, null);
+      insert.run(`Daily ${edition}`, `Title ${edition}`, start + Math.floor((edition - 1) / 2) * DAY, null, null);
     }
 
     const promo = DigestPromoResponseSchema.parse(await (await handleDigestPromo(db)).json());
@@ -85,18 +82,19 @@ describe("handleDigestPromo", () => {
 
     expect(promo.latest).toMatchObject({ digestTitle: "Title 400", excerpt: "Daily 400", editionNumber: 400 });
     expect(archive.digests[0]).toMatchObject({ digestTitle: "Title 400", editionNumber: 400 });
-    expect(promo.previousEditions).toContainEqual(
-      expect.objectContaining({ digestTitle: "Title 399", editionNumber: 399 }),
-    );
+    expect(promo.previousEditions.map((entry) => [entry.digestTitle, entry.editionNumber])).toEqual([
+      ["Title 398", 398],
+      ["Title 396", 396],
+    ]);
   });
 
   it("retains internal numbering gaps without exposing internal or blocked titles", async () => {
     const { db, insert } = createDigestDatabase();
-    insert.run("First", "First", 1, null, null);
-    insert.run("Internal", "Internal", 2, null, JSON.stringify({ internal: "true" }));
-    insert.run("Blocked", "Blocked", 3, null, JSON.stringify({ qualityGate: "blocked" }));
-    insert.run("Second", "Second", 4, null, null);
-    insert.run("Third", "Third", 5, null, null);
+    insert.run("First", "First", 1 * DAY, null, null);
+    insert.run("Internal", "Internal", 2 * DAY, null, JSON.stringify({ internal: "true" }));
+    insert.run("Blocked", "Blocked", 3 * DAY, null, JSON.stringify({ qualityGate: "blocked" }));
+    insert.run("Second", "Second", 4 * DAY, null, null);
+    insert.run("Third", "Third", 5 * DAY, null, null);
     const promo = DigestPromoResponseSchema.parse(await (await handleDigestPromo(db)).json());
     expect(promo.latest).toMatchObject({ digestTitle: "Third", editionNumber: 4 });
     expect(promo.previousEditions.map((entry) => [entry.digestTitle, entry.editionNumber])).toEqual([["Second", 3], ["First", 1]]);
@@ -104,7 +102,7 @@ describe("handleDigestPromo", () => {
 
   it("uses only the first nonempty extended paragraph when the short text is blank", async () => {
     const { db, insert } = createDigestDatabase();
-    insert.run(" \n ", null, 1, "\n\n First   paragraph.\n\nSecond paragraph.", null);
+    insert.run(" \n ", null, DAY, "\n\n First   paragraph.\n\nSecond paragraph.", null);
     const promo = DigestPromoResponseSchema.parse(await (await handleDigestPromo(db)).json());
     expect(promo.latest).toMatchObject({ digestTitle: null, excerpt: "First paragraph." });
     expect(promo.previousEditions).toEqual([]);
@@ -112,7 +110,7 @@ describe("handleDigestPromo", () => {
 
   it("reads titles and bodies only for the visible page, outside the numbering window", async () => {
     const { sqlite, insert } = createDigestDatabase();
-    for (let index = 1; index <= 4; index++) insert.run(`Copy ${index}`, `Title ${index}`, index, "Large prior body".repeat(10_000), null);
+    for (let index = 1; index <= 4; index++) insert.run(`Copy ${index}`, `Title ${index}`, index * DAY, "Large prior body".repeat(10_000), null);
     let selectedSql = "";
     const db = createSqliteD1(sqlite, { onAll: (sql) => { selectedSql = sql; } });
     const response = await handleDigestPromo(db);
@@ -121,15 +119,17 @@ describe("handleDigestPromo", () => {
     expect(selected.map(({ digest_title, digest_text }) => [digest_title, digest_text])).toEqual([
       ["Title 4", "Copy 4"], ["Title 3", "Copy 3"], ["Title 2", "Copy 2"],
     ]);
-    expect(selectedSql.slice(0, selectedSql.indexOf("), visible AS"))).not.toMatch(/digest_text|digest_extended|digest_title/);
+    expect(selectedSql.slice(0, selectedSql.indexOf("), visible_by_day AS"))).not.toMatch(/digest_text|digest_extended|digest_title/);
   });
 
-  it("keeps a successfully empty projection unavailable without inventing a producer clock", async () => {
+  it("serves an empty projection uncached with an unavailable clock", async () => {
     const { db } = createDigestDatabase();
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ latest: null, previousEditions: [] });
-    expect(response.headers.has("X-Data-Age")).toBe(false);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Data-Age")).toBe("unavailable");
+    expect(response.headers.get("X-Data-Updated-At")).toBe("unknown");
   });
 
   it("returns a reasoned uncached failure instead of an empty success on failed reads", async () => {
@@ -144,8 +144,7 @@ describe("handleDigestPromo", () => {
   it("does not admit invalid edition metadata as a successful projection", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const db = mockD1([{ match: "FROM daily_digest", rows: [{
-      digest_title: "Invalid", digest_text: "Copy", digest_extended: null,
-      generated_at: 1, edition_number: 0, daily_count: 0,
+      digest_title: "Invalid", digest_text: "Copy", digest_extended: null, generated_at: 1, edition_number: 0,
     }] }]);
     const response = await handleDigestPromo(db);
     expect(response.status).toBe(503);

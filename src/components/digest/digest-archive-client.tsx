@@ -4,14 +4,17 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronRight, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DisclosurePanel } from "@/components/disclosure-panel";
 import { useDigestArchive } from "@/hooks/api-hooks";
 import { digestDateSlug, useDigestLead } from "@/hooks/use-digest-lead";
 import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
 import { DailyDigest } from "@/components/digest/daily-digest";
-import { DigestSnapshot } from "@/components/digest/digest-snapshot";
+import { DigestAtAGlanceStrip, DigestSnapshot } from "@/components/digest/digest-snapshot";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { TermText } from "@/components/term-text";
+import { CoinMentionText } from "@/components/coin-mention-text";
+import { parseCoinMentionText } from "@/lib/coin-mentions";
 import { PSI_BAND_CLASSES, type ConditionBand } from "@shared/lib/classification";
 import { formatBps, formatCurrency, formatLongDate } from "@shared/lib/format";
 import type { DigestArchiveEntry, DigestContentEntry, DigestRiskSignal } from "@shared/types/digest";
@@ -53,8 +56,6 @@ function formatWeeklyMasthead({ generatedAt, weekStart, weekEnd }: WeeklyTeaserE
   return `Published ${formatDate(new Date(generatedAt * 1000))}`;
 }
 
-// Editorial typography imported from @/lib/digest for consistent wire-service aesthetic
-
 function formatArchiveRiskSignal(signal: DigestRiskSignal): string {
   return `${signal.symbol} ${formatBps(signal.bps)}`;
 }
@@ -77,7 +78,9 @@ function filterDigestArchiveEntries(
   const query = options.query.trim().toLocaleLowerCase();
   return entries.filter((entry) => {
     const isWeekly = entry.digestType === "weekly";
-    if (options.latestDailySlug && toDigestSlug(entry.generatedAt, entry.digestType ?? "daily") === options.latestDailySlug) {
+    // Include the lead edition in explicit search results; only hide it from the
+    // default browse list where it already sits directly above.
+    if (!query && options.latestDailySlug && toDigestSlug(entry.generatedAt, entry.digestType ?? "daily") === options.latestDailySlug) {
       return false;
     }
     if (options.view !== "all" && (isWeekly ? "weekly" : "daily") !== options.view) return false;
@@ -104,11 +107,10 @@ function WeeklyTeaser({ entry, href }: { entry: WeeklyTeaserEntry; href: string 
 
   const raw = parseDigestParagraph(paragraphs[0]).bodyText;
   const teaser = raw.split(/(?<=\.)\s/)[0] || raw;
-
   const weeklyLabel = entry.editionNumber ? `Pharos Weekly Recap #${entry.editionNumber}` : "Pharos Weekly Recap";
 
   return (
-    <div>
+    <div className="rounded-xl border border-border/60 bg-muted/15 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="pharos-label">
           {weeklyLabel}
@@ -118,7 +120,7 @@ function WeeklyTeaser({ entry, href }: { entry: WeeklyTeaserEntry; href: string 
       <h3 className="mt-2 text-lg font-bold tracking-tight" style={EDITORIAL_BODY_STYLE}>
         {entry.digestTitle || "The Week in Review"}
       </h3>
-      <p className="mt-1.5 text-sm leading-relaxed text-foreground/75 line-clamp-2" style={EDITORIAL_BODY_STYLE}>
+      <p className="mt-1.5 text-sm leading-relaxed text-foreground/80 line-clamp-4" style={EDITORIAL_BODY_STYLE}>
         <TermText text={teaser} />
       </p>
       <Link
@@ -179,86 +181,102 @@ function TriggerRecordStat({
 }
 
 function TriggerRecordSection({ record }: { record: DigestTriggerRecord }) {
+  const summaryStats = record.total === 0
+    ? "No recorded outcomes"
+    : `${formatDigestTriggerRate(record.hitRate)} hit share · ${record.resolved} resolved · ${record.pending} pending`;
+
   return (
     <section aria-labelledby="digest-trigger-record" className="space-y-3">
-      <WireSectionRule label="Trigger record" />
-      <div className="pharos-card-shell space-y-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <p className="pharos-label">The digest’s own scoreboard</p>
-            <h2 id="digest-trigger-record" className="text-lg font-semibold tracking-tight text-foreground">
-              Issued triggers, with every outcome visible
-            </h2>
+      <DisclosurePanel
+        variant="inset"
+        summary={
+          <span className="flex flex-wrap items-baseline justify-between gap-2">
+            <span id="digest-trigger-record" className="font-semibold text-foreground">
+              Trigger record
+            </span>
+            <span className="font-mono text-xs font-normal text-muted-foreground">
+              {summaryStats}
+            </span>
+          </span>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="pharos-label">The digest&rsquo;s own scoreboard</p>
+              <p className="text-sm font-semibold tracking-tight text-foreground">
+                Issued triggers, deduplicated per trigger chain
+              </p>
+            </div>
+            <p className="pharos-meta">{record.total} recorded outcome{record.total === 1 ? "" : "s"}</p>
           </div>
-          <p className="pharos-meta">{record.total} recorded outcome{record.total === 1 ? "" : "s"}</p>
-        </div>
 
-        {record.total === 0 ? (
-          <p className="pharos-empty-note">
-            The archive does not currently carry forward-look outcomes, so there is no trigger record to summarize.
-          </p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-              <TriggerRecordStat label={TRIGGER_STATUS_LABELS.hit} value={record.hit} status="hit" />
-              <TriggerRecordStat label={TRIGGER_STATUS_LABELS.missed} value={record.missed} status="missed" />
-              <TriggerRecordStat label={TRIGGER_STATUS_LABELS.expired} value={record.expired} status="expired" />
-              <TriggerRecordStat label={TRIGGER_STATUS_LABELS.pending} value={record.pending} status="pending" />
-              <TriggerRecordStat label={TRIGGER_STATUS_LABELS.unavailable} value={record.unavailable} status="unavailable" />
-            </div>
+          {record.total === 0 ? (
+            <p className="pharos-empty-note">
+              The archive does not currently carry forward-look outcomes, so there is no trigger record to summarize.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <TriggerRecordStat label={TRIGGER_STATUS_LABELS.hit} value={record.hit} status="hit" />
+                <TriggerRecordStat label={TRIGGER_STATUS_LABELS.missed} value={record.missed} status="missed" />
+                <TriggerRecordStat label={TRIGGER_STATUS_LABELS.expired} value={record.expired} status="expired" />
+                <TriggerRecordStat label={TRIGGER_STATUS_LABELS.pending} value={record.pending} status="pending" />
+                <TriggerRecordStat label={TRIGGER_STATUS_LABELS.unavailable} value={record.unavailable} status="unavailable" />
+              </div>
 
-            <div className="space-y-2 border-t border-border/50 pt-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="space-y-2 border-t border-border/50 pt-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="pharos-label">
+                    Resolved trigger record
+                  </p>
+                  <p className="font-mono text-sm font-semibold text-foreground">
+                    {formatDigestTriggerRate(record.hitRate)} hit share
+                  </p>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Headline denominator: hit ÷ (hit + missed + expired). Pending counts only active checks on the latest edition; pending and unavailable stay outside the denominator.
+                </p>
+              </div>
+
+              <div className="space-y-2 border-t border-border/50 pt-3">
                 <p className="pharos-label">
-                  Resolved trigger record
+                  By trigger class
                 </p>
-                <p className="font-mono text-sm font-semibold text-foreground">
-                  {formatDigestTriggerRate(record.hitRate)} hit share
+                <div className="space-y-2">
+                  {record.buckets.map((bucket) => (
+                    <div key={bucket.key} className="grid gap-1.5 rounded-md border border-border/40 px-2.5 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground">{bucket.label}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {bucket.total} outcome{bucket.total === 1 ? "" : "s"} · {bucket.resolved} resolved · {formatDigestTriggerRate(bucket.hitRate)} hit share
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-2xs">
+                        <span className={TRIGGER_STATUS_CLASSES.hit}>H {bucket.hit}</span>
+                        <span className={TRIGGER_STATUS_CLASSES.missed}>M {bucket.missed}</span>
+                        <span className={TRIGGER_STATUS_CLASSES.expired}>E {bucket.expired}</span>
+                        <span className={TRIGGER_STATUS_CLASSES.pending}>P {bucket.pending}</span>
+                        <span className={TRIGGER_STATUS_CLASSES.unavailable}>Unavailable {bucket.unavailable}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {record.unclassifiedCount > 0 ? (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Trigger classes are separate lenses, not directly comparable. Unclassified outcomes stay separate because their archived trigger metric is unavailable. No naive-persistence baseline is shown because the archive does not publish one.
                 </p>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Headline denominator: hit ÷ (hit + missed + expired). Pending and unavailable stay outside that denominator and remain listed above.
-              </p>
-            </div>
-
-            <div className="space-y-2 border-t border-border/50 pt-3">
-              <p className="pharos-label">
-                By trigger class
-              </p>
-              <div className="space-y-2">
-                {record.buckets.map((bucket) => (
-                  <div key={bucket.key} className="grid gap-1.5 rounded-md border border-border/40 px-2.5 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground">{bucket.label}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {bucket.total} outcome{bucket.total === 1 ? "" : "s"} · {bucket.resolved} resolved · {formatDigestTriggerRate(bucket.hitRate)} hit share
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-2xs">
-                      <span className={TRIGGER_STATUS_CLASSES.hit}>H {bucket.hit}</span>
-                      <span className={TRIGGER_STATUS_CLASSES.missed}>M {bucket.missed}</span>
-                      <span className={TRIGGER_STATUS_CLASSES.expired}>E {bucket.expired}</span>
-                      <span className={TRIGGER_STATUS_CLASSES.pending}>P {bucket.pending}</span>
-                      <span className={TRIGGER_STATUS_CLASSES.unavailable}>Unavailable {bucket.unavailable}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {record.unclassifiedCount > 0 && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Trigger classes are separate lenses, not directly comparable. Unclassified outcomes stay separate because their archived trigger metric is unavailable. No naive-persistence baseline is shown because the archive does not publish one.
-              </p>
-            )}
-            {record.unclassifiedCount === 0 && (
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Classes use the metric carried by each archived trigger; their rates are separate lenses, not directly comparable. The archive does not publish a naive-persistence baseline.
-              </p>
-            )}
-          </>
-        )}
-      </div>
+              ) : (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Classes use the metric carried by each archived trigger; their rates are separate lenses, not directly comparable. The archive does not publish a naive-persistence baseline.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </DisclosurePanel>
     </section>
   );
 }
@@ -276,11 +294,72 @@ function subscribeToDigestHash(listener: () => void) {
 
 interface DigestArchiveClientProps {
   initialLead?: DigestContentEntry;
+  initialLatestWeekly?: DigestContentEntry;
   staticDates?: readonly string[];
   corrections?: Readonly<Record<string, { date: string; text: string }>>;
 }
 
-export function DigestArchiveClient({ initialLead, staticDates = [], corrections = {} }: DigestArchiveClientProps = {}) {
+function SelectedEditionArticle({
+  selectedDate,
+  selectedEdition,
+  correction,
+  editionRef,
+}: {
+  selectedDate: string;
+  selectedEdition: DigestArchiveEntry;
+  correction: { date: string; text: string } | null;
+  editionRef: React.RefObject<HTMLElement | null>;
+}) {
+  const extendedParagraphs = splitDigestParagraphs(selectedEdition.digestExtended);
+  const bodyParagraphs = extendedParagraphs.length > 0
+    ? extendedParagraphs
+    : splitDigestParagraphs(selectedEdition.digestText);
+  const seenCoins = new Set<string>();
+  const title = selectedEdition.digestTitle?.trim()
+    || (selectedEdition.digestType === "weekly" ? "Weekly Recap" : "Daily Digest");
+
+  return (
+    <article
+      ref={editionRef}
+      id={`date=${selectedDate}`}
+      aria-labelledby="selected-digest-title"
+      tabIndex={-1}
+      className="space-y-5"
+    >
+      <WireSectionRule label={formatLongDate(new Date(selectedEdition.generatedAt * 1000), { utc: true })} />
+      <h2 id="selected-digest-title" className="text-3xl font-semibold tracking-tight">{title}</h2>
+      <DigestAtAGlanceStrip date={selectedDate} />
+      {correction && (
+        <aside aria-label="Editorial correction" className="pharos-card-shell p-5">
+          <p className="pharos-label">Correction · <time dateTime={correction.date}>{formatLongDate(new Date(correction.date), { utc: true })}</time></p>
+          <p className="mt-3 leading-relaxed"><TermText text={correction.text} /></p>
+        </aside>
+      )}
+      <div className="mx-auto max-w-[68ch] space-y-4">
+        {bodyParagraphs.map((paragraph, index) => {
+          const { headerText, bodyText } = parseDigestParagraph(paragraph);
+          return (
+            <p key={index} className="text-[1.06rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
+              {headerText && <span className="font-semibold">{headerText}. </span>}
+              <CoinMentionText parts={parseCoinMentionText(bodyText, seenCoins)} />
+            </p>
+          );
+        })}
+      </div>
+      <DigestSnapshot key={selectedDate} date={selectedDate} hideAtAGlance />
+      <Link href="/digest/" className="pharos-focus-ring inline-block text-sm underline underline-offset-4">
+        Back to the digest archive
+      </Link>
+    </article>
+  );
+}
+
+export function DigestArchiveClient({
+  initialLead,
+  initialLatestWeekly,
+  staticDates = [],
+  corrections = {},
+}: DigestArchiveClientProps = {}) {
   const { lead, leadSlug, leadDate, archiveQuery } = useDigestLead(initialLead);
   const selectedDate = useSyncExternalStore(subscribeToDigestHash, getSelectedDigest, getServerSelectedDigest);
   const selectedEdition = selectedDate
@@ -299,47 +378,58 @@ export function DigestArchiveClient({ initialLead, staticDates = [], corrections
   const digestHref = (date: string) => staticDates.includes(date) ? `/digest/${date}/` : `/digest/#date=${date}`;
   const correction = displayedDate && Object.hasOwn(corrections, displayedDate) ? corrections[displayedDate] : null;
 
+  const liveWeekly = useMemo(
+    () => archiveQuery.data?.digests.find((entry) => entry.digestType === "weekly") ?? null,
+    [archiveQuery.data],
+  );
+  const latestWeekly: WeeklyTeaserEntry | null = liveWeekly
+    ?? (initialLatestWeekly
+      ? {
+          digestTitle: initialLatestWeekly.title,
+          digestExtended: initialLatestWeekly.extended,
+          generatedAt: initialLatestWeekly.generatedAt,
+          editionNumber: initialLatestWeekly.editionNumber,
+        }
+      : null);
+  const hasWeeklyTeaser = Boolean(latestWeekly && latestWeekly.digestExtended);
+  const hasLead = Boolean(lead && leadDate && leadSlug);
+
   return (
     <div className="space-y-8">
       {selectedDate ? (
         selectedEdition ? (
-          <article
-            ref={editionRef}
-            id={`date=${selectedDate}`}
-            aria-labelledby="selected-digest-title"
-            tabIndex={-1}
-            className="space-y-4"
-          >
-            <WireSectionRule label={formatLongDate(new Date(selectedEdition.generatedAt * 1000), { utc: true })} />
-            <h2 id="selected-digest-title" className="text-3xl font-semibold tracking-tight">{selectedEdition.digestTitle ?? "Daily Digest"}</h2>
-            {correction && (
-              <aside aria-label="Editorial correction" className="pharos-card-shell p-5">
-                <p className="pharos-label">Correction · <time dateTime={correction.date}>{formatLongDate(new Date(correction.date), { utc: true })}</time></p>
-                <p className="mt-3 leading-relaxed"><TermText text={correction.text} /></p>
-              </aside>
-            )}
-            <p className="leading-relaxed" style={EDITORIAL_BODY_STYLE}><TermText text={selectedEdition.digestText} /></p>
-            {splitDigestParagraphs(selectedEdition.digestExtended).map((paragraph, index) => {
-              const { headerText, bodyText } = parseDigestParagraph(paragraph);
-              return (
-                <p key={index} className="leading-relaxed" style={EDITORIAL_BODY_STYLE}>
-                  {headerText && <span className="font-semibold">{headerText}. </span>}
-                  <TermText text={bodyText} />
-                </p>
-              );
-            })}
-            <DigestSnapshot key={selectedDate} date={selectedDate} />
-            <Link href="/digest/" className="pharos-focus-ring text-sm underline underline-offset-4">Back to the digest archive</Link>
-          </article>
+          <SelectedEditionArticle
+            selectedDate={selectedDate}
+            selectedEdition={selectedEdition}
+            correction={correction}
+            editionRef={editionRef}
+          />
         ) : archiveQuery.isLoading || archiveQuery.error ? null : (
           <p className="pharos-empty-note">This edition is unavailable in the digest archive.</p>
         )
-      ) : lead && leadDate && leadSlug ? (
-        <section aria-label={leadDate} className="min-h-[58rem] space-y-4 sm:min-h-[34rem]">
+      ) : hasLead && hasWeeklyTeaser && lead && leadDate && leadSlug && latestWeekly ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+          <section aria-label={leadDate} className="space-y-4">
+            <WireSectionRule label={leadDate} />
+            <DailyDigest data={lead} detailHref={digestHref(leadSlug)} />
+          </section>
+          <section aria-label="Weekly recap" className="space-y-4">
+            <WireSectionRule label="The Week in Review" />
+            <WeeklyTeaser entry={latestWeekly} href={digestHref(toDigestSlug(latestWeekly.generatedAt, "weekly"))} />
+          </section>
+        </div>
+      ) : hasLead && lead && leadDate && leadSlug ? (
+        <section aria-label={leadDate} className="space-y-4">
           <WireSectionRule label={leadDate} />
           <DailyDigest data={lead} detailHref={digestHref(leadSlug)} />
         </section>
+      ) : hasWeeklyTeaser && latestWeekly ? (
+        <section aria-label="Weekly recap" className="space-y-4">
+          <WireSectionRule label="The Week in Review" />
+          <WeeklyTeaser entry={latestWeekly} href={digestHref(toDigestSlug(latestWeekly.generatedAt, "weekly"))} />
+        </section>
       ) : null}
+
       <DigestArchive latestDailySlug={leadSlug} query={archiveQuery} digestHref={digestHref} />
     </div>
   );
@@ -379,7 +469,9 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
 
   const activeView = normalizeDigestArchiveView(searchParams.get("view"));
   const searchQuery = searchParams.get("q") ?? "";
+  const hasSearch = searchQuery.trim().length > 0;
   const requestedMonth = searchParams.get("month");
+
   // Everything except the month filter, so a selected month always has a row
   // unless the reader explicitly chose an empty one.
   const matchingEntries = useMemo(
@@ -395,19 +487,26 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
     () => matchingEntries[0] ? digestMonthKey(matchingEntries[0].generatedAt) : monthOptions[0]?.key ?? null,
     [matchingEntries, monthOptions],
   );
-  const activeMonth = requestedMonth && monthOptions.some((month) => month.key === requestedMonth)
-    ? requestedMonth
-    : defaultMonth;
-
-  const latestWeekly = useMemo(() => {
-    return data?.digests.find((d) => d.digestType === "weekly") ?? null;
-  }, [data]);
+  // Auto-select "All months" (null) when searching or filtering weekly recaps,
+  // or when the user explicitly chose "all".
+  const activeMonth = requestedMonth === "all"
+    ? null
+    : requestedMonth && monthOptions.some((month) => month.key === requestedMonth)
+      ? requestedMonth
+      : hasSearch || activeView === "weekly"
+        ? null
+        : defaultMonth;
 
   const wireDigests = useMemo(
     () => activeMonth
       ? matchingEntries.filter((entry) => digestMonthKey(entry.generatedAt) === activeMonth)
       : matchingEntries,
     [matchingEntries, activeMonth],
+  );
+
+  const hasQualifiedCoverageRow = useMemo(
+    () => wireDigests.some((entry) => entry.totalMcapUsd != null && entry.supplyCoverage?.observedCount !== 0 && !entry.supplyCoverage?.complete),
+    [wireDigests],
   );
 
   const triggerRecord = useMemo(() => buildDigestTriggerRecord(data?.digests ?? []), [data]);
@@ -466,15 +565,6 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
     <div className="space-y-8">
       {healthBanner}
 
-      {latestWeekly && latestWeekly.digestExtended && (
-        <section aria-label="Weekly recap" className="space-y-4">
-          <WireSectionRule label="The Week in Review" />
-          <WeeklyTeaser entry={latestWeekly} href={digestHref(toDigestSlug(latestWeekly.generatedAt, "weekly"))} />
-        </section>
-      )}
-
-      <TriggerRecordSection record={triggerRecord} />
-
       <section aria-label="Digest archive" className="space-y-4">
         <WireSectionRule label="Archive" />
 
@@ -502,17 +592,20 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
               </div>
             </fieldset>
 
-            {monthOptions.length > 1 && (
+            {monthOptions.length > 0 && (
               <label className="space-y-1.5 text-left">
                 <span className="pharos-label block">
                   Month
                 </span>
                 <select
                   aria-label="Filter by month"
-                  value={activeMonth ?? ""}
+                  value={activeMonth ?? "all"}
                   onChange={(event) => setParam("month", event.target.value)}
                   className="min-h-10 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:min-h-8 md:py-1"
                 >
+                  <option value="all" className="bg-background text-foreground">
+                    All months
+                  </option>
                   {monthOptions.map((month) => (
                     <option key={month.key} value={month.key} className="bg-background text-foreground">
                       {month.label}
@@ -562,13 +655,23 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
           )}
           {wireDigests.map((d, index) => {
             const isWeekly = d.digestType === "weekly";
+            const slug = toDigestSlug(d.generatedAt, d.digestType ?? "daily");
             const coverage = d.supplyCoverage;
+            const totalUniverse = coverage
+              ? coverage.observedCount + coverage.unavailableCount + (coverage.carriedCount ?? 0)
+              : null;
             const mcapLabel = coverage?.observedCount === 0
-              ? "Mcap unavailable (0 coins observed)"
-              : d.totalMcapUsd == null ? null
-                : `${coverage?.complete ? "Total mcap" : "Known mcap subtotal"}: ${formatCurrency(d.totalMcapUsd, 0)} · ${
-                  coverage ? `${coverage.observedCount}/${coverage.observedCount + coverage.unavailableCount + (coverage.carriedCount ?? 0)} coins observed` : "coverage unproven"
-                }`;
+              ? "Mcap unavailable"
+              : d.totalMcapUsd == null
+                ? null
+                : `${formatCurrency(d.totalMcapUsd, 0)}${coverage?.complete ? "" : "*"}`;
+            const mcapTitle = coverage?.observedCount === 0
+              ? "0 coins observed"
+              : d.totalMcapUsd == null
+                ? undefined
+                : coverage
+                  ? `${coverage.complete ? "Total mcap" : "Known mcap subtotal"} (${coverage.observedCount}/${totalUniverse} coins observed)`
+                  : "Known mcap subtotal (coverage unproven)";
             // The risk signal often repeats verbatim across consecutive editions;
             // show it where it first appears or changes, not on every row.
             const previousSignal = index > 0 ? wireDigests[index - 1]?.riskSignal : null;
@@ -579,8 +682,8 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
                 : null;
             return (
               <Link
-                key={toDigestSlug(d.generatedAt, d.digestType ?? "daily")}
-                href={digestHref(toDigestSlug(d.generatedAt, d.digestType ?? "daily"))}
+                key={`${slug}-${d.generatedAt}`}
+                href={digestHref(slug)}
                 className={cn(
                   "pharos-focus-ring flex items-start sm:items-center gap-3 sm:gap-4 border-b transition-colors -mx-2 px-2 rounded",
                   isWeekly
@@ -599,7 +702,7 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
                     )}
                     style={EDITORIAL_META_STYLE}
                   >
-                    {d.digestTitle || (isWeekly ? "The Week in Review" : "Signal & Noise")}
+                    {d.digestTitle?.trim() || (isWeekly ? "The Week in Review" : "Daily Digest")}
                     {isWeekly && (
                       <span className="rounded-sm border border-border/60 px-1.5 py-0.5 font-mono text-3xs font-semibold text-muted-foreground">
                         Weekly{d.editionNumber ? ` #${d.editionNumber}` : ""}
@@ -643,7 +746,7 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
                         </span>
                       )}
                       {mcapLabel && (
-                        <span className="text-xs font-mono text-muted-foreground">
+                        <span title={mcapTitle} className="text-xs font-mono text-muted-foreground">
                           {mcapLabel}
                         </span>
                       )}
@@ -658,7 +761,7 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
                   </span>
                 )}
                 {mcapLabel && (
-                  <span className="max-w-64 text-right text-xs font-mono text-muted-foreground hidden sm:inline">
+                  <span title={mcapTitle} className="shrink-0 text-right text-xs font-mono text-muted-foreground hidden sm:inline">
                     {mcapLabel}
                   </span>
                 )}
@@ -666,8 +769,15 @@ function DigestArchive({ latestDailySlug, query, digestHref }: {
               </Link>
             );
           })}
+          {hasQualifiedCoverageRow && (
+            <p className="mt-2.5 text-xs text-muted-foreground">
+              * Known mcap subtotal where full-universe supply coverage was partial or unproven at publication.
+            </p>
+          )}
         </div>
       </section>
+
+      <TriggerRecordSection record={triggerRecord} />
     </div>
   );
 }

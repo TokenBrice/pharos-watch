@@ -1,13 +1,51 @@
 export const RETIRED_DIGEST_DATES_PATH = "/digest/retired-dates.json";
 
+const DIGEST_SLUG_RE = /^\/digest\/(\d{4}-\d{2}-\d{2}(?:-weekly)?)\/?$/;
+// First published Pharos daily digest (2026-02-25).
+const EARLIEST_DIGEST_DATE_MS = Date.UTC(2026, 1, 25);
+const ONE_DAY_MS = 86_400_000;
+
+function parseValidDigestSlug(pathname: string): { slug: string; dateMs: number } | null {
+  const slug = DIGEST_SLUG_RE.exec(pathname)?.[1];
+  if (!slug) return null;
+  const datePart = slug.endsWith("-weekly") ? slug.slice(0, -7) : slug;
+  const [year, month, day] = datePart.split("-").map(Number);
+  const dateMs = Date.UTC(year, month - 1, day);
+  const check = new Date(dateMs);
+  if (
+    check.getUTCFullYear() !== year
+    || check.getUTCMonth() !== month - 1
+    || check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { slug, dateMs };
+}
+
+function isPlausiblePublishedDigestDate(dateMs: number, nowMs = Date.now()): boolean {
+  const now = new Date(nowMs);
+  const maxDateMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + ONE_DAY_MS;
+  return dateMs >= EARLIEST_DIGEST_DATE_MS && dateMs <= maxDateMs;
+}
+
 export async function resolveRetiredDigestLocation(
   url: URL,
   loadDates: () => Promise<unknown>,
 ): Promise<string | null> {
-  const date = /^\/digest\/(\d{4}-\d{2}-\d{2})\/?$/.exec(url.pathname)?.[1];
-  if (!date) return null;
+  const parsed = parseValidDigestSlug(url.pathname);
+  if (!parsed) return null;
   const dates = await loadDates().catch(() => null);
-  return Array.isArray(dates) && dates.includes(date) ? `/digest/${url.search}#date=${date}` : null;
+  return Array.isArray(dates) && dates.includes(parsed.slug) ? `/digest/${url.search}#date=${parsed.slug}` : null;
+}
+
+async function fetchRetiredDates(
+  env: { ASSETS: { fetch: typeof fetch } },
+  requestUrl: string,
+): Promise<unknown> {
+  const asset = await env.ASSETS.fetch(new Request(new URL(RETIRED_DIGEST_DATES_PATH, requestUrl)));
+  if (asset.ok) return asset.json();
+  await asset.body?.cancel();
+  return null;
 }
 
 export async function onRequest({ request, env, next }: {
@@ -15,14 +53,22 @@ export async function onRequest({ request, env, next }: {
   env: { ASSETS: { fetch: typeof fetch } };
   next: () => Promise<Response>;
 }) {
-  if (request.method === "GET" || request.method === "HEAD") {
-    const target = await resolveRetiredDigestLocation(new URL(request.url), async () => {
-      const asset = await env.ASSETS.fetch(new Request(new URL(RETIRED_DIGEST_DATES_PATH, request.url)));
-      if (asset.ok) return asset.json();
-      await asset.body?.cancel();
-      return null;
-    });
-    if (target) return Response.redirect(new URL(target, request.url).toString(), 302);
+  const res = await next();
+  if (res.status !== 404 || (request.method !== "GET" && request.method !== "HEAD")) {
+    return res;
   }
-  return next();
+
+  const url = new URL(request.url);
+  const parsed = parseValidDigestSlug(url.pathname);
+  if (!parsed) return res;
+
+  let shouldRedirect = isPlausiblePublishedDigestDate(parsed.dateMs);
+  if (!shouldRedirect) {
+    const dates = await fetchRetiredDates(env, request.url).catch(() => null);
+    shouldRedirect = Array.isArray(dates) && dates.includes(parsed.slug);
+  }
+  if (!shouldRedirect) return res;
+
+  await res.body?.cancel();
+  return Response.redirect(new URL(`/digest/${url.search}#date=${parsed.slug}`, request.url).toString(), 302);
 }

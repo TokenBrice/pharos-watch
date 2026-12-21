@@ -1,22 +1,18 @@
 /**
  * Editorial typography system for the Digest feature.
  *
- * The digest uses a dual-font "intelligence briefing" aesthetic:
- * - Newsreader (serif) for headlines: refined editorial authority
- * - Courier (monospace italic) for body copy: raw wire-service urgency
- *
- * This pairing creates a distinctive newspaper/terminal hybrid that signals
- * both authority and real-time urgency — core to the Pharos brand personality.
+ * Uses Newsreader editorial serif (via `--font-newsreader`, falling back to
+ * Georgia) for both headlines and upright body copy, paired with JetBrains Mono
+ * / Courier for datelines and figures.
  */
 
 import { formatLongDate, formatPercentFromRatio, formatShortDate } from "@shared/lib/format";
-import { isRecord } from "@shared/lib/type-guards";
 import type { DigestArchiveEntry, DigestForwardLookOutcome, DigestNextTrigger } from "@shared/types/digest";
 
-/** Inline style for body text — Courier italic for raw intel aesthetic */
+/** Inline style for upright editorial serif body copy (Newsreader carve-out with Georgia fallback). */
 export const EDITORIAL_BODY_STYLE: React.CSSProperties = {
-  fontFamily: "'Courier New', Courier, monospace",
-  fontStyle: "italic",
+  fontFamily: "var(--font-newsreader, var(--font-digest-display, Georgia, 'Times New Roman', serif))",
+  fontStyle: "normal",
 };
 
 export const EDITORIAL_META_STYLE: React.CSSProperties = {
@@ -137,30 +133,6 @@ const DIGEST_TRIGGER_METRIC_LABELS: Record<DigestNextTrigger["metric"], string> 
   "liquidity-score": "Liquidity score",
 };
 
-const DIGEST_TRIGGER_CLASS_ALIASES: Record<string, DigestNextTrigger["metric"]> = {
-  depeg: "depeg-bps",
-  "depeg-bps": "depeg-bps",
-  "supply-1d": "supply-1d-usd",
-  "supply-1d-usd": "supply-1d-usd",
-  "supply-7d": "supply-7d-usd",
-  "supply-7d-usd": "supply-7d-usd",
-  "bank-run": "bank-run-gauge",
-  "bank-run-gauge": "bank-run-gauge",
-  dews: "dews-band",
-  "dews-band": "dews-band",
-  psi: "psi-score",
-  "psi-score": "psi-score",
-  yield: "yield-apy",
-  "yield-apy": "yield-apy",
-  liquidity: "liquidity-score",
-  "liquidity-score": "liquidity-score",
-};
-
-function normalizeDigestTriggerMetric(value: unknown): DigestNextTrigger["metric"] | null {
-  if (typeof value !== "string") return null;
-  return DIGEST_TRIGGER_CLASS_ALIASES[value] ?? null;
-}
-
 function triggerMetricLookup(
   entries: readonly Pick<DigestArchiveEntry, "nextTriggers">[],
 ): ReadonlyMap<string, DigestNextTrigger["metric"]> {
@@ -185,42 +157,89 @@ function resolveDigestTriggerMetric(
   outcome: DigestForwardLookOutcome,
   metrics: ReadonlyMap<string, DigestNextTrigger["metric"]>,
 ): DigestNextTrigger["metric"] | null {
-  const rawOutcome: unknown = outcome;
-  if (isRecord(rawOutcome)) {
-    const explicitMetric = normalizeDigestTriggerMetric(rawOutcome.metric);
-    if (explicitMetric) return explicitMetric;
-    const explicitClass = normalizeDigestTriggerMetric(rawOutcome.triggerClass);
-    if (explicitClass) return explicitClass;
-  }
-  return metrics.get(outcome.triggerId) ?? null;
+  return outcome.metric ?? metrics.get(outcome.triggerId) ?? null;
 }
 
 function emptyTriggerRecordCounts(): Record<DigestTriggerRecordStatus, number> {
   return { hit: 0, missed: 0, expired: 0, pending: 0, unavailable: 0 };
 }
 
+type TriggerRecordEntry = Pick<DigestArchiveEntry, "nextTriggers" | "forwardLookOutcomes"> &
+  Partial<Pick<DigestArchiveEntry, "digestType" | "generatedAt">>;
+
 /**
  * Aggregate the forward-look outcomes carried by the public digest archive.
- * The headline deliberately includes expired outcomes in its denominator;
- * pending and unavailable outcomes remain visible as separate counts. Trigger classes come
- * from the archived trigger metric, and outcomes without one stay explicit in
- * an "Unclassified" bucket rather than being inferred from prose.
+ * Deduplicates multi-day trigger chains by `triggerId` (one terminal outcome
+ * per chain; `"pending"` counts only from the latest daily edition). The
+ * headline includes expired outcomes in its denominator while keeping pending
+ * and unavailable separate. Trigger classes read the persisted `outcome.metric`
+ * (falling back to the archived trigger metric), leaving absent metrics in an
+ * explicit "Unclassified" bucket rather than guessing from prose.
  */
 export function buildDigestTriggerRecord(
-  entries: readonly Pick<DigestArchiveEntry, "nextTriggers" | "forwardLookOutcomes">[],
+  entries: readonly TriggerRecordEntry[],
 ): DigestTriggerRecord {
   const metrics = triggerMetricLookup(entries);
+  const dailyEntries = entries.filter((entry) => entry.digestType !== "weekly");
+  const ordered = dailyEntries.every((entry) => typeof entry.generatedAt === "number")
+    ? [...dailyEntries].sort((a, b) => (b.generatedAt ?? 0) - (a.generatedAt ?? 0))
+    : dailyEntries;
+
   const totals = emptyTriggerRecordCounts();
   const bucketCounts = new Map<DigestTriggerRecordClassKey, Record<DigestTriggerRecordStatus, number>>();
+  const seenSameSource = new Set<string>();
+  // Trigger IDs currently inside a chain whose terminal/latest outcome was
+  // already accounted for on a newer edition.
+  let activeChainIds = new Set<string>();
 
-  for (const entry of entries) {
+  for (let index = 0; index < ordered.length; index += 1) {
+    const entry = ordered[index]!;
+    const seenInEdition = new Set<string>();
+    const nextArmedIds = new Set((entry.nextTriggers ?? []).map((trigger) => trigger.id));
+    const nextActiveChainIds = new Set<string>();
+
     for (const outcome of entry.forwardLookOutcomes ?? []) {
+      if (seenInEdition.has(outcome.triggerId)) continue;
+      seenInEdition.add(outcome.triggerId);
+
+      const sourceKey = outcome.sourceDate ? `${outcome.triggerId}::${outcome.sourceDate}` : null;
+      if (sourceKey && seenSameSource.has(sourceKey)) continue;
+
+      if (outcome.status === "pending") {
+        // Pending outcomes count only from the latest daily edition so
+        // multi-day pending chains are never counted on every intermediate day.
+        if (index !== 0) {
+          if (activeChainIds.has(outcome.triggerId)) nextActiveChainIds.add(outcome.triggerId);
+          continue;
+        }
+        nextActiveChainIds.add(outcome.triggerId);
+      } else {
+        // An intermediate unavailable reading inside an already-accounted chain
+        // does not create a second outcome for the same trigger chain.
+        if (outcome.status === "unavailable" && activeChainIds.has(outcome.triggerId)) {
+          nextActiveChainIds.add(outcome.triggerId);
+          continue;
+        }
+        if (sourceKey) seenSameSource.add(sourceKey);
+        nextActiveChainIds.add(outcome.triggerId);
+      }
+
       totals[outcome.status] += 1;
       const key = resolveDigestTriggerMetric(outcome, metrics) ?? "unknown";
       const counts = bucketCounts.get(key) ?? emptyTriggerRecordCounts();
       counts[outcome.status] += 1;
       bucketCounts.set(key, counts);
     }
+
+    // Carry chain membership backward only for triggers that were armed on the
+    // prior edition (or had outcomes in this edition), so an independent older
+    // trigger reusing the same triggerId weeks earlier is counted separately.
+    for (const triggerId of activeChainIds) {
+      if (nextArmedIds.has(triggerId) && !seenInEdition.has(triggerId)) {
+        nextActiveChainIds.add(triggerId);
+      }
+    }
+    activeChainIds = nextActiveChainIds;
   }
 
   const toBucket = (key: DigestTriggerRecordClassKey): DigestTriggerRecordBucket | null => {
@@ -258,5 +277,5 @@ export function buildDigestTriggerRecord(
 }
 
 export function formatDigestTriggerRate(rate: number | null): string {
-  return rate == null ? "—" : Number.isFinite(rate) ? formatPercentFromRatio(rate, 1) : `${rate}%`;
+  return rate == null || !Number.isFinite(rate) ? "—" : formatPercentFromRatio(rate, 1);
 }
