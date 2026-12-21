@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { ApiReferenceSidebar, type SidebarSection } from "@/components/api-reference/api-reference-sidebar";
 import { ApiReferenceMobileNav } from "@/components/api-reference/api-reference-mobile-nav";
+import { readLocationHashId } from "@/lib/anchor-reveal";
 
 const SCROLL_OFFSET = 96;
 
@@ -59,12 +60,7 @@ export function ApiReferenceLayout({ sections, children }: ApiReferenceLayoutPro
 
     if (!initialHashHandled.current) {
       initialHashHandled.current = true;
-      let hash: string;
-      try {
-        hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      } catch {
-        hash = "";
-      }
+      const hash = readLocationHashId();
       if (hash && ids.includes(hash)) {
         requestAnimationFrame(() => {
           setActiveId(hash);

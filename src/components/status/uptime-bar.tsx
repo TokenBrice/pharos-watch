@@ -5,10 +5,13 @@ import { PUBLIC_COMPONENT_STATE_TONE } from "@shared/lib/classification";
 import { DAY_STATE_MIN_HELD_SEC, type ComponentDayCell, type ComponentDayState } from "@/lib/status/public-status-timeline";
 import { cn } from "@/lib/utils";
 
-const NO_DATA = { label: "No data", bar: "bg-muted/60 ring-1 ring-inset ring-border/60" } as const;
+export const UPTIME_NO_DATA_TONE = {
+  label: "No data",
+  bar: "bg-muted/60 ring-1 ring-inset ring-border/60",
+} as const;
 
 function cellTone(state: ComponentDayState) {
-  return state === "no-data" ? NO_DATA : PUBLIC_COMPONENT_STATE_TONE[state];
+  return state === "no-data" ? UPTIME_NO_DATA_TONE : PUBLIC_COMPONENT_STATE_TONE[state];
 }
 
 /** "27d operational · 2d delayed · 1d no data": counts over the observed cells, no-data kept separate (R1). */
@@ -29,10 +32,15 @@ export function summarizeDayCells(cells: readonly ComponentDayCell[]): string {
   return parts.join(" · ");
 }
 
+function formatBriefSuffix(brief: ComponentDayCell["brief"]): string {
+  return brief
+    ? ` (briefly ${PUBLIC_COMPONENT_STATE_TONE[brief].label.toLowerCase()}, under ${DAY_STATE_MIN_HELD_SEC / 3600} h)`
+    : "";
+}
+
 /** "2026-10-22: Operational (briefly degraded, under 1 h)": blips below the day threshold stay readable. */
 function describeDayCell(cell: ComponentDayCell): string {
-  const brief = cell.brief ? ` (briefly ${PUBLIC_COMPONENT_STATE_TONE[cell.brief].label.toLowerCase()}, under ${DAY_STATE_MIN_HELD_SEC / 3600} h)` : "";
-  return `${cell.date}: ${cellTone(cell.state).label}${brief}`;
+  return `${cell.date}: ${cellTone(cell.state).label}${formatBriefSuffix(cell.brief)}`;
 }
 
 /** Daily bar for one public component; each cell is the worst state held for at least 1 h that UTC day. */
@@ -133,10 +141,7 @@ export function UptimeBar({ cells, label }: { cells: readonly ComponentDayCell[]
             <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", cellTone(activeCell.state).bar)} />
             <span>
               <span className="pharos-numeric text-foreground/85">{activeCell.date}</span>
-              {`: ${cellTone(activeCell.state).label}`}
-              {activeCell.brief
-                ? ` (briefly ${PUBLIC_COMPONENT_STATE_TONE[activeCell.brief].label.toLowerCase()}, under ${DAY_STATE_MIN_HELD_SEC / 3600} h)`
-                : ""}
+              {`: ${cellTone(activeCell.state).label}${formatBriefSuffix(activeCell.brief)}`}
             </span>
           </p>
         ) : null}

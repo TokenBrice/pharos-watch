@@ -162,7 +162,7 @@ export function buildPipelineModeSummaries(data: StatusResponse): PipelineModeSu
   ];
   let reserveCount = loaderErrorCount("reserves");
   if (reserve.status === "unavailable") {
-    reserveCount += 1; // One unavailable section, not a measured feed count.
+    reserveCount += payloadIssueCount(Boolean(data.sectionErrors.reserveComposition), 0); // One unavailable section, not a measured feed count.
   } else {
     const reserveOperationalCount =
       reserve.deferredCoins +

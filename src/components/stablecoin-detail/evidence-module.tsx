@@ -13,6 +13,7 @@ import {
 } from "@/components/stablecoin-detail/section-title-class";
 import { useMediaQuery } from "@/hooks/use-is-mobile";
 import { cn } from "@/lib/utils";
+import { readLocationHashId } from "@/lib/anchor-reveal";
 
 /**
  * DOM contract shared with `anchor-reveal.ts`:
@@ -224,12 +225,7 @@ export function EvidenceModule({
     const root = rootRef.current;
     if (!collapsible || !root) return;
     const openOnHashMatch = () => {
-      let targetId: string;
-      try {
-        targetId = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-      } catch {
-        return;
-      }
+      const targetId = readLocationHashId();
       if (!targetId) return;
       const target = document.getElementById(targetId);
       if (target && root.contains(target)) setOpen(true);

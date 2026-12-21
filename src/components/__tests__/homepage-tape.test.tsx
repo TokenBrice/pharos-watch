@@ -25,29 +25,27 @@ import { HomepageTape } from "@/components/homepage/homepage-tape";
 afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
 beforeEach(() => { useHomepageSnapshotMock.mockReturnValue({ data: undefined }); useLatestEventsMock.mockReset(); mockLatestEvents(); });
 
+const freezeEvent = (id: string, overrides: Partial<TapeEvent> = {}) =>
+  makeTapeEvent({ id, type: "freeze.address.blocked", title: "USDT freeze blocked", coinId: "usdt-tether", ...overrides });
+
 function mockLatestEvents(overrides: Partial<LatestEventsResult> = {}) {
   useLatestEventsMock.mockReturnValue({ data: { events: [], nextCursor: null, total: null, totalExact: false }, isLoading: false, error: null, meta: null, ...overrides });
 }
-const mockEvents = (events: TapeEvent[]) => mockLatestEvents({ data: { events, nextCursor: null, total: null, totalExact: false } });
+const mockEvents = (events: TapeEvent[], error: Error | null = null) => mockLatestEvents({ error, data: { events, nextCursor: null, total: null, totalExact: false } });
 const dewsMove = (symbol: string, coinId: string, prevBand: string, newBand: string, severity: TapeEvent["severity"], ago: number, type: TapeEvent["type"] = "dews.escalated") =>
   makeTapeEvent({ id: `evt-${coinId}`, type, severity, ts: Date.now() - ago, coinId, title: `${symbol} DEWS ${prevBand} → ${newBand}`, payload: { prevBand, newBand }, sourceUrl: "/depeg/" });
 
 describe("HomepageTape", () => {
   it("omits operational-only yield warnings and strips advisories from mixed ones", () => {
     const warning = (id: string, newSignals: string[]) => makeTapeEvent({ id, type: "yield.warning_emitted", coinId: "usde-ethena", severity: "warning", title: `USDe yield warning: ${newSignals.join(", ")}`, summary: "x", payload: { newSignals } });
-    mockEvents([warning("only-aging", ["aging"]), warning("mixed", ["yield-spike", "data-stale"])]);
+    mockEvents([warning("only-aging", ["aging"]), warning("mixed", ["yield-spike", "data-stale"])], new Error("refetch"));
     render(<HomepageTape />);
     expect(screen.queryByText(/Aging observation|Data stale/)).toBeNull();
     expect(screen.getAllByText(/USDe yield warning: Yield spike/).length).toBeGreaterThan(0);
   });
 
-  it("renders nothing when there are no events", () => {
-    const { container } = render(<HomepageTape />);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it("renders nothing on endpoint error", () => {
-    mockLatestEvents({ data: undefined, isLoading: false, error: new Error("fetch failed") });
+  it.each([{}, { data: undefined, error: new Error("offline") }])("omits an empty or failed initial read", (result) => {
+    mockLatestEvents(result);
     const { container } = render(<HomepageTape />);
     expect(container.firstChild).toBeNull();
   });
@@ -104,7 +102,7 @@ describe("HomepageTape", () => {
   it("does not collapse different-class events for the same coin", () => {
     mockEvents([
       makeTapeEvent({ id: "evt-d", type: "depeg.opened", title: "USDT depeg opened (−110 bps)", coinId: "usdt-tether" }),
-      makeTapeEvent({ id: "evt-f", type: "freeze.address.blocked", title: "USDT freeze blocked", coinId: "usdt-tether" }),
+      freezeEvent("evt-f"),
     ]);
     render(<HomepageTape />);
     expect(screen.getAllByText("USDT depeg opened (−110 bps)")).toHaveLength(2);
@@ -127,7 +125,7 @@ describe("HomepageTape", () => {
     vi.useFakeTimers();
     const base = Date.parse("2026-11-01T12:05:00.000Z");
     vi.setSystemTime(base);
-    mockEvents([makeTapeEvent({ id: "evt-age", type: "freeze.address.blocked", title: "USDT freeze blocked", coinId: "usdt-tether", ts: base - 5 * 60_000 })]);
+    mockEvents([freezeEvent("evt-age", { ts: base - 5 * 60_000 })]);
     render(<HomepageTape />);
     expect(screen.getAllByText("5m ago")).toHaveLength(2);
     act(() => { vi.advanceTimersByTime(40 * 60_000); });
@@ -138,12 +136,12 @@ describe("HomepageTape", () => {
   it("folds CALM ↔ WATCH churn out and pins recent warning-and-above events ahead of newer notices", () => {
     vi.useFakeTimers();
     mockEvents([
-      makeTapeEvent({ id: "evt-freeze", type: "freeze.address.blocked", severity: "notice", title: "USDT freeze blocked", coinId: "usdt-tether" }),
+      freezeEvent("evt-freeze", { severity: "notice" }),
       dewsMove("SDX", "sdx-stable", "CALM", "WATCH", "notice", 1_000),
       dewsMove("USDM", "usdm-mountain", "WATCH", "CALM", "info", 2_000, "dews.deescalated"),
       dewsMove("FRAX", "frax-frax", "WATCH", "ALERT", "warning", 3_000),
       dewsMove("alUSD", "alusd-alchemix", "ALERT", "WATCH", "notice", 4_000, "dews.deescalated"),
-      makeTapeEvent({ id: "evt-old", type: "freeze.address.blocked", ts: Date.now() - 2 * 86_400_000, title: "Old USDT freeze", coinId: "usdt-tether" }),
+      freezeEvent("evt-old", { title: "Old USDT freeze", ts: Date.now() - 2 * 86_400_000 }),
     ]);
     render(<HomepageTape />);
     act(() => { vi.advanceTimersByTime(0); });
@@ -155,7 +153,7 @@ describe("HomepageTape", () => {
   });
 
   it("pins the live active-depeg count over the census", () => {
-    mockEvents([makeTapeEvent({ id: "evt-f", type: "freeze.address.blocked", title: "USDT freeze blocked", coinId: "usdt-tether" })]);
+    mockEvents([freezeEvent("evt-f")]);
     const { unmount } = render(<HomepageTape placement="top" />);
     screen.getByText("Chains");
     unmount();
@@ -169,7 +167,7 @@ describe("HomepageTape", () => {
   });
 
   function renderWithDepegCounts(recentActiveDepegCount: number, longRunningActiveDepegCount: number) {
-    mockEvents([makeTapeEvent({ id: "e", type: "freeze.address.blocked", title: "USDT freeze", coinId: "usdt-tether" })]);
+    mockEvents([freezeEvent("e", { title: "USDT freeze" })]);
     const activeDepegCount = recentActiveDepegCount + longRunningActiveDepegCount;
     useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount, recentActiveDepegCount, longRunningActiveDepegCount } } } });
     render(<HomepageTape placement="top" />);

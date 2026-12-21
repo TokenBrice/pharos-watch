@@ -1,8 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
 import { CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { PharosChartTooltip, TooltipLabel, TooltipRow } from "@/components/pharos-chart-tooltip";
 import {
   QuarterlyStackedBarChart,
@@ -22,23 +20,12 @@ const EVENT_TYPE_SERIES: QuarterlyStackedBarSeries[] = [
 
 interface BlacklistDetailChartProps {
   data: BlacklistQuarterlyEventTypePoint[] | undefined;
-  isLoading: boolean;
 }
 
 type Entry = { dataKey: BlacklistEventType; value: number; color: string };
 
-export function BlacklistDetailChart({ data, isLoading }: BlacklistDetailChartProps) {
-  const chartData = useMemo(() => data ?? [], [data]);
-
-  if (isLoading) {
-    return (
-      <section className="border-t border-border/40 pt-4">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="h-3 w-64 mt-1" />
-        <Skeleton className={`${CHART_HEIGHT} mt-4 w-full`} />
-      </section>
-    );
-  }
+export function BlacklistDetailChart({ data }: BlacklistDetailChartProps) {
+  const chartData = data ?? [];
 
   // No quarter to draw: the view is hidden, not replaced by a placeholder.
   if (chartData.length === 0) return null;

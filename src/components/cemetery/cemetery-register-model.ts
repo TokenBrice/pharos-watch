@@ -4,6 +4,7 @@
  * the server builder). Every label here is locale- and timezone-independent
  * string arithmetic, so server and client render byte-identical text.
  */
+import { formatUtcDayLabel } from "@shared/lib/format";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { parseCemeteryDeathDate, sortCemeteryCoins } from "@shared/lib/cemetery";
@@ -20,6 +21,11 @@ import type { CemeteryRegisterRow } from "@/lib/cemetery-register";
 export const REGISTER_FOLD_COUNT = 25;
 
 const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+export function formatRecordedAt(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return formatUtcDayLabel(new Date(Date.UTC(year, month - 1, day)));
+}
 
 /**
  * The cemetery's death-date label at its recorded precision: "Aug 27, 2026"

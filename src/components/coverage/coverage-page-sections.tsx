@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, SearchX, X } from "lucide-react";
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import { CoverageLensSummary } from "@/components/coverage/coverage-lens-summary";
@@ -548,21 +548,19 @@ function CoverageMatrixTable({
         </TableHeader>
         <TableBody>
           {pageRows.map((row) => (
-            <Fragment key={row.id}>
-              <TableRow rowIntent="scan" className="group">
-                <TableHead
-                  scope="row"
-                  className="sticky left-0 z-1 h-auto w-[200px] min-w-[200px] max-w-[200px] whitespace-normal border-r border-border/60 bg-card px-4 py-2.5 text-left font-normal text-foreground shadow-[var(--table-sticky-column-shadow)] transition-colors group-hover:bg-[var(--table-row-hover)] min-[1360px]:shadow-none"
-                >
-                  <CoverageCoinIdentity row={row} logoSrc={logos?.[row.id]} logoSize={24} linked />
-                </TableHead>
-                {COVERAGE_FEATURES.map((feature) => (
-                  <TableCell key={feature.key} className="px-1.5 py-2.5 align-middle">
-                    <CoverageBadge status={row.statuses[feature.key]} compact />
-                  </TableCell>
-                ))}
-              </TableRow>
-            </Fragment>
+            <TableRow key={row.id} rowIntent="scan" className="group">
+              <TableHead
+                scope="row"
+                className="sticky left-0 z-1 h-auto w-[200px] min-w-[200px] max-w-[200px] whitespace-normal border-r border-border/60 bg-card px-4 py-2.5 text-left font-normal text-foreground shadow-[var(--table-sticky-column-shadow)] transition-colors group-hover:bg-[var(--table-row-hover)] min-[1360px]:shadow-none"
+              >
+                <CoverageCoinIdentity row={row} logoSrc={logos?.[row.id]} logoSize={24} linked />
+              </TableHead>
+              {COVERAGE_FEATURES.map((feature) => (
+                <TableCell key={feature.key} className="px-1.5 py-2.5 align-middle">
+                  <CoverageBadge status={row.statuses[feature.key]} compact />
+                </TableCell>
+              ))}
+            </TableRow>
           ))}
         </TableBody>
       </TableFrame>

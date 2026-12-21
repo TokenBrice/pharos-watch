@@ -8,7 +8,8 @@ import { rankChainDeployments, type ChainTrackedDeployment } from "../static-cha
 const CHAIN_CONTRACT_TABLE_ROW_LIMIT = 20;
 
 const COLUMNS: ContentTableColumn[] = [
-  { id: "stablecoin", header: "Stablecoin", rowHeader: true, cellClassName: "whitespace-normal" },
+  // Tokenized funds share the registry; the column names every tracked asset.
+  { id: "stablecoin", header: "Asset", rowHeader: true, cellClassName: "whitespace-normal" },
   {
     id: "address",
     header: "Contract address",

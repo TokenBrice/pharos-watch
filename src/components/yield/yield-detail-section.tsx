@@ -408,7 +408,6 @@ export default function YieldDetailSection({ stablecoinId }: YieldDetailSectionP
         sourceFreshness={ranking.provenance?.sourceFreshness}
         warningSignals={ranking.warningSignals}
         compact
-        showVenueBreakdown={false}
       />
 
       <YieldDecisionLedgerCard ledger={ranking.decisionLedger} />

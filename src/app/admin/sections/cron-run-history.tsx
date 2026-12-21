@@ -36,9 +36,15 @@ function getRecentRunTone(run: CronRunSummary): RecentRunTone {
   return "failed";
 }
 
-export function CronRunDots({ runs }: { runs: readonly CronRunSummary[] }) {
+export function CronRunDots({
+  runs,
+  telemetryUnknown = false,
+}: {
+  runs: readonly CronRunSummary[];
+  telemetryUnknown?: boolean;
+}) {
   if (runs.length === 0) {
-    return <span className="text-xs text-muted-foreground">No recent runs</span>;
+    return <span className="text-xs text-muted-foreground">{telemetryUnknown ? "Unknown" : "No recent runs"}</span>;
   }
 
   return (
@@ -68,7 +74,13 @@ export function CronRunDots({ runs }: { runs: readonly CronRunSummary[] }) {
 }
 
 /** Selected-job history from `/api/status-cron-detail` (runs carry full metadata). */
-export function CronRunHistoryPanel({ runs }: { runs: readonly CronRunDetail[] }) {
+export function CronRunHistoryPanel({
+  runs,
+  telemetryUnknown = false,
+}: {
+  runs: readonly CronRunDetail[];
+  telemetryUnknown?: boolean;
+}) {
   const recentRuns = runs;
   const hasReserveQueueLane = recentRuns.some((run) => {
     const metadata = readRecord(run.metadata);
@@ -83,7 +95,7 @@ export function CronRunHistoryPanel({ runs }: { runs: readonly CronRunDetail[] }
   if (recentRuns.length === 0) {
     return (
       <div className="mt-4 border-t border-border/60 pt-4 text-xs text-muted-foreground">
-        No recent run history was reported.
+        {telemetryUnknown ? "Recent run history is unavailable." : "No recent run history was reported."}
       </div>
     );
   }

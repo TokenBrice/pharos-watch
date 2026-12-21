@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import {
@@ -214,23 +215,12 @@ function isSlippedStatus(drift: DriftDisplayStatus): boolean {
 /**
  * The tracker's one visitor-clock read. Static export renders without a clock,
  * so Slipped, Soonest, the rings and the drift column all appear after mount
- * and recompute at the next target expiry without a fetch.
+ * and recompute at each UTC midnight without a fetch.
  */
 function usePreLaunchClockView(
   coins: readonly UpcomingCoin[],
 ): { view: PreLaunchClockView<UpcomingCoin>; nowMs: number } | null {
-  const [nowMs, setNowMs] = useState<number | null>(null);
-  useEffect(() => {
-    let timer: number | undefined;
-    const update = () => {
-      const now = Date.now();
-      setNowMs(now);
-      const next = selectPreLaunchClockView(coins, now).nextDeadlineMs;
-      if (next != null) timer = window.setTimeout(update, Math.min(next - now, 2_147_483_647));
-    };
-    update();
-    return () => window.clearTimeout(timer);
-  }, [coins]);
+  const nowMs = useUtcDayNowMs();
   return useMemo(
     () => (nowMs === null ? null : { view: selectPreLaunchClockView(coins, nowMs), nowMs }),
     [coins, nowMs],

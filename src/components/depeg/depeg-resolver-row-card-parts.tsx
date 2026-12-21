@@ -19,7 +19,6 @@ import {
   getTierVocabulary,
   isCumulativeIncidence,
   NOT_INFORMATIVE_CELL_LABEL,
-  NOW_DOT_TONE,
   SEVERITY_LABEL,
   SEVERITY_WEIGHT,
   SUPPRESSED_REASON_LABELS,
@@ -116,7 +115,6 @@ export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolver
     return <StateOnlyCard row={row} state={predictionState} logos={logos} marketCapUsd={marketCapUsd} />;
   }
 
-  const frozen = predictionState === "frozen";
   const resolution = getResolution(row);
   const duration = getDuration(row);
   const tier = resolution.tier;
@@ -178,21 +176,19 @@ export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolver
             <span className="pharos-numeric shrink-0 text-sm font-semibold text-foreground">{pegRatioLabel}</span>
           ) : null}
           <span className="inline-flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("h-2 w-2 shrink-0 rounded-full", NOW_DOT_TONE[tier])} aria-hidden="true" />
+            <span className={cn("h-2 w-2 shrink-0 rounded-full", meta.dot)} aria-hidden="true" />
             <span className={cn("text-sm font-bold leading-none", meta.accent)}>{meta.label}</span>
-            {frozen ? (
-              /* The chip itself opens the contextual-methodology popover —
-                 "frozen" reads as "stale/broken" without an explainer. */
-              <MethodologyHint topic="ddrPredictionFrozen" asChild>
-                <button
-                  type="button"
-                  className="pharos-focus-ring inline-flex min-h-6 items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground underline decoration-dotted decoration-muted-foreground/60 underline-offset-2 transition-colors hover:bg-muted/70 hover:text-foreground"
-                >
-                  <LockKeyhole className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  Prediction frozen
-                </button>
-              </MethodologyHint>
-            ) : null}
+            {/* The chip itself opens the contextual-methodology popover —
+               "frozen" reads as "stale/broken" without an explainer. */}
+            <MethodologyHint topic="ddrPredictionFrozen" asChild>
+              <button
+                type="button"
+                className="pharos-focus-ring inline-flex min-h-6 items-center gap-1 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground underline decoration-dotted decoration-muted-foreground/60 underline-offset-2 transition-colors hover:bg-muted/70 hover:text-foreground"
+              >
+                <LockKeyhole className="h-3 w-3 shrink-0" aria-hidden="true" />
+                Prediction frozen
+              </button>
+            </MethodologyHint>
           </span>
         </div>
 
@@ -323,7 +319,7 @@ export function DepegResolverRowCard({ row, logos, marketCapUsd }: DepegResolver
           </details>
         ) : null}
 
-        <PredictionDetails row={row} frozen={frozen} />
+        <PredictionDetails row={row} frozen />
 
         {/* Footer: live reality, kept distinct from the frozen forecast above */}
         <div className="-mx-4 -mb-4 border-t border-border/50 bg-muted/25 px-4 py-2.5 sm:-mx-5 sm:-mb-5 sm:px-5">

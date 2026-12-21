@@ -278,17 +278,17 @@ const probe = (path: string, ov: Partial<EndpointProbeResult>): EndpointProbeRes
 
 describe("EndpointHealthGrid", () => {
   it("counts a semantically degraded error response once", () => {
-    render(<EndpointHealthGrid probes={[probe(firstPublicPath!, { status: 503, semanticStatus: "degraded" }), probe(secondPublicPath!, {})]} isLoading={false} groups={["public"]} />);
+    render(<EndpointHealthGrid probes={[probe(firstPublicPath!, { status: 503, semanticStatus: "degraded" }), probe(secondPublicPath!, {})]} isLoading={false} />);
     expect(screen.getByText(/1 of 2 passing, 1 failed or unreachable\./)).toBeTruthy();
   });
 
   it("labels a semantically degraded 2xx probe as slow data", () => {
-    render(<EndpointHealthGrid probes={[probe(firstPublicPath!, { semanticStatus: "degraded" })]} isLoading={false} groups={["public"]} />);
+    render(<EndpointHealthGrid probes={[probe(firstPublicPath!, { semanticStatus: "degraded" })]} isLoading={false} />);
     expect([screen.getByText("Slow data"), screen.getByText(/0 of 1 passing, 1 with slow data\./)]).toEqual([expect.anything(), expect.anything()]);
   });
 
   it("reports a failed probe run instead of an empty sample", () => {
-    render(<EndpointHealthGrid probes={undefined} isLoading={false} error={new Error("blocked")} groups={["public"]} />);
+    render(<EndpointHealthGrid probes={undefined} isLoading={false} error={new Error("blocked")} />);
     expect([screen.getByText("Browser probes could not run: blocked"), screen.queryByText(/No browser probe samples yet/)]).toEqual([expect.anything(), null]);
   });
 });

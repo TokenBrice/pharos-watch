@@ -8,7 +8,7 @@ import { ALL_STABLECOINS_LABEL, displayCoinName, hasOwnEnabledFamily } from "../
 import { usePrimaryAction } from "../primary-action";
 import { canUseTelegramPopup, type TelegramWebAppSdk } from "../telegram-sdk";
 import type { CatalogCoin, MiniAppScreenProps } from "../types";
-import { ListRow, ListSection, useMiniAppHaptics } from "./List";
+import { CoinRowTitle, ListRow, ListSection, useMiniAppHaptics } from "./List";
 
 const RESULT_LIMIT = 40;
 const SUGGESTION_LIMIT = 15;
@@ -231,12 +231,7 @@ export function AddCoinsScreen({
             {selected ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
           </span>
         )}
-        title={(
-          <>
-            <span className="font-medium">{coin.symbol}</span>
-            {secondaryName ? <> <span className="text-muted-foreground">{secondaryName}</span></> : null}
-          </>
-        )}
+        title={<CoinRowTitle symbol={coin.symbol} secondaryName={secondaryName} />}
         subtitle={removing ? (
           <>
             <span className="text-[color:var(--telegram-destructive-text,var(--state-danger-text))]">Will be removed</span>

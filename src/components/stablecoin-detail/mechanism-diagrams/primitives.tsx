@@ -9,7 +9,6 @@ interface DiagramStepProps {
   subtitle?: string;
   width?: number;
   height?: number;
-  callout?: string;
   stepNumber?: number;
   accentColor?: string;
   dashedBorder?: boolean;
@@ -54,7 +53,6 @@ export function DiagramStep({
   subtitle,
   width = 150,
   height = 60,
-  callout,
   stepNumber,
   accentColor,
   dashedBorder = false,
@@ -119,18 +117,6 @@ export function DiagramStep({
           ) : null}
         </>
       )}
-      {callout ? (
-        <text
-          x={width / 2}
-          y={height + 14}
-          textAnchor="middle"
-          fontSize={10}
-          fontStyle="italic"
-          fill="var(--text-tertiary)"
-        >
-          {callout}
-        </text>
-      ) : null}
     </g>
   );
 }
@@ -138,24 +124,19 @@ export function DiagramStep({
 interface DiagramArrowProps {
   x: number;
   y?: number;
-  label?: string;
   width?: number;
   direction?: "right" | "down";
   dashed?: boolean;
-  tone?: "default" | "danger";
 }
 
 export function DiagramArrow({
   x,
   y = 60,
-  label,
   width = 50,
   direction = "right",
   dashed = false,
-  tone = "default",
 }: DiagramArrowProps) {
-  const stroke =
-    tone === "danger" ? "var(--severity-severe)" : "var(--text-tertiary)";
+  const stroke = "var(--text-tertiary)";
   const strokeDasharray = dashed ? "4 3" : undefined;
 
   if (direction === "down") {
@@ -177,16 +158,6 @@ export function DiagramArrow({
           points={`-5.5,${baseY} 5.5,${baseY} 0,${tipY}`}
           fill={stroke}
         />
-        {label ? (
-          <text
-            x={9}
-            y={width / 2 + 3}
-            fontSize={10}
-            fill="var(--text-secondary)"
-          >
-            {label}
-          </text>
-        ) : null}
       </g>
     );
   }
@@ -209,17 +180,6 @@ export function DiagramArrow({
         points={`${baseX},-5.5 ${tipX},0 ${baseX},5.5`}
         fill={stroke}
       />
-      {label ? (
-        <text
-          x={width / 2}
-          y={-8}
-          textAnchor="middle"
-          fontSize={9}
-          fill="var(--text-secondary)"
-        >
-          {label}
-        </text>
-      ) : null}
     </g>
   );
 }

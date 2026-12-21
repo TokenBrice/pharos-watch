@@ -9,11 +9,16 @@ type FreshnessInput = Parameters<typeof deriveDataHealth>[0];
 /** A local render at the next health crossing, never a poll or an application-wide tick. */
 export function useFreshnessBoundary(inputs: readonly FreshnessInput[], enabled = true, expiresAtMs: readonly number[] = []): number | undefined {
   const hydrated = useHydrated();
+  const nowMs = useBoundaryClock(hydrated && enabled ? [...inputs.flatMap(getDataHealthBoundaries), ...expiresAtMs] : []);
+  return hydrated ? nowMs : undefined;
+}
+
+export function useBoundaryClock(expiresAtMs: readonly number[]): number | undefined {
   const [nowMs, setNowMs] = useState<number>();
-  const boundaryKey = [...inputs.flatMap(getDataHealthBoundaries), ...expiresAtMs].filter(Number.isFinite).join(",");
+  const boundaryKey = expiresAtMs.filter(Number.isFinite).join(",");
 
   useEffect(() => {
-    if (!hydrated || !enabled || !boundaryKey) return;
+    if (!boundaryKey) return;
     const boundaries = boundaryKey.split(",").map(Number);
     let timer: number | undefined;
     const schedule = () => {
@@ -32,8 +37,7 @@ export function useFreshnessBoundary(inputs: readonly FreshnessInput[], enabled 
       schedule();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [boundaryKey, enabled, hydrated]);
+  }, [boundaryKey]);
 
-  // Each consumer uses its own receipt clock for SSR/first hydration.
-  return hydrated ? nowMs : undefined;
+  return nowMs;
 }

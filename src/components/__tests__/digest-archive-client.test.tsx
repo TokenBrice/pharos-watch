@@ -183,11 +183,11 @@ describe("DigestArchiveClient build-time lead", () => {
     expectText("Rerun copy");
   });
 
-  it("leaves every live edition in the archive when the seed is missing", () => {
+  it("shows the live lead when the seed is missing", () => {
     mockArchive({ data: { digests: [digest(leadEdition.generatedAt, "Live edition")] }, isLoading: false });
     render(<DigestArchiveClient />);
-    expectRole("link", { name: /Live edition/ });
-    expectNoRole("link", { name: /Continue reading/ });
+    expectRole("heading", { name: "Live edition" });
+    expectRole("link", { name: /Continue reading/ });
   });
 
   it("replaces an older seed with a newer live edition and orders archive above trigger record", () => {

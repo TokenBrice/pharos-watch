@@ -16,24 +16,18 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { buildStablecoinDetailClientCoin } from "@/lib/stablecoin-detail-client-coin";
 import { buildMintAuthorityDetailViewModel } from "@/lib/stablecoin-detail-mint-authority-view-model";
 
-/** Server markup parsed into a detached container, so tests read structure rather than class tokens. */
 function renderDom(element: ReactElement): HTMLElement {
   const container = document.createElement("div");
   container.innerHTML = renderToStaticMarkup(element);
   return container;
 }
 
-
 function controlRoles(mintRole: ControlComponentRole, oracleRole: ControlComponentRole): ControlComponentRoles {
   return {
-    minimum: 45,
-    evaluatedScore: 45,
-    adjusted: false,
+    minimum: 45, evaluatedScore: 45, adjusted: false,
     components: [
-      { key: "mint", label: "Mint", kind: "mint", score: 68, posture: "unbounded-governed", postureLabel: "Managed",
-        role: mintRole, tone: "neutral" },
-      { key: "oracle", label: "Oracle", kind: "oracle", score: 45, posture: "issuer-quote", postureLabel: "Issuer quote",
-        role: oracleRole, tone: "warn" },
+      { key: "mint", label: "Mint", kind: "mint", score: 68, posture: "unbounded-governed", postureLabel: "Managed", role: mintRole, tone: "neutral" },
+      { key: "oracle", label: "Oracle", kind: "oracle", score: 45, posture: "issuer-quote", postureLabel: "Issuer quote", role: oracleRole, tone: "warn" },
     ],
   };
 }
@@ -43,75 +37,31 @@ function diagnostic(
   statusLabel: MintAuthorityProcessDiagnosticViewModel["statusLabel"],
   overrides: Parameters<typeof makePublishedProcessDiagnostic>[1] = {},
 ): MintAuthorityProcessDiagnosticViewModel {
-  const published = makePublishedProcessDiagnostic({
-    controlRef: null, pathId: null, classId: null, memberRef: null, evidenceRefIds: [], ...row,
-  }, overrides);
-  return {
-    ...published,
-    key: JSON.stringify([published.gate, published.code, published.classId, published.field]),
-    statusLabel,
-  };
+  const published = makePublishedProcessDiagnostic({ controlRef: null, pathId: null, classId: null, memberRef: null, evidenceRefIds: [], ...row }, overrides);
+  return { ...published, key: JSON.stringify([published.gate, published.code, published.classId, published.field]), statusLabel };
 }
 
 const REVIEWED_PROFILE: MintAuthorityDetailViewModel = {
-  status: "reviewed",
-  reviewLabel: "Reviewed by Pharos",
-  mintPathLabel: "Facilitator bucket mint",
-  mintPathShortLabel: "Facilitator",
-  authorityPostureLabel: "Partially bounded admin",
-  authorityPostureTone: "neutral",
-  confidenceLabel: "Verified",
-  confidenceVerified: true,
+  status: "reviewed", reviewLabel: "Reviewed by Pharos", mintPathLabel: "Facilitator bucket mint", mintPathShortLabel: "Facilitator",
+  authorityPostureLabel: "Partially bounded admin", authorityPostureTone: "neutral", confidenceLabel: "Verified", confidenceVerified: true,
   verdict: "Governed — facilitators mint GHO within bucket caps, controlled by DAO governance; admin powers are only partly bounded.",
-  summary: "GHO supply is minted by DAO-approved facilitators within bucket capacity.",
-  inheritedFrom: null,
-  controls: [
-    {
-      key: "aave-governance",
-      label: "Aave Ethereum Governance",
-      roleKey: "facilitator",
-      roleLabel: "Facilitator",
-      authorityTypeKey: "dao-governor",
-      authorityTypeLabel: "DAO governor",
-      threshold: 3,
-      signerCount: 5,
-      directMintAbilityLabel: "Cap-limited",
-      locationLabel: "ethereum / 0x1234...abcd",
-      fullLocationLabel: "ethereum / 0x123400000000000000000000000000000000abcd",
-      addressUrl: "https://etherscan.io/address/0x123400000000000000000000000000000000abcd",
-      securitySetupLabel: "DAO governor, 3/5 threshold",
-      thresholdLabel: "3/5 threshold",
-      timelockLabel: "1d timelock",
-      capDescription: "Facilitator bucket capacity limits minting.",
-      modulesOrGuardsLabel: "No modules or guards detected",
-      custodyLabel: null,
-      processDiagnostics: [],
-    },
-  ],
-  sources: [
-    {
-      label: "Aave GHO facilitators",
-      url: "https://example.com/gho-facilitators",
-    },
-  ],
+  summary: "GHO supply is minted by DAO-approved facilitators within bucket capacity.", inheritedFrom: null,
+  controls: [{
+    key: "aave-governance", label: "Aave Ethereum Governance", roleKey: "facilitator", roleLabel: "Facilitator",
+    authorityTypeKey: "dao-governor", authorityTypeLabel: "DAO governor", threshold: 3, signerCount: 5, directMintAbilityLabel: "Cap-limited",
+    locationLabel: "ethereum / 0x1234...abcd", fullLocationLabel: "ethereum / 0x123400000000000000000000000000000000abcd",
+    addressUrl: "https://etherscan.io/address/0x123400000000000000000000000000000000abcd",
+    securitySetupLabel: "DAO governor, 3/5 threshold", thresholdLabel: "3/5 threshold", timelockLabel: "1d timelock",
+    capDescription: "Facilitator bucket capacity limits minting.", modulesOrGuardsLabel: "No modules or guards detected",
+    custodyLabel: null, processDiagnostics: [],
+  }],
+  sources: [{ label: "Aave GHO facilitators", url: "https://example.com/gho-facilitators" }],
   score: {
-    publicationAvailable: true,
-    score: 70,
-    scoreLabel: "70/100",
-    compactLabel: "70 · Governed",
-    bandKey: "governed",
-    bandLabel: "Governed",
-    postureLabel: "Partially bounded admin",
-    badgeClassName: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
-    textClassName: "text-blue-700 dark:text-blue-400",
-    detail: "Mint control posture: 70/100 (Governed).",
-    caps: [],
+    publicationAvailable: true, score: 70, scoreLabel: "70/100", compactLabel: "70 · Governed", bandKey: "governed", bandLabel: "Governed",
+    postureLabel: "Partially bounded admin", badgeClassName: "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    textClassName: "text-blue-700 dark:text-blue-400", detail: "Mint control posture: 70/100 (Governed).", caps: [],
   },
-  reviewedAt: "2026-05-12",
-  mintIncidents: [],
-  sourceFreeRationale: null,
-  unresolvedQuestions: [],
-  processDiagnostics: [], processMetrics: [],
+  reviewedAt: "2026-05-12", mintIncidents: [], sourceFreeRationale: null, unresolvedQuestions: [], processDiagnostics: [], processMetrics: [],
 };
 
 describe("MintAuthoritySection", () => {
@@ -286,92 +236,35 @@ describe("MintAuthoritySection", () => {
     expect(primary.querySelector("summary")?.textContent).toContain(`(${total})`);
     expect(primary.textContent).toContain(String(omitted));
     expect(primary.querySelector(`a[href="${view.controlCensusUrl}"]`)).not.toBeNull();
-    expect(container.querySelector("[role='img'][aria-label*='controls']")?.getAttribute("aria-label")).toContain(String(total));
+    expect(container.querySelector("[role='group'][aria-label*='controls']")?.getAttribute("aria-label")).toContain(String(total));
     expect(container.querySelector("a[href*='/methodology']")).toBeNull();
   });
 
   it("renders incident caps and custody context when present", () => {
     const html = renderToStaticMarkup(
-      <MintAuthoritySection
-        profile={{
-          ...REVIEWED_PROFILE,
-          controls: [
-            {
-              ...REVIEWED_PROFILE.controls[0],
-              authorityTypeLabel: "Externally owned account",
-              securitySetupLabel: "Externally owned account",
-              custodyLabel: "Single-key address - custody unverifiable",
-            },
-          ],
-          score: {
-            ...REVIEWED_PROFILE.score!,
-            score: 10,
-            scoreLabel: "10/100",
-            compactLabel: "10 · Exposed",
-            bandLabel: "Exposed",
-            badgeClassName: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
-            textClassName: "text-red-700 dark:text-red-400",
-            caps: [
-              {
-                kind: "signal:centralized-mint:critical",
-                label: "Centralized mint (critical)",
-                limitLabel: "<= 10",
-                reason: "Economically effective minting is unbounded or compromised.",
-              },
-            ],
-          },
-          mintIncidents: [
-            {
-              date: "2024-06-13",
-              status: "active",
-              resolvedAt: null,
-              summary: "Privileged mint authority created unbacked supply during an exploit.",
-              sources: [{ label: "Incident report", url: "https://example.com/incident" }],
-            },
-          ],
-        }}
-      />,
+      <MintAuthoritySection profile={{
+        ...REVIEWED_PROFILE,
+        controls: [{ ...REVIEWED_PROFILE.controls[0], authorityTypeLabel: "Externally owned account", securitySetupLabel: "Externally owned account", custodyLabel: "Single-key address - custody unverifiable" }],
+        score: {
+          ...REVIEWED_PROFILE.score!, score: 10, scoreLabel: "10/100", compactLabel: "10 · Exposed", bandLabel: "Exposed",
+          badgeClassName: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400", textClassName: "text-red-700 dark:text-red-400",
+          caps: [{ kind: "signal:centralized-mint:critical", label: "Centralized mint (critical)", limitLabel: "<= 10", reason: "Economically effective minting is unbounded or compromised." }],
+        },
+        mintIncidents: [{ date: "2024-06-13", status: "active", resolvedAt: null, summary: "Privileged mint authority created unbacked supply during an exploit.", sources: [{ label: "Incident report", url: "https://example.com/incident" }] }],
+      }} />,
     );
-
-    // An active incident keeps the loud in-summary callout.
-    expect(html).toContain("Mint incident 2024-06-13");
-    expect(html).toContain("Privileged mint authority created unbacked supply");
-    // Structural caps render inside the scoring breakdown with their reason.
-    expect(html).toContain("Centralized mint (critical)");
-    expect(html).toContain("&lt;= 10");
-    expect(html).toContain("Economically effective minting is unbounded or compromised.");
-    expect(html).toContain("Incident report");
-    expect(html).toContain("https://example.com/incident");
-    expect(html).toContain("Single-key address - custody unverifiable");
+    for (const t of [
+      "Mint incident 2024-06-13", "Privileged mint authority created unbacked supply", "Centralized mint (critical)",
+      "&lt;= 10", "Economically effective minting is unbounded or compromised.", "Incident report",
+      "https://example.com/incident", "Single-key address - custody unverifiable",
+    ]) expect(html).toContain(t);
   });
 
   it("folds resolved incidents into a calm incident history ledger", () => {
-    const html = renderToStaticMarkup(
-      <MintAuthoritySection
-        profile={{
-          ...REVIEWED_PROFILE,
-          mintIncidents: [
-            {
-              date: "2025-10-04",
-              status: "resolved",
-              resolvedAt: "2025-10-04",
-              summary: "Second exploit borrowed stablecoin with no collateral.",
-              sources: [],
-            },
-            {
-              date: "2024-01-30",
-              status: "resolved",
-              resolvedAt: null,
-              summary: "First exploit turned the borrow route into bad debt.",
-              sources: [],
-            },
-          ],
-        }}
-      />,
-    );
-
-    // Resolved incidents are a historical record behind the disclosure: each
-    // carries the resolved status word and none is presented as active.
+    const html = renderToStaticMarkup(<MintAuthoritySection profile={{ ...REVIEWED_PROFILE, mintIncidents: [
+      { date: "2025-10-04", status: "resolved", resolvedAt: "2025-10-04", summary: "Second exploit borrowed stablecoin with no collateral.", sources: [] },
+      { date: "2024-01-30", status: "resolved", resolvedAt: null, summary: "First exploit turned the borrow route into bad debt.", sources: [] },
+    ] }} />);
     expect(html).toContain("Incident history");
     expect(html).toMatch(/Mint incident 2025-10-04<span[^>]*>Resolved</);
     expect(html).toContain("Second exploit borrowed stablecoin with no collateral.");
@@ -382,29 +275,16 @@ describe("MintAuthoritySection", () => {
 
   it("draws the mint rail and band ladder when a symbol is provided, absorbing the path and posture chips", () => {
     const html = renderToStaticMarkup(<MintAuthoritySection profile={REVIEWED_PROFILE} symbol="GHO" />);
-
-    expect(html).toContain("Hardened");
-    expect(html).toContain("Exposed");
-    expect(html).toContain("Facilitator");
-    expect(html).toContain("3/5");
-    expect(html).toContain("GHO");
-    expect(html).toContain("Partially bounded admin");
-    // Absorbed chips: the full mint-path label survives only as the origin title.
+    for (const t of ["Hardened", "Exposed", "Facilitator", "3/5", "GHO", "Partially bounded admin", "Facilitator bucket mint"]) expect(html).toContain(t);
     expect(html).not.toContain(">Facilitator bucket mint<");
-    expect(html).toContain("Facilitator bucket mint");
   });
 
   it("renders verification gaps when review questions remain", () => {
-    const html = renderToStaticMarkup(
-      <MintAuthoritySection
-        profile={{
-          ...REVIEWED_PROFILE,
-          sourceFreeRationale: "No public Safe module page exists for this chain.",
-          unresolvedQuestions: ["Confirm whether the proxy admin can upgrade mint logic."],
-        }}
-      />,
-    );
-
+    const html = renderToStaticMarkup(<MintAuthoritySection profile={{
+      ...REVIEWED_PROFILE,
+      sourceFreeRationale: "No public Safe module page exists for this chain.",
+      unresolvedQuestions: ["Confirm whether the proxy admin can upgrade mint logic."],
+    }} />);
     expect(html).toContain("Verification gaps");
   });
 });

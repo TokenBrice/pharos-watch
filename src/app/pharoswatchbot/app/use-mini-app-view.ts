@@ -147,12 +147,11 @@ export function useMiniAppView() {
     setStack(nextStack);
   }, []);
 
-  /** Replace the top screen (e.g. a followed group detail after following it). */
-  const replace = useCallback((screen: MiniAppScreen) => {
-    const nextStack = [...stackRef.current.slice(0, -1), screen];
-    stackRef.current = nextStack;
-    setStack(nextStack);
-  }, []);
+  /** Pop only when the caller's screen is still on top (guards delayed async removals). */
+  const backFrom = useCallback((expectedScreen: MiniAppScreen) => {
+    const top = stackRef.current[stackRef.current.length - 1];
+    if (top && sameScreen(top, expectedScreen)) back();
+  }, [back]);
 
   useIsomorphicLayoutEffect(() => {
     const pending = pendingNavRef.current;
@@ -181,7 +180,7 @@ export function useMiniAppView() {
     initializeFromStartParam,
     push,
     back,
-    replace,
+    backFrom,
     showSettings,
   };
 }

@@ -147,6 +147,10 @@ export function ApiKeysPanel() {
   } = useApiKeyInventoryController(keys, nowSeconds);
   const auditQuery = useApiKeyAuditLog(selectedKey?.id ?? null);
   const selectedKeyIdOnPage = selectedKey?.id ?? null;
+  const reconcileStateRef = useRef({ inventoryQuery, expiryPreset, selectedKeyId, keys, nowSeconds });
+  useEffect(() => {
+    reconcileStateRef.current = { inventoryQuery, expiryPreset, selectedKeyId, keys, nowSeconds };
+  }, [expiryPreset, inventoryQuery, keys, nowSeconds, selectedKeyId]);
 
   useEffect(() => {
     if (selectedKeyIdOnPage != null) detailPanelRef.current?.focus();
@@ -276,15 +280,16 @@ export function ApiKeysPanel() {
       message: `Updated ${response.key.name}.`,
     });
     const refreshedInventory = await refreshInventory();
+    const latest = reconcileStateRef.current;
     const reconciledKeys =
-      refreshedInventory?.keys ?? keys.map((key) => (key.id === response.key.id ? response.key : key));
-    const refreshedNowSeconds = refreshedInventory?.generatedAt ?? nowSeconds;
+      refreshedInventory?.keys ?? latest.keys.map((key) => (key.id === response.key.id ? response.key : key));
+    const refreshedNowSeconds = refreshedInventory?.generatedAt ?? latest.nowSeconds;
     const refreshedView = buildApiKeyInventoryView(reconciledKeys, refreshedNowSeconds, {
-      ...inventoryQuery,
-      expiryWindow: buildApiKeyExpiryWindow(expiryPreset, refreshedNowSeconds),
+      ...latest.inventoryQuery,
+      expiryWindow: buildApiKeyExpiryWindow(latest.expiryPreset, refreshedNowSeconds),
     });
     const selectedKeyIsRendered = refreshedView.keys.some((key) => key.id === apiKey.id);
-    if (selectedKeyId === apiKey.id) {
+    if (latest.selectedKeyId === apiKey.id) {
       if (!selectedKeyIsRendered) {
         setSelectedKeyId(null);
         selectionOriginRef.current = null;

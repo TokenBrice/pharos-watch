@@ -68,8 +68,9 @@ export function usePortfolio(
   // Consecutive URL edits need the latest accepted value even before React renders.
   const sourceRef = useRef(source);
   const { ownerKey, urlHoldings } = source;
-  const initialized = typeof window !== "undefined" && urlReady;
-  const isFromUrl = urlHoldings !== null;
+  const clientReady = useSyncExternalStore(noSubscription, () => true, () => false);
+  const initialized = clientReady && urlReady;
+  const isFromUrl = clientReady && urlHoldings !== null;
   const local = initialized && !isFromUrl;
   const revision = useSyncExternalStore(
     local ? subscribePortfolio : noSubscription,
@@ -77,7 +78,7 @@ export function usePortfolio(
     noRevision,
   );
   const decoded = useMemo(() => decodePortfolioRevision(revision), [revision]);
-  const holdings = urlHoldings ?? decoded.holdings;
+  const holdings = (clientReady ? urlHoldings : null) ?? decoded.holdings;
 
   // A null URL state switches back to the live local snapshot, while an
   // explicitly cleared shared portfolio stays URL-owned.

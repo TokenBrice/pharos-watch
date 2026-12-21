@@ -28,13 +28,24 @@ function buildFieldExtractors(nowSec?: number): Record<DepegFieldKey, (r: DepegT
     eventCount: (r) => r.coin.eventCount,
     worstDeviationBps: (r) => r.coin.worstDeviationBps == null ? null : Math.abs(r.coin.worstDeviationBps),
     activeDepeg: (r) => (r.coin.activeDepeg ? 1 : 0),
-    dexAgrees: (r) => (r.coin.dexPriceCheck?.agrees ? 1 : 0),
+    dexAgrees: (r) => (r.coin.dexPriceCheck == null ? null : r.coin.dexPriceCheck.agrees ? 1 : 0),
     trackingSpanDays: (r) => r.coin.trackingSpanDays,
   };
 }
 
-const defaultFieldExtractors = buildFieldExtractors();
-const compareByDefaultField = createTableComparator<DepegFieldKey, DepegTrackerRow>(defaultFieldExtractors);
+export function createDepegTrackerComparator(nowSec?: number) {
+  const fieldExtractors = buildFieldExtractors(nowSec);
+  const compareByField = createTableComparator<DepegFieldKey, DepegTrackerRow>(fieldExtractors);
+  return (a: DepegTrackerRow, b: DepegTrackerRow, sort: TableSortState<DepegTableSortKey>): number => {
+    if (sort.key === "__attention" || !(sort.key in fieldExtractors)) {
+      const delta = compareDepegAttention(a, b, nowSec);
+      return sort.direction === "asc" ? -delta : delta;
+    }
+    return compareByField(a, b, sort as TableSortState<DepegFieldKey>);
+  };
+}
+
+const defaultComparator = createDepegTrackerComparator();
 
 export function compareDepegTrackerRows(
   a: DepegTrackerRow,
@@ -42,11 +53,5 @@ export function compareDepegTrackerRows(
   sort: TableSortState<DepegTableSortKey>,
   nowSec?: number,
 ): number {
-  if (sort.key === "__attention" || !(sort.key in defaultFieldExtractors)) {
-    const delta = compareDepegAttention(a, b, nowSec);
-    return sort.direction === "asc" ? -delta : delta;
-  }
-  const comparator =
-    nowSec == null ? compareByDefaultField : createTableComparator<DepegFieldKey, DepegTrackerRow>(buildFieldExtractors(nowSec));
-  return comparator(a, b, sort as TableSortState<DepegFieldKey>);
+  return (nowSec == null ? defaultComparator : createDepegTrackerComparator(nowSec))(a, b, sort);
 }

@@ -30,11 +30,7 @@ export interface WatchlistState {
 
 export function useWatchlist(): WatchlistState {
   const ids = useSyncExternalStore(subscribeWatchlist, getWatchlistSnapshot, getWatchlistServerSnapshot);
-  // After the first render commits on the client, useSyncExternalStore is
-  // guaranteed to reflect the live store snapshot rather than the SSR-only
-  // empty list. We expose that as `isHydrated` for consumers that gate UI on
-  // browser-only state.
-  const isHydrated = typeof window !== "undefined";
+  const isHydrated = useSyncExternalStore(subscribeWatchlist, () => true, () => false);
 
   const idSet = useMemo(() => new Set(ids), [ids]);
 

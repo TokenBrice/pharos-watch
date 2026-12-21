@@ -36,6 +36,7 @@ export type MintAuthorityVerdictControl = Pick<
 /** Compact delay ("1d", "48h", "30m") shared with the control-row timelock label. */
 export function formatMintTimelockDelay(seconds: number | null | undefined): string | null {
   if (seconds == null || seconds <= 0) return null;
+  if (seconds < 60) return `${seconds}s`;
   const days = seconds / DAY_SECONDS;
   if (Number.isInteger(days)) return `${days}d`;
   const hours = seconds / 3600;

@@ -125,13 +125,6 @@ export function useContagionGraphDrag({
     const svg = event.currentTarget;
     const wrapper = dragElement.current?.closest("[data-drag-node]") ?? dragElement.current;
     wrapper?.setAttribute("transform", `translate(${position.x - dragStart.current.nx} ${position.y - dragStart.current.ny})`);
-    // Logos use canvas-space clip circles; keep their clip and exposure halo with the node.
-    for (const clip of svg.querySelectorAll<SVGCircleElement>("[data-clip-node]")) {
-      if (clip.dataset.clipNode === activeDragId) {
-        clip.setAttribute("cx", String(position.x));
-        clip.setAttribute("cy", String(position.y));
-      }
-    }
     for (const edge of svg.querySelectorAll<SVGGElement>("[data-edge-source]")) {
       const sourceId = edge.dataset.edgeSource!;
       const targetId = edge.dataset.edgeTarget!;

@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 
 interface MiniAppScreenshot {
@@ -15,23 +13,8 @@ interface MiniAppScreenshot {
   height: number;
 }
 
-const ROTATE_MS = 5_000;
-
 export function MiniAppScreenshotCarousel({ screenshots }: { screenshots: readonly MiniAppScreenshot[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  // Reduced motion starts paused; useSyncExternalStore keeps the first client
-  // frame equal to the server render (no hydration mismatch).
-  const prefersReducedMotion = usePrefersReducedMotion();
-  const [userPaused, setUserPaused] = useState<boolean | null>(null);
-  const paused = userPaused ?? prefersReducedMotion;
-
-  useEffect(() => {
-    if (paused || screenshots.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % screenshots.length);
-    }, ROTATE_MS);
-    return () => window.clearInterval(timer);
-  }, [paused, screenshots.length]);
 
   return (
     <div className="flex min-w-0 max-w-full flex-1 flex-col gap-3">
@@ -74,29 +57,13 @@ export function MiniAppScreenshotCarousel({ screenshots }: { screenshots: readon
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          aria-label={paused ? "Play Mini App screenshots" : "Pause Mini App screenshots"}
-          aria-pressed={paused}
-          onClick={() => setUserPaused(!paused)}
-          className="pharos-focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-border/65 bg-background/70 text-foreground hover:bg-muted/45"
-        >
-          {paused ? (
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-        </button>
         {screenshots.map((screenshot, idx) => (
           <button
             key={screenshot.title}
             type="button"
             aria-label={`Show ${screenshot.title} screenshot`}
             aria-pressed={activeIndex === idx}
-            onClick={() => {
-              setActiveIndex(idx);
-              setUserPaused(true);
-            }}
+            onClick={() => setActiveIndex(idx)}
             className={cn(
               "pharos-focus-ring pharos-control-pill min-h-11 shrink-0 px-2.5 py-1 text-xs",
               activeIndex === idx ? "pharos-control-pill-active" : "",

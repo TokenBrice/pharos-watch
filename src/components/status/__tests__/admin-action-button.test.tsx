@@ -161,6 +161,24 @@ describe("AdminActionButton", () => {
     expect(btn("Confirm").disabled).toBe(true);
     clickBtn("Confirm");
     expect(fetchMock).not.toHaveBeenCalled();
+    // V06-B02: unmounting the opening trigger blocks its dialog even when a sibling catalog control stays mounted
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="rec" action={action} buttonLabel="Recommended repair" readinessChecks={ready} />
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
+    clickBtn("Cancel");
+    clickBtn("Recommended repair");
+    fireEvent.click(screen.getByLabelText(/I acknowledge this live action affects/i));
+    expect(btn("Confirm").disabled).toBe(false);
+    view.rerender(
+      <AdminActionExecutionProvider>
+        <AdminActionButton key="cat" action={action} buttonLabel="Catalog repair" readinessChecks={ready} />
+      </AdminActionExecutionProvider>,
+    );
+    expect(await screen.findByText("Live execution blocked")).toBeTruthy();
+    expect(btn("Confirm").disabled).toBe(true);
     view.unmount();
 
     renderActions([makeAction({ acceptsStablecoinFilter: true, scope: ASSET_SCOPE, risk: "high", dryRun: { supported: true, default: true, liveSupported: true, queryParam: "dry-run" } })]);
@@ -183,14 +201,18 @@ describe("AdminActionButton", () => {
   it("retries timed-out execution with original key and creates new key only for new execution", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ error: "upstream_timeout" }, 504))
+      .mockRejectedValueOnce(new TypeError("offline"))
       .mockResolvedValueOnce(jsonResponse({ ok: true }, 200, { "Idempotency-Key": "first-intent-key", "X-Idempotent-Replay": "true" }));
     const keys = ["first-intent-key", "second-intent-key"];
     const { unmount } = renderActions([makeAction()], () => keys.shift() ?? "unexpected-key");
     openAndConfirm();
     await screen.findByText("Outcome unknown");
+    expect(screen.getByText(/HTTP 504/)).toBeTruthy();
+    clickBtn("Retry same execution");
+    await waitFor(() => expect(screen.queryByText(/HTTP 504/)).toBeNull());
     clickBtn("Retry same execution");
     await screen.findByText("Succeeded");
-    expect([requestIdempotencyKey(0), requestIdempotencyKey(1)]).toEqual(["first-intent-key", "first-intent-key"]);
+    expect([requestIdempotencyKey(0), requestIdempotencyKey(1), requestIdempotencyKey(2)]).toEqual(["first-intent-key", "first-intent-key", "first-intent-key"]);
     expect(screen.getByText("Idempotent replay: yes")).toBeTruthy();
     unmount();
 

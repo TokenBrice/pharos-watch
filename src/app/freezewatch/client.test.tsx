@@ -341,13 +341,15 @@ describe("FreezeWatchClient", () => {
   });
 
   const ADDR = "0x" + "ab".repeat(20);
-  const fresh = { updatedAt: 1, ageSeconds: 0, status: "fresh" } as const;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const fresh = { updatedAt: nowSec, ageSeconds: 0, status: "fresh", freshBudgetSec: 60, degradedBudgetSec: 120 } as const;
   const empty = { events: [], total: 0, totalExact: true };
   const found = { events: [{ address: ADDR, stablecoin: "USDT", timestamp: 1700049600 }], total: 1 };
   it.each([
     ["found", { data: found, meta: fresh }, /Pharos records 1 freeze, release or wipe event for this address\. Latest: USDT, Nov 15, 2023\./],
     ["none", { data: empty, meta: fresh }, /No freeze, release or wipe event is recorded for this address on the contracts Pharos scans\./],
     ["stale", { data: empty, meta: { ...fresh, status: "stale" } }, null],
+    ["client_aged_stale", { data: empty, meta: { ...fresh, updatedAt: nowSec - 121 } }, null],
     ["lookup_failed", {}, /Address lookup unverified/],
     ["loading", { isLoading: true }, null],
     ["failed", { error: new Error("down") }, null],

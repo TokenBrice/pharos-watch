@@ -1,7 +1,5 @@
 import { cn } from "@/lib/utils";
 
-export { ChartShellSkeleton } from "@/components/chart-primitives/skeleton";
-
 export type ChartSkeletonVariant = "area" | "bars" | "radar";
 
 interface ChartSkeletonProps {

@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   CASE_STUDY_LIST,
   CASE_STUDIES,
-  caseStudySlugForEvent,
 } from "@/lib/case-studies";
 import {
   CASE_STUDY_CHART_MAX_DAYS,
@@ -152,20 +151,4 @@ describe("case-study content", () => {
     });
 
   });
-});
-
-describe("caseStudySlugForEvent", () => {
-  it("maps a subject coin's in-window event to its study", () => {
-    expect(caseStudySlugForEvent("usdc-circle", Date.UTC(2023, 2, 11))).toBe("usdc-svb-2023");
-    expect(caseStudySlugForEvent("dai-makerdao", Date.UTC(2020, 2, 12))).toBe("dai-black-thursday");
-    expect(caseStudySlugForEvent("crvusd-curve", Date.UTC(2024, 5, 12))).toBe(
-      "crvusd-exploit-trilogy",
-    );
-  });
-
-  it("returns undefined for events outside any study window", () => {
-    expect(caseStudySlugForEvent("usdt-tether", Date.UTC(2018, 9, 15))).toBeUndefined();
-    expect(caseStudySlugForEvent("usdc-circle", Date.UTC(2024, 5, 30))).toBeUndefined();
-  });
-
 });

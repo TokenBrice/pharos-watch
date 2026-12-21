@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck, CircleDashed } from "lucide-react";
+import { pluralize } from "@shared/lib/plural";
 import { Badge } from "@/components/ui/badge";
 import { ControlRoleTag } from "@/components/stablecoin-detail/control-role-tag";
 import { DeploymentRouteGroups, type DeploymentRoute } from "@/components/stablecoin-detail/deployment-strip";
@@ -59,10 +60,6 @@ export interface BridgingDeploymentsModuleProps {
   controlRoles?: ControlComponentRoles | null;
   variant: EvidenceModuleVariant;
   stripForm?: boolean;
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
 /** One decimal at every size, for the fold's member detail, where rounding would lose the published share. */
@@ -344,7 +341,7 @@ export function buildBridgingDeploymentsVerdict(
   if (!summary) {
     const domainCount = failureDomains?.rows.length ?? 0;
     if (domainCount === 0) return null;
-    return fitVerdict([[limitingSentence, `Bridge routes not reviewed; ${plural(domainCount, "shared failure domain")} traced.`]]);
+    return fitVerdict([[limitingSentence, `Bridge routes not reviewed; ${pluralize(domainCount, "shared failure domain")} traced.`]]);
   }
   if (summary.routeCount === 0) return fitVerdict([[limitingSentence, "No deployment routes in the review."]]);
   const lone = summary.routeCount === 1 ? expandBridgeRoutes(summary)[0] : undefined;
@@ -360,7 +357,7 @@ export function buildBridgingDeploymentsVerdict(
   const tierLabel = (tier: BridgeRouteRiskTier) => getBridgeTierLabel(tier, summary.chainCount).toLowerCase();
   const mix = describeRouteMix(summary);
   const unresolved = summary.unresolvedRouteCount;
-  const counts = `${plural(summary.routeCount, "route")} on ${plural(summary.chainCount, "chain")}`;
+  const counts = `${pluralize(summary.routeCount, "route")} on ${pluralize(summary.chainCount, "chain")}`;
   // The tier count the header chip leaves out; dropped first when the budget is tight.
   const mixPhrase = (withTierCount: boolean) =>
     mix.lead === null
@@ -500,7 +497,7 @@ function ScoringBreakdown({
               <div className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 font-medium text-foreground">{CONTROL_COMPONENT_ROLE_LABELS[group.role]}</span>
                 <span className="shrink-0 font-mono tabular-nums text-muted-foreground">
-                  {plural(group.count, group.unit)} · {group.range}
+                  {pluralize(group.count, group.unit)} · {group.range}
                 </span>
               </div>
               <p className="leading-snug text-muted-foreground">{group.names}</p>

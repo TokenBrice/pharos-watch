@@ -1,8 +1,4 @@
 import type { CaseStudy } from "@shared/types/editorial-content";
-import {
-  resolveCaseStudySlugForEvent,
-  type CaseStudyEventWindowResolverItem,
-} from "@/lib/case-study-event-window";
 import usdcSvb2023 from "./usdc-svb-2023.json";
 import terraUst2022 from "./terra-ust-2022.json";
 import daiBlackThursday from "./dai-black-thursday.json";
@@ -79,25 +75,3 @@ export const CASE_STUDIES: Record<string, CaseStudy> = Object.fromEntries(
 export const CASE_STUDY_BY_DEPEG_SLUG: Record<string, CaseStudy> = Object.fromEntries(
   CASE_STUDY_LIST.filter((s) => s.depegEventSlug).map((s) => [s.depegEventSlug!, s]),
 );
-
-const CASE_STUDY_EVENT_WINDOWS: readonly CaseStudyEventWindowResolverItem[] =
-  CASE_STUDY_LIST.flatMap((study) =>
-    (study.eventWindows ?? [study.eventWindow]).map((window) => ({
-      slug: study.slug,
-      primaryCoinId: study.primaryCoinId ?? null,
-      relatedCoinIds:
-        window.relatedCoinIds ??
-        (study.relatedCoins ?? []).map((coin) => coin.coinId),
-      startISO: window.startISO,
-      endISO: window.endISO ?? null,
-    })),
-  );
-
-/**
- * General server-side event resolver for surfaces that already import the
- * full content registry. The client chart-overlay resolver is retired;
- * ordinary case-study evidence and event-window matching remain.
- */
-export function caseStudySlugForEvent(coinId: string, tsMs: number): string | undefined {
-  return resolveCaseStudySlugForEvent(CASE_STUDY_EVENT_WINDOWS, coinId, tsMs);
-}

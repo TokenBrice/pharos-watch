@@ -44,51 +44,7 @@ type MarkdownComponentProps<T extends keyof React.JSX.IntrinsicElements> = React
   node?: unknown;
 };
 
-interface BlogTocHeading {
-  id: string;
-  text: string;
-}
-
-interface HastNode {
-  type: string;
-  tagName?: string;
-  properties?: { id?: unknown };
-  value?: string;
-  children?: HastNode[];
-  position?: unknown;
-}
-
-function extractHastText(node: HastNode): string {
-  if (node.type === "text") return node.value ?? "";
-  return (node.children ?? []).map(extractHastText).join("");
-}
-
-/**
- * Collects level-2 (`<h2>`) headings in `rehypePlugins` immediately after
- * `rehypeSlug`, reading each rendered DOM `id` directly so TOC anchors match
- * rendered headings without a second markdown or slugger pass.
- */
-function rehypeCollectH2Headings(headings: BlogTocHeading[]) {
-  return () => (tree: HastNode): void => {
-    headings.length = 0;
-    const visit = (node: HastNode): void => {
-      if (node.type === "element" && node.tagName === "h2") {
-        const id = typeof node.properties?.id === "string" ? node.properties.id : "";
-        const text = extractHastText(node).replace(/\s+/g, " ").trim();
-        // Renderer-generated headings (GFM's sr-only footnote label) have no source position.
-        if (id && text && node.position) {
-          headings.push({ id, text });
-        }
-        return;
-      }
-      for (const child of node.children ?? []) {
-        visit(child);
-      }
-    };
-
-    visit(tree);
-  };
-}
+import { rehypeCollectH2Headings, type MarkdownTocHeading } from "@/app/_shared/markdown-headings";
 
 // Blog posts pair Newsreader display headings (`digestDisplay.className` on
 // H1/H2/H3 only) with the Georgia serif body register (`font-serif` without
@@ -166,7 +122,7 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
   const dateModified = (sitemapDates as Record<string, string>)[`/blog/${slug}/`] ?? post.datePublished;
   const socialImage = getPageSocialPreview(canonical).url;
 
-  const headings: BlogTocHeading[] = [];
+  const headings: MarkdownTocHeading[] = [];
   const renderedMarkdown = ReactMarkdown({
     children: source,
     components: mdxComponents,

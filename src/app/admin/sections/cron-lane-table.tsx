@@ -242,7 +242,7 @@ function CronRow({
         <span title={next.budget}>{next.label}</span>
       </TableCell>
       <TableCell className="px-3 py-2 align-top">
-        <CronRunDots runs={row.cron.runs} />
+        <CronRunDots runs={row.cron.runs} telemetryUnknown={row.cron.telemetryUnknown} />
       </TableCell>
       <TableCell className="px-3 py-2 text-right align-top text-xs">
         <ItemsValue row={row} />

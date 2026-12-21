@@ -482,10 +482,3 @@ export function formatYieldSourceRiskCompact(sourceRisk: YieldSourceRisk | null 
   const penaltyLabel = sourceRiskPenalty !== null ? `${sourceRiskPenalty.toFixed(2)}x` : "n/a";
   return `${scoreLabel} | ${penaltyLabel}`;
 }
-
-export function formatYieldSourceRiskDriverSummary(drivers: readonly YieldSourceRiskDriver[]): string {
-  if (drivers.length === 0) {
-    return "No source-risk drivers shown.";
-  }
-  return drivers.map((driver) => `${driver.label}: ${driver.description}`).join(" ");
-}

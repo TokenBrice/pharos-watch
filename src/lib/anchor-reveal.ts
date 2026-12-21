@@ -15,6 +15,15 @@ import { expandEvidenceModuleFor } from "@/components/stablecoin-detail/evidence
 export const TAB_PANEL_REVEAL_EVENT = "pharos:tab-panel-reveal";
 export const HISTORY_PANEL_ANCHORS = { grade: "grade-history", depeg: "depeg-history", ddr: "ddr-track-record" };
 
+/** Safely decode `window.location.hash` without the leading `#`; returns `""` on empty or malformed encoding. */
+export function readLocationHashId(): string {
+  try {
+    return decodeURIComponent(window.location.hash.replace(/^#/, ""));
+  } catch {
+    return "";
+  }
+}
+
 /** Mount only the deferred islands preceding or inside the requested longform zone. */
 export function revealDeferredSectionsThroughAnchor(
   sectionId: string,

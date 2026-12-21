@@ -71,7 +71,6 @@ export function PublicStatusReliabilitySection({
               probes={probes}
               isLoading={probesLoading}
               error={probesError}
-              groups={["public"]}
               description="Requests sent from this browser to public API routes. A freshness Warning header counts as a data-health signal; other 2xx responses are reachability checks."
               footnote="Admin and manual action routes are not probed from this page."
             />

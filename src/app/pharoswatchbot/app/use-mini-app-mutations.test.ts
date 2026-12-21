@@ -12,7 +12,10 @@ import type { TelegramWebAppSdk } from "./telegram-sdk";
 import type { TelegramMiniAppBulkWatchlistResponse, TelegramMiniAppOperation, TelegramMiniAppState } from "./types";
 
 const apiMocks = vi.hoisted(() => ({ postMiniAppSnapshot: vi.fn(), refreshMiniAppBundleOnce: vi.fn(), postMiniAppBulkWatchlistPreview: vi.fn() }));
-vi.mock("./mini-app-api", async (orig) => ({ ...(await orig<typeof import("./mini-app-api")>()), ...apiMocks }));
+vi.mock("./mini-app-api", async (orig) => {
+  const actual = await orig<typeof import("./mini-app-api")>();
+  return { ...actual, ...apiMocks, refreshForVersionMismatch: (err: unknown, onUpdate: () => void) => actual.refreshForVersionMismatch(err, onUpdate, apiMocks.refreshMiniAppBundleOnce) };
+});
 const persistedMod = await vi.importActual("../../../../worker/src/telegram/mini-app/telegram-mini-app-mutations");
 
 const { postMiniAppSnapshot: postSnap, refreshMiniAppBundleOnce: refreshBundle, postMiniAppBulkWatchlistPreview: postPreview } = apiMocks;

@@ -1,3 +1,5 @@
+import { fuzzyDateRange } from "@shared/lib/classification/resolve-implementation-launch-date";
+import { DAY_MS } from "@shared/lib/time-constants";
 import {
   PRE_LAUNCH_DRIFT_BADGE_CLASSES,
   PRE_LAUNCH_MILESTONE_BADGE_CLASSES,
@@ -9,25 +11,13 @@ import { formatUtcDayLabel } from "@shared/lib/format";
 import type { DateHistoryEntry } from "@shared/types/stablecoin-meta-primitives";
 import type { LaunchMilestoneType, LaunchPhase } from "@shared/types/stablecoin-lifecycle";
 
-/** Phase → solid accent dot class (static for Tailwind scanner). */
-export const PHASE_DOT: Record<LaunchPhase, string> = {
-  announced: PRE_LAUNCH_PHASE_CLASSES.announced.dot,
-  testnet: PRE_LAUNCH_PHASE_CLASSES.testnet.dot,
-  auditing: PRE_LAUNCH_PHASE_CLASSES.auditing.dot,
-  beta: PRE_LAUNCH_PHASE_CLASSES.beta.dot,
-  "launching-soon": PRE_LAUNCH_PHASE_CLASSES["launching-soon"].dot,
-  launched: PRE_LAUNCH_PHASE_CLASSES.launched.dot,
-};
+function phaseClasses(field: "dot" | "badge"): Record<LaunchPhase, string> {
+  return Object.fromEntries(Object.entries(PRE_LAUNCH_PHASE_CLASSES)
+    .map(([phase, classes]) => [phase, classes[field]])) as Record<LaunchPhase, string>;
+}
 
-/** Phase → full badge class string (static for Tailwind scanner). */
-export const PHASE_BADGE: Record<LaunchPhase, string> = {
-  announced: PRE_LAUNCH_PHASE_CLASSES.announced.badge,
-  testnet: PRE_LAUNCH_PHASE_CLASSES.testnet.badge,
-  auditing: PRE_LAUNCH_PHASE_CLASSES.auditing.badge,
-  beta: PRE_LAUNCH_PHASE_CLASSES.beta.badge,
-  "launching-soon": PRE_LAUNCH_PHASE_CLASSES["launching-soon"].badge,
-  launched: PRE_LAUNCH_PHASE_CLASSES.launched.badge,
-};
+export const PHASE_DOT = phaseClasses("dot");
+export const PHASE_BADGE = phaseClasses("badge");
 
 /**
  * A pre-launch row that is already publicly issued on-chain but has no
@@ -42,7 +32,6 @@ export function isLaunchedAwaitingData(coin: { launchPhase?: LaunchPhase }): boo
 const POST_LAUNCH_RETENTION_DAYS = 60;
 
 const EXACT_ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const DAY_MS = 86_400_000;
 
 /**
  * Whether a promoted (active) coin is inside its post-launch retention
@@ -160,52 +149,21 @@ function utcDate(year: number, monthIndex: number, day: number): Date {
   return new Date(Date.UTC(year, monthIndex, day));
 }
 
-function isValidUtcDate(year: number, month: number, day: number): boolean {
-  const date = utcDate(year, month - 1, day);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
-
-function lastDayOfMonth(year: number, month: number): Date {
-  return utcDate(year, month, 0);
-}
-
-/** Representative final UTC calendar date for sorting/display, not an expiry boundary. */
+/** Representative final UTC calendar date for sorting/display. */
 export function parseFuzzyDate(raw: string): Date | null {
-  const dMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (dMatch) {
-    const year = Number(dMatch[1]);
-    const month = Number(dMatch[2]);
-    const day = Number(dMatch[3]);
-    return isValidUtcDate(year, month, day) ? utcDate(year, month - 1, day) : null;
-  }
-  const hMatch = raw.match(/^(\d{4})-H([1-2])$/);
-  if (hMatch) {
-    const year = Number(hMatch[1]);
-    const half = Number(hMatch[2]);
-    return half === 1 ? utcDate(year, 5, 30) : utcDate(year, 11, 31);
-  }
-  const qMatch = raw.match(/^(\d{4})-Q([1-4])$/);
-  if (qMatch) {
-    const year = Number(qMatch[1]);
-    const quarter = Number(qMatch[2]);
-    return lastDayOfMonth(year, quarter * 3);
-  }
-  const mMatch = raw.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
-  if (mMatch) {
-    return lastDayOfMonth(Number(mMatch[1]), Number(mMatch[2]));
-  }
-  const yMatch = raw.match(/^(\d{4})$/);
-  if (yMatch) {
-    return utcDate(Number(yMatch[1]), 11, 31);
-  }
-  return null;
+  const range = fuzzyDateRange(raw);
+  if (!range) return null;
+  const end = new Date(range.end);
+  // Preserve legacy Date.UTC semantics for four-digit years below 0100.
+  if (end.getUTCFullYear() >= 100) return end;
+  return EXACT_ISO_DAY.test(raw) ? null : utcDate(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate());
 }
 
 /** Inclusive calendar targets expire at the exclusive start of the following UTC day/period. */
 export function parseFuzzyDeadline(raw: string): Date | null {
   const end = parseFuzzyDate(raw);
   if (!end) return null;
-  return utcDate(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() + 1);
+  return new Date(end.getTime() + DAY_MS);
 }
 
 /** Format a fuzzy date string for display (e.g. "Q2 2026", "Mar 2026"). */

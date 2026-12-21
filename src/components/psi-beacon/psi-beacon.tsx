@@ -23,7 +23,6 @@ function Label({ label, className }: { label: PsiBeaconLabel; className: string 
       className={className}
       x={label.x}
       y={label.y}
-      textAnchor={label.anchor}
       style={label.anchor ? { textAnchor: label.anchor } : undefined}
     >
       {label.text}

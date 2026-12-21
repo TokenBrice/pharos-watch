@@ -39,7 +39,6 @@ function LedgerRow({
   const listedTail = tail.slice(0, LEDGER_TAIL_LISTED);
   const restTail = tail.slice(LEDGER_TAIL_LISTED);
   const restUsd = restTail.reduce((sum, entry) => sum + entry.valueUsd, 0);
-  const tailUsd = tail.reduce((sum, entry) => sum + entry.valueUsd, 0);
   const segments: LedgerSegment[] = [
     ...named.map((route) => ({ key: route.key, label: route.label, valueUsd: route.valueUsd, colorHex: route.colorHex })),
     ...listedTail.map((entry) => ({ ...entry, colorHex: OTHER_ROUTE_COLOR })),
@@ -68,10 +67,11 @@ function LedgerRow({
           {segments.map((segment) => (
             <span
               key={segment.key}
-              className="h-full shrink-0"
+              className="h-full min-w-0"
               title={`${segment.label}: ${formatCurrency(segment.valueUsd)}`}
               style={{
-                width: `${(segment.valueUsd / total) * 100}%`,
+                flexGrow: segment.valueUsd,
+                flexBasis: 0,
                 backgroundColor: segment.colorHex,
                 opacity: ROUTE_FILL_OPACITY,
               }}
@@ -79,7 +79,7 @@ function LedgerRow({
           ))}
         </div>
         <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
-          {named.map((route) => {
+          {routes.map((route) => {
             const isActive = activeRouteFilter?.kind === kind && activeRouteFilter.key === route.key;
             const inner = (
               <>
@@ -112,41 +112,6 @@ function LedgerRow({
               </li>
             );
           })}
-          {tailUsd > 0 ? (
-            <li className="inline-flex items-center">
-              {onRouteFilterChange ? (
-                <button
-                  type="button"
-                  aria-pressed={activeRouteFilter?.kind === kind && activeRouteFilter.key === "_other-routes"}
-                  onClick={() => toggleRoute("_other-routes", "Other routes")}
-                  className={cn(
-                    "pharos-focus-ring inline-flex items-center gap-1.5 rounded-sm transition-colors hover:text-foreground",
-                    activeRouteFilter?.kind === kind && activeRouteFilter.key === "_other-routes"
-                      ? "font-semibold text-foreground underline underline-offset-4"
-                      : "",
-                  )}
-                >
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: OTHER_ROUTE_COLOR, opacity: ROUTE_FILL_OPACITY }}
-                    aria-hidden="true"
-                  />
-                  <span>Other routes</span>
-                  <span className="pharos-numeric text-xs text-muted-foreground">{formatCurrency(tailUsd)}</span>
-                </button>
-              ) : (
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: OTHER_ROUTE_COLOR, opacity: ROUTE_FILL_OPACITY }}
-                    aria-hidden="true"
-                  />
-                  <span>Other routes</span>
-                  <span className="pharos-numeric text-xs text-muted-foreground">{formatCurrency(tailUsd)}</span>
-                </span>
-              )}
-            </li>
-          ) : null}
         </ul>
         {listedTail.length > 0 ? (
           // Hidden below sm: the tail sentence costs a phone more scroll than it informs.

@@ -10,6 +10,7 @@ import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
 import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
 import { useDepegResolverReview } from "@/hooks/api-hooks";
 import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/feature-flags";
+import { evaluateDdrTrackRecordAvailability } from "./ddr-track-record-availability";
 import {
   projectDdrTrackRecordSummary,
   type DdrTrackRecordIncidentRow,
@@ -55,11 +56,11 @@ export function DdrTrackRecordSection({ stablecoinId }: { stablecoinId: string }
   const { data } = query;
   const record = enabled ? projectDdrTrackRecordSummary(data, stablecoinId) : null;
   if (!enabled) return null;
-  const degraded = data?._meta?.degraded === true;
-  const summaryUnavailable = data != null && data.summary.byStablecoin == null;
-  // A stale-cache snapshot that still carries rows is retained evidence; this coin's absence is a healthy empty.
-  const rejected = degraded && (data?._meta?.degradedReason !== "stale-cache" || data.rows.length === 0);
-  const unavailable = (query.error != null && data == null) || rejected || summaryUnavailable;
+  const { rejected, summaryUnavailable, unavailable } = evaluateDdrTrackRecordAvailability(
+    data,
+    query.error,
+    stablecoinId,
+  );
   if (!record) {
     if (!unavailable) return null;
     return (

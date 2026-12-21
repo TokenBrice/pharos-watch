@@ -8,6 +8,7 @@ import {
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import {
   getMechanismArchetypeLabel,
   getMechanismExplainerPath,
@@ -64,12 +65,14 @@ export function ArchetypeExplainerBody({
     const meta = TRACKED_META_BY_ID.get(coin.coinId);
     return !meta || !isQuarantinedStablecoinMeta(meta);
   });
-  const trackedCoins = getActiveByArchetype(archetype);
+  // Tokenized funds share the registry but are never counted as stablecoins.
+  const trackedCoins = getActiveByArchetype(archetype).filter((coin) => !isTokenizedFundId(coin.id));
   // Launched rows are live, not upcoming: the /upcoming/ projection excludes
   // them too, so they must not inflate this section's "+N upcoming".
   const preLaunchCount = getCoinsByLifecycleStatus(archetype, "pre-launch")
-    .filter((coin) => !isLaunchedAwaitingData(coin)).length;
-  const frozenCount = getCoinsByLifecycleStatus(archetype, "frozen").length;
+    .filter((coin) => !isTokenizedFundId(coin.id) && !isLaunchedAwaitingData(coin)).length;
+  const frozenCount = getCoinsByLifecycleStatus(archetype, "frozen")
+    .filter((coin) => !isTokenizedFundId(coin.id)).length;
   const { parents, childrenByParentId } = nestVariants(trackedCoins);
   const hasTrackedUniverse = parents.length > 0 || preLaunchCount > 0 || frozenCount > 0;
   const hasDecommissioned = Boolean(content.decommissioned && content.decommissioned.length > 0);

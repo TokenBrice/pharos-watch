@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import Link from "next/link";
-import { ArrowUpRight, DownloadIcon } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { YieldCompareDrawer } from "@/components/yield/yield-compare-drawer";
 import { YieldCompareTray } from "@/components/yield/yield-compare-tray";
 import { YieldSourceSheet } from "@/components/yield/yield-source-sheet";
@@ -10,7 +10,9 @@ import { MobileMetricPill, MobileSortPanel, MobileSortPills } from "@/components
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useYieldCompareSelection } from "@/hooks/use-yield-compare-selection";
 import { YieldInstrumentBoard } from "@/components/yield/yield-instrument-board";
+import { TableExportMenu } from "@/components/table-export-menu";
 import { TablePagination } from "@/components/table-pagination";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { CoinStateChip } from "@/components/coin-state-chip";
@@ -45,7 +47,7 @@ import { trackEvent } from "@/lib/analytics";
 import { buildYieldPresentationContext } from "@/lib/yield-presentation-context";
 import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
-import { downloadCsvWithPreamble, type CsvColumn } from "@/lib/exports/csv";
+import type { CsvColumn } from "@/lib/exports/csv";
 import type { YieldViewModelRow } from "@/lib/yield-view-model";
 import { YIELD_LEADERBOARD_CSV_COLUMNS } from "@/lib/yield-presentation";
 import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
@@ -98,17 +100,13 @@ function LeaderboardHeading({
   const handleCopy = useCallback(async () => {
     await copy(window.location.href);
   }, [copy]);
-  const handleExport = useCallback(() => {
-    const exportData = exportRows.map((row) => ({ rank: row.viewRank, row }));
-    downloadCsvWithPreamble(exportData, YIELD_EXPORT_COLUMNS, "pharos-yield-rankings", {
-      endpoint: "yield-rankings",
-      asOfISO: new Date(updatedAt * 1000).toISOString(),
-      ...(sourceAssessedISO ? { sourceAssessedISO } : {}),
-      sourceUrl: window.location.href,
-      methodologyLabel,
-    });
+  const exportData = useMemo(
+    () => exportRows.map((row) => ({ rank: row.viewRank, row })),
+    [exportRows],
+  );
+  const handleExportComplete = useCallback(() => {
     trackEvent("yield_exported", { scope: "ranking", row_count: exportData.length });
-  }, [exportRows, methodologyLabel, sourceAssessedISO, updatedAt]);
+  }, [exportData.length]);
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
@@ -119,8 +117,8 @@ function LeaderboardHeading({
         </h2>
       </div>
       <div className="flex min-w-0 items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <Popover>
+          <PopoverTrigger asChild>
             <button
               type="button"
               className="pharos-focus-ring inline-flex min-h-11 min-w-0 items-center rounded-md py-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground sm:min-h-8 sm:py-1"
@@ -128,8 +126,8 @@ function LeaderboardHeading({
             >
               <span className="truncate">{sentence}</span>
             </button>
-          </TooltipTrigger>
-          <TooltipContent className="max-w-[320px] border border-border bg-popover p-3 text-foreground">
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-auto max-w-[320px] border border-border bg-popover p-3 text-foreground">
             <p className="pharos-label">
               Active filters
             </p>
@@ -155,18 +153,19 @@ function LeaderboardHeading({
               </span>
               {copied ? <span key="copy-ring" className="pharos-copy-ring" aria-hidden="true" /> : null}
             </button>
-          </TooltipContent>
-        </Tooltip>
-        <button
-          type="button"
-          onClick={handleExport}
+          </PopoverContent>
+        </Popover>
+        <TableExportMenu
+          data={exportData}
+          columns={YIELD_EXPORT_COLUMNS}
+          filename="pharos-yield-rankings"
+          asOfISO={new Date(updatedAt * 1000).toISOString()}
+          endpoint="yield-rankings"
+          methodologyLabel={methodologyLabel}
+          sourceGenerations={sourceAssessedISO ? { sourceAssessed: sourceAssessedISO } : undefined}
           disabled={exportRows.length === 0}
-          className="pharos-focus-ring inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-background px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-8 sm:py-1"
-          aria-label={`Export ${exportRows.length} yield rows as CSV`}
-        >
-          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>CSV</span>
-        </button>
+          onExportComplete={handleExportComplete}
+        />
       </div>
     </div>
   );
@@ -410,9 +409,6 @@ export function YieldLeaderboard({
           sortKey={sortKey}
           sortDirection={sortDirection}
           onToggleSort={handleToggleSort}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          total={totalRows}
           pagination={
             sorted.length > 0
               ? {
@@ -461,6 +457,7 @@ export function YieldLeaderboard({
         onOpenChange={setCompareDrawerOpen}
         rows={comparisonRows}
         logos={logos}
+        sourceClock={sourceClock}
         updatedAt={effectiveUpdatedAt}
         methodologyLabel={methodologyLabel}
       />
@@ -546,7 +543,7 @@ export function YieldMobileCard({
   return (
     <article
       data-yield-row-display={row.id}
-      data-yield-grade={grade ?? "NR"}
+      data-yield-grade={grade ?? ""}
       data-yield-safety-score={safetyScore ?? ""}
       data-yield-pys={row.pharosYieldScore ?? ""}
       data-yield-source-risk={sourceRiskScore ?? ""}

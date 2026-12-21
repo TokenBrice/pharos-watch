@@ -94,21 +94,15 @@ function getResolutionSummary(entry: RedemptionBackstopEntry): string | null {
 function getFeeSummary(entry: RedemptionBackstopEntry): FeeSummary {
   if (entry.feeBps != null && Number.isFinite(entry.feeBps)) {
     const feeBps = Math.max(0, entry.feeBps);
-    if (entry.feeModelKind === "formula") {
+    if (entry.feeModelKind === "formula" || entry.feeModelKind === "documented-variable") {
+      const isFormula = entry.feeModelKind === "formula";
       return {
         headline: `${feeBps} bps current (${formatPercent(feeBps / 100)})`,
         detail: entry.feeDescription
-          ? `${entry.feeDescription} Current live telemetry resolved this formula to the displayed bps value.`
-          : "Protocol or issuer docs publish a fee formula; current live telemetry resolved it to the displayed bps value.",
-      };
-    }
-
-    if (entry.feeModelKind === "documented-variable") {
-      return {
-        headline: `${feeBps} bps current (${formatPercent(feeBps / 100)})`,
-        detail: entry.feeDescription
-          ? `${entry.feeDescription} Current telemetry resolved this variable fee to the displayed bps value.`
-          : "Protocol or issuer docs publish variable fee logic; current telemetry resolved it to the displayed bps value.",
+          ? `${entry.feeDescription} ${isFormula ? "Current live telemetry resolved this formula to the displayed bps value." : "Current telemetry resolved this variable fee to the displayed bps value."}`
+          : isFormula
+            ? "Protocol or issuer docs publish a fee formula; current live telemetry resolved it to the displayed bps value."
+            : "Protocol or issuer docs publish variable fee logic; current telemetry resolved it to the displayed bps value.",
       };
     }
 
@@ -364,8 +358,9 @@ function buildFilteredNotes(entry: RedemptionBackstopEntry): string[] {
 
 function feeBpsBreakdownSuffix(entry: RedemptionBackstopEntry): string {
   if (entry.feeBps == null || !Number.isFinite(entry.feeBps)) return "";
-  if (entry.feeModelKind === "formula") return ` (${entry.feeBps} bps current)`;
-  if (entry.feeModelKind === "documented-variable") return ` (${entry.feeBps} bps current)`;
+  if (entry.feeModelKind === "formula" || entry.feeModelKind === "documented-variable") {
+    return ` (${entry.feeBps} bps current)`;
+  }
   return ` (${entry.feeBps} bps)`;
 }
 

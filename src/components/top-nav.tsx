@@ -1,5 +1,6 @@
 "use client";
 
+import { getNavDepegBadge } from "@/components/homepage/incident-split";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -135,32 +136,7 @@ export function TopNav() {
   // visually shown only when split counts are present and recent > 0 so the
   // pill never flaps between recent and total across degraded/legacy reads.
   const incidentsData = useHomepageSnapshot().data?.incidents.data ?? null;
-  const hasIncidentSplit =
-    incidentsData != null
-    && incidentsData.recentActiveDepegCount != null
-    && incidentsData.longRunningActiveDepegCount != null
-    && incidentsData.recentActiveDepegCount + incidentsData.longRunningActiveDepegCount === incidentsData.activeDepegCount;
-  const recentDepegCount = hasIncidentSplit ? incidentsData.recentActiveDepegCount! : null;
-  const longRunningDepegCount = hasIncidentSplit ? incidentsData.longRunningActiveDepegCount! : null;
-  const depegSrText = !hasIncidentSplit
-    ? null
-    : recentDepegCount! > 0
-      ? longRunningDepegCount! > 0
-        ? `, ${recentDepegCount} recent ${recentDepegCount === 1 ? "depeg" : "depegs"}, ${longRunningDepegCount} long-running`
-        : `, ${recentDepegCount} recent ${recentDepegCount === 1 ? "depeg" : "depegs"}`
-      : longRunningDepegCount! > 0
-        ? `, 0 recent, ${longRunningDepegCount} long-running active ${longRunningDepegCount === 1 ? "depeg" : "depegs"}`
-        : null;
-  const depegTitle = !hasIncidentSplit
-    ? null
-    : recentDepegCount! > 0
-      ? longRunningDepegCount! > 0
-        ? `${recentDepegCount} recent · ${longRunningDepegCount} long-running (>30d) active depegs`
-        : `${recentDepegCount} recent active ${recentDepegCount === 1 ? "depeg" : "depegs"}`
-      : longRunningDepegCount! > 0
-        ? `0 recent · ${longRunningDepegCount} long-running (>30d) active ${longRunningDepegCount === 1 ? "depeg" : "depegs"}`
-        : null;
-
+  const { recentDepegCount, depegSrText, depegTitle } = getNavDepegBadge(incidentsData);
   // Desktop hover-to-open for the section disclosures is gated per-event on
   // `pointerType === "mouse"`, so hybrid touch laptops keep tap-to-open without
   // a mount-time matchMedia probe. A transient hover flag keeps hover panels
@@ -663,66 +639,32 @@ export function TopNav() {
                   >
                     {sections.map((section) => {
                       const sectionLabelId = section.label ? `${panelId}-${section.key}-label` : undefined;
-                      if (section.companion) {
-                        return (
-                          <div
-                            key={section.key}
-                            className="-mx-1.5 -mb-1.5 mt-1.5 border-t border-border/60 bg-muted/35 p-1.5"
-                          >
-                            {section.label ? (
-                              <p id={sectionLabelId} className="pharos-label mb-1 px-2 text-muted-foreground">
-                                {section.label}
-                              </p>
-                            ) : null}
-                            <ul aria-labelledby={sectionLabelId}>
-                              {section.items.map((item) => (
-                                <NavMenuItem
-                                  key={item.href}
-                                  item={item}
-                                  group={menu.key}
-                                  isActive={isNavItemActive(pathname, item)}
-                                  tinted
-                                  onNavigate={closeMenu}
-                                />
-                              ))}
-                            </ul>
-                          </div>
-                        );
-                      }
-
-                      if (section.label) {
-                        return (
-                          <div key={section.key} className="mt-1.5 border-t border-border/60 pt-2">
-                            <p id={sectionLabelId} className="pharos-label mb-1 px-2 text-muted-foreground">
-                              {section.label}
-                            </p>
-                            <ul aria-labelledby={sectionLabelId}>
-                              {section.items.map((item) => (
-                                <NavMenuItem
-                                  key={item.href}
-                                  item={item}
-                                  group={menu.key}
-                                  isActive={isNavItemActive(pathname, item)}
-                                  onNavigate={closeMenu}
-                                />
-                              ))}
-                            </ul>
-                          </div>
-                        );
-                      }
-
-                      return (
-                        <ul key={section.key}>
+                      const list = (
+                        <ul key={section.key} aria-labelledby={sectionLabelId}>
                           {section.items.map((item) => (
                             <NavMenuItem
                               key={item.href}
                               item={item}
                               group={menu.key}
                               isActive={isNavItemActive(pathname, item)}
+                              tinted={section.companion}
                               onNavigate={closeMenu}
                             />
                           ))}
                         </ul>
+                      );
+                      if (!section.companion && !section.label) return list;
+                      return (
+                        <div key={section.key} className={section.companion
+                          ? "-mx-1.5 -mb-1.5 mt-1.5 border-t border-border/60 bg-muted/35 p-1.5"
+                          : "mt-1.5 border-t border-border/60 pt-2"}>
+                          {section.label ? (
+                            <p id={sectionLabelId} className="pharos-label mb-1 px-2 text-muted-foreground">
+                              {section.label}
+                            </p>
+                          ) : null}
+                          {list}
+                        </div>
                       );
                     })}
 

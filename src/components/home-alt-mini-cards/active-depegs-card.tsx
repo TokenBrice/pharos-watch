@@ -8,7 +8,7 @@ import { OpenIncidentDetail } from "@/components/depeg/open-incident-detail";
 import { UniverseChip } from "@/components/universe-chip";
 import { RailHeroFigureTransition } from "@/components/view-transitions";
 import { Skeleton } from "@/components/ui/skeleton";
-import { holderExposureUsd, isResolverBookAvailable } from "@/components/depeg/depeg-resolver-book-summary";
+import { isResolverBookAvailable } from "@/components/depeg/depeg-resolver-book-summary";
 import { getResolution, getTierMeta, getTierVocabulary, isCurrentForecast } from "@/components/depeg/depeg-resolver-row-card-model";
 import { usePegSummary } from "@/hooks/api-hooks";
 import { useDepegResolverSurfaces } from "@/hooks/use-depeg-resolver-surfaces";
@@ -22,13 +22,11 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { WEEK_SECONDS } from "@shared/lib/time-constants";
 import { ACTIVE_STABLECOIN_ID_SET } from "@/lib/stablecoin-static-data";
 import {
-  classifyOpenIncidentCoverage,
-  classifyOpenIncidentTier,
   partitionActiveDepegRows,
   selectActiveDepegCoins,
 } from "@shared/lib/active-depegs";
 import { resolveQueryViewState } from "@/lib/query-view-state";
-import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
+import { buildActiveDepegRow } from "@/components/homepage/active-depeg-row";
 import type { PegSummaryCoin } from "@shared/types/peg";
 import {
   DEPEG_DIRECTION_CLASSES,
@@ -36,8 +34,6 @@ import {
   DIRECTION_TONE_CLASSES,
   OPEN_INCIDENT_EVIDENCE_LABELS,
   OPEN_INCIDENT_TIER_BADGES,
-  type OpenIncidentEvidence,
-  type OpenIncidentTier,
 } from "@shared/lib/classification";
 import { cn } from "@/lib/utils";
 
@@ -46,19 +42,8 @@ const MAX_ROWS = 4;
 
 type SegmentTab = "recent" | "long_running";
 
-interface ActiveRow {
-  id: string;
-  symbol: string;
-  pegCurrency: string;
-  bps: number | null;
-  referenceNote: string | null;
+interface ActiveRow extends ReturnType<typeof buildActiveDepegRow> {
   ageSec: number | null;
-  tier: OpenIncidentTier | null;
-  evidence: OpenIncidentEvidence;
-  /** Circulating USD; null when the supply read has no observation for the coin. */
-  marketCapUsd: number | null;
-  /** Holder exposure (USD off peg), the ranking key; null when either operand is unavailable. */
-  exposureUsd: number | null;
   /** DDR call: the published tier (in the vocabulary it was locked under), or a forecast not locked yet. */
   verdict: DdrCall | null;
 }
@@ -125,16 +110,8 @@ export function ActiveDepegsCard(): React.JSX.Element {
   // The complete summary owns the incident census; the sidecar supplies canonical onset,
   // re-escalation state, and live observation coverage without a separate event waterfall.
   const activeRows = useMemo<ActiveRow[]>(() => {
-    const deviationClockSec = clockSec > 0 ? clockSec : undefined;
     return activeCoins.map((coin: PegSummaryCoin) => {
       const incident = openIncidents?.[coin.id];
-      const { deviationBps: bps, referenceNote } = readUnroundedPublishedDeviation(
-        coin.pegCurrency,
-        coin,
-        undefined,
-        deviationClockSec,
-      );
-      const marketCapUsd = marketCaps.get(coin.id) ?? null;
       const ageSec =
         incident && clockSec > 0 && Number.isFinite(incident.startedAt) && incident.startedAt <= clockSec
           ? clockSec - incident.startedAt
@@ -143,16 +120,8 @@ export function ActiveDepegsCard(): React.JSX.Element {
         ? (verdicts.byCoinEvent.get(`${coin.id}:${incident.eventId}`) ?? null)
         : (verdicts.byCoin.get(coin.id) ?? null);
       return {
-        id: coin.id,
-        symbol: coin.symbol ?? coin.id,
-        pegCurrency: coin.pegCurrency,
-        bps,
-        referenceNote,
+        ...buildActiveDepegRow(coin, incident, marketCaps.get(coin.id) ?? null, clockSec, horizonClockSec),
         ageSec,
-        tier: classifyOpenIncidentTier(incident, horizonClockSec),
-        evidence: classifyOpenIncidentCoverage(incident?.coverage, clockSec),
-        marketCapUsd,
-        exposureUsd: holderExposureUsd(marketCapUsd, bps),
         verdict,
       };
     });

@@ -3,13 +3,13 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { CAUSE_META, type CauseOfDeath } from "@shared/lib/cause-of-death";
 import { fnv1a32 } from "@shared/lib/fnv1a";
-import { ChartDataTable, type ChartDataTableColumn } from "@/components/chart-primitives/data-table";
+import { CemeteryChartFooter, pct, tooltipAlignClass } from "./cemetery-chart-footer";
+import type { ChartDataTableColumn } from "@/components/chart-primitives/data-table";
 import { PharosChartTooltip, TooltipLabel } from "@/components/pharos-chart-tooltip";
 import { useCemeterySelection } from "@/components/cemetery/cemetery-selection-context";
 import { CAUSE_TEXT_FILL_CLASS, causeColorVars } from "@/lib/cemetery-cause-style";
 import { logTicks } from "@/lib/chart-ticks";
 import { cn } from "@/lib/utils";
-import styles from "./cemetery-below-fold.module.css";
 import { CemeteryCauseGlyph } from "./cemetery-cause-glyph";
 
 export interface PeakDotDatum {
@@ -126,10 +126,6 @@ function buildGeometry(lanes: readonly PeakLaneDatum[]) {
     ticks,
     medians: lanes.map((lane) => (lane.medianPeak === null ? null : x(lane.medianPeak))),
   };
-}
-
-function pct(value: number): string {
-  return `${Math.round(value * 1000) / 1000}%`;
 }
 
 const COLUMNS: ChartDataTableColumn<PeakLaneDatum>[] = [
@@ -403,7 +399,7 @@ export function PeakByCauseChart({
                 style={{ "--tip-x": pct(tip.x), "--tip-y": `${tip.y - tip.r - 4}px` } as CSSProperties}
                 className={cn(
                   "pointer-events-none absolute left-[var(--tip-x)] top-[var(--tip-y)] z-10 w-max max-w-64 -translate-y-full",
-                  tip.x < 18 ? "translate-x-[-12%]" : tip.x > 82 ? "-translate-x-[88%]" : "-translate-x-1/2",
+                  tooltipAlignClass(tip.x),
                 )}
               >
                 <PharosChartTooltip active>
@@ -438,26 +434,12 @@ export function PeakByCauseChart({
         </div>
       )}
 
-      <div className="mt-5 space-y-3">
-        <div>{footnote}</div>
-        <details className="group">
-          <summary
-            className={cn(
-              styles.disclosureSummary,
-              "pharos-focus-ring -my-2.5 inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:-my-1.5 sm:min-h-0 sm:py-1.5",
-            )}
-          >
-            Data table
-          </summary>
-          <ChartDataTable
-            srOnly={false}
-            className={cn(styles.dataTable, "mt-2 overflow-x-auto")}
-            caption="Recorded peak market cap by cause: records with and without a recorded peak, the median and the largest."
-            data={lanes}
-            columns={COLUMNS}
-          />
-        </details>
-      </div>
+      <CemeteryChartFooter
+        footnote={footnote}
+        caption="Recorded peak market cap by cause: records with and without a recorded peak, the median and the largest."
+        data={lanes}
+        columns={COLUMNS}
+      />
     </article>
   );
 }

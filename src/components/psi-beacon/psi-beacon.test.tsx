@@ -78,9 +78,9 @@ describe("PsiBeacon", () => {
       components: { severity: 0.02, breadth: 9.5, stressBreadth: 1.48, trend: 0 },
       inputDegradation: { openDepegNoPrice: true, openDepegsWithoutPrice: 3 },
     });
-    const avgText = root.querySelector('[data-testid="psi-beacon-avg-tick"] text');
+    const avgText = root.querySelector<SVGTextElement>('[data-testid="psi-beacon-avg-tick"] text');
     expect(avgText?.textContent).toBe("24h avg 89.0");
-    expect(avgText?.getAttribute("text-anchor")).toBe("end");
+    expect(avgText?.style.textAnchor).toBe("end");
     expect(svg.textContent).toContain("≥");
     expect(svg.textContent).not.toContain("3 unpriced");
     expect(root.querySelector('[data-testid="psi-beacon-legend"]')?.textContent).toContain("≥ · 3 unpriced");

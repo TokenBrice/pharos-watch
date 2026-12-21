@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ApiMeta } from "@/lib/api";
 import { isDetailSnapshotQuery } from "@/lib/detail-snapshot";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "@/lib/api-query-descriptors";
-import { selectDetailEvidence, type DetailEvidence } from "@/lib/detail-evidence-selection";
+import { detailEvidenceExpiryMs, selectDetailEvidence, type DetailEvidence } from "@/lib/detail-evidence-selection";
 import type { StablecoinLiveSummary } from "@shared/types/stablecoin-live-summary";
 
 const DetailEvidenceContext = createContext<{ coinId: string; evidence: DetailEvidence | null; nowMs: number } | null>(null);
@@ -28,7 +28,7 @@ export function DetailEvidenceProvider({ coinId, children }: { coinId: string; c
   useEffect(() => {
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
-    const interval = setInterval(() => setRetained((previous) => previous ? { ...previous, nowMs: Date.now() } : previous), 60_000);
+    let expiryTimer: ReturnType<typeof setTimeout> | undefined;
     void import("@/lib/detail-evidence-persistence").then(async (storage) => {
       if (disposed) return;
       const queryKey = FRONTEND_API_QUERY_DESCRIPTORS.stablecoinLiveSummary(coinId).queryKey;
@@ -46,13 +46,16 @@ export function DetailEvidenceProvider({ coinId, children }: { coinId: string; c
       const saved = await storage.restoreDetailEvidence(coinId);
       if (!disposed) {
         setRetained({ coinId, evidence: saved, nowMs: Date.now() });
+        if (saved) {
+          expiryTimer = setTimeout(() => setRetained(null), Math.max(0, detailEvidenceExpiryMs(saved) - Date.now()));
+        }
         // A fast live read may have settled before the lazy storage import.
         persist();
       }
     }).catch(() => {
       // Denied/corrupt storage never becomes an API success or blocks fetching.
     });
-    return () => { disposed = true; unsubscribe?.(); clearInterval(interval); };
+    return () => { disposed = true; unsubscribe?.(); clearTimeout(expiryTimer); };
   }, [coinId, queryClient]);
   return <DetailEvidenceContext.Provider value={retained}>{children}</DetailEvidenceContext.Provider>;
 }

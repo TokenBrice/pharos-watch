@@ -172,22 +172,29 @@ export function YieldHistoryChart({
   const showSourceStrip = distinctSourceCount > 1 && sourceSegments.length > 0;
   const sourceStripStart = sourceSegments[0]?.startTs ?? 0;
   const sourceStripEnd = sourceSegments[sourceSegments.length - 1]?.endTs ?? 0;
+  const hasBreakdownToggle =
+    model.mergedChartData.length > 0 &&
+    (model.hasBreakdown || pysSparklinePoints.some((point) => point.pysAtPublish !== null));
+  const controls = (
+    <Controls
+      compact={compact}
+      days={model.days}
+      onDaysChange={model.setDays}
+      hasBreakdown={hasBreakdownToggle}
+      showBreakdown={model.showBreakdown}
+      onShowBreakdownChange={model.setShowBreakdown}
+      availableSources={availableSources}
+      selectedSourceKey={model.selectedSourceKey}
+      onSourceChange={model.onSourceChange}
+      hideSourceSelector={hideSourceSelector}
+    />
+  );
+
   if (model.mergedChartData.length === 0 && model.sourceQueries.every((source) => source.isLoading)) {
     // The loading frame is the final layout (controls, then chart), not a placeholder pill.
     return (
       <div className="space-y-3" aria-busy="true">
-        <Controls
-          compact={compact}
-          days={model.days}
-          onDaysChange={model.setDays}
-          hasBreakdown={false}
-          showBreakdown={model.effectiveShowBreakdown}
-          onShowBreakdownChange={model.setShowBreakdown}
-          availableSources={availableSources}
-          selectedSourceKey={model.selectedSourceKey}
-          onSourceChange={model.onSourceChange}
-          hideSourceSelector={hideSourceSelector}
-        />
+        {controls}
         <ChartShell compact={compact}>
           <p role="status" className="sr-only">Loading history</p>
           <ChartSkeleton className={cn("w-full rounded-xl", chartHeightClass)} />
@@ -203,18 +210,7 @@ export function YieldHistoryChart({
     if (allFailed) {
       return (
         <div className="space-y-3">
-          <Controls
-            compact={compact}
-            days={model.days}
-            onDaysChange={model.setDays}
-            hasBreakdown={false}
-            showBreakdown={model.effectiveShowBreakdown}
-            onShowBreakdownChange={model.setShowBreakdown}
-            availableSources={availableSources}
-            selectedSourceKey={model.selectedSourceKey}
-            onSourceChange={model.onSourceChange}
-            hideSourceSelector={hideSourceSelector}
-          />
+          {controls}
           <div
             role="status"
             className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border px-4 py-4 text-sm text-muted-foreground"
@@ -235,23 +231,12 @@ export function YieldHistoryChart({
     return (
       <div className="space-y-3">
         {sourceNotices}
-        <Controls
-          compact={compact}
-          days={model.days}
-          onDaysChange={model.setDays}
-          hasBreakdown={false}
-          showBreakdown={model.effectiveShowBreakdown}
-          onShowBreakdownChange={model.setShowBreakdown}
-          availableSources={availableSources}
-          selectedSourceKey={model.selectedSourceKey}
-          onSourceChange={model.onSourceChange}
-          hideSourceSelector={hideSourceSelector}
-        />
+        {controls}
         <ChartShell compact={compact}>
           <div className={cn("flex items-center justify-center text-center", chartHeightClass)}>
             <div>
               <p className="text-sm text-muted-foreground">
-                {model.sourceQueries.some((source) => source.error) ? "Unable to load requested yield history" : "No yield history available"}
+                {model.sourceQueries.some((source) => source.error && !source.hasData) ? "Unable to load requested yield history" : "No yield history available"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground/70">Select a different yield source or check back later.</p>
             </div>
@@ -261,21 +246,14 @@ export function YieldHistoryChart({
     );
   }
 
+  const observedTimestampCount = model.mergedChartData.filter(
+    (row) => row.apy !== null || model.overlayLabels.some(({ dataKey }) => row[dataKey as `apy_overlay_${number}`] != null),
+  ).length;
+
   return (
     <div className="space-y-3">
       {sourceNotices}
-      <Controls
-        compact={compact}
-        days={model.days}
-        onDaysChange={model.setDays}
-        hasBreakdown={model.hasBreakdown || pysSparklinePoints.some((point) => point.pysAtPublish !== null)}
-        showBreakdown={model.effectiveShowBreakdown}
-        onShowBreakdownChange={model.setShowBreakdown}
-        availableSources={availableSources}
-        selectedSourceKey={model.selectedSourceKey}
-        onSourceChange={model.onSourceChange}
-        hideSourceSelector={hideSourceSelector}
-      />
+      {controls}
       {model.primarySourceKey === "best" ? (
         <p className="text-xs text-muted-foreground">
           Selected source over time. The headline 30d APY uses the current source&apos;s series only.
@@ -295,7 +273,7 @@ export function YieldHistoryChart({
           ref={chartContainerRef}
           className={cn("min-w-0 w-full", chartHeightClass)}
           role="figure"
-          aria-label={`Yield history chart showing ${model.mergedChartData.length} observation timestamps`}
+          aria-label={`Yield history chart showing ${observedTimestampCount} observation timestamps`}
         >
           {isChartReady ? (
             <ComposedChart

@@ -1,5 +1,6 @@
 "use client";
 
+import { getIncidentSplit } from "./incident-split";
 import Link from "next/link";
 import { Fragment, useMemo } from "react";
 import { ArrowRight } from "lucide-react";
@@ -261,14 +262,8 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
   const isLoading = !hydrated || loadingEvents;
   const incidentData = hydrated ? snapshotIncidents ?? pegFallbackSummary : null;
   const activeDepegCount = incidentData?.activeDepegCount ?? null;
-  const hasIncidentSplit =
-    incidentData != null
-    && incidentData.recentActiveDepegCount != null
-    && incidentData.longRunningActiveDepegCount != null
-    && incidentData.recentActiveDepegCount + incidentData.longRunningActiveDepegCount === incidentData.activeDepegCount;
-  const recentActiveDepegCount = hasIncidentSplit ? incidentData.recentActiveDepegCount! : null;
-  const longRunningActiveDepegCount = hasIncidentSplit ? incidentData.longRunningActiveDepegCount! : null;
-  const showIncidentSplit = longRunningActiveDepegCount !== null && longRunningActiveDepegCount > 0;
+  const split = getIncidentSplit(incidentData);
+  const showIncidentSplit = split && split.longRunning > 0;
   const nowSec = useMinuteClockSec();
   const nowMs = nowSec * 1000;
   const logos = logosById;
@@ -278,7 +273,7 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
     [events, nowMs],
   );
 
-  if (hydrated && (error || (!isLoading && collapsed.length === 0))) {
+  if (hydrated && ((error && !data) || (!isLoading && collapsed.length === 0))) {
     return null;
   }
 
@@ -302,17 +297,17 @@ export function HomepageTape({ placement = "inline" }: { placement?: HomepageTap
                 href="/depeg/"
                 aria-label={
                   showIncidentSplit
-                    ? `${activeDepegCount} active ${activeDepegCount === 1 ? "depeg" : "depegs"}: ${recentActiveDepegCount} recent, ${longRunningActiveDepegCount} long-running`
+                    ? `${activeDepegCount} active ${activeDepegCount === 1 ? "depeg" : "depegs"}: ${split.recent} recent, ${split.longRunning} long-running`
                     : undefined
                 }
                 className="pharos-focus-ring inline-flex h-6 items-center gap-1 rounded-sm px-1 text-xs text-muted-foreground hover:text-foreground"
               >
                 {showIncidentSplit ? (
                   <>
-                    <span className="pharos-numeric font-semibold text-foreground/90">{recentActiveDepegCount}</span>
+                    <span className="pharos-numeric font-semibold text-foreground/90">{split.recent}</span>
                     <span>recent</span>
                     <span aria-hidden="true">·</span>
-                    <span className="pharos-numeric font-semibold text-foreground/90">{longRunningActiveDepegCount}</span>
+                    <span className="pharos-numeric font-semibold text-foreground/90">{split.longRunning}</span>
                     <span>&gt;30d</span>
                   </>
                 ) : (

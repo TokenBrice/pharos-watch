@@ -15,7 +15,6 @@ import {
   getYieldBenchmarkRecordMaxAgeSeconds,
   hasYieldBenchmarkUnitMismatch,
   isYieldBenchmarkFixingEffective,
-  YIELD_BENCHMARK_RECORD_MAX_AGE_SEC,
 } from "@shared/lib/yield-benchmark-freshness";
 import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "@shared/lib/status-thresholds";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
@@ -132,7 +131,6 @@ export function resolveYieldScatterBenchmarkFrame(params: {
   };
 }
 
-export const YIELD_BENCHMARK_AGE_FALLBACK_BOUND_SEC = YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.USD;
 
 export interface YieldBenchmarkAgeEvidence {
   key?: YieldBenchmarkKey;

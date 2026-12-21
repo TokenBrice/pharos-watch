@@ -68,7 +68,7 @@ const MINT_BAND_TONES: Record<MintAuthorityScoreFilterValue, PillarStripTone> = 
   nr: "neutral",
 };
 
-function scoreTone(score: number | null): PillarStripTone {
+export function scoreTone(score: number | null): PillarStripTone {
   if (score === null) return "neutral";
   const range = gradeRange(scoreToGrade(score));
   if (range === "F") return "critical";

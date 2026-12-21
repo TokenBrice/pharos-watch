@@ -19,7 +19,7 @@ describe("command palette live supply metadata", () => {
     expect(metadata.has("usdc-circle")).toBe(false);
     expect(metadata.has("dai-makerdao")).toBe(false);
     expect(metadata.get("usdt-tether")).toEqual({ marketCapUsd: 0 });
-    expect(buildPopularStablecoinIds(data, metadata)[0]).toBe("usdt-tether");
+    expect(buildPopularStablecoinIds(data, metadata)).toEqual(["usdt-tether"]);
   });
 
   it("does not fabricate live caps when the entire supply query is unavailable", () => {

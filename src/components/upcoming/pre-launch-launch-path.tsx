@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { PRE_LAUNCH_ACCENT_CLASSES } from "@shared/lib/classification";
+import { pluralize } from "@shared/lib/plural";
 import { formatFuzzyDate, PHASE_DOT } from "@/lib/pre-launch";
 import {
   DEFAULT_CLUSTER_PCT,
   buildLaunchPathModel,
   formatPhaseLabel,
-  pluralize,
   type LaunchPathModel,
 } from "@/lib/pre-launch-dossier";
 import { usePreLaunchNowMs } from "@/components/upcoming/pre-launch-readiness";

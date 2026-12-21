@@ -71,7 +71,7 @@ const METHODOLOGY_MARKDOWN_PATHS: ReadonlySet<string> = new Set<string>([
   ...METHODOLOGY_ARCHIVE_PATHS,
 ]);
 
-export { hasRedundantName, hasVolatileAmount, normalizeWhitespace, trimTextAtWordBoundary };
+export { hasRedundantName, normalizeWhitespace, trimTextAtWordBoundary };
 
 function canonicalPathname(canonical: string): string | null {
   try {
@@ -770,25 +770,14 @@ export function buildPageMetadata({
     };
   }
 
-  const openGraph: Metadata["openGraph"] =
-    ogType === "article"
-      ? {
-          title: socialTitle,
-          description: socialDescription,
-          url: canonical,
-          ...SITE_OPEN_GRAPH_IDENTITY,
-          type: "article",
-          ...(publishedTime ? { publishedTime } : {}),
-          images: [resolvedImage],
-        }
-      : {
-          title: socialTitle,
-          description: socialDescription,
-          url: canonical,
-          ...SITE_OPEN_GRAPH_IDENTITY,
-          type: "website",
-          images: [resolvedImage],
-        };
+  const openGraph: Metadata["openGraph"] = {
+    title: socialTitle,
+    description: socialDescription,
+    url: canonical,
+    ...SITE_OPEN_GRAPH_IDENTITY,
+    images: [resolvedImage],
+    ...(ogType === "article" ? { type: "article", ...(publishedTime && { publishedTime }) } : { type: "website" }),
+  };
 
   return {
     title: titleAbsolute ? { absolute: title } : title,

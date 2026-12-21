@@ -1,31 +1,61 @@
 import Link from "next/link";
 
+import { API_PARTNERS } from "@/lib/api-partners";
 import { MEDIA_APPEARANCES } from "@/lib/media-appearances";
 import { formatProseList } from "@shared/lib/format";
 
-// A slim credibility line for the homepage tail, sized to match the status bar
-// below it. Static content only — the full dated list lives on /about/#media.
-export function HomeMediaStrip(): React.JSX.Element {
-  const hosts = MEDIA_APPEARANCES.map((appearance) => appearance.host);
-
+export function HomeApiStrip() {
   return (
-    <section aria-labelledby="home-media-strip-title" className="min-w-0 lg:flex-1">
-      <h2 id="home-media-strip-title" className="sr-only">
-        Pharos in the media
+    <HomeCredibilityStrip
+      id="home-api-strip-title"
+      title="Pharos API"
+      label="API used by"
+      href="/api/"
+      className="min-w-0 lg:shrink-0"
+      items={API_PARTNERS.map(({ name, logoSrc }) => ({ key: name, name, logoSrc }))}
+    />
+  );
+}
+
+export function HomeMediaStrip() {
+  return (
+    <HomeCredibilityStrip
+      id="home-media-strip-title"
+      title="Pharos in the media"
+      label="Seen on"
+      href="/about/#media"
+      className="min-w-0 lg:flex-1"
+      items={MEDIA_APPEARANCES.map(({ href, host, hostLogoSrc }) => ({ key: href, name: host, logoSrc: hostLogoSrc }))}
+    />
+  );
+}
+
+function HomeCredibilityStrip({ id, title, label, href, className, items }: {
+  id: string;
+  title: string;
+  label: string;
+  href: string;
+  className: string;
+  items: readonly { key: string; name: string; logoSrc: string }[];
+}) {
+  return (
+    <section aria-labelledby={id} className={className}>
+      <h2 id={id} className="sr-only">
+        {title}
       </h2>
       <Link
-        href="/about/#media"
+        href={href}
         prefetch={false}
         className="pharos-card-shell pharos-focus-ring group flex items-center gap-3 px-4 py-3 transition-colors hover:border-frost-blue/40"
       >
-        <span className="pharos-label shrink-0">Seen on</span>
+        <span className="pharos-label shrink-0">{label}</span>
         <span className="flex shrink-0 -space-x-2">
-          {MEDIA_APPEARANCES.map((appearance) => (
+          {items.map((item) => (
             // Native server markup avoids sharing Next Image's client reference
             // with the root homepage entry in descendant route manifests.
             <img
-              key={appearance.href}
-              src={appearance.hostLogoSrc}
+              key={item.key}
+              src={item.logoSrc}
               alt=""
               width={24}
               height={24}
@@ -35,7 +65,7 @@ export function HomeMediaStrip(): React.JSX.Element {
           ))}
         </span>
         <span className="truncate text-sm text-muted-foreground transition-colors group-hover:text-foreground">
-          {formatProseList(hosts)}
+          {formatProseList(items.map((item) => item.name))}
         </span>
         <svg
           aria-hidden="true"

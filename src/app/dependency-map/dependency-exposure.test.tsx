@@ -148,4 +148,16 @@ describe("Exposure mode", () => {
     expect(readDependencyExposureUrl(window.location.search).roots).toEqual(["root", "known"]);
     expect(new URLSearchParams(window.location.search).get("limit")).toBe("20");
   });
+
+  it("filters unrecognized exposure roots and discloses them instead of reporting $0 totals", () => {
+    window.history.replaceState(null, "", "/dependency-map/?mode=exposure&root=garbage");
+    function Harness({ data }: { data: DependencyGraphResponse }) {
+      const workspace = useDependencyExposureWorkspace(data);
+      return <DependencyExposureWorkspace workspace={workspace} options={[]}>{workspace.modeControls}</DependencyExposureWorkspace>;
+    }
+    render(<Harness data={publication()} />);
+    expect(screen.getByRole("status").textContent).toContain("garbage");
+    expect(screen.getByText("Choose one or more upstream coins to trace exposure")).toBeTruthy();
+    expect(screen.queryByText(/\$0\.00/)).toBeNull();
+  });
 });

@@ -2,13 +2,13 @@
 
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { CAUSE_META, CAUSE_ORDER } from "@shared/lib/cause-of-death";
-import { ChartDataTable, type ChartDataTableColumn } from "@/components/chart-primitives/data-table";
+import { CemeteryChartFooter, pct, tooltipAlignClass } from "./cemetery-chart-footer";
+import type { ChartDataTableColumn } from "@/components/chart-primitives/data-table";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { PharosChartTooltip, TooltipLabel } from "@/components/pharos-chart-tooltip";
 import { CAUSE_TEXT_FILL_CLASS, causeColorVars } from "@/lib/cemetery-cause-style";
 import { niceTicks } from "@/lib/chart-ticks";
 import { cn } from "@/lib/utils";
-import styles from "./cemetery-below-fold.module.css";
 import { CemeteryCauseGlyph } from "./cemetery-cause-glyph";
 
 /** One year of chart B. Arrays follow `CAUSE_ORDER`. */
@@ -39,10 +39,6 @@ const BASELINE = PLOT_HEIGHT;
 const PLOT_SPAN = BASELINE - TOP_PAD;
 const BAR_WIDTH_RATIO = 0.6;
 const SHARE_TICKS = [0, 0.25, 0.5, 0.75, 1];
-
-function pct(value: number): string {
-  return `${Math.round(value * 1000) / 1000}%`;
-}
 
 function countTicks(max: number): number[] {
   return niceTicks(0, Math.max(1, max), { kind: "count", count: 5 }).ticks;
@@ -149,12 +145,6 @@ function buildColumns(asOfLabel: string): ChartDataTableColumn<DeathsByYearDatum
       format: (row) => (row.total === 0 ? "no records" : medianPeakLabel(row, "not recorded")),
     },
   ];
-}
-
-function tooltipAlignClass(center: number): string {
-  if (center < 18) return "translate-x-[-12%]";
-  if (center > 82) return "-translate-x-[88%]";
-  return "-translate-x-1/2";
 }
 
 export function DeathsByYearChart({
@@ -398,26 +388,12 @@ export function DeathsByYearChart({
         </div>
       </div>
 
-      <div className="mt-5 space-y-3">
-        <div>{footnote}</div>
-        <details className="group">
-          <summary
-            className={cn(
-              styles.disclosureSummary,
-              "pharos-focus-ring -my-2.5 inline-flex min-h-11 w-fit cursor-pointer items-center rounded-sm py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground sm:-my-1.5 sm:min-h-0 sm:py-1.5",
-            )}
-          >
-            Data table
-          </summary>
-          <ChartDataTable
-            srOnly={false}
-            className={cn(styles.dataTable, "mt-2 overflow-x-auto")}
-            caption={`Documented deaths per year by cause, ${first} to ${last}, with tracked-archive records and the median recorded peak market cap.`}
-            data={years}
-            columns={columns}
-          />
-        </details>
-      </div>
+      <CemeteryChartFooter
+        footnote={footnote}
+        caption={`Documented deaths per year by cause, ${first} to ${last}, with tracked-archive records and the median recorded peak market cap.`}
+        data={years}
+        columns={columns}
+      />
     </article>
   );
 }

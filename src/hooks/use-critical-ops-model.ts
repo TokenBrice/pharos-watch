@@ -1,64 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useHealth } from "@/hooks/api-hooks";
+import { useBoundaryClock } from "@/hooks/use-freshness-boundary";
 import { useQuerySlice } from "@/hooks/use-query-slice";
 import { useEndpointProbes } from "@/hooks/use-endpoint-probes";
 import { useStatus } from "@/hooks/admin-api-hooks";
 import { refetchQueryGroup } from "@/lib/query-refetch-group";
 import { buildStatusDashboardData, STATUS_DASHBOARD_FRESHNESS_POLICY } from "@/lib/status-dashboard-model";
 
-/**
- * Model-evaluation clock that ticks only when required evidence refreshes or
- * crosses its staleness boundary, instead of free-running every few seconds.
- *
- * Relative-time labels self-update inside leaf components (see
- * `FreshnessIndicator`), so the structural dashboard model only needs to
- * rebuild when a query's evidence state (`current` -> `stale`) can actually
- * change.
- */
-function useStalenessBoundaryNow(updatedAtValues: readonly number[]): number {
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const boundaryKey = updatedAtValues.join(",");
-
-  useEffect(() => {
-    // Evidence ages are floored to whole seconds before the stale comparison,
-    // so a query only reads as stale at the first whole second past the
-    // policy budget.
-    const staleAtOffsetMs = (Math.floor(STATUS_DASHBOARD_FRESHNESS_POLICY.staleAfterMs / 1_000) + 1) * 1_000;
-    const boundaries = boundaryKey
-      .split(",")
-      .map(Number)
-      .filter((updatedAtMs) => updatedAtMs > 0)
-      .map((updatedAtMs) => updatedAtMs + staleAtOffsetMs);
-    let timer: number | null = null;
-
-    const scheduleNextBoundary = () => {
-      const now = Date.now();
-      const next = boundaries.reduce<number | null>(
-        (earliest, boundary) => (boundary > now && (earliest == null || boundary < earliest) ? boundary : earliest),
-        null,
-      );
-      if (next == null) return;
-      timer = window.setTimeout(tick, next - now + 1);
-    };
-
-    const tick = () => {
-      timer = null;
-      setNowMs(Date.now());
-      scheduleNextBoundary();
-    };
-
-    // Re-anchor immediately when evidence refreshes, then sleep until the
-    // next staleness boundary.
-    timer = window.setTimeout(tick, 0);
-    return () => {
-      if (timer != null) window.clearTimeout(timer);
-    };
-  }, [boundaryKey]);
-
-  return nowMs;
-}
+const staleAtOffsetMs = (Math.floor(STATUS_DASHBOARD_FRESHNESS_POLICY.staleAfterMs / 1000) + 1) * 1000;
 
 export function useCriticalOpsModel() {
   const statusQuery = useStatus();
@@ -67,7 +18,9 @@ export function useCriticalOpsModel() {
   const status = useQuerySlice(statusQuery);
   const health = useQuerySlice(healthQuery);
   const probes = useQuerySlice(probesQuery);
-  const nowMs = useStalenessBoundaryNow([status.dataUpdatedAt, health.dataUpdatedAt, probes.dataUpdatedAt]);
+  const requiredUpdatedAt = [status.dataUpdatedAt, health.dataUpdatedAt, probes.dataUpdatedAt];
+  const [initialNowMs] = useState(Date.now);
+  const nowMs = useBoundaryClock(requiredUpdatedAt.filter((ms) => ms > 0).map((ms) => ms + staleAtOffsetMs)) ?? initialNowMs;
 
   const handleRefresh = useCallback(() => {
     void refetchQueryGroup([statusQuery.refetch, healthQuery.refetch, probesQuery.refetch], {
@@ -75,7 +28,6 @@ export function useCriticalOpsModel() {
     });
   }, [healthQuery.refetch, probesQuery.refetch, statusQuery.refetch]);
 
-  const requiredUpdatedAt = [status.dataUpdatedAt, health.dataUpdatedAt, probes.dataUpdatedAt];
   const hasCompleteRequiredEvidence =
     status.data != null &&
     health.data != null &&

@@ -43,7 +43,6 @@ export interface YieldSourceRiskCardProps {
   warningSignals?: readonly string[] | null;
   confidenceTier?: YieldSourceConfidenceTier | null;
   compact?: boolean;
-  showVenueBreakdown?: boolean;
   className?: string;
 }
 
@@ -55,7 +54,7 @@ const POSTURE_TONE = {
 
 function formatPenalty(sourceRisk: YieldSourceRisk): string {
   const penalty = numberValue(sourceRisk?.sourceRiskPenalty);
-  return penalty === null ? "1.00x" : `${penalty.toFixed(2)}x`;
+  return penalty === null ? "—" : `${penalty.toFixed(2)}x`;
 }
 
 function formatScore(sourceRisk: YieldSourceRisk): string {
@@ -96,7 +95,6 @@ export function YieldSourceRiskCard({
   warningSignals,
   confidenceTier = null,
   compact = false,
-  showVenueBreakdown = true,
   className,
 }: YieldSourceRiskCardProps) {
   const postureInput = { sourceRisk, sourceTvlUsd, sourceDepthLens, yieldType, sourceRole, sourceChanged, sourceFreshness, warningSignals };
@@ -194,7 +192,7 @@ export function YieldSourceRiskCard({
         )}
       </div>
 
-      {showVenueBreakdown && !compact && sourceRisk?.venueRiskScores ? (
+      {!compact && sourceRisk?.venueRiskScores ? (
         <div className="mt-3">
           <VenueRiskBreakdown
             scores={sourceRisk.venueRiskScores}

@@ -32,7 +32,6 @@ export const GRADE_RANGES: Exclude<GradeFilter, "all">[] = [
   "pipeline-gap",
 ];
 
-const GRADE_ORDER: Exclude<GradeFilter, "all">[] = ["A", "B", "C", "D", "F", "NR", "pipeline-gap"];
 const PILLAR_LABELS = {
   backing: "Backing",
   exit: "Exit",
@@ -194,7 +193,7 @@ export function groupV9CardsByGrade(
     if (group) group.push(card);
     else groups.set(grade, [card]);
   }
-  return GRADE_ORDER.flatMap((grade) => {
+  return GRADE_RANGES.flatMap((grade) => {
     const groupedCards = groups.get(grade);
     return groupedCards ? [{ grade, cards: groupedCards }] : [];
   });

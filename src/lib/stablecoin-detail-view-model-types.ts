@@ -44,6 +44,8 @@ import type {
   YieldRankingsResponse,
 } from "@shared/types/yield";
 import type { V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
+import type { DetailGradeRead } from "@/lib/stablecoin-detail-query-view-model";
+import type { QueryRefetchFn } from "@/lib/query-refetch-group";
 import type { ReportCardsV9DetailResponse } from "@shared/types/report-cards-v9-projections";
 
 export interface DetailQueryResource<TData> {
@@ -227,6 +229,13 @@ export type StablecoinDetailViewModel =
   | LoadingViewModel
   | ListErrorViewModel
   | StablecoinDetailReadyViewModel;
+
+/** Ready detail view model enriched by `useStablecoinDetailViewModel` with grade-read & reserve-refetch controls. */
+export type ReadyDetailViewModel = StablecoinDetailReadyViewModel & {
+  gradeRead: DetailGradeRead;
+  refetchReserves: QueryRefetchFn | null;
+  isFetchingReserves: boolean;
+};
 
 export interface StablecoinDetailViewModelCoreInputs {
   id: string;

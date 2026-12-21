@@ -175,7 +175,6 @@ const baseConfig: NextConfig = {
       "recharts",
       "lucide-react",
       "@tanstack/react-query",
-      "@tanstack/react-virtual",
     ],
   },
   webpack(config, { dev, isServer }) {

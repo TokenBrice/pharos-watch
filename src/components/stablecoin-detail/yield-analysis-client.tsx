@@ -718,7 +718,7 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
           <DetailSectionTitle>Warning signals timeline</DetailSectionTitle>
         </CardHeader>
         <CardContent>
-          {historyQuery.isLoading && !hasHistoryData ? (
+          {(historyQuery.isLoading || historyQuery.isPending) && !hasHistoryData && !historyQuery.error ? (
             <Skeleton className="h-[160px] w-full rounded-xl" />
           ) : historyQuery.error && !hasHistoryData ? (
             <QueryErrorNotice
@@ -733,7 +733,12 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
                   No warning signals recorded in the fetched 90-day history (only the last 30 days are hourly, so
                   signals that resolved between daily snapshots may not appear).
                 </p>
-              ) : null
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Warning history coverage is incomplete: {unreadableWarningPoints} history{" "}
+                  {unreadableWarningPoints === 1 ? "point" : "points"} carried unreadable warning signals.
+                </p>
+              )
             ) : (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">
@@ -795,7 +800,7 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
           <DetailSectionTitle>Source-switch history</DetailSectionTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {historyQuery.isLoading && !hasHistoryData ? (
+          {(historyQuery.isLoading || historyQuery.isPending) && !hasHistoryData && !historyQuery.error ? (
             <Skeleton className="h-[120px] w-full rounded-xl" />
           ) : historyQuery.error && !hasHistoryData ? (
             <QueryErrorNotice

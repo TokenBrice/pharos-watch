@@ -21,10 +21,6 @@ interface BuildBreakdownEntriesOptions {
   labelForKey: (key: string) => string;
   colorForKey: (key: string, index: number) => string;
   logoForKey?: (key: string) => BreakdownLogo | null;
-  maxVisibleItems?: number;
-  otherKey?: string;
-  otherLabel?: string;
-  otherColorClass?: string;
 }
 
 interface BreakdownBarProps {
@@ -39,7 +35,6 @@ interface BreakdownLegendProps {
   entries: BreakdownEntry[];
   total: number;
   minPercent: number;
-  variant: "inline" | "stacked";
   className: string;
   itemClassName: string;
   markerClassName: string;
@@ -56,10 +51,7 @@ export function buildBreakdownEntries(
 ): { entries: BreakdownEntry[]; total: number } {
   const sorted = Object.entries(values).sort((a, b) => b[1] - a[1]) as [string, number][];
   const total = sorted.reduce((sum, [, value]) => sum + value, 0);
-  const maxVisibleItems = options.maxVisibleItems ?? sorted.length;
-  const visible = sorted.slice(0, maxVisibleItems);
-  const groupedRemainder = sorted.slice(maxVisibleItems).reduce((sum, [, value]) => sum + value, 0);
-  const entries: BreakdownEntry[] = visible.map(([key, value], index) => {
+  const entries: BreakdownEntry[] = sorted.map(([key, value], index) => {
     const logo = options.logoForKey?.(key);
     return {
       key,
@@ -70,17 +62,6 @@ export function buildBreakdownEntries(
       darkInvert: logo?.darkInvert,
     };
   });
-
-  if (groupedRemainder > 0) {
-    entries.push({
-      key: options.otherKey ?? "_other",
-      label: options.otherLabel ?? "Other",
-      value: groupedRemainder,
-      colorClass: options.otherColorClass ?? "bg-muted-foreground",
-      logoPath: undefined,
-      darkInvert: undefined,
-    });
-  }
 
   return { entries, total };
 }
@@ -115,7 +96,6 @@ export function BreakdownLegend({
   entries,
   total,
   minPercent,
-  variant,
   className,
   itemClassName,
   markerClassName,
@@ -143,26 +123,13 @@ export function BreakdownLegend({
           />
         ) : null;
 
-        if (variant === "inline") {
-          return (
-            <span key={entry.key} role="listitem" className={itemClassName}>
-              {marker}
-              {logo}
-              <span className={nameClassName}>{entry.label}</span>
-              <span className={valueClassName}>{valueFormatter(entry, percent)}</span>
-            </span>
-          );
-        }
-
         return (
-          <div key={entry.key} role="listitem" className={itemClassName}>
+          <span key={entry.key} role="listitem" className={itemClassName}>
             {marker}
             {logo}
-            <div>
-              <p className={nameClassName}>{entry.label}</p>
-              <p className={valueClassName}>{valueFormatter(entry, percent)}</p>
-            </div>
-          </div>
+            <span className={nameClassName}>{entry.label}</span>
+            <span className={valueClassName}>{valueFormatter(entry, percent)}</span>
+          </span>
         );
       })}
     </div>

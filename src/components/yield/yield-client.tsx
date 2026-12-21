@@ -473,17 +473,17 @@ export function YieldClient() {
     (presetKey: YieldPresetKey) => {
       const spec = YIELD_PRESET_SPECS.find((entry) => entry.key === presetKey);
       if (!spec) return;
-      const clearing = viewModel.matchingPreset === presetKey;
       const presetState = viewModel.presets.find((entry) => entry.key === presetKey);
+      const clearing = presetState?.active ?? false;
       trackEvent("yield_preset_selected", {
         preset: presetKey,
         action: clearing ? "cleared" : "applied",
         result_count: clearing ? viewModel.totalRows : (presetState?.count ?? 0),
       });
       // Stackable presets: merge spec.overrides on top of current params.
-      // Re-clicking the active preset clears just that preset's keys.
+      // Re-clicking an active preset clears just that preset's keys.
       replaceParams((params) => {
-        if (viewModel.matchingPreset === presetKey) {
+        if (clearing) {
           for (const key of Object.keys(spec.overrides)) {
             params.delete(key);
           }
@@ -495,7 +495,7 @@ export function YieldClient() {
         }
       });
     },
-    [replaceParams, viewModel.matchingPreset, viewModel.presets, viewModel.totalRows],
+    [replaceParams, viewModel.presets, viewModel.totalRows],
   );
 
   const handleApplyRiskBudget = useCallback(

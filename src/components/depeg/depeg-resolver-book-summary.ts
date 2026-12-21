@@ -148,15 +148,11 @@ export function compareResolverUrgency(
 ): number {
   const verdictDelta = verdictUrgency(b) - verdictUrgency(a);
   if (verdictDelta !== 0) return verdictDelta;
-  if (options?.openIncidents && options.clockSec && options.clockSec > 0) {
-    const activeDelta = Number(b.live.eventState === "active") - Number(a.live.eventState === "active");
-    if (activeDelta !== 0) return activeDelta;
-    if (a.live.eventState === "active" && b.live.eventState === "active") {
-      const aTier = resolveResolverRowIncidentTier(a, options.openIncidents, options.clockSec);
-      const bTier = resolveResolverRowIncidentTier(b, options.openIncidents, options.clockSec);
-      const horizonDelta = resolverHorizonRank(bTier) - resolverHorizonRank(aTier);
-      if (horizonDelta !== 0) return horizonDelta;
-    }
+  if (options?.openIncidents && options.clockSec && options.clockSec > 0 && a.live.eventState === "active") {
+    const aTier = resolveResolverRowIncidentTier(a, options.openIncidents, options.clockSec);
+    const bTier = resolveResolverRowIncidentTier(b, options.openIncidents, options.clockSec);
+    const horizonDelta = resolverHorizonRank(bTier) - resolverHorizonRank(aTier);
+    if (horizonDelta !== 0) return horizonDelta;
   }
   const pastPeakDelta = Number(isPastEventPeak(b)) - Number(isPastEventPeak(a));
   if (pastPeakDelta !== 0) return pastPeakDelta;

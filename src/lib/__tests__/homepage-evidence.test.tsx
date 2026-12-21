@@ -12,8 +12,9 @@ import { HomeAltHero } from "@/components/homepage/home-alt-hero";
 import { HOMEPAGE_EVIDENCE_TEST_NOW as now, makeHomepageEvidence } from "@/test/fixtures/homepage-evidence";
 
 const { restore, persist, liveRead } = vi.hoisted(() => ({ restore: vi.fn(), persist: vi.fn(), liveRead: vi.fn() }));
-vi.mock("@/lib/homepage-evidence-persistence", () => ({
-  HOMEPAGE_EVIDENCE_QUERY_KEY: ["homepage-snapshot"], restoreHomepageEvidence: restore, persistHomepageEvidence: persist,
+vi.mock(import("@/lib/homepage-evidence-persistence"), async (original) => ({
+  ...await original(),
+  restoreHomepageEvidence: restore, persistHomepageEvidence: persist,
 }));
 vi.mock("@/hooks/api-hooks", () => ({
   useHomepageSnapshot: () => useQuery({ queryKey: ["homepage-snapshot"], queryFn: liveRead, retry: false }),

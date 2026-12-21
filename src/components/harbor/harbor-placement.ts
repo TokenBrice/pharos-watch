@@ -4,22 +4,12 @@
  * the anchor. Pure; all inputs and outputs are in one coordinate space (viewport px for the card, frame px for the tag).
  */
 import type { SceneRect } from "@shared/lib/scene/placement";
-import type { ScenePoint } from "@shared/lib/scene/projection";
+import { pointInPolygon, type ScenePoint } from "@shared/lib/scene/projection";
 
 const STEP = 24;
 const SAMPLES = 7;
 /** A covered label sample costs more than a covered hull sample: text is what the card must never hide. */
 const LABEL_WEIGHT = 3;
-
-function inPolygon(x: number, y: number, poly: readonly ScenePoint[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i]!;
-    const [xj, yj] = poly[j]!;
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
 
 /**
  * Best spot for a `size` box inside `area`, minimising covered hull/label samples, then distance to `anchor`
@@ -54,7 +44,7 @@ export function placeOnFreeWater(input: {
         for (let b = 0; b < SAMPLES; b++) {
           const sx = x + ((b + 0.5) / SAMPLES) * size.width;
           if (labels.some((r) => sx >= r.left - 4 && sx <= r.right + 4 && sy >= r.top - 4 && sy <= r.bottom + 4)) covered += LABEL_WEIGHT;
-          else if (hulls.some((h) => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1 && inPolygon(sx, sy, h.poly))) covered += 1;
+          else if (hulls.some((h) => sx >= h.x0 && sx <= h.x1 && sy >= h.y0 && sy <= h.y1 && pointInPolygon(sx, sy, h.poly))) covered += 1;
         }
       }
       const dx = Math.max(rect.left - anchor[0], 0, anchor[0] - rect.right);

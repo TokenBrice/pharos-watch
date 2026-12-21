@@ -2,16 +2,10 @@ import { ENDPOINT_GROUPS } from "@/hooks/use-endpoint-probes";
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
 import { DISCLOSURE_SUMMARY_RESET_CLASS, DisclosureChevron } from "@/components/disclosure-panel";
 import { Badge } from "@/components/ui/badge";
-import { getProbeDisplayStatus, isProbePassing } from "@/lib/status-dashboard-model";
+import { buildBrowserProbeSummary, getProbeDisplayStatus, isProbePassing } from "@/lib/status-dashboard-model";
 import { OPERATIONAL_PILL_CLASS } from "@/lib/status/dashboard-presentation";
 import { cn } from "@/lib/utils";
 import { PublicSignalCard } from "./public-signal-card";
-
-const GROUP_LABELS: Array<{ key: keyof typeof ENDPOINT_GROUPS; label: string }> = [
-  { key: "public", label: "Public" },
-  { key: "admin", label: "Admin" },
-  { key: "manual", label: "Manual actions" },
-];
 
 /** Probe words, not raw status-machine words: "Stale" never labels a probe. */
 const PROBE_SEMANTIC_LABEL = { healthy: "OK", degraded: "Slow data", stale: "Failed" } as const;
@@ -30,7 +24,6 @@ interface EndpointHealthGridProps {
   isLoading: boolean;
   /** A failed probe run is not "no samples yet" (R2). */
   error?: Error | null;
-  groups?: readonly (keyof typeof ENDPOINT_GROUPS)[];
   description?: string;
   footnote?: string;
 }
@@ -39,7 +32,6 @@ export function EndpointHealthGrid({
   probes,
   isLoading,
   error = null,
-  groups = ["public", "admin"],
   description,
   footnote,
 }: EndpointHealthGridProps) {
@@ -64,129 +56,96 @@ export function EndpointHealthGrid({
   }
 
   const probeList = probes ?? [];
-  // One pass over the shared classifier: the three independent filters this
-  // replaces overlapped, so a 4xx that was also semantically degraded was
-  // counted twice and the sentence summed past the sample total.
-  let passCount = 0;
-  let degradedCount = 0;
-  let staleCount = 0;
-  for (const probe of probeList) {
-    const displayStatus = getProbeDisplayStatus(probe);
-    if (displayStatus === "healthy") passCount += 1;
-    else if (displayStatus === "degraded") degradedCount += 1;
-    else staleCount += 1;
-  }
-  const isAdminView = groups.includes("admin");
+  const summary = buildBrowserProbeSummary(probeList, 0);
+  const passCount = summary?.passCount ?? 0;
+  const degradedCount = summary?.degradedCount ?? 0;
+  const staleCount = summary?.staleCount ?? 0;
   const summaryText =
     footnote ??
-    (isAdminView
-      ? "Skips endpoints without a probe group: digest-snapshot (date-specific), feedback and telegram-webhook (POST-only)."
-      : "Shows public canary coverage only. Admin and manual action routes are intentionally excluded.");
+    "Shows public canary coverage only. Admin and manual action routes are intentionally excluded.";
+
+  const paths = [...ENDPOINT_GROUPS.public].sort((a, b) => {
+    const pa = probeMap.get(a);
+    const pb = probeMap.get(b);
+    const aErr = pa ? (isProbePassing(pa) ? 1 : 0) : 1;
+    const bErr = pb ? (isProbePassing(pb) ? 1 : 0) : 1;
+    if (aErr !== bErr) return aErr - bErr;
+    return a.localeCompare(b);
+  });
+
+  // Unsampled routes are not failures: group them behind one explicit line instead of N "—" rows.
+  const unsampled = paths.filter((path) => !probeMap.has(path));
+  const sampled = paths.filter((path) => probeMap.has(path));
 
   return (
     <PublicSignalCard title="Browser endpoint probes">
-        <p className="text-xs text-muted-foreground">
-          {description ??
-            (isAdminView
-              ? "Browser-origin probe loop from this admin session. /api/health, /api/status, and freshness Warning headers are interpreted semantically; other 2xx probes are transport checks."
-              : "Browser-origin probe loop from this session against the public API surface. Freshness Warning headers are interpreted as data-health signals; other 2xx probes are transport checks.")}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {probeList.length > 0
-            ? `${passCount} of ${probeList.length} passing${degradedCount > 0 ? `, ${degradedCount} with slow data` : ""}${staleCount > 0 ? `, ${staleCount} failed or unreachable` : ""}.`
-            : "No browser probe samples yet."}{" "}
-          {summaryText}
-        </p>
-        {GROUP_LABELS.filter(({ key }) => groups.includes(key)).map(({ key, label }) => {
-          const paths = [...ENDPOINT_GROUPS[key]];
-          const isInline = key === "manual";
+      <p className="text-xs text-muted-foreground">
+        {description ??
+          "Browser-origin probe loop from this session against the public API surface. Freshness Warning headers are interpreted as data-health signals; other 2xx probes are transport checks."}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {probeList.length > 0
+          ? `${passCount} of ${probeList.length} passing${degradedCount > 0 ? `, ${degradedCount} with slow data` : ""}${staleCount > 0 ? `, ${staleCount} failed or unreachable` : ""}.`
+          : "No browser probe samples yet."}{" "}
+        {summaryText}
+      </p>
+      <div>
+        <div className="space-y-1">
+          {sampled.map((path) => {
+            const display = path.replace(/^\/api\//, "");
+            const probe = probeMap.get(path)!;
+            const displayStatus = getProbeDisplayStatus(probe);
+            const statusDetail = probe.error ?? probe.semanticDetail ?? null;
 
-          if (!isInline) {
-            paths.sort((a, b) => {
-              const pa = probeMap.get(a);
-              const pb = probeMap.get(b);
-              const aErr = pa ? (isProbePassing(pa) ? 1 : 0) : 1;
-              const bErr = pb ? (isProbePassing(pb) ? 1 : 0) : 1;
-              if (aErr !== bErr) return aErr - bErr;
-              return a.localeCompare(b);
-            });
-          }
-
-          // Unsampled routes are not failures: group them behind one explicit line instead of N "—" rows.
-          const unsampled = isInline ? [] : paths.filter((path) => !probeMap.has(path));
-          const sampled = isInline ? paths : paths.filter((path) => probeMap.has(path));
-
-          return (
-            <div key={key}>
-              {groups.length > 1 ? <h4 className="pharos-label mb-2">{label}</h4> : null}
-              <div className="space-y-1">
-                {sampled.map((path) => {
-                  const display = path.replace(/^\/api\//, "");
-
-                  if (isInline) {
-                    return (
-                      <div key={path} className="flex flex-wrap items-center justify-between gap-2 py-1">
-                        <span className="break-all font-mono text-xs">{display}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground">Not probed</span>
-                      </div>
-                    );
-                  }
-
-                  const probe = probeMap.get(path)!;
-                  const displayStatus = getProbeDisplayStatus(probe);
-                  const statusDetail = probe.error ?? probe.semanticDetail ?? null;
-
-                  return (
-                    <div key={path} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-1">
-                      <div className="min-w-0">
-                        <div className="break-all font-mono text-xs">{display}</div>
-                        {statusDetail ? (
-                          <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                            {statusDetail}
-                          </div>
-                        ) : null}
-                      </div>
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        <Badge className={OPERATIONAL_PILL_CLASS[
-                          displayStatus === "healthy" ? "ok" : displayStatus === "degraded" ? "warning" : "error"
-                        ]}>
-                          {probeBadgeLabel(probe)}
-                        </Badge>
-                        <span className="pharos-numeric text-xs text-muted-foreground">
-                          {probe.status != null ? `HTTP ${probe.status}` : "No HTTP"}
-                        </span>
-                        <span className="pharos-numeric text-xs text-muted-foreground">{probe.latencyMs}ms</span>
-                      </div>
+            return (
+              <div key={path} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-1">
+                <div className="min-w-0">
+                  <div className="break-all font-mono text-xs">{display}</div>
+                  {statusDetail ? (
+                    <div className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {statusDetail}
                     </div>
-                  );
-                })}
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <Badge className={OPERATIONAL_PILL_CLASS[
+                    displayStatus === "healthy" ? "ok" : displayStatus === "degraded" ? "warning" : "error"
+                  ]}>
+                    {probeBadgeLabel(probe)}
+                  </Badge>
+                  <span className="pharos-numeric text-xs text-muted-foreground">
+                    {probe.status != null ? `HTTP ${probe.status}` : "No HTTP"}
+                  </span>
+                  <span className="pharos-numeric text-xs text-muted-foreground">{probe.latencyMs}ms</span>
+                </div>
               </div>
-              {unsampled.length > 0 ? (
-                <details className="group/disclosure mt-2 text-xs text-muted-foreground">
-                  <summary
-                    className={cn(
-                      DISCLOSURE_SUMMARY_RESET_CLASS,
-                      "inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm py-1 transition-colors hover:text-foreground sm:min-h-8",
-                    )}
-                  >
-                    <span>
-                      {unsampled.length} {unsampled.length === 1 ? "route" : "routes"} not sampled this session
-                    </span>
-                    <DisclosureChevron className="h-3.5 w-3.5" />
-                  </summary>
-                  <ul className="mt-1 space-y-1">
-                    {unsampled.map((path) => (
-                      <li key={path} className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="break-all font-mono">{path.replace(/^\/api\//, "")}</span>
-                        <span className="shrink-0">Not probed</span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
+        {unsampled.length > 0 ? (
+          <details className="group/disclosure mt-2 text-xs text-muted-foreground">
+            <summary
+              className={cn(
+                DISCLOSURE_SUMMARY_RESET_CLASS,
+                "inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm py-1 transition-colors hover:text-foreground sm:min-h-8",
+              )}
+            >
+              <span>
+                {unsampled.length} {unsampled.length === 1 ? "route" : "routes"} not sampled this session
+              </span>
+              <DisclosureChevron className="h-3.5 w-3.5" />
+            </summary>
+            <ul className="mt-1 space-y-1">
+              {unsampled.map((path) => (
+                <li key={path} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="break-all font-mono">{path.replace(/^\/api\//, "")}</span>
+                  <span className="shrink-0">Not probed</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </div>
     </PublicSignalCard>
   );
 }

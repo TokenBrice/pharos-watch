@@ -1,26 +1,19 @@
 "use client";
 
-import { useCallback, useId, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { useChartShell } from "@/hooks/use-chart-shell";
 import {
   CHART_BLUE,
   CHART_ORANGE,
   CHART_PALETTE,
-  CHART_SLATE,
   CHART_SLATE_STRONG,
   USDC_BLUE,
   USDT_GREEN,
 } from "@/lib/chart-colors";
-import {
-  CHART_AXIS_TICK,
-  CHART_GRID_DASH,
-  CHART_GRID_STROKE,
-  CHART_REFERENCE_DASH,
-  CHART_STROKE_WIDTH,
-  CHART_TICK_FONT_SIZE,
-} from "@/lib/chart-theme";
-import { formatCurrencyTick, niceTicks, niceTimeTicks } from "@/lib/chart-ticks";
+import { buildLinePath, buildTotalAreaPath, HeroChartAxes, HeroPerimeterMarkers, formatPoint, type ChartBounds } from "./home-alt-hero-svg";
+import { useSvgId } from "@/components/chart-primitives/svg-id";
+import { niceTicks, niceTimeTicks } from "@/lib/chart-ticks";
 import { computeChartYDomain } from "@/lib/chart-utils";
 import { ChartTooltipSurface } from "@/components/pharos-chart-tooltip";
 import type { TotalMcapChartRow } from "@shared/lib/total-mcap-chart";
@@ -49,13 +42,6 @@ const RANGE_OPTIONS: readonly { value: HeroChartRange; label: string; days: numb
 
 interface HomeAltHeroChartProps {
   rows: TotalMcapChartRow[];
-}
-
-interface ChartBounds {
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
 }
 
 type StackedCohortKey = "usdt" | "usdc" | "sky" | "others";
@@ -124,10 +110,6 @@ function makeScales({
     start,
     end,
   };
-}
-
-function formatPoint(x: number, y: number): string {
-  return `${x.toFixed(1)} ${y.toFixed(1)}`;
 }
 
 /**
@@ -200,67 +182,6 @@ function buildRibbonPaths({
   return { area: areaCommands.join(" "), topLine: lineCommands.join(" ") };
 }
 
-function buildTotalAreaPath({
-  rows,
-  scales,
-}: {
-  rows: TotalMcapChartRow[];
-  scales: ReturnType<typeof makeScales>;
-}): string {
-  const commands: string[] = [];
-  const baseY = scales.y(0).toFixed(1);
-  let firstX: string | null = null;
-  let lastX = "";
-  let segmentPoints = 0;
-  const closeSegment = () => {
-    if (firstX !== null) {
-      if (segmentPoints > 1) commands.push(`L ${lastX} ${baseY} L ${firstX} ${baseY} Z`);
-      else commands.pop();
-      firstX = null;
-      segmentPoints = 0;
-    }
-  };
-  for (const row of rows) {
-    const value = row.total;
-    if (value === null || !Number.isFinite(value)) {
-      closeSegment();
-      continue;
-    }
-    const x = scales.x(row.ts);
-    commands.push(`${firstX === null ? "M" : "L"} ${formatPoint(x, scales.y(value))}`);
-    firstX ??= x.toFixed(1);
-    lastX = x.toFixed(1);
-    segmentPoints++;
-  }
-  closeSegment();
-  return commands.join(" ");
-}
-
-function buildLinePath({
-  rows,
-  key,
-  scales,
-}: {
-  rows: TotalMcapChartRow[];
-  key: "total" | "nonUsd";
-  scales: ReturnType<typeof makeScales>;
-}): string {
-  let hasPreviousPoint = false;
-  const commands: string[] = [];
-
-  for (const row of rows) {
-    const value = row[key];
-    if (value === null || !Number.isFinite(value)) {
-      hasPreviousPoint = false;
-      continue;
-    }
-    commands.push(`${hasPreviousPoint ? "L" : "M"} ${formatPoint(scales.x(row.ts), scales.y(value))}`);
-    hasPreviousPoint = true;
-  }
-
-  return commands.join(" ");
-}
-
 function findNearestRowIndex(rows: TotalMcapChartRow[], ts: number): number {
   let lo = 0;
   let hi = rows.length - 1;
@@ -297,8 +218,7 @@ function HomeAltChartFrame({
   markers: readonly MarketPerimeterMarker[];
 }) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const rawId = useId();
-  const idPrefix = `home-hero-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const idPrefix = useSvgId("home-hero");
   const totalGradId = `${idPrefix}-total`;
 
   const geometry = useMemo(() => {
@@ -377,30 +297,8 @@ function HomeAltChartFrame({
           ))}
         </defs>
         <g aria-hidden="true">
-          {yTicks.map((value) => {
-            const y = scales.y(value);
-            return (
-              <g key={value}>
-                <line
-                  x1={x0}
-                  x2={x1}
-                  y1={y}
-                  y2={y}
-                  stroke={CHART_GRID_STROKE}
-                  strokeDasharray={CHART_GRID_DASH}
-                  strokeWidth={CHART_STROKE_WIDTH.guide}
-                />
-                <text x={x0 - 8} y={y + CHART_TICK_FONT_SIZE / 2 - 2} textAnchor="end" {...CHART_AXIS_TICK}>
-                  {formatCurrencyTick(value)}
-                </text>
-              </g>
-            );
-          })}
-          {xTicks.ticks.map((ts) => (
-            <text key={ts} x={scales.x(ts)} y={y1 + 10 + CHART_TICK_FONT_SIZE} textAnchor="middle" {...CHART_AXIS_TICK}>
-              {(xTicks.stepMonths >= 12 ? HOME_ALT_YEAR_TICK_FORMATTER : HOME_ALT_DATE_TICK_FORMATTER).format(new Date(ts))}
-            </text>
-          ))}
+          <HeroChartAxes bounds={bounds} scales={scales} yTicks={yTicks} xTicks={xTicks.ticks}
+            dateFormat={xTicks.stepMonths >= 12 ? HOME_ALT_YEAR_TICK_FORMATTER : HOME_ALT_DATE_TICK_FORMATTER} labelOffset={10} />
           {visibleRows.length > 0 ? (
             <g>
               {/* Soft total envelope backdrop stays visible even when cohort history has gaps. */}
@@ -451,33 +349,7 @@ function HomeAltChartFrame({
               >
                 <title>Total market cap</title>
               </path>
-              {markers.map((marker) => {
-                const markerX = scales.x(marker.tsMs);
-                const anchorEnd = markerX > x0 + (x1 - x0) * 0.72;
-                return (
-                  <g key={marker.id} data-perimeter-marker={marker.id}>
-                    <line
-                      x1={markerX}
-                      x2={markerX}
-                      y1={y0}
-                      y2={y1}
-                      stroke={CHART_SLATE}
-                      strokeDasharray={CHART_REFERENCE_DASH}
-                      strokeWidth={CHART_STROKE_WIDTH.guide}
-                    >
-                      <title>{marker.note}</title>
-                    </line>
-                    <text
-                      x={anchorEnd ? markerX - 6 : markerX + 6}
-                      y={y0 + CHART_TICK_FONT_SIZE + 2}
-                      textAnchor={anchorEnd ? "end" : "start"}
-                      {...CHART_AXIS_TICK}
-                    >
-                      {marker.shortLabel}
-                    </text>
-                  </g>
-                );
-              })}
+              <HeroPerimeterMarkers markers={markers} bounds={bounds} xScale={scales.x} showTitle />
             </g>
           ) : null}
         </g>

@@ -2,12 +2,14 @@
 
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { buildStablecoinUrl } from "@shared/lib/urls";
 import { TableCell } from "@/components/table";
-import { DataTableEmptyRow, DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
-import { StablecoinIdentity } from "@/components/stablecoin-identity";
+import { DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
 import { InteractiveTableRow } from "@/components/interactive-table-row";
+import {
+  buildTablePaginationProps,
+  DataTableFilterEmptyRow,
+  TableIdentityCell,
+} from "@/components/stablecoin-directory/data-table-helpers";
 import { BalanceBar } from "@/components/liquidity/balance-bar";
 import { Badge } from "@/components/ui/badge";
 import { usePrefetchStablecoin } from "@/hooks/use-prefetch-stablecoin";
@@ -111,28 +113,14 @@ export function LiquidityTable({
   toolbar,
   onClearFilters,
 }: LiquidityTableProps) {
-  const {
-    sortKey,
-    sortDirection,
-    toggleSort,
-    getAriaSortValue,
-    sortedRows: sorted,
-    effectivePage,
-    totalPages,
-    paginatedRows: paginated,
-    pageStartIndex,
-    rangeStart,
-    rangeEnd,
-    totalRows,
-    onPreviousPage,
-    onNextPage,
-  } = useSortedPaginatedTable<LiquidityRow, LiquiditySortKey>(rows, {
+  const tableState = useSortedPaginatedTable<LiquidityRow, LiquiditySortKey>(rows, {
     defaultKey: "score",
     defaultDirection: "desc",
     compareRows: compareLiquidityRows,
     pageSize: TABLE_PAGE_SIZE,
     resetPageOnTotalChange: true,
   });
+  const { sortedRows: sorted, paginatedRows: paginated, pageStartIndex } = tableState;
   const prefetch = usePrefetchStablecoin();
 
   return (
@@ -145,25 +133,11 @@ export function LiquidityTable({
         striped
         stickyHeader
         stickyMode="page"
-        sort={{
-          sortKey,
-          sortDirection,
-          toggleSort,
-          getAriaSortValue,
-        }}
+        sort={tableState}
         mobileScrollHint="Swipe sideways for volume, pools, chains, top protocol and pool quality."
         viewportClassName="@container scroll-pl-[122px] pb-[calc(var(--mobile-utility-safe-offset)-1rem)] sm:scroll-pl-[150px] sm:pb-0 xl:scroll-pl-[170px]"
         viewportProps={{ compactBottomPadding: false }}
-        pagination={{
-          page: effectivePage,
-          totalPages,
-          rangeStart,
-          rangeEnd,
-          total: totalRows,
-          onPrevious: onPreviousPage,
-          onNext: onNextPage,
-          noun: "coins observed on DEX",
-        }}
+        pagination={buildTablePaginationProps(tableState, { noun: "coins observed on DEX" })}
       >
         {paginated.map((row, index) => {
           const liq = row.liq;
@@ -185,43 +159,28 @@ export function LiquidityTable({
                 {/* NR rows are not ranked: their order within the NR group is the active column's. */}
                 {liq.liquidityScore != null ? pageStartIndex + index + 1 : "—"}
               </TableCell>
-              <TableCell className={LIQUIDITY_IDENTITY_CLASS}>
-                <Link
-                  href={buildStablecoinUrl(row.meta.id)}
-                  prefetch={false}
-                  aria-label={`Open ${row.meta.symbol} profile`}
-                  className="pharos-focus-ring block min-w-0 rounded-md"
-                >
-                  <StablecoinIdentity
-                    logoSrc={logos?.[row.meta.id]}
-                    name={row.meta.name}
-                    symbol={row.meta.symbol}
-                    logoSize={24}
-                    className="min-w-0"
-                    textClassName="min-w-0"
-                    symbolRowClassName="min-w-0 gap-1.5"
-                    symbolClassName="truncate"
-                    badge={
-                      <Badge
-                        variant="outline"
-                        className={`text-3xs ${coverageBadge.className} ${coverageBadge.label === "Mixed" || coverageBadge.label === "Primary" ? "hidden sm:inline-flex" : ""}`}
-                        title={liq.unavailableReason ?? formatLiquiditySourceMix(liq.sourceMix)}
-                      >
-                        {coverageBadge.label}
-                      </Badge>
-                    }
-                    nameClassName="truncate max-w-[140px] text-xs text-muted-foreground hidden xl:inline"
-                  />
-                </Link>
-                <Link
-                  href={buildStablecoinUrl(row.meta.id, "#dex-liquidity")}
-                  prefetch={false}
-                  aria-label={`Open ${row.meta.symbol} liquidity detail`}
-                  className="pharos-focus-ring ml-8 inline-flex min-h-6 items-center rounded-sm text-xs text-brand-accent-text underline-offset-2 hover:underline"
-                >
-                  Liquidity →
-                </Link>
-              </TableCell>
+              <TableIdentityCell
+                id={row.meta.id}
+                name={row.meta.name}
+                symbol={row.meta.symbol}
+                logoSrc={logos?.[row.meta.id]}
+                className={LIQUIDITY_IDENTITY_CLASS}
+                textClassName="min-w-0"
+                symbolClassName="truncate"
+                nameClassName="truncate max-w-[140px] text-xs text-muted-foreground hidden xl:inline"
+                badge={
+                  <Badge
+                    variant="outline"
+                    className={`text-3xs ${coverageBadge.className} ${coverageBadge.label === "Mixed" || coverageBadge.label === "Primary" ? "hidden sm:inline-flex" : ""}`}
+                    title={liq.unavailableReason ?? formatLiquiditySourceMix(liq.sourceMix)}
+                  >
+                    {coverageBadge.label}
+                  </Badge>
+                }
+                anchor="#dex-liquidity"
+                anchorLabel="Liquidity →"
+                anchorAriaLabel={`Open ${row.meta.symbol} liquidity detail`}
+              />
               <TableCell className="text-right pharos-numeric">
                 {liq.liquidityScore != null ? (
                   <span className={getScoreColor(liq.liquidityScore)}>{liq.liquidityScore}</span>
@@ -300,24 +259,15 @@ export function LiquidityTable({
           );
         })}
         {sorted.length === 0 && (
-          <DataTableEmptyRow colSpan={LIQUIDITY_COLUMNS.length} className="overflow-visible">
-            <span className="sticky left-2 flex w-[calc(100cqw-1rem)] flex-col items-center gap-3 whitespace-normal">
-              <span>
-                {searchQuery
-                  ? `Nothing matched "${searchQuery}". Try a symbol like USDT.`
-                  : "No coins match. Loosen the filter."}
-              </span>
-              {onClearFilters ? (
-                <button
-                  type="button"
-                  onClick={onClearFilters}
-                  className="pharos-focus-ring rounded-full border border-border/60 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Clear filters
-                </button>
-              ) : null}
-            </span>
-          </DataTableEmptyRow>
+          <DataTableFilterEmptyRow
+            colSpan={LIQUIDITY_COLUMNS.length}
+            message={
+              searchQuery
+                ? `Nothing matched "${searchQuery}". Try a symbol like USDT.`
+                : "No coins match. Loosen the filter."
+            }
+            onClearFilters={onClearFilters}
+          />
         )}
       </DataTableShell>
     </div>

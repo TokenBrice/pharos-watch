@@ -2,22 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   TableCell,
   TableRow,
   TableToolbarFrame,
 } from "@/components/table";
 import {
-  DataTableEmptyRow,
   DataTableLoadingRows,
   DataTableShell,
   type DataTableColumn,
 } from "@/components/data-table-shell";
 import { ControlPillToggle } from "@/components/control-pill-toggle";
 import { FilterSearchInput } from "@/components/filter-search-input";
-import { StablecoinIdentity } from "@/components/stablecoin-identity";
 import { InteractiveTableRow } from "@/components/interactive-table-row";
+import {
+  DataTableFilterEmptyRow,
+  TableIdentityCell,
+} from "@/components/stablecoin-directory/data-table-helpers";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { logosById } from "@/lib/logos";
 import { usePrefetchStablecoin } from "@/hooks/use-prefetch-stablecoin";
@@ -245,7 +246,7 @@ export function FlowTable({
       row.scrollIntoView?.({ block: "center", behavior: reducedMotion ? "auto" : "smooth" });
       row.querySelector<HTMLAnchorElement>("a[href]")?.focus({ preventScroll: true });
     }
-  }, [highlightedCoinId, highlightRequestKey, reducedMotion, showIdle, searchQuery, triageFilter]);
+  }, [highlightedCoinId, highlightRequestKey, reducedMotion]);
 
   const filteredBySearchAndTriage = useMemo(
     () =>
@@ -368,45 +369,30 @@ export function FlowTable({
                   isHighlighted ? "border-l-2 border-l-brand-accent bg-muted/40" : "",
                 )}
               >
-                <TableCell className={FLOW_IDENTITY_CLASS}>
-                  <Link
-                    href={buildStablecoinUrl(coin.stablecoinId)}
-                    prefetch={false}
-                    aria-label={`Open ${label} profile`}
-                    className="pharos-focus-ring block min-w-0 rounded-md"
-                  >
-                    <StablecoinIdentity
-                      logoSrc={logos?.[coin.stablecoinId]}
-                      name={name}
-                      symbol={label}
-                      logoSize={24}
-                      className="min-w-0"
-                      textClassName="flex min-w-0 flex-col items-start gap-0.5"
-                      symbolRowClassName="min-w-0 gap-1.5"
-                      symbolClassName="whitespace-normal break-words"
-                      details={
-                        coverageBadge ? (
-                          <span
-                            className={cn(
-                              "inline-flex rounded-full border px-1.5 py-0.5 text-xs font-medium leading-none",
-                              coverageBadge.className,
-                            )}
-                          >
-                            {coverageBadge.label}
-                          </span>
-                        ) : null
-                      }
-                    />
-                  </Link>
-                  <Link
-                    href={buildStablecoinUrl(coin.stablecoinId, "#flows")}
-                    prefetch={false}
-                    aria-label={`Open ${label} flow detail`}
-                    className="pharos-focus-ring ml-8 inline-flex min-h-6 items-center rounded-sm text-xs text-brand-accent-text underline-offset-2 hover:underline"
-                  >
-                    Flow detail →
-                  </Link>
-                </TableCell>
+                <TableIdentityCell
+                  id={coin.stablecoinId}
+                  name={name}
+                  symbol={label}
+                  logoSrc={logos?.[coin.stablecoinId]}
+                  className={FLOW_IDENTITY_CLASS}
+                  textClassName="flex min-w-0 flex-col items-start gap-0.5"
+                  symbolClassName="whitespace-normal break-words"
+                  details={
+                    coverageBadge ? (
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full border px-1.5 py-0.5 text-xs font-medium leading-none",
+                          coverageBadge.className,
+                        )}
+                      >
+                        {coverageBadge.label}
+                      </span>
+                    ) : null
+                  }
+                  anchor="#flows"
+                  anchorLabel="Flow detail →"
+                  anchorAriaLabel={`Open ${label} flow detail`}
+                />
                 <TableCell className="text-right">
                   <span
                     title={(coin.coverage?.windows?.window24h?.provenance ?? coin.coverage?.provenance) === "legacy-pre-cutover"
@@ -518,24 +504,11 @@ export function FlowTable({
         </TableRow>
       )}
       {visibleRows.length === 0 && (
-        <DataTableEmptyRow colSpan={FLOW_TABLE_COLUMNS.length} className="overflow-visible">
-          <div className="sticky left-2 w-[calc(100cqw-1rem)] whitespace-normal">
-            {hasFilters ? (
-              <span className="flex flex-col items-center gap-3">
-                <span>No flow coins match the current search or filter.</span>
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="pharos-focus-ring rounded-full border border-border/60 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Clear filters
-                </button>
-              </span>
-            ) : (
-              "No mint/burn events in this period."
-            )}
-          </div>
-        </DataTableEmptyRow>
+        <DataTableFilterEmptyRow
+          colSpan={FLOW_TABLE_COLUMNS.length}
+          message={hasFilters ? "No flow coins match the current search or filter." : "No mint/burn events in this period."}
+          onClearFilters={hasFilters ? clearFilters : undefined}
+        />
       )}
     </DataTableShell>
   );

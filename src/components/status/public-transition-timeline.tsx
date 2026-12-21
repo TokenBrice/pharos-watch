@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { PublicStatusTransition } from "@shared/types/status/public-health";
+import type { PublicStatusHistoryBoundary, PublicStatusTransition } from "@shared/types/status/public-health";
 import { PUBLIC_COMPONENT_LABEL, PUBLIC_COMPONENT_STATE_TONE } from "@shared/lib/classification";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { ComponentStatePill, TechnicalDetail, Timestamp } from "@/components/status/page-primitives";
@@ -156,6 +156,8 @@ interface PublicIncidentListProps {
   liveOperational?: boolean;
   /** When per-component history began; bounds which rows count as legacy. */
   publicHistoryStartedAt?: number | null;
+  /** Admitted state at the start of the window, used to seed boundary-spanning incidents. */
+  boundary?: PublicStatusHistoryBoundary | null;
 }
 
 /** Incidents folded from the public log; legacy operator rows are kept apart and labelled as such. */
@@ -166,8 +168,9 @@ export function PublicIncidentList({
   hasMore,
   liveOperational = false,
   publicHistoryStartedAt = null,
+  boundary = null,
 }: PublicIncidentListProps) {
-  const incidents = foldPublicIncidents(transitions);
+  const incidents = foldPublicIncidents(transitions, { boundary, truncated: hasMore });
   const legacy = foldLegacyIncidents(transitions, publicHistoryStartedAt);
   return (
     <div className="space-y-4">

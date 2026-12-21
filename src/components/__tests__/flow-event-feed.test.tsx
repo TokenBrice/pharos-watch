@@ -19,32 +19,19 @@ afterEach(() => {
 
 function makeEvent(index: number): MintBurnEvent {
   return {
-    id: `evt-${index}`,
-    stablecoinId: "dai-makerdao",
-    symbol: "DAI",
-    chainId: "ethereum",
-    direction: index % 2 === 0 ? "mint" : "burn",
-    flowType: "standard",
-    burnType: null,
-    burnReviewReason: null,
-    amount: 1_000 * (index + 1),
-    amountUsd: 1_000 * (index + 1),
-    priceUsed: 1,
-    priceTimestamp: 1_700_000_000,
-    priceSource: "test",
-    counterparty: null,
-    txHash: `0x${String(index).padStart(64, "0")}`,
-    blockNumber: 21_000_000 + index,
-    timestamp: 1_700_000_000 - index * 3_600,
-    explorerTxUrl: `https://etherscan.io/tx/0x${index}`,
+    id: `evt-${index}`, stablecoinId: "dai-makerdao", symbol: "DAI", chainId: "ethereum",
+    direction: index % 2 === 0 ? "mint" : "burn", flowType: "standard", burnType: null, burnReviewReason: null,
+    amount: 1_000 * (index + 1), amountUsd: 1_000 * (index + 1), priceUsed: 1, priceTimestamp: 1_700_000_000,
+    priceSource: "test", counterparty: null, txHash: `0x${String(index).padStart(64, "0")}`,
+    blockNumber: 21_000_000 + index, timestamp: 1_700_000_000 - index * 3_600, explorerTxUrl: `https://etherscan.io/tx/0x${index}`,
   };
 }
 
-function mockEvents(count: number, total = count) {
+function mockEvents(count: number, total = count, isError = false) {
   useMintBurnEventsMock.mockReturnValue({
     data: { events: Array.from({ length: count }, (_, i) => makeEvent(i)), total },
     isLoading: false,
-    isError: false,
+    isError,
   });
 }
 
@@ -111,5 +98,22 @@ describe("FlowEventFeed row fold", () => {
 
     expect(tableRowCount()).toBe(4);
     expect(screen.queryByRole("button", { name: /Show all/ })).toBeNull();
+  });
+
+  it("retains cached events on refetch error and clamps out-of-range pages when history shrinks", () => {
+    useMintBurnEventsMock.mockImplementation((_id: string, opts?: { offset?: number }) =>
+      (opts?.offset ?? 0) === 0
+        ? { data: { events: Array.from({ length: 10 }, (_, i) => makeEvent(i)), total: 11 }, isLoading: false, isError: true }
+        : { data: { events: [makeEvent(10)], total: 11 }, isLoading: false, isError: false });
+
+    const { rerender } = render(<FlowEventFeed stablecoinId="dai-makerdao" limit={10} scope="counted" />);
+    expect(tableRowCount()).toBe(6);
+    expect(screen.queryByText(/Mint and burn event data/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Show all 11 events" }));
+    fireEvent.click(screen.getAllByLabelText("Go to next page")[0]!);
+    expect(tableRowCount()).toBe(1);
+    mockEvents(10, 10);
+    rerender(<FlowEventFeed stablecoinId="dai-makerdao" limit={10} scope="counted" />);
+    expect(useMintBurnEventsMock).toHaveBeenLastCalledWith("dai-makerdao", { scope: "counted", limit: 10, offset: 0 });
   });
 });

@@ -220,7 +220,7 @@ export function FlowChart({ hourly, isLoading, publishedWindow }: FlowChartProps
             <TimeGrid />
             <TimeXAxis dataKey="ts" domain={xDomain} minTickGap={72} tickFormatter={formatXAxisTick} />
             <MonoYAxis tickFormatter={formatCurrencyTick} {...valueAxis} />
-            <Tooltip content={<FlowTooltip useDailyBuckets={useDailyBuckets} />} cursor={{ stroke: "var(--color-border)", strokeWidth: 1 }} />
+            <Tooltip filterNull={false} content={<FlowTooltip useDailyBuckets={useDailyBuckets} />} cursor={{ stroke: "var(--color-border)", strokeWidth: 1 }} />
             <defs>
               <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                 <line x1="0" y1="0" x2="0" y2="6" stroke={CHART_SLATE} strokeWidth="1.5" strokeOpacity="0.45" />
@@ -373,13 +373,16 @@ function FlowTooltip({
     <PharosChartTooltip active={active}>
       <TooltipLabel>{time}</TooltipLabel>
       {datum ? (
+        datum.isInterpolated ? (
+          <TooltipRow label="Coverage" value="No observed data in this bucket" />
+        ) : (
         <>
           <TooltipRow color={CHART_GREEN} label="Mint" value={formatBucketVolume(datum.mint, datum.valuation, 2, isVolumeComplete(datum), datum.mintClassification)} />
           <TooltipRow color={CHART_RED} label="Burn" value={formatBucketVolume(datum.burn, datum.valuation, 2, isVolumeComplete(datum), datum.burnClassification)} />
           {datum.mintClassification !== "complete" || datum.burnClassification !== "complete" ? (
             <TooltipRow label="Classification" value="Incomplete: signed net unavailable" />
           ) : null}
-          {!datum.scanComplete && !datum.isInterpolated ? (
+          {!datum.scanComplete ? (
             <TooltipRow label="Scan coverage" value="Incomplete: observed subtotals" />
           ) : null}
           <TooltipRow
@@ -401,6 +404,7 @@ function FlowTooltip({
             />
           ) : null}
         </>
+        )
       ) : null}
     </PharosChartTooltip>
   );

@@ -52,10 +52,10 @@ import { UnderlyingAssetCard } from "@/components/stablecoin-detail/underlying-a
 import { TapeForCoinTeaser } from "@/components/tape/tape-for-coin-teaser";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
 import { useHydrated } from "@/hooks/use-hydrated";
-import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
+import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
 import { formatLiveCardAsOf } from "@/lib/stablecoin-detail-hero-metrics";
-import { alignAnchorAfterHydration, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
+import { alignAnchorAfterHydration, readLocationHashId, revealDeferredSectionsThroughAnchor } from "@/lib/anchor-reveal";
 import { cn } from "@/lib/utils";
 import { formatElapsedSeconds } from "@shared/lib/format";
 import { scoreToGrade } from "@shared/lib/report-card-core";
@@ -72,8 +72,6 @@ import { DetailHistoryExploreSections } from "./detail-history-explore-sections"
 import { activityZoneLabel, DetailLiquidityActivitySections } from "./detail-liquidity-activity-sections";
 import { ActiveDepegOutlook, FeedbackModal } from "./detail-lazy-sections";
 import { DetailRiskContextSections } from "./detail-risk-context-sections";
-
-type ReadyDetailViewModel = Extract<StablecoinDetailViewModel, { status: "ready" }>;
 
 // Labels use searchers' words (Google lists these tabs as in-page links); the
 // zone ids stay fixed so existing deep links keep working. The Activity pill
@@ -209,7 +207,6 @@ function DetailSecondaryOpsChip({
   if (publicEntries.length === 0) return null;
 
   const merged = mergeHealthStates(publicEntries);
-  if (merged.state === "fresh" || merged.state === "degraded") return null;
 
   const errorEntries = publicEntries.filter((entry) => entry.state === "error");
   const unavailableEntries = publicEntries.filter((entry) => entry.state === "unavailable");
@@ -658,12 +655,7 @@ export function DetailContent({
   // The scrollspy owns its top-level hashes. Nested direct links need the
   // same bounded alignment after hydration, not only disclosure reveal.
   useEffect(() => {
-    let hash: string;
-    try {
-      hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-    } catch {
-      return;
-    }
+    const hash = readLocationHashId();
     if (hash && !DETAIL_SECTIONS.some((section) => section.id === hash)) {
       return alignAnchorAfterHydration(hash, true, { beforeAlign: () => prepareAnchor(hash) });
     }

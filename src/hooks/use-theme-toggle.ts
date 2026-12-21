@@ -30,7 +30,7 @@ export function applyThemeWithTransition(apply: () => void) {
   document.startViewTransition(() => flushSync(apply));
 }
 
-export function useThemeToggle(options?: ThemeToggleOptions) {
+export function useThemeToggle({ toast }: ThemeToggleOptions = {}) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mountStore] = useState(() => {
     let mounted = false;
@@ -53,8 +53,8 @@ export function useThemeToggle(options?: ThemeToggleOptions) {
   const toggleTheme = useCallback(() => {
     trackEvent("theme_toggled", { theme: nextTheme });
     applyThemeWithTransition(() => setTheme(nextTheme));
-    options?.toast?.(`Switched to ${nextTheme} mode`, "info");
-  }, [nextTheme, options, setTheme]);
+    toast?.(`Switched to ${nextTheme} mode`, "info");
+  }, [nextTheme, toast, setTheme]);
 
   return {
     mounted,
